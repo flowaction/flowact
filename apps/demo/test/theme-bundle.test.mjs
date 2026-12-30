@@ -145,7 +145,8 @@ const COMPONENTS = [
   // by whole days from a day cell, and takes the lane the keyboard holds. A scheduler nobody copies in carries them.
   // +54 B: `segmentedInput` handed to the date editors, its recurrence rule and its grid view.
   // +11 B: the quiet text of tabs and segments reads a color of its own, checked against the fill it is on.
-  ['createScheduler', 'scheduler', 57_511, 84_226],
+  // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
+  ['createScheduler', 'scheduler', 57_511, 84_320],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

@@ -900,6 +900,27 @@ const edit = (tab, id, patch) =>
   }, [id, patch]);
 const ghostText = (tab) => tab.evaluate(() => [...document.querySelectorAll('.fs-sched-ghost')].map((g) => g.textContent));
 
+test('a focused event keeps the focus, and the grid its scroll, when a change from outside moves its time or removes it', { skip }, async () => {
+  const tab = await open('?events=0');
+  await seed(tab, [{ id: 'k', title: 'Sync', start: at(0, 12), end: at(0, 13) }]);
+  const scroll = () => tab.evaluate(() => document.querySelector('.fs-sched-tg').scrollTop);
+  await tab.focus(key('k', at(0, 12)));
+  // Past the 7:00 slot, the grid's Tab stop once no event has the focus.
+  const was = await tab.evaluate(() => {
+    const g = document.querySelector('.fs-sched-tg');
+    g.scrollTop = 432;
+    return g.scrollTop;
+  });
+  assert.ok(was > 336, `7:00 is above the top (${was})`);
+  await edit(tab, 'k', { start: at(0, 14), end: at(0, 15) });
+  assert.deepEqual([(await focused(tab)).id, await scroll()], ['k', was], 'moved');
+  await tab.evaluate(() => void window.store.undo());
+  assert.deepEqual([(await focused(tab)).id, await scroll()], ['k', was], 'undone');
+  await tab.evaluate(() => void window.store.transact((d) => d.remove('k')));
+  assert.deepEqual([(await focused(tab)).id, await scroll()], ['slot', was], 'removed');
+  await close(tab);
+});
+
 test('an outside edit to the held event during a keyboard move: the preview and the drop keep its new length and fields; a resized end stays; a start change cancels', { skip }, async () => {
   const tab = await open('?events=0');
   const ev = { id: 'k', title: 'Sync', start: at(0, 9), end: at(0, 10) };
