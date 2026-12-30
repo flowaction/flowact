@@ -345,6 +345,8 @@ main:has(.site-actions) .sl-markdown-content > p:first-child {
 @media (min-width: 72rem) {
   :root {
     --site-toc-width: 11rem;
+    /* Wider than Starlight's 45rem: the tables, the code, and the live examples need the room. */
+    --sl-content-width: 60rem;
   }
 
   .right-sidebar-container,
