@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>MSPDI, Gantt, Grid and Timeline</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>MSPDI file in a Gantt, a Grid and a Timeline view</h1><p>Pick a sample project or import an MSPDI file. Export writes the project back as MSPDI.</p></div>
+<div class="demo-toolbar">
+<span id="file-status" class="demo-status" role="status"></span>
+<div class="demo-group" role="group" aria-label="File"><label class="demo-field" for="import">Import MSPDI file</label><input id="import" class="demo-input" type="file" accept=".xml,application/xml,text/xml"></div>
+<div class="demo-group" role="group" aria-label="Export"><button type="button" id="export" class="demo-btn">Export MSPDI</button></div>
+</div>
+</header>
+<main class="mspdi">
+<nav class="demo-toolbar demo-bar" aria-label="MSPDI fixtures"><div id="files" class="demo-seg"></div></nav>
+<section aria-labelledby="gantt-head"><h2 id="gantt-head">Gantt</h2><div id="gantt"></div></section>
+<section aria-labelledby="grid-head"><h2 id="grid-head">Grid</h2><div id="grid"></div></section>
+<section aria-labelledby="timeline-head"><h2 id="timeline-head">Timeline</h2><div id="timeline"></div></section>
+</main>
+<script type="module" src="/src/mspdi.ts"></script>
+</html>

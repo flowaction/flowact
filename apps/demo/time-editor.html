@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Time value editor, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>Time value editor</h1><p>Dates, times, ranges, durations, and a repeat rule, saved as one record.</p></div>
+</header>
+<main class="time-editor">
+  <form id="form">
+    <p><span>Due</span> <span id="due"></span></p>
+    <p><span>Start</span> <span id="start"></span></p>
+    <p><span>Meeting</span> <span id="meeting"></span></p>
+    <p><span>Standup</span> <span id="standup"></span></p>
+    <p><span>Plan</span> <span id="plan"></span></p>
+    <p><span>Review</span> <span id="review"></span></p>
+    <p><span>Estimate</span> <span id="estimate"></span></p>
+    <p><span>Tracked</span> <span id="tracked"></span></p>
+    <div id="repeat"></div>
+    <button type="submit" class="demo-btn is-primary">Save</button>
+  </form>
+  <section id="inline-grid" hidden>
+    <h2>Visit</h2>
+    <p>
+      <label>From <input class="demo-input" id="inline-start" type="date"></label>
+      <label id="inline-end-field">To <input class="demo-input" id="inline-end" type="date"></label>
+    </p>
+    <div id="inline"></div>
+    <p id="inline-note">Pick the day of the visit.</p>
+    <p id="inline-log"></p>
+  </section>
+  <h2>Saved record</h2>
+  <pre id="saved"></pre>
+  <h2>Saved series</h2>
+  <pre id="saved-series"></pre>
+</main>
+<script type="module" src="/src/time-editor.ts"></script>
+</html>

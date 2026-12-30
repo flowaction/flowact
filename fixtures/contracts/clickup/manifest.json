@@ -1,0 +1,199 @@
+{
+  "service": "clickup",
+  "files": [
+    "tasks.json",
+    "list.json",
+    "time_entries.json",
+    "user.json",
+    "writes.json",
+    "history.json"
+  ],
+  "representations": {
+    "history": [
+      { "file": "history.json", "path": "timeInStatus.status_history.0", "doc": "https://developer.clickup.com/reference/gettaskstimeinstatus" },
+      { "file": "history.json", "path": "timeInStatus.status_history.1", "doc": "https://developer.clickup.com/reference/gettaskstimeinstatus" },
+      { "file": "history.json", "path": "webhooks.0.history_items.0", "doc": "https://developer.clickup.com/docs/webhooktaskpayloads" },
+      { "file": "history.json", "path": "webhooks.1.history_items.0", "doc": "https://developer.clickup.com/docs/webhooktaskpayloads" },
+      { "file": "history.json", "path": "webhooks.2.history_items.0", "doc": "https://developer.clickup.com/docs/webhooktaskpayloads" }
+    ],
+    "date-only": [
+      {
+        "file": "writes.json",
+        "path": "create_task.start_date_time",
+        "doc": "https://developer.clickup.com/reference/createtask"
+      },
+      {
+        "file": "writes.json",
+        "path": "update_task.due_date_time",
+        "doc": "https://developer.clickup.com/reference/updatetask"
+      },
+      {
+        "file": "list.json",
+        "path": "due_date_time",
+        "doc": "https://developer.clickup.com/reference/getlist"
+      },
+      {
+        "file": "writes.json",
+        "path": "set_custom_field_date.value_options.time",
+        "doc": "https://developer.clickup.com/docs/customfields"
+      }
+    ],
+    "epoch": [
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.start_date",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.due_date",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.date_created",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.1.date_closed",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.1.date_done",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.2.dependencies.0.date_created",
+        "doc": "https://developer.clickup.com/reference/gettask"
+      },
+      {
+        "file": "writes.json",
+        "path": "create_task.due_date",
+        "doc": "https://developer.clickup.com/reference/createtask"
+      },
+      {
+        "file": "writes.json",
+        "path": "set_custom_field_date.value",
+        "doc": "https://developer.clickup.com/reference/setcustomfieldvalue"
+      }
+    ],
+    "named-zone": [
+      {
+        "file": "user.json",
+        "path": "user.timezone",
+        "doc": "https://developer.clickup.com/reference/getauthorizeduser"
+      }
+    ],
+    "interval": [
+      {
+        "file": "time_entries.json",
+        "path": "data.0",
+        "doc": "https://developer.clickup.com/reference/gettimeentrieswithinadaterange"
+      }
+    ],
+    "duration": [
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.time_estimate",
+        "doc": "https://developer.clickup.com/reference/gettask"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.4.time_estimate",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.1.time_spent",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      },
+      {
+        "file": "time_entries.json",
+        "path": "data.0.duration",
+        "doc": "https://developer.clickup.com/reference/gettimeentrieswithinadaterange"
+      },
+      {
+        "file": "writes.json",
+        "path": "create_time_entry.duration",
+        "doc": "https://developer.clickup.com/reference/createatimeentry"
+      },
+      {
+        "file": "writes.json",
+        "path": "v3_time_estimates_by_user.0.time",
+        "doc": "https://developer.clickup.com/reference/updatetimeestimatesbyuser"
+      }
+    ],
+    "timebox": [
+      {
+        "file": "list.json",
+        "path": "start_date",
+        "doc": "https://developer.clickup.com/reference/getlist"
+      },
+      {
+        "file": "list.json",
+        "path": "due_date",
+        "doc": "https://developer.clickup.com/reference/getlist"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.list",
+        "doc": "https://developer.clickup.com/reference/gettasks"
+      }
+    ]
+  },
+  "relations": [
+    { "file": "tasks.json", "path": "tasks.2.dependencies.0", "source": "k3p7a02", "kind": "depends_on", "doc": "https://developer.clickup.com/reference/gettask" },
+    { "file": "tasks.json", "path": "tasks.4.dependencies.0", "source": "k3p7a03", "kind": "depends_on", "doc": "https://developer.clickup.com/reference/gettask" },
+    { "file": "tasks.json", "path": "tasks.5.linked_tasks.0", "source": "k3p7a05", "kind": "linked_tasks", "doc": "https://developer.clickup.com/docs/tasks" },
+    { "file": "tasks.json", "path": "tasks.6.dependencies.0", "source": "k3p7a01", "kind": "depends_on", "doc": "https://developer.clickup.com/reference/gettask" },
+    { "file": "tasks.json", "path": "tasks.8.linked_tasks.0", "source": "k3p7b01", "kind": "linked_tasks", "doc": "https://developer.clickup.com/docs/tasks" }
+  ],
+  "edges": {
+    "null": [
+      {
+        "file": "tasks.json",
+        "path": "tasks.2.due_date"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.2.start_date"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.8.due_date"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.0.date_closed"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.6.time_estimate"
+      },
+      {
+        "file": "list.json",
+        "path": "start_date_time"
+      }
+    ],
+    "missing": [
+      {
+        "file": "tasks.json",
+        "path": "tasks.3",
+        "key": "start_date"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.0",
+        "key": "due_date_time"
+      },
+      {
+        "file": "tasks.json",
+        "path": "tasks.2",
+        "key": "time_spent"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+# Addresses in the site build that no page ever fetches, on top of tools/external-url-allowlist.txt. The site's
+# test (test/site.test.mjs) reads both. One JavaScript regex per line; lines starting with # are ignored.
+# The Chrome pass in the same test opens the pages and aborts every request that is not local, which is the
+# evidence that these strings stay strings.
+#
+# Pagefind's search UI, which Starlight bundles (_astro/ui-core.*.js) and Pagefind also writes to pagefind/.
+# The strings are the credits of its interface translators, in a table of language data.
+^https://github\.com/(pvillaverde|dallyh|diomed|seokho-son)$
+^https://(yekta\.dev|goudarzjafari\.com|harrymkt\.github\.io)$
+^https://p$
+# Pagefind's own highlighter carries mark.js, whose banner names its home and its issue tracker.
+^https://markjs\.io/$
+^https://git\.io/vwTVl$
+# Browser bug numbers in a comment in Pagefind's stylesheet.
+^https://bug(s\.webkit|zilla\.mozilla)\.org/show_bug\.cgi\?id=\d+$
+# Pagefind builds a URL object to normalise a page address; the base is thrown away with the object.
+^https://example\.com\$\{(anchored_url|normalized)\}$

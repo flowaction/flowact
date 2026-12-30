@@ -1,0 +1,68 @@
+{
+  "name": "@flowact/angular",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "ngc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@flowact/chart": "workspace:*",
+    "@flowact/data": "workspace:*",
+    "@flowact/dom": "workspace:*",
+    "@flowact/gantt": "workspace:*",
+    "@flowact/graph": "workspace:*",
+    "@flowact/grid": "workspace:*",
+    "@flowact/kanban": "workspace:*",
+    "@flowact/scheduler": "workspace:*",
+    "@flowact/time-editor": "workspace:*",
+    "@flowact/timeline-view": "workspace:*"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22.1.0"
+  },
+  "devDependencies": {
+    "@angular/compiler": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "@angular/core": "22.3.0",
+    "rxjs": "7.8.2"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/chart",
+      "@flowact/data",
+      "@flowact/dom",
+      "@flowact/gantt",
+      "@flowact/graph",
+      "@flowact/grid",
+      "@flowact/kanban",
+      "@flowact/scheduler",
+      "@flowact/time-editor",
+      "@flowact/timeline-view"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "vue"
+    ]
+  }
+}

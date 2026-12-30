@@ -1,0 +1,107 @@
+---
+title: Dates and time zones
+description: What a date without a time means, how a value is written back in the notation it arrived in, and what happens at a daylight saving change.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../../../site.config.mjs';
+import dates from '../../../../examples/guides/dates.ts?raw';
+
+Your records keep their own date keys in their own notation. The views read them through a field, show them on one
+axis, and write an edit back the way it came. This page is what that means for a day without a time, for a span that
+ends on a day, and for a zone.
+
+## One value, two kinds
+
+Every view reads a time as a `TimeValue`: `{ wall, dateOnly }`. `wall` is the wall clock in the zone the view shows,
+in milliseconds on an axis with no zone in it, counted from 1970-01-01T00:00. `dateOnly` says the value is a day
+rather than a moment, and a date-only value is never moved between zones.
+
+Reading gives `null` for an empty key and `undefined` for a value the notation cannot read. Neither throws.
+
+## Whether an end date is included
+
+A date-only end is inclusive: a task whose end is the 3rd runs through the 3rd. Inside, views measure spans with an
+exclusive end, so the same value bounds the span at 00:00 on the 4th.
+
+- `readBound(value, end)` is what a view measures with. For a date-only end it is the next day's 00:00; everything
+  else is the value's own wall clock.
+- `writeBound(now, t, end, fieldDateOnly)` turns an edited bound back into a value for the record. It keeps the kind
+  the record already had: a date-only field gets a date, a timed field gets a time. A date-only start is the day of
+  `t`, and a date-only end is the day of the minute before `t`, so a drag never moves an inclusive end by a day.
+- `writeBound` returns `undefined` when the record already holds that bound, so an edit that changes nothing writes
+  nothing.
+
+A timed end is exclusive as it stands, and no day is added to it.
+
+## The notation a value is saved in
+
+A field is a place in the record plus a notation. Reading parses, writing formats, and the copy that comes back
+differs in that one key alone.
+
+<Code code={dates} lang="ts" title="dates.ts" />
+
+Writing follows the notation of the value it replaces: the offset style (`Z`, `+hhmm`, `+hh:mm`), whether seconds are
+present, how many fraction digits there are, and whether a number arrived as a number or as a string. A field built
+from a path reaches a value nested in the record. A service that keeps a date somewhere a path cannot reach, such
+as inside a JSON string, needs a `TimeField` of its own, which is an object with a `read` and a `write`.
+
+| Notation | Raw value | What it holds |
+| --- | --- | --- |
+| `isoDate` | `YYYY-MM-DD` | A day. A value with a time is written as the day that wall clock falls on |
+| `isoDateTime` | ISO 8601 with an offset | An instant. The offset written is the zone offset of that instant |
+| `epochMs` | Milliseconds, as a number or a numeric string | An instant. The type of the previous value is kept |
+| `isoLocalDateTime` | ISO 8601 with no offset | A floating wall clock, unless the record names a zone |
+| `minutes` | An integer minute count | A floating wall clock, the unit `flowact/scheduling` works in |
+| `seconds`, `milliseconds`, `workUnits(o)` | A number, or `1w 2d 4h 30m` | A duration, not a point in time |
+
+`epochMs` takes milliseconds and does not ask for the unit. A ten-digit seconds value such as `1699110000` is a
+readable number, so it reads as a day in January 1970 and nothing is reported. There is no seconds notation, because
+the same number cannot be told apart from milliseconds by looking at it. Multiply by 1,000 before you build the field.
+
+## Zones
+
+A view has one `zone`, and every value it shows is a wall clock in that zone. Instants are converted into it;
+date-only values are not.
+
+A record can also carry a zone of its own, which is what a meeting in another city needs. The `zone` option of
+`keyField` points at the key that holds an IANA name. Reading then gives the wall clock in the view's zone, and
+writing puts the same instant back as the record zone's wall clock, in the notation it had. The zone key itself is
+never written.
+
+A value is floating when it is the same wall clock everywhere: `isoLocalDateTime` and `minutes` with no record zone.
+`isFloating(field, record)` answers for a field, and empty values included.
+
+Zone names come from the runtime's `Intl`. Browsers do not agree on which name they return for a place that has
+several, so a name the runtime does not list is mapped through the IANA `backward` links before it is used. In
+WebKit 26.0 that turns `US/Eastern` into `America/New_York`; Chrome 159 and Firefox 146 already return listed names.
+Ten GMT names, such as `GMT` and `Etc/GMT0`, have no listed name for the same place and stay as they are.
+
+## Daylight saving
+
+A clock that goes back makes one wall clock happen twice, and a wall-clock notation cannot say which of the two it
+means.
+
+- Reading is unaffected: the stored instant is the stored instant.
+- Writing the **second** of the two instants in a wall-clock notation (`isoLocalDateTime`, `minutes`) throws
+  `AmbiguousTimeError`, a subclass of `RangeError` that carries the record zone, and the record is left alone. The
+  views catch it and show the reason to the user.
+- The first instant, an offset notation (`isoDateTime`, where the offset tells the two apart), and `epochMs` are all
+  written as they are.
+- A clock that goes forward skips an hour. `instantIn(wall, zone, before)` is the instant a zone's wall clock points
+  at, and a view uses it when a custom notation follows the same write rules as the built-in ones.
+
+Working time is a separate matter: how long a day is, and which days count, is the working calendar of
+<a href={href('/reference/scheduling/')}>`flowact/scheduling`</a>, not the date notation.
+
+## Limits
+
+- Values are read with the runtime's `Intl`. No locale or zone data is bundled, so an old runtime reads old zone
+  rules.
+- Reading a zone name the runtime does not accept gives `undefined` for a wall-clock notation, and writing one
+  throws `RangeError`.
+- A key that holds a day in one record and a moment in another needs a notation of your own; no built-in one reads
+  both.
+
+The whole API, including durations and the shared date text formatter, is in
+<a href={href('/reference/time/')}>the `flowact/time` reference</a>.

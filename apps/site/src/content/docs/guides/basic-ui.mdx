@@ -1,0 +1,70 @@
+---
+title: Basic UI
+description: Buttons, forms, dialogs, menus, and navigation that match the views, and the rules all of them follow.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { href } from '../../../../site.config.mjs';
+import react from '../../../../examples/basic-ui/react/App.tsx?raw';
+import vue from '../../../../examples/basic-ui/vue/App.vue?raw';
+import svelte from '../../../../examples/basic-ui/svelte/App.svelte?raw';
+import angular from '../../../../examples/basic-ui/angular/app.ts?raw';
+
+An app around a Gantt or a grid needs buttons, forms, dialogs, and menus too. The basic UI is that part. It reads the
+same `--fs-*` variables as the views, so one preset restyles both, and it comes in the same package.
+
+<Example
+  page="ui-screens"
+  search="screen=settings"
+  title="A settings screen"
+  height={560}
+  note="One of eleven screens made of these components and the views. The menu opens the others."
+/>
+
+## A dialog with a form
+
+Each tab is a whole component. It opens a dialog, checks two fields, and adds a task to a list.
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={react} lang="tsx" title="App.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={vue} lang="vue" title="App.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={svelte} lang="svelte" title="App.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={angular} lang="ts" title="app.ts" /></TabItem>
+</Tabs>
+
+- `Field` ties the label, the hint, and the error to the control inside it, for the eye and for a screen reader.
+- `Form` hands `onSubmit` the values by field name. An empty required field gets its error, and focus goes to the
+  first one that is wrong.
+- The date arrives as `2026-03-02`, a date with no time and no zone.
+- The dialog keeps Tab inside it, closes on Escape, and gives focus back to the button that opened it.
+
+There is no stylesheet to import. A component adds its own rules when it mounts.
+
+## Find a component
+
+The names are the same in the four frameworks. Each reference has a page per component, with an example and a table
+of its props.
+
+- <a href={href('/reference/ui-react/')}>React</a>
+- <a href={href('/reference/ui-vue/')}>Vue</a>
+- <a href={href('/reference/ui-svelte/')}>Svelte</a>
+- <a href={href('/reference/ui-angular/')}>Angular</a>
+
+## The rules they share
+
+- **Values.** Give `value` and the app owns the value. Give `defaultValue` and the component does. A checkbox takes
+  `checked`, and an overlay takes `open`. <a href={href('/reference/ui/#values')}>Every pair, and its form in Vue and Angular</a>.
+- **Your own form library.** Leave out `Form` and pass the error text to `error` of `Field`.
+  <a href={href('/reference/ui/#forms')}>With React Hook Form, as an example</a>.
+- **Words.** The text a component writes by itself is English, and `messages` replaces it.
+- **Sizes.** Controls of one `size` line up with each other. The default is `md`.
+- **Server rendering.** Import `flowact/ui.css` once, and the page is styled before any script runs.
+  <a href={href('/reference/ui/#server-rendering')}>Where the import goes in each framework</a>.
+- **A strict content security policy.** It works with a nonce in one `<meta>` tag.
+  <a href={href('/reference/ui/#csp')}>The tag, and the one exception under Trusted Types</a>.
+
+## What is not checked yet
+
+Names, roles, keys, and focus are tested in Chrome, Firefox, and WebKit. No one has yet gone through the basic UI with
+a real screen reader or on a real phone.

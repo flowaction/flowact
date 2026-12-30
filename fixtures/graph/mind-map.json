@@ -1,0 +1,12 @@
+[
+  { "id": "root", "text": "Release plan", "size": { "width": 200, "height": 72 } },
+  { "id": "a", "text": "Scope", "parent": "root", "branch": "right" },
+  { "id": "a1", "text": "Must have", "parent": "a" },
+  { "id": "a2", "text": "Later", "parent": "a", "see": [{ "source": "c2", "kind": "related" }] },
+  { "id": "b", "text": "Risks", "parent": "root", "branch": "left" },
+  { "id": "b1", "text": "Layout speed", "parent": "b", "see": [{ "source": "a1" }] },
+  { "id": "b2", "text": "Browser support", "parent": "b" },
+  { "id": "c", "text": "People", "parent": "root", "branch": "right" },
+  { "id": "c1", "text": "Owners", "parent": "c" },
+  { "id": "c2", "text": "Reviewers", "parent": "c", "see": [{ "source": "gone" }] }
+]

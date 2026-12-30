@@ -1,0 +1,48 @@
+name: Setup
+description: Node, pnpm, workspace and tools dependencies, and optionally the test browsers.
+inputs:
+  browsers:
+    description: Install Playwright's Firefox and WebKit.
+    default: 'true'
+  registry-url:
+    description: Passed to actions/setup-node.
+    default: ''
+runs:
+  using: composite
+  steps:
+    # The browser tests read and write local wall-clock times; they are verified in America/Chicago.
+    - if: runner.os == 'Linux'
+      run: sudo timedatectl set-timezone America/Chicago
+      shell: bash
+    - if: runner.os == 'macOS'
+      run: sudo systemsetup -settimezone America/Chicago > /dev/null
+      shell: bash
+    - run: echo "TZ=America/Chicago" >> "$GITHUB_ENV"
+      shell: bash
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      with:
+        node-version: 26.13.0
+        cache: pnpm
+        registry-url: ${{ inputs.registry-url }}
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: npm ci
+      shell: bash
+      working-directory: tools
+    # The playwright-core 1.58.2 installer hangs after the download on Node 26.
+    - if: inputs.browsers == 'true'
+      run: npx -y node@24 node_modules/playwright-core/cli.js install --with-deps firefox webkit
+      shell: bash
+      working-directory: tools
+    # The gates are written against current Chrome stable; the runner image can lag a release behind.
+    - if: inputs.browsers == 'true'
+      id: chrome
+      uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+      with:
+        chrome-version: stable
+    - if: inputs.browsers == 'true'
+      run: |
+        echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+        "${{ steps.chrome.outputs.chrome-path }}" --version
+      shell: bash

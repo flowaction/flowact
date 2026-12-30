@@ -1,0 +1,74 @@
+/*
+ * The app chrome around the views: a header, three cards and two buttons, drawn straight from the shadcn/ui
+ * variables the page loads (`var(--background)`, `var(--primary)`, and so on). Nothing here reads a `--fs-` token, so
+ * the page shows two stylesheets that were handed the same theme and agreed: the app's own, and ours through
+ * `shadcnPreset`. These rules want the current OKLCH form, where a variable is a whole color; chrome written against
+ * a theme in the older bare HSL triplets needs `hsl(var(--background))` instead. `shadcnPreset` reads both.
+ */
+.kit-body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+}
+
+.kit-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.kit-brand { font-weight: 600; }
+.kit-grow { flex: 1; }
+.kit-nav { display: flex; gap: 4px; }
+
+.kit-nav a {
+  padding: 6px 10px;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.kit-nav a[aria-current] { background: var(--accent); color: var(--accent-foreground); }
+
+.kit-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 12px;
+}
+
+.kit-button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kit-outline { background: var(--background); color: var(--foreground); border-color: var(--border); }
+.kit-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.kit-main { display: grid; gap: 16px; padding: 16px; }
+
+.kit-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.kit-card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.kit-card p { margin: 2px 0 12px; }
+.kit-muted { color: var(--muted-foreground); font-size: 13px; }
+.kit-fault { padding: 16px; color: var(--destructive); }

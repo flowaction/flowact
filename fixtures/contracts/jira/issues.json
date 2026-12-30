@@ -1,0 +1,205 @@
+{
+  "isLast": true,
+  "names": {
+    "customfield_10300": "Start date"
+  },
+  "issues": [
+    {
+      "id": "40001",
+      "key": "ORB-1",
+      "fields": {
+        "summary": "Field season logistics",
+        "issuetype": { "id": "11000", "name": "Epic", "subtask": false, "hierarchyLevel": 1 },
+        "status": { "id": "3", "name": "In Progress" },
+        "assignee": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "reporter": { "accountId": "acc-ines-02", "displayName": "Ines Varga", "timeZone": "Europe/Budapest" },
+        "created": "2026-10-05T10:12:40.118+0200",
+        "updated": "2026-11-09T14:03:27.640+0100",
+        "duedate": "2026-12-18",
+        "resolutiondate": null,
+        "customfield_10300": "2026-10-19",
+        "issuelinks": []
+      }
+    },
+    {
+      "id": "40002",
+      "key": "ORB-2",
+      "fields": {
+        "summary": "Book vehicle rentals",
+        "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "3", "name": "In Progress" },
+        "parent": { "id": "40001", "key": "ORB-1", "fields": { "summary": "Field season logistics", "issuetype": { "id": "11000", "name": "Epic", "subtask": false, "hierarchyLevel": 1 } } },
+        "subtasks": [
+          { "id": "40003", "key": "ORB-3", "fields": { "summary": "Compare rental quotes", "status": { "id": "1", "name": "To Do" }, "issuetype": { "id": "11003", "name": "Subtask", "subtask": true, "hierarchyLevel": -1 } } },
+          { "id": "40004", "key": "ORB-4", "fields": { "summary": "Collect driver licences", "status": { "id": "1", "name": "To Do" }, "issuetype": { "id": "11003", "name": "Subtask", "subtask": true, "hierarchyLevel": -1 } } }
+        ],
+        "assignee": { "accountId": "acc-kenji-03", "displayName": "Kenji Arai", "timeZone": "Asia/Tokyo" },
+        "reporter": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "created": "2026-10-06T03:01:02.004+0200",
+        "updated": "2026-11-10T09:45:09.551+0100",
+        "duedate": "2026-11-27",
+        "resolutiondate": null,
+        "customfield_10300": "2026-11-16",
+        "labels": ["import"],
+        "timetracking": { "originalEstimate": "3d", "originalEstimateSeconds": 86400, "remainingEstimate": "1d 4h", "remainingEstimateSeconds": 43200, "timeSpent": "1d 4h", "timeSpentSeconds": 43200 },
+        "issuelinks": [
+          { "id": "30001", "type": { "id": "20100", "name": "Blocks", "inward": "is held up by", "outward": "holds up" }, "outwardIssue": { "id": "40008", "key": "ORB-8", "fields": { "summary": "Route plan per site" } } },
+          { "id": "30002", "type": { "id": "20100", "name": "Blocks", "inward": "is held up by", "outward": "holds up" }, "inwardIssue": { "id": "40005", "key": "ORB-5", "fields": { "summary": "Approve travel budget" } } }
+        ]
+      }
+    },
+    {
+      "id": "40003",
+      "key": "ORB-3",
+      "fields": {
+        "summary": "Compare rental quotes",
+        "issuetype": { "id": "11003", "name": "Subtask", "subtask": true, "hierarchyLevel": -1 },
+        "status": { "id": "1", "name": "To Do" },
+        "parent": { "id": "40002", "key": "ORB-2", "fields": { "summary": "Book vehicle rentals", "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 } } },
+        "assignee": { "accountId": "acc-kenji-03", "displayName": "Kenji Arai", "timeZone": "Asia/Tokyo" },
+        "reporter": { "accountId": "acc-kenji-03", "displayName": "Kenji Arai", "timeZone": "Asia/Tokyo" },
+        "created": "2026-10-07T01:30:00.000+0200",
+        "updated": "2026-10-07T01:30:00.000+0200",
+        "duedate": null,
+        "resolutiondate": null,
+        "timetracking": { "originalEstimate": "4h", "originalEstimateSeconds": 14400, "remainingEstimate": "4h", "remainingEstimateSeconds": 14400 },
+        "issuelinks": []
+      }
+    },
+    {
+      "id": "40004",
+      "key": "ORB-4",
+      "fields": {
+        "summary": "Collect driver licences",
+        "issuetype": { "id": "11003", "name": "Subtask", "subtask": true, "hierarchyLevel": -1 },
+        "status": { "id": "1", "name": "To Do" },
+        "parent": { "id": "40002", "key": "ORB-2", "fields": { "summary": "Book vehicle rentals", "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 } } },
+        "assignee": null,
+        "reporter": { "accountId": "acc-kenji-03", "displayName": "Kenji Arai", "timeZone": "Asia/Tokyo" },
+        "created": "2026-10-07T01:41:13.902+0200",
+        "updated": "2026-10-21T04:02:45.300+0200",
+        "issuelinks": []
+      }
+    },
+    {
+      "id": "40005",
+      "key": "ORB-5",
+      "fields": {
+        "summary": "Approve travel budget",
+        "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "5", "name": "Done" },
+        "parent": { "id": "40001", "key": "ORB-1", "fields": { "summary": "Field season logistics", "issuetype": { "id": "11000", "name": "Epic", "subtask": false, "hierarchyLevel": 1 } } },
+        "assignee": { "accountId": "acc-ines-02", "displayName": "Ines Varga", "timeZone": "Europe/Budapest" },
+        "reporter": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "created": "2026-10-02T16:20:05.777+0200",
+        "updated": "2026-10-30T09:15:51.020+0100",
+        "duedate": "2026-10-30",
+        "resolutiondate": "2026-10-30T09:15:50.988+0100",
+        "timetracking": { "originalEstimate": "2h 30m", "originalEstimateSeconds": 9000, "remainingEstimate": "0m", "remainingEstimateSeconds": 0, "timeSpent": "3h", "timeSpentSeconds": 10800 },
+        "worklog": [
+          { "id": "60001", "issueId": "40005", "author": { "accountId": "acc-ines-02", "displayName": "Ines Varga" }, "started": "2026-10-29T13:00:00.000+0100", "timeSpent": "3h", "timeSpentSeconds": 10800 }
+        ],
+        "issuelinks": [
+          { "id": "30002", "type": { "id": "20100", "name": "Blocks", "inward": "is held up by", "outward": "holds up" }, "outwardIssue": { "id": "40002", "key": "ORB-2", "fields": { "summary": "Book vehicle rentals" } } }
+        ]
+      }
+    },
+    {
+      "id": "40006",
+      "key": "ORB-6",
+      "fields": {
+        "summary": "Archive last season photos",
+        "issuetype": { "id": "11002", "name": "Task", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "1", "name": "To Do" },
+        "assignee": null,
+        "reporter": { "accountId": "acc-ines-02", "displayName": "Ines Varga", "timeZone": "Europe/Budapest" },
+        "created": "2026-09-28T09:55:31.410+0200",
+        "updated": "2026-09-28T09:55:31.410+0200",
+        "duedate": null,
+        "resolutiondate": null,
+        "issuelinks": [
+          { "id": "30003", "type": { "id": "20200", "name": "Relates", "inward": "is tied to", "outward": "ties to" }, "inwardIssue": { "id": "40007", "key": "ORB-7", "fields": { "summary": "Photo upload fails on slow links" } } }
+        ]
+      }
+    },
+    {
+      "id": "40007",
+      "key": "ORB-7",
+      "fields": {
+        "summary": "Photo upload fails on slow links",
+        "issuetype": { "id": "11004", "name": "Bug", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "4", "name": "In Review" },
+        "assignee": { "accountId": "acc-paulo-04", "displayName": "Paulo Reis", "timeZone": "America/Sao_Paulo" },
+        "reporter": { "accountId": "acc-kenji-03", "displayName": "Kenji Arai", "timeZone": "Asia/Tokyo" },
+        "created": "2026-11-04T01:48:09.006+0100",
+        "updated": "2026-11-11T14:12:00.450+0100",
+        "duedate": "2026-11-13",
+        "resolutiondate": null,
+        "timetracking": { "originalEstimate": "1d", "originalEstimateSeconds": 28800, "remainingEstimate": "2h", "remainingEstimateSeconds": 7200, "timeSpent": "6h", "timeSpentSeconds": 21600 },
+        "issuelinks": [
+          { "id": "30003", "type": { "id": "20200", "name": "Relates", "inward": "is tied to", "outward": "ties to" }, "outwardIssue": { "id": "40006", "key": "ORB-6", "fields": { "summary": "Archive last season photos" } } },
+          { "id": "30004", "type": { "id": "20300", "name": "Duplicate", "inward": "is repeated by", "outward": "repeats" }, "inwardIssue": { "id": "40010", "key": "ORB-10", "fields": { "summary": "Uploads time out at base camp" } } }
+        ]
+      }
+    },
+    {
+      "id": "40008",
+      "key": "ORB-8",
+      "fields": {
+        "summary": "Route plan per site",
+        "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "1", "name": "To Do" },
+        "parent": { "id": "40001", "key": "ORB-1", "fields": { "summary": "Field season logistics", "issuetype": { "id": "11000", "name": "Epic", "subtask": false, "hierarchyLevel": 1 } } },
+        "assignee": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "reporter": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "created": "2026-10-06T11:20:44.315+0200",
+        "updated": "2026-11-02T08:00:12.000+0100",
+        "duedate": "2026-12-04",
+        "resolutiondate": null,
+        "customfield_10300": "2026-11-30",
+        "timetracking": { "originalEstimate": "1w", "originalEstimateSeconds": 144000, "remainingEstimate": "1w", "remainingEstimateSeconds": 144000 },
+        "issuelinks": [
+          { "id": "30001", "type": { "id": "20100", "name": "Blocks", "inward": "is held up by", "outward": "holds up" }, "inwardIssue": { "id": "40002", "key": "ORB-2", "fields": { "summary": "Book vehicle rentals" } } }
+        ]
+      }
+    },
+    {
+      "id": "40009",
+      "key": "ORB-9",
+      "fields": {
+        "summary": "Mark fuel stops",
+        "issuetype": { "id": "11003", "name": "Subtask", "subtask": true, "hierarchyLevel": -1 },
+        "status": { "id": "1", "name": "To Do" },
+        "parent": { "id": "40008", "key": "ORB-8", "fields": { "summary": "Route plan per site", "issuetype": { "id": "11001", "name": "Story", "subtask": false, "hierarchyLevel": 0 } } },
+        "assignee": { "accountId": "acc-paulo-04", "displayName": "Paulo Reis", "timeZone": "America/Sao_Paulo" },
+        "reporter": { "accountId": "acc-ruth-01", "displayName": "Ruth Okafor", "timeZone": "Africa/Lagos" },
+        "created": "2026-10-08T17:00:00.000+0200",
+        "updated": "2026-10-08T17:00:00.000+0200",
+        "duedate": "2026-12-02",
+        "resolutiondate": null,
+        "timetracking": { "originalEstimate": "45m", "originalEstimateSeconds": 2700, "remainingEstimate": "45m", "remainingEstimateSeconds": 2700 },
+        "issuelinks": [
+          { "id": "30005", "type": { "id": "20200", "name": "Relates", "inward": "is tied to", "outward": "ties to" }, "outwardIssue": { "id": "41003", "key": "OPS-3", "fields": { "summary": "Renew the depot lease" } } }
+        ]
+      }
+    },
+    {
+      "id": "40010",
+      "key": "ORB-10",
+      "fields": {
+        "summary": "Uploads time out at base camp",
+        "issuetype": { "id": "11004", "name": "Bug", "subtask": false, "hierarchyLevel": 0 },
+        "status": { "id": "5", "name": "Done" },
+        "assignee": { "accountId": "acc-paulo-04", "displayName": "Paulo Reis", "timeZone": "America/Sao_Paulo" },
+        "reporter": { "accountId": "acc-ines-02", "displayName": "Ines Varga", "timeZone": "Europe/Budapest" },
+        "created": "2026-11-04T07:05:59.230+0100",
+        "updated": "2026-11-05T16:30:00.000+0100",
+        "duedate": null,
+        "resolutiondate": "2026-11-05T16:29:58.101+0100",
+        "issuelinks": [
+          { "id": "30004", "type": { "id": "20300", "name": "Duplicate", "inward": "is repeated by", "outward": "repeats" }, "outwardIssue": { "id": "40007", "key": "ORB-7", "fields": { "summary": "Photo upload fails on slow links" } } }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+/* Page chrome of the basic UI kit pages. No kit rule is here: the kit brings its own from @flowact/ui-css. */
+.ui-basics { display: grid; gap: 16px; justify-items: start; padding: 16px; }
+.ui-basics > section { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ui-stack { display: grid; gap: 8px; justify-items: start; }
+/* Narrower than the longest option, so a popup cannot take its width from the trigger alone. */
+#narrow { width: 120px; }
+/* A clipping, composited box: a popup inside it would be cut off and would not follow its trigger. */
+#clipped { width: 200px; height: 60px; overflow: hidden; transform: translateZ(0); }
+/* The page grows with its sections, instead of the 720 px the component pages use. */
+#root { height: auto; }
+/* The parity page: the kit in one column, the Gantt and the grid in the other, under one preset switch. */
+.ui-views { display: grid; gap: 16px; padding: 16px; }
+.ui-views > #switch { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ui-views-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ui-views h2 { margin: 0 0 8px; font-size: 14px; color: var(--fs-muted-fg, #44546f); }
+.ui-views #gantt, .ui-views #grid { height: 240px; }
+.ui-views #grid { margin-top: 16px; }
+/* The fields pages: two columns of fields, each as wide as a form usually is. */
+.ui-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; align-items: start; padding: 16px; }
+.ui-fields > section { display: grid; gap: 16px; }
+.ui-row { display: flex; gap: 8px; align-items: center; }
+/* A component under its name, as the Select and Combobox pages lay them out. */
+.ui-cell { display: grid; gap: 4px; justify-items: start; }
+.ui-cell > small { color: var(--fs-muted-fg, #44546f); }
+/* A row of the long list on the times pages. */
+.ui-line { padding: 8px 12px; border: 1px solid var(--fs-border, #dcdfe4); border-radius: 6px; color: var(--fs-fg, #172b4d); font-size: 13px; line-height: 1.5; }
+#list > [role="list"] { flex: 1 0 100%; }
+
+/* The right-click area of the overlays page. Here and not in a style attribute, which a strict policy blocks. */
+#area { padding: 24px; }

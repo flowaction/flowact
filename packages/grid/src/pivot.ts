@@ -1,0 +1,615 @@
+/**
+ * The Grid's pivot view: the `pivot` option checked against the
+ * columns once, then each `derivePivot` result laid out as grid columns, body rows, a total row, and header bands.
+ * DOM-free: the grid draws the view.
+ */
+import {
+  bucketEnd,
+  bucketStart,
+  derivePivot,
+  pivotFixedCells,
+  PivotSizeError,
+  type AggregateFn,
+  type BucketAggregate,
+  type BucketOptions,
+  type BucketUnit,
+  type ColumnFilter,
+  type ComputeResult,
+  type FieldAggregate,
+  type FilterNode,
+  type PivotCell,
+  type PivotFieldLevel,
+  type PivotLevel,
+  type PivotMember,
+  type PivotQuery,
+  type PivotRequest,
+  type PivotResult,
+  type Row,
+  type Scalar,
+} from '@flowact/data';
+import type { Cell, MergeRange, Sheet, SheetRow } from '@flowact/export';
+import type { WallRange, WallTime } from '@flowact/recurrence';
+import { dateText, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
+import type { DurationUnits } from '@flowact/time-editor';
+import { normalizeState, optionText, resolveColumn, timeOf, timeText, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type LocalText } from './columns.ts';
+import type { GridMessages } from './messages.ts';
+import { bold, dateCell, MAX_LEVEL, PX_PER_CHAR, text, type SheetFormat } from './sheet.ts';
+
+export interface GridPivot {
+  /** Row axis levels, the outermost first. */
+  readonly rows: readonly GridPivotLevel[];
+  /** Column axis levels, the outermost first. */
+  readonly columns: readonly GridPivotLevel[];
+  /** Each cell's aggregates, one grid column each under every column line. Without it, or empty, a cell shows its record count. */
+  readonly values?: readonly GridPivotValue[];
+}
+
+/**
+ * A column id groups by the column's value. An object groups the dates of a `time` or `type: 'date'` column by a
+ * calendar unit (`weekStart` 0 is Sunday, default 1), or by the given ranges.
+ */
+export type GridPivotLevel =
+  | string
+  | { readonly column: string; readonly unit: BucketUnit; readonly weekStart?: number }
+  | { readonly column: string; readonly ranges: readonly WallRange[] };
+
+export interface GridPivotValue {
+  readonly column: string;
+  readonly fn: AggregateFn | 'countUnique';
+}
+
+declare const engineBrand: unique symbol;
+/** The `pivotEngine` option's type, a function whose shape is internal: `gridPivot` is its one value. */
+export type GridPivotEngine = ((internal: never) => unknown) & { readonly [engineBrand]: true };
+/**
+ * The `pivotEngine` option, which `pivot` needs: the pivot code and `@flowact/data`'s `derivePivot` and bucket code
+ * reach a bundle only through this import.
+ */
+export const gridPivot = pivotPlan as unknown as GridPivotEngine;
+
+/** A date cell of a pivot's time axis: its start, and its value on each line of `PivotSeries.series`. */
+export interface PivotPoint {
+  readonly time: TimeValue;
+  /** Null where the cell has no value: an empty cell's min, max, or avg. */
+  readonly values: readonly (number | null)[];
+}
+
+/**
+ * A pivot's cells over time, as plain data for a chart: `@flowact/chart` draws it as
+ * `{ kind: 'values', ...grid.getPivotSeries() }`. The time axis is the outermost row level when it groups dates, else the
+ * outermost column level when it does; without either it has no points.
+ */
+export interface PivotSeries {
+  /** A point per date cell of the time axis, in time order. Lines with an empty, unreadable, or outside date have none. */
+  readonly records: readonly PivotPoint[];
+  /** A point's date cell start, date-only unless a `ranges` cell starts at a time of day. */
+  readonly time: Pick<TimeField<PivotPoint>, 'read'>;
+  /**
+   * A line per member of the other axis's outermost level, then one for its total, each times each value that is not a
+   * date column's min or max. Named by the member or `messages.total`, then the value header, as the grid heads them.
+   */
+  readonly series: readonly { readonly label: string; value(point: PivotPoint): number | null }[];
+}
+
+/** No pivot shown, or no time axis. */
+export const NO_SERIES: PivotSeries = { records: [], time: { read: () => null }, series: [] };
+
+/** Column id of the pivot's row header column. */
+export const PIVOT_ROWS = 'fs-pivot-rows';
+/** The cap on row lines times column lines: `derivePivot`'s default. */
+export const MAX_CELLS = 1_000_000;
+
+/** A row line of a pivot result: the record a pivot row shows. */
+export interface PivotLine {
+  /** The JSON array of the path's member keys: a value, a date cell's start, or a special member's kind. */
+  readonly id: string;
+  /** The subtotal line above it, null on the outermost row level and for the total line. */
+  readonly parent: string | null;
+  /** Its place in the result, what the row header sorts by. Null for a special member or an empty value, which sort last both ways. */
+  readonly order: number | null;
+  readonly label: string;
+  /** By column line of the result. */
+  readonly cells: readonly PivotCell[];
+}
+
+/** A header cell over grid columns [from, to). */
+export interface PivotBand {
+  readonly from: number;
+  readonly to: number;
+  readonly label: string;
+}
+
+export interface PivotView {
+  /** The row header column, then each column line's value columns: a line's children before it, the total last. */
+  readonly columns: readonly Column<PivotLine>[];
+  /** Identity of `columns` and `bands`: views with the same key lay out the same headers. */
+  readonly key: string;
+  /** Body rows, a subtotal line above its children. */
+  readonly lines: readonly PivotLine[];
+  /** The total line as the summary row, when the row axis has levels. Without, the total line is the one body row. */
+  readonly total: PivotLine | null;
+  /** Header rows above the value headers, one per column level, each band in column order. */
+  readonly bands: readonly (readonly PivotBand[])[];
+  /**
+   * The column state for these columns: `next`'s sort and settings of the columns shown, pinned ones in its order and
+   * unpinned ones in view order, none hidden; its filters for the grid's columns. The pins and sort `next` gives columns
+   * this view lacks stay in it, in their places, for the view that shows them again.
+   */
+  settle(next: ColumnState | undefined): ColumnState;
+  /**
+   * `bands` over the columns as shown, by display index from `at`: each band split into runs of adjacent columns on one
+   * side, and on a pinned side an empty band over each gap, since pinned bands sit in line.
+   */
+  place(at: (id: string) => number, left: number, right: number): readonly (readonly PivotBand[])[];
+  /**
+   * The view as the grid shows it, for `getSheet`: a row per band row, `shown.bands` merged over their columns, the bold
+   * header row, the body rows in `shown.rows` order with their tree level, and the bold total line. A row header cell
+   * holds the line's label; a value cell holds the aggregate as a value, a date column's min or max as a date cell.
+   */
+  sheet(shown: PivotShown, format: SheetFormat): Sheet;
+  /** The cells over time, read from the result as laid out: a server's values as sent. */
+  series(): PivotSeries;
+}
+
+/** What `sheet` takes from the grid. */
+export interface PivotShown {
+  readonly name: string;
+  /** Column ids in display order. */
+  readonly ids: readonly string[];
+  readonly widths: readonly number[];
+  /** Left-pinned columns, frozen with the header rows. */
+  readonly left: number;
+  /** The bands as `place` gave them. */
+  readonly bands: readonly (readonly PivotBand[])[];
+  /** The body rows in display order. */
+  readonly rows: readonly Row[];
+}
+
+export interface PivotPlan<R> {
+  /** Header band rows: one per column level. */
+  readonly bands: number;
+  /** The view of `records`, those past the filters, or 'too-large' when it has more than `MAX_CELLS` cells. */
+  view(records: readonly R[], filters: Readonly<Record<string, ColumnFilter>>): PivotView | 'too-large';
+  /**
+   * The same pivot for the server, its fields and aggregate fields the column ids, or 'too-large' when its
+   * fixed cells alone pass `MAX_CELLS`. Without the signal. `where` rides along in the request's query; the caller
+   * sends one only when the server declared it.
+   */
+  request(filters: Readonly<Record<string, ColumnFilter>>, where?: FilterNode): Omit<PivotRequest, 'signal'> | 'too-large';
+  /**
+   * A server's result laid out as sent: no accessor or aggregate runs. 'too-large' when it has more than `MAX_CELLS`
+   * cells. Throws TypeError when it fails a check of the server result, which shows it could not have come from the request.
+   */
+  show(result: ComputeResult): PivotView | 'too-large';
+}
+
+export interface PlanContext {
+  readonly zone: string;
+  readonly msgs: Required<GridMessages>;
+  /** The grid's locale, hour cycle, and calendar system: the labels' text and the calendar of the date cells. */
+  readonly text: DateTextOptions;
+  readonly loc: LocalText | undefined;
+  /** The grid's `timeMessages.units`: the letters of `duration` values on screen. */
+  readonly units?: DurationUnits | undefined;
+  /** The px a header cell needs to show `label` whole: a value column is widened to it from 120 px. */
+  readonly header?: ((label: string) => number) | undefined;
+}
+
+interface Axis<R> {
+  /** The column id: the field key of the server request. */
+  readonly column: string;
+  readonly date: boolean;
+  readonly header: string;
+  readonly width: number;
+  /** The level for `derivePivot`, with the date filter's range when it applies. */
+  readonly level: (range: WallRange | undefined) => PivotLevel<R>;
+  /** A calendar unit date level: the column whose date filter gives its range, and the unit's options. */
+  readonly auto?: { readonly column: string; readonly by: BucketOptions & { readonly unit: BucketUnit } };
+  readonly label: (m: PivotMember) => string;
+}
+
+interface Value<R> {
+  readonly aggregate: BucketAggregate<R>;
+  readonly field: FieldAggregate;
+  readonly header: string;
+  readonly show: (n: number) => string;
+  /** The aggregate as a sheet cell, when not the number itself. */
+  readonly cell?: (n: number, format: SheetFormat) => Cell;
+}
+
+const DAY = 86_400_000;
+const dayStart = (t: number): WallTime => (Math.floor(t / DAY) * DAY) as WallTime;
+const VALUE_WIDTH = 120;
+const INDENT_PX = 16;
+/** The aggregates a column's type takes, the default first. */
+export const FNS: Readonly<Record<'number' | 'date' | 'other', readonly GridPivotValue['fn'][]>> = {
+  number: ['sum', 'avg', 'min', 'max', 'count', 'countUnique'],
+  date: ['count', 'min', 'max', 'countUnique'],
+  other: ['count', 'countUnique'],
+};
+/** The calendar of the date cells, the one the labels show (`calendarSystem` or the locale's); undefined for Gregorian. */
+export const pivotCalendar = (text: DateTextOptions): string | undefined => {
+  const calendar = dateText(text, { year: 'numeric' }).resolvedOptions().calendar;
+  return calendar === 'gregory' || calendar === 'iso8601' ? undefined : calendar;
+};
+/** A member's key under its parent: the value, the date cell's start, or the special kind. */
+const keyOf = (m: PivotMember): Scalar | readonly [string] => {
+  const k = m.kind === 'value' ? m.value : m.kind === 'bucket' ? m.from : m.kind;
+  // JSON writes NaN and the infinities as null: in an array they stay apart from null and from text.
+  return typeof k === 'number' && !Number.isFinite(k) ? [String(k)] : k;
+};
+const idOf = (path: readonly PivotMember[]): string => JSON.stringify(path.map(keyOf));
+
+/** Rejects a server pivot result that breaks check `check`, a short statement of what it must hold. */
+const fail = (check: number, what: string): never => {
+  throw new TypeError(`the server's pivot result fails check ${check} (${what})`);
+};
+/** Inside the bucket range, out of which a date label's formatter throws. */
+const inBuckets = (t: unknown): boolean => {
+  try {
+    bucketStart('day', t as WallTime);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const SCALARS = new Set(['string', 'number', 'boolean']);
+/** Check 6: a value level holds values, a date level date cells and the special members. */
+const memberFits = (m: PivotMember | undefined, date: boolean): boolean =>
+  date
+    ? m?.kind === 'bucket'
+      ? inBuckets(m.from) && inBuckets(m.to) && m.from < m.to
+      : m?.kind === 'outside' || m?.kind === 'empty' || m?.kind === 'unreadable'
+    : m?.kind === 'value' && (m.value === null || SCALARS.has(typeof m.value));
+/** Check 7: a count of records and finite or empty aggregates. */
+const cellFits = (c: PivotCell | undefined): boolean =>
+  Number.isInteger(c?.count) && c!.count >= 0 && typeof c!.aggregates === 'object' && c!.aggregates !== null && Object.values(c!.aggregates).every((v) => v === null || Number.isFinite(v));
+/**
+ * Checks 3 to 6 on an axis's lines: the total line first and only first, then paths no longer than the axis, in
+ * preorder under a parent already listed, none twice, each member of its level's kind.
+ */
+function checkAxis(lines: readonly (readonly PivotMember[])[], dates: readonly boolean[]): void {
+  if (!lines.length) fail(3, 'each axis starts with the total line [] and no line is longer than its levels');
+  const ids = new Set<string>();
+  /** By path length: the id of the latest line that long under the current parents. */
+  const idAtLength: string[] = [];
+  lines.forEach((path, i) => {
+    if (!Array.isArray(path) || (i === 0) !== (path.length === 0) || path.length > dates.length) fail(3, 'each axis starts with the total line [] and no line is longer than its levels');
+    if (!path.every((m, d) => memberFits(m, dates[d]!))) fail(6, 'each member fits the kind of its level');
+    const n = path.length;
+    if (n > idAtLength.length || (n > 0 && idOf(path.slice(0, -1)) !== idAtLength[n - 1])) fail(4, 'lines are in preorder, each under its parent path');
+    const id = idOf(path);
+    if (ids.has(id)) fail(5, 'no member repeats under one parent');
+    ids.add(id);
+    idAtLength.length = n;
+    idAtLength.push(id);
+  });
+}
+
+/**
+ * Checks `pivot` against the columns and the text options. Throws RangeError for a column it does not name, a date
+ * level on a column without dates, a level with both `unit` and `ranges`, a value the column's type does not take or
+ * named twice, a quarter in a calendar without quarters, a range outside the bucket range, and the other settings
+ * `derivePivot` refuses, all before any record is read.
+ */
+export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { zone, msgs, text: textOptions, loc, units, header: fit }: PlanContext): PivotPlan<R> {
+  if (textOptions.calendarSystem !== undefined) bucketStart('month', 0 as WallTime, { calendarSystem: textOptions.calendarSystem });
+  const calendarSystem = pivotCalendar(textOptions);
+  const format = (fields: DateFields): ((t: number) => string) => {
+    const f = dateText(textOptions, fields);
+    return (t) => f.format(t);
+  };
+  const day = format({ year: 'numeric', month: 'short', day: 'numeric' });
+  const year = format({ year: 'numeric' });
+  const monthPart = dateText({ locale: 'en-US', ...(calendarSystem && { calendarSystem }) }, { month: 'numeric', numberingSystem: 'latn' });
+  const quarter = (t: number): number => Math.floor((Number(monthPart.formatToParts(t).find((p) => p.type === 'month')?.value) - 1) / 3) + 1;
+  const UNIT: Readonly<Record<BucketUnit, (from: number) => string>> = {
+    day,
+    week: (t) => msgs.pivotWeek(day(t)),
+    month: format({ year: 'numeric', month: 'short' }),
+    quarter: (t) => msgs.pivotQuarter(quarter(t), year(t)),
+    year,
+  };
+  const special = { outside: msgs.pivotOutside, empty: msgs.empty, unreadable: msgs.pivotUnreadable } as const;
+  const count = loc ? loc.number : String;
+
+  const byId = new Map(defs.map((d) => [d.id, d]));
+  const columnOf = (id: string): { readonly def: ColumnDef<R>; readonly col: Column<R>; readonly date: boolean } => {
+    const def = byId.get(id);
+    if (!def) throw new RangeError(`pivot names no column "${id}"`);
+    const col = resolveColumn(def, zone, msgs, loc, units);
+    return { def, col, date: def.time !== undefined || col.type === 'date' };
+  };
+  /** A `time` field's null is an empty date and undefined an unreadable one; other date columns read their value as the cells do. */
+  const dateOf = (def: ColumnDef<R>, col: Column<R>): ((r: R) => WallTime | null | undefined) => {
+    const field = def.time;
+    if (field) {
+      return (r) => {
+        const t = field.read(r, zone);
+        return t ? t.wall : t;
+      };
+    }
+    return (r) => {
+      const v = col.value(r);
+      const t = typeof v === 'string' ? timeOf(v) : v === null ? null : undefined;
+      return t ? t.wall : t;
+    };
+  };
+
+  const axisOf = (l: GridPivotLevel): Axis<R> => {
+    if (typeof l === 'string') {
+      const { def, col } = columnOf(l);
+      const level: PivotLevel<R> = { kind: 'value', value: col.value };
+      return { column: l, date: false, header: col.header, width: def.width ?? VALUE_WIDTH, level: () => level, label: (m) => (m.kind === 'value' && m.value !== null ? optionText(def, m.value) : msgs.empty) };
+    }
+    const { def, col, date } = columnOf(l.column);
+    if (!date) throw new RangeError(`pivot column "${l.column}" holds no dates`);
+    if ('unit' in l && 'ranges' in l) throw new RangeError(`pivot column "${l.column}" takes unit or ranges, not both`);
+    const time = dateOf(def, col);
+    const width = def.width ?? VALUE_WIDTH;
+    const named = (cell: (from: number, to: number) => string) => (m: PivotMember): string =>
+      m.kind === 'bucket' ? cell(m.from, m.to) : m.kind === 'value' ? text(m.value) : special[m.kind];
+    if ('ranges' in l) {
+      // The label formatter takes only ranges in the bucket range, outside which `bucketStart` throws.
+      for (const r of l.ranges) {
+        bucketStart('day', r.from);
+        bucketStart('day', r.to);
+      }
+      const level: PivotLevel<R> = { kind: 'date', time, by: { ranges: l.ranges } };
+      return { column: l.column, date, header: col.header, width, level: () => level, label: named((from, to) => msgs.pivotRange(day(from), day(to - 1), { from: from as WallTime, to: to as WallTime })) };
+    }
+    const by = { unit: l.unit, ...(l.weekStart !== undefined && { weekStart: l.weekStart }), ...(calendarSystem && { calendarSystem }) };
+    const plain: PivotLevel<R> = { kind: 'date', time, by };
+    return { column: l.column, date, header: col.header, width, auto: { column: l.column, by }, level: (range) => (range ? { kind: 'date', time, by: { ...by, range } } : plain), label: named(UNIT[l.unit]) };
+  };
+
+  const valueOf = (v: GridPivotValue, k: number): Value<R> => {
+    const { def, col, date } = columnOf(v.column);
+    if (!FNS[date ? 'date' : col.type === 'number' ? 'number' : 'other'].includes(v.fn)) throw new RangeError(`pivot value ${v.fn} does not apply to column "${v.column}"`);
+    const key = String(k);
+    const field = { key, field: v.column, fn: v.fn };
+    const header = `${col.header} ${v.fn === 'countUnique' ? msgs.pivotCountUnique : msgs.aggregate(v.fn)}`;
+    if (date) {
+      const time = dateOf(def, col);
+      const wall = (r: R): number | null => time(r) ?? null;
+      // Limit: a column without a `time` field has no date-only flag, so a midnight min or max shows as a date.
+      const dateOnly = def.time ? (): boolean => def.time?.dateOnly === true : (n: number): boolean => n % DAY === 0;
+      const iso = (n: number): string => timeText({ wall: n as WallTime, dateOnly: dateOnly(n) }) ?? '';
+      const when = (n: number): string => (loc ? loc.time({ wall: n as WallTime, dateOnly: dateOnly(n) }) : iso(n).replace('T', ' '));
+      if (v.fn === 'countUnique' || v.fn === 'count') return { header, field, show: count, aggregate: { key, fn: v.fn, value: wall } };
+      return { header, field, show: when, cell: (n, f) => dateCell(iso(n), f), aggregate: { key, fn: v.fn, value: wall } };
+    }
+    if (v.fn === 'countUnique') return { header, field, show: count, aggregate: { key, fn: 'countUnique', value: col.value } };
+    // The grid's own aggregate of the column: number values, non-empty count, its rounding and its text.
+    const agg = resolveColumn({ ...def, aggregate: v.fn }, zone, msgs, loc, units).agg!;
+    return { header, field, show: agg.screen ?? agg.show, aggregate: { key, fn: v.fn, value: agg.value } };
+  };
+
+  const rows = pivot.rows.map(axisOf);
+  const cols = pivot.columns.map(axisOf);
+  const values = (pivot.values ?? []).map(valueOf);
+  if (new Set((pivot.values ?? []).map((v) => JSON.stringify([v.column, v.fn]))).size < values.length) throw new RangeError('pivot values name a column and aggregate twice');
+  const query = (ranges: ReadonlyMap<Axis<R>, WallRange>): PivotQuery<R> => ({
+    rows: rows.map((a) => a.level(ranges.get(a))),
+    columns: cols.map((a) => a.level(ranges.get(a))),
+    values: values.map((v) => v.aggregate),
+    maxCells: MAX_CELLS,
+  });
+  const base = query(new Map());
+  pivotFixedCells(base);
+
+  /** The date filter's days as a calendar level's range, when every condition holds. */
+  const autoRanges = (filters: Readonly<Record<string, ColumnFilter>>): Map<Axis<R>, WallRange> => {
+    const out = new Map<Axis<R>, WallRange>();
+    for (const a of [...rows, ...cols]) {
+      const f = a.auto && Object.hasOwn(filters, a.auto.column) ? filters[a.auto.column] : undefined;
+      if (!a.auto || f?.kind !== 'date' || f.from === undefined || f.to === undefined) continue;
+      const from = timeOf(f.from);
+      const to = timeOf(f.to);
+      if (!from || !to) continue;
+      // The filter compares days, so an end's time of day does not move the range off the day bounds.
+      const range = { from: dayStart(from.wall), to: (dayStart(to.wall) + DAY) as WallTime };
+      if (range.from >= range.to) continue;
+      const { by } = a.auto;
+      try {
+        bucketStart(by.unit, range.from, by);
+        bucketEnd(by.unit, (range.to - 1) as WallTime, by);
+      } catch (e) {
+        if (e instanceof RangeError) continue;
+        throw e;
+      }
+      out.set(a, range);
+    }
+    return out;
+  };
+
+  const shows = values.length ? values.map((v) => v.show) : [count];
+  /** The values a chart line can take: not a date column's min or max, whose numbers are instants. */
+  const plotted = shows.flatMap((_, k) => (values[k]?.cell ? [] : [k]));
+  const sheetCells = values.map((v) => v.cell);
+  const headers = values.length ? values.map((v) => v.header) : [msgs.aggregate('count')];
+  const nv = shows.length;
+  const valueWidths = headers.map((h) => Math.max(VALUE_WIDTH, Math.min(320, fit?.(h) ?? 0)));
+  /** What a view's headers take from the option rather than the result: a new plan may rename them under the same ids. */
+  const headerKey = JSON.stringify([headers, rows.map((a) => a.header), cols.map((a) => a.header)]);
+  const rowHeader: Column<PivotLine> = {
+    id: PIVOT_ROWS,
+    header: msgs.pivotRowHeader(rows.map((a) => a.header)) || msgs.total,
+    value: (l) => l.label,
+    width: Math.max(VALUE_WIDTH, ...rows.map((a) => a.width)) + INDENT_PX * Math.max(rows.length - 1, 0),
+    pin: 'left',
+    sortValue: (l) => l.order,
+    filterable: false,
+  };
+  const at = (cell: PivotCell, k: number): number | null => (values.length ? (cell.aggregates[String(k)] ?? null) : cell.count);
+
+  const layout = (result: PivotResult): PivotView => {
+    // Each column line after its children (postorder), so a line's columns and its descendants' are one run.
+    const order: number[] = [];
+    const first: number[] = [];
+    const stack: number[] = [];
+    result.columns.forEach((path, j) => {
+      while (stack.length && result.columns[stack.at(-1)!]!.length >= path.length) order.push(stack.pop()!);
+      first[j] = order.length;
+      stack.push(j);
+    });
+    while (stack.length) order.push(stack.pop()!);
+    const columns: Column<PivotLine>[] = [rowHeader];
+    /** By column: the line's cell in a sheet. */
+    const cellsOf: ((l: PivotLine, format: SheetFormat) => Cell)[] = [(l) => l.label || null];
+    const bands: PivotBand[][] = cols.map((a) => [{ from: 0, to: 1, label: a.header }]);
+    order.forEach((j, p) => {
+      const path = result.columns[j]!;
+      const n = path.length;
+      const start = 1 + p * nv;
+      if (n > 0) bands[n - 1]!.push({ from: 1 + first[j]! * nv, to: start + nv, label: cols[n - 1]!.label(path[n - 1]!) });
+      if (n < cols.length) bands[n]!.push({ from: start, to: start + nv, label: msgs.total });
+      const key = idOf(path);
+      for (let k = 0; k < nv; k++) {
+        const show = shows[k]!;
+        columns.push({
+          id: `${key}${k}`,
+          header: headers[k]!,
+          value: (l) => at(l.cells[j]!, k),
+          format: (v) => (typeof v === 'number' ? show(v) : ''),
+          align: 'end',
+          type: 'number',
+          width: valueWidths[k]!,
+          filterable: false,
+        });
+        const cell = sheetCells[k];
+        cellsOf.push((l, f) => {
+          const n = at(l.cells[j]!, k);
+          return n === null ? null : cell ? cell(n, f) : n;
+        });
+      }
+    });
+    const lines = result.rows.map((path, i): PivotLine => {
+      const m = path.at(-1);
+      return {
+        id: idOf(path),
+        parent: path.length > 1 ? idOf(path.slice(0, -1)) : null,
+        order: m?.kind === 'bucket' || (m?.kind === 'value' && m.value !== null) ? i : null,
+        label: m ? rows[path.length - 1]!.label(m) : msgs.total,
+        cells: result.cells[i]!,
+      };
+    });
+    const index = new Map(columns.map((c, j) => [c.id, j]));
+    return {
+      columns,
+      key: [headerKey, ...columns.map((c) => c.id)].join('\n'),
+      lines: rows.length ? lines.slice(1) : lines,
+      total: rows.length ? lines[0]! : null,
+      bands,
+      settle(next) {
+        const named = (v: unknown, key: string): unknown[] => (Array.isArray(v) ? v.map((x: unknown) => (x as Record<string, unknown> | null)?.[key]) : []);
+        const away = new Set([...named(next?.columns, 'id'), ...named(next?.sort, 'col')].filter((id): id is string => typeof id === 'string' && !index.has(id)));
+        const s = normalizeState([...columns, ...[...away].map((id): ColumnDef<PivotLine> => ({ id, header: id, value: () => null }))], next);
+        const side = (pin: ColumnSetting['pin']) => s.columns.flatMap((c) => (c.pin === pin ? [{ ...c, hidden: false }] : []));
+        const middle = side(null)
+          .filter((c) => index.has(c.id))
+          .sort((a, b) => index.get(a.id)! - index.get(b.id)!);
+        const own = normalizeState(defs, next);
+        return { columns: [...side('left'), ...middle, ...side('right')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }) };
+      },
+      place(at, left, right) {
+        const sideOf = (d: number): number => (d < left ? 0 : d < right ? 1 : 2);
+        return bands.map((row) => {
+          const owner = columns.map(() => -1);
+          row.forEach((b, i) => {
+            for (let j = b.from; j < b.to; j++) owner[at(columns[j]!.id)] = i;
+          });
+          const out: PivotBand[] = [];
+          for (let d = 0; d < owner.length; ) {
+            const i = owner[d]!;
+            let e = d + 1;
+            while (e < owner.length && owner[e] === i && sideOf(e) === sideOf(d)) e++;
+            if (i >= 0 || sideOf(d) !== 1) out.push({ from: d, to: e, label: i >= 0 ? row[i]!.label : '' });
+            d = e;
+          }
+          return out;
+        });
+      },
+      series() {
+        const byRows = rows[0]?.date === true;
+        if (!byRows && !cols[0]?.date) return NO_SERIES;
+        const [times, others, other] = byRows ? [result.rows, result.columns, cols] : [result.columns, result.rows, rows];
+        const cellAt = (t: number, o: number): PivotCell => (byRows ? result.cells[t]![o]! : result.cells[o]![t]!);
+        // The total line is first in the result; the chart takes it last, where the grid shows it.
+        const outer = [...others.flatMap((p, o) => (p.length === 1 ? [o] : [])), 0];
+        const lines = outer.flatMap((o) => plotted.map((k) => ({ o, k, label: `${o ? other[0]!.label(others[o]![0]!) : msgs.total} ${headers[k]}` })));
+        const records = times.flatMap((path, t): PivotPoint[] => {
+          const m = path[0];
+          return path.length === 1 && m?.kind === 'bucket' ? [{ time: { wall: m.from, dateOnly: m.from % DAY === 0 }, values: lines.map(({ o, k }) => at(cellAt(t, o), k)) }] : [];
+        });
+        return { records, time: { read: (p) => p.time }, series: lines.map(({ label }, s) => ({ label, value: (p) => p.values[s] ?? null })) };
+      },
+      sheet(shown, format) {
+        const js = shown.ids.map((id) => index.get(id)!);
+        const cellsAt = (l: PivotLine): Cell[] => js.map((j) => cellsOf[j]!(l, format));
+        const merges: MergeRange[] = [];
+        const out: SheetRow[] = shown.bands.map((row, r) => {
+          const cells: Cell[] = js.map(() => null);
+          for (const b of row) {
+            if (!b.label) continue;
+            cells[b.from] = bold(b.label);
+            if (b.to - b.from > 1) merges.push({ row: r, col: b.from, rows: 1, cols: b.to - b.from });
+          }
+          return { cells };
+        });
+        out.push({ cells: js.map((j) => bold(columns[j]!.header)) });
+        const byId = new Map(lines.map((l) => [l.id, l]));
+        for (const row of shown.rows) if (row.kind === 'record') out.push({ cells: cellsAt(byId.get(row.id as string)!), level: Math.min(row.level, MAX_LEVEL) });
+        if (rows.length) out.push({ cells: cellsAt(lines[0]!).map(bold) });
+        return {
+          name: shown.name,
+          rows: out,
+          columns: shown.widths.map((w) => ({ width: Math.round(w / PX_PER_CHAR) })),
+          freeze: { rows: shown.bands.length + 1, cols: shown.left },
+          ...(merges.length && { merges }),
+        };
+      },
+    };
+  };
+
+  /** The query with the date filters' ranges, or with none when together they pass the cap. */
+  const ranged = (filters: Readonly<Record<string, ColumnFilter>>): PivotQuery<R> => {
+    const auto = autoRanges(filters);
+    const q = auto.size ? query(auto) : base;
+    return q === base || pivotFixedCells(q) <= MAX_CELLS ? q : base;
+  };
+  const fieldsOf =
+    (axes: readonly Axis<R>[]) =>
+    (l: PivotLevel<R>, i: number): PivotFieldLevel =>
+      l.kind === 'value' ? { kind: 'value', field: axes[i]!.column } : { kind: 'date', field: axes[i]!.column, by: l.by };
+
+  return {
+    bands: cols.length,
+    view(records, filters) {
+      let result: PivotResult;
+      try {
+        result = derivePivot(records, ranged(filters));
+      } catch (e) {
+        if (e instanceof PivotSizeError) return 'too-large';
+        throw e;
+      }
+      return layout(result);
+    },
+    request(filters, where) {
+      const q = ranged(filters);
+      if (pivotFixedCells(q) > MAX_CELLS) return 'too-large';
+      return { kind: 'pivot', rows: q.rows.map(fieldsOf(rows)), columns: q.columns.map(fieldsOf(cols)), zone, query: { sort: [], filters, zone, ...(where && { where }) }, aggregates: values.map((v) => v.field) };
+    },
+    show(sent) {
+      if (sent?.kind !== 'pivot') fail(1, "kind is 'pivot'");
+      const result = sent as PivotResult;
+      const { cells } = result;
+      if (!Array.isArray(result.rows) || !Array.isArray(result.columns) || !Array.isArray(cells) || cells.length !== result.rows.length || !cells.every((c) => Array.isArray(c) && c.length === result.columns.length)) fail(2, 'cells has a row per row line and a cell per column line');
+      checkAxis(result.rows, rows.map((a) => a.date));
+      checkAxis(result.columns, cols.map((a) => a.date));
+      if (result.rows.length * result.columns.length > MAX_CELLS) return 'too-large';
+      if (!cells.every((row) => row.every(cellFits))) fail(7, 'each cell has a whole count and finite or null aggregates');
+      return layout(result);
+    },
+  };
+}

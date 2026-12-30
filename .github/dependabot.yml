@@ -1,0 +1,16 @@
+# One pull request a month for each place versions are pinned. A major version comes on its own.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule: { interval: monthly }
+    commit-message: { prefix: 'chore(deps)' }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directories: ['/', '/tools']
+    schedule: { interval: monthly }
+    commit-message: { prefix: 'chore(deps)' }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }

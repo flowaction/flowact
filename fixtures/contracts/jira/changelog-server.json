@@ -1,0 +1,24 @@
+{
+  "self": "https://jira.example.com/rest/api/2/issue/ORB-2/changelog?startAt=0&maxResults=100",
+  "maxResults": 100,
+  "startAt": 0,
+  "total": 3,
+  "isLast": true,
+  "values": [
+    {
+      "id": "70101",
+      "created": "2026-11-16T10:30:00.000+0100",
+      "items": [{ "field": "status", "fieldtype": "jira", "from": "1", "fromString": "To Do", "to": "3", "toString": "In Progress" }]
+    },
+    {
+      "id": "70102",
+      "created": "2026-11-17T09:12:33.000+0100",
+      "items": [{ "field": "labels", "fieldtype": "jira", "from": null, "fromString": "", "to": null, "toString": "import" }]
+    },
+    {
+      "id": "70103",
+      "created": "2026-11-18T15:05:00.000+0100",
+      "items": [{ "field": "duedate", "fieldtype": "jira", "from": "2026-11-20", "fromString": "2026-11-20 00:00:00.0", "to": "2026-11-27", "toString": "2026-11-27 00:00:00.0" }]
+    }
+  ]
+}

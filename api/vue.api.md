@@ -1,0 +1,2473 @@
+# @flowact/vue API
+
+Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
+
+```ts
+export declare const Chart: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    data: {
+        type: PropType<Options["data"]>;
+        required: true;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    today: {
+        type: PropType<Options["today"]>;
+    };
+    areas: {
+        type: PropType<Options["areas"]>;
+    };
+    rangeButtons: {
+        type: PropType<Options["rangeButtons"]>;
+    };
+    zoom: {
+        type: BooleanConstructor;
+    };
+    brush: {
+        type: BooleanConstructor;
+    };
+}>, {
+    engine: import("vue").ShallowRef<ChartEngine<any> | null, ChartEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    brush: (_: Parameters<NonNullable<Options["onBrush"]>>[0]) => true;
+    press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    data: {
+        type: PropType<Options["data"]>;
+        required: true;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    today: {
+        type: PropType<Options["today"]>;
+    };
+    areas: {
+        type: PropType<Options["areas"]>;
+    };
+    rangeButtons: {
+        type: PropType<Options["rangeButtons"]>;
+    };
+    zoom: {
+        type: BooleanConstructor;
+    };
+    brush: {
+        type: BooleanConstructor;
+    };
+}>> & Readonly<{
+    onBrush?: (_: import("@flowact/recurrence").WallRange | null) => any;
+    onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
+}>, {
+    zoom: boolean;
+    brush: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const DurationEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<DurationEditorOptions["value"]>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    basis: {
+        type: PropType<DurationEditorOptions["basis"]>;
+        required: true;
+    };
+    hoursPerDay: {
+        type: NumberConstructor;
+    };
+    daysPerWeek: {
+        type: NumberConstructor;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+}>, {
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    engine: import("vue").ShallowRef<Engine | null, Engine | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:modelValue': (_: DurationEditorOptions["value"]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<DurationEditorOptions["value"]>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    basis: {
+        type: PropType<DurationEditorOptions["basis"]>;
+        required: true;
+    };
+    hoursPerDay: {
+        type: NumberConstructor;
+    };
+    daysPerWeek: {
+        type: NumberConstructor;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+}>> & Readonly<{
+    "onUpdate:modelValue"?: (_: number | null) => any;
+}>, {
+    readOnly: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const FilterPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    where: {
+        type: PropType<FilterNode>;
+    };
+    support: {
+        type: PropType<QuerySupport>;
+    };
+    messages: {
+        type: PropType<Partial<FilterPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<FilterPanelEngine<any> | null, FilterPanelEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    whereChange: (_: FilterNode | undefined) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    where: {
+        type: PropType<FilterNode>;
+    };
+    support: {
+        type: PropType<QuerySupport>;
+    };
+    messages: {
+        type: PropType<Partial<FilterPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>> & Readonly<{
+    onWhereChange?: (_: FilterNode | undefined) => any;
+}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<GanttFields<AnyRecord>>;
+        required: true;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+        required: true;
+    };
+    calendars: {
+        type: PropType<Options["calendars"]>;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    treeColumn: {
+        type: StringConstructor;
+    };
+    headerFilters: {
+        type: BooleanConstructor;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+    };
+    zoom: {
+        type: StringConstructor;
+    };
+    zoomLevels: {
+        type: PropType<Options["zoomLevels"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    hideNonWorking: {
+        type: BooleanConstructor;
+    };
+    decimalDuration: {
+        type: PropType<Options["decimalDuration"]>;
+    };
+    workDay: {
+        type: PropType<Options["workDay"]>;
+    };
+    gridWidth: {
+        type: NumberConstructor;
+    };
+    critical: {
+        type: BooleanConstructor;
+    };
+    slack: {
+        type: BooleanConstructor;
+    };
+    constraints: {
+        type: BooleanConstructor;
+    };
+    unloaded: {
+        type: PropType<Options["unloaded"]>;
+    };
+    conflictChoices: {
+        type: BooleanConstructor;
+    };
+    project: {
+        type: PropType<Options["project"]>;
+    };
+    today: {
+        type: PropType<Options["today"]>;
+    };
+    statusDate: {
+        type: PropType<Options["statusDate"]>;
+    };
+    markers: {
+        type: PropType<Options["markers"]>;
+    };
+    layers: {
+        type: PropType<Options["layers"]>;
+    };
+    alternative: {
+        type: PropType<Options["alternative"]>;
+    };
+    baselines: {
+        type: PropType<Options["baselines"]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<GanttMessages>>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    gridMessages: {
+        type: PropType<Options["gridMessages"]>;
+    };
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    scheduler: {
+        type: PropType<GanttPreviewer<AnyRecord>>;
+    };
+    summaryDates: {
+        type: PropType<Options["summaryDates"]>;
+    };
+    groupBy: {
+        type: PropType<Options["groupBy"]>;
+    };
+    resources: {
+        type: PropType<Options["resources"]>;
+    };
+    inheritCalendar: {
+        type: BooleanConstructor;
+    };
+    defaultDuration: {
+        type: NumberConstructor;
+    };
+    create: {
+        type: PropType<Options["create"]>;
+    };
+    connection: {
+        type: PropType<Options["connection"]>;
+    };
+    barColor: {
+        type: PropType<Options["barColor"]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<GanttEngine | null, GanttEngine | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    cells: import("./teleports.ts").Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    columnStateChange: (_: ColumnState) => true;
+    zoomChange: (_: string) => true;
+    selectionChange: (_: SelectionChange) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<GanttFields<AnyRecord>>;
+        required: true;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+        required: true;
+    };
+    calendars: {
+        type: PropType<Options["calendars"]>;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    treeColumn: {
+        type: StringConstructor;
+    };
+    headerFilters: {
+        type: BooleanConstructor;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+    };
+    zoom: {
+        type: StringConstructor;
+    };
+    zoomLevels: {
+        type: PropType<Options["zoomLevels"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    hideNonWorking: {
+        type: BooleanConstructor;
+    };
+    decimalDuration: {
+        type: PropType<Options["decimalDuration"]>;
+    };
+    workDay: {
+        type: PropType<Options["workDay"]>;
+    };
+    gridWidth: {
+        type: NumberConstructor;
+    };
+    critical: {
+        type: BooleanConstructor;
+    };
+    slack: {
+        type: BooleanConstructor;
+    };
+    constraints: {
+        type: BooleanConstructor;
+    };
+    unloaded: {
+        type: PropType<Options["unloaded"]>;
+    };
+    conflictChoices: {
+        type: BooleanConstructor;
+    };
+    project: {
+        type: PropType<Options["project"]>;
+    };
+    today: {
+        type: PropType<Options["today"]>;
+    };
+    statusDate: {
+        type: PropType<Options["statusDate"]>;
+    };
+    markers: {
+        type: PropType<Options["markers"]>;
+    };
+    layers: {
+        type: PropType<Options["layers"]>;
+    };
+    alternative: {
+        type: PropType<Options["alternative"]>;
+    };
+    baselines: {
+        type: PropType<Options["baselines"]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<GanttMessages>>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    gridMessages: {
+        type: PropType<Options["gridMessages"]>;
+    };
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    scheduler: {
+        type: PropType<GanttPreviewer<AnyRecord>>;
+    };
+    summaryDates: {
+        type: PropType<Options["summaryDates"]>;
+    };
+    groupBy: {
+        type: PropType<Options["groupBy"]>;
+    };
+    resources: {
+        type: PropType<Options["resources"]>;
+    };
+    inheritCalendar: {
+        type: BooleanConstructor;
+    };
+    defaultDuration: {
+        type: NumberConstructor;
+    };
+    create: {
+        type: PropType<Options["create"]>;
+    };
+    connection: {
+        type: PropType<Options["connection"]>;
+    };
+    barColor: {
+        type: PropType<Options["barColor"]>;
+    };
+}>> & Readonly<{
+    onOpen?: (_: OpenInfo<any>) => any;
+    onSelectionChange?: (_: SelectionChange) => any;
+    onColumnStateChange?: (_: ColumnState) => any;
+    onZoomChange?: (_: string) => any;
+}>, {
+    hideNonWorking: boolean;
+    headerFilters: boolean;
+    critical: boolean;
+    slack: boolean;
+    constraints: boolean;
+    conflictChoices: boolean;
+    inheritCalendar: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<Options["fields"]>;
+        required: true;
+    };
+    nodeSize: {
+        type: PropType<Options["nodeSize"]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    fit: {
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    kinds: {
+        type: PropType<Options["kinds"]>;
+    };
+    marks: {
+        type: PropType<Options["marks"]>;
+    };
+    edgeEditor: {
+        type: PropType<Options["edgeEditor"]>;
+    };
+    nodeEditor: {
+        type: PropType<Options["nodeEditor"]>;
+    };
+    palette: {
+        type: PropType<Options["palette"]>;
+    };
+    nodeText: {
+        type: PropType<Options["nodeText"]>;
+    };
+    undrawn: {
+        type: PropType<Options["undrawn"]>;
+    };
+    container: {
+        type: PropType<Options["container"]>;
+    };
+    layout: {
+        type: PropType<Options["layout"]>;
+    };
+    edgeLabel: {
+        type: PropType<Options["edgeLabel"]>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<GraphEngine<any> | null, GraphEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    nodes: import("./teleports.ts").Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    selectionChange: (_: SelectionChange) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<Options["fields"]>;
+        required: true;
+    };
+    nodeSize: {
+        type: PropType<Options["nodeSize"]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    fit: {
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    kinds: {
+        type: PropType<Options["kinds"]>;
+    };
+    marks: {
+        type: PropType<Options["marks"]>;
+    };
+    edgeEditor: {
+        type: PropType<Options["edgeEditor"]>;
+    };
+    nodeEditor: {
+        type: PropType<Options["nodeEditor"]>;
+    };
+    palette: {
+        type: PropType<Options["palette"]>;
+    };
+    nodeText: {
+        type: PropType<Options["nodeText"]>;
+    };
+    undrawn: {
+        type: PropType<Options["undrawn"]>;
+    };
+    container: {
+        type: PropType<Options["container"]>;
+    };
+    layout: {
+        type: PropType<Options["layout"]>;
+    };
+    edgeLabel: {
+        type: PropType<Options["edgeLabel"]>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>> & Readonly<{
+    onOpen?: (_: OpenInfo<any>) => any;
+    onSelectionChange?: (_: SelectionChange) => any;
+}>, {
+    fit: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    source: {
+        type: PropType<GridSource<AnyRecord>>;
+        required: true;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    support: {
+        type: PropType<QuerySupport>;
+    };
+    pivot: {
+        type: PropType<GridOptions<AnyRecord>["pivot"]>;
+    };
+    pivotEngine: {
+        type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
+    };
+    loadComputed: {
+        type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    query: {
+        type: PropType<RowQuery<AnyRecord>>;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+    };
+    headerWrap: {
+        type: BooleanConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    treeColumn: {
+        type: StringConstructor;
+    };
+    headerFilters: {
+        type: BooleanConstructor;
+    };
+    rowClass: {
+        type: PropType<GridOptions<AnyRecord>["rowClass"]>;
+    };
+    rowHeights: {
+        type: PropType<GridOptions<AnyRecord>["rowHeights"]>;
+    };
+    search: {
+        type: PropType<GridSearch>;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    rowSelection: {
+        type: BooleanConstructor;
+    };
+    checkboxSelection: {
+        type: BooleanConstructor;
+    };
+    cellSelection: {
+        type: BooleanConstructor;
+    };
+    selectAll: {
+        type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
+    };
+    selection: {
+        type: PropType<GridSelection | GridQuerySelection>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    calendar: {
+        type: PropType<GridOptions<AnyRecord>["calendar"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<GridOptions<AnyRecord>["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    timeMessages: {
+        type: PropType<GridOptions<AnyRecord>["timeMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<GridOptions<AnyRecord>["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<GridOptions<AnyRecord>["segmentedInput"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    messages: {
+        type: PropType<Partial<GridMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    editors: {
+        type: PropType<Readonly<Record<string, GridEditor>>>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<GridEngine<any> | null, GridEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    teleports: Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    focusChange: (_: GridFocus) => true;
+    columnStateChange: (_: ColumnState) => true;
+    selectionChange: (_: GridSelection | GridQuerySelection) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+    paste: (_: PasteResult) => true;
+    rowsChange: (_: DerivedRows) => true;
+    queryChange: (_: RowQuery<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    source: {
+        type: PropType<GridSource<AnyRecord>>;
+        required: true;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    support: {
+        type: PropType<QuerySupport>;
+    };
+    pivot: {
+        type: PropType<GridOptions<AnyRecord>["pivot"]>;
+    };
+    pivotEngine: {
+        type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
+    };
+    loadComputed: {
+        type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    query: {
+        type: PropType<RowQuery<AnyRecord>>;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+    };
+    headerWrap: {
+        type: BooleanConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    treeColumn: {
+        type: StringConstructor;
+    };
+    headerFilters: {
+        type: BooleanConstructor;
+    };
+    rowClass: {
+        type: PropType<GridOptions<AnyRecord>["rowClass"]>;
+    };
+    rowHeights: {
+        type: PropType<GridOptions<AnyRecord>["rowHeights"]>;
+    };
+    search: {
+        type: PropType<GridSearch>;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    rowSelection: {
+        type: BooleanConstructor;
+    };
+    checkboxSelection: {
+        type: BooleanConstructor;
+    };
+    cellSelection: {
+        type: BooleanConstructor;
+    };
+    selectAll: {
+        type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
+    };
+    selection: {
+        type: PropType<GridSelection | GridQuerySelection>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    calendar: {
+        type: PropType<GridOptions<AnyRecord>["calendar"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<GridOptions<AnyRecord>["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    timeMessages: {
+        type: PropType<GridOptions<AnyRecord>["timeMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<GridOptions<AnyRecord>["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<GridOptions<AnyRecord>["segmentedInput"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    messages: {
+        type: PropType<Partial<GridMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    editors: {
+        type: PropType<Readonly<Record<string, GridEditor>>>;
+    };
+}>> & Readonly<{
+    onPaste?: (_: PasteResult) => any;
+    onOpen?: (_: OpenInfo<any>) => any;
+    onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
+    onFocusChange?: (_: GridFocus) => any;
+    onColumnStateChange?: (_: ColumnState) => any;
+    onRowsChange?: (_: DerivedRows) => any;
+    onQueryChange?: (_: RowQuery<any>) => any;
+}>, {
+    headerWrap: boolean;
+    headerFilters: boolean;
+    rowSelection: boolean;
+    checkboxSelection: boolean;
+    cellSelection: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export interface GridEditor {
+    readonly component: Component;
+    readonly ownsKey?: (e: KeyboardEvent) => boolean;
+    readonly ownsFocus?: (el: Element) => boolean;
+}
+
+export declare const Kanban: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    column: {
+        type: PropType<KanbanOptions<AnyRecord>["column"]>;
+        required: true;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef[]>;
+        required: true;
+    };
+    lane: {
+        type: PropType<KanbanOptions<AnyRecord>["lane"]>;
+    };
+    lanes: {
+        type: PropType<readonly LaneDef[]>;
+    };
+    rank: {
+        type: PropType<KanbanOptions<AnyRecord>["rank"]>;
+        required: true;
+    };
+    filter: {
+        type: PropType<(record: AnyRecord) => boolean>;
+    };
+    sort: {
+        type: PropType<KanbanOptions<AnyRecord>["sort"]>;
+    };
+    cardHeight: {
+        type: NumberConstructor;
+        required: true;
+    };
+    laneHeight: {
+        type: NumberConstructor;
+    };
+    columnWidth: {
+        type: NumberConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<KanbanMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    fields: {
+        type: PropType<readonly CardField<AnyRecord>[]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    calendar: {
+        type: PropType<KanbanOptions<AnyRecord>["calendar"]>;
+    };
+    timeEditorMessages: {
+        type: PropType<KanbanOptions<AnyRecord>["timeEditorMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<KanbanOptions<AnyRecord>["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<KanbanOptions<AnyRecord>["segmentedInput"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    cardDate: {
+        type: PropType<KanbanOptions<AnyRecord>["cardDate"]>;
+    };
+    cardEnd: {
+        type: PropType<KanbanOptions<AnyRecord>["cardEnd"]>;
+    };
+    overdue: {
+        type: PropType<KanbanOptions<AnyRecord>["overdue"]>;
+    };
+    readOnly: {
+        type: PropType<KanbanOptions<AnyRecord>["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
+    };
+    now: {
+        type: PropType<KanbanOptions<AnyRecord>["now"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<KanbanOptions<AnyRecord>["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    relations: {
+        type: PropType<KanbanOptions<AnyRecord>["relations"]>;
+    };
+    editor: {
+        type: PropType<Component>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<KanbanEngine<any> | null, KanbanEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    cards: Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    selectionChange: (_: KanbanEvents["selectionChange"]) => true;
+    focusChange: (_: KanbanEvents["focusChange"]) => true;
+    dragStart: (_: KanbanEvents["dragStart"]) => true;
+    dragCancel: (_: KanbanEvents["dragCancel"]) => true;
+    move: (_: KanbanEvents["move"]) => true;
+    moveRefused: (_: KanbanEvents["moveRefused"]) => true;
+    collapseChange: (_: KanbanEvents["collapseChange"]) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    column: {
+        type: PropType<KanbanOptions<AnyRecord>["column"]>;
+        required: true;
+    };
+    columns: {
+        type: PropType<readonly ColumnDef[]>;
+        required: true;
+    };
+    lane: {
+        type: PropType<KanbanOptions<AnyRecord>["lane"]>;
+    };
+    lanes: {
+        type: PropType<readonly LaneDef[]>;
+    };
+    rank: {
+        type: PropType<KanbanOptions<AnyRecord>["rank"]>;
+        required: true;
+    };
+    filter: {
+        type: PropType<(record: AnyRecord) => boolean>;
+    };
+    sort: {
+        type: PropType<KanbanOptions<AnyRecord>["sort"]>;
+    };
+    cardHeight: {
+        type: NumberConstructor;
+        required: true;
+    };
+    laneHeight: {
+        type: NumberConstructor;
+    };
+    columnWidth: {
+        type: NumberConstructor;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<KanbanMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    fields: {
+        type: PropType<readonly CardField<AnyRecord>[]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    calendar: {
+        type: PropType<KanbanOptions<AnyRecord>["calendar"]>;
+    };
+    timeEditorMessages: {
+        type: PropType<KanbanOptions<AnyRecord>["timeEditorMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<KanbanOptions<AnyRecord>["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<KanbanOptions<AnyRecord>["segmentedInput"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    cardDate: {
+        type: PropType<KanbanOptions<AnyRecord>["cardDate"]>;
+    };
+    cardEnd: {
+        type: PropType<KanbanOptions<AnyRecord>["cardEnd"]>;
+    };
+    overdue: {
+        type: PropType<KanbanOptions<AnyRecord>["overdue"]>;
+    };
+    readOnly: {
+        type: PropType<KanbanOptions<AnyRecord>["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
+    };
+    now: {
+        type: PropType<KanbanOptions<AnyRecord>["now"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<KanbanOptions<AnyRecord>["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    relations: {
+        type: PropType<KanbanOptions<AnyRecord>["relations"]>;
+    };
+    editor: {
+        type: PropType<Component>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>> & Readonly<{
+    onOpen?: (_: OpenInfo<any>) => any;
+    onMove?: (_: import("@flowact/kanban").DragInfo & {
+        readonly from: readonly import("@flowact/kanban").CardPlace[];
+        readonly to: import("@flowact/kanban").CardPlace;
+    }) => any;
+    onSelectionChange?: (_: import("@flowact/dom").SelectionChange) => any;
+    onFocusChange?: (_: {
+        readonly id: Id | null;
+    }) => any;
+    onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
+    onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
+    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
+        readonly to: import("@flowact/kanban").CardPlace;
+        readonly refusal: import("@flowact/kanban").MoveRefusal;
+    }) => any;
+    onCollapseChange?: (_: {
+        readonly kind: import("@flowact/kanban").CollapseKind;
+        readonly id: import("@flowact/data").Scalar;
+        readonly collapsed: boolean;
+    }) => any;
+}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const PivotPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    pivot: {
+        type: PropType<GridPivot>;
+        required: true;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<PivotPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<PivotPanelEngine<any> | null, PivotPanelEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    pivotChange: (_: GridPivot) => true;
+    columnStateChange: (_: ColumnState) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    pivot: {
+        type: PropType<GridPivot>;
+        required: true;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<PivotPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>> & Readonly<{
+    onColumnStateChange?: (_: ColumnState) => any;
+    onPivotChange?: (_: GridPivot) => any;
+}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    series: {
+        type: PropType<Options["series"]>;
+        required: true;
+    };
+    dataset: {
+        type: PropType<Options["dataset"]>;
+    };
+    x: {
+        type: PropType<Options["x"]>;
+    };
+    y: {
+        type: PropType<Options["y"]>;
+    };
+    rotation: {
+        type: PropType<Options["rotation"]>;
+    };
+    radius: {
+        type: PropType<Options["radius"]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    loading: {
+        type: BooleanConstructor;
+    };
+    legend: {
+        type: PropType<boolean | PlotLegend>;
+        default: undefined;
+    };
+    hidden: {
+        type: PropType<Options["hidden"]>;
+    };
+    overlay: {
+        type: PropType<Options["overlay"]>;
+    };
+    references: {
+        type: PropType<Options["references"]>;
+    };
+    toolbar: {
+        type: PropType<Options["toolbar"]>;
+    };
+    renderer: {
+        type: PropType<Options["renderer"]>;
+    };
+    zoom: {
+        type: PropType<Options["zoom"]>;
+    };
+    zoomed: {
+        type: PropType<Options["zoomed"]>;
+    };
+    highlight: {
+        type: PropType<Options["highlight"]>;
+    };
+    highlighted: {
+        type: PropType<PlotItem | null>;
+    };
+    animation: {
+        type: PropType<Options["animation"]>;
+    };
+    tooltip: {
+        type: PropType<Options["tooltip"]>;
+    };
+    tooltipItem: {
+        type: PropType<Options["tooltipItem"]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<PlotEngine<any> | null, PlotEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    tips: import("./teleports.ts").Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'hidden-change': (_: readonly (string | PlotItem)[]) => true;
+    'legend-click': (_: PlotLegendClick) => true;
+    zoomChange: (_: Parameters<NonNullable<Options["onZoomChange"]>>[0]) => true;
+    brush: (_: Parameters<NonNullable<Options["onBrush"]>>[0]) => true;
+    highlightChange: (_: PlotItem | null) => true;
+    tooltipItemChange: (_: PlotItem | null) => true;
+    press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    series: {
+        type: PropType<Options["series"]>;
+        required: true;
+    };
+    dataset: {
+        type: PropType<Options["dataset"]>;
+    };
+    x: {
+        type: PropType<Options["x"]>;
+    };
+    y: {
+        type: PropType<Options["y"]>;
+    };
+    rotation: {
+        type: PropType<Options["rotation"]>;
+    };
+    radius: {
+        type: PropType<Options["radius"]>;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    loading: {
+        type: BooleanConstructor;
+    };
+    legend: {
+        type: PropType<boolean | PlotLegend>;
+        default: undefined;
+    };
+    hidden: {
+        type: PropType<Options["hidden"]>;
+    };
+    overlay: {
+        type: PropType<Options["overlay"]>;
+    };
+    references: {
+        type: PropType<Options["references"]>;
+    };
+    toolbar: {
+        type: PropType<Options["toolbar"]>;
+    };
+    renderer: {
+        type: PropType<Options["renderer"]>;
+    };
+    zoom: {
+        type: PropType<Options["zoom"]>;
+    };
+    zoomed: {
+        type: PropType<Options["zoomed"]>;
+    };
+    highlight: {
+        type: PropType<Options["highlight"]>;
+    };
+    highlighted: {
+        type: PropType<PlotItem | null>;
+    };
+    animation: {
+        type: PropType<Options["animation"]>;
+    };
+    tooltip: {
+        type: PropType<Options["tooltip"]>;
+    };
+    tooltipItem: {
+        type: PropType<Options["tooltipItem"]>;
+    };
+}>> & Readonly<{
+    onBrush?: (_: import("@flowact/chart").PlotRange | null) => any;
+    onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
+    onZoomChange?: (_: readonly import("@flowact/chart").PlotRange[]) => any;
+    "onHidden-change"?: (_: readonly (string | PlotItem)[]) => any;
+    "onLegend-click"?: (_: PlotLegendClick) => any;
+    onHighlightChange?: (_: PlotItem | null) => any;
+    onTooltipItemChange?: (_: PlotItem | null) => any;
+}>, {
+    legend: boolean | PlotLegend;
+    loading: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const RecurrenceEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<RecurrenceValue>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    start: {
+        type: PropType<RecurrenceEditorOptions["start"]>;
+        required: true;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    floating: {
+        type: PropType<RecurrenceEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>, {
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    engine: import("vue").ShallowRef<Engine | null, Engine | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:modelValue': (_: RecurrenceValue) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<RecurrenceValue>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    start: {
+        type: PropType<RecurrenceEditorOptions["start"]>;
+        required: true;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    floating: {
+        type: PropType<RecurrenceEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>> & Readonly<{
+    "onUpdate:modelValue"?: (_: RecurrenceValue) => any;
+}>, {
+    readOnly: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Scheduler: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<EventFields<AnyRecord>>;
+        required: true;
+    };
+    writer: {
+        type: PropType<EventWriter<AnyRecord>>;
+        required: true;
+    };
+    title: {
+        type: PropType<Options["title"]>;
+        required: true;
+    };
+    create: {
+        type: PropType<Options["create"]>;
+    };
+    view: {
+        type: PropType<SchedulerView>;
+    };
+    views: {
+        type: PropType<Options["views"]>;
+    };
+    date: {
+        type: PropType<Options["date"]>;
+    };
+    weekStart: {
+        type: PropType<Options["weekStart"]>;
+    };
+    hiddenWeekdays: {
+        type: PropType<Options["hiddenWeekdays"]>;
+    };
+    period: {
+        type: PropType<Options["period"]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    now: {
+        type: PropType<Options["now"]>;
+    };
+    snapMinutes: {
+        type: NumberConstructor;
+    };
+    hourHeight: {
+        type: NumberConstructor;
+    };
+    minEventWidth: {
+        type: NumberConstructor;
+    };
+    scrollHour: {
+        type: NumberConstructor;
+    };
+    hours: {
+        type: PropType<Options["hours"]>;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+    };
+    blocked: {
+        type: PropType<Options["blocked"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    maxLanes: {
+        type: NumberConstructor;
+    };
+    maxAllDayLanes: {
+        type: NumberConstructor;
+    };
+    agendaDays: {
+        type: NumberConstructor;
+    };
+    gridView: {
+        type: PropType<Options["gridView"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    toolbar: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<SchedulerMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    resources: {
+        type: PropType<Options["resources"]>;
+    };
+    groups: {
+        type: PropType<Options["groups"]>;
+    };
+    member: {
+        type: PropType<Options["member"]>;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    editor: {
+        type: PropType<Component>;
+    };
+    editorFactory: {
+        type: PropType<Options["editor"]>;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<SchedulerEngine | null, SchedulerEngine | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    contents: Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    viewChange: (_: SchedulerView) => true;
+    dateChange: (_: SchedulerEngine["date"]) => true;
+    selectionChange: (_: SelectionChange) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<EventFields<AnyRecord>>;
+        required: true;
+    };
+    writer: {
+        type: PropType<EventWriter<AnyRecord>>;
+        required: true;
+    };
+    title: {
+        type: PropType<Options["title"]>;
+        required: true;
+    };
+    create: {
+        type: PropType<Options["create"]>;
+    };
+    view: {
+        type: PropType<SchedulerView>;
+    };
+    views: {
+        type: PropType<Options["views"]>;
+    };
+    date: {
+        type: PropType<Options["date"]>;
+    };
+    weekStart: {
+        type: PropType<Options["weekStart"]>;
+    };
+    hiddenWeekdays: {
+        type: PropType<Options["hiddenWeekdays"]>;
+    };
+    period: {
+        type: PropType<Options["period"]>;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    now: {
+        type: PropType<Options["now"]>;
+    };
+    snapMinutes: {
+        type: NumberConstructor;
+    };
+    hourHeight: {
+        type: NumberConstructor;
+    };
+    minEventWidth: {
+        type: NumberConstructor;
+    };
+    scrollHour: {
+        type: NumberConstructor;
+    };
+    hours: {
+        type: PropType<Options["hours"]>;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+    };
+    blocked: {
+        type: PropType<Options["blocked"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    maxLanes: {
+        type: NumberConstructor;
+    };
+    maxAllDayLanes: {
+        type: NumberConstructor;
+    };
+    agendaDays: {
+        type: NumberConstructor;
+    };
+    gridView: {
+        type: PropType<Options["gridView"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    toolbar: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Partial<SchedulerMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    resources: {
+        type: PropType<Options["resources"]>;
+    };
+    groups: {
+        type: PropType<Options["groups"]>;
+    };
+    member: {
+        type: PropType<Options["member"]>;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    editor: {
+        type: PropType<Component>;
+    };
+    editorFactory: {
+        type: PropType<Options["editor"]>;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>> & Readonly<{
+    onOpen?: (_: OpenInfo<any>) => any;
+    onSelectionChange?: (_: SelectionChange) => any;
+    onViewChange?: (_: SchedulerView) => any;
+    onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
+}>, {
+    toolbar: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const TimeEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<TimeEditorOptions["value"]>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    dateOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    recordZone: {
+        type: PropType<string | undefined>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    step: {
+        type: PropType<number | undefined>;
+    };
+    picker: {
+        type: PropType<TimeEditorOptions["picker"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    decorate: {
+        type: PropType<TimeEditorOptions["decorate"]>;
+    };
+    shortcuts: {
+        type: PropType<TimeEditorOptions["shortcuts"]>;
+    };
+    floating: {
+        type: PropType<TimeEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>, {
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    engine: import("vue").ShallowRef<Engine | null, Engine | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:modelValue': (_: TimeEditorOptions["value"]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<TimeEditorOptions["value"]>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    dateOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    recordZone: {
+        type: PropType<string | undefined>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    step: {
+        type: PropType<number | undefined>;
+    };
+    picker: {
+        type: PropType<TimeEditorOptions["picker"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    decorate: {
+        type: PropType<TimeEditorOptions["decorate"]>;
+    };
+    shortcuts: {
+        type: PropType<TimeEditorOptions["shortcuts"]>;
+    };
+    floating: {
+        type: PropType<TimeEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>> & Readonly<{
+    "onUpdate:modelValue"?: (_: import("@flowact/time").TimeValue | null) => any;
+}>, {
+    dateOnly: boolean | undefined;
+    readOnly: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const TimeRangeEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<TimeRange>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    dateOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    recordZone: {
+        type: PropType<TimeRangeEditorOptions["recordZone"]>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    step: {
+        type: PropType<number | undefined>;
+    };
+    picker: {
+        type: PropType<TimeEditorOptions["picker"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    decorate: {
+        type: PropType<TimeEditorOptions["decorate"]>;
+    };
+    months: {
+        type: PropType<number | undefined>;
+    };
+    shortcuts: {
+        type: PropType<TimeRangeEditorOptions["shortcuts"]>;
+    };
+    floating: {
+        type: PropType<TimeRangeEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>, {
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    engine: import("vue").ShallowRef<Engine | null, Engine | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:modelValue': (_: TimeRange) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<TimeRange>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    dateOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    recordZone: {
+        type: PropType<TimeRangeEditorOptions["recordZone"]>;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    step: {
+        type: PropType<number | undefined>;
+    };
+    picker: {
+        type: PropType<TimeEditorOptions["picker"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    decorate: {
+        type: PropType<TimeEditorOptions["decorate"]>;
+    };
+    months: {
+        type: PropType<number | undefined>;
+    };
+    shortcuts: {
+        type: PropType<TimeRangeEditorOptions["shortcuts"]>;
+    };
+    floating: {
+        type: PropType<TimeRangeEditorOptions["floating"]>;
+    };
+    calendar: {
+        type: PropType<TimeEditorOptions["calendar"]>;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    messages: {
+        type: PropType<Partial<TimeEditorMessages>>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+}>> & Readonly<{
+    "onUpdate:modelValue"?: (_: TimeRange) => any;
+}>, {
+    dateOnly: boolean | undefined;
+    readOnly: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const TimelineView: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<Options["fields"]>;
+        required: true;
+    };
+    title: {
+        type: PropType<Options["title"]>;
+        required: true;
+    };
+    lanes: {
+        type: PropType<Options["lanes"]>;
+        required: true;
+    };
+    periods: {
+        type: PropType<Options["periods"]>;
+    };
+    preset: {
+        type: PropType<TimelinePreset>;
+    };
+    date: {
+        type: PropType<Options["date"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    now: {
+        type: PropType<Options["now"]>;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+    };
+    hideNonWorking: {
+        type: BooleanConstructor;
+    };
+    load: {
+        type: PropType<Options["load"]>;
+    };
+    maxStack: {
+        type: NumberConstructor;
+    };
+    defaultDuration: {
+        type: PropType<Options["defaultDuration"]>;
+    };
+    itemColor: {
+        type: PropType<Options["itemColor"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    undated: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    toolbar: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    timeMessages: {
+        type: PropType<Options["timeMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<TimelineEngine | null, TimelineEngine | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    contents: import("./teleports.ts").Teleports;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    presetChange: (_: TimelinePreset) => true;
+    dateChange: (_: TimelineEngine["date"]) => true;
+    selectionChange: (_: SelectionChange) => true;
+    open: (_: OpenInfo<AnyRecord>) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    store: {
+        type: PropType<Store<AnyRecord>>;
+        required: true;
+    };
+    fields: {
+        type: PropType<Options["fields"]>;
+        required: true;
+    };
+    title: {
+        type: PropType<Options["title"]>;
+        required: true;
+    };
+    lanes: {
+        type: PropType<Options["lanes"]>;
+        required: true;
+    };
+    periods: {
+        type: PropType<Options["periods"]>;
+    };
+    preset: {
+        type: PropType<TimelinePreset>;
+    };
+    date: {
+        type: PropType<Options["date"]>;
+    };
+    weekStart: {
+        type: NumberConstructor;
+    };
+    zone: {
+        type: StringConstructor;
+    };
+    now: {
+        type: PropType<Options["now"]>;
+    };
+    calendar: {
+        type: PropType<Options["calendar"]>;
+    };
+    hideNonWorking: {
+        type: BooleanConstructor;
+    };
+    load: {
+        type: PropType<Options["load"]>;
+    };
+    maxStack: {
+        type: NumberConstructor;
+    };
+    defaultDuration: {
+        type: PropType<Options["defaultDuration"]>;
+    };
+    itemColor: {
+        type: PropType<Options["itemColor"]>;
+    };
+    readOnly: {
+        type: PropType<Options["readOnly"]>;
+    };
+    canDrop: {
+        type: PropType<Options["canDrop"]>;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    undated: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    connection: {
+        type: PropType<Connection<AnyRecord>>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+    hourCycle: {
+        type: PropType<Options["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: StringConstructor;
+    };
+    toolbar: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    label: {
+        type: StringConstructor;
+    };
+    messages: {
+        type: PropType<Options["messages"]>;
+    };
+    timeMessages: {
+        type: PropType<Options["timeMessages"]>;
+    };
+    dateGrid: {
+        type: PropType<Options["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<Options["segmentedInput"]>;
+    };
+    icons: {
+        type: PropType<Options["icons"]>;
+    };
+    selection: {
+        type: PropType<readonly Id[]>;
+    };
+}>> & Readonly<{
+    onOpen?: (_: OpenInfo<any>) => any;
+    onSelectionChange?: (_: SelectionChange) => any;
+    onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
+    onPresetChange?: (_: TimelinePreset) => any;
+}>, {
+    undated: boolean | undefined;
+    hideNonWorking: boolean;
+    toolbar: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const VirtualList: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    count: {
+        type: NumberConstructor;
+        required: true;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+        required: true;
+    };
+    item: {
+        type: PropType<(index: number) => unknown>;
+        required: true;
+    };
+    renderRow: {
+        type: PropType<(item: unknown, index: number) => VNodeChild>;
+        required: true;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    count: {
+        type: NumberConstructor;
+        required: true;
+    };
+    rowHeight: {
+        type: NumberConstructor;
+        required: true;
+    };
+    item: {
+        type: PropType<(index: number) => unknown>;
+        required: true;
+    };
+    renderRow: {
+        type: PropType<(item: unknown, index: number) => VNodeChild>;
+        required: true;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const WorkCalendarEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<CalendarSpec>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+    messages: {
+        type: PropType<WorkCalendarMessages>;
+    };
+}>, {
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+    engine: import("vue").ShallowRef<Engine | null, Engine | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:modelValue': (_: CalendarSpec) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    modelValue: {
+        type: PropType<CalendarSpec>;
+        required: true;
+    };
+    label: {
+        readonly type: StringConstructor;
+        readonly required: true;
+    };
+    readOnly: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
+    locale: {
+        type: PropType<string | undefined>;
+    };
+    hourCycle: {
+        type: PropType<TimeEditorOptions["hourCycle"]>;
+    };
+    calendarSystem: {
+        type: PropType<string | undefined>;
+    };
+    weekStart: {
+        type: PropType<number | undefined>;
+    };
+    weekNumbering: {
+        type: PropType<TimeEditorOptions["weekNumbering"]>;
+    };
+    dateGrid: {
+        type: PropType<TimeEditorOptions["dateGrid"]>;
+    };
+    segmentedInput: {
+        type: PropType<TimeEditorOptions["segmentedInput"]>;
+    };
+    icons: {
+        type: PropType<TimeEditorOptions["icons"]>;
+    };
+    messages: {
+        type: PropType<WorkCalendarMessages>;
+    };
+}>> & Readonly<{
+    "onUpdate:modelValue"?: (_: import("@flowact/scheduling").CalendarSpec) => any;
+}>, {
+    readOnly: boolean | undefined;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+```

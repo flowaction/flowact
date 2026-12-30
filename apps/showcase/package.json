@@ -1,0 +1,52 @@
+{
+  "name": "@flowact/showcase",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flowaction/flowact.git"
+  },
+  "scripts": {
+    "prebuild": "node tools/sheet.mjs",
+    "build": "next build",
+    "predev": "node tools/sheet.mjs",
+    "dev": "next dev",
+    "start": "next start",
+    "pretypecheck": "rm -rf .next/types .next/dev/types && node tools/sheet.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@flowact/chart": "workspace:*",
+    "@flowact/data": "workspace:*",
+    "@flowact/dom": "workspace:*",
+    "@flowact/export": "workspace:*",
+    "@flowact/gantt": "workspace:*",
+    "@flowact/graph": "workspace:*",
+    "@flowact/grid": "workspace:*",
+    "@flowact/icalendar": "workspace:*",
+    "@flowact/kanban": "workspace:*",
+    "@flowact/mspdi": "workspace:*",
+    "@flowact/react": "workspace:*",
+    "@flowact/recurrence": "workspace:*",
+    "@flowact/scheduler": "workspace:*",
+    "@flowact/scheduling": "workspace:*",
+    "@flowact/theme": "workspace:*",
+    "@flowact/time": "workspace:*",
+    "@flowact/time-editor": "workspace:*",
+    "@flowact/timeline": "workspace:*",
+    "@flowact/timeline-view": "workspace:*",
+    "@flowact/ui": "workspace:*",
+    "@flowact/ui-css": "workspace:*",
+    "@flowact/ui-react": "workspace:*",
+    "@flowact/virtual": "workspace:*",
+    "@fontsource-variable/archivo": "5.3.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

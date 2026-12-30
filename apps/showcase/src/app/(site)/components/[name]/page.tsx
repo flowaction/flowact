@@ -1,0 +1,41 @@
+import Link from 'next/link';
+import { partOf, partsOf } from '../../../../index-of-parts.ts';
+import { CodeTabs } from '../../../../parts/frameworks.tsx';
+import { Example } from '../../../../parts/example.tsx';
+
+type Props = { params: Promise<{ name: string }> };
+export const dynamicParams = false;
+export const generateStaticParams = () => partsOf().map(({ name }) => ({ name }));
+export const generateMetadata = async ({ params }: Props) => {
+  const { name } = await params;
+  return { title: name, description: partOf(name).text[0] };
+};
+
+export default async function Page({ params }: Props) {
+  const { name } = await params;
+  const names = partsOf().map((part) => part.name);
+  const next = names[(names.indexOf(name) + 1) % names.length]!;
+  const { text, tables, code } = partOf(name);
+  return (
+    <div className="page">
+      <p className="back"><Link href="/components">All components</Link> <Link href={`/components/${next}`}>Next: {next}</Link></p>
+      <h1>{name}</h1>
+      {text.map((one) => <p key={one} className="lead">{one}</p>)}
+      <div className="screens-run part-run"><Example name={name} /></div>
+      <CodeTabs code={code} />
+      {tables.map(({ name: piece, props }) => (
+        <section className="props" key={piece}>
+          <h2>{piece === name ? 'Props' : <>Props of <code>{piece}</code></>}</h2>
+          <dl>
+            {props.map((prop) => (
+              <div key={prop.name}>
+                <dt><code>{prop.name}</code></dt>
+                <dd><code>{prop.type}</code>{prop.first && <span>{prop.first === 'required' ? ', required' : `, ${prop.first} unless said`}</span>}<p>{prop.text}</p></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}

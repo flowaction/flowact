@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "gid": "1208800000000951",
+      "resource_type": "allocation",
+      "resource_subtype": "project_allocation",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-11",
+      "effort": { "type": "hours", "value": 24 },
+      "assignee": { "gid": "1208800000000901", "resource_type": "user", "name": "Mirela Dobos" },
+      "parent": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit", "resource_subtype": "default_project" }
+    },
+    {
+      "gid": "1208800000000952",
+      "resource_type": "allocation",
+      "resource_subtype": "project_allocation",
+      "start_date": "2026-12-14",
+      "end_date": "2026-12-18",
+      "effort": { "type": "percent", "value": 50 },
+      "assignee": { "gid": "1208800000000902", "resource_type": "user", "name": "Tomas Lindqvist" },
+      "parent": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit", "resource_subtype": "default_project" }
+    }
+  ],
+  "next_page": null
+}

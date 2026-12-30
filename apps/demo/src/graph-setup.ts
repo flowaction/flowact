@@ -1,0 +1,173 @@
+/**
+ * Graph view demo data. 10,000 nodes with position values on a 100 x 100 grid, each waiting on its left and upper
+ * neighbor (`after`, a `Relation` list), so 19,800 edges; edges from the upper neighbor have kind `up`. Edits pick
+ * kinds from `['up', 'next']`. `?layered` instead gives 300 nodes without position values in chains of ten, which
+ * `layered` places; with `?groups` the fourth to seventh node of each chain have its third node as `parent`, so each
+ * third node is a group, and the palette also adds a task inside node 2; `&containers` draws the groups as containers.
+ * `?layered&lanes` instead adds three lane nodes, 300 to 302, the first half of chain c in lane c % 3 and the second
+ * half in the next lane. `?pert` instead gives the PERT network
+ * (`pert`) of the Gantt pages' first `?tasks` (default 200) tasks under the same `autoSchedule`, `layered` with
+ * `orthogonal` paths, its text in
+ * `?locale`, `?hourCycle` and `?calendarSystem`; its edits pick the link types of `pert().options.kinds`, and its edge
+ * editor sets an edge's type and lag, its lag and work lengths read as `lagOf` says (`?workDay`, `?units`). With `?axis=<zoom level name>` it is the time-axis layout, `?hide` hiding
+ * non-working time as on the Gantt pages, `pert`'s own layout drawing its row paths. `&summaries` draws summary tasks as
+ * containers (`summaries: 'container'`) with `pert`'s own layout on both. `?messages=custom` and `?locale=` reach the view on every page, and
+ * `?dir=rtl` makes the page right to left. The grid pages also have a size field (`w`, `h`), a node editor of the
+ * title, and a palette adding a task or a milestone.
+ * Selecting and opening, for graph-selection.test.mjs: `?selection=1,2` starts a controlled selection, `&apply` makes
+ * the page apply every reported one, `?open` adds an open handler and `?open=prevent` one that also stops the graph's
+ * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
+ * callbacks were given.
+ */
+import { createStore, type Id, type Relation, type Store } from '@flowact/data';
+import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
+import { layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type LayoutGraph } from '@flowact/graph';
+import { autoSchedule } from '@flowact/scheduling';
+import { ZOOM_LEVELS } from '@flowact/timeline';
+import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
+import { customMessages, GRAPH, LOCALE, PERT } from './messages.ts';
+
+export interface GridNode {
+  readonly id: number;
+  readonly title: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly parent?: number;
+  readonly w?: number;
+  readonly h?: number;
+  readonly after: readonly Relation[];
+}
+
+const params = new URLSearchParams(location.search);
+if (params.get('dir') === 'rtl') document.documentElement.dir = 'rtl';
+const layeredPage = params.has('layered');
+const lanes = layeredPage && params.has('lanes');
+const groups = layeredPage && !lanes && params.has('groups');
+const LANES = 3;
+const SIDE = 100;
+/** `?late` starts with no records; `window.arrive()` adds them, as an app whose data loads after the view does. */
+const late = params.has('late');
+
+function records(): GridNode[] {
+  const out: GridNode[] = [];
+  if (layeredPage) {
+    for (let i = 0; i < 300; i++) {
+      const inGroup = groups && i % 10 >= 3 && i % 10 <= 6;
+      const lane = 300 + ((Math.floor(i / 10) + (i % 10 >= 5 ? 1 : 0)) % LANES);
+      out.push({ id: i, title: `Node ${i}`, after: i % 10 ? [{ source: i - 1 }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
+    }
+    if (lanes) for (let k = 0; k < LANES; k++) out.push({ id: 300 + k, title: `Lane ${String.fromCharCode(65 + k)}`, after: [] });
+    return out;
+  }
+  for (let i = 0; i < SIDE * SIDE; i++) {
+    const col = i % SIDE;
+    const after: Relation[] = [];
+    if (col > 0) after.push({ source: i - 1 });
+    if (i >= SIDE) after.push({ source: i - SIDE, kind: 'up' });
+    out.push({ id: i, title: `Node ${i}`, x: col * 240, y: Math.floor(i / SIDE) * 120, after });
+  }
+  return out;
+}
+
+export type Node = GridNode | Task;
+
+const tasks = params.has('pert') ? createStore<Task>({ getId: (t) => t.id, records: makeTasks(Number(params.get('tasks') ?? 200)) }) : undefined;
+if (tasks) autoSchedule(tasks, taskFields, { project: { start: PROJECT_START }, calendar, calendars });
+const pertMessages = customMessages ? { ...PERT_MESSAGES, ...PERT } : PERT_MESSAGES;
+const zoom = ZOOM_LEVELS.find((z) => z.name === params.get('axis'));
+const timeAxis = zoom && { zoom, hideNonWorking: params.has('hide') };
+export const pertView = tasks && pert(tasks, taskFields, { id: (t) => t.id, zone: 'UTC', calendar, calendars, ...LOCALE, messages: pertMessages, ...(timeAxis && { timeAxis }), ...(params.has('summaries') && { summaries: 'container' as const }), ...lagOf(params) });
+const view = { ...(LOCALE.locale !== undefined && { locale: LOCALE.locale }), ...(customMessages && { messages: GRAPH }) };
+const grid = tasks ? undefined : createStore<GridNode>({ getId: (n) => n.id, records: late ? [] : records() });
+if (late) Object.assign(window, { arrive: () => grid!.transact((d) => records().forEach((r) => d.add(r))) });
+let added = grid?.ids().length ?? 0;
+/** The node editor: one input for the title; Save writes the title alone, and nothing when it is unchanged. */
+const nodeEditor: GraphOptions<GridNode>['nodeEditor'] = (el, record) => {
+  const input = document.createElement('input');
+  input.setAttribute('aria-label', 'Title');
+  input.value = record.title;
+  el.append(input);
+  return { save: () => void (input.value !== record.title && grid!.transact((d) => d.update(record.id, (r) => ({ ...r, title: input.value })), { origin: 'user' })) };
+};
+const palette = [
+  { label: 'Task', create: (): GridNode => ({ id: added, title: `Node ${added++}`, after: [] }) },
+  { label: 'Milestone', create: (): GridNode => ({ id: added, title: `Milestone ${added++}`, w: 80, h: 48, after: [] }) },
+  ...(groups ? [{ label: 'Grouped task', create: (): GridNode => ({ id: added, title: `Node ${added++}`, parent: 2, after: [] }) }] : []),
+];
+
+export const store = (tasks ?? grid) as unknown as Store<Node>;
+
+/** Selections the graph reported, in order; with `&apply` the page applies each through the same hook a test uses. */
+export const selections: Id[][] = [];
+export const onSelectionChange = ({ ids }: SelectionChange): void => {
+  selections.push([...ids]);
+  if (params.has('apply')) (window as unknown as { demo?: GraphDemo }).demo?.selection(ids);
+};
+/** Opens the graph reported: the node, the part hit, the gesture, and the record's text, so a test sees it came with it. */
+export const opens: { id: Id; part: OpenPart; type: string; name: string }[] = [];
+export const onOpen = (open: OpenInfo<Node>): void => {
+  opens.push({ id: open.id, part: open.part, type: open.event.type, name: nodeText(open.record) });
+  if (params.get('open') === 'prevent') open.event.preventDefault();
+};
+/** `?node=controls`: the vanilla page draws a button and a text field in every node, as an app with its own controls does. */
+export const nodeControls = params.get('node') === 'controls';
+/** `?selection=1,2`: the ids the page holds as the controlled selection, undefined without it. */
+export const startSelection = params.has('selection') ? params.get('selection')!.split(',').filter(Boolean).map((id) => (grid ? Number(id) : id)) : undefined;
+/** `?lock=all` locks every record, `?lock=1,2` those ids, as the shared edit-guard rules ask of every view. */
+const lock = params.get('lock');
+const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) => lock.split(',').includes(String((r as GridNode).id)));
+/** What every page passes besides its own data: the texts, the selection and open signals, and the edit guard. */
+const signals = {
+  ...(startSelection && { selection: startSelection }),
+  onSelectionChange,
+  ...(params.has('open') && { onOpen }),
+  ...(readOnly !== undefined && { readOnly }),
+  // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
+  ...(params.has('fit') && { fit: true }),
+};
+
+export const options = (
+  grid
+    ? {
+        store: grid,
+        fields: { id: (n: GridNode) => n.id, edges: listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
+        label: 'Task network',
+        kinds: ['up', 'next'],
+        nodeText: (id: number) => grid.get(id) && { name: grid.get(id)!.title },
+        // `?readonly` leaves both out, so the page has no editing for a selection or an open gesture to run into.
+        ...(params.has('readonly') ? {} : { nodeEditor, palette }),
+        ...(groups && params.has('containers') && { container: () => 'group' as const }),
+        ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
+        ...view,
+        ...signals,
+      }
+    : {
+        ...pertView!.options,
+        label: 'Task dependency network',
+        // Orthogonal paths around the task boxes on the layered network. The time axis and containers bring `pert`'s
+        // own layout.
+        ...(!timeAxis && !params.has('summaries') && { layout: (g: LayoutGraph, previous: GraphLayout | null) => orthogonal(g, layered(g, previous ? { previous } : {})) }),
+        ...view,
+        ...signals,
+      }
+) as unknown as Omit<GraphOptions<Node>, 'node' | 'label'> & { readonly label: string };
+
+/** What a node template shows: a grid node's title, a PERT node's name and values. */
+export function nodeText(n: Node): string {
+  if ('title' in n) return n.title;
+  const t = pertView!.text(n.id)!;
+  return `${t.name} ${pertMessages.values(t)}`;
+}
+
+/** Template views created and destroyed, counted by the page's node template. */
+export const log = { created: 0, destroyed: 0 };
+
+/** Each sets an option whose change recreates the view, except `selection`, which goes through the `selection` prop. */
+export interface GraphDemo {
+  label(label: string): void;
+  messages(messages: Partial<GraphMessages>): void;
+  locale(locale: string): void;
+  /** Shows these nodes as selected, through the `selection` prop on the wrapper pages. */
+  selection(ids: readonly Id[]): void;
+  unmount(): void;
+}

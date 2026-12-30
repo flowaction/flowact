@@ -1,0 +1,339 @@
+/*
+ * Starlight's own variables, pointed at the product's theme tokens. .generated/tokens.css sets the `--fs-*` tokens
+ * from the `default` preset for both modes, so the site chrome changes with the product rather than beside it, and a
+ * live example in an iframe sits on the same colours as the page around it.
+ */
+
+:root {
+  --sl-font: var(--fs-font);
+  --sl-font-mono: var(--fs-font-mono);
+
+  /*
+   * Starlight's ramp runs from its strongest text (white) to its page background (black), and it draws secondary
+   * text from gray-2 and gray-3. Those two therefore take the two text tokens, not the border tokens: pointing
+   * gray-3 at --fs-border-strong put the "on this page" list at 3.02:1, which axe fails.
+   */
+  --sl-color-white: var(--fs-fg);
+  --sl-color-gray-1: var(--fs-fg);
+  --sl-color-gray-2: var(--fs-fg);
+  --sl-color-gray-3: var(--fs-muted-fg);
+  --sl-color-gray-4: var(--fs-border-strong);
+  --sl-color-gray-5: var(--fs-border);
+  --sl-color-gray-6: var(--fs-surface-3);
+  --sl-color-gray-7: var(--fs-surface-1);
+  --sl-color-black: var(--fs-bg);
+
+  --sl-color-accent-low: var(--fs-selection);
+  --sl-color-accent: var(--fs-primary);
+  --sl-color-accent-high: var(--fs-accent);
+
+  --sl-color-text: var(--fs-fg);
+  --sl-color-text-accent: var(--fs-accent);
+  --sl-color-text-invert: var(--fs-on-primary);
+
+  --sl-color-bg: var(--fs-bg);
+  --sl-color-bg-nav: var(--fs-surface-1);
+  --sl-color-bg-sidebar: var(--fs-surface-1);
+  --sl-color-bg-inline-code: var(--fs-muted);
+  --sl-color-bg-accent: var(--fs-primary);
+
+  --sl-color-hairline: var(--fs-border);
+  --sl-color-hairline-light: var(--fs-border);
+  --sl-color-hairline-shade: var(--fs-border);
+
+  --sl-shadow-sm: var(--fs-shadow-1);
+  --sl-shadow-md: var(--fs-shadow-2);
+  --sl-shadow-lg: var(--fs-shadow-3);
+}
+
+/* The preset's focus ring, on every control the site has, so a keyboard reader always sees where they are. */
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: var(--fs-focus-width) solid var(--fs-ring);
+  outline-offset: var(--fs-focus-offset);
+}
+
+/* Plain and square: the product's corner size, no gradient, no drop shadow under text. */
+.site-panel {
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-bg);
+}
+
+/* A live example: the demo page itself, in a frame the reader can hand over to. */
+.site-example {
+  margin: 1.5rem 0;
+}
+
+.site-example > figure {
+  margin: 0;
+}
+
+/* Starlight's reset puts `height: auto` on every iframe, which beats the element's own height attribute. */
+.site-example iframe {
+  display: block;
+  width: 100%;
+  height: var(--site-example-height, 460px);
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-bg);
+  color-scheme: light dark;
+}
+
+.site-example figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: var(--sl-text-sm);
+}
+
+.site-example figcaption p {
+  margin: 0;
+  color: var(--fs-muted-fg);
+}
+
+/*
+ * One framework, no switch: Starlight still draws a tab bar for a single tab, which reads as a control that does
+ * nothing.
+ */
+.site-example ul[role='tablist']:has(> :only-child) {
+  display: none;
+}
+
+/*
+ * The tab labels wrap instead of scrolling out of sight. Starlight's strip is a flex row with overflow, so at 390 px
+ * Angular sat past the right edge with nothing to say it was there.
+ */
+.site-example ul[role='tablist'] {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+/*
+ * A picture in place of the frame where a frame would be useless. These views are drawn for a desk, and in a phone's
+ * width the grid eats the whole frame, so the reader gets the scene and a way to open it at full width instead.
+ */
+.site-still {
+  display: none;
+  text-decoration: none;
+}
+
+.site-still img {
+  display: block;
+  width: 100%;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+}
+
+.site-still span {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-sm);
+}
+
+@media (max-width: 50rem) {
+  .site-still {
+    display: block;
+  }
+
+  /* The frame is gone from the page, so its lazy source is never fetched on the connection least able to carry it. */
+  .site-still + .site-frames {
+    display: none;
+  }
+}
+
+.site-example details {
+  margin-top: 0.5rem;
+}
+
+.site-example details > summary {
+  cursor: pointer;
+  font-size: var(--sl-text-sm);
+  color: var(--fs-muted-fg);
+}
+
+/* The switches above the examples on the live demo page. */
+.site-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-surface-1);
+}
+
+.site-switches label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--sl-text-sm);
+  color: var(--fs-muted-fg);
+}
+
+.site-switches select {
+  min-width: 10rem;
+  padding: 0.3rem 0.5rem;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius-sm);
+  background: var(--fs-input);
+  color: var(--fs-fg);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+}
+
+
+/*
+ * The source of a live example, as it stands in the demo. It is shown as plain text: these files are long, and a
+ * highlighted copy of each one weighed about seventeen times its own size, which put the live demo page past
+ * 1.8 MB. Hand-written snippets in the guides keep their highlighting.
+ */
+.site-source {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-surface-1);
+  color: var(--fs-fg);
+  font-family: var(--fs-font-mono);
+  font-size: var(--sl-text-code-sm);
+  line-height: 1.5;
+  tab-size: 2;
+}
+
+/* The two buttons under the home page's first sentence. */
+.site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 2rem;
+}
+
+/* The four reasons. One column on a phone, two from the width where a line of text still reads well. */
+.site-reasons {
+  display: grid;
+  gap: 1.5rem 2rem;
+  margin: 1.5rem 0;
+}
+
+/* Starlight gives every element with a sibling before it a top margin, which pushed the right column down. */
+.site-reasons > section {
+  margin-top: 0;
+}
+
+.site-reasons h3 {
+  margin-top: 0;
+  font-size: var(--sl-text-lg);
+}
+
+.site-reasons p:last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * Starlight's own light:sl-hidden and dark:sl-hidden live in the starlight.utils cascade layer, which anything
+ * unlayered here beats, so the theme would show both pictures. These are this site's own.
+ */
+[data-theme='light'] .site-dark,
+[data-theme='dark'] .site-light {
+  display: none;
+}
+
+/* The views, one picture and one line each. */
+.site-views {
+  display: grid;
+  gap: 2rem 1.5rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-views li {
+  margin: 0;
+}
+
+.site-views a {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+/*
+ * The screenshots are the READMEs' own and come in every shape, so the box is fixed and the picture fills it
+ * from its top left corner, where every view puts its head row.
+ */
+.site-views img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: left top;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-surface-1);
+}
+
+.site-views strong {
+  display: block;
+  margin-top: 0.6rem;
+  color: var(--sl-color-white);
+}
+
+.site-views a:hover img {
+  border-color: var(--fs-primary);
+}
+
+.site-views a:hover strong {
+  text-decoration: underline;
+}
+
+.site-views p {
+  margin: 0.25rem 0 0;
+  color: var(--fs-muted-fg);
+  font-size: var(--sl-text-sm);
+}
+
+@media (min-width: 50rem) {
+  .site-reasons {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .site-views {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/*
+ * The home page is one composed first screen: the name, the sentence, the buttons and the live view together,
+ * inside 1440x900 without scrolling. Starlight gives the title its own ruled band and a second panel below it,
+ * which on this page would be two rules and 100 px of air before the product is shown. It is the only page with
+ * .site-actions, so that is the hook.
+ */
+main:has(.site-actions) .content-panel:first-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+main:has(.site-actions) .content-panel:first-child h1 {
+  margin-top: 0;
+}
+
+/* Starlight rules off each panel. On this page the rule would cut between the heading and the sentence under it. */
+main:has(.site-actions) .content-panel + .content-panel {
+  padding-top: 0.5rem;
+  border-top: 0;
+}
+
+main:has(.site-actions) .sl-markdown-content > p:first-child {
+  max-width: 46rem;
+  margin-top: 0;
+  color: var(--fs-muted-fg);
+  font-size: var(--sl-text-lg);
+}
+
+/* The frameworks the kit is made for, as their logos. */
+.site-frameworks img { height: 28px; max-width: 100%; }

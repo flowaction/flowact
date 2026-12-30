@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>scheduler output</title>
+<link rel="stylesheet" href="/src/demo.css">
+<main class="with-toolbar">
+<h1 class="sr-only">Scheduler output</h1>
+<p><label>Font file <input id="font" type="file" accept=".ttf,.otf,.ttc,.otc"></label> <button id="svg" type="button" disabled>Show SVG</button> <button id="pdf" type="button" disabled>Save PDF</button> <span id="status" role="status"></span></p>
+<div id="root"></div>
+</main>
+<section id="preview" aria-label="Output preview"></section>
+<script type="module" src="/src/scheduler-output.ts"></script>
+</html>

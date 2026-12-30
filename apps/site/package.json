@@ -1,0 +1,28 @@
+{
+  "name": "@flowact/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flowaction/flowact.git"
+  },
+  "scripts": {
+    "prebuild": "node tools/content.mjs && node tools/examples.mjs",
+    "build": "astro build",
+    "postbuild": "node tools/llms.mjs",
+    "dev": "pnpm prebuild && astro dev",
+    "typecheck": "node tools/content.mjs && astro check --minimumFailingSeverity error",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@astrojs/starlight": "0.43.4",
+    "@flowact/data": "workspace:*",
+    "@flowact/theme": "workspace:*",
+    "@flowact/time": "workspace:*",
+    "@mixmark-io/domino": "2.2.0",
+    "astro": "7.5.3",
+    "turndown": "7.2.5"
+  }
+}

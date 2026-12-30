@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "gid": "1208800000000802",
+      "resource_type": "time_period",
+      "start_on": "2026-10-01",
+      "end_on": "2026-12-31",
+      "period": "Q4",
+      "display_name": "Q4 FY26",
+      "parent": { "gid": "1208800000000801", "resource_type": "time_period", "start_on": "2026-07-01", "end_on": "2026-12-31", "period": "H2", "display_name": "H2 FY26" }
+    }
+  ],
+  "next_page": null
+}

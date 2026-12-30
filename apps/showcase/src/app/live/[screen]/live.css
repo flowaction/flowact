@@ -1,0 +1,4 @@
+html { background: var(--fs-bg); color: var(--fs-fg); }
+body { font: calc(14px * var(--fs-text-scale, 1)) var(--fs-font, system-ui, sans-serif); }
+body > .screen { height: 100dvh; }
+@media (max-width: 1000px) { .uig.uig { grid-template-columns: minmax(0, 1fr); } }

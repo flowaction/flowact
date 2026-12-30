@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    { "id": "lane-a", "label": "Requester", "shape": "lane" },
+    { "id": "lane-b", "label": "Reviewer", "shape": "lane" },
+    { "id": "n1", "label": "Start", "shape": "terminal", "lane": "lane-a", "x": 40, "y": 40 },
+    { "id": "n2", "label": "Fill in the form", "shape": "process", "lane": "lane-a" },
+    { "id": "n3", "label": "Form complete?", "shape": "decision", "lane": "lane-a" },
+    { "id": "n4", "label": "Check the request", "shape": "process", "lane": "lane-b", "w": 180, "h": 60 },
+    { "id": "n5", "label": "Approve?", "shape": "decision", "lane": "lane-b" },
+    { "id": "n6", "label": "Send the result", "shape": "io", "lane": "lane-b" },
+    { "id": "n7", "label": "End", "shape": "terminal", "lane": "lane-a", "x": 40, "y": 520 }
+  ],
+  "edges": [
+    { "id": "e1", "from": "n1", "to": "n2" },
+    { "id": "e2", "from": "n2", "to": "n3" },
+    { "id": "e3", "from": "n3", "to": "n2", "label": "no" },
+    { "id": "e4", "from": "n3", "to": "n4", "label": "yes" },
+    { "id": "e5", "from": "n4", "to": "n5" },
+    { "id": "e6", "from": "n5", "to": "n2", "label": "no" },
+    { "id": "e7", "from": "n5", "to": "n6", "label": "yes" },
+    { "id": "e8", "from": "n6", "to": "n7" },
+    { "id": "e9", "from": "n6", "to": "n99", "label": "archive" },
+    { "id": "e10", "to": "n7" }
+  ]
+}

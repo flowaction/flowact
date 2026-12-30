@@ -1,0 +1,40 @@
+'use client';
+
+import { inputAttrs, RATING_CSS, ratingNames, STAR, type RatingProps } from '@flowact/ui';
+import { Rating as LibRating, RatingItem } from '@ui-sdk/react/rating';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { given } from './given.ts';
+import { ItemIcon } from './item-icon.tsx';
+import { useAdopt } from './part.tsx';
+
+interface Changes {
+  onChange?: (value: number | null) => void;
+  /** SVG path data, trusted markup, or an element, instead of the star. */
+  icon?: ReactNode;
+}
+type Native = Omit<ComponentPropsWithRef<'div'>, keyof RatingProps | keyof Changes | 'children'>;
+const CSS = [RATING_CSS];
+
+export function Rating({ value, defaultValue, onChange, icon = STAR, max, step, clearable, size, name, form, required, disabled, readOnly, messages, className, ref, ...rest }: RatingProps & Changes & Native) {
+  const names = ratingNames({ messages, readOnly }, rest);
+  return (
+    <LibRating
+      {...(names.rest as object)}
+      {...inputAttrs({ size })}
+      {...given({ value, defaultValue, max, step, name, form, required, disabled, readOnly, deselectable: clearable })}
+      getValueLabel={names.score}
+      onValueChange={(next) => onChange?.(next)}
+      className={className ? `fs-rating ${className}` : 'fs-rating'}
+      ref={useAdopt(CSS, ref as never, true)}
+    >
+      <RatingItem className="fs-rating-star">
+        <span className="fs-icon fs-rating-off">
+          <ItemIcon icon={icon} />
+        </span>
+        <span className="fs-icon fs-rating-on">
+          <ItemIcon icon={icon} />
+        </span>
+      </RatingItem>
+    </LibRating>
+  );
+}

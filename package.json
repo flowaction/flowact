@@ -1,0 +1,36 @@
+{
+  "name": "flowact",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm test:unit && pnpm test:browser",
+    "test:unit": "pnpm -r --if-present --filter !@flowact/demo --filter !@flowact/dom --filter !@flowact/site --filter !@flowact/showcase test",
+    "test:browser": "pnpm --filter @flowact/dom --filter @flowact/demo --filter @flowact/site --filter @flowact/showcase --workspace-concurrency=1 test",
+    "check": "node --test \"tools/*.test.mjs\" && pnpm typecheck && pnpm test && node tools/check-docs.mjs . && node tools/check-deps.mjs && pnpm check:demo",
+    "check:fast": "pnpm run \"/^fast:/\"",
+    "fast:tools": "node --test \"tools/*.test.mjs\"",
+    "fast:types": "pnpm typecheck",
+    "fast:unit": "pnpm test:unit",
+    "fast:static": "node --test \"apps/demo/test/*-bundle.test.mjs\" && node tools/check-docs.mjs . && node tools/check-deps.mjs",
+    "check:changed": "pnpm run \"/^changed:/\"",
+    "changed:types": "pnpm --filter \"...[origin/main]\" --filter !flowact --filter !@flowact/site --if-present typecheck",
+    "changed:site": "pnpm --filter \"@flowact/site[origin/main]\" --if-present typecheck",
+    "changed:unit": "pnpm --filter \"...[origin/main]\" --filter !flowact --filter !@flowact/demo --filter !@flowact/dom --filter !@flowact/site --filter !@flowact/showcase --if-present test",
+    "changed:docs": "node tools/check-docs.mjs .",
+    "changed:deps": "node tools/check-deps.mjs",
+    "check:pack": "FLOWACT_PACK=1 node --test tools/check-pack.test.mjs",
+    "check:one": "FLOWACT_PACK=1 node --test tools/check-one.test.mjs",
+    "check:one:floor": "FLOWACT_PEER_FLOOR=1 pnpm check:one",
+    "release:rehearse": "pnpm check:one && pnpm check:one:floor && node tools/release.mjs",
+    "one:pack": "node tools/one-package.mjs",
+    "check:shots": "node tools/shot-diff.mjs --presets --browsers chromium,firefox,webkit",
+    "check:demo": "pnpm --filter @flowact/demo build && node tools/check-demo.mjs apps/demo/dist"
+  },
+  "devDependencies": {
+    "@flowact/theme": "workspace:*",
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3"
+  }
+}

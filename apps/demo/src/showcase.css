@@ -1,0 +1,52 @@
+html, body { margin: 0; }
+body { box-sizing: border-box; min-height: 100vh; background: var(--fs-surface-1, #f4f5f7); color: var(--fs-fg, #1c2128); font: calc(14px * var(--fs-text-scale, 1)) / 1.4 var(--fs-font, system-ui, sans-serif); }
+.sc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 12px 20px; border-block-end: 1px solid var(--fs-border); background: var(--fs-bg); }
+.sc-title { display: flex; align-items: baseline; gap: 12px; }
+.sc-title h1 { margin: 0; font: 650 17px/1.4 var(--fs-font-heading, inherit); }
+.sc-title p { margin: 0; color: var(--fs-muted-fg); }
+.sc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sc-tools .fs-seg { height: var(--fs-control-sm); }
+.sc-tools .fs-seg-item { min-width: 0; }
+.sc-tools .fs-select { width: 160px; height: var(--fs-control-sm); }
+.sc-main { display: grid; grid-template-columns: minmax(0, 1.91fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px 20px; }
+.sc-main > section { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.sc-main h2:not(.sc-sr) { margin: 0; padding: 12px 16px; font: 600 14px/1.4 var(--fs-font-heading, inherit); }
+.sc-gantt { grid-column: 1 / -1; }
+/* An id starts with the first letter of its project, so one key colors a task in the Gantt and in the workload, its dot,
+   and, as the chart takes its colors in the same order, its share of a week. */
+[data-id^="w"], [data-key^="w"], [data-project="warehouse"] { --sc: var(--fs-chart-1); }
+[data-id^="p"], [data-key^="p"], [data-project="portal"] { --sc: var(--fs-chart-2); }
+[data-id^="t"], [data-key^="t"], [data-project="training"] { --sc: var(--fs-chart-3); }
+/* A bar's color is `barColor` in showcase.ts; what is left here is not color. The outlines of a drag take no color
+   from their task, so they stay neutral rather than blue, which is a project. */
+#gantt { height: 542px; --fs-gantt-today: var(--fs-fg); --fs-gantt-bar: var(--fs-fg); --fs-gantt-bar-line: var(--fs-fg); }
+/* `time.critical: 'outline'` without reaching past the preset: critical is a red border and red links, never a fill,
+   so a bar keeps its project's color. Every project has a critical path, so a red summary would say nothing. */
+#gantt { --fs-time-critical-fill: transparent; --fs-time-critical-width: 2px; }
+#gantt .fs-gantt-bar[data-kind="summary"] { --fs-gantt-critical: var(--fs-gantt-color); }
+#gantt .fs-gantt-progress { border-radius: 0; }
+#load { height: 300px; }
+#load .fs-tl-item { --fs-item-blue: var(--sc); --fs-time-milestone: var(--sc); --fs-event-mix: 30%; }
+#chart { height: 300px; padding: 0 16px; }
+.sc-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; background: var(--sc); }
+.sc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 900px) { .sc-main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+/* showcase-views.html: tiles of one size, two in a row, each filled by one view in the tile's own preset. */
+.sc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(620px, 100%), 620px)); justify-content: center; gap: 16px; padding: 16px; }
+.sc-tiles > div { box-sizing: border-box; height: 390px; overflow: hidden; border: 1px solid var(--fs-border); border-radius: 10px; background: var(--fs-bg); color: var(--fs-fg); }
+.sc-tiles > div > div { box-sizing: border-box; height: 100%; }
+#flow { padding: 20px 24px; --fs-chart-height: 322px; }
+/* The mind map in the middle of its tile, a color per branch, lines with no arrows. */
+#map .fs-graph { display: grid; place-content: safe center; }
+#map .fs-graph-edges path { marker-end: none; }
+#map .fs-graph-node { --b: var(--fs-primary); padding-inline: 10px; border-color: color-mix(in srgb, var(--b) 55%, var(--fs-bg)); background: color-mix(in srgb, var(--b) 14%, var(--fs-bg)); }
+#map [data-kind="space"] { --b: var(--fs-item-blue); }
+#map [data-kind="dates"] { --b: var(--fs-item-green); }
+#map [data-kind="people"] { --b: var(--fs-item-orange); }
+#map [data-kind="money"] { --b: var(--fs-item-pink); }
+#map [data-kind="root"] { border-width: 2px; border-color: var(--b); background: color-mix(in srgb, var(--b) 22%, var(--fs-bg)); font-weight: 600; }
+/* The date fields of the #dates tile, in a column with room for the grid the first one opens. */
+#dates { display: grid; align-content: start; gap: 12px; padding: 18px 24px; }
+#dates > div { display: grid; grid-template-columns: 72px auto; align-items: center; gap: 12px; }
+#dates > div > span { color: var(--fs-muted-fg); font-size: 14px; }
+#weeks { padding: 20px 24px; --fs-chart-height: 322px; }

@@ -1,0 +1,18 @@
+{
+  "data": {
+    "users": [
+      {
+        "id": "61001",
+        "name": "Hana Seo",
+        "time_zone_identifier": "Asia/Seoul",
+        "utc_hours_diff": 9
+      },
+      {
+        "id": "61002",
+        "name": "Ola Berg",
+        "time_zone_identifier": "Europe/Berlin",
+        "utc_hours_diff": 1
+      }
+    ]
+  }
+}

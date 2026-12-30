@@ -1,0 +1,412 @@
+import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
+import type { WallRange } from '@flowact/recurrence';
+
+type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
+
+/**
+ * Where `findNext` stands: the match it reached and how many there are, counted in rows from 1. `at` is 0 before the
+ * first find, and `count` 0 when nothing matched. Declared here because a message takes it; `Grid.getFound` returns it.
+ */
+export interface GridFound {
+  readonly at: number;
+  readonly count: number;
+}
+
+/**
+ * Replaceable texts: every label, name, and announcement the grid shows. The defaults are
+ * English; a translation is a table passed as `messages`, with the plural rules of its language in the functions that
+ * take a count. Date, time, and number cells follow `GridOptions.locale`.
+ */
+export interface GridMessages {
+  /** Header of the checkbox column. */
+  readonly selectColumn: string;
+  readonly selectAll: string;
+  readonly selectRow: string;
+  /**
+   * Name of the control that opens and shuts a tree row or a group row. Pressing it is the only way a screen reader on
+   * a touch screen has to open a row, so it carries a name even though the chevron beside it is a picture.
+   */
+  toggleRow(collapsed: boolean): string;
+  /** Tree column cell of the summary row, also in exports. A pivot's total row, total column, and subtotal columns. */
+  readonly total: string;
+  /** Sheet name of `getSheet` when the grid has no `label`. */
+  readonly sheet: string;
+  /**
+   * Name of an aggregate, before its value in the summary row and group rows, and after the column header in a pivot
+   * value header. Keep it one word: a narrow column cuts it first.
+   */
+  aggregate(fn: AggregateFn): string;
+  /** Text and title of a group row. `label` is its value, count, and aggregates, as in `North (12) · Cost sum 340`. */
+  groupRow(label: string, row: Extract<Row, { kind: 'group' }>): string;
+  /** Added to the title of server aggregates that do not include the user's latest edits yet. */
+  readonly staleAggregates: string;
+  /** Range mode: a row whose block is loading. */
+  readonly loading: string;
+  loadError(message: string): string;
+  readonly retry: string;
+  /** Editor note and announcement while `validate` runs. */
+  readonly checking: string;
+  /** Edit and paste errors of text that does not parse as the column's type. */
+  notNumber(text: string): string;
+  notDate(text: string): string;
+  notDateTime(text: string): string;
+  /** Paste error of text that is not a length in a `duration` column's units. */
+  notDuration(text: string): string;
+  /** Paste and edit error of text that is neither the label nor the value of one of a column's `options`. */
+  notOption(text: string): string;
+  /** Editor note and announcement when committing a cell throws: its `set`, or the store refusing the transaction. */
+  writeFailed(error: unknown): string;
+  /** An editor holds a value it cannot read yet, such as a partly typed date. */
+  readonly incomplete: string;
+  editDiscarded(header: string): string;
+  /** `value` is the cell's text, '' when empty. */
+  changedElsewhere(header: string, value: string): string;
+  /** Paste and fill error of a cell whose value changed, or whose record went, while the column's asynchronous `validate` ran. `value` is the cell's text now, '' when empty or gone. */
+  changedWhileChecking(header: string, value: string): string;
+  readonly noneSelected: string;
+  rangeSelected(rows: number, cols: number): string;
+  rangesSelected(ranges: number, cells: number): string;
+  rowsSelected(rows: number): string;
+  /** A query selection (`selectAll: 'query'`) while the grid does not know how many rows the query answers: `except` were taken out. */
+  allSelected(except: number): string;
+  /** `rejected` cells failed to parse or were refused by the column's `validate`, the first one's `message` naming why. */
+  filled(cells: number, rejected?: readonly { readonly message: string }[]): string;
+  /** Delete over a range: `cells` were cleared. Cells of a read-only column or record are in neither number. */
+  cleared(cells: number, rejected?: readonly { readonly message: string }[]): string;
+  /**
+   * Alt+Enter on a range: fill mode from a source of `rows` by `cols` cells. `rtl` is true in a right-to-left grid,
+   * where Shift with ArrowLeft extends the fill across and Shift with ArrowRight shrinks it.
+   */
+  fillMode(rows: number, cols: number, rtl?: boolean): string;
+  /** Each fill mode step: `count` rows below or columns after the source, 0 for none. Columns after lie to the left when `rtl`. */
+  fillTarget(count: number, down: boolean, rtl?: boolean): string;
+  readonly fillCancelled: string;
+  readonly pasteNeedsRange: string;
+  /** `rejected` cells failed to parse or were refused by the column's `validate`, the first one's `message` naming why; `cutRows` and `cutCols` did not fit. */
+  pasted(written: number, rejected: readonly { readonly message: string }[], cutRows: number, cutCols: number): string;
+  readonly copyNeedsShape: string;
+  copied(rows: number, cols: number): string;
+  /** Ctrl/Cmd+Z or redo outside an editor. */
+  history(kind: 'undo' | 'redo'): string;
+  /** Range mode: header title and announcement of a column the server cannot sort by. */
+  cannotSort(header: string): string;
+  maxSort(max: number): string;
+  readonly noServerFilter: string;
+  cannotFilter(header: string): string;
+  /**
+   * Range mode: announced after `setColumnState` was given a filter tree the grid kept none of, because the server
+   * does not take it or because a part of it was malformed or named a column that cannot be filtered. A tree whose
+   * conditions are merely empty is silent, and so is the `columnState` the grid is created with.
+   */
+  readonly whereRefused?: string;
+  /** Announced after a search that filters the rows: how many rows it kept. */
+  rowsFound?(rows: number): string;
+  /**
+   * Announced after `findNext`: where the match it reached stands, the header of its column, and the cell's text.
+   * `found` is null when the search matched no row, and `header` and `text` are then empty.
+   */
+  found?(found: GridFound | null, header: string, text: string): string;
+  /** Announced when `setSearch` refuses: a pivot, or a range-mode server that does not take `ServerQuery.search`. */
+  readonly cannotSearch?: string;
+  /** Header name while several sort keys apply. */
+  sortPriority(header: string, priority: number): string;
+  columnMenu(header: string): string;
+  readonly sortAscending: string;
+  readonly sortDescending: string;
+  readonly unsort: string;
+  readonly pinLeft: string;
+  readonly pinRight: string;
+  readonly unpin: string;
+  readonly moveLeft: string;
+  readonly moveRight: string;
+  readonly autosize: string;
+  readonly resizeWithKeyboard: string;
+  readonly hideColumn: string;
+  readonly manageColumns: string;
+  /** Name of the column visibility panel. */
+  readonly columns: string;
+  filterValues(header: string): string;
+  /** Set filter choice for empty cells, and a pivot cell of empty values or dates. */
+  readonly empty: string;
+  /** Header filter editors. */
+  filterOperator(header: string): string;
+  operator(op: TextOp): string;
+  filter(header: string): string;
+  readonly filterPlaceholder: string;
+  minimum(header: string): string;
+  maximum(header: string): string;
+  from(header: string): string;
+  to(header: string): string;
+  /** A date filter's choices: between its two dates, only rows without a date, only rows with one. */
+  readonly dateRange: string;
+  readonly noDate: string;
+  readonly hasDate: string;
+  /** The filter group's clear button, shown while the column's filter has a value. */
+  clearFilter(header: string): string;
+  /** Set filter button: `count` values chosen, null for all. */
+  setFilter(count: number | null): string;
+  setFilterName(header: string, summary: string): string;
+  /** A pivot week cell: `day` is the week's first day, as a pivot day cell names it. */
+  pivotWeek(day: string): string;
+  /** A pivot quarter cell: `quarter` 1 to 4 in the calendar the grid shows, `year` its year as a pivot year cell names it. */
+  pivotQuarter(quarter: number, year: string): string;
+  /** A pivot cell of one of the column's `ranges`: its first and last day, as a pivot day cell names them. */
+  pivotRange(first: string, last: string, range: WallRange): string;
+  /** A pivot cell of dates in none of the column's `ranges`. */
+  readonly pivotOutside: string;
+  /** A pivot cell of dates the column cannot read. */
+  readonly pivotUnreadable: string;
+  /** Header of a pivot's row header column: the row levels' column headers, the outermost first. */
+  pivotRowHeader(headers: readonly string[]): string;
+  /** Name of the countUnique aggregate in a pivot value header, after the column header. */
+  readonly pivotCountUnique: string;
+  /** Shown in place of a pivot with more than `maxCells` cells, the number in the grid's locale. */
+  pivotTooLarge(maxCells: string): string;
+  /** Shown in place of a pivot the server does not compute while the store lacks records: in range mode, or before a full load arrives. */
+  readonly pivotPartialData: string;
+  /** Shown in place of a pivot whose server request failed, or whose answer does not fit the request. */
+  pivotFailed(error: unknown): string;
+  /** Shown above a server's pivot once the store changed after it was asked for. */
+  readonly pivotStale: string;
+}
+
+const OPS: Record<TextOp, string> = { contains: 'contains', equals: 'equals', startsWith: 'starts with' };
+const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+/** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
+const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
+
+export const DEFAULT_MESSAGES: Required<GridMessages> = {
+  selectColumn: 'Select',
+  selectAll: 'Select all rows',
+  selectRow: 'Select row',
+  toggleRow: (collapsed) => (collapsed ? 'Expand' : 'Collapse'),
+  total: 'Total',
+  sheet: 'Sheet1',
+  aggregate: (fn) => fn,
+  groupRow: (label) => label,
+  staleAggregates: 'not yet updated for unsaved edits',
+  loading: 'Loading…',
+  loadError: (message) => `Rows did not load: ${message}`,
+  retry: 'Retry',
+  checking: 'Checking…',
+  notNumber: (text) => `"${text}" is not a number`,
+  notDate: (text) => `"${text}" is not a YYYY-MM-DD date`,
+  notDateTime: (text) => `"${text}" is not a date or a date and time`,
+  notDuration: (text) => `"${text}" is not a length`,
+  notOption: (text) => `"${text}" is not one of the choices`,
+  writeFailed: (error) => (error instanceof Error ? error.message : String(error)),
+  incomplete: 'Enter a complete value',
+  editDiscarded: (header) => `Edit of ${header} discarded: the cell is no longer shown`,
+  changedElsewhere: (header, value) => `${header} changed elsewhere to ${value || 'empty'}; your edit replaces it when you commit`,
+  changedWhileChecking: (header, value) => `${header} changed elsewhere to ${value || 'empty'} while it was checked; it was left as it is`,
+  noneSelected: 'No cells selected',
+  rangeSelected: (rows, cols) => `${counted(rows, 'row')} by ${counted(cols, 'column')} selected`,
+  rangesSelected: (ranges, cells) => `${counted(ranges, 'range')}, ${counted(cells, 'cell')} selected`,
+  rowsSelected: (rows) => `${counted(rows, 'row')} selected`,
+  allSelected: (except) => (except ? `All rows selected except ${counted(except, 'row')}` : 'All rows selected'),
+  filled: (cells, rejected = []) => `Filled ${counted(cells, 'cell')}${refused(rejected)}`,
+  cleared: (cells, rejected = []) => `Cleared ${counted(cells, 'cell')}${refused(rejected)}`,
+  fillMode: (rows, cols, rtl) =>
+    `Fill mode from ${counted(rows, 'row')} by ${counted(cols, 'column')}. Shift with ArrowDown or Arrow${rtl ? 'Left' : 'Right'} extends the fill, Shift with ArrowUp or Arrow${rtl ? 'Right' : 'Left'} shrinks it, Enter fills, Escape cancels.`,
+  fillTarget: (count, down, rtl) => (count ? `Fill ${counted(count, down ? 'row' : 'column')} ${down ? 'down' : rtl ? 'left' : 'right'}` : 'Nothing to fill'),
+  fillCancelled: 'Fill cancelled',
+  pasteNeedsRange: 'Paste needs one rectangular range',
+  pasted: (written, rejected, cutRows, cutCols) => {
+    const cut = [...(cutRows ? [counted(cutRows, 'row')] : []), ...(cutCols ? [counted(cutCols, 'column')] : [])];
+    return `Pasted ${counted(written, 'cell')}${refused(rejected)}${cut.length ? `; ${cut.join(' and ')} did not fit and ${cutRows + cutCols === 1 ? 'was' : 'were'} left out` : ''}`;
+  },
+  copyNeedsShape: 'Cannot copy these ranges together: they must share their rows or their columns',
+  copied: (rows, cols) => `Copied ${counted(rows, 'row')} by ${counted(cols, 'column')}`,
+  history: (kind) => (kind === 'undo' ? 'Undone' : 'Redone'),
+  cannotSort: (header) => `The server cannot sort by ${header}`,
+  maxSort: (max) => `The server sorts by at most ${counted(max, 'column')}`,
+  noServerFilter: 'No server filter',
+  cannotFilter: (header) => `The server cannot filter by ${header}`,
+  whereRefused: 'This filter was dropped: the rows are not filtered by it',
+  rowsFound: (rows) => `${counted(rows, 'row')} found`,
+  found: (found, header, text) => (found ? `Match ${found.at} of ${found.count}, ${header}, ${text || 'empty'}` : 'No matches'),
+  cannotSearch: 'This grid cannot search',
+  sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
+  columnMenu: (header) => `${header} column menu`,
+  sortAscending: 'Sort ascending',
+  sortDescending: 'Sort descending',
+  unsort: 'Unsort',
+  pinLeft: 'Pin to left',
+  pinRight: 'Pin to right',
+  unpin: 'Unpin',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+  autosize: 'Autosize',
+  resizeWithKeyboard: 'Resize with keyboard',
+  hideColumn: 'Hide column',
+  manageColumns: 'Manage columns',
+  columns: 'Columns',
+  filterValues: (header) => `${header} filter values`,
+  empty: '(empty)',
+  filterOperator: (header) => `${header} filter operator`,
+  operator: (op) => OPS[op],
+  filter: (header) => `${header} filter`,
+  filterPlaceholder: 'Filter',
+  minimum: (header) => `${header} minimum`,
+  maximum: (header) => `${header} maximum`,
+  from: (header) => `${header} from`,
+  to: (header) => `${header} to`,
+  dateRange: 'Between',
+  noDate: 'No date',
+  hasDate: 'Has date',
+  clearFilter: (header) => `Clear ${header} filter`,
+  setFilter: (count) => (count === null ? 'All' : `${count} selected`),
+  setFilterName: (header, summary) => `${header} filter: ${summary}`,
+  pivotWeek: (day) => `Week of ${day}`,
+  pivotQuarter: (quarter, year) => `Q${quarter} ${year}`,
+  pivotRange: (first, last) => `${first} to ${last}`,
+  pivotOutside: '(outside)',
+  pivotUnreadable: '(unreadable)',
+  pivotRowHeader: (headers) => headers.join(' / '),
+  pivotCountUnique: 'distinct',
+  pivotTooLarge: (maxCells) => `Pivot has more than ${maxCells} cells. Narrow the filter or choose a larger date unit.`,
+  pivotPartialData: 'Pivot needs every record, and only some are loaded. The server does not compute this pivot.',
+  pivotFailed: (error) => `Pivot did not load: ${error instanceof Error ? error.message : String(error)}`,
+  pivotStale: 'Pivot does not include changes made after the server computed it.',
+};
+
+/** A pivot panel area: the grid's columns, and the pivot's row levels, column levels, and values. */
+export type PivotPanelZone = 'fields' | 'rows' | 'columns' | 'values';
+
+/**
+ * Replaceable texts of the pivot panel (`createPivotPanel`), English by default. `item` is a column header, `zone` an
+ * area's `zone` text, and `position` and `count` the item's 1-based place in that area and the area's length.
+ */
+export interface PivotPanelMessages {
+  /** Name of the panel. */
+  readonly panel: string;
+  /** Title of an area. */
+  zone(zone: PivotPanelZone): string;
+  /** Name of an area's toolbar. */
+  toolbar(zone: string): string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly settings: string;
+  readonly remove: string;
+  /** Name of an item's settings dialog. */
+  settingsOf(item: string): string;
+  addTo(zone: string): string;
+  moveTo(zone: string): string;
+  /** Label of a date level's unit choice. */
+  readonly groupBy: string;
+  unit(unit: BucketUnit): string;
+  /** Label of a value's aggregate choice. */
+  readonly summarizeBy: string;
+  aggregate(fn: AggregateFn | 'countUnique'): string;
+  /** An item's text in Rows or Columns: a date level by its unit, or by the column's `ranges`. */
+  dateLevel(item: string, unit: string): string;
+  rangesLevel(item: string): string;
+  /** An item's text in Values. */
+  value(item: string, fn: string): string;
+  /** Labels of the date filter inputs in the settings dialog. */
+  from(item: string): string;
+  to(item: string): string;
+  added(item: string, zone: string, position: number, count: number): string;
+  moved(item: string, zone: string, position: number, count: number): string;
+  reordered(item: string, up: boolean, position: number, count: number): string;
+  removed(item: string, zone: string): string;
+  grouped(item: string, unit: string): string;
+  summarized(item: string, fn: string): string;
+}
+
+const ZONES: Readonly<Record<PivotPanelZone, string>> = { fields: 'Fields', rows: 'Rows', columns: 'Columns', values: 'Values' };
+const UNITS: Readonly<Record<BucketUnit, string>> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
+const AGGREGATES: Readonly<Record<AggregateFn | 'countUnique', string>> = { sum: 'Sum', avg: 'Average', min: 'Min', max: 'Max', count: 'Count', countUnique: 'Distinct count' };
+
+export const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages = {
+  panel: 'Pivot settings',
+  zone: (zone) => ZONES[zone],
+  toolbar: (zone) => `${zone} actions`,
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  settings: 'Settings',
+  remove: 'Remove',
+  settingsOf: (item) => `${item} settings`,
+  addTo: (zone) => `Add to ${zone}`,
+  moveTo: (zone) => `Move to ${zone}`,
+  groupBy: 'Group by',
+  unit: (unit) => UNITS[unit],
+  summarizeBy: 'Summarize by',
+  aggregate: (fn) => AGGREGATES[fn],
+  dateLevel: (item, unit) => `${item} by ${unit}`,
+  rangesLevel: (item) => `${item} by range`,
+  value: (item, fn) => `${item} ${fn}`,
+  from: (item) => `${item} from`,
+  to: (item) => `${item} to`,
+  added: (item, zone, position, count) => `${item} added to ${zone}, ${position} of ${count}.`,
+  moved: (item, zone, position, count) => `${item} moved to ${zone}, ${position} of ${count}.`,
+  reordered: (item, up, position, count) => `${item} moved ${up ? 'up' : 'down'}, ${position} of ${count}.`,
+  removed: (item, zone) => `${item} removed from ${zone}.`,
+  grouped: (item, unit) => `${item} grouped by ${unit}.`,
+  summarized: (item, fn) => `${item} summarized by ${fn}.`,
+};
+
+/**
+ * Replaceable texts of the filter panel (`createFilterPanel`), English by default. `position` and `count` are a
+ * condition's 1-based place in its group and the group's length.
+ */
+/**
+ * The panel's text. The value editors inside a condition are the grid's own, so their keys are the grid's too and
+ * their defaults are `DEFAULT_MESSAGES`, which is why `DEFAULT_FILTER_PANEL_MESSAGES` holds only the rest: a grid
+ * bundle without the panel then carries none of this.
+ */
+export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'maximum' | 'minimum' | 'noDate' | 'operator' | 'setFilter' | 'setFilterName' | 'to'> {
+  /** Name of the panel. */
+  readonly panel: string;
+  /** Name of a group: its join, and its 1-based depth, 1 for the outermost. */
+  group(join: 'and' | 'or', depth: number): string;
+  /** Label of a group's join choice, and the name of each join. */
+  readonly match: string;
+  join(join: 'and' | 'or'): string;
+  /** Name of one condition in its group. */
+  condition(position: number, count: number): string;
+  /** Label of a condition's column choice. */
+  readonly column: string;
+  /** Label of a condition's negation choice, and the name of each side. */
+  readonly compare: string;
+  readonly is: string;
+  readonly isNot: string;
+  /** Label of a set column's value choice. */
+  values(header: string): string;
+  readonly addCondition: string;
+  readonly addGroup: string;
+  readonly removeCondition: string;
+  readonly removeGroup: string;
+  /** Announced after each change. */
+  added(item: string, position: number, count: number): string;
+  removed(item: string): string;
+  joined(join: string): string;
+  /** Shown in place of the conditions when no column can be filtered this way. */
+  readonly noColumns: string;
+  /** Shown beside a condition's column header when the panel cannot offer that column, so the condition stands as it is. */
+  readonly notEditable: string;
+}
+
+const JOINS: Readonly<Record<'and' | 'or', string>> = { and: 'all', or: 'any' };
+
+export const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof GridMessages> = {
+  panel: 'Filter',
+  group: (join, depth) => (depth === 1 ? `Match ${JOINS[join]}` : `Match ${JOINS[join]}, group at level ${depth}`),
+  match: 'Match',
+  join: (join) => JOINS[join],
+  condition: (position, count) => `Condition ${position} of ${count}`,
+  column: 'Column',
+  compare: 'Compare',
+  is: 'is',
+  isNot: 'is not',
+  values: (header) => `${header} values`,
+  addCondition: 'Add condition',
+  addGroup: 'Add group',
+  removeCondition: 'Remove condition',
+  removeGroup: 'Remove group',
+  added: (item, position, count) => `${item} added, ${position} of ${count}.`,
+  removed: (item) => `${item} removed.`,
+  joined: (join) => `Match ${join}.`,
+  noColumns: 'No column can be filtered this way',
+  notEditable: 'cannot be edited here',
+};

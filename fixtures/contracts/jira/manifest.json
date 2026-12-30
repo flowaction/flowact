@@ -1,0 +1,69 @@
+{
+  "service": "jira",
+  "files": ["issues.json", "sprints.json", "sprint-issues.json", "config.json", "writes.json", "changelog.json", "changelog-server.json"],
+  "representations": {
+    "history": [
+      { "file": "changelog.json", "path": "values.0.items.0", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-changelog-get" },
+      { "file": "changelog.json", "path": "values.0.items.1", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-changelog-get" },
+      { "file": "changelog.json", "path": "values.1.items.0", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-changelog-get" },
+      { "file": "changelog.json", "path": "values.2.items.0", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-changelog-get" },
+      { "file": "changelog-server.json", "path": "values.0.items.0", "doc": "https://jira.atlassian.com/browse/JRACLOUD-91595" },
+      { "file": "changelog-server.json", "path": "values.1.items.0", "doc": "https://jira.atlassian.com/browse/JRACLOUD-91595" },
+      { "file": "changelog-server.json", "path": "values.2.items.0", "doc": "https://jira.atlassian.com/browse/JRACLOUD-91595" }
+    ],
+    "date-only": [
+      { "file": "issues.json", "path": "issues.1.fields.duedate", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post" },
+      { "file": "issues.json", "path": "issues.1.fields.customfield_10300", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-fields/#api-rest-api-3-field-post" },
+      { "file": "writes.json", "path": "createIssue.fields.duedate", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post" }
+    ],
+    "offset-datetime": [
+      { "file": "issues.json", "path": "issues.0.fields.created", "doc": "https://developer.atlassian.com/cloud/jira/platform/webhooks/" },
+      { "file": "issues.json", "path": "issues.6.fields.updated", "doc": "https://developer.atlassian.com/cloud/jira/platform/webhooks/" },
+      { "file": "issues.json", "path": "issues.4.fields.resolutiondate", "doc": "https://developer.atlassian.com/cloud/jira/platform/webhooks/" },
+      { "file": "issues.json", "path": "issues.4.fields.worklog.0.started", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/#api-rest-api-3-issue-issueidorkey-worklog-post" },
+      { "file": "sprints.json", "path": "values.0.completeDate", "doc": "https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/#api-rest-agile-1-0-board-boardid-sprint-get" }
+    ],
+    "named-zone": [
+      { "file": "issues.json", "path": "issues.1.fields.assignee.timeZone", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-users/#api-rest-api-3-user-get" }
+    ],
+    "duration": [
+      { "file": "issues.json", "path": "issues.1.fields.timetracking.originalEstimate", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+      { "file": "issues.json", "path": "issues.1.fields.timetracking.originalEstimateSeconds", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+      { "file": "issues.json", "path": "issues.4.fields.worklog.0.timeSpent", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/#api-rest-api-3-issue-issueidorkey-worklog-post" },
+      { "file": "writes.json", "path": "editIssueUpdate.update.timetracking.0.edit.originalEstimate", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-put" }
+    ],
+    "timebox": [
+      { "file": "sprints.json", "path": "values.1", "doc": "https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/#api-rest-agile-1-0-board-boardid-sprint-get" },
+      { "file": "sprint-issues.json", "path": "issues.0.fields.sprint", "doc": "https://developer.atlassian.com/cloud/jira/software/rest/api-group-sprint/#api-rest-agile-1-0-sprint-sprintid-issue-get" },
+      { "file": "sprint-issues.json", "path": "issues.0.fields.closedSprints.0", "doc": "https://developer.atlassian.com/cloud/jira/software/rest/api-group-sprint/#api-rest-agile-1-0-sprint-sprintid-issue-get" }
+    ],
+    "work-calendar": [
+      { "file": "config.json", "path": "timetrackingOptions.workingHoursPerDay", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-time-tracking/#api-rest-api-3-configuration-timetracking-options-get" },
+      { "file": "config.json", "path": "timetrackingOptions.workingDaysPerWeek", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-time-tracking/#api-rest-api-3-configuration-timetracking-options-get" }
+    ]
+  },
+  "relations": [
+    { "file": "issues.json", "path": "issues.1.fields.issuelinks.0", "source": "40008", "kind": "holds up", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.1.fields.issuelinks.1", "source": "40005", "kind": "is held up by", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.4.fields.issuelinks.0", "source": "40002", "kind": "holds up", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.5.fields.issuelinks.0", "source": "40007", "kind": "is tied to", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.6.fields.issuelinks.0", "source": "40006", "kind": "ties to", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.6.fields.issuelinks.1", "source": "40010", "kind": "is repeated by", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.7.fields.issuelinks.0", "source": "40002", "kind": "is held up by", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.8.fields.issuelinks.0", "source": "41003", "kind": "ties to", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" },
+    { "file": "issues.json", "path": "issues.9.fields.issuelinks.0", "source": "40007", "kind": "repeats", "doc": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get" }
+  ],
+  "edges": {
+    "null": [
+      { "file": "issues.json", "path": "issues.2.fields.duedate" },
+      { "file": "issues.json", "path": "issues.5.fields.resolutiondate" },
+      { "file": "sprint-issues.json", "path": "issues.1.fields.duedate" }
+    ],
+    "missing": [
+      { "file": "issues.json", "path": "issues.3.fields", "key": "duedate" },
+      { "file": "issues.json", "path": "issues.0.fields", "key": "timetracking" },
+      { "file": "sprints.json", "path": "values.3", "key": "startDate" },
+      { "file": "sprint-issues.json", "path": "issues.2.fields", "key": "closedSprints" }
+    ]
+  }
+}

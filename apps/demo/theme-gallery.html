@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Preset gallery</title>
+<link rel="stylesheet" href="/src/demo.css">
+<link rel="stylesheet" href="/src/theme.css">
+<main class="theme-page">
+  <header><h1>Preset gallery</h1><nav id="views" aria-label="View"></nav></header>
+  <form class="gallery-bar" id="bar">
+    <label data-for="samples">Preset <select name="theme"></select></label>
+    <label data-for="samples">Show <select name="group"></select></label>
+    <label data-for="sample">Sample <select name="sample"></select></label>
+    <label data-for="samples sample">Mode <select name="mode"><option value="">preset default</option><option>light</option><option>dark</option><option>dim</option><option>black</option><option>system</option></select></label>
+    <label data-for="samples sample">Interface style <select name="ui"><option value="">preset default</option></select></label>
+    <label data-for="samples sample">Density <select name="density"><option value="">preset default</option></select></label>
+    <label>Contrast <select name="contrast"><option value="">standard</option><option>high</option></select></label>
+    <label>Color vision <select name="vision"><option value="">default</option><option>red-green</option><option>blue-yellow</option></select></label>
+  </form>
+  <p id="about"></p>
+  <div id="cards"></div>
+</main>
+<script type="module" src="/src/theme-gallery.ts"></script>
+</html>

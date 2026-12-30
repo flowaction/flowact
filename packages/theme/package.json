@@ -1,0 +1,52 @@
+{
+  "name": "@flowact/theme",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./presets": "./src/presets/index.ts",
+    "./presets/*": "./src/presets/*.ts",
+    "./icons/*": "./src/icons/*.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./presets": {
+        "types": "./dist/presets/index.d.ts",
+        "default": "./dist/presets/index.js"
+      },
+      "./presets/*": {
+        "types": "./dist/presets/*.d.ts",
+        "default": "./dist/presets/*.js"
+      },
+      "./icons/*": {
+        "types": "./dist/icons/*.d.ts",
+        "default": "./dist/icons/*.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test \"test/**/*.test.*\" \"tools/*.test.mjs\""
+  },
+  "flowact": {
+    "allow": [],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "vue"
+    ]
+  }
+}

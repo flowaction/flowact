@@ -1,0 +1,65 @@
+{
+  "create_task": {
+    "name": "Draft upgrade guide",
+    "assignees": [
+      51208
+    ],
+    "parent": "k3p7a01",
+    "links_to": null,
+    "start_date": 1794193200000,
+    "start_date_time": false,
+    "due_date": 1794412800000,
+    "due_date_time": true,
+    "time_estimate": 7200000,
+    "points": 2,
+    "notify_all": false
+  },
+  "update_task": {
+    "due_date": 1795143600000,
+    "due_date_time": false,
+    "start_date": 1794992400000,
+    "start_date_time": true,
+    "time_estimate": 5400000,
+    "assignees": {
+      "add": [
+        51207
+      ],
+      "rem": [
+        51209
+      ]
+    },
+    "watchers": {
+      "add": [
+        51208
+      ],
+      "rem": []
+    }
+  },
+  "add_dependency": {
+    "depends_on": "k3p7a02"
+  },
+  "create_time_entry": {
+    "tid": "k3p7a10",
+    "assignee": 51208,
+    "start": 1794475200000,
+    "duration": 1800000,
+    "billable": false,
+    "description": ""
+  },
+  "set_custom_field_date": {
+    "value": 1795143600000,
+    "value_options": {
+      "time": false
+    }
+  },
+  "v3_time_estimates_by_user": [
+    {
+      "assignee": 51208,
+      "time": 3600000
+    },
+    {
+      "assignee": "unassigned",
+      "time": 1800000
+    }
+  ]
+}

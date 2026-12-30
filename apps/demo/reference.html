@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="fs-budget-ms" content="150">
+<title>reference scenario, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>Reference scenario</h1><p>One project shown in every component, from the same records.</p></div>
+</header>
+<main class="reference">
+  <section aria-labelledby="grid-head"><h2 id="grid-head">Grid</h2><div id="grid"></div></section>
+  <section aria-labelledby="gantt-head"><h2 id="gantt-head">Gantt</h2><div id="gantt"></div><div class="gantt-out demo-toolbar demo-bar"><div class="demo-group" role="group" aria-label="MSPDI"><button type="button" id="gantt-mspdi" class="demo-btn">Export MSPDI</button></div><div class="demo-group" role="group" aria-label="PDF"><label class="demo-field">PDF font <input id="gantt-font" class="demo-input" type="file" accept=".ttf,.otf,.ttc"></label><button type="button" id="gantt-pdf" class="demo-btn" disabled>Export PDF</button></div><span id="gantt-pdf-status" class="demo-status" role="status"></span></div></section>
+  <section aria-labelledby="network-head"><h2 id="network-head">Dependency network</h2><div id="network"></div><p id="network-outside" role="status"></p></section>
+  <section aria-labelledby="scheduler-head"><h2 id="scheduler-head">Scheduler</h2><div id="scheduler"></div></section>
+  <section aria-labelledby="kanban-head"><h2 id="kanban-head">Kanban</h2><div id="kanban"></div></section>
+  <section aria-labelledby="timeline-head"><h2 id="timeline-head">Timeline</h2><div id="timeline"></div></section>
+  <section aria-labelledby="workload-head"><h2 id="workload-head">Workload</h2><div id="workload"></div></section>
+  <section aria-labelledby="flow-head"><h2 id="flow-head">Cumulative flow</h2><div id="flow"></div></section>
+  <section aria-labelledby="counts-head"><h2 id="counts-head">Records per column</h2><div id="counts"></div></section>
+</main>
+<script type="module" src="/src/reference.ts"></script>
+</html>

@@ -1,0 +1,145 @@
+---
+title: Connecting server data
+description: How a provider loads and saves, what a refused save undoes, and how records from several services share one screen.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../../../site.config.mjs';
+import server from '../../../../examples/guides/server-data.ts?raw';
+import form from '../../../../examples/guides/server-form.ts?raw';
+import adapter from '../../../../examples/guides/server-adapter.ts?raw';
+
+No component in the suite calls the network. A store holds your records, the views read and edit that store, and a
+connection is the one place that talks to a server. You write the provider, so the protocol, the authentication, and
+the shape of the request stay yours.
+
+## A provider
+
+A provider is an object with a load method and a save method. Its shape decides how the connection works.
+
+- A **full provider** has `load()`, and the whole set arrives at once. Sums, the critical path, and anything else
+  computed across records need the whole set, so this is the mode to start in.
+- A **range provider** has `loadRows(request)`, `loadPeriod(request)`, or both, and the connection asks for the part
+  the screen shows. The Grid uses rows, the Scheduler uses periods.
+- Both can add `subscribe(push)` for changes the server sends on its own.
+
+<Code code={server} lang="ts" title="server-data.ts" />
+
+## What a save is
+
+Edits apply to the store at once, and the connection saves them in the order they were committed, one save at a
+time. The server's answer wins: records it returns replace what is on screen through a load. A server that answers
+with no records is fine: resolve with `{}`, and the edit stays as the user made it.
+
+While an edit of a record is still waiting for its answer, nothing overwrites it. If a save response or a server push
+carries that record, the screen keeps the user's value and the connection remembers what the server said. Once every
+edit of that record is saved, the remembered value is dropped.
+
+`connection.pending` counts the saves without an answer, and `connection.idle()` resolves when there are none left.
+
+## A refused save
+
+Reject the promise and the connection rolls the whole queue back.
+
+- The refused edit and the edits queued after it are reverted, and they are removed from undo history, so the user
+  cannot redo a change the server never took.
+- The rollback lands on what the server last said about those records rather than on what the edit started from, so
+  the screen ends up holding what the server holds.
+- `onReject(error, reverted)` is called after the rollback, with the transactions that were withdrawn. Show the error
+  there; the screen is already correct.
+
+### A form that waits for the save
+
+A rollback also takes back a record the user has just typed in. A form that closes on submit has lost that text by
+then, so let it wait for the answer and close only when the record is still there:
+
+<Code code={form} lang="ts" title="server-form.ts" />
+
+Return what `add` returns from `onSubmit` of `Form`. The form is busy until the server answers. With an error it stays
+open with everything the user typed. An error under the name of a field shows at that field, and one under any other
+name shows at the top of the form.
+
+## A refused record
+
+A server that takes the save but not every record of it resolves instead, and names those records in `refused`:
+`{ id, error }` for each. Only they are rolled back. The user loses that one edit, not the unrelated edits that were
+waiting behind it.
+
+- That record's change in this save, and the edits still queued for the same record, are reverted and leave the
+  queue. Every other queued edit is sent as it would have been.
+- Undo history loses only the changes that were taken back. The other records of the same transaction stay in the
+  step, so the user still has one step to undo.
+- `onReject` is called once per `refused` entry, with that entry's `error` and the transactions holding that
+  record's part alone.
+- Put what you now hold for the record in the same answer, in `records` or in `removed` where it is gone. Without it
+  the rollback goes to the value from just before the edit, which is not always what you hold.
+- Only the record named is followed. Another record that points at it, a parent or a predecessor, is left as the user
+  made it, because the connection cannot know which of your fields holds an id. Where one refusal has to take other
+  records with it, reject the save instead.
+- An id the save did not carry is ignored, and `refused` on a push is not read.
+- Only a `save` that rejects is a failed save. An error thrown afterwards by your `onReject`, or by a store
+  subscriber, does not roll the queue back: it reaches the page like any uncaught error, and the queue goes on.
+
+## Ids and conflict tokens the service gives
+
+Most services name a record themselves and change a token on every write. Keep both in the adapter and leave the
+store's ids alone. A store id is what undo, a parent key, and an edit already queued all name the record by, so
+swapping it for the one that came back loses the edits made in between.
+
+<Code code={adapter} lang="ts" title="server-adapter.ts" />
+
+## Dates and times a service writes
+
+Two notations read as the wrong moment rather than failing, so check for them first.
+
+| What arrives | What it means | What to read it with |
+| --- | --- | --- |
+| `2026-10-15T00:00:00.000Z` | a date, written as an instant | a date-only format of your own, as in the file above. Read as an instant it shows the day before, everywhere west of Greenwich |
+| `1792022400` | an instant in seconds | `epochMs` around a multiply and divide by 1000. Read as milliseconds it lands in 1970 |
+| `2026-10-01 08:00:00` | a wall clock, with a space and no zone | `isoLocalDateTime` around a format that swaps the space for a `T` and names the zone the service keeps its times in |
+| `2026-10-01T04:00:00.0000000` beside a zone name of the service's own | a wall clock in that zone | `isoLocalDateTime` with the `zone` option, around a format that drops the extra digits and maps the name to an IANA zone |
+
+Each is a `parse` and a `format` of a few lines around a built-in one, as the file above shows, and a field made with
+it reads and writes that notation everywhere. The <a href={href('/guides/dates/')}>dates guide</a> has the rest.
+
+## Loading everything again
+
+`connection.refresh()` is for range mode. It forgets the rows and periods received, asks again for the part on
+screen, and keeps the store as it is. On a `load()` connection it does nothing, because that connection asked once
+and nothing is left to ask for a part of.
+
+To take a whole set again, such as after a sync token has expired, call `connection.dispose()` and `connect` again
+with the same store and provider. The new `load()` answer replaces the records that connection owns and removes the
+ones the answer left out. Edits still queued at `dispose` are dropped unsent, so wait for `connection.idle()` first.
+
+## Several services on one screen
+
+Call `connect` once per service on the same store, and give each connection an `owns`. Between them, every record
+must have exactly one owner: a record two of them own is saved twice, and a record none owns is never saved.
+
+- A load removes only the records that connection owns and the answer left out. What another service put in stays.
+- One transaction that touches records of two services is saved by each in its own part. They do not commit together,
+  so one can be refused alone.
+- A refused save rolls back its own records only. The undo step keeps the part the other service saved, so the user
+  still has one step to undo.
+- Ids are the store's key, so they must not collide between services. Where server ids do collide, make them unique
+  before they go into the store.
+- A record cannot change owner. A user edit that would hand one record to another service is refused before it
+  commits, with `OwnerChangeError`. To move a record, add a copy to the new service and remove the original after
+  that save is accepted.
+
+The <a href={href('/demo/#several-projects-on-one-screen')}>live demo</a> runs this: three projects from two sources
+in one store, with a button that makes the second source refuse its next save.
+
+## Limits
+
+- One save at a time per connection. A busy screen queues rather than sends in parallel.
+- Range mode asks for rows in units of 100, and a row window belongs to one connection: one window never mixes the
+  rows of several services.
+- Sorting, filtering, and searching are done by the server only as far as the provider declares with `support`.
+  What it does not declare, the caller does not send.
+- Server-computed buckets and pivots are optional; where the server returns nothing, the local rule applies, except
+  in range mode, where the view says the data is partial.
+
+Every option, and the shape of each request and answer, is in
+<a href={href('/reference/data/')}>the `flowact/data` reference</a>.

@@ -1,0 +1,147 @@
+---
+/**
+ * A live example: one of the demo's own pages, in a frame on the page, with its source and a switch between the
+ * frameworks that page exists in. The demo is the only place examples are written; tools/examples.mjs builds it
+ * into /examples/ and this component points there, so the site has no second set of examples to keep in step.
+ *
+ * The frame is loaded late, so a page with several examples stays light until the reader scrolls to one.
+ */
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import { href } from '../../site.config.mjs';
+
+// The demo's pages and their sources, found by the bundler rather than by a path put together at run time. Only
+// the sources an example asks for are read.
+const pages = import.meta.glob<string>('../../../demo/*.html', { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob<string>('../../../demo/src/*.{ts,tsx,svelte}', { query: '?raw', import: 'default' });
+/** The demo reads the packages of this repository. A reader has them as one package, under these names. */
+const published = (code: string) => code.replace(/@flowact\/(?:ui-(?=(?:react|vue|svelte|angular)\b))?/g, 'flowact/');
+const named = (record: Record<string, unknown>) => new Map(Object.keys(record).map((key) => [key.slice(key.lastIndexOf('/') + 1), key]));
+const pageKeys = named(pages);
+const sourceKeys = named(sources);
+
+/**
+ * The source file a demo page loads, read from its own script tag. Pages do not all have a file of their own:
+ * workload.html draws its view from src/timeline-view.ts. Asking the page is the only way to be right about it.
+ */
+const entryOf = (file: string): string | undefined =>
+  [...(pages[pageKeys.get(file)!] ?? '').matchAll(/<script[^>]+src="\/src\/([^"]+)"/g)]
+    .map(([, name]) => name)
+    .filter((name) => name !== 'shell.ts') // the demo's own page chrome, on every page
+    .at(-1);
+
+interface Props {
+  /** The demo page without its suffix and extension, such as `gantt`. */
+  page: string;
+  /** What the page reads from its address beside the theme, such as `screen=settings`. */
+  search?: string;
+  /** What the example shows, as the frame's accessible name. */
+  title: string;
+  /** One line under the title. */
+  note?: string;
+  height?: number;
+  /**
+   * A picture of this example under public/img, without `-light.png` or `-dark.png`, shown in place of the frame
+   * on a narrow screen. A view drawn for a desk is unusable in a phone's width, so the reader gets the picture
+   * and a link to the page itself instead of a frame they cannot work in.
+   */
+  picture?: string;
+}
+
+const { page, search, title, note, height = 460, picture } = Astro.props;
+
+const FRAMEWORKS = [
+  { suffix: '', label: 'No framework' },
+  { suffix: '-react', label: 'React' },
+  { suffix: '-vue', label: 'Vue' },
+  { suffix: '-svelte', label: 'Svelte' },
+  { suffix: '-angular', label: 'Angular' },
+];
+
+const variants = await Promise.all(
+  FRAMEWORKS.filter(({ suffix }) => pageKeys.has(`${page}${suffix}.html`)).map(async ({ suffix, label }) => {
+    const name = `${page}${suffix}`;
+    // What the page loads, except in Svelte, where the entry only mounts the component that is worth reading.
+    const loaded = entryOf(`${name}.html`);
+    const entry = loaded && sourceKeys.has(`${name}.svelte`) ? `${name}.svelte` : loaded;
+    const key = entry && sourceKeys.get(entry);
+    return {
+      label,
+      name,
+      source: key ? published(await sources[key]()) : undefined,
+      path: key ? `apps/demo/src/${entry}` : undefined,
+    };
+  }),
+);
+if (!variants.length) throw new Error(`no demo page ${page}.html. Live examples come from apps/demo.`);
+
+// `system` follows the reader's own light or dark setting, which is what Starlight starts from too. The script
+// below changes it only when the page's switches ask for something else.
+const query = `?${search ? `${search}&` : ''}theme=default&mode=system`;
+---
+
+<div class="site-example">
+  <figure>
+    {note && <figcaption><p>{note}</p></figcaption>}
+    {picture && (
+      <a class="site-still" href={href(`/examples/${page}.html${query}`)}>
+        <img src={href(`/img/${picture}-light.png`)} class="site-light" alt={title} loading="lazy" />
+        <img src={href(`/img/${picture}-dark.png`)} class="site-dark" alt={title} loading="lazy" />
+        <span>Open the live example</span>
+      </a>
+    )}
+    <div class="site-frames">
+    <Tabs syncKey="framework">
+      {variants.map((variant) => (
+        <TabItem label={variant.label}>
+          <iframe
+            src={href(`/examples/${variant.name}.html${query}`)}
+            data-fs-example={href(`/examples/${variant.name}.html${search ? `?${search}` : ''}`)}
+            title={`${title}, ${variant.label}`}
+            style={`--site-example-height: ${height}px`}
+            loading="lazy"
+          />
+          <p>
+            <a href={href(`/examples/${variant.name}.html${query}`)} target="_blank" rel="noreferrer">Open in a new tab</a>
+          </p>
+          {variant.source && (
+            <details>
+              <summary>Source, {variant.path}</summary>
+              <p>It runs in this repository's demo, so files it imports by a relative path are next to it there.</p>
+              <pre class="site-source"><code>{variant.source}</code></pre>
+            </details>
+          )}
+        </TabItem>
+      ))}
+    </Tabs>
+    </div>
+  </figure>
+</div>
+
+<script>
+  // Keeps every live example on the page in the reader's theme. The demo pages read `theme` and `mode` from their
+  // own query (apps/demo/src/theme-query.ts), so a change is one new frame address, not a second copy of the theme.
+  // A frame still set to `mode=system` already shows the reader's own setting, so it is left alone and never
+  // reloaded for nothing.
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+
+  function apply() {
+    const preset = (document.getElementById('site-preset') as HTMLSelectElement | null)?.value || 'default';
+    const picked = (document.getElementById('site-mode') as HTMLSelectElement | null)?.value;
+    const mode = picked && picked !== 'site' ? picked : document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe[data-fs-example]')) {
+      const current = new URL(frame.getAttribute('src')!, location.href);
+      const settled = current.searchParams.get('mode') === 'system' && mode === (dark.matches ? 'dark' : 'light');
+      if (current.searchParams.get('theme') === preset && settled) continue;
+      const next = new URL(frame.dataset.fsExample!, location.href);
+      next.searchParams.set('theme', preset);
+      next.searchParams.set('mode', mode);
+      const address = next.pathname + next.search;
+      if (frame.getAttribute('src') !== address) frame.setAttribute('src', address);
+    }
+  }
+
+  apply();
+  new MutationObserver(apply).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  dark.addEventListener('change', apply);
+  for (const id of ['site-preset', 'site-mode']) document.getElementById(id)?.addEventListener('change', apply);
+</script>

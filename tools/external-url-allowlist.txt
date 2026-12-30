@@ -1,0 +1,35 @@
+# One JavaScript regex per line, matched against each found URL. Lines starting with # are ignored.
+# Keep this list short: the air-gap gate counts every external URL string in build output.
+# XML namespace identifiers. Browsers never fetch them; React, Angular, and SVG output always contains them.
+^http://www\.w3\.org/(1998/Math/MathML|1999/xhtml|1999/xlink|2000/svg|2000/xmlns/|XML/1998/namespace)$
+# OOXML namespace and relationship type identifiers the XLSX writer puts in the zip. Written, never fetched.
+^http://schemas\.openxmlformats\.org/(spreadsheetml/2006/main|officeDocument/2006/relationships|package/2006/(relationships|content-types)|drawingml/2006/(main|spreadsheetDrawing))$
+# MSPDI namespace identifiers in the MSPDI contract fixtures the MSPDI page reads (mspdi.html). Record data, never fetched.
+^http://schemas\.microsoft\.com/project(/2007)?$
+# SPDX license identifiers in license headers.
+^https?://spdx\.org/licenses/
+# Production error-message link builders in React and Base UI ("visit <url> for the full message").
+# They appear only inside thrown error text; the runtime gate shows they are never fetched.
+^https://react\.dev/errors/$
+^https://base-ui\.com/production-error$
+# Vue's production error text points at its error reference ("see <url>"). Thrown text only; the runtime gate shows no fetch.
+^https://vuejs\.org/error-reference/#runtime-
+# Svelte's production errors and warnings are a link to the error's page (grid-svelte.html). Thrown or printed text only;
+# the runtime gate shows no fetch.
+^https://svelte\.dev/e/[a-z_]+$
+# Task permalinks (`url`) in the ClickUp contract fixture, record data on the reference page (reference.html).
+# Never followed or fetched; the runtime gate shows no request.
+^https://app\.clickup\.com/t/k3p7a\d\d$
+# Angular error text (grid-angular.html): the docs base built as https://v<major>.angular.dev for
+# "Find more at <url>/errors", the security guide link in sanitizer warnings, and the HTML spec link
+# in @angular/compiler's template parse errors. Thrown or printed text only; the runtime gate shows no fetch.
+^https://\$\{\w+\.includes\($
+^https://angular\.dev/best-practices/security#preventing-cross-site-scripting-xss$
+^https://www\.w3\.org/TR/html5/syntax\.html#closing-elements-that-have-implied-end-tags$
+# Sample text in the demo. RFC 2606 keeps this name for examples.
+^https://example\.com(/|\.?$)
+# Where each theme in fixtures/shadcn was read, in the comment at its head. The kit-shadcn page holds the files as text.
+^https://raw\.githubusercontent\.com/(vercel/ai-chatbot|shadcn-ui/(ui|taxonomy))/
+^https://github\.com/(shadcn-ui/ui/blob/shadcn@4\.24\.1/|jnsahaj/tweakcn$)
+^https://ui\.shadcn\.com/docs/theming
+^https://tweakcn\.com/r/themes/(doom-64|vintage-paper)\.json

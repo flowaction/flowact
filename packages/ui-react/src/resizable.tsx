@@ -1,0 +1,23 @@
+'use client';
+
+import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, RESIZABLE_STYLE, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps } from '@flowact/ui';
+import { Resizable as Root, ResizableHandle as Handle, ResizablePanel as Panel } from '@ui-sdk/react/resizable';
+import type { ComponentPropsWithRef } from 'react';
+import { classes } from './dialog.tsx';
+import { useAdopt } from './part.tsx';
+
+type Native<P> = Omit<ComponentPropsWithRef<'div'>, keyof P> & { [data: `data-${string}`]: unknown };
+
+/** Panels a person resizes: `ResizablePanel`, `ResizableHandle`, `ResizablePanel`. It fills its box. */
+export function Resizable({ sizes, defaultSizes, onSizesChange, onSizesCommit, orientation, disabled, step, largeStep, autoSaveId, className, ref, ...rest }: ResizableProps & Native<ResizableProps>) {
+  const root = { layout: sizes, defaultLayout: defaultSizes, orientation, disabled, step, largeStep, autoSaveId };
+  return <Root {...(rest as object)} {...(root as object)} onLayoutChange={(next) => onSizesChange?.(next)} onLayoutCommit={(next) => onSizesCommit?.(next)} className={classes(CLASS.root, className)} ref={useAdopt(RESIZABLE_STYLE, ref as never)} />;
+}
+
+export const ResizablePanel = ({ className, ...rest }: ResizablePanelProps & Native<ResizablePanelProps>) => <Panel {...(rest as object)} className={classes(CLASS.panel, className)} />;
+
+export const ResizableHandle = ({ label, grip, className, ...rest }: ResizableHandleProps & Omit<Native<ResizableHandleProps>, 'children'>) => (
+  <Handle {...(rest as object)} {...handleAttrs({ label })} className={classes(CLASS.handle, className)}>
+    {grip && <span className={CLASS.grip} ref={mountGrip} />}
+  </Handle>
+);

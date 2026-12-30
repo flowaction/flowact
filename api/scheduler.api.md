@@ -1,0 +1,536 @@
+# @flowact/scheduler API
+
+Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
+
+```ts
+export { type IconMap, type IconName } from '@flowact/time-editor/icons';
+
+export interface AgendaDay {
+    readonly day: WallTime;
+    readonly occurrences: readonly Occurrence[];
+}
+
+export declare const DEFAULT_MESSAGES: Required<SchedulerMessages>;
+
+export interface DaySegment {
+    readonly occurrence: Occurrence;
+    readonly day: number;
+    readonly span: number;
+    readonly lane: number;
+    readonly continuesBefore: boolean;
+    readonly continuesAfter: boolean;
+}
+
+export interface EditRefusal {
+    readonly refused: 'unshiftable-rule' | 'rdate';
+}
+
+export type EditScope = 'this' | 'following' | 'all';
+
+export interface EventContent<R> {
+    update(ctx: EventContentContext<R>): void;
+    destroy(): void;
+}
+
+export interface EventContentContext<R> {
+    readonly record: R;
+    readonly occurrence: Occurrence;
+    readonly surface: EventSurface;
+}
+
+export type EventContentFactory<R> = (el: HTMLElement, ctx: EventContentContext<R>) => EventContent<R>;
+
+export interface EventEditor<R> {
+    read(): Partial<R>;
+    destroy?(): void;
+}
+
+export interface EventEditorContext<R> {
+    readonly record: R;
+    readonly occurrence: Occurrence;
+}
+
+export type EventEditorFactory<R> = (el: HTMLElement, ctx: EventEditorContext<R>) => EventEditor<R>;
+
+export interface EventFields<R> {
+    readonly start: EventTime<R>;
+    readonly end: EventTime<R>;
+    readonly endInclusive?: boolean;
+    allDay?(record: R): boolean;
+    rrule?(record: R): string | undefined;
+    exdate?(record: R, zone: string): readonly WallTime[] | undefined;
+    rdate?(record: R, zone: string): readonly WallTime[] | undefined;
+    instanceEnd?(record: R, start: WallTime, zone: string): WallTime | undefined;
+    recurrenceId?(record: R, zone: string): RecurrenceId | undefined;
+    instanceRemoved?(record: R): boolean;
+    bufferBefore?(record: R): number | undefined;
+    bufferAfter?(record: R): number | undefined;
+}
+
+export interface EventRange {
+    readonly start: WallTime;
+    readonly end: WallTime;
+    readonly allDay: boolean;
+}
+
+export interface EventSource<R> {
+    readonly records: RowSource<R>;
+    readonly fields: EventFields<R>;
+    readonly zone?: string;
+}
+
+export type EventSurface = 'time' | 'days' | 'agenda' | 'timeline';
+
+export type EventTime<R> = ((record: R) => WallTime) | TimeField<R>;
+
+export interface EventWrite {
+    readonly id?: Id;
+    readonly start?: WallTime;
+    readonly end?: WallTime;
+    readonly rrule?: string | null;
+    readonly exdate?: readonly WallTime[] | null;
+    readonly rdate?: readonly WallTime[];
+    readonly recurrenceId?: RecurrenceId | null;
+    readonly title?: string;
+    readonly allDay?: boolean;
+    readonly bufferBefore?: number | null;
+    readonly bufferAfter?: number | null;
+}
+
+export interface EventWriter<R> {
+    write(record: R, fields: EventWrite, zone?: string): R;
+    newId(): Id;
+}
+
+export interface LaneBuffer {
+    readonly occurrence: Occurrence;
+    readonly side: 'before' | 'after';
+    readonly lane: number;
+    readonly x: number;
+    readonly width: number;
+}
+
+export interface LaneItem {
+    readonly occurrence: Occurrence;
+    readonly lane: number;
+    readonly x: number;
+    readonly width: number;
+}
+
+export interface LaneMore {
+    readonly x: number;
+    readonly width: number;
+    readonly items: readonly Occurrence[];
+}
+
+export type MonthGridOptions = {
+    readonly weekStart?: Weekday;
+    readonly maxLanes?: number;
+    readonly hiddenWeekdays?: readonly Weekday[];
+} & ({
+    readonly year: number;
+    readonly month: number;
+} | {
+    readonly date: WallTime;
+    readonly calendarSystem?: string;
+});
+
+export interface MonthWeek {
+    readonly start: WallTime;
+    readonly segments: readonly DaySegment[];
+    readonly more: readonly number[];
+}
+
+export interface MoveKeys {
+    readonly layout: 'time' | 'month' | 'days';
+    readonly lane: boolean;
+    readonly snap: number;
+    readonly resize: boolean;
+    readonly rows: boolean;
+    readonly units: boolean;
+    readonly days: boolean;
+}
+
+export interface Occurrence {
+    readonly id: Id;
+    readonly start: WallTime;
+    readonly end: WallTime;
+    readonly allDay: boolean;
+    readonly instance?: RecurrenceId;
+    readonly single?: 'start' | 'end';
+    readonly heldFrom?: WallTime;
+    readonly heldTo?: WallTime;
+}
+
+export type PatchOp<R> = {
+    readonly op: 'add';
+    readonly record: R;
+} | {
+    readonly op: 'update';
+    readonly id: Id;
+    readonly record: R;
+} | {
+    readonly op: 'remove';
+    readonly id: Id;
+};
+
+export interface RangeOptions {
+    readonly weekStart?: Weekday;
+    readonly agendaDays?: number;
+    readonly period?: SchedulerPeriod;
+    readonly calendarSystem?: string;
+}
+
+export interface RecordGroup {
+    readonly key: Id;
+    readonly name: string;
+    readonly color?: string;
+    readonly readOnly?: boolean;
+}
+
+export interface RecurrenceId {
+    readonly series: Id;
+    readonly start: WallTime;
+}
+
+export interface RepeatInfo {
+    readonly freq: Rule['freq'];
+    readonly interval: number;
+    readonly days: readonly {
+        readonly name: string;
+        readonly nth?: number;
+    }[];
+    readonly monthDays: readonly number[];
+    readonly count?: number;
+    readonly until?: string;
+}
+
+export interface ResourceRow {
+    readonly items: readonly LaneItem[];
+    readonly lanes: number;
+    readonly more: readonly LaneMore[];
+    readonly buffers?: readonly LaneBuffer[];
+}
+
+export interface ResourceRowsOptions {
+    readonly rows: number;
+    rowsOf(o: Occurrence): readonly number[];
+    x(t: number): number;
+    readonly width: number;
+    readonly minWidth: number;
+    readonly maxLanes: number;
+    readonly fill?: number;
+}
+
+export interface Scheduler {
+    readonly view: SchedulerView;
+    readonly date: WallTime;
+    readonly range: WallRange;
+    readonly rangeTitle: string;
+    update(): void;
+    setView(view: SchedulerView): void;
+    setDate(date: WallTime): void;
+    setCalendars(next: SchedulerCalendars): void;
+    setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+    getSelection(): readonly Id[];
+    setSelection(ids: readonly Id[]): void;
+    today(): void;
+    next(): void;
+    previous(): void;
+    createEvent(range?: EventRange): boolean;
+    copyEvents(): number;
+    pasteEvents(): number;
+    destroy(): void;
+}
+
+export interface SchedulerCalendars {
+    readonly calendar?: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+}
+
+export type SchedulerGridView<R> = (context: SchedulerGridViewContext<R>) => Grid<R>;
+
+export interface SchedulerGridViewContext<R> {
+    readonly container: HTMLElement;
+    readonly source: GridSource<R>;
+    readonly fields: EventFields<R>;
+    readonly title: (r: R) => string;
+    readonly writer: EventWriter<R>;
+    readonly messages: SchedulerMessages;
+    readonly zone: string;
+    readonly label: string;
+    readonly columnState: ColumnState | undefined;
+    readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+    readonly dateGrid: TimeEditorOptions['dateGrid'];
+    readonly segmentedInput: TimeEditorOptions['segmentedInput'];
+    readonly locale: string | undefined;
+    readonly hourCycle: TimeEditorOptions['hourCycle'];
+    readonly calendarSystem: string | undefined;
+    readonly weekStart: number;
+}
+
+export interface SchedulerGroups<R> {
+    readonly field: LaneField<R, Id>;
+    readonly list: readonly RecordGroup[];
+    readonly hidden?: readonly Id[];
+    readonly color?: (record: R) => string | undefined;
+    readonly onHiddenChange?: (hidden: readonly Id[]) => void;
+}
+
+export interface SchedulerMember<R> {
+    readonly field: LaneField<R, Id>;
+    readonly key: Id;
+}
+
+export interface SchedulerMessages {
+    readonly scheduler: string;
+    readonly viewGroup: string;
+    readonly groups: string;
+    readonly readOnlyGroup: string;
+    readOnly(title: string): string;
+    cannotDrop(title: string): string;
+    repeating(title: string): string;
+    readonly today: string;
+    view(view: SchedulerView): string;
+    previous(view: SchedulerView, agendaDays: number): string;
+    next(view: SchedulerView, agendaDays: number): string;
+    viewShown(view: SchedulerView, title: string): string;
+    help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
+    readonly time: string;
+    readonly times: string;
+    readonly allDay: string;
+    period(from: string, to: string): string;
+    allDayPeriod(days: string): string;
+    readonly selected: string;
+    slot(when: string, resource?: string): string;
+    more(count: number): string;
+    moreEvents(count: number, when: string): string;
+    moreOnDay(count: number, day: string): string;
+    yearDay(day: string, count: number): string;
+    until(time: string): string;
+    continues(day: string, before: boolean, after: boolean): string;
+    ends(day: string): string;
+    readonly unassigned: string;
+    readonly resource: string;
+    repeats(rule: RepeatInfo | null): string;
+    readonly newEvent: string;
+    keys(keys: MoveKeys): string;
+    moving(title: string, keys: string): string;
+    creating(when: string, keys: string, resource?: string): string;
+    edge(side: 'start' | 'end', view: SchedulerView, title: string, when: string): string;
+    readonly createCancelled: string;
+    readonly moveCancelled: string;
+    keepsResources(title: string): string;
+    created(when: string, resource?: string, refused?: string): string;
+    moved(title: string, when: string, resource?: string): string;
+    copied(count: number): string;
+    pasted(count: number): string;
+    readonly pasteNothing: string;
+    group(title: string, others: number): string;
+    notMoved(title: string, resource: string): string;
+    overlap(title: string, resource: string, when: string): string;
+    blocked(when: string): string;
+    refused(title: string): string;
+    recurring(action: 'edit' | 'delete'): string;
+    scopePrompt(action: 'edit' | 'delete', title: string): string;
+    scope(scope: EditScope): string;
+    scopeRefused(label: string): string;
+    rdateRefused(label: string): string;
+    editEvent(title: string): string;
+    saved(title: string): string;
+    deleted(title: string): string;
+    readonly delete: string;
+    readonly cancel: string;
+    readonly save: string;
+    readonly loading: string;
+    loadError(message: string): string;
+    readonly retry: string;
+    readonly titleField: string;
+    readonly startField: string;
+    readonly endField: string;
+    readonly dateField: string;
+    readonly timeField: string;
+    readonly allDayField: string;
+    readonly resourceField: string;
+    readonly memberField: string;
+    readonly recurrenceField: string;
+    buffers(before: number, after: number): string;
+    readonly bufferBeforeField: string;
+    readonly bufferAfterField: string;
+    readonly zoneField: string;
+}
+
+export interface SchedulerOptions<R, U = unknown> {
+    readonly store: Store<R>;
+    readonly fields: EventFields<R>;
+    readonly writer: EventWriter<R>;
+    readonly title: (record: R) => string;
+    readonly editor?: EventEditorFactory<R>;
+    readonly timeEditorMessages?: Partial<TimeEditorMessages>;
+    readonly eventContent?: EventContentFactory<R>;
+    readonly tooltip?: TooltipFactory<SchedulerTooltipContext<R>>;
+    readonly create?: (range: EventRange, copied?: R) => R | null;
+    readonly view?: SchedulerView;
+    readonly views?: readonly SchedulerView[];
+    readonly date?: WallTime;
+    readonly weekStart?: Weekday;
+    readonly hiddenWeekdays?: readonly Weekday[];
+    readonly period?: SchedulerPeriod;
+    readonly zone?: string;
+    readonly now?: () => WallTime;
+    readonly snapMinutes?: number;
+    readonly hourHeight?: number;
+    readonly minEventWidth?: number;
+    readonly scrollHour?: number;
+    readonly hours?: {
+        readonly from: number;
+        readonly to: number;
+    };
+    readonly calendar?: WorkCalendar;
+    readonly blocked?: (range: WallRange) => readonly WallRange[];
+    readonly readOnly?: ReadOnly<R>;
+    readonly canDrop?: (drop: DropQuery<R>) => boolean;
+    readonly maxLanes?: number;
+    readonly maxAllDayLanes?: number;
+    readonly agendaDays?: number;
+    readonly gridView?: SchedulerGridView<R>;
+    readonly dateGrid?: TimeEditorOptions['dateGrid'];
+    readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
+    readonly locale?: string;
+    readonly hourCycle?: NonNullable<DateTextOptions['hourCycle']>;
+    readonly calendarSystem?: string;
+    readonly toolbar?: boolean;
+    readonly label?: string;
+    readonly messages?: Partial<SchedulerMessages>;
+    readonly icons?: IconMap;
+    readonly resources?: SchedulerResources<R, U>;
+    readonly groups?: SchedulerGroups<R>;
+    readonly member?: SchedulerMember<R>;
+    readonly filter?: (record: R) => boolean;
+    readonly connection?: Connection<R>;
+    readonly selection?: readonly Id[];
+    readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onViewChange?: (view: SchedulerView) => void;
+    readonly onDateChange?: (date: WallTime) => void;
+}
+
+export type SchedulerPeriod = (date: WallTime, weekStart: Weekday) => WallRange;
+
+export interface SchedulerResources<R, U> extends ResourceSource<U> {
+    readonly records: RowSource<U> & {
+        subscribe?(listener: () => void): () => void;
+    };
+    readonly assignments: FieldOf<R, readonly Assignment[] | undefined> | AssignmentField<R>;
+    name(resource: U): string;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly slots?: boolean;
+    readonly refuseOverlap?: boolean;
+    readonly need?: number;
+    readonly fillDays?: boolean;
+}
+
+export interface SchedulerSceneBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface SchedulerSceneEventContext<R = unknown> extends EventContentContext<R> {
+    readonly box: SchedulerSceneBox;
+}
+
+export interface SchedulerSceneOptions<R = unknown> extends SceneOptions {
+    readonly event?: (ctx: SchedulerSceneEventContext<R>) => readonly SceneItem[];
+}
+
+export interface SchedulerTooltipContext<R> extends EventContentContext<R> {
+    readonly anchor: HTMLElement;
+}
+
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'units' | 'period';
+
+export interface TimeGrid {
+    readonly allDay: readonly DaySegment[];
+    readonly allDayLanes: number;
+    readonly allDayMore: readonly number[];
+    readonly columns: readonly (readonly TimedItem[])[];
+    readonly more: readonly (readonly TimedMore[])[];
+    readonly buffers?: readonly (readonly TimedBuffer[])[];
+}
+
+export interface TimeGridOptions {
+    readonly start: WallTime;
+    readonly days: number;
+    readonly minDuration?: number;
+    readonly maxColumns?: number;
+    readonly hiddenWeekdays?: readonly Weekday[];
+    readonly hours?: {
+        readonly from: number;
+        readonly to: number;
+    };
+    readonly maxAllDayLanes?: number;
+}
+
+export interface TimedBuffer {
+    readonly occurrence: Occurrence;
+    readonly side: 'before' | 'after';
+    readonly start: WallTime;
+    readonly end: WallTime;
+    readonly column: number;
+    readonly columns: number;
+}
+
+export interface TimedItem {
+    readonly occurrence: Occurrence;
+    readonly start: WallTime;
+    readonly end: WallTime;
+    readonly column: number;
+    readonly columns: number;
+}
+
+export interface TimedMore {
+    readonly start: WallTime;
+    readonly end: WallTime;
+    readonly column: number;
+    readonly columns: number;
+    readonly items: readonly TimedItem[];
+}
+
+export declare function agenda(occs: readonly Occurrence[], range: WallRange): AgendaDay[];
+
+export declare function applyPatch<R>(draft: Draft<R>, ops: readonly PatchOp<R>[]): void;
+
+export declare function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler;
+
+export declare function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: 'this' | 'all'): PatchOp<R>[];
+export declare function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal;
+
+export declare function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: {
+    readonly rrule: string | null;
+    readonly exdate: readonly WallTime[];
+}): PatchOp<R>[] | EditRefusal;
+
+export declare function monthGrid(occs: readonly Occurrence[], options: MonthGridOptions): MonthWeek[];
+
+export declare function occurrences<R>(source: EventSource<R>, window: WallRange, options?: {
+    readonly held?: boolean;
+}): Occurrence[];
+
+export declare function resourceRows(occs: readonly Occurrence[], options: ResourceRowsOptions): ResourceRow[];
+
+export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]): SchedulerGridView<R>;
+
+export declare function schedulerScene<R = unknown>(scheduler: Scheduler, options: SchedulerSceneOptions<R>): Scene;
+
+export declare function schedulerSheet<R = unknown>(scheduler: Scheduler, options?: SheetOptions<R>): Sheet;
+
+export declare function startOfWeek(t: WallTime, weekStart?: Weekday): WallTime;
+
+export declare function stepDate(view: SchedulerView, date: WallTime, dir: 1 | -1, options?: RangeOptions): WallTime;
+
+export declare function timeGrid(occs: readonly Occurrence[], options: TimeGridOptions): TimeGrid;
+
+export declare function viewRange(view: SchedulerView, date: WallTime, options?: RangeOptions): WallRange;
+```

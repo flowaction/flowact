@@ -1,0 +1,21 @@
+name: Feature
+description: Something the components cannot do yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: The screen you are building and what stops you, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: An option you tried, a workaround, or another tool.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: An option, an event, or a picture of the result.

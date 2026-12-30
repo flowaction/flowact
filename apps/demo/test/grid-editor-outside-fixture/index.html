@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grid editor popup test fixture</title>
+    <link rel="stylesheet" href="../../src/demo.css" />
+    <style>
+      .popup {
+        position: fixed;
+        z-index: 9;
+        top: 320px;
+        inset-inline-start: 16px;
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+        border: 1px solid #52525b;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <p><input id="other" aria-label="Outside the grid" /></p>
+    <p id="blank">Nothing here</p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "timetrackingOptions": {
+    "defaultUnit": "hour",
+    "timeFormat": "pretty",
+    "workingDaysPerWeek": 5,
+    "workingHoursPerDay": 8
+  },
+  "boardConfiguration": {
+    "id": 77,
+    "name": "ORB board",
+    "type": "scrum",
+    "location": { "type": "project", "projectKeyOrId": "ORB" },
+    "columnConfig": {
+      "constraintType": "issueCount",
+      "columns": [
+        { "name": "Backlog", "statuses": [{ "id": "1" }] },
+        { "name": "Doing", "statuses": [{ "id": "3" }, { "id": "4" }], "max": 6 },
+        { "name": "Finished", "statuses": [{ "id": "5" }] }
+      ]
+    },
+    "estimation": { "type": "field", "field": { "fieldId": "timeoriginalestimate", "displayName": "Original estimate" } },
+    "ranking": { "rankCustomFieldId": 10400 }
+  }
+}

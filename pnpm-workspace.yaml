@@ -1,0 +1,21 @@
+packages:
+  - packages/*
+  - apps/*
+  - fixtures/reference
+saveExact: true
+# pnpm fails the install on a build script nobody decided on. esbuild works without its script.
+allowBuilds:
+  esbuild: false
+# The behaviour library ships agent skills. The kit uses its runtime only, so the install does not take them.
+permissions:
+  '@ui-sdk/core':
+    skills: false
+# Astro's picture service. The site resizes no picture (passthroughImageService), so the only thing sharp would
+# bring is a prebuilt libvips binary under LGPL-3.0-or-later.
+#
+# Starlight 0.43.4 asks for @astrojs/markdown-satteri ^0.4.3 and for @astrojs/mdx ^8.0.3, but mdx from 8.2.0 on
+# wants satteri ^0.5.0. 8.1.1 is the last pair that agrees.
+overrides:
+  # Removing it: pnpm takes `-` as "do not install this one".
+  'sharp:optional': '-'
+  '@astrojs/mdx': 8.1.1

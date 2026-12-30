@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>virtual list</title>
+<style>html, body { margin: 0; height: 100%; } #list { height: 720px; }</style>
+<script type="importmap">
+{ "imports": { "@flowact/virtual": "/virtual/dist/index.js", "@flowact/export": "/export/dist/index.js", "@flowact/dom": "/dom/dist/index.js" } }
+</script>
+<div id="list"></div>
+<script type="module">
+import { createVirtualList } from '@flowact/dom';
+const params = new URLSearchParams(location.search);
+const n = Number(params.get('rows') ?? 10000);
+const log = { created: 0, destroyed: 0, updates: 0 };
+const data = { label: 'row' };
+performance.mark('fs:render-start');
+const list = createVirtualList(document.getElementById('list'), {
+  count: n,
+  rowHeight: 32,
+  pin: params.has('pin') ? Number(params.get('pin')) : undefined,
+  item: (i) => `${data.label} ${i}`,
+  row: (el) => {
+    log.created++;
+    return {
+      update(text, i) { log.updates++; el.textContent = text; el.dataset.index = String(i); },
+      destroy() { log.destroyed++; },
+    };
+  },
+});
+performance.mark('fs:first-render');
+Object.assign(window, { list, log, data });
+</script>

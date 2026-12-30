@@ -1,0 +1,158 @@
+flowact
+Copyright 2026 flowact contributors
+
+This product includes the third-party data listed below: color values,
+interface sizes and timings, SVG icon paths and Unicode range tables. Each
+copied file names its source in its first lines.
+
+The source repository holds no code of the @ui-sdk/* libraries, which the
+basic UI is built on. The packed npm package flowact does: their files are
+in its v/ directory, and its copy of this file ends with the name, version and
+license text of each.
+
+Framework logos in docs/brand/frameworks-light.svg and -dark.svg: Simple Icons
+(simple-icons 15.22.0), CC0 1.0. The React, Vue, Svelte, and Angular logos are
+trademarks of their owners and only name the frameworks this library works with.
+The HTML, CSS, and JavaScript logos come from the same set.
+
+Color values in @flowact/theme (packages/theme/src/values/):
+- ColorBrewer color schemes, Copyright 2002 Cynthia Brewer, Mark Harrower,
+  and The Pennsylvania State University. Apache License 2.0. Read from
+  d3-scale-chromatic 3.1.1, ISC License, Copyright 2010-2026 Mike Bostock.
+- viridis, magma and cividis colormaps from matplotlib, CC0 1.0, read from
+  d3-scale-chromatic 3.1.1.
+- Nord (nordtheme/nord develop@005e87ea, src/nord.scss), Copyright (c) 2016-present Sven Greb. MIT License.
+- Catppuccin palette (@catppuccin/palette 1.8.0), Copyright (c) 2021
+  Catppuccin. MIT License.
+- Dracula Theme v1.2.5, (c) Zeno Rocha. MIT License.
+- Solarized v1.0.0beta1, Copyright (c) 2011 Ethan Schoonover. MIT License.
+- Gruvbox community v3.6.1, Copyright (c) 2018 Pavel Pertsev. MIT License.
+
+Interface style values in @flowact/theme (packages/theme/src/values/ui.ts)
+and @flowact/ui-css (packages/ui-css/src/tokens.ts):
+- shadcn/ui (tag shadcn@4.24.1), Copyright (c) 2023 shadcn. MIT License.
+- @radix-ui/themes 3.3.0, Copyright (c) 2023 WorkOS. MIT License.
+- @fluentui/tokens 1.0.0-alpha.25, Copyright (c) Microsoft Corporation.
+  MIT License.
+- @material/web 2.5.0, Copyright 2023 Google LLC. Apache License 2.0.
+
+SVG icon paths in @flowact/theme (packages/theme/src/icons/) and in the
+src/icons.ts copies of the component packages:
+- Lucide (lucide-static 1.94.0), Copyright (c) 2026 Lucide Icons and
+  Contributors. ISC License. The icons Lucide derived from Feather
+  (listed in the lucide-static LICENSE) are Copyright (c) 2013-present
+  Cole Bemis, MIT License.
+- Tabler Icons (@tabler/icons 3.60.0), Copyright (c) 2020-2026 Paweł Kuna.
+  MIT License.
+- Phosphor Icons (@phosphor-icons/core 2.1.1), Copyright (c) 2023 Phosphor
+  Icons. MIT License.
+- Bootstrap Icons (bootstrap-icons 1.13.2), Copyright (c) 2019-2024 The
+  Bootstrap Authors. MIT License.
+- Material Symbols by Google (@material-symbols/svg-400 0.51.0). Apache
+  License 2.0.
+
+Code in @flowact/virtual (packages/virtual/src/virtual.ts) and @flowact/ui
+(packages/ui/src/form.ts):
+- SlickGrid (mleibman/SlickGrid, the scroll scaling scheme of slick.grid.js),
+  Copyright (c) 2010 Michael Leibman. MIT License.
+- Standard Schema (standardschema.dev, the interface a form reads),
+  Copyright (c) 2024 Colin McDonnell. MIT License.
+
+Test fixtures in fixtures/shadcn/, which are in the source repository and not
+in the npm package:
+- shadcn/ui and shadcn-ui/taxonomy, Copyright (c) 2023 shadcn. MIT License.
+- vercel/ai-chatbot, Copyright Vercel, Inc. Apache License 2.0.
+- tweakcn (jnsahaj/tweakcn), the doom-64 and vintage-paper presets. Apache
+  License 2.0.
+
+The Apache License 2.0 text is the LICENSE file shipped with this product.
+
+ISC License text, for the ISC entries above:
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+MIT License text, for the MIT entries above:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+-----
+
+The basic UI packages (@flowact/ui, @flowact/ui-react, -vue, -svelte and
+-angular) are built on the behaviour library @ui-sdk/* 0.1.0-beta.26
+(vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache License 2.0. The source
+repository installs it from npm; the packed package flowact contains the
+files it needs. It ships no NOTICE file of its own.
+
+-----
+
+This product also includes range tables in @flowact/export (packages/export/src/unicode/)
+generated from Unicode Character Database 18.0.0 data files, under the
+following license.
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.

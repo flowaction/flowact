@@ -1,0 +1,107 @@
+---
+title: License and versions
+description: Apache-2.0 with no key and no telemetry, one version for the whole suite, what each view weighs, and what may still change before 1.0.
+---
+
+import { href, onNpm, packageName, repository } from '../../../../site.config.mjs';
+
+## The license
+
+Everything in the suite is under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Every
+component, every adapter, and every preset: there is no second edition held back, no license key, and no seat
+count.
+
+Apache-2.0 lets you use, change, and redistribute the code, in a commercial product included, as long as you keep
+the license and the notices, state the changes you made in files you altered, and leave the trademarks alone. It
+also grants a patent license from the contributors, which ends for anyone who starts patent litigation over the
+work.
+
+The package carries third-party work of two kinds, each under its own license, and a `NOTICE` file ships with it
+that lists both.
+
+- **Data.** Color values, interface measurements, and icon paths, with the copyright and license of each source.
+  A file that holds copied values names its source in its first lines.
+- **Code.** The package redistributes the behavior library the basic UI controls are built on, as five
+  `@ui-sdk` packages under Apache-2.0, inside the package's own `v/` folder with their license files beside
+  them. `NOTICE` names each one, its version, and where it sits.
+
+So the suite's own code is Apache-2.0, and what travels with it is Apache-2.0 or a permissive license named in
+`NOTICE`. Nothing in the package asks you to pay for or register anything.
+
+## What the packages do not do
+
+- No telemetry. Nothing is collected and nothing is sent.
+- No license key and no seat check.
+- No request to the network at run time. No script, style, font, or data is loaded from anywhere; the gate scans
+  the built demo for external addresses and opens every page with non-local requests blocked.
+- No install scripts. No package declares `preinstall`, `install`, or `postinstall`.
+
+A change that breaks one of those four is treated as a breaking change and as a security issue.
+
+## Versions
+
+The suite installs as one package with one version. The `@flowact/*` packages in the repository are its parts
+and share that version.
+
+- The version today is **0.1.0**, the first release.
+  {onNpm
+    ? <span>It is published as <code>{packageName}</code>.</span>
+    : <span>It is not on npm yet. Its name there will be <code>{packageName}</code>.</span>}
+- While the version is 0.x, a minor release (0.1 to 0.2) may break something, and a patch release (0.1.0 to
+  0.1.1) only fixes. `^0.1.0` and `~0.1.0` both stay inside 0.1.x.
+- `1.0.0` arrives when the public API is declared stable. After that, only a major release breaks anything.
+- The public API is recorded in the repository's `api/*.api.md` files and checked on every change, so an API
+  change cannot land unnoticed.
+- The lowest supported framework version rises only in a minor release while the version is 0.x.
+- Security fixes go to the latest published minor version while the suite is at 0.x.
+
+## What may change before 1.0
+
+- **Option and field names.** They are 0.x API, and a minor release may rename one. The recorded API files and the
+  changelog are where a rename shows up.
+- **What is not covered at all:** the `fs-` class names, the DOM a view draws, and anything not in the recorded
+  API. Style through the theme tokens rather than through the markup.
+
+## Names you can style with
+
+- **The theme variables.** The `--fs-*` names that <a href={href('/reference/theme/')}>a theme sets</a> are part of
+  the public API. All of them are listed in the repository's `api/theme-tokens.txt`, and a change that adds, renames,
+  or removes one cannot land without changing that list.
+- **Not the class names.** An `fs-` class, an element id, and a `data-` attribute may change in any release, a patch
+  release included.
+
+## What a view adds to your app
+
+A view brings only what it uses, so an app that draws a Gantt does not load the charts. These are the sizes of one
+view alone, minified and compressed with gzip, without a framework, a theme preset, or the optional parts you
+import by name.
+
+| View | gzip |
+|---|---|
+| Gantt | 124 kB |
+| Scheduler | 82 kB |
+| Grid | 64 kB |
+| Timeline view | 57 kB |
+| Kanban | 41 kB |
+| Graph | 36 kB |
+| Time editor | 18 kB |
+
+Two views on one page share the parts they have in common, so together they are smaller than the sum. A test holds
+each size and fails when it moves, so growth is a decision and not an accident.
+
+## Supported environments
+
+- Current Chrome, Firefox, and Safari. Tests run in Chrome stable and in the Firefox and WebKit builds the test
+  runner pins. Older browsers are not tested and no polyfills ship.
+- React 19, Vue 3.5.2 or later, Svelte 5.59 or later, Angular 22.1 or later, each an optional peer
+  dependency. Without a framework the plain functions work alone.
+- ES modules compiled to ES2022, with type declarations. There is no CommonJS build.
+- Every module imports in Node without a DOM. In a server render the wrappers write the empty host element, and
+  the view draws in the browser.
+
+The full list, and what each release changed, is in the
+<a href={repository}>repository</a>: `docs/compatibility.md` and `CHANGELOG.md`. Vulnerabilities go through
+GitHub private vulnerability reporting, described in `SECURITY.md`.
+
+Where a claim here and a package's own reference page disagree, the reference is the newer of the two: those pages
+are generated from the packages at build time.

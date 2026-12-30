@@ -1,0 +1,489 @@
+# @flowact/gantt API
+
+Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
+
+```ts
+export interface AssignmentListColumnOptions {
+    readonly header?: string;
+    readonly messages?: Partial<GanttMessages>;
+}
+
+export interface BarContent<R> {
+    update(ctx: BarContentContext<R>): void;
+    destroy(): void;
+}
+
+export interface BarContentContext<R> {
+    readonly record: R;
+    readonly info: BarInfo;
+}
+
+export type BarContentFactory<R> = (el: HTMLElement, ctx: BarContentContext<R>) => BarContent<R>;
+
+export interface BarInfo {
+    readonly name: string;
+    readonly kind: TaskSpan['kind'];
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly single?: TaskSpan['single'];
+    readonly dateOnly?: boolean;
+    readonly duration: number;
+    readonly elapsed?: boolean;
+    readonly hidden?: number;
+    readonly segments?: number;
+    readonly critical: boolean;
+    readonly manual?: boolean;
+    readonly inactive?: boolean;
+    readonly progress?: number;
+    readonly actualStart?: Minute;
+    readonly actualEnd?: Minute;
+    readonly remaining?: number;
+    readonly deadline?: Minute;
+    readonly baselineStart?: Minute;
+    readonly baselineEnd?: Minute;
+    readonly baselines?: readonly BaselineInfo[];
+    readonly alternativeStart?: Minute;
+    readonly alternativeEnd?: Minute;
+    readonly late: boolean;
+    readonly constraint?: Constraint;
+    readonly conflict?: boolean;
+    readonly selected: boolean;
+    readonly rollup?: readonly RollupInfo[];
+    readonly unloaded?: readonly UnloadedInfo[];
+}
+
+export interface BaselineColumnOptions {
+    readonly side: BaselineSide;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly zone?: string;
+    readonly inheritCalendar?: boolean;
+    readonly baseline?: GanttBaseline;
+    readonly workDay?: WorkDay;
+    readonly header?: string;
+    readonly messages?: Partial<GanttMessages>;
+}
+
+export interface BaselineInfo {
+    readonly key?: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly name?: string;
+}
+
+export type BaselineSide = 'start' | 'end' | 'duration';
+
+export type CalendarColumn<R> = ColumnDef<R> & {
+    setCalendars(next: ScheduleCalendars): void;
+};
+
+export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
+
+export type DurationColumn<R> = ColumnDef<R> & {
+    sortValue(record: R): number | null;
+};
+
+export interface DurationColumnOptions {
+    readonly header?: string;
+    readonly workDay?: WorkDay;
+    readonly messages?: Partial<GanttMessages>;
+}
+
+export type EditRefusal = Refusal | {
+    readonly kind: 'duplicate';
+} | {
+    readonly kind: 'self';
+} | {
+    readonly kind: 'subtree';
+};
+
+export interface Gantt {
+    update(next?: GanttUpdate): void;
+    setZoom(name: string, clientX?: number): void;
+    zoomIn(clientX?: number): void;
+    zoomOut(clientX?: number): void;
+    getZoom(): string;
+    setCollapsed(id: Id, collapsed: boolean): void;
+    isCollapsed(id: Id): boolean;
+    focusBar(id: Id): boolean;
+    openEditor(id: Id): boolean;
+    xOf(t: Minute): number;
+    timeAt(x: number): number;
+    scrollToTime(t: Minute): void;
+    getColumnState(): ColumnState;
+    setColumnState(state: ColumnState): void;
+    getSelection(): readonly Id[];
+    setSelection(ids: readonly Id[]): void;
+    setStatusDate(at: Minute | null): void;
+    setMarkers(markers: readonly GanttMarker[]): void;
+    setLayers(layers: readonly GanttLayer[]): void;
+    setAlternative(tasks: ReadonlyMap<Id, {
+        readonly start: Minute;
+        readonly end: Minute;
+    }> | null): void;
+    setBaselines(list: readonly GanttBaseline[] | undefined): void;
+    setCalendars(next: ScheduleCalendars): void;
+    getSchedule(): ScheduleResult<Id, string> | null;
+    recalculate(): number;
+    destroy(): void;
+}
+
+export interface GanttBaseline {
+    readonly key?: Id;
+    readonly name?: string;
+    readonly color?: string;
+}
+
+export type GanttFields<R> = TaskFieldMap<R> & {
+    readonly name?: FieldOf<R, string | undefined> | RecordField<R, string>;
+    readonly progress?: FieldOf<R, number | undefined> | RecordField<R, number>;
+    readonly baselineStart?: DateField<R> | TimeField<R>;
+    readonly baselineEnd?: DateField<R> | TimeField<R>;
+    readonly baselines?: FieldOf<R, readonly TaskBaseline[] | undefined> | RecordField<R, readonly TaskBaseline[]> | ((record: R, zone: string) => readonly TaskBaseline[] | undefined);
+    readonly deadline?: DateField<R> | TimeField<R>;
+    readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
+    readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
+    readonly hasUnloadedChildren?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
+};
+
+export interface GanttLayer {
+    readonly after?: GanttLayerName;
+    render(ctx: GanttLayerContext): void;
+}
+
+export interface GanttLayerContext {
+    readonly el: HTMLElement;
+    readonly tasks: readonly GanttLayerTask[];
+    readonly range: {
+        readonly from: Minute;
+        readonly to: Minute;
+    };
+    xOf(t: Minute): number;
+}
+
+export type GanttLayerName = 'shading' | 'lines' | 'baselines' | 'slacks' | 'bars' | 'deadlines' | 'edit' | 'links' | 'markers';
+
+export interface GanttLayerTask {
+    readonly id: Id;
+    readonly x: number;
+    readonly width: number;
+    readonly barTop: number;
+    readonly barHeight: number;
+    readonly rowTop: number;
+}
+
+export interface GanttLink {
+    readonly id: string;
+    readonly source: Id;
+    readonly target: Id;
+    readonly type: LinkType;
+    readonly lag: number;
+    readonly lagUnit?: 'elapsed' | 'percent';
+}
+
+export interface GanttMarker {
+    readonly at: Minute;
+    readonly end?: Minute;
+    readonly label?: string;
+    readonly description?: string;
+    readonly className?: string;
+}
+
+export interface GanttMessages {
+    readonly timeline: string;
+    readonly splitter: string;
+    bar(info: BarInfo): string;
+    segment?(info: SegmentInfo): string;
+    links(predecessors: readonly LinkInfo[], successors: readonly LinkInfo[]): string;
+    affected(count: number): string;
+    moveMode(bar: BarInfo): string;
+    editAt(bar: BarInfo, affected: number, mode: ItemDragMode): string;
+    saved(bar: BarInfo, affected: number): string;
+    finishMoved?(before: string, after: string): string;
+    linked(source: string, target: string, type: GanttLink['type']): string;
+    cancelled(name: string): string;
+    linkMode?(source: string): string;
+    linkAt?(source: string, target: string, type: GanttLink['type']): string;
+    statusDate?(at: Minute): string;
+    progressMode?(bar: BarInfo, progress: number): string;
+    progressAt?(progress: number): string;
+    progressSaved?(name: string, progress: number): string;
+    moved?(name: string, place: RowPlace, target: string): string;
+    history?(kind: 'undo' | 'redo'): string;
+    zoom?(level: string): string;
+    cannotSplit?(name: string): string;
+    alternativeShown?(count: number): string;
+    readonly alternativeCleared?: string;
+    recalculated?(count: number): string;
+    loadPanel?: string;
+    load?(info: LoadInfo): string;
+    groupDates?(start: Minute, end: Minute): string;
+    readonly resourceColumn?: string;
+    readonly wbsColumn?: string;
+    readonly predecessorColumn?: string;
+    readonly durationColumn?: string;
+    notDuration?(text: string): string;
+    notElapsed?(text: string): string;
+    baselineColumn?(side: BaselineSide, name: string | undefined): string;
+    readonly newTask?: string;
+    readonly branchLoading?: string;
+    readonly branchFailed?: string;
+    notPredecessor?(item: number, text: string, problem: PredecessorProblem): string;
+    unknownResource?(name: string): string;
+    notUnits?(text: string): string;
+    readonly units?: DurationUnits;
+    readonly elapsed?: string;
+    refused(refusal: EditRefusal, name: (id: Id) => string): string;
+    readOnly(name: string): string;
+    cannotDrop(name: string): string;
+    overlap?(task: string, resource: string, start: Minute, end: Minute): string;
+    readonly conflictTitle?: string;
+    conflictText?(task: string, constraint: {
+        readonly type: DatedConstraintType;
+        readonly date: Minute;
+    }, to: Minute): string;
+    readonly conflictCancel?: string;
+    conflictRemove?(count: number): string;
+    conflictMove?(count: number): string;
+    editTask?(name: string): string;
+    readonly save?: string;
+    readonly nameField?: string;
+    readonly datesField?: string;
+    readonly progressField?: string;
+    readonly constraintField?: string;
+    readonly noConstraint?: string;
+    readonly constraintDate?: string;
+    constraintName?(type: Constraint['type']): string;
+    editSaved?(name: string, affected: number): string;
+}
+
+export interface GanttOptions<R, U = unknown> {
+    readonly store: Store<R>;
+    readonly fields: GanttFields<R>;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly resources?: GanttResources<U>;
+    readonly inheritCalendar?: boolean;
+    readonly columns: readonly ColumnDef<R>[];
+    readonly icons?: GridOptions<R>['icons'];
+    readonly treeColumn?: string;
+    readonly headerFilters?: boolean;
+    readonly columnState?: ColumnState;
+    readonly onColumnStateChange?: (state: ColumnState) => void;
+    readonly selection?: readonly Id[];
+    readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly editor?: TaskEditorFactory<R>;
+    readonly label?: string;
+    readonly rowHeight?: number;
+    readonly zoom?: string;
+    readonly zoomLevels?: readonly ZoomLevel[];
+    readonly onZoomChange?: (zoom: string) => void;
+    readonly weekStart?: number;
+    readonly dateGrid?: TimeEditorOptions['dateGrid'];
+    readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
+    readonly hideNonWorking?: boolean;
+    readonly gridWidth?: number;
+    readonly critical?: boolean;
+    readonly barColor?: (record: R) => string | undefined;
+    readonly barContent?: BarContentFactory<R>;
+    readonly tooltip?: TooltipFactory<GanttTooltipContext<R>>;
+    readonly slack?: boolean;
+    readonly constraints?: boolean;
+    readonly unloaded?: UnloadedReader;
+    readonly conflictChoices?: boolean;
+    readonly project?: ProjectAnchor;
+    readonly today?: Minute | null;
+    readonly statusDate?: Minute | null;
+    readonly markers?: readonly GanttMarker[];
+    readonly layers?: readonly GanttLayer[];
+    readonly alternative?: ReadonlyMap<Id, {
+        readonly start: Minute;
+        readonly end: Minute;
+    }> | null;
+    readonly baselines?: readonly GanttBaseline[];
+    readonly zone?: string;
+    readonly locale?: string;
+    readonly hourCycle?: NonNullable<DateTextOptions['hourCycle']>;
+    readonly calendarSystem?: string;
+    readonly decimalDuration?: 'd' | 'h';
+    readonly workDay?: WorkDay;
+    readonly messages?: Partial<GanttMessages>;
+    readonly gridMessages?: Partial<GridMessages>;
+    readonly timeEditorMessages?: GridOptions<R>['timeMessages'];
+    readonly readOnly?: ReadOnly<R>;
+    readonly canDrop?: (drop: DropQuery<R>) => boolean;
+    readonly scheduler?: GanttPreviewer<R>;
+    readonly summaryDates?: 'stored' | 'rollup';
+    readonly defaultDuration?: number;
+    readonly groupBy?: readonly GroupLevel<R>[];
+    readonly create?: (values: Partial<R>) => R | null;
+    readonly connection?: Connection<R>;
+}
+
+export interface GanttPreviewer<R> {
+    preview(write: (draft: Pick<Draft<R>, 'get' | 'update'>) => void): Preview | PromiseLike<Preview>;
+}
+
+export interface GanttResources<U> extends ResourceSource<U> {
+    name?(resource: U): string;
+}
+
+export interface GanttSceneBarContext<R = unknown> extends BarContentContext<R> {
+    readonly box: GanttSceneBox;
+}
+
+export interface GanttSceneBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface GanttSceneOptions<R = unknown> extends SceneOptions {
+    readonly bar?: (ctx: GanttSceneBarContext<R>) => readonly SceneItem[];
+    readonly rows?: {
+        readonly from: number;
+        readonly to: number;
+    };
+    readonly time?: {
+        readonly from: Minute;
+        readonly to: Minute;
+    };
+    readonly zoom?: string;
+    readonly load?: boolean;
+}
+
+export interface GanttTooltipContext<R> extends BarContentContext<R> {
+    readonly anchor: HTMLElement;
+}
+
+export type GanttUpdate = {
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+};
+
+export interface LinkInfo {
+    readonly name: string;
+    readonly type: GanttLink['type'];
+    readonly lag: number;
+    readonly lagUnit?: GanttLink['lagUnit'];
+    readonly unscheduled?: boolean;
+}
+
+export interface LoadInfo {
+    readonly resource: string;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly load: number;
+    readonly available: number;
+    readonly over: boolean;
+}
+
+export interface PredecessorColumnOptions {
+    readonly header?: string;
+    readonly refs?: 'wbs' | PredecessorRefs;
+    readonly workDay?: WorkDay;
+    readonly messages?: Partial<GanttMessages>;
+    readonly unloaded?: UnloadedReader;
+}
+
+export type PredecessorProblem = 'task' | 'type' | 'lag';
+
+export interface PredecessorRefs {
+    of(id: Id): string | undefined;
+    id(ref: string): Id | undefined;
+}
+
+export interface RollupInfo {
+    readonly name: string;
+    readonly kind: TaskSpan['kind'];
+    readonly start: Minute;
+    readonly end: Minute;
+}
+
+export type RowPlace = 'before' | 'after' | 'into';
+
+export interface SegmentInfo {
+    readonly index: number;
+    readonly count: number;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly duration: number;
+    readonly elapsed?: boolean;
+}
+
+export interface TaskBaseline {
+    readonly key: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+}
+
+export interface TaskEditor<R> {
+    read(): Partial<R>;
+    destroy?(): void;
+}
+
+export interface TaskEditorContext<R> {
+    readonly record: R;
+    readonly bar: BarInfo | null;
+}
+
+export type TaskEditorFactory<R> = (el: HTMLElement, ctx: TaskEditorContext<R>) => TaskEditor<R>;
+
+export interface TaskSpan {
+    readonly kind: TaskKind;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly single?: 'start' | 'end';
+    readonly segments?: readonly Segment[];
+}
+
+export interface UnloadedInfo extends UnloadedTask {
+    readonly id: Id;
+    readonly type: LinkType;
+    readonly lag: number;
+    readonly lagUnit?: Predecessor['lagUnit'];
+}
+
+export type UnloadedReader = (id: Id) => UnloadedTask | undefined;
+
+export interface UnloadedTask {
+    readonly name?: string;
+    readonly start?: Minute;
+    readonly end?: Minute;
+    readonly limit?: boolean;
+}
+
+export interface WorkDay {
+    readonly hoursPerDay: number;
+    readonly daysPerWeek: number;
+}
+
+export declare function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, header?: string): ColumnDef<R>;
+
+export declare function assignmentListColumn<R, U>(fields: Pick<GanttFields<R>, 'assignments'>, resources: GanttResources<U>, options?: AssignmentListColumnOptions): ColumnDef<R>;
+
+export declare function baselineColumn<R>(store: Store<R>, fields: GanttFields<R>, options: BaselineColumnOptions): CalendarColumn<R>;
+
+export declare function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt;
+
+export declare function durationColumn<R>(fields: GanttFields<R>, options?: DurationColumnOptions): DurationColumn<R>;
+
+export declare function formatDecimalDuration(work: number, unit: 'd' | 'h', minutesPerDay?: number, units?: DurationUnits): string;
+
+export declare function formatDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
+
+export declare function formatMinute(t: Minute): string;
+
+export declare function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions<R>): Scene;
+
+export declare function ganttSheet<R = unknown>(gantt: Gantt, format?: SheetFormat, options?: SheetOptions<R>): Sheet;
+
+export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
+
+export declare function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskEditor<R>;
+
+export declare function wbsCodes<R>(source: RowSource<R>, fields: Pick<GanttFields<R>, 'parent'>): Map<Id, string>;
+
+export declare function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, header?: string): ColumnDef<R>;
+```

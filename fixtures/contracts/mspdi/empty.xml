@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project/2007">
+  <SaveVersion>12</SaveVersion>
+  <Name>empty.xml</Name>
+  <ScheduleFromStart>1</ScheduleFromStart>
+  <StartDate>2026-11-02T08:00:00</StartDate>
+  <CurrencyCode>USD</CurrencyCode>
+  <CalendarUID>1</CalendarUID>
+  <MinutesPerDay>480</MinutesPerDay>
+  <MinutesPerWeek>2400</MinutesPerWeek>
+  <DaysPerMonth>20</DaysPerMonth>
+  <Calendars>
+    <Calendar>
+      <UID>1</UID>
+      <Name>Standard</Name>
+      <IsBaseCalendar>1</IsBaseCalendar>
+      <BaseCalendarUID>-1</BaseCalendarUID>
+    </Calendar>
+  </Calendars>
+</Project>

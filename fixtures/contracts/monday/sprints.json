@@ -1,0 +1,126 @@
+{
+  "data": {
+    "boards": [
+      {
+        "id": "4410000090",
+        "name": "Sprints",
+        "type": "board",
+        "hierarchy_type": "classic",
+        "workspace_id": "1250001",
+        "items_page": {
+          "cursor": null,
+          "items": [
+            {
+              "id": "9180000901",
+              "name": "Sprint 7",
+              "column_values": [
+                {
+                  "id": "sprint_status",
+                  "type": "status",
+                  "text": "Done"
+                },
+                {
+                  "id": "sprint_timeline",
+                  "type": "timeline",
+                  "text": "2026-11-16 - 2026-11-29",
+                  "value": "{\"from\":\"2026-11-16\",\"to\":\"2026-11-29\"}",
+                  "from": "2026-11-16T00:00:00+00:00",
+                  "to": "2026-11-29T00:00:00+00:00",
+                  "visualization_type": null
+                },
+                {
+                  "id": "sprint_start_date",
+                  "type": "date",
+                  "text": "2026-11-16",
+                  "value": "{\"date\":\"2026-11-16\",\"changed_at\":\"2026-11-16T00:05:00.000Z\"}",
+                  "date": "2026-11-16",
+                  "time": ""
+                },
+                {
+                  "id": "sprint_end_date",
+                  "type": "date",
+                  "text": "2026-11-27",
+                  "value": "{\"date\":\"2026-11-27\",\"changed_at\":\"2026-11-27T09:00:00.000Z\"}",
+                  "date": "2026-11-27",
+                  "time": ""
+                }
+              ]
+            },
+            {
+              "id": "9180000902",
+              "name": "Sprint 8",
+              "column_values": [
+                {
+                  "id": "sprint_status",
+                  "type": "status",
+                  "text": "Active"
+                },
+                {
+                  "id": "sprint_timeline",
+                  "type": "timeline",
+                  "text": "2026-11-30 - 2026-12-13",
+                  "value": "{\"from\":\"2026-11-30\",\"to\":\"2026-12-13\"}",
+                  "from": "2026-11-30T00:00:00+00:00",
+                  "to": "2026-12-13T00:00:00+00:00",
+                  "visualization_type": null
+                },
+                {
+                  "id": "sprint_start_date",
+                  "type": "date",
+                  "text": "2026-11-30",
+                  "value": "{\"date\":\"2026-11-30\",\"changed_at\":\"2026-11-30T00:05:00.000Z\"}",
+                  "date": "2026-11-30",
+                  "time": ""
+                },
+                {
+                  "id": "sprint_end_date",
+                  "type": "date",
+                  "text": "",
+                  "value": null,
+                  "date": "",
+                  "time": ""
+                }
+              ]
+            },
+            {
+              "id": "9180000903",
+              "name": "Sprint 9",
+              "column_values": [
+                {
+                  "id": "sprint_status",
+                  "type": "status",
+                  "text": "Planned"
+                },
+                {
+                  "id": "sprint_timeline",
+                  "type": "timeline",
+                  "text": "2026-12-14 - 2026-12-27",
+                  "value": "{\"from\":\"2026-12-14\",\"to\":\"2026-12-27\"}",
+                  "from": "2026-12-14T00:00:00+00:00",
+                  "to": "2026-12-27T00:00:00+00:00",
+                  "visualization_type": null
+                },
+                {
+                  "id": "sprint_start_date",
+                  "type": "date",
+                  "text": "",
+                  "value": null,
+                  "date": "",
+                  "time": ""
+                },
+                {
+                  "id": "sprint_end_date",
+                  "type": "date",
+                  "text": "",
+                  "value": null,
+                  "date": "",
+                  "time": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

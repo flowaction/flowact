@@ -1,0 +1,82 @@
+---
+# The heading says what the product does. The name is in the nav and in the tab, which the head entry below keeps
+# as the name alone rather than "heading, name".
+title: Many projects on one screen
+description: Gantt, grid, scheduler, board, timeline, and chart components that show and edit the schedules of many projects on one screen.
+template: splash
+head:
+  - tag: title
+    content: flowact
+---
+
+import { LinkButton } from '@astrojs/starlight/components';
+import Example from '../../components/Example.astro';
+import Views from '../../components/Views.astro';
+import { href } from '../../../site.config.mjs';
+import frameworksLight from '../../../../../docs/brand/frameworks-light.svg';
+import frameworksDark from '../../../../../docs/brand/frameworks-dark.svg';
+
+109 basic components, from buttons and forms to dialogs and chat, and the Gantt, grid, scheduler, board, timeline,
+and charts that show and edit the schedules of many projects on one screen.
+
+<div class="site-actions">
+  <LinkButton href={href('/start/')} icon="right-arrow">Get started</LinkButton>
+  <LinkButton href={href('/demo/')} variant="secondary">Live demo</LinkButton>
+</div>
+
+<div class="site-frameworks">
+  <img class="site-light" src={frameworksLight.src} alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript" />
+  <img class="site-dark" src={frameworksDark.src} alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript" />
+</div>
+
+<Example page="showcase" title="Three projects on one screen" height={520} picture="docs/screenshots/showcase" />
+
+Three projects, four teams, one list of records. The Gantt, the workload under it, and the chart all read the
+same store, and an edit in one shows in the others.
+
+## Why flowact
+
+<div class="site-reasons">
+  <section>
+    ### Many projects, one screen
+
+    Put the records of several projects in one store, whichever service they came from. Each project keeps its
+    own critical path and slack.
+  </section>
+  <section>
+    ### Moving one task moves the plan
+
+    Dependencies, constraints, and working calendars are calculated in the browser. A drag shows what will move
+    before you let go.
+  </section>
+  <section>
+    ### One store, every view
+
+    An edit in the Gantt shows in the grid, the calendar, the board, and the timeline. One undo takes it back
+    everywhere.
+  </section>
+  <section>
+    ### A whole kit, not views alone
+
+    Everything the shadcn/ui registry has for React is here for React, Vue, Svelte, and Angular, and more than 40
+    components it does not have.
+  </section>
+  <section>
+    ### Fits the app you have
+
+    React, Vue, Svelte, Angular, or no framework. Plain local data is enough, dates are saved in the format they
+    came in, and no component calls the network.
+  </section>
+</div>
+
+## The views
+
+Every view in its default look. One of the <a href={href('/reference/theme/#presets')}>presets</a> restyles all
+of them at once, in light and in dark.
+
+<Views />
+
+## What it is not
+
+flowact is a component library, not a project management tool. Your app keeps the data, the accounts, and
+the rules. Every feature is under Apache 2.0, with no license key and no telemetry.

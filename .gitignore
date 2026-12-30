@@ -1,0 +1,25 @@
+node_modules/
+*.tgz
+*.har
+captures/
+pkgs/
+evidence/
+.env*
+.DS_Store
+dist/
+packages/scheduling/bench/.ab/
+
+# The docs site builds its content: the reference pages from the package READMEs, the theme tokens from the theme
+# package, and the live examples from the demo build. The scripts in apps/site/tools write them, so git holds one
+# source for each.
+apps/site/.astro/
+apps/site/.generated/
+apps/site/src/content/docs/reference/
+apps/site/public/examples/
+apps/site/public/img/
+
+# Next.js
+apps/showcase/.next/
+apps/showcase/next-env.d.ts
+*.tsbuildinfo
+apps/showcase/.generated/

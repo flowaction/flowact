@@ -1,0 +1,129 @@
+{
+  "data": [
+    {
+      "gid": "1208800000000101",
+      "resource_type": "task",
+      "name": "Order glazing panels",
+      "resource_subtype": "default_task",
+      "start_on": "2026-12-01",
+      "start_at": null,
+      "due_on": "2026-12-11",
+      "due_at": null,
+      "created_at": "2026-11-03T08:41:12.517Z",
+      "modified_at": "2026-11-18T16:20:05.003Z",
+      "completed": false,
+      "completed_at": null,
+      "assignee": { "gid": "1208800000000901", "resource_type": "user", "name": "Mirela Dobos" },
+      "parent": null,
+      "num_subtasks": 1,
+      "dependencies": [],
+      "dependents": [{ "gid": "1208800000000104" }],
+      "memberships": [
+        {
+          "project": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit" },
+          "section": { "gid": "1208800000000011", "resource_type": "section", "name": "Sourcing" }
+        }
+      ],
+      "custom_fields": [
+        { "gid": "1208800000000501", "resource_type": "custom_field", "name": "Delivery window", "resource_subtype": "date", "date_value": { "date": "2026-12-09", "date_time": null }, "display_value": "2026-12-09" },
+        { "gid": "1208800000000502", "resource_type": "custom_field", "name": "Effort", "resource_subtype": "number", "format": "duration", "number_value": 960, "display_value": "960" },
+        { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage", "resource_subtype": "enum", "enum_value": { "gid": "1208800000000512", "resource_type": "enum_option", "name": "Building" }, "display_value": "Building" }
+      ],
+      "actual_time_minutes": 150
+    },
+    {
+      "gid": "1208800000000103",
+      "resource_type": "task",
+      "name": "Pick vent supplier",
+      "resource_subtype": "default_task",
+      "start_on": null,
+      "start_at": null,
+      "due_on": null,
+      "due_at": null,
+      "created_at": "2026-11-05T12:02:44.090Z",
+      "modified_at": "2026-11-05T12:02:44.090Z",
+      "completed": false,
+      "completed_at": null,
+      "assignee": null,
+      "parent": null,
+      "num_subtasks": 0,
+      "dependencies": [],
+      "dependents": [],
+      "memberships": [
+        {
+          "project": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit" },
+          "section": { "gid": "1208800000000011", "resource_type": "section", "name": "Sourcing" }
+        }
+      ],
+      "custom_fields": [
+        { "gid": "1208800000000501", "resource_type": "custom_field", "name": "Delivery window", "resource_subtype": "date", "date_value": null, "display_value": null },
+        { "gid": "1208800000000502", "resource_type": "custom_field", "name": "Effort", "resource_subtype": "number", "format": "duration", "number_value": null, "display_value": null },
+        { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage", "resource_subtype": "enum", "enum_value": null, "display_value": null }
+      ],
+      "actual_time_minutes": null
+    },
+    {
+      "gid": "1208800000000104",
+      "resource_type": "task",
+      "name": "Glazing installed",
+      "resource_subtype": "milestone",
+      "start_on": null,
+      "start_at": null,
+      "due_on": "2026-12-18",
+      "due_at": null,
+      "created_at": "2026-11-03T08:47:30.661Z",
+      "modified_at": "2026-11-12T10:15:00.248Z",
+      "completed": false,
+      "completed_at": null,
+      "assignee": { "gid": "1208800000000902", "resource_type": "user", "name": "Tomas Lindqvist" },
+      "parent": null,
+      "num_subtasks": 0,
+      "dependencies": [{ "gid": "1208800000000101" }],
+      "dependents": [],
+      "memberships": [
+        {
+          "project": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit" },
+          "section": { "gid": "1208800000000012", "resource_type": "section", "name": "Install" }
+        }
+      ],
+      "custom_fields": [
+        { "gid": "1208800000000501", "resource_type": "custom_field", "name": "Delivery window", "resource_subtype": "date", "date_value": null, "display_value": null },
+        { "gid": "1208800000000502", "resource_type": "custom_field", "name": "Effort", "resource_subtype": "number", "format": "duration", "number_value": null, "display_value": null },
+        { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage", "resource_subtype": "enum", "enum_value": null, "display_value": null }
+      ],
+      "actual_time_minutes": null
+    },
+    {
+      "gid": "1208800000000105",
+      "resource_type": "task",
+      "name": "Site safety walk",
+      "resource_subtype": "default_task",
+      "start_on": "2026-11-13",
+      "start_at": "2026-11-13T08:00:00.000Z",
+      "due_on": "2026-11-14",
+      "due_at": "2026-11-14T10:00:00.000Z",
+      "created_at": "2026-11-02T15:30:09.774Z",
+      "modified_at": "2026-11-14T09:12:47.291Z",
+      "completed": true,
+      "completed_at": "2026-11-14T09:12:47.291Z",
+      "assignee": { "gid": "1208800000000902", "resource_type": "user", "name": "Tomas Lindqvist" },
+      "parent": null,
+      "num_subtasks": 0,
+      "dependencies": [{ "gid": "1208800000000199" }],
+      "dependents": [],
+      "memberships": [
+        {
+          "project": { "gid": "1208800000000001", "resource_type": "project", "name": "Greenhouse retrofit" },
+          "section": { "gid": "1208800000000013", "resource_type": "section", "name": "Done" }
+        }
+      ],
+      "custom_fields": [
+        { "gid": "1208800000000501", "resource_type": "custom_field", "name": "Delivery window", "resource_subtype": "date", "date_value": null, "display_value": null },
+        { "gid": "1208800000000502", "resource_type": "custom_field", "name": "Effort", "resource_subtype": "number", "format": "duration", "number_value": 600, "display_value": "600" },
+        { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage", "resource_subtype": "enum", "enum_value": null, "display_value": null }
+      ],
+      "actual_time_minutes": 600
+    }
+  ],
+  "next_page": null
+}

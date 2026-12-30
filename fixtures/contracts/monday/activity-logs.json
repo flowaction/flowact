@@ -1,0 +1,32 @@
+{
+  "data": {
+    "boards": [
+      {
+        "id": "4410000001",
+        "activity_logs": [
+          {
+            "id": "b7e3c1a0-5f2d-4e9b-8c71-3a6d0f4e2b93",
+            "event": "update_column_value",
+            "data": "{\"board_id\":4410000001,\"column_id\":\"date0\",\"column_type\":\"date\",\"pulse_id\":9180000201,\"pulse_name\":\"Parse source rows\",\"previous_value\":{\"date\":\"2026-12-11\"},\"value\":{\"date\":\"2026-12-14\",\"changed_at\":\"2026-11-11T07:10:00.010Z\"},\"previous_textual_value\":\"2026-12-11\",\"textual_value\":\"2026-12-14\",\"parent_board_id\":\"4410000001\",\"parent_item_id\":\"9180000104\"}",
+            "entity": "pulse",
+            "created_at": "17943810000100000"
+          },
+          {
+            "id": "b7e3c1a0-5f2d-4e9b-8c71-3a6d0f4e2b92",
+            "event": "update_column_value",
+            "data": "{\"board_id\":4410000001,\"column_id\":\"date0\",\"column_type\":\"date\",\"pulse_id\":9180000201,\"pulse_name\":\"Parse source rows\",\"previous_value\":null,\"value\":{\"date\":\"2026-12-11\"},\"previous_textual_value\":\"\",\"textual_value\":\"2026-12-11\",\"parent_board_id\":\"4410000001\",\"parent_item_id\":\"9180000104\"}",
+            "entity": "pulse",
+            "created_at": "17943807000000000"
+          },
+          {
+            "id": "b7e3c1a0-5f2d-4e9b-8c71-3a6d0f4e2b91",
+            "event": "create_pulse",
+            "data": "{\"board_id\":4410000001,\"pulse_id\":9180000201,\"pulse_name\":\"Parse source rows\",\"group_id\":\"topics\",\"parent_board_id\":\"4410000001\",\"parent_item_id\":\"9180000104\"}",
+            "entity": "pulse",
+            "created_at": "17943792000000000"
+          }
+        ]
+      }
+    ]
+  }
+}

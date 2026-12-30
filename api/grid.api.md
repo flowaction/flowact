@@ -1,0 +1,541 @@
+# @flowact/grid API
+
+Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
+
+```ts
+export { type ColumnFilter, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
+
+export { type IconMap, type IconName } from '@flowact/time-editor/icons';
+
+export interface CellContext<R> {
+    readonly id: Id;
+    readonly value: Scalar;
+    readonly record: R;
+}
+
+export interface CellEditor {
+    readonly el: HTMLElement;
+    read(): Scalar | undefined;
+    ownsKey?(e: KeyboardEvent): boolean;
+    ownsFocus?(el: Element): boolean;
+    focus?(): void;
+    aria?(attributes: Readonly<Record<string, string>>): void;
+    destroy?(): void;
+}
+
+export interface CellError {
+    readonly row: Id;
+    readonly col: string;
+    readonly text: string;
+    readonly message: string;
+}
+
+export interface CellRange {
+    readonly rows: readonly Id[];
+    readonly cols: readonly string[];
+}
+
+export interface CellView<R> {
+    update(cell: CellContext<R>): void;
+    unmount(): void;
+}
+
+export interface ColumnDef<R> {
+    readonly id: string;
+    readonly header: string;
+    readonly value?: (record: R) => Scalar;
+    readonly values?: (record: R) => readonly Scalar[];
+    readonly time?: TimeField<R>;
+    readonly duration?: DurationField<R>;
+    readonly dateFormat?: Pick<Intl.DateTimeFormatOptions, 'era' | 'year' | 'month' | 'day' | 'weekday' | 'hour' | 'minute' | 'second' | 'dateStyle' | 'timeStyle'>;
+    readonly workDay?: {
+        readonly hoursPerDay: number;
+        readonly daysPerWeek: number;
+    };
+    readonly width?: number;
+    readonly minWidth?: number;
+    readonly pin?: Pin;
+    readonly align?: 'start' | 'center' | 'end';
+    readonly type?: ColumnType;
+    readonly sortable?: boolean;
+    readonly filterable?: boolean;
+    readonly searchable?: boolean;
+    readonly headerBands?: readonly string[];
+    readonly wrap?: boolean;
+    readonly render?: (el: HTMLElement, value: Scalar, record: R) => void;
+    readonly mount?: (el: HTMLElement, cell: CellContext<R>) => CellView<R>;
+    readonly format?: (value: Scalar, record: R) => string;
+    readonly cellClass?: (value: Scalar, record: R) => string | undefined;
+    readonly set?: (record: R, value: Scalar) => R;
+    readonly parse?: (text: string, record: R) => Scalar | Error;
+    readonly editor?: string;
+    readonly options?: readonly Scalar[];
+    readonly validate?: (value: Scalar, record: R) => string | null | PromiseLike<string | null>;
+    readonly aggregate?: AggregateFn;
+}
+
+export interface ColumnSetting {
+    readonly id: string;
+    readonly width: number;
+    readonly pin: Pin | null;
+    readonly hidden: boolean;
+}
+
+export interface ColumnState {
+    readonly columns: readonly ColumnSetting[];
+    readonly sort: readonly SortItem[];
+    readonly filters: Readonly<Record<string, ColumnFilter>>;
+    readonly where?: FilterNode;
+}
+
+export type ColumnType = 'text' | 'number' | 'date' | 'set';
+
+export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof GridMessages>;
+
+export declare const DEFAULT_MESSAGES: Required<GridMessages>;
+
+export declare const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages;
+
+export declare const EDITORS: Readonly<Record<string, <R>(ctx: EditorContext<R>) => CellEditor>>;
+
+export declare const EMPTY_SELECTION: GridSelection;
+
+export interface EditorContext<R> {
+    readonly doc: Document;
+    readonly column: ColumnDef<R>;
+    readonly record: R;
+    readonly value: Scalar;
+    readonly typed: string | null;
+    readonly changed: () => void;
+    readonly time: TimeEditing;
+}
+
+export type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;
+
+export interface FilterPanel<R> {
+    setWhere(where: FilterNode | undefined): void;
+    setColumns(columns: readonly ColumnDef<R>[]): void;
+    destroy(): void;
+}
+
+export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'maximum' | 'minimum' | 'noDate' | 'operator' | 'setFilter' | 'setFilterName' | 'to'> {
+    readonly panel: string;
+    group(join: 'and' | 'or', depth: number): string;
+    readonly match: string;
+    join(join: 'and' | 'or'): string;
+    condition(position: number, count: number): string;
+    readonly column: string;
+    readonly compare: string;
+    readonly is: string;
+    readonly isNot: string;
+    values(header: string): string;
+    readonly addCondition: string;
+    readonly addGroup: string;
+    readonly removeCondition: string;
+    readonly removeGroup: string;
+    added(item: string, position: number, count: number): string;
+    removed(item: string): string;
+    joined(join: string): string;
+    readonly noColumns: string;
+    readonly notEditable: string;
+}
+
+export interface FilterPanelOptions<R> {
+    readonly columns: readonly ColumnDef<R>[];
+    readonly where?: FilterNode;
+    readonly onWhereChange?: (where: FilterNode | undefined) => void;
+    readonly support?: QuerySupport;
+    readonly messages?: Partial<FilterPanelMessages>;
+    readonly icons?: IconMap;
+}
+
+export interface Grid<R> {
+    getRows(): DerivedRows;
+    getSelection(): GridSelection | GridQuerySelection;
+    setSelection(selection: GridSelection | GridQuerySelection): void;
+    selectAll(): void;
+    setColumns(columns: readonly ColumnDef<R>[]): void;
+    setRowClass(rowClass: GridOptions<R>['rowClass']): void;
+    setRowHeights(heights: RowHeights<R> | undefined): void;
+    setSearch(search: GridSearch | null): boolean;
+    findNext(step?: 1 | -1): boolean;
+    getFound(): GridFound | null;
+    setQuery(query: RowQuery<R>): void;
+    focusCell(row: number, col: number): void;
+    getColumnState(): ColumnState;
+    setColumnState(state: ColumnState): void;
+    pinColumn(id: string, pin: Pin | null): void;
+    getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
+    getPivotRefusal(): 'partial-data' | 'too-large' | null;
+    getPivotSeries(): PivotSeries;
+    destroy(): void;
+}
+
+export interface GridDraft<R> {
+    update(id: Id, patch: (record: R) => R): void;
+}
+
+export interface GridFocus {
+    readonly row: number;
+    readonly col: number;
+    readonly data: Row | null;
+}
+
+export interface GridFound {
+    readonly at: number;
+    readonly count: number;
+}
+
+export interface GridMessages {
+    readonly selectColumn: string;
+    readonly selectAll: string;
+    readonly selectRow: string;
+    toggleRow(collapsed: boolean): string;
+    readonly total: string;
+    readonly sheet: string;
+    aggregate(fn: AggregateFn): string;
+    groupRow(label: string, row: Extract<Row, {
+        kind: 'group';
+    }>): string;
+    readonly staleAggregates: string;
+    readonly loading: string;
+    loadError(message: string): string;
+    readonly retry: string;
+    readonly checking: string;
+    notNumber(text: string): string;
+    notDate(text: string): string;
+    notDateTime(text: string): string;
+    notDuration(text: string): string;
+    notOption(text: string): string;
+    writeFailed(error: unknown): string;
+    readonly incomplete: string;
+    editDiscarded(header: string): string;
+    changedElsewhere(header: string, value: string): string;
+    changedWhileChecking(header: string, value: string): string;
+    readonly noneSelected: string;
+    rangeSelected(rows: number, cols: number): string;
+    rangesSelected(ranges: number, cells: number): string;
+    rowsSelected(rows: number): string;
+    allSelected(except: number): string;
+    filled(cells: number, rejected?: readonly {
+        readonly message: string;
+    }[]): string;
+    cleared(cells: number, rejected?: readonly {
+        readonly message: string;
+    }[]): string;
+    fillMode(rows: number, cols: number, rtl?: boolean): string;
+    fillTarget(count: number, down: boolean, rtl?: boolean): string;
+    readonly fillCancelled: string;
+    readonly pasteNeedsRange: string;
+    pasted(written: number, rejected: readonly {
+        readonly message: string;
+    }[], cutRows: number, cutCols: number): string;
+    readonly copyNeedsShape: string;
+    copied(rows: number, cols: number): string;
+    history(kind: 'undo' | 'redo'): string;
+    cannotSort(header: string): string;
+    maxSort(max: number): string;
+    readonly noServerFilter: string;
+    cannotFilter(header: string): string;
+    readonly whereRefused?: string;
+    rowsFound?(rows: number): string;
+    found?(found: GridFound | null, header: string, text: string): string;
+    readonly cannotSearch?: string;
+    sortPriority(header: string, priority: number): string;
+    columnMenu(header: string): string;
+    readonly sortAscending: string;
+    readonly sortDescending: string;
+    readonly unsort: string;
+    readonly pinLeft: string;
+    readonly pinRight: string;
+    readonly unpin: string;
+    readonly moveLeft: string;
+    readonly moveRight: string;
+    readonly autosize: string;
+    readonly resizeWithKeyboard: string;
+    readonly hideColumn: string;
+    readonly manageColumns: string;
+    readonly columns: string;
+    filterValues(header: string): string;
+    readonly empty: string;
+    filterOperator(header: string): string;
+    operator(op: TextOp): string;
+    filter(header: string): string;
+    readonly filterPlaceholder: string;
+    minimum(header: string): string;
+    maximum(header: string): string;
+    from(header: string): string;
+    to(header: string): string;
+    readonly dateRange: string;
+    readonly noDate: string;
+    readonly hasDate: string;
+    clearFilter(header: string): string;
+    setFilter(count: number | null): string;
+    setFilterName(header: string, summary: string): string;
+    pivotWeek(day: string): string;
+    pivotQuarter(quarter: number, year: string): string;
+    pivotRange(first: string, last: string, range: WallRange): string;
+    readonly pivotOutside: string;
+    readonly pivotUnreadable: string;
+    pivotRowHeader(headers: readonly string[]): string;
+    readonly pivotCountUnique: string;
+    pivotTooLarge(maxCells: string): string;
+    readonly pivotPartialData: string;
+    pivotFailed(error: unknown): string;
+    readonly pivotStale: string;
+}
+
+export interface GridOptions<R> {
+    readonly source: GridSource<R>;
+    readonly columns: readonly ColumnDef<R>[];
+    readonly query?: RowQuery<R>;
+    readonly rowHeight?: number;
+    readonly headerWrap?: boolean;
+    readonly rowCap?: ScrollCap;
+    readonly rowHeights?: RowHeights<R>;
+    readonly label?: string;
+    readonly messages?: Partial<GridMessages>;
+    readonly icons?: IconMap;
+    readonly treeColumn?: string;
+    readonly headerFilters?: boolean;
+    readonly rowClass?: (row: Row, record: R | undefined) => string | undefined;
+    readonly search?: GridSearch;
+    readonly columnState?: ColumnState;
+    readonly onColumnStateChange?: (state: ColumnState) => void;
+    readonly onFocusChange?: (focus: GridFocus) => void;
+    readonly rowSelection?: boolean;
+    readonly checkboxSelection?: boolean;
+    readonly cellSelection?: boolean;
+    readonly selectAll?: 'received' | 'query';
+    readonly selection?: GridSelection | GridQuerySelection;
+    readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
+    readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onPaste?: (result: PasteResult) => void;
+    readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
+    readonly onRowsChange?: (rows: DerivedRows) => void;
+    readonly onQueryChange?: (query: RowQuery<R>) => void;
+    readonly zone?: string;
+    readonly calendar?: TimeEditorOptions['calendar'];
+    readonly locale?: string;
+    readonly hourCycle?: NonNullable<DateTextOptions['hourCycle']>;
+    readonly calendarSystem?: string;
+    readonly timeMessages?: Partial<TimeEditorMessages>;
+    readonly dateGrid?: TimeEditorOptions['dateGrid'];
+    readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
+    readonly weekStart?: number;
+    readonly connection?: Connection<R>;
+    readonly support?: QuerySupport;
+    readonly pivot?: GridPivot;
+    readonly loadComputed?: (request: ComputeRequest) => Promise<ComputeResult | null>;
+    readonly pivotEngine?: GridPivotEngine;
+}
+
+export interface GridPivot {
+    readonly rows: readonly GridPivotLevel[];
+    readonly columns: readonly GridPivotLevel[];
+    readonly values?: readonly GridPivotValue[];
+}
+
+export type GridPivotEngine = ((internal: never) => unknown) & {
+    readonly [engineBrand]: true;
+};
+
+export type GridPivotLevel = string | {
+    readonly column: string;
+    readonly unit: BucketUnit;
+    readonly weekStart?: number;
+} | {
+    readonly column: string;
+    readonly ranges: readonly WallRange[];
+};
+
+export interface GridPivotValue {
+    readonly column: string;
+    readonly fn: AggregateFn | 'countUnique';
+}
+
+export interface GridQuerySelection {
+    readonly all: {
+        readonly query: ServerQuery;
+        readonly except: readonly Id[];
+    };
+    readonly anchor: Id | null;
+    readonly ranges: readonly CellRange[];
+    readonly rows?: undefined;
+}
+
+export interface GridSceneBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface GridSceneOptions<R> extends SceneOptions {
+    readonly rows?: {
+        readonly from: number;
+        readonly to: number;
+    };
+    readonly cells?: Readonly<Record<string, (row: Extract<Row, {
+        kind: 'record';
+    }>, record: R, box: GridSceneBox) => readonly SceneItem[] | undefined>>;
+}
+
+export interface GridSearch {
+    readonly text: string;
+    readonly filter?: boolean;
+}
+
+export interface GridSelection {
+    readonly rows: readonly Id[];
+    readonly anchor: Id | null;
+    readonly ranges: readonly CellRange[];
+    readonly all?: undefined;
+}
+
+export interface GridSource<R> extends RowSource<R> {
+    subscribe(listener: () => void): () => void;
+    transact?(write: (draft: GridDraft<R>) => void): unknown;
+    undo?(): unknown;
+    redo?(): unknown;
+    selectable?(id: Id): boolean;
+    editable?(id: Id): boolean;
+}
+
+export interface PasteResult {
+    readonly written: number;
+    readonly errors: readonly CellError[];
+}
+
+export type Pin = 'left' | 'right';
+
+export interface PivotPanel<R> {
+    setPivot(pivot: GridPivot): void;
+    setColumns(columns: readonly ColumnDef<R>[]): void;
+    setColumnState(state: ColumnState): void;
+    destroy(): void;
+}
+
+export interface PivotPanelMessages {
+    readonly panel: string;
+    zone(zone: PivotPanelZone): string;
+    toolbar(zone: string): string;
+    readonly moveUp: string;
+    readonly moveDown: string;
+    readonly settings: string;
+    readonly remove: string;
+    settingsOf(item: string): string;
+    addTo(zone: string): string;
+    moveTo(zone: string): string;
+    readonly groupBy: string;
+    unit(unit: BucketUnit): string;
+    readonly summarizeBy: string;
+    aggregate(fn: AggregateFn | 'countUnique'): string;
+    dateLevel(item: string, unit: string): string;
+    rangesLevel(item: string): string;
+    value(item: string, fn: string): string;
+    from(item: string): string;
+    to(item: string): string;
+    added(item: string, zone: string, position: number, count: number): string;
+    moved(item: string, zone: string, position: number, count: number): string;
+    reordered(item: string, up: boolean, position: number, count: number): string;
+    removed(item: string, zone: string): string;
+    grouped(item: string, unit: string): string;
+    summarized(item: string, fn: string): string;
+}
+
+export interface PivotPanelOptions<R> {
+    readonly columns: readonly ColumnDef<R>[];
+    readonly pivot: GridPivot;
+    readonly onPivotChange?: (pivot: GridPivot) => void;
+    readonly columnState?: ColumnState;
+    readonly onColumnStateChange?: (state: ColumnState) => void;
+    readonly locale?: string;
+    readonly calendarSystem?: string;
+    readonly messages?: Partial<PivotPanelMessages>;
+    readonly icons?: IconMap;
+}
+
+export type PivotPanelZone = 'fields' | 'rows' | 'columns' | 'values';
+
+export interface PivotPoint {
+    readonly time: TimeValue;
+    readonly values: readonly (number | null)[];
+}
+
+export interface PivotSeries {
+    readonly records: readonly PivotPoint[];
+    readonly time: Pick<TimeField<PivotPoint>, 'read'>;
+    readonly series: readonly {
+        readonly label: string;
+        value(point: PivotPoint): number | null;
+    }[];
+}
+
+export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
+
+export declare const SELECT_COLUMN = "fs-select";
+
+export interface SelectedLine<R> {
+    readonly label: string;
+    value(record: R): number | null;
+}
+
+export interface SelectedSeries<R> {
+    readonly records: readonly R[];
+    readonly time: Pick<TimeField<R>, 'read'>;
+    readonly series: readonly SelectedLine<R>[];
+}
+
+export interface SheetCellContext<R> {
+    readonly record: R;
+    readonly column: string;
+    readonly value: Scalar;
+}
+
+export interface SheetColumn {
+    readonly id: string;
+    readonly header?: string;
+    readonly format?: NumberFormat;
+}
+
+export type SheetFormat = 'csv' | 'xlsx';
+
+export interface SheetOptions<R> {
+    readonly columns?: readonly SheetColumn[];
+    readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
+    readonly bands?: boolean;
+}
+
+export interface TimeEditing {
+    readonly zone: string;
+    readonly calendar: TimeEditorOptions['calendar'];
+    readonly messages: Partial<TimeEditorMessages>;
+    readonly floating: boolean;
+    readonly recordZone: string | undefined;
+    readonly duration: DurationBasis | undefined;
+    readonly dateGrid: TimeEditorOptions['dateGrid'];
+    readonly segmentedInput: TimeEditorOptions['segmentedInput'];
+    readonly locale: string | undefined;
+    readonly hourCycle: TimeEditorOptions['hourCycle'];
+    readonly calendarSystem: string | undefined;
+    readonly weekStart: number | undefined;
+}
+
+export declare function createFilterPanel<R>(container: HTMLElement, options: FilterPanelOptions<R>): FilterPanel<R>;
+
+export declare function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R>;
+
+export declare function createPivotPanel<R>(container: HTMLElement, options: PivotPanelOptions<R>): PivotPanel<R>;
+
+export declare const gridPivot: GridPivotEngine;
+
+export declare function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene;
+
+export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
+
+export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSelection' | 'getColumnState'>, options: {
+    readonly source: RowSource<R>;
+    readonly columns: readonly ColumnDef<R>[];
+}, time: string): SelectedSeries<R>;
+```

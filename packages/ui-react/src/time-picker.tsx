@@ -1,0 +1,11 @@
+'use client';
+
+import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateTimePickerProps, type MonthPickerProps, type TimePickerProps } from '@flowact/ui';
+import { dateField, type DateNative } from './date-picker.tsx';
+
+/** A time of day, typed or picked. Values are `HH:mm`. */
+export const TimePicker = dateField(mountTimePicker, 'fs-date-picker') as (props: TimePickerProps & DateNative) => React.JSX.Element;
+/** A date and a time of day in one control. Values are `YYYY-MM-DDTHH:mm`, the wall clock without a time zone. */
+export const DateTimePicker = dateField(mountDateTimePicker, 'fs-date-picker') as (props: DateTimePickerProps & DateNative) => React.JSX.Element;
+/** A month of a year. Values are `YYYY-MM`. */
+export const MonthPicker = dateField(mountMonthPicker, 'fs-month-picker') as (props: MonthPickerProps & DateNative) => React.JSX.Element;

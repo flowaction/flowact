@@ -1,0 +1,57 @@
+{
+  "name": "@flowact/ui-angular",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "ngc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@flowact/dom": "workspace:*",
+    "@flowact/ui": "workspace:*",
+    "@ui-sdk/angular": "0.1.0-beta.26",
+    "@ui-sdk/core": "0.1.0-beta.26"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=22.1.0",
+    "@angular/core": ">=22.1.0"
+  },
+  "devDependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "@angular/core": "22.3.0",
+    "rxjs": "7.8.2"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/dom",
+      "@flowact/ui"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "svelte",
+      "vue"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Busy render</title></head>
+<body><main><h1>Busy render</h1><p id="out">rendering</p></main>
+<script>
+  // A fixed amount of work (not a fixed duration), so CPU throttling stretches it.
+  performance.mark('fs:render-start');
+  let x = 0;
+  for (let i = 0; i < 20_000_000; i++) x = (x + i * 7) % 1_000_003;
+  document.getElementById('out').textContent = `ready ${x}`;
+  performance.mark('fs:first-render');
+</script>
+</body></html>

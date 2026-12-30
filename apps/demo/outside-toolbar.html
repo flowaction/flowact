@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="fs-budget-ms" content="280">
+<title>outside toolbar, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>Outside toolbar</h1><p>The Scheduler and the Timeline view with their built-in toolbars left out, driven by the page's own controls.</p></div>
+</header>
+<main id="root" class="outside-toolbar">
+  <section aria-labelledby="scheduler-head">
+    <h2 id="scheduler-head">Scheduler</h2>
+    <div class="demo-toolbar demo-bar">
+      <div class="demo-group" role="group" aria-label="Scheduler range">
+        <button type="button" id="sched-previous" class="demo-btn">Previous</button>
+        <button type="button" id="sched-today" class="demo-btn">Today</button>
+        <button type="button" id="sched-next" class="demo-btn">Next</button>
+      </div>
+      <strong id="sched-title"></strong>
+      <label class="demo-field">View <select id="sched-view" class="demo-select"></select></label>
+      <button type="button" id="sched-new" class="demo-btn is-primary">New event</button>
+    </div>
+    <div id="scheduler"></div>
+  </section>
+  <section aria-labelledby="timeline-head">
+    <h2 id="timeline-head">Timeline view</h2>
+    <div class="demo-toolbar demo-bar">
+      <div class="demo-group" role="group" aria-label="Timeline range">
+        <button type="button" id="tl-previous" class="demo-btn">Previous</button>
+        <button type="button" id="tl-today" class="demo-btn">Today</button>
+        <button type="button" id="tl-next" class="demo-btn">Next</button>
+      </div>
+      <strong id="tl-title"></strong>
+      <label class="demo-field">Preset <select id="tl-preset" class="demo-select"></select></label>
+    </div>
+    <div id="timeline"></div>
+  </section>
+</main>
+<script type="module" src="/src/outside-toolbar.ts"></script>
+</html>

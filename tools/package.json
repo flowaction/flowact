@@ -1,0 +1,9 @@
+{
+  "name": "flowact-tools",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "axe-core": "4.14.0",
+    "playwright-core": "1.58.2"
+  }
+}

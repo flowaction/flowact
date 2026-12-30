@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shadow root focus test fixture</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #root, #root > div { height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <p><input id="outside" aria-label="Outside the view" /></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

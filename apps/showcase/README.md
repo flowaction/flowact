@@ -1,0 +1,10 @@
+# Showcase site
+
+The site that shows flowact at work: a plan to drag, whole screens, the basic components, and a maker of looks at `/create`. The documentation is another site, `apps/site`.
+
+- `pnpm --filter @flowact/showcase dev` starts it, and `build` makes it. It reads the packages as TypeScript, so no package build comes first.
+- `pnpm --filter @flowact/showcase test` builds it and opens it in Chrome.
+- The example screens and the component groups are the ones of `apps/demo`. A fix there shows here.
+- Every page is static, and no page asks another host for anything.
+
+To host it on Vercel, import the repository, set the root directory to `apps/showcase`, and leave the rest as Vercel finds it. The build reads files above that directory, so keep "Include source files outside of the Root Directory" on. Node.js 24 or newer.

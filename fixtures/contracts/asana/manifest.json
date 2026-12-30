@@ -1,0 +1,55 @@
+{
+  "service": "asana",
+  "files": ["tasks.json", "subtasks.json", "dependencies.json", "project.json", "time-tracking.json", "time-periods.json", "goals.json", "allocations.json", "writes.json", "stories.json"],
+  "representations": {
+    "history": [
+      { "file": "stories.json", "path": "data.0", "doc": "https://developers.asana.com/reference/getstoriesfortask" },
+      { "file": "stories.json", "path": "data.1", "doc": "https://developers.asana.com/reference/getstoriesfortask" },
+      { "file": "stories.json", "path": "data.2", "doc": "https://developers.asana.com/reference/getstoriesfortask" }
+    ],
+    "date-only": [
+      { "file": "tasks.json", "path": "data.0.due_on", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "tasks.json", "path": "data.0.start_on", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "tasks.json", "path": "data.0.custom_fields.0.date_value.date", "doc": "https://developers.asana.com/reference/getcustomfield" },
+      { "file": "project.json", "path": "project.data.due_on", "doc": "https://developers.asana.com/reference/getproject" },
+      { "file": "time-tracking.json", "path": "data.0.entered_on", "doc": "https://developers.asana.com/reference/time-tracking-entries" },
+      { "file": "allocations.json", "path": "data.0.start_date", "doc": "https://developers.asana.com/reference/allocations" },
+      { "file": "writes.json", "path": "updateTaskDue.data.due_on", "doc": "https://developers.asana.com/reference/gettask" }
+    ],
+    "offset-datetime": [
+      { "file": "tasks.json", "path": "data.3.due_at", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "tasks.json", "path": "data.3.start_at", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "tasks.json", "path": "data.0.created_at", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "tasks.json", "path": "data.3.completed_at", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "subtasks.json", "path": "data.0.custom_fields.0.date_value.date_time", "doc": "https://developers.asana.com/reference/getcustomfield" },
+      { "file": "writes.json", "path": "updateTaskStartTimed.data.start_at", "doc": "https://developers.asana.com/reference/createtask" }
+    ],
+    "duration": [
+      { "file": "tasks.json", "path": "data.0.actual_time_minutes", "doc": "https://developers.asana.com/reference/gettask" },
+      { "file": "time-tracking.json", "path": "data.0.duration_minutes", "doc": "https://developers.asana.com/reference/time-tracking-entries" },
+      { "file": "writes.json", "path": "createTimeTrackingEntry.data.duration_minutes", "doc": "https://developers.asana.com/reference/createtimetrackingentry" }
+    ],
+    "timebox": [
+      { "file": "time-periods.json", "path": "data.0", "doc": "https://developers.asana.com/reference/time-periods" },
+      { "file": "goals.json", "path": "data.0.time_period", "doc": "https://developers.asana.com/reference/getgoal" }
+    ]
+  },
+  "relations": [
+    { "file": "tasks.json", "path": "data.0.dependents.0", "source": "1208800000000104", "kind": "dependents", "doc": "https://developers.asana.com/reference/gettask" },
+    { "file": "tasks.json", "path": "data.2.dependencies.0", "source": "1208800000000101", "kind": "dependencies", "doc": "https://developers.asana.com/reference/gettask" },
+    { "file": "tasks.json", "path": "data.3.dependencies.0", "source": "1208800000000199", "kind": "dependencies", "doc": "https://developers.asana.com/reference/gettask" }
+  ],
+  "edges": {
+    "null": [
+      { "file": "tasks.json", "path": "data.1.due_on" },
+      { "file": "tasks.json", "path": "data.1.due_at" },
+      { "file": "tasks.json", "path": "data.2.start_on" },
+      { "file": "tasks.json", "path": "data.1.custom_fields.0.date_value" },
+      { "file": "goals.json", "path": "data.1.time_period" }
+    ],
+    "missing": [
+      { "file": "dependencies.json", "path": "data.0", "key": "due_on" },
+      { "file": "dependencies.json", "path": "data.0", "key": "due_at" }
+    ]
+  }
+}

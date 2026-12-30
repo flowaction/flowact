@@ -1,0 +1,61 @@
+.market { display: grid; grid-template-columns: 250px minmax(0, 1fr) 250px; gap: 20px; }
+.market > * { min-width: 0; min-height: 0; }
+.market-list { margin: 0; padding: 0; overflow: auto; list-style: none; }
+.market-list button { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; width: 100%; padding: 9px 10px; border: 0; border-block-end: 1px solid var(--fs-border); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.market-list button:hover { background: var(--fs-surface-2); }
+.market-list button[aria-pressed='true'] { background: var(--fs-surface-2); box-shadow: inset 3px 0 var(--fs-primary); }
+.market-list button > span:first-child, .market-price { display: grid; min-width: 0; }
+.market-list button > span:first-child > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.market-price { justify-items: end; font-variant-numeric: tabular-nums; }
+.market .is-down { color: var(--fs-danger); }
+.market .is-up { color: var(--fs-success); }
+.market-main { display: grid; grid-template-rows: auto minmax(220px, 1.5fr) minmax(160px, 1fr); gap: 12px; }
+/* Under a chart stands its data table, and over this one its legend too. */
+.market-chart { --fs-chart-height: calc(100% - 64px); min-height: 0; }
+.market-map { --fs-chart-height: calc(100% - 36px); min-height: 0; }
+.market-side { display: flex; flex-direction: column; gap: 14px; }
+.market-side > :last-child { flex: 1; }
+.shop { display: grid; gap: 20px; align-content: start; box-sizing: border-box; height: 100%; padding: 20px 24px 32px; overflow: auto; }
+.shop-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.shop-stats > * { padding: 14px 16px; border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 8px); }
+.shop-charts { --fs-chart-height: 230px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.shop-charts > .is-wide { grid-column: span 2; }
+.shop-charts > .is-all { grid-column: 1 / -1; }
+.shop-orders { display: grid; gap: 12px; }
+.shop-grid { height: 340px; }
+.is-all .shop-grid { height: 560px; }
+.shop-steps { --fs-chart-height: 170px; }
+.plant { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.4fr); gap: 24px 32px; }
+.plant > section { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.plant-now { --fs-chart-height: 210px; }
+.plant-line, .plant-cells { --fs-chart-height: 250px; }
+.plant-cells { grid-column: 2; }
+.plant-seen { grid-column: 1; grid-row: 2; }
+.help { display: grid; grid-template-columns: 290px minmax(0, 1fr) 270px; height: 100%; }
+.help > * { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; box-sizing: border-box; padding: 18px; }
+.help > * + * { border-inline-start: 1px solid var(--fs-border); }
+.help-list { display: grid; gap: 2px; align-content: start; margin-inline: -8px; overflow: auto; }
+.help-list button { padding: 6px 8px; border: 0; border-radius: var(--fs-radius); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.help-list button:hover { background: var(--fs-surface-2); }
+.help-list button[aria-pressed='true'] { background: var(--fs-surface-2); box-shadow: inset 3px 0 var(--fs-primary); }
+.help-lines { flex: 1; min-height: 0; }
+.help-who { overflow: auto; }
+.today { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(230px, 0.9fr) minmax(300px, 1.3fr); gap: 24px 32px; }
+.today > section { min-width: 0; }
+.today-rings { --fs-chart-height: 270px; }
+.today-list { display: grid; gap: 16px; align-content: start; justify-items: start; }
+.today-day { grid-row: span 2; height: 640px; }
+.today-sleep, .today-runs { display: grid; gap: 8px; align-content: start; --fs-chart-height: 230px; }
+@media (max-width: 1000px) {
+  .market, .plant, .help, .today, .shop-charts { grid-template-columns: minmax(0, 1fr); }
+  .shop-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shop-charts > .is-wide, .plant > section { grid-column: auto; grid-row: auto; }
+  .market.market, .help { flex: none; height: auto; }
+  .market-side > :last-child { flex: none; }
+  .market-chart { height: 280px; }
+  .market-main > :last-child, .market-map { height: 260px; }
+  .help > * + * { border-inline-start: 0; border-block-start: 1px solid var(--fs-border); }
+  .help-lines { height: 320px; flex: none; }
+}
+.screen.is-shop, .screen.is-help { padding: 0; }
+.screen.is-shop > *, .screen.is-help > .help { flex: 1 1 0; min-height: 0; }

@@ -1,0 +1,364 @@
+# @flowact/graph API
+
+Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
+
+```ts
+export { type IconMap, type IconName } from '@flowact/time-editor/icons';
+
+export declare const DEFAULT_MESSAGES: GraphMessages;
+
+export interface EdgeAccessor {
+    read(): readonly GraphEdge[];
+    subscribe(listener: () => void): () => void;
+    readonly writable: boolean;
+    connect(source: Id, target: Id, kind?: string): EdgeWrite;
+    disconnect(id: EdgeId): EdgeWrite;
+    setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
+}
+
+export interface EdgeEditor {
+    save(): EdgeWrite;
+    destroy?(): void;
+}
+
+export type EdgeEditorFactory = (el: HTMLElement, edge: GraphEdge) => EdgeEditor;
+
+export interface EdgeEnd {
+    readonly name: string;
+    readonly kind: string | undefined;
+    readonly marks: readonly string[];
+    readonly values?: string;
+}
+
+export type EdgeId = string;
+
+export interface EdgePath {
+    readonly points: readonly Point[];
+    readonly reversed: boolean;
+}
+
+export interface EdgeStoreFields<E> {
+    readonly id: (edge: E) => Id;
+    readonly source: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
+    readonly target: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
+    readonly kind?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
+    readonly create?: (edge: {
+        readonly source: Id;
+        readonly target: Id;
+        readonly kind?: string;
+    }) => E;
+}
+
+export type EdgeWrite = GraphRefusal | null;
+
+export interface Graph<R> {
+    fit(): void;
+    getSelection(): readonly Id[];
+    setSelection(ids: readonly Id[]): void;
+    destroy(): void;
+}
+
+export interface GraphEdge {
+    readonly id: EdgeId;
+    readonly source: Id;
+    readonly target: Id;
+    readonly kind?: string;
+}
+
+export interface GraphFields<R> {
+    readonly id: (record: R) => Id;
+    readonly edges?: EdgeAccessor;
+    readonly kind?: FieldOf<R, string | undefined> | RecordField<R, string | undefined>;
+    readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
+    readonly position?: PointField<R>;
+    readonly size?: SizeField<R>;
+}
+
+export interface GraphLayout {
+    readonly nodes: ReadonlyMap<Id, NodeBox>;
+    readonly edges: ReadonlyMap<EdgeId, EdgePath>;
+    readonly parents: ReadonlyMap<Id, EdgePath>;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface GraphMarks {
+    node?(id: Id): readonly string[];
+    edge?(id: EdgeId): readonly string[];
+}
+
+export interface GraphMessages {
+    readonly help: string;
+    zoom(percent: string): string;
+    edge(source: string, target: string, kind: string | undefined, marks?: readonly string[]): string;
+    connectFrom(source: string): string;
+    readonly connectCancelled: string;
+    saved(edge: string): string;
+    deleted(edge: string): string;
+    deletedMerged(edge: string, more: string, drawn: string): string;
+    refused(refusal: GraphRefusal | undefined, edge: string): string;
+    readonly save: string;
+    readonly remove: string;
+    readonly cancel: string;
+    moving(node: string, x: string, y: string): string;
+    moved(node: string, x: string, y: string): string;
+    readonly moveCancelled: string;
+    collapsed(group: string, hidden: string): string;
+    expanded(group: string): string;
+    grouping(node: string): string;
+    inGroup(node: string, group: string | undefined): string;
+    readonly groupCancelled: string;
+    parentReadOnly(group: string): string;
+    resizing(node: string, width: string, height: string): string;
+    resized(node: string, width: string, height: string): string;
+    readonly resizeCancelled: string;
+    edited(node: string): string;
+    readonly add: string;
+    added(label: string): string;
+    readonly table: string;
+    readonly node: string;
+    readonly values: string;
+    readonly incoming: string;
+    readonly outgoing: string;
+    end(end: EdgeEnd): string;
+    links(incoming: readonly string[], outgoing: readonly string[]): string;
+    readOnly(node: string): string;
+    readonly selected: string;
+    selection(selected: boolean, count: number): string;
+}
+
+export interface GraphOptions<R> {
+    readonly store: Store<R>;
+    readonly fields: GraphFields<R>;
+    readonly node: NodeFactory<R>;
+    readonly nodeSize?: Size;
+    readonly label?: string;
+    readonly fit?: boolean;
+    readonly readOnly?: ReadOnly<R>;
+    readonly locale?: string;
+    readonly messages?: Partial<GraphMessages>;
+    readonly icons?: IconMap;
+    readonly kinds?: readonly string[];
+    readonly marks?: GraphMarks;
+    readonly edgeEditor?: EdgeEditorFactory;
+    readonly nodeText?: (id: Id) => NodeText | undefined;
+    readonly undrawn?: () => readonly Id[];
+    readonly nodeEditor?: NodeEditorFactory<R>;
+    readonly palette?: readonly PaletteEntry<R>[];
+    readonly container?: (id: Id) => 'group' | 'lane' | undefined;
+    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+    readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
+    readonly selection?: readonly Id[];
+    readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly onOpen?: (open: OpenInfo<R>) => void;
+}
+
+export interface GraphRead {
+    readonly nodes: readonly Id[];
+    readonly edges: readonly GraphEdge[];
+    readonly outside: readonly GraphEdge[];
+    readonly parent: ReadonlyMap<Id, Id>;
+}
+
+export type GraphRefusal = {
+    readonly kind: 'self';
+} | {
+    readonly kind: 'duplicate';
+} | {
+    readonly kind: 'cycle';
+    readonly path: readonly Id[];
+} | {
+    readonly kind: 'read-only';
+};
+
+export interface GraphSceneOptions<R = unknown> extends SceneOptions {
+    readonly node?: (id: Id, record: R, box: NodeBox) => readonly SceneItem[];
+}
+
+export interface LayeredOptions {
+    readonly direction?: 'down' | 'right';
+    readonly nodeGap?: number;
+    readonly layerGap?: number;
+    readonly previous?: GraphLayout;
+    readonly container?: (id: Id) => 'group' | 'lane' | undefined;
+}
+
+export interface LayoutEdge {
+    readonly id: EdgeId;
+    readonly source: Id;
+    readonly target: Id;
+    readonly look?: string;
+}
+
+export interface LayoutGraph {
+    readonly nodes: readonly LayoutNode[];
+    readonly edges: readonly LayoutEdge[];
+}
+
+export interface LayoutNode {
+    readonly id: Id;
+    readonly width: number;
+    readonly height: number;
+    readonly fixed?: Point;
+    readonly parent?: Id;
+}
+
+export interface ListEdgeOptions {
+    readonly points?: 'in' | 'out';
+    readonly acyclic?: boolean;
+}
+
+export interface NodeBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface NodeEditor {
+    save(): void;
+    destroy?(): void;
+}
+
+export type NodeEditorFactory<R> = (el: HTMLElement, record: R) => NodeEditor;
+
+export type NodeFactory<R> = (el: HTMLElement) => NodeView<R>;
+
+export interface NodeText {
+    readonly name: string;
+    readonly values?: string;
+}
+
+export interface NodeView<R> {
+    update(record: R, index: number): void;
+    destroy(): void;
+}
+
+export interface OrthogonalOptions {
+    readonly margin?: number;
+    readonly sides?: 'top-bottom' | 'left-right';
+}
+
+export declare const PERT_MESSAGES: PertMessages;
+
+export interface PaletteEntry<R> {
+    readonly label: string;
+    create(): R;
+}
+
+export type PertFields<R> = TaskFieldMap<R> & {
+    readonly name?: FieldOf<R, string | undefined> | RecordField<R, string | undefined>;
+};
+
+export interface PertGraph<R> {
+    readonly options: Omit<GraphOptions<R>, 'node'>;
+    readonly node: NodeFactory<R>;
+    values(id: Id): PertNode | undefined;
+    text(id: Id): PertText | undefined;
+    scale(): TimeScale | undefined;
+}
+
+export interface PertMessages {
+    duration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
+    values(t: PertText): string;
+    readonly type: string;
+    readonly lag: string;
+    readonly notLag: string;
+}
+
+export interface PertNode {
+    readonly kind: TaskKind;
+    readonly start?: Minute;
+    readonly end?: Minute;
+    readonly duration?: number;
+    readonly scheduled?: ScheduledTask<string>;
+}
+
+export interface PertOptions<R> {
+    readonly id: (record: R) => Id;
+    readonly zone: string;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly project?: ProjectAnchor;
+    readonly result?: ScheduleResult<Id, string>;
+    readonly locale?: string;
+    readonly hourCycle?: NonNullable<DateTextOptions['hourCycle']>;
+    readonly calendarSystem?: string;
+    readonly messages?: Partial<PertMessages>;
+    readonly workDay?: {
+        readonly hoursPerDay: number;
+        readonly daysPerWeek: number;
+    };
+    readonly units?: DurationUnits;
+    readonly elapsed?: string;
+    readonly timeAxis?: PertTimeAxis;
+    readonly summaries?: 'node' | 'container';
+}
+
+export interface PertText {
+    readonly name: string;
+    readonly kind: TaskKind;
+    readonly scheduled: boolean;
+    readonly critical: boolean;
+    readonly start?: string;
+    readonly end?: string;
+    readonly duration?: string;
+    readonly totalSlack?: string;
+    readonly freeSlack?: string;
+}
+
+export interface PertTimeAxis {
+    readonly zoom: ZoomLevel;
+    readonly hideNonWorking?: boolean;
+    readonly weekStart?: number;
+    readonly rowGap?: number;
+}
+
+export interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+export type PointField<R> = RecordField<R, Point | undefined> | {
+    readonly x: FieldOf<R, number | undefined>;
+    readonly y: FieldOf<R, number | undefined>;
+};
+
+export interface Size {
+    readonly width: number;
+    readonly height: number;
+}
+
+export type SizeField<R> = RecordField<R, Size | undefined> | {
+    readonly width: FieldOf<R, number | undefined>;
+    readonly height: FieldOf<R, number | undefined>;
+};
+
+export interface TreeOptions {
+    readonly direction?: 'down' | 'right' | 'radial';
+    readonly nodeGap?: number;
+    readonly layerGap?: number;
+    readonly opposite?: (id: Id) => boolean;
+    readonly beside?: (id: Id) => 'before' | 'after' | undefined;
+}
+
+export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
+
+export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
+
+export declare function layered(graph: LayoutGraph, options?: LayeredOptions): GraphLayout;
+
+export declare function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: FieldOf<R, readonly Relation[] | undefined> | RelationField<R>, options?: ListEdgeOptions): EdgeAccessor;
+
+export declare function orthogonal(graph: LayoutGraph, layout: GraphLayout, options?: OrthogonalOptions): GraphLayout;
+
+export declare function pert<R>(store: Store<R>, fields: PertFields<R>, options: PertOptions<R>): PertGraph<R>;
+
+export declare function readGraph<R>(source: RowSource<R>, fields: GraphFields<R>): GraphRead;
+
+export declare function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, options?: {
+    readonly acyclic?: boolean;
+}): EdgeAccessor;
+
+export declare function tree(graph: LayoutGraph, options?: TreeOptions): GraphLayout;
+```

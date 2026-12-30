@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+# Every job here only reads the repository; the publish job adds the one write it needs, the OIDC token npm
+# signs the provenance statement with. Each action is pinned to a commit, so a moved tag cannot change what runs.
+permissions:
+  contents: read
+
+# The release gate is the full `pnpm check` (browser.yml: Chrome, plus the Firefox and WebKit shards) and
+# `pnpm check:one`, once at the pinned framework versions and once at the lowest version every peer range
+# takes. tools/release.mjs then packs the one package, reads it the way npm will, and publishes that one file.
+jobs:
+  check:
+    uses: ./.github/workflows/browser.yml
+
+  one:
+    name: pnpm check:one (${{ matrix.peers }} framework versions)
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        peers: [pinned, lowest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup
+      - run: pnpm check:one
+        env:
+          FLOWACT_PEER_FLOOR: ${{ matrix.peers == 'lowest' && '1' || '' }}
+
+  publish:
+    needs: [check, one]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'false'
+          registry-url: https://registry.npmjs.org
+      # One package, one tarball. The tag has to be v<version>, and the SBOM has to match what is inside.
+      # npm trusts this workflow through OIDC, so there is no token to store.
+      - run: node tools/release.mjs --publish

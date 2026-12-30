@@ -1,0 +1,2011 @@
+// The view needs the DOM types in every program that compiles it, including DOM-free consumers of the package index
+// such as fixtures/reference, which read only the contract.
+/// <reference lib="dom" />
+/**
+ * Framework-free graph view. Nodes are HTML elements, each filled by one view from the `node` factory; edges are `path`
+ * elements of one SVG layer under them. Only nodes whose box meets the scrollport plus `ROW_OVERSCAN_PX` on each axis,
+ * and edges whose points' box meets the scrollport, are in the DOM. A node leaving that area has its view destroyed and
+ * its element removed, so every view created is destroyed exactly once. Zoom scales one stage element holding both
+ * layers; the canvas around it has the zoomed size, so scrolling is panning and the overscan stays in screen px.
+ */
+import type { Id, Store } from '@flowact/data';
+import { activeIn, announce as sayIn, reportFault, rootOf, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
+import { parentLanes } from '@flowact/timeline';
+import { ROW_OVERSCAN_PX } from '@flowact/virtual';
+import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
+import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
+import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
+import { END_GAP, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
+import { STATE } from '../state.ts';
+import { adoptStyle, onThemeChange, readDensity } from '../adopt-style.ts';
+import { BASE_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
+import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
+
+/** Writes one node into its element: `update` on first draw and on each change of its record, `destroy` once. */
+export interface NodeView<R> {
+  update(record: R, index: number): void;
+  destroy(): void;
+}
+
+/** Creates the view of one node element. The element is already in the DOM. */
+export type NodeFactory<R> = (el: HTMLElement) => NodeView<R>;
+
+export interface GraphOptions<R> {
+  /** Every record is a node. */
+  readonly store: Store<R>;
+  readonly fields: GraphFields<R>;
+  readonly node: NodeFactory<R>;
+  /**
+   * Size of a node without a size value, zoom 1 CSS px. Default 160 x 48, the height times the theme's `--fs-density`
+   * rounded to an even px, so a line from a side's middle lands on a whole px.
+   */
+  readonly nodeSize?: Size;
+  /** The graph's accessible name. */
+  readonly label?: string;
+  /**
+   * Fits the whole graph in the scrollport on the first draw that has nodes and on each resize of it, as `fit()` does. Default false.
+   * A user zoom or pan ends it: from then on a resize leaves the view where the user put it.
+   */
+  readonly fit?: boolean;
+  /**
+   * Which records may not be edited: `true` for the whole graph, or a rule asked about each record. A locked node
+   * draws no connect handle and takes no move, resize, parent change, connect, edge edit or node editor, by pointer or
+   * by key, reading `messages.readOnly` instead. It is still selected, opened and exported.
+   */
+  readonly readOnly?: ReadOnly<R>;
+  /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
+  readonly locale?: string;
+  /** Texts replacing some of the defaults. */
+  readonly messages?: Partial<GraphMessages>;
+  /**
+   * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
+   * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
+   */
+  readonly icons?: IconMap;
+  /**
+   * The edge kinds a user picks from, opaque to the view. A new edge takes the first, or no kind without a list; `K`
+   * moves a new or a focused edge to the next kind in the list.
+   */
+  readonly kinds?: readonly string[];
+  /**
+   * Marks from data beyond a node's own record, such as PERT's critical path. Given marks, a change of any record also
+   * updates every drawn node, since what a node shows may come from the same data.
+   */
+  readonly marks?: GraphMarks;
+  /**
+   * The editor of an edge's other values, such as PERT's lag. With writable edges, F2 on a focused
+   * edge, or a press on it, opens it in a modal dialog with Save, Delete and Cancel.
+   */
+  readonly edgeEditor?: EdgeEditorFactory;
+  /**
+   * A node's text where its element cannot give it: edge names, node descriptions and the table alternative read it for
+   * every node, drawn or not. Without it, a drawn node is named by its element's label or text, any other by its id.
+   */
+  readonly nodeText?: (id: Id) => NodeText | undefined;
+  /**
+   * Ids of nodes the view does not draw, outside `store.ids()`: the table alternative has a row for each after the drawn
+   * nodes, and its edges to drawn nodes are in their edge lists with its `values`. PERT's undated nodes on a time axis.
+   */
+  readonly undrawn?: () => readonly Id[];
+  /**
+   * The editor of a node's own values, such as its text. F2 on a focused node opens it in
+   * a modal dialog with Save and Cancel.
+   */
+  readonly nodeEditor?: NodeEditorFactory<R>;
+  /** What a user adds nodes from. N opens the list in a modal dialog; a pick adds the entry's record. */
+  readonly palette?: readonly PaletteEntry<R>[];
+  /**
+   * Which expanded group nodes draw as containers (`LayeredOptions.container`): `'group'` a box
+   * around its descendants, `'lane'` for a root node a band across the layers as long as the whole layout; undefined
+   * keeps a plain box. A node with a position value is drawn there and is never inside a container, nor one itself.
+   */
+  readonly container?: (id: Id) => 'group' | 'lane' | undefined;
+  /**
+   * Lays out the drawn nodes in place of `layered`, such as `(g) => orthogonal(g, tree(g))`:
+   * called on each change with the drawn nodes, their parent hierarchy and the drawn edges, and the last result as
+   * `previous` (null the first time). Returns a box for every node; an edge without a path is a straight line. A node
+   * with a position value is still drawn there.
+   */
+  readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+  /**
+   * The text drawn on an edge, such as a flowchart branch's `yes`, at the middle of its longest segment over a halo of
+   * the node background; undefined or empty draws none. Read on each draw. Without it no edge has text.
+   */
+  readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
+  /**
+   * Controlled selection: the graph draws these nodes as selected and reports gestures through `onSelectionChange`
+   * without applying them; call `setSelection` to apply. Ids it has no record for are not drawn and not reported as a
+   * change.
+   */
+  readonly selection?: readonly Id[];
+  /** Fires after every user change to the selection, by pointer or by key; never from `setSelection`. */
+  readonly onSelectionChange?: (change: SelectionChange) => void;
+  /**
+   * The user asked to open a node: a double click or Ctrl/Cmd+Enter on it (`part` `node`), once per gesture.
+   * `preventDefault()` in the handler stops what the graph itself does with that gesture (the node editor on a double
+   * click); without the handler nothing changes. Read when the graph is created.
+   */
+  readonly onOpen?: (open: OpenInfo<R>) => void;
+}
+
+export interface NodeEditor {
+  /**
+   * Writes the draft, one store transaction, on Save; an unchanged draft writes nothing, and the view then announces
+   * nothing. A throw is a refusal of the store and keeps the dialog open.
+   */
+  save(): void;
+  /** Called once when the dialog closes. */
+  destroy?(): void;
+}
+
+/** Fills `el`, in the open dialog, with the editor of `record`. The dialog focuses its first control. */
+export type NodeEditorFactory<R> = (el: HTMLElement, record: R) => NodeEditor;
+
+/**
+ * One kind of node a user can add. `create` makes a record with an id the store does not hold; given a position field,
+ * the view sets the position, under the focused node or at the scrollport's start, in the same transaction.
+ */
+export interface PaletteEntry<R> {
+  readonly label: string;
+  create(): R;
+}
+
+/** A node's text: `name` in edge names and edge lists, `values` in the table's values column. */
+export interface NodeText {
+  readonly name: string;
+  readonly values?: string;
+}
+
+export interface EdgeEditor {
+  /**
+   * Writes the draft, one store transaction, on Save. Returns null when saved, or the refusal; a throw is a refusal of
+   * the store. A refusal keeps the dialog open with its text. An unchanged draft writes nothing and returns null; the
+   * view then announces nothing.
+   */
+  save(): EdgeWrite;
+  /** Called once when the dialog closes. */
+  destroy?(): void;
+}
+
+/** Fills `el`, in the open dialog, with the editor of `edge`. The dialog focuses its first control. */
+export type EdgeEditorFactory = (el: HTMLElement, edge: GraphEdge) => EdgeEditor;
+
+/**
+ * Mark names, each set as an empty `data-<name>` attribute. Read on each draw. A name that is not lowercase ASCII letters,
+ * digits and hyphens starting with a letter, or that the view sets itself (`id`, `kind`, a connect gesture's
+ * `target`, `refused`, a move's `moving`, and a container's `container`), is skipped.
+ */
+export interface GraphMarks {
+  /** On the node's element. */
+  node?(id: Id): readonly string[];
+  /** On the edge's path, and passed to `messages.edge` for its name. */
+  edge?(id: EdgeId): readonly string[];
+}
+
+export interface Graph<R> {
+  /** Zooms so the whole graph is in the scrollport, at most to zoom 1, and scrolls to its start. */
+  fit(): void;
+  /** The selected nodes, in the order they were picked: what the last `onSelectionChange` reported, or what was applied. */
+  getSelection(): readonly Id[];
+  /**
+   * Draws these nodes as selected, dropping ids the graph has no record for and repeats. The last one left becomes
+   * the anchor a Shift gesture extends from. Does not fire `onSelectionChange`, and the same ids again change nothing.
+   */
+  setSelection(ids: readonly Id[]): void;
+  /** Removes the graph's DOM and destroys every node view. */
+  destroy(): void;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** A control the app drew in a node template: it keeps its own keys and double click, the graph acts on the node. */
+const CONTROL = 'input,textarea,select,button,a[href]';
+const MARK = /^[a-z][a-z0-9-]*$/;
+const OWN = new Set(['id', 'kind', 'target', 'refused', 'moving', 'container', 'unscheduled', 'selected']);
+/** The mark names the view sets (`GraphMarks`). */
+const valid = (names: readonly string[] = []): readonly string[] => names.filter((n) => MARK.test(n) && !OWN.has(n));
+// Nodes are cards and the editor dialogs are `@flowact/ui-css` primitives: `.fs-dialog`, `.fs-btn`,
+// and the field tokens on the editor's own controls, which a host editor fills, so they cannot carry `.fs-field`.
+// A node the app fills with text alone is a block box, so text too long for the fixed node size is cut at the end of
+// one line with an ellipsis instead of mid-line by the box; a template with elements of its own lays itself out.
+const STYLE = `
+.fs-graph{position:relative;overflow:auto;height:calc(100% - 24px);font:calc(13px * var(--fs-text-scale,1)) var(--fs-font,system-ui,sans-serif);letter-spacing:var(--fs-letter-spacing);color:var(--fs-graph-text,var(--fs-fg,#262626));background:var(--fs-bg,transparent)}
+.fs-graph:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-graph-focus,var(--fs-ring,#0c66e4));outline-offset:-2px}
+.fs-graph-canvas{position:relative;overflow:hidden}
+.fs-graph-stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.fs-graph-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fs-graph-edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.fs-graph-edges :where(g>path){fill:none;stroke:var(--fs-graph-edge,var(--fs-time-dependency,#626f86));stroke-width:1.5;marker-end:var(--fs-graph-arrow);pointer-events:visibleStroke;cursor:pointer}
+.fs-graph-edges :where(g>path)[data-critical]{stroke:var(--fs-graph-critical,var(--fs-time-critical,#c9372c));stroke-width:2;marker-end:var(--fs-graph-arrow-critical)}
+.fs-graph-edges path[data-joined],.fs-graph-edges path[data-id^="line:"]{marker-end:none}
+.fs-graph-edges line{stroke:var(--fs-graph-focus,var(--fs-ring,#0c66e4));stroke-width:2;stroke-dasharray:6 4}
+.fs-graph-arrow{fill:var(--fs-graph-edge,var(--fs-time-dependency,#626f86))}
+.fs-graph-arrow[data-critical]{fill:var(--fs-graph-critical,var(--fs-time-critical,#c9372c))}
+.fs-graph-edges text{font-size:calc(12px * var(--fs-text-scale,1));fill:var(--fs-graph-text,var(--fs-fg,#262626));stroke:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));stroke-width:4px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;dominant-baseline:central;transform-box:fill-box;transform-origin:center;pointer-events:none}
+.fs-graph-node{--_stack:0 0 #0000;position:absolute;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:calc(4px * var(--fs-density,1)) calc(12px * var(--fs-density,1));background:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));border:1px solid var(--fs-graph-rule,var(--fs-border,#d9d9d9));border-radius:min(var(--fs-radius-card,12px),12px);box-shadow:var(--_stack),var(--fs-elev-card,0 0 #0000)}
+.fs-graph-node:not([data-container],:has(*)){display:block;align-content:center;white-space:nowrap;text-overflow:ellipsis}
+.fs-graph-node[data-container]{justify-content:flex-start;box-shadow:none;padding-inline-start:calc(24px * var(--fs-density,1) + 10px)}
+.fs-graph-node[aria-expanded]:not([data-container]){padding-inline-end:calc(24px * var(--fs-density,1) + 12px)}
+.fs-graph-node[data-critical]::before{content:"";position:absolute;inset-block:8px;inset-inline-start:3px;width:3px;border-radius:2px;background:var(--fs-graph-critical,var(--fs-time-critical,#c9372c))}
+.fs-graph-node[data-selected]{box-shadow:var(--_stack),var(--fs-elev-card,0 0 #0000),0 0 0 2px var(--fs-graph-selected,var(--fs-selection-line,#2563eb))}
+.fs-graph-node:focus-visible,.fs-graph-edge:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-graph-focus,var(--fs-ring,#0c66e4));outline-offset:var(--fs-focus-offset,1px)}
+.fs-graph-pert-head{display:flex;align-items:center;gap:8px;min-width:0}
+.fs-graph-pert-name{flex:1;min-width:0;font-weight:600;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-graph-pert-values{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fs-graph-pert-dates{display:flex;align-items:center;gap:4px;min-width:0;margin-top:4px;color:var(--fs-muted-fg,#636363);font-size:calc(12px * var(--fs-text-scale,1));line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fs-graph-pert-dates>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fs-graph-pert-dates>.fs-icon{width:12px;height:12px}
+.fs-graph-edge{position:absolute;box-sizing:border-box}
+.fs-graph-handle{position:absolute;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));border:2px solid var(--fs-graph-focus,var(--fs-ring,#0c66e4));cursor:crosshair;touch-action:none}
+.fs-graph-node[data-target]{outline:2px dashed var(--fs-graph-focus,var(--fs-ring,#0c66e4))}
+.fs-graph-node[data-moving]{z-index:1;box-shadow:var(--fs-elev-popover,0 2px 8px rgb(0 0 0/.25))}
+.fs-graph-node[data-refused]{outline:2px solid var(--fs-graph-refused,var(--fs-danger,#c9372c))}
+.fs-graph-toggle{position:absolute;z-index:1;display:grid;place-items:center;width:calc(24px * var(--fs-density,1));height:calc(24px * var(--fs-density,1));margin-top:calc(-12px * var(--fs-density,1));margin-inline-start:calc(-24px * var(--fs-density,1) - 8px);box-sizing:border-box;border-radius:var(--fs-radius-item,4px);background:transparent;color:var(--fs-graph-text,var(--fs-fg,#262626));cursor:pointer}
+.fs-graph-toggle:hover{background:var(--fs-graph-container,var(--fs-muted,#f2f2f2))}
+.fs-graph-toggle[data-corner]{--fs-graph-inset:calc(max(4px,calc(min(var(--fs-radius-card,12px),12px) * .3 + 2px)) - 2px * var(--fs-density,1));margin-top:var(--fs-graph-inset);margin-inline-start:var(--fs-graph-inset)}
+.fs-graph-node[data-container]{background:var(--fs-graph-container,var(--fs-muted,#f2f2f2))}
+.fs-graph-node[data-container=lane]{border-radius:0}
+.fs-graph-node[aria-expanded=false]{--_stack:3px 3px 0 -1px var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff))),3px 3px 0 0 var(--fs-graph-rule,var(--fs-border,#d9d9d9))}
+.fs-graph-table{font:calc(12px * var(--fs-text-scale,1)) var(--fs-font,system-ui,sans-serif);letter-spacing:var(--fs-letter-spacing);color:var(--fs-graph-text,var(--fs-fg,#262626));background:var(--fs-bg,transparent)}
+.fs-graph-table summary{display:flex;align-items:center;gap:4px;width:max-content;cursor:pointer;padding:4px 0;line-height:16px;list-style:none}
+.fs-graph-table summary::-webkit-details-marker{display:none}
+.fs-graph-table[open]>summary>.fs-icon{rotate:90deg}
+.fs-graph-table[open]>summary>.fs-icon:dir(rtl){rotate:-90deg}
+.fs-graph-table table{border-collapse:collapse}
+.fs-graph-table caption{text-align:start;font-weight:600}
+.fs-graph-table th,.fs-graph-table td{padding:2px 8px;text-align:start;vertical-align:top;border-bottom:1px solid var(--fs-graph-rule,var(--fs-border,#d9d9d9))}
+.fs-graph-editor{max-width:calc(100vw - 32px);padding:0;border:0;background:none;color:var(--fs-fg);font:calc(14px * var(--fs-text-scale,1)) var(--fs-font,system-ui,sans-serif);overflow:visible}
+.fs-graph-editor::backdrop{background:rgb(0 0 0/.24)}
+.fs-graph-editor [role=alert]{color:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg));font-size:13px}
+.fs-graph-editor [role=alert]:empty{display:none}
+.fs-graph-editor label{display:grid;gap:6px;color:var(--fs-fg);font-size:var(--fs-label-size);font-weight:var(--fs-label-weight)}
+.fs-graph-editor form>div:nth-child(2){display:grid;gap:12px}
+.fs-graph-editor :is(input:not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box;width:100%;min-width:0;height:var(--fs-control-md);margin:0;padding:0 var(--fs-field-pad);border:var(--fs-field-border-width) solid var(--fs-field-border);border-radius:var(--fs-radius-field);background:var(--fs-field-bg);color:var(--fs-fg);box-shadow:var(--fs-field-shadow);font:inherit;font-size:var(--fs-control-font-size);font-weight:400;font-variant-numeric:tabular-nums;outline:none;transition:border-color var(--fs-duration) var(--fs-ease),box-shadow var(--fs-duration) var(--fs-ease)}
+.fs-graph-editor textarea{height:auto;padding-block:8px}
+.fs-graph-editor :is(input,select,textarea):focus-visible{border-color:var(--fs-field-focus-border);box-shadow:var(--fs-field-focus),var(--fs-field-shadow)}
+.fs-graph-editor :is(input,select,textarea):user-invalid{border-color:var(--fs-danger);box-shadow:var(--fs-field-invalid)}
+.fs-graph-editor :is(.fs-btn,.fs-dialog){box-sizing:border-box}
+.fs-graph-editor .fs-dialog-foot{flex-wrap:wrap}
+@media (forced-colors:active){.fs-graph-editor :is(input,select,textarea):focus-visible{outline:2px solid Highlight}.fs-graph-node[data-selected]{border:2px solid Highlight}}
+`;
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 4;
+/** What one `+` or `-` press multiplies or divides the zoom by. */
+const ZOOM_STEP = 1.25;
+/** What one arrow key moves a node by in a move, or resizes it by in a resize, zoom 1 CSS px. */
+const MOVE_STEP = 10;
+/** How far, in screen px, a press on a node goes before it drags the node, so a click does not move it. */
+const DRAG_PX = 4;
+/** How far the connect handle's center keeps from an arrow head's on its side: its 6 px radius, the head's 4, 4 to spare. */
+const HANDLE_CLEAR = 14;
+/** How near, in screen px, to the scrollport's edge a held drag scrolls the view, as kanban's board does. */
+const EDGE = 48;
+/** The smallest side a resize leaves, zoom 1 CSS px. */
+const MIN_SIDE = 20;
+/** The gap between the focused node and a node added under it, zoom 1 CSS px. */
+const ADD_GAP = 24;
+let serial = 0;
+
+/**
+ * Whether `a` and `b` hold the same values: arrays and plain objects key by key, a missing key as undefined, anything
+ * else by `Object.is`. A record a data provider puts back from a server echo holds the same values in new objects, which
+ * is no change to what an open editor shows.
+ */
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const proto = Object.getPrototypeOf(a);
+  if (proto !== Object.getPrototypeOf(b) || (proto !== Object.prototype && proto !== Array.prototype && proto !== null)) return false;
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => same(x[k], y[k]));
+}
+
+/**
+ * The edit gesture besides idle (null): connecting from node `from` to `to` with the pending kind `kinds[kind]`. `L`
+ * starts one that arrow keys steer and Enter saves; a drag from the node handle starts one that the pointer steers and
+ * the drop saves. Escape cancels either; `K` moves the kind in either.
+ */
+interface Connect {
+  readonly from: Id;
+  to: Id | undefined;
+  kind: number;
+  /** The id of the pointer a drag steers it with; undefined for a keyboard gesture. */
+  readonly pointer: number | undefined;
+  /** `P` started it: the target becomes `from`'s parent instead of an edge's other end. */
+  readonly parent?: boolean;
+  /** A drag's last pointer point, client px, once it moved: the preview ends at the layout point under it. */
+  client?: Point;
+}
+
+/**
+ * A focused edge: the node it was reached from, which of that node's lists, `out` or `in`, and its other end, so a store
+ * change that gives its id to another edge (a list entry before it removed) is seen.
+ */
+interface EdgeFocus {
+  readonly edge: EdgeId;
+  readonly from: Id;
+  readonly dir: 'out' | 'in';
+  readonly to: Id;
+}
+
+/**
+ * A node move or resize: node `id` is drawn in the box `at`, layout coordinates, until the gesture
+ * ends; `from` is where it was. Enter starts a move, and R a resize, that arrow keys steer and Enter saves; a press on
+ * the node starts a move that the pointer, once `DRAG_PX` from `press`, steers and the release saves. Escape cancels.
+ */
+interface Move {
+  readonly id: Id;
+  /** A resize writes the size field; a move the position field. */
+  readonly resize: boolean;
+  readonly from: NodeBox;
+  at: NodeBox;
+  /** The id of the pointer a drag steers it with; undefined for a keyboard move. */
+  readonly pointer: number | undefined;
+  /** A drag's press point, client px. */
+  readonly press: Point;
+  /**
+   * Where a drag holds its node, layout px from the box's corner: set as it starts dragging, from the layout point then
+   * under the press, so a scroll while the press is pending moves nothing. The box is then the layout point under the
+   * pointer less this, whatever scroll or zoom put that point there.
+   */
+  grip: Point;
+  /** A drag's last pointer point, client px. */
+  client: Point;
+  dragging: boolean;
+}
+
+interface Drawn<R> {
+  readonly el: HTMLElement;
+  readonly view: NodeView<R>;
+  record: R;
+  index: number;
+}
+
+export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R> {
+  const doc = container.ownerDocument;
+  adoptStyle(doc.documentElement, TOKENS_CSS);
+  for (const css of [BASE_CSS, SURFACE_CSS, STYLE, ICON_STYLE]) adoptStyle(container, css);
+  const { store, fields, node: factory, marks } = options;
+  // Without `nodeSize`, the node height is 48 times the theme density rounded to an even px, so a
+  // side's middle, where a line meets the box, is a whole px and the line is drawn sharp.
+  const sized = (): Size => ({ width: 160, height: 2 * Math.round(24 * readDensity(container)) });
+  let nodeSize = options.nodeSize ?? sized();
+  const msgs = { ...DEFAULT_MESSAGES, ...options.messages };
+  const kinds = options.kinds ?? [];
+  const edges = fields.edges;
+  const uid = `fs-graph${++serial}`;
+  // The host's direction at creation. In `rtl` the drawing is mirrored: layout x is the distance from the
+  // right edge, so stored and laid out coordinates stay LTR.
+  const rtl = doc.defaultView?.getComputedStyle(container).direction === 'rtl';
+  const side = rtl ? 'right' : 'left';
+
+  const root = doc.createElement('div');
+  root.className = 'fs-graph';
+  root.setAttribute('role', 'group');
+  if (options.label !== undefined) root.setAttribute('aria-label', options.label);
+  // The scrollport is the graph's one Tab stop; a key from it focuses a node. Nodes and the edge element take focus by
+  // script only, so Tab does not walk 10,000 nodes.
+  root.tabIndex = 0;
+  const live = doc.createElement('div');
+  live.className = 'fs-graph-live';
+  live.setAttribute('role', 'status');
+  const help = doc.createElement('div');
+  help.id = `${uid}-help`;
+  help.hidden = true;
+  help.textContent = msgs.help;
+  root.setAttribute('aria-describedby', help.id);
+  /** The focused node's description, its edge lists. */
+  const about = doc.createElement('div');
+  about.id = `${uid}-links`;
+  about.hidden = true;
+  /** The word a selected node is described by, so a screen reader reads the state the ring shows. */
+  const word = doc.createElement('div');
+  word.id = `${uid}-selected`;
+  word.hidden = true;
+  word.textContent = msgs.selected;
+  const canvas = doc.createElement('div');
+  canvas.className = 'fs-graph-canvas';
+  const stage = doc.createElement('div');
+  stage.className = 'fs-graph-stage';
+  const svg = doc.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'fs-graph-edges');
+  svg.setAttribute('aria-hidden', 'true');
+  if (rtl) svg.style.transform = 'scaleX(-1)';
+  const defs = doc.createElementNS(SVG, 'defs');
+  // A filled head in the edge's color, 8 px whatever the stroke width: one marker per color, as a marker cannot read
+  // the color of the path it ends.
+  for (const name of ['arrow', 'arrow-critical']) {
+    svg.style.setProperty(`--fs-graph-${name}`, `url(#${uid}-${name})`);
+    const marker = doc.createElementNS(SVG, 'marker');
+    for (const [k, v] of Object.entries({ id: `${uid}-${name}`, class: 'fs-graph-arrow', viewBox: '0 0 10 10', refX: '10', refY: '5', markerUnits: 'userSpaceOnUse', markerWidth: '8', markerHeight: '8', orient: 'auto-start-reverse' })) marker.setAttribute(k, v);
+    if (name !== 'arrow') marker.setAttribute('data-critical', '');
+    const tip = doc.createElementNS(SVG, 'path');
+    tip.setAttribute('d', 'M0 0L10 5L0 10z');
+    marker.append(tip);
+    defs.append(marker);
+  }
+  const layer = doc.createElementNS(SVG, 'g');
+  /** Edge texts (`edgeLabel`), over every path. */
+  const words = doc.createElementNS(SVG, 'g');
+  svg.append(defs, layer, words);
+  stage.append(svg);
+  canvas.append(stage);
+  root.append(live, help, about, word, canvas);
+  /** The table alternative, outside the root, whose scrollport it would join. Its rows are made only while it is open. */
+  const details = doc.createElement('details');
+  details.className = 'fs-graph-table';
+  const toggle = doc.createElement('summary');
+  toggle.append(icon(container, 'chevron-right', options.icons), msgs.table);
+  const table = doc.createElement('table');
+  details.append(toggle, table);
+  container.append(root, details);
+
+  let scene: Scene;
+  let zoom = 1;
+  const percent = new Intl.NumberFormat(options.locale, { style: 'percent', maximumFractionDigits: 0 });
+  const drawn = new Map<Id, Drawn<R>>();
+  const paths = new Map<EdgeId, SVGPathElement>();
+  const labels = new Map<EdgeId, SVGTextElement>();
+  /** What has keyboard focus. */
+  let focus: { readonly node: Id } | EdgeFocus | null = null;
+  let connect: Connect | null = null;
+  /** The node that had focus last, where a navigation key from the root goes back to while it is in view. */
+  let last: Id | undefined;
+  /**
+   * The open editor dialog: its title, whether what it edits is still as it was when it opened, where focus goes back to
+   * when it closes, and its editor's `destroy`.
+   */
+  let editing: { readonly dialog: HTMLDialogElement; readonly title: string; readonly alive: () => boolean; readonly back: () => void; readonly destroy?: () => void } | null = null;
+  let move: Move | null = null;
+  /** The app owns the selection: a gesture is reported, not applied, until it calls `setSelection`. */
+  const controlled = options.selection !== undefined;
+  /** `ids` as this graph holds them: without repeats and ids it has no record for. */
+  const heldIds = (ids: readonly Id[]): Id[] => [...new Set(ids)].filter((id) => store.get(id) !== undefined);
+  /** The selected nodes in pick order, and the same ids for the lookups each draw makes. */
+  let selected: readonly Id[] = heldIds(options.selection ?? []);
+  let chosen: ReadonlySet<Id> = new Set(selected);
+  /** Where a Shift range starts: the last node picked on its own, or the last id `setSelection` was given. */
+  let anchor: Id | null = selected.at(-1) ?? null;
+  /** The node a finger pressed, picked on the tap's click: see `press`. */
+  let tapped: Id | undefined;
+  const sameSelection = (ids: readonly Id[]): boolean => ids.length === selected.length && ids.every((id, i) => id === selected[i]);
+  /** The group nodes Space collapsed: view state, not data. */
+  const collapsed = new Set<Id>();
+  /** Parent writes refused like Timeline view hierarchy lanes: not to the node itself or a node inside it. */
+  const lanes = fields.parent && parentLanes<R, Id>(fields.parent, store, fields.id);
+  /** Whether this record is locked now: `readOnly` is read at each use, an app answering differently between draws. */
+  const locked = (id: Id): boolean => {
+    const rule = options.readOnly;
+    if (typeof rule !== 'function') return rule === true;
+    const r = store.get(id);
+    return r !== undefined && rule(r);
+  };
+  /** Whether an edit may run: with no `id`, only whether the whole graph is editable. */
+  const editable = (id?: Id): boolean => options.readOnly !== true && (id === undefined || !locked(id));
+  const position = fields.position;
+  const coord = new Intl.NumberFormat(options.locale, { maximumFractionDigits: 0 });
+  const count = new Intl.NumberFormat(options.locale);
+  /** The dashed line of the edge a connect gesture would make. */
+  const preview = doc.createElementNS(SVG, 'line');
+  /** The one drag handle a connect starts from, on the node under the pointer (`handleOf`). */
+  const handle = doc.createElement('div');
+  handle.className = 'fs-graph-handle';
+  handle.setAttribute('aria-hidden', 'true');
+  let handleOf: Id | undefined;
+  /** Each drawn group node's collapse button, the pointer path of Space; hidden from assistive technology, which has Space. */
+  const toggles = new Map<Id, HTMLElement>();
+  /** The one HTML stand-in for the focused edge, over its path. */
+  const edgeEl = doc.createElement('div');
+  edgeEl.className = 'fs-graph-edge';
+  edgeEl.setAttribute('role', 'button');
+  edgeEl.tabIndex = -1;
+  /** A node's name: its `nodeText`, else a drawn node's element label or text, else its id. */
+  const nameOf = (id: Id): string => {
+    const given = options.nodeText?.(id)?.name;
+    if (given !== undefined) return given;
+    const el = drawn.get(id)?.el;
+    return el ? (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim() : String(id);
+  };
+  /** A drawn group's name from its content, for the label the view itself gives it and its button. */
+  const labelOf = (id: Id): string =>
+    options.nodeText?.(id)?.name ?? ((drawn.get(id)?.el.textContent ?? '').replace(/\s+/g, ' ').trim() || String(id));
+  /** The `edge` text from the end nodes' names (`nameOf`), with the marks of the existing edge `id` (none for a new one). */
+  const named = (source: Id, target: Id, kind: string | undefined, id?: EdgeId): string =>
+    msgs.edge(nameOf(source), nameOf(target), kind, id === undefined ? [] : valid(marks?.edge?.(id)));
+  /**
+   * The `edge` text of drawn edge `id` as stored, with `kind` in place of its kind when given: a collapse draws an edge
+   * with a hidden end at the group, but an edit acts on the stored edge, so its announcement names the stored ends.
+   */
+  const storedName = (id: EdgeId, kind?: string): string => {
+    const e = edges?.read().find((x) => x.id === id) ?? scene.edges.get(id)!;
+    return named(e.source, e.target, kind ?? e.kind, id);
+  };
+  /** What deleting drawn edge `id`, whose stored edge is named `name`, announces: with the merged edges it still draws. */
+  const deletedText = (id: EdgeId, name: string) => (): string => {
+    const more = (scene.merged.get(id) ?? 1) - 1;
+    const e = scene.edges.get(id)!;
+    return more ? msgs.deletedMerged(name, count.format(more), named(e.source, e.target, e.kind)) : msgs.deleted(name);
+  };
+  /** Names the focused edge from its end nodes' elements. */
+  const nameEdge = (): void => {
+    const e = focus && 'edge' in focus ? scene.edges.get(focus.edge) : undefined;
+    if (e) edgeEl.setAttribute('aria-label', named(e.source, e.target, e.kind, e.id));
+  };
+  const marked = new WeakMap<Element, readonly string[]>();
+  /** Sets `names` as the `data-` marks of `el`, removing the marks it had. */
+  const setMarks = (el: Element, names: readonly string[]): void => {
+    for (const n of marked.get(el) ?? []) el.removeAttribute(`data-${n}`);
+    const own = valid(names);
+    for (const n of own) el.setAttribute(`data-${n}`, '');
+    marked.set(el, own);
+  };
+  /** Set by a rebuild with marks: the next draw updates every drawn node. */
+  let stale = false;
+  /**
+   * Each node's incoming and outgoing edges in source order, drawn and undrawn nodes alike, made on first use after a
+   * rebuild: the description of a focused node, the table, and `]`, `[` read it.
+   */
+  let adjacency: Map<Id, { readonly in: GraphEdge[]; readonly out: GraphEdge[] }> | null = null;
+  const linksOf = (id: Id): { readonly in: readonly GraphEdge[]; readonly out: readonly GraphEdge[] } => {
+    if (!adjacency) {
+      const map = new Map<Id, { in: GraphEdge[]; out: GraphEdge[] }>();
+      const at = (n: Id): { in: GraphEdge[]; out: GraphEdge[] } => {
+        let l = map.get(n);
+        if (!l) map.set(n, (l = { in: [], out: [] }));
+        return l;
+      };
+      const hidden = new Set(options.undrawn?.());
+      const isNode = (n: Id): boolean => scene.order.has(n) || hidden.has(n);
+      for (const e of [...scene.edges.values(), ...scene.outside.filter((e) => isNode(e.source) && isNode(e.target))]) {
+        at(e.source).out.push(e);
+        at(e.target).in.push(e);
+      }
+      adjacency = map;
+    }
+    return adjacency.get(id) ?? { in: [], out: [] };
+  };
+  /** Edge `e` as the edge lists of its end `from` name it. */
+  const endOf = (e: GraphEdge, from: Id): EdgeEnd => {
+    const other = e.source === from ? e.target : e.source;
+    const values = scene.order.has(other) ? undefined : options.nodeText?.(other)?.values;
+    return { name: nameOf(other), kind: e.kind, marks: valid(marks?.edge?.(e.id)), ...(values !== undefined && { values }) };
+  };
+  /** The node whose edge lists `about` holds: the focused one, while it has any. */
+  let described: Id | undefined;
+  /** Sets node `id`'s description: the word for a selected node, and its edge lists while it is the described one. */
+  const tell = (id: Id): void => {
+    const el = drawn.get(id)?.el;
+    if (!el) return;
+    const parts = [...(chosen.has(id) ? [word.id] : []), ...(id === described ? [about.id] : [])];
+    if (parts.length) el.setAttribute('aria-describedby', parts.join(' '));
+    else el.removeAttribute('aria-describedby');
+  };
+  /** Points the focused node `id`'s description at its edge lists. */
+  const describe = (id: Id): void => {
+    const was = described;
+    const l = linksOf(id);
+    about.textContent = msgs.links(
+      l.in.map((e) => msgs.end(endOf(e, id))),
+      l.out.map((e) => msgs.end(endOf(e, id))),
+    );
+    described = about.textContent ? id : undefined;
+    if (was !== undefined && was !== id) tell(was);
+    tell(id);
+  };
+  const list = new Intl.ListFormat(options.locale, { type: 'unit', style: 'short' });
+  const cell = (tag: 'th' | 'td', content: string, scope?: 'col' | 'row'): HTMLTableCellElement => {
+    const e = doc.createElement(tag);
+    e.textContent = content;
+    if (scope) e.scope = scope;
+    return e;
+  };
+  /** One row per node in reading order, then the undrawn ones: its name, values, incoming and outgoing edges. */
+  // Limit: an open table holds a row per node, 100,000 on the L scale page; page it if that cost matters.
+  const fillTable = (): void => {
+    if (!details.open) return void table.replaceChildren();
+    const ids = [...scene.order.keys()].sort(byReading);
+    ids.push(...(options.undrawn?.() ?? []));
+    const texts = ids.map((id) => options.nodeText?.(id));
+    const withValues = texts.some((t) => t?.values !== undefined);
+    const caption = doc.createElement('caption');
+    caption.textContent = options.label ?? '';
+    const row = (cells: HTMLTableCellElement[]): HTMLTableRowElement => {
+      const tr = doc.createElement('tr');
+      tr.append(...cells);
+      return tr;
+    };
+    const thead = doc.createElement('thead');
+    thead.append(row([msgs.node, ...(withValues ? [msgs.values] : []), msgs.incoming, msgs.outgoing].map((h) => cell('th', h, 'col'))));
+    const tbody = doc.createElement('tbody');
+    // `append`, not `insertRow()`: each `insertRow` counts the section's rows again, quadratic over 100,000 rows.
+    ids.forEach((id, i) => {
+      const l = linksOf(id);
+      const ends = (es: readonly GraphEdge[]): string => list.format(es.map((e) => msgs.end(endOf(e, id))));
+      tbody.append(row([cell('th', nameOf(id), 'row'), ...(withValues ? [cell('td', texts[i]?.values ?? '')] : []), cell('td', ends(l.in)), cell('td', ends(l.out))]));
+    });
+    table.replaceChildren(...(options.label === undefined ? [] : [caption]), thead, tbody);
+  };
+
+  /** Node `id`'s box: where a move draws it, else the layout's. */
+  const boxOf = (id: Id): NodeBox => {
+    const b = scene.layout.nodes.get(id)!;
+    return move?.id === id ? move.at : b;
+  };
+  const place = (el: HTMLElement, id: Id): void => {
+    const b = boxOf(id);
+    el.style[side] = `${b.x + scene.origin.x}px`;
+    el.style.top = `${b.y + scene.origin.y}px`;
+    el.style.width = `${b.width}px`;
+    el.style.height = `${b.height}px`;
+  };
+
+  /** The scroll from the inline start: CSSOM `scrollLeft` is 0 there and negative leftward in `rtl`. */
+  const scrollX = (): number => (rtl ? -root.scrollLeft : root.scrollLeft);
+  /** The scrollport's area in layout coordinates. */
+  const view = (): Rect => ({ x: scrollX() / zoom - scene.origin.x, y: root.scrollTop / zoom - scene.origin.y, width: root.clientWidth / zoom, height: root.clientHeight / zoom });
+  /** The layout point under the client point `c`. */
+  const under = (c: Point): Point => {
+    const o = canvas.getBoundingClientRect();
+    return { x: (rtl ? o.right - c.x : c.x - o.left) / zoom - scene.origin.x, y: (c.y - o.top) / zoom - scene.origin.y };
+  };
+  /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
+  const draw = (): void => {
+    const area = view();
+    const pad = ROW_OVERSCAN_PX / zoom;
+    const over: Rect = { x: area.x - pad, y: area.y - pad, width: area.width + 2 * pad, height: area.height + 2 * pad };
+    const ids = nodesIn(scene, over);
+    // The focused node, or both ends of the focused edge, stay mounted wherever they are.
+    const held = focus === null ? [] : 'node' in focus ? [focus.node] : [scene.edges.get(focus.edge)?.source, scene.edges.get(focus.edge)?.target];
+    if (connect) held.push(connect.from, connect.to);
+    if (move) held.push(move.id);
+    for (const id of held) if (id !== undefined && scene.order.has(id) && !ids.includes(id)) ids.push(id);
+    const keep = new Set(ids);
+    for (const [id, d] of drawn) {
+      if (keep.has(id)) continue;
+      d.view.destroy();
+      d.el.remove();
+      drawn.delete(id);
+    }
+    const kind = fields.kind;
+    for (const id of ids) {
+      const record = store.get(id)!;
+      const index = scene.order.get(id)!;
+      let d = drawn.get(id);
+      if (!d) {
+        const el = doc.createElement('div');
+        el.className = 'fs-graph-node';
+        el.dataset['id'] = String(id);
+        el.setAttribute('role', 'button');
+        el.tabIndex = -1;
+        place(el, id);
+        stage.append(el);
+        d = { el, view: factory(el), record, index: -1 };
+        drawn.set(id, d);
+      } else place(d.el, id);
+      if (kind !== undefined) {
+        const k = readField<R, string>(record, kind);
+        if (k === undefined) delete d.el.dataset['kind'];
+        else d.el.dataset['kind'] = k;
+      }
+      if (marks?.node) setMarks(d.el, marks.node(id));
+      d.el.toggleAttribute('data-selected', chosen.has(id));
+      tell(id);
+      if (scene.groups.has(id)) d.el.setAttribute('aria-expanded', String(!collapsed.has(id)));
+      else d.el.removeAttribute('aria-expanded');
+      const box = scene.containers.get(id);
+      if (box) d.el.dataset['container'] = box.lane ? 'lane' : 'group';
+      else delete d.el.dataset['container'];
+      // A container is a region holding its members, named by its label; its button is the control.
+      if (box) d.el.setAttribute('role', 'group');
+      else if (d.el.getAttribute('role') === 'group') {
+        d.el.setAttribute('role', 'button');
+        d.el.removeAttribute('aria-label');
+      }
+      // Under the edge layer, inner containers over outer ones, so each container's empty area takes its own presses.
+      d.el.style.zIndex = box ? String(box.z) : '';
+      if (stale || d.index === -1 || d.record !== record || d.index !== index) {
+        d.record = record;
+        d.index = index;
+        d.view.update(record, index);
+      }
+      if (box) d.el.setAttribute('aria-label', labelOf(id));
+    }
+    stale = false;
+    // Node elements follow reading order right after the edge layer, so a screen reader's reading order is the visual
+    // one, not store or mount order. Only misplaced elements move, and never the one holding focus: moving it blurs it,
+    // and the others then fall in place around it.
+    let at: Element = svg;
+    for (const id of ids.sort(byReading)) {
+      const el = drawn.get(id)!.el;
+      if (at.nextElementSibling !== el && !el.contains(activeIn(root))) at.after(el);
+      at = el;
+    }
+    for (const [id, t] of toggles) {
+      if (keep.has(id) && scene.groups.has(id)) continue;
+      t.remove();
+      toggles.delete(id);
+    }
+    for (const id of ids) {
+      if (!scene.groups.has(id)) continue;
+      let t = toggles.get(id);
+      if (!t) {
+        t = doc.createElement('div');
+        t.className = 'fs-graph-toggle';
+        t.setAttribute('role', 'button');
+        t.tabIndex = -1;
+        t.append(icon(container, 'chevron-right', options.icons));
+        stage.append(t);
+        toggles.set(id, t);
+      }
+      const b = boxOf(id);
+      // In the slot the node's end padding keeps free of its label: at mid height inside the trailing side, clear of
+      // the handle on the border, or for a container in its header's leading corner, inset past the rounded corner, so
+      // it is in view wherever the box's start is, however wide the box.
+      const corner = scene.containers.has(id);
+      t.style[side] = `${b.x + scene.origin.x + (corner ? 0 : b.width)}px`;
+      t.style.top = `${b.y + scene.origin.y + (corner ? 0 : b.height / 2)}px`;
+      t.toggleAttribute('data-corner', corner);
+      t.toggleAttribute('data-collapsed', collapsed.has(id));
+      t.setAttribute('aria-label', labelOf(id));
+      t.setAttribute('aria-expanded', String(!collapsed.has(id)));
+      t.firstElementChild!.toggleAttribute('data-open', !collapsed.has(id));
+    }
+    const edges = new Set(edgesIn(scene, area));
+    // A node drawn away from its box has its edges drawn wherever it goes, as a positioned node's edges are (sceneOf).
+    const moving = move && move.at !== move.from ? [...scene.edges.values()].filter((e) => e.source === move!.id || e.target === move!.id) : [];
+    for (const e of moving) edges.add(e.id);
+    for (const [id, p] of paths) {
+      if (edges.has(id)) continue;
+      p.remove();
+      paths.delete(id);
+    }
+    for (const [id, t] of labels) {
+      if (edges.has(id)) continue;
+      t.remove();
+      labels.delete(id);
+    }
+    /** The end points with an arrow head drawn, by point and look: one head for ends merged into one point. */
+    const heads = new Set<string>();
+    for (const id of edges) {
+      let p = paths.get(id);
+      if (!p) {
+        p = doc.createElementNS(SVG, 'path');
+        p.setAttribute('data-id', id);
+        layer.append(p);
+        paths.set(id, p);
+      }
+      const { x, y } = scene.origin;
+      const e = scene.edges.get(id)!;
+      const [a, b] = [boxOf(e.source), boxOf(e.target)];
+      const points = (moving.includes(e) ? segment(a, b, e.source === e.target) : scene.layout.edges.get(id)!).points;
+      p.setAttribute('d', points.map((q, i) => `${i ? 'L' : 'M'}${q.x + x} ${q.y + y}`).join(''));
+      const k = e.kind;
+      const head = `${points.at(-1)!.x} ${points.at(-1)!.y} ${look(e)}`;
+      p.toggleAttribute('data-joined', heads.has(head));
+      heads.add(head);
+      if (k === undefined) p.removeAttribute('data-kind');
+      else p.setAttribute('data-kind', k);
+      if (marks?.edge) setMarks(p, marks.edge(id));
+      const text = options.edgeLabel?.(e);
+      let t = labels.get(id);
+      if (!text) {
+        t?.remove();
+        labels.delete(id);
+        continue;
+      }
+      if (!t) {
+        t = doc.createElementNS(SVG, 'text');
+        // The edge layer is mirrored in RTL; the text is mirrored back in place.
+        if (rtl) t.style.transform = 'scaleX(-1)';
+        words.append(t);
+        labels.set(id, t);
+      }
+      t.textContent = text;
+      // On the longest stretch of a segment, the last one less the arrow head, the text's half and a margin there.
+      const half = t.getComputedTextLength() / 2;
+      let best = { length: -Infinity, at: points[0]! };
+      for (let k = 1; k < points.length; k++) {
+        const [a, b] = [points[k - 1]!, points[k]!], length = Math.hypot(b.x - a.x, b.y - a.y);
+        const cut = k === points.length - 1 ? Math.min(length, END_GAP + (a.y === b.y ? half : 8)) : 0, f = length ? (length - cut) / 2 / length : 0.5;
+        if (length - cut > best.length) best = { length: length - cut, at: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } };
+      }
+      t.setAttribute('x', String(best.at.x + x));
+      t.setAttribute('y', String(best.at.y + y));
+    }
+  };
+
+  /** Sizes the canvas to the zoomed layout, which sets the scroll range. */
+  const sizeCanvas = (): void => {
+    const { width, height } = scene.layout;
+    canvas.style.width = `${width * zoom}px`;
+    canvas.style.height = `${height * zoom}px`;
+    stage.style.transform = `scale(${zoom})`;
+  };
+
+  /** An edge's marks, which draw it apart from the others (`LayoutEdge.look`); undefined for none. */
+  const look = (e: GraphEdge): string | undefined => {
+    const names = marks?.edge ? valid(marks.edge(e.id)) : undefined;
+    return names?.length ? names.join(' ') : undefined;
+  };
+  const build = (): void => {
+    scene = sceneOf(store, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look);
+    adjacency = null;
+    handle.remove();
+    if (connect && !(scene.order.has(connect.from) && (connect.to === undefined || scene.order.has(connect.to)))) {
+      sayIn(live, cancelled());
+      endConnect();
+    }
+    // A focused node the change removed leaves focus on the root, the graph's Tab stop, not on the page body; one a
+    // collapsed group now hides leaves it on that group. Read before any draw: removing the focused element blurs it,
+    // and the blur clears `focus`.
+    const lost = focus !== null && 'node' in focus && !scene.order.has(focus.node) ? focus.node : undefined;
+    if (move && !scene.order.has(move.id)) {
+      endMove();
+      sayIn(live, msgs.moveCancelled);
+    }
+    // A selected node the change removed leaves the selection, which the app hears about as it would a gesture.
+    const kept = heldIds(selected);
+    const pruned = !sameSelection(kept);
+    if (pruned) {
+      selected = kept;
+      chosen = new Set(kept);
+      if (anchor !== null && store.get(anchor) === undefined) anchor = null;
+    }
+    const { width, height } = scene.layout;
+    stage.style.width = svg.style.width = `${width}px`;
+    stage.style.height = svg.style.height = `${height}px`;
+    sizeCanvas();
+    stale = marks !== undefined;
+    draw();
+    if (pruned) options.onSelectionChange?.({ ids: kept });
+    // An editor whose draft another write made stale closes without a write, so Save cannot write over that change.
+    if (editing && !editing.alive()) {
+      sayIn(live, msgs.refused(undefined, editing.title));
+      closeEditor();
+    }
+    if (lost !== undefined) backTo(lost)();
+    // A focused edge the change removed, or whose id now names another edge, hands focus to the node it was reached from.
+    if (focus && 'edge' in focus) {
+      if (sameEdge(focus)) placeEdge();
+      else if (scene.order.has(focus.from)) focusNode(focus.from);
+      else root.focus();
+    }
+    if (connect) drawPreview();
+    if (focus && 'node' in focus && scene.order.has(focus.node)) describe(focus.node);
+    if (details.open) fillTable();
+  };
+
+  /** Whether the edge focus `f` still names an edge with the same ends; a list id can move to another edge. */
+  function sameEdge(f: EdgeFocus): boolean {
+    const e = scene.edges.get(f.edge);
+    const ends = e && (f.dir === 'out' ? [e.source, e.target] : [e.target, e.source]);
+    return ends?.[0] === f.from && ends[1] === f.to;
+  }
+
+  /** Zooms to `next`, keeping the canvas point at scrollport offset (`sx`, `sy`) where it is on screen, and announces it. */
+  const zoomTo = (next: number, sx: number, sy: number): void => {
+    const o = root.getBoundingClientRect();
+    const c = { x: o.left + root.clientLeft + sx, y: o.top + root.clientTop + sy };
+    // Read from where the canvas is drawn, past the root's padding and the canvas margin a host may set.
+    const was = under(c);
+    zoom = next;
+    sizeCanvas();
+    const now = under(c);
+    root.scrollLeft += (was.x - now.x) * zoom * (rtl ? -1 : 1);
+    root.scrollTop += (was.y - now.y) * zoom;
+    // The scroll stops at the canvas edges, so the point under a dragging pointer is read again, not assumed kept.
+    scrolled();
+    sayIn(live, msgs.zoom(percent.format(zoom)));
+  };
+  const clamp = (z: number): number => Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, zoom), z));
+  /** The point of `el`'s center as a scrollport offset. */
+  const offset = (el: Element): [number, number] => {
+    const r = el.getBoundingClientRect();
+    const o = root.getBoundingClientRect();
+    return [r.left + r.width / 2 - o.left - root.clientLeft, r.top + r.height / 2 - o.top - root.clientTop];
+  };
+
+  /** Mounts `id` if it is not, then focuses it; focusing scrolls it into view and the scroll redraws. */
+  const focusNode = (id: Id): void => {
+    focus = { node: id };
+    draw();
+    drawn.get(id)!.el.focus();
+  };
+  /** Places the focused edge's element over its path and names it. */
+  const placeEdge = (): void => {
+    if (!focus || !('edge' in focus)) return;
+    const e = scene.edges.get(focus.edge)!;
+    const xs = scene.layout.edges.get(focus.edge)!.points.map((q) => q.x + scene.origin.x);
+    const ys = scene.layout.edges.get(focus.edge)!.points.map((q) => q.y + scene.origin.y);
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    Object.assign(edgeEl.style, { [side]: `${x}px`, top: `${y}px`, width: `${Math.max(...xs) - x}px`, height: `${Math.max(...ys) - y}px` });
+    // An end this focus move mounted is filled by a wrapper's template in a microtask flush queued by `draw`, so the name
+    // is read again after it, before the browser builds its accessibility tree.
+    // Limit: an end node renamed while the edge keeps focus shows on the next focus; observe the ends if that matters.
+    nameEdge();
+    queueMicrotask(nameEdge);
+    if (e.kind === undefined) delete edgeEl.dataset['kind'];
+    else edgeEl.dataset['kind'] = e.kind;
+  };
+  const focusEdge = (edge: EdgeId, from: Id, dir: 'out' | 'in'): void => {
+    const e = scene.edges.get(edge)!;
+    focus = { edge, from, dir, to: dir === 'out' ? e.target : e.source };
+    draw();
+    placeEdge();
+    // Moving a focused element blurs it, so the element is appended once and moved by style while it has focus; a focus
+    // call on the focused element does not scroll, so the move scrolls it into view itself.
+    if (edgeEl.parentNode !== stage) stage.append(edgeEl);
+    edgeEl.focus();
+    edgeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const centerOf = (id: Id): [number, number] => {
+    const b = scene.layout.nodes.get(id)!;
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  /** Reading order as top to bottom, then left to right, which is layer order for `layered`. */
+  const before = (a: Id, b: Id): boolean => {
+    const p = scene.layout.nodes.get(a)!;
+    const q = scene.layout.nodes.get(b)!;
+    return p.y < q.y || (p.y === q.y && p.x < q.x);
+  };
+  const byReading = (a: Id, b: Id): number => (before(a, b) ? -1 : before(b, a) ? 1 : 0);
+  /** The first node of `ids` in reading order; `last` picks the last. */
+  const firstOf = (ids: Iterable<Id>, last = false): Id | undefined => {
+    let best: Id | undefined;
+    for (const id of ids) if (best === undefined || before(id, best) !== last) best = id;
+    return best;
+  };
+  /** The node whose element is or holds `el`. */
+  const idOf = (el: Element): Id | undefined => {
+    const node = el.closest('.fs-graph-node');
+    for (const [id, d] of drawn) if (d.el === node) return id;
+    return undefined;
+  };
+  /** Draws `ids` as the selection, with `at` as the anchor a Shift gesture extends from. */
+  const show = (ids: readonly Id[], at: Id | null): void => {
+    selected = ids;
+    chosen = new Set(ids);
+    anchor = at;
+    draw();
+  };
+  /** The nodes from `from` to `to` in reading order, both ends in; only `to` without an anchor the graph still has. */
+  const between = (from: Id | null, to: Id): Id[] => {
+    const order = [...scene.order.keys()].sort(byReading);
+    const [a, b] = [from === null ? -1 : order.indexOf(from), order.indexOf(to)];
+    return a < 0 || b < 0 ? [to] : order.slice(Math.min(a, b), Math.max(a, b) + 1);
+  };
+  /**
+   * What a gesture picked: `replace` only `id`, `toggle` adds it or drops it, `range` the run from the anchor to `id`
+   * in reading order. A controlled graph reports it and draws nothing new; the same nodes again do neither. Returns
+   * the selection the app now has.
+   */
+  const pick = (id: Id, mode: 'replace' | 'toggle' | 'range'): readonly Id[] => {
+    const next = mode === 'toggle' ? (chosen.has(id) ? selected.filter((x) => x !== id) : [...selected, id]) : mode === 'range' ? between(anchor, id) : [id];
+    if (sameSelection(next)) return selected;
+    if (!controlled) show(next, mode === 'range' ? anchor : id);
+    options.onSelectionChange?.({ ids: next });
+    return next;
+  };
+  /** Reports an open of node `id`; true when the handler took the gesture with `preventDefault()`. */
+  const opened = (id: Id, e: Event): boolean => {
+    const record = store.get(id);
+    if (!options.onOpen || record === undefined) return false;
+    options.onOpen({ id, record, part: 'node', event: e });
+    return e.defaultPrevented;
+  };
+  /** The nearest node whose center is within 45 degrees of the direction (`dx`, `dy`) from `from`'s center. */
+  // Limit: a scan of every node per key, O(n); index the centers if L-scale key repeat shows in a profile.
+  const nearest = (from: Id, dx: number, dy: number): Id | undefined => {
+    const [cx, cy] = centerOf(from);
+    let best: Id | undefined;
+    let bestD = Infinity;
+    for (const id of scene.layout.nodes.keys()) {
+      const [x, y] = centerOf(id);
+      const along = (x - cx) * dx + (y - cy) * dy;
+      const across = Math.abs((x - cx) * dy - (y - cy) * dx);
+      const d = Math.hypot(x - cx, y - cy);
+      if (along <= 0 || across > along || d > bestD || (d === bestD && best !== undefined && !before(id, best))) continue;
+      best = id;
+      bestD = d;
+    }
+    return best;
+  };
+  /** The edges leaving (`out`) or entering (`in`) `id`, in source order. */
+  const edgesOf = (id: Id, dir: 'out' | 'in'): EdgeId[] => linksOf(id)[dir].filter((e) => scene.edges.get(e.id) === e).map((e) => e.id);
+  /** Each arrow key's step in layout coordinates. It goes the way the key points on screen, so in `rtl` ArrowLeft is +x. */
+  const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowRight: [rtl ? -1 : 1, 0], ArrowLeft: [rtl ? 1 : -1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+
+  /**
+   * Runs one edge accessor write. What it returns as a refusal, and what the store throws (a `beforeCommit` hook, or a
+   * list `connect` whose owner is gone), wrote nothing and is announced. `ok` is read after the
+   * write, so marks such as critical are those of the saved edge. A write that went through without a store change,
+   * such as an editor's Save of an unchanged draft, announces nothing.
+   */
+  const edit = (write: (accessor: NonNullable<typeof edges>) => EdgeWrite, name: string, ok: () => string): boolean => {
+    let no: GraphRefusal | undefined;
+    const was = writes;
+    try {
+      const r = write(edges!);
+      if (r === null) {
+        sayIn(live, writes === was ? '' : ok());
+        return true;
+      }
+      no = r;
+    } catch (err) {
+      no = undefined;
+      reportFault(err, doc.defaultView);
+    }
+    sayIn(live, msgs.refused(no, name));
+    return false;
+  };
+  /** The kind after `kind` in `kinds`, wrapping; the first for a kind not in the list. */
+  const nextKind = (kind: string | undefined): string | undefined => kinds[(kinds.indexOf(kind!) + 1) % kinds.length];
+  /** Says why a gesture on the locked node `id` wrote nothing. Returns true, so the key it answers stops there. */
+  const sayLocked = (id: Id): boolean => {
+    sayIn(live, msgs.readOnly(nameOf(id)));
+    return true;
+  };
+  /** Whether the drawn edge `id` can be edited: a stored edge, not a hierarchy line, with neither end locked. */
+  const editableEdge = (id: EdgeId): boolean => {
+    const e = scene.edges.get(id);
+    return e !== undefined && !scene.lines.has(id) && editable(e.source) && editable(e.target);
+  };
+
+  /**
+   * Opens a modal dialog (APG dialog pattern) titled `title`, with an empty body for an editor, a `role="alert"` for
+   * refusals, and `buttons`. Escape closes it without a write. `submit` runs on the submit button; a write that `run`
+   * reports refused stays in the dialog with its text, since a modal dialog makes the live region inert.
+   */
+  const openDialog = (title: string, buttons: (button: (text: string, type: 'submit' | 'button', fn?: () => void) => HTMLButtonElement, run: (write: () => boolean) => void) => HTMLElement[], submit?: (run: (write: () => boolean) => void) => void) => {
+    const dialog = doc.createElement('dialog');
+    dialog.className = 'fs-graph-editor';
+    const form = doc.createElement('form');
+    form.className = 'fs-dialog';
+    const heading = doc.createElement('div');
+    heading.className = 'fs-card-title';
+    heading.id = `${uid}-editor`;
+    heading.textContent = title;
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const body = doc.createElement('div');
+    const alert = doc.createElement('div');
+    alert.setAttribute('role', 'alert');
+    const button = (text: string, type: 'submit' | 'button', fn?: () => void): HTMLButtonElement => {
+      const b = doc.createElement('button');
+      b.type = type;
+      b.className = 'fs-btn';
+      // Save is the one primary action; the others are outline.
+      if (type === 'button') b.dataset['variant'] = 'outline';
+      b.textContent = text;
+      if (fn) b.addEventListener('click', fn);
+      return b;
+    };
+    const run = (write: () => boolean): void => {
+      if (write()) return;
+      alert.textContent = live.textContent;
+    };
+    const foot = doc.createElement('div');
+    foot.className = 'fs-dialog-foot';
+    foot.append(...buttons(button, run));
+    form.append(heading, body, alert, foot);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submit?.(run);
+    });
+    dialog.addEventListener('close', () => closeEditor());
+    dialog.append(form);
+    root.append(dialog);
+    return { dialog, body };
+  };
+  /** Shows the dialog `openDialog` made, as the editor of what `alive` checks, focus going to `back` when it closes. */
+  const showDialog = (dialog: HTMLDialogElement, title: string, alive: () => boolean, back: () => void, destroy?: () => void): void => {
+    editing = destroy ? { dialog, title, alive, back, destroy } : { dialog, title, alive, back };
+    dialog.showModal();
+  };
+
+  /**
+   * Opens the focused edge's editor. Save runs the editor's write and Delete the accessor's, each announced as an edge
+   * key edit is.
+   */
+  const openEditor = (): void => {
+    if (!options.edgeEditor || !focus || !('edge' in focus) || !editableEdge(focus.edge)) return;
+    const at = focus;
+    const e = scene.edges.get(at.edge)!;
+    const title = storedName(e.id);
+    /** The `edge` text of the edge as saved, read from the accessor since the scene redraws after the write. */
+    const saved = (): string => {
+      const now = edges!.read().find((x) => x.id === e.id) ?? e;
+      return named(now.source, now.target, now.kind, e.id);
+    };
+    let editor: EdgeEditor;
+    const { dialog, body } = openDialog(
+      title,
+      (button, run) => {
+        const remove = button(msgs.remove, 'button', () =>
+          run(() => {
+            const ok = edit((a) => a.disconnect(e.id), title, deletedText(e.id, title));
+            if (ok) closeEditor(() => focusNode(at.from));
+            return ok;
+          }),
+        );
+        remove.classList.add('fs-graph-delete');
+        remove.dataset['variant'] = 'destructive';
+        return [button(msgs.save, 'submit'), remove, button(msgs.cancel, 'button', () => closeEditor())];
+      },
+      (run) =>
+        run(() => {
+          const ok = edit(() => editor.save(), title, () => msgs.saved(saved()));
+          if (ok) closeEditor();
+          return ok;
+        }),
+    );
+    editor = options.edgeEditor(body, e);
+    const back = (): void => {
+      if (sameEdge(at)) focusEdge(at.edge, at.from, at.dir);
+      else if (scene.order.has(at.from)) focusNode(at.from);
+    };
+    // The stored edge, its end records and its own record: a list edge's other values, such as PERT's lag, are in an end
+    // record, and a list id given to another entry changes its owner record too; a `storeEdges` edge's are in its record.
+    const held = (x: GraphEdge | undefined) => x && [x, store.get(x.source), store.get(x.target), edgeRecords.get(x)];
+    const was = held(edges!.read().find((x) => x.id === e.id));
+    const alive = (): boolean => same(held(edges!.read().find((x) => x.id === e.id)), was);
+    showDialog(dialog, title, alive, back, editor.destroy?.bind(editor));
+  };
+  /**
+   * Focus back on node `id`; on the collapsed group hiding it, the drawn node that stands for it; or on the root when the
+   * store removed it.
+   */
+  const backTo = (id: Id) => (): void => {
+    const at = scene.order.has(id) ? id : scene.hidden.get(id);
+    if (at === undefined) root.focus();
+    else focusNode(at);
+  };
+  /** Opens node `id`'s editor (F2): Save runs its write, announced with `edited` or refused as a move is. */
+  const openNodeEditor = (id: Id): void => {
+    const name = nameOf(id);
+    let editor: NodeEditor;
+    const { dialog, body } = openDialog(
+      name,
+      (button) => [button(msgs.save, 'submit'), button(msgs.cancel, 'button', () => closeEditor())],
+      (run) =>
+        run(() => {
+          const ok = edit(() => (editor.save(), null), name, () => msgs.edited(name));
+          if (ok) closeEditor();
+          return ok;
+        }),
+    );
+    const record = store.get(id)!;
+    editor = options.nodeEditor!(body, record);
+    showDialog(dialog, name, () => same(store.get(id), record), backTo(id), editor.destroy?.bind(editor));
+  };
+  /**
+   * Opens the palette (N, or a double click off the nodes): one button per entry. A pick adds the entry's record as one
+   * transaction and focuses it. Given a position field, the record is placed at `point`, else under the focused node
+   * `from`, else at the scrollport's start.
+   */
+  const openPalette = (from: Id | undefined, point?: Point): void => {
+    const at = from === undefined ? undefined : scene.layout.nodes.get(from);
+    const area = view();
+    const near = point ?? (at ? { x: at.x, y: at.y + at.height + ADD_GAP } : { x: area.x + ADD_GAP, y: area.y + ADD_GAP });
+    const p = { x: Math.round(near.x), y: Math.round(near.y) };
+    const pick = (entry: PaletteEntry<R>, run: (write: () => boolean) => void) => (): void =>
+      run(() => {
+        const made = entry.create();
+        const record = position ? withPoint(made, position, p) : made;
+        const ok = edit(() => (store.transact((d) => d.add(record), { origin: 'user' }), null), entry.label, () => msgs.added(entry.label));
+        if (!ok) return false;
+        // Built now, not in the queued microtask, so the new node can take focus as the dialog closes.
+        queued = false;
+        build();
+        const id = fields.id(record);
+        const group = scene.hidden.get(id);
+        if (group !== undefined) sayIn(live, msgs.added(msgs.inGroup(entry.label, nameOf(group))));
+        closeEditor(backTo(id));
+        return true;
+      });
+    const { dialog } = openDialog(msgs.add, (button, run) => [...options.palette!.map((entry) => {
+      const b = button(entry.label, 'button', pick(entry, run));
+      b.prepend(icon(container, 'plus', options.icons));
+      return b;
+    }), button(msgs.cancel, 'button', () => closeEditor())]);
+    showDialog(dialog, msgs.add, () => true, from === undefined ? () => root.focus() : backTo(from));
+  };
+  /**
+   * Closes the editor; focus goes to `back`, else to where the editor said. The live region's text, set before while the
+   * dialog made it inert, is set again so it is announced.
+   */
+  function closeEditor(back?: () => void): void {
+    const s = editing;
+    if (!s) return;
+    editing = null;
+    s.dialog.close();
+    s.dialog.remove();
+    s.destroy?.();
+    (back ?? s.back)();
+    const text = live.textContent;
+    sayIn(live, '');
+    sayIn(live, text ?? '');
+  }
+
+  /** The connect preview from the source's center to the target's, or to the layout point under a drag's pointer. */
+  const drawPreview = (): void => {
+    const { from, to, client } = connect!;
+    const [x1, y1] = centerOf(from);
+    const at = to === undefined && client ? under(client) : undefined;
+    const [x2, y2] = to !== undefined ? centerOf(to) : at ? [at.x, at.y] : [x1, y1];
+    const { x, y } = scene.origin;
+    for (const [k, v] of Object.entries({ x1: x1 + x, y1: y1 + y, x2: x2 + x, y2: y2 + y })) preview.setAttribute(k, String(v));
+    if (preview.parentNode !== svg) svg.append(preview);
+  };
+  const mark = (attr: 'target' | 'refused', id: Id | undefined): void => {
+    for (const d of drawn.values()) delete d.el.dataset[attr];
+    if (id !== undefined) drawn.get(id)?.el.setAttribute(`data-${attr}`, '');
+  };
+  const release = (pointer: number | undefined): void => {
+    if (pointer !== undefined && root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer);
+  };
+  /** The one place a gesture ends, whatever ends it: a drag's pointer capture goes with it. */
+  const endConnect = (): void => {
+    release(connect?.pointer);
+    connect = null;
+    preview.remove();
+    mark('target', undefined);
+  };
+  const startConnect = (from: Id, pointer: number | undefined, parent = false): void => {
+    connect = { from, to: undefined, kind: 0, pointer, parent };
+    mark('refused', undefined);
+    drawPreview();
+    if (pointer === undefined) announceConnect();
+  };
+  const cancelled = (): string => (connect?.parent ? msgs.groupCancelled : msgs.connectCancelled);
+  const steerConnect = (to: Id | undefined): void => {
+    const g = connect!;
+    g.to = to === g.from ? undefined : to;
+    mark('target', g.to);
+  };
+  /** Ends the gesture: saves a connect to a target, else cancels. Keyboard focus goes back to the source either way. */
+  const finishConnect = (): void => {
+    const { from, to, kind, pointer, parent } = connect!;
+    const none = cancelled();
+    endConnect();
+    if (pointer === undefined) focusNode(from);
+    if (to === undefined) {
+      sayIn(live, none);
+      return;
+    }
+    // A parent change writes the moved node's own record, which the gesture checked as it started.
+    if (parent) return regroup(from, to);
+    // An edge in a record list (`listEdges`) is written on the node it points at, so a locked target takes none.
+    if (!editable(to)) {
+      sayLocked(to);
+      return mark('refused', to);
+    }
+    const name = named(from, to, kinds[kind]);
+    if (!edit((a) => a.connect(from, to, kinds[kind]), name, () => msgs.saved(name))) mark('refused', to);
+  };
+  const announceConnect = (): void => {
+    const { from, to, kind, parent } = connect!;
+    if (parent) sayIn(live, to === undefined ? msgs.grouping(nameOf(from)) : msgs.inGroup(nameOf(from), nameOf(to)));
+    else sayIn(live, to === undefined ? msgs.connectFrom(nameOf(from)) : named(from, to, kinds[kind]));
+  };
+  /**
+   * Writes `to` as node `id`'s parent, or no parent for undefined, as one transaction of the parent field alone.
+   * `to` being `id` or inside it is refused as a cycle and writes nothing.
+   */
+  const regroup = (id: Id, to: Id | undefined): void => {
+    const record = store.get(id)!;
+    const was = readField<R, Id>(record, fields.parent!);
+    const text = msgs.inGroup(nameOf(id), to === undefined ? undefined : nameOf(to));
+    const next = lanes!.move!(record, was ?? null, to ?? null);
+    if (next === undefined) {
+      // The refusal means the walk up from `to` reaches `id`.
+      const path: Id[] = [to!];
+      while (path[path.length - 1] !== id) path.push(readField<R, Id>(store.get(path[path.length - 1]!)!, fields.parent!)!);
+      sayIn(live, msgs.refused({ kind: 'cycle', path }, text));
+      return mark('refused', to);
+    }
+    if (was === to) return void sayIn(live, text);
+    // A field `write` that hands the record back unchanged wrote nothing, as a store that throws.
+    const readOnly = next === record;
+    try {
+      if (!readOnly) {
+        store.transact((d) => d.update(id, () => next), { origin: 'user' });
+        return void sayIn(live, msgs.saved(text));
+      }
+    } catch (err) {
+      reportFault(err, doc.defaultView);
+    }
+    sayIn(live, readOnly ? msgs.parentReadOnly(text) : msgs.refused(undefined, text));
+    mark('refused', to);
+  };
+  /** Keys while a connect gesture runs. Returns whether the key was one; Tab is not, so it leaves and cancels. */
+  const connectKey = (e: KeyboardEvent): boolean => {
+    const g = connect!;
+    const arrow = ARROWS[e.key];
+    if (e.key === 'Escape') {
+      g.to = undefined;
+      finishConnect();
+    } else if (e.key === 'Enter' && g.pointer === undefined) finishConnect();
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && g.parent) {
+      endConnect();
+      focusNode(g.from);
+      regroup(g.from, undefined);
+    } else if (e.key.toLowerCase() === 'k' && kinds.length && !g.parent) {
+      g.kind = (g.kind + 1) % kinds.length;
+      announceConnect();
+    } else if (arrow && g.pointer === undefined) {
+      const next = nearest(g.to ?? g.from, arrow[0], arrow[1]);
+      if (next !== undefined) focusNode(next);
+    } else return false;
+    return true;
+  };
+  /** The one place a move ends, as `endConnect` is for a connect; the node goes back to its layout box until a write. */
+  const endMove = (): void => {
+    const { id, pointer } = move!;
+    release(pointer);
+    move = null;
+    drawn.get(id)?.el.removeAttribute('data-moving');
+    draw();
+  };
+  const startMove = (id: Id, pointer: number | undefined, client: Point = { x: 0, y: 0 }, resize = false): void => {
+    const b = scene.layout.nodes.get(id)!;
+    move = { id, resize, from: b, at: b, pointer, press: client, grip: { x: 0, y: 0 }, client, dragging: false };
+    mark('refused', undefined);
+    if (pointer !== undefined) return;
+    drawn.get(id)!.el.setAttribute('data-moving', '');
+    announceMove();
+  };
+  const announceMove = (): void => {
+    const { id, at, resize } = move!;
+    const f = (n: number): string => coord.format(Math.round(n));
+    sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : msgs.moving(nameOf(id), f(at.x), f(at.y)));
+  };
+  /**
+   * Ends the move: writes the position field alone, or for a resize the size field alone, rounded to whole px, when it
+   * changed, as one transaction. A keyboard gesture that changed nothing says it saved nothing; a press that did not
+   * drag says nothing.
+   */
+  const finishMove = (): void => {
+    const { id, from, at, pointer, dragging, resize } = move!;
+    endMove();
+    const [a, b] = resize ? (['width', 'height'] as const) : (['x', 'y'] as const);
+    const v = { [a]: Math.round(at[a]), [b]: Math.round(at[b]) } as unknown as Point & Size;
+    if (v[a] === Math.round(from[a]) && v[b] === Math.round(from[b])) {
+      if (pointer === undefined || dragging) sayIn(live, resize ? msgs.resizeCancelled : msgs.moveCancelled);
+      return;
+    }
+    const name = nameOf(id);
+    try {
+      store.transact((d) => d.update(id, (r) => (resize ? withSize(r, fields.size!, v) : withPoint(r, position!, v))), { origin: 'user' });
+      sayIn(live, (resize ? msgs.resized : msgs.moved)(name, coord.format(v[a]), coord.format(v[b])));
+    } catch {
+      sayIn(live, msgs.refused(undefined, name));
+      mark('refused', id);
+    }
+  };
+  /**
+   * The move keys and the pointer steer: a keyboard move, or a drag past `DRAG_PX`. A press that has not dragged yet is
+   * not one, so keys and hover act as without it. Its release reaches `dragUp` (see `leave`); one the page never
+   * received cancels it, and a drag too, at the pointer's next press (`repress`) or buttons-up move, so no later press
+   * takes it over.
+   */
+  const steering = (): Move | null => (move && (move.pointer === undefined || move.dragging) ? move : null);
+  /**
+   * Whether node `id` moves: there is a position field and its write changes the record. A field whose write keeps the
+   * record, such as PERT's time axis, where x is a date, is read-only.
+   */
+  const movable = (id: Id): boolean => {
+    // A container's box is where the layout put what it holds; a position value would make it a plain box.
+    if (position === undefined || scene.containers.has(id) || !editable(id)) return false;
+    const r = store.get(id)!;
+    const b = scene.layout.nodes.get(id)!;
+    return withPoint(r, position, { x: b.x + 1, y: b.y }) !== r;
+  };
+  /** Whether node `id` resizes: there is a size field and its write changes the record, as `movable` asks of a move. */
+  const resizable = (id: Id): boolean => {
+    if (fields.size === undefined || !editable(id)) return false;
+    const r = store.get(id)!;
+    const b = scene.layout.nodes.get(id)!;
+    return withSize(r, fields.size, { width: b.width + 1, height: b.height }) !== r;
+  };
+  /** Enter on a movable node starts a keyboard move, R on a resizable one a resize. Returns whether one started. */
+  const moveFrom = (e: KeyboardEvent, at: Element): boolean => {
+    const resize = e.key.toLowerCase() === 'r';
+    const id = (e.key === 'Enter' || resize) && at !== edgeEl ? idOf(at) : undefined;
+    if (id === undefined) return false;
+    // On a locked node the key says why, where the graph has that gesture at all: a field the key would write.
+    if (!editable(id) && (resize ? fields.size : position) !== undefined) return sayLocked(id);
+    if (!(resize ? resizable(id) : movable(id))) return false;
+    startMove(id, undefined, undefined, resize);
+    return true;
+  };
+  /** Keys while a move runs. Returns whether the key was one; Tab is not, so it leaves and cancels. */
+  const moveKey = (e: KeyboardEvent): boolean => {
+    const g = move!;
+    const arrow = ARROWS[e.key];
+    if (e.key === 'Escape') {
+      g.at = g.from;
+      finishMove();
+    } else if (e.key === 'Enter' && g.pointer === undefined) finishMove();
+    else if (arrow && g.pointer === undefined) {
+      const [dx, dy] = [arrow[0] * MOVE_STEP, arrow[1] * MOVE_STEP];
+      g.at = g.resize ? { ...g.at, width: Math.max(MIN_SIDE, g.at.width + dx), height: Math.max(MIN_SIDE, g.at.height + dy) } : { ...g.at, x: g.at.x + dx, y: g.at.y + dy };
+      draw();
+      drawn.get(g.id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      announceMove();
+    } else return false;
+    return true;
+  };
+
+  /** The edit keys: `L` on a node, Delete and `K` on an edge. Returns whether the key was one. */
+  const editKey = (e: KeyboardEvent, at: Element): boolean => {
+    const node = idOf(at);
+    if (e.key.toLowerCase() === 'p' && lanes && node !== undefined) {
+      if (!editable(node)) return sayLocked(node);
+      startConnect(node, undefined, true);
+      return true;
+    }
+    if (!edges?.writable) return false;
+    const k = e.key.toLowerCase();
+    if (at === edgeEl && focus && 'edge' in focus) {
+      const { edge, from } = focus;
+      const ends = scene.edges.get(edge)!;
+      // A hierarchy line is the layout's own, with no stored edge to change; a locked end refuses the write.
+      if (!editableEdge(edge) && (e.key === 'Delete' || e.key === 'Backspace' || k === 'k' || e.key === 'F2')) {
+        return !scene.lines.has(edge) && sayLocked(editable(ends.source) ? ends.target : ends.source);
+      }
+      const name = storedName(edge);
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (edit((a) => a.disconnect(edge), name, deletedText(edge, name))) focusNode(from);
+      } else if (k === 'k' && kinds.length) {
+        // The drawn kind is the first stored edge's, the one K changes.
+        const kind = nextKind(ends.kind)!;
+        const next = (): string => storedName(edge, kind);
+        edit((a) => a.setKind(edge, kind), next(), () => msgs.saved(next()));
+      } else if (e.key === 'F2' && options.edgeEditor) openEditor();
+      else return false;
+      return true;
+    }
+    const id = idOf(at);
+    if (k !== 'l' || id === undefined) return false;
+    if (!editable(id)) return sayLocked(id);
+    startConnect(id, undefined);
+    return true;
+  };
+  /**
+   * Space adds the node it is on to the selection or drops it, Shift+Space takes the run from the anchor in reading
+   * order, as the task grid's rows do. Space alone on a group node collapses it instead (`navigate`), so Ctrl/Cmd+Space
+   * is how a group node is picked. Returns whether the key was one, and announces what the node is now.
+   */
+  const selectKey = (e: KeyboardEvent, at: Element): boolean => {
+    if (e.key !== ' ' || e.altKey || at === edgeEl) return false;
+    const id = idOf(at);
+    if (id === undefined || (!(e.ctrlKey || e.metaKey) && !e.shiftKey && scene.groups.has(id))) return false;
+    const ids = pick(id, e.shiftKey ? 'range' : 'toggle');
+    sayIn(live, msgs.selection(ids.includes(id), ids.length));
+    return true;
+  };
+  /** Ctrl/Cmd+Enter asks the app to open the node it is on; the graph itself does nothing with that key. */
+  const openKey = (e: KeyboardEvent, at: Element): boolean => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || at === edgeEl) return false;
+    const id = idOf(at);
+    if (id !== undefined) opened(id, e);
+    return true;
+  };
+  /** The node edit keys: F2 opens the node editor, N the palette, from a node or the root. Returns whether the key was one. */
+  const nodeKey = (e: KeyboardEvent, at: Element): boolean => {
+    const id = idOf(at);
+    if (e.key === 'F2' && id !== undefined && options.nodeEditor) {
+      if (!editable(id)) return sayLocked(id);
+      openNodeEditor(id);
+    } else if (e.key.toLowerCase() === 'n' && options.palette?.length && at !== edgeEl && editable()) openPalette(id);
+    else return false;
+    return true;
+  };
+
+  /** Collapses or expands group `id` (Space, or a press on its button), keeping focus on it, and announces it. */
+  const toggleGroup = (id: Id): void => {
+    if (!collapsed.delete(id)) collapsed.add(id);
+    build();
+    focusNode(id);
+    drawn.get(id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const name = nameOf(id);
+    sayIn(live, collapsed.has(id) ? msgs.collapsed(name, count.format(scene.groups.get(id)!)) : msgs.expanded(name));
+  };
+  /** The navigation keys. Returns whether the key was one. */
+  const navigate = (e: KeyboardEvent, at: Element): boolean => {
+    if (at === edgeEl && focus && 'edge' in focus) {
+      const { edge, from, dir } = focus;
+      const ends = scene.edges.get(edge);
+      if (!ends) return false;
+      if (e.key === 'Enter') focusNode(dir === 'out' ? ends.target : ends.source);
+      else if (e.key === 'Escape') focusNode(from);
+      else if (e.key === ']' || e.key === '[') {
+        const d = e.key === ']' ? 'out' : 'in';
+        const list = edgesOf(from, d);
+        if (list.length) focusEdge(list[(list.indexOf(edge) + 1) % list.length]!, from, d);
+      } else return false;
+      return true;
+    }
+    // A collapse button that assistive technology or a script focused works as a button.
+    for (const [g, t] of toggles) {
+      if (t !== at || (e.key !== 'Enter' && e.key !== ' ')) continue;
+      toggleGroup(g);
+      return true;
+    }
+    const id = idOf(at);
+    if (id === undefined) {
+      // From the scrollport, a navigation key enters at the node focused last while it is in view, so Shift+Tab back
+      // from the table goes on where it left; else at the first node in reading order of those in view.
+      if (!(e.key in ARROWS) && e.key !== 'Home' && e.key !== 'End') return false;
+      const shown = nodesIn(scene, view());
+      const target = (last !== undefined && shown.includes(last) ? last : firstOf(shown)) ?? firstOf(scene.layout.nodes.keys());
+      if (target !== undefined) focusNode(target);
+      return true;
+    }
+    if (e.key === ' ') {
+      if (!scene.groups.has(id)) return false;
+      toggleGroup(id);
+      return true;
+    }
+    const arrow = ARROWS[e.key];
+    let next: Id | undefined;
+    if (arrow) next = nearest(id, arrow[0], arrow[1]);
+    else if (e.key === 'Home' || e.key === 'End') next = firstOf(scene.layout.nodes.keys(), e.key === 'End');
+    else if (e.key === ']' || e.key === '[') {
+      const d = e.key === ']' ? 'out' : 'in';
+      const list = edgesOf(id, d);
+      if (list.length) focusEdge(list[0]!, id, d);
+      return true;
+    } else return false;
+    if (next !== undefined) focusNode(next);
+    return true;
+  };
+
+  const key = (e: KeyboardEvent): void => {
+    // The deepest target, so a control inside a node template, or inside its shadow root, is left alone: a field's
+    // typing and arrows, a button's Enter and Space. The graph's own toggle is a div, which no key reaches.
+    const inner = e.composedPath()[0] as HTMLElement;
+    const target = e.target as HTMLElement;
+    if (editing?.dialog.contains(target)) return;
+    if (inner.isContentEditable || inner.closest(CONTROL)) return;
+    // Ctrl/Cmd+Enter opens and Ctrl/Cmd+Space picks a group node: the modifier guard below leaves both out, and
+    // neither acts while a connect or a move runs, as the other keys of a node do not.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !connect && !move) {
+      if (openKey(e, target)) return;
+      if (selectKey(e, target)) return void e.preventDefault();
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const factor = e.key === '+' || e.key === '=' ? ZOOM_STEP : e.key === '-' ? 1 / ZOOM_STEP : 0;
+    if (!factor) {
+      // A pending press (`move` not steering) takes navigation keys only: a gesture or dialog a key started would run
+      // alongside the drag the press can still become.
+      if (connect ? connectKey(e) : steering() ? moveKey(e) : move ? navigate(e, target) : moveFrom(e, target) || nodeKey(e, target) || editKey(e, target) || selectKey(e, target) || navigate(e, target)) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    // Zooming around the focused node's center keeps it where it is, so it stays in view and mounted.
+    const node = target.closest('.fs-graph-node');
+    const [sx, sy] = node && root.contains(node) ? offset(node) : [root.clientWidth / 2, root.clientHeight / 2];
+    zoomTo(clamp(zoom * factor), sx, sy);
+  };
+  /** Tracks a node focused by pointer or script, and lets go of the focus hold when focus leaves the graph. */
+  const focusin = (e: FocusEvent): void => {
+    if (editing?.dialog.contains(e.target as Node)) return;
+    const id = idOf(e.target as Element);
+    if (id !== undefined) {
+      focus = { node: id };
+      last = id;
+      describe(id);
+    }
+    // In keyboard connect mode the focused node is the pending target, whether an arrow key or a press moved focus.
+    if (id !== undefined && connect && connect.pointer === undefined) {
+      steerConnect(id);
+      drawPreview();
+      announceConnect();
+    }
+    if (e.target !== edgeEl) edgeEl.remove();
+  };
+  const focusout = (e: FocusEvent): void => {
+    const to = e.relatedTarget;
+    // Keyboard connect mode moves focus from node to node; focus going anywhere else, the root included, ends it.
+    if (connect && connect.pointer === undefined && !(to instanceof Element && to.closest('.fs-graph-node'))) {
+      sayIn(live, cancelled());
+      endConnect();
+    }
+    // A keyboard move keeps focus on its node; focus going anywhere else ends it.
+    if (move && move.pointer === undefined && drawn.get(move.id)?.el !== to) {
+      move.at = move.from;
+      finishMove();
+    }
+    if (to instanceof Node && root.contains(to)) return;
+    focus = null;
+    edgeEl.remove();
+  };
+  /** Shows the connect handle on the node under the pointer, on its trailing side, and its text where the box cuts it. */
+  const over = (e: PointerEvent): void => {
+    const el = (e.target as Element).closest('.fs-graph-node,.fs-graph-handle');
+    if (el === handle || connect || steering()) return;
+    // The fixed node size cuts a long text at the end of a line: the whole of it, which the node is named by, is also
+    // the tooltip. Read on hover, where it costs one layout and is what the tooltip needs, not on every draw.
+    const node = el as HTMLElement | null;
+    // Only where the view's own CSS cut the text: a template with elements of its own carries its app's tooltip.
+    if (node && node.firstElementChild === null) {
+      const id = node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight ? idOf(node) : undefined;
+      if (id === undefined) node.removeAttribute('title');
+      else node.title = nameOf(id);
+    }
+    handleOf = el && (edges?.writable || lanes) ? idOf(el) : undefined;
+    if (handleOf !== undefined && !editable(handleOf)) handleOf = undefined;
+    if (handleOf === undefined) return void handle.remove();
+    const b = scene.layout.nodes.get(handleOf)!;
+    // At mid height on the trailing side, or as near it as that side leaves clear of the arrow heads ending there.
+    // The drawn edges hold every head on a node in view; the whole graph's adjacency would cost a long task to build.
+    const edge = b.x + b.width, ys: number[] = [];
+    for (const id of paths.keys()) {
+      const q = scene.edges.get(id)?.target === handleOf ? scene.layout.edges.get(id)?.points.at(-1) : undefined;
+      if (q?.x === edge) ys.push(q.y);
+    }
+    const clear = (y: number) => ys.every((h) => Math.abs(h - y) >= HANDLE_CLEAR);
+    const mid = b.y + b.height / 2;
+    const at = [mid, ...ys.flatMap((h) => [h - HANDLE_CLEAR, h + HANDLE_CLEAR])].filter((y) => y >= b.y + 6 && y <= b.y + b.height - 6 && clear(y)).sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid))[0] ?? mid;
+    handle.style[side] = `${edge + scene.origin.x - 6}px`;
+    handle.style.top = `${at + scene.origin.y - 6}px`;
+    stage.append(handle);
+  };
+  /**
+   * A drag from the handle connects: the preview follows the pointer, the drop on another node saves. The root, not the
+   * handle a rebuild removes, holds the capture, and the gesture's pointer id gates its moves, so whatever ends the
+   * gesture (`endConnect`) ends the drag too.
+   */
+  const dragMove = (m: PointerEvent): void => {
+    if (released(m)) lost(m.pointerId);
+    // Firefox's buttonless move as a held drag leaves the viewport has no point to follow or to scroll toward.
+    if (!(m.buttons & 1)) return;
+    const g = move;
+    if (g && g.pointer === m.pointerId) {
+      g.client = { x: m.clientX, y: m.clientY };
+      if (!g.dragging) {
+        // The pointer's own travel on screen: a scroll under a pending press, by wheel or by a key focusing a node, is no
+        // drag, which would save a move the release did not mean.
+        if (Math.hypot(g.client.x - g.press.x, g.client.y - g.press.y) < DRAG_PX) return;
+        // Captured only once it drags: a capture at the press would send the press's mousedown, and focus, to the root.
+        g.dragging = true;
+        // A finger that moved the node moved it; the click that may follow is not a tap on it.
+        tapped = undefined;
+        const p = under(g.press);
+        g.grip = { x: p.x - g.from.x, y: p.y - g.from.y };
+        root.setPointerCapture(m.pointerId);
+        handle.remove();
+        drawn.get(g.id)!.el.setAttribute('data-moving', '');
+      }
+      edgeFrame ||= doc.defaultView!.requestAnimationFrame(edgeScroll);
+      return follow();
+    }
+    if (connect?.pointer !== m.pointerId) return;
+    connect.client = { x: m.clientX, y: m.clientY };
+    edgeFrame ||= doc.defaultView!.requestAnimationFrame(edgeScroll);
+    aim();
+  };
+  let edgeFrame = 0;
+  /**
+   * Each frame a pointer move or connect drag is held within `EDGE` of the scrollport's edge, or past it, the view
+   * scrolls toward that edge, faster nearer it, with kanban's speed rule. The scroll event then redraws the drag.
+   * Relative steps only, so `rtl`'s `scrollLeft` sign needs no care. The loop asks for the next frame only while it
+   * scrolled; a pointer move arms it again, so a drag held still away from the edges costs no frames.
+   */
+  const edgeScroll = (): void => {
+    const at = move?.dragging ? move.client : connect?.client;
+    if (!at) return void (edgeFrame = 0);
+    const b = root.getBoundingClientRect();
+    const speed = (d: number): number => (d < EDGE ? Math.ceil((EDGE - Math.max(0, d)) / 3) : 0);
+    const dx = speed(b.right - at.x) - speed(at.x - b.left);
+    const dy = speed(b.bottom - at.y) - speed(at.y - b.top);
+    if (dx || dy) root.scrollBy(dx, dy);
+    edgeFrame = dx || dy ? doc.defaultView!.requestAnimationFrame(edgeScroll) : 0;
+  };
+  /** Steers a connect drag to the node under its pointer and draws the preview there. */
+  const aim = (): void => {
+    const { x, y } = connect!.client!;
+    const node = rootOf(root).elementFromPoint(x, y)?.closest('.fs-graph-node');
+    steerConnect(node && root.contains(node) ? idOf(node) : undefined);
+    drawPreview();
+  };
+  /** Draws a dragging node under its pointer. */
+  const follow = (): void => {
+    const g = move!;
+    const p = under(g.client);
+    g.at = { ...g.from, x: p.x - g.grip.x, y: p.y - g.grip.y };
+    draw();
+  };
+  /** A scroll or a zoom moves the canvas under a drag's pointer: a dragging node and a connect preview stay under it. */
+  const scrolled = (): void => {
+    if (move?.dragging) follow();
+    else draw();
+    if (connect?.client) aim();
+  };
+  /** A scroll of the page or of a box around the root moves the canvas under a drag's pointer as the root's own does. */
+  const pageScrolled = (e: Event): void => {
+    if ((move?.dragging || connect?.client) && e.target !== root && (e.target as Node).contains(root)) scrolled();
+  };
+  /**
+   * Whether a move comes with the primary button up, so the page never received its release, such as one in another
+   * window. Only a move inside the viewport tells: Firefox sends one with no button outside it as a held drag leaves.
+   */
+  const released = (m: PointerEvent): boolean => {
+    const v = doc.defaultView!;
+    return (m.buttons & 1) === 0 && m.clientX >= 0 && m.clientY >= 0 && m.clientX < v.innerWidth && m.clientY < v.innerHeight;
+  };
+  /**
+   * Ends a pointer gesture whose release the page never received, as a cancel does: where the release happened is not
+   * known. A pending press ends silently.
+   */
+  const lost = (pointer: number): void => {
+    if (move?.pointer === pointer) {
+      move.at = move.from;
+      finishMove();
+    }
+    if (connect?.pointer === pointer) {
+      connect.to = undefined;
+      finishConnect();
+    }
+  };
+  /**
+   * A second press of a gesture's pointer means the page never received its release (an OS dialog or a debugger took
+   * the input): the gesture ends, before `press` or the press's target outside the root sees it.
+   */
+  const repress = (e: PointerEvent): void => {
+    lost(e.pointerId);
+    unpan?.(e);
+  };
+  /**
+   * A pending press holds no capture, so the root sees its pointer only while it is over the root. Leaving with the
+   * button held, the root takes the capture, as a drag would, and the release lands in `dragUp` wherever it happens;
+   * leaving with it up, the press is over. Either way no press outlives the root's sight of its pointer.
+   */
+  const leave = (e: PointerEvent): void => {
+    if (move?.pointer !== e.pointerId || move.dragging) return;
+    if (e.buttons & 1) root.setPointerCapture(e.pointerId);
+    else endMove();
+  };
+  const dragUp = (u: PointerEvent): void => {
+    if (move?.pointer === u.pointerId) {
+      if (u.type === 'pointercancel') move.at = move.from;
+      return finishMove();
+    }
+    if (connect?.pointer !== u.pointerId) return;
+    if (u.type === 'pointercancel') connect.to = undefined;
+    else if (connect.parent && connect.to === undefined) {
+      // A parent drag dropped on the canvas off the nodes removes the parent, as Delete does in the keyboard gesture.
+      const at = rootOf(root).elementFromPoint(u.clientX, u.clientY);
+      if (at && canvas.contains(at) && !at.closest('.fs-graph-node,.fs-graph-handle,.fs-graph-toggle')) {
+        const { from } = connect;
+        endConnect();
+        return regroup(from, undefined);
+      }
+    }
+    finishConnect();
+  };
+  /** A pointer move or connect selects no node text, whose native autoscroll would add to `edgeScroll`'s. */
+  const noSelect = (e: Event): void => {
+    if (move?.pointer !== undefined || connect?.pointer !== undefined) e.preventDefault();
+  };
+  /** ctrl+wheel, and a trackpad pinch, which the browser reports as one, zoom around the pointer. */
+  const wheel = (e: WheelEvent): void => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const o = root.getBoundingClientRect();
+    // Firefox reports lines (deltaMode 1) and pages (2): a line is 16 px, as in chart, and a page the scrollport's height.
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1);
+    zoomTo(clamp(zoom * 2 ** (-dy / 100)), e.clientX - o.left - root.clientLeft, e.clientY - o.top - root.clientTop);
+  };
+  /**
+   * Whether each of the last two presses was on a collapse button. A double click there does nothing past the toggles:
+   * the relayout after the first press can move the button from under the second.
+   */
+  let onToggle = [false, false];
+  /** Ends the running pan off the nodes, given its pointer; `repress` ends one whose release the page never received. */
+  let unpan: ((e: PointerEvent) => void) | undefined;
+  /** A primary-button drag off the nodes pans; one from the handle connects; one on a node moves it, given a position field. */
+  const press = (e: PointerEvent): void => {
+    onToggle = [onToggle[1]!, (e.target as Element).matches('.fs-graph-toggle')];
+    if (move && !steering()) move = null;
+    if (e.button !== 0 || !canvas.contains(e.target as Node)) return;
+    // A press on the focused edge opens its editor, which is how a pointer or touch user deletes it or changes its kind.
+    if (e.target === edgeEl && options.edgeEditor && edges?.writable) {
+      e.preventDefault();
+      return openEditor();
+    }
+    for (const [id, t] of toggles) {
+      if (t !== e.target) continue;
+      e.preventDefault();
+      return toggleGroup(id);
+    }
+    if (e.target === handle) {
+      if (!connect) {
+        // Shift, or a graph whose edges are read-only, makes the drag choose a parent, as P does.
+        startConnect(handleOf!, e.pointerId, lanes !== undefined && (e.shiftKey || !edges?.writable));
+        root.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+    // A press on an edge's path focuses that edge, as reached from its source; the press would focus the root after it.
+    for (const [id, p] of paths) {
+      if (p !== e.target) continue;
+      e.preventDefault();
+      return focusEdge(id, scene.edges.get(id)!.source, 'out');
+    }
+    const node = (e.target as Element).closest('.fs-graph-node');
+    const id = node ? idOf(node) : undefined;
+    // A container covers what it holds, a lane the whole layout, so a press on its empty area pans as off the nodes.
+    if (node && !(id !== undefined && scene.containers.has(id))) {
+      const inner = e.composedPath()[0] as HTMLElement;
+      // A press on a control the app drew in the template is the control's own: it picks the node, as a press
+      // anywhere on it does, but no drag from it moves the node, so the control's own drag works.
+      const control = inner.isContentEditable || inner.closest(CONTROL) !== null;
+      if (id !== undefined && !connect && !move) {
+        // Shift takes the run from the anchor and Ctrl/Cmd adds or drops it, as the task grid does; the press can
+        // still become a drag. A finger settles the pick on the tap's click, as the Gantt's bars do, so a swipe that
+        // starts on a node pans and leaves the selection where it was: a swipe sends no click, a tap does.
+        if (e.pointerType === 'touch') tapped = id;
+        else pick(id, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'replace');
+        if (!control && movable(id)) startMove(id, e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      return;
+    }
+    let { clientX: x, clientY: y } = e;
+    const pan = (m: PointerEvent): void => {
+      if (m.pointerId !== e.pointerId) return;
+      if (released(m)) return up(m);
+      root.scrollBy(x - m.clientX, y - m.clientY);
+      x = m.clientX;
+      y = m.clientY;
+    };
+    const up = (u: PointerEvent): void => {
+      if (u.pointerId !== e.pointerId) return;
+      unpan = undefined;
+      release(e.pointerId);
+      root.removeEventListener('pointermove', pan);
+      root.removeEventListener('pointerup', up);
+      root.removeEventListener('pointercancel', up);
+    };
+    unpan = up;
+    root.setPointerCapture(e.pointerId);
+    root.addEventListener('pointermove', pan);
+    root.addEventListener('pointerup', up);
+    root.addEventListener('pointercancel', up);
+  };
+
+  /** A double click on a node opens its editor; one off the nodes and edges opens the palette, adding at the pointer. */
+  const dblclick = (e: MouseEvent): void => {
+    // A press off the nodes pans with the root holding the pointer capture, which retargets the click to the root.
+    const target = rootOf(root).elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element);
+    const inner = e.composedPath()[0] as HTMLElement;
+    // A double click on a control in a node template is the control's own, as its keys are.
+    if (editing || connect || steering() || onToggle.includes(true) || !canvas.contains(target) || inner.isContentEditable || inner.closest(CONTROL)) return;
+    const node = target.closest('.fs-graph-node');
+    if (node) {
+      const id = idOf(node);
+      if (id === undefined) return;
+      // The app's handler goes first, so `preventDefault()` in it keeps the node editor closed.
+      if (!opened(id, e) && options.nodeEditor && editable(id)) openNodeEditor(id);
+      return;
+    }
+    if (target === edgeEl || target === handle || target.closest('.fs-graph-edges') || !options.palette?.length || !editable()) return;
+    openPalette(undefined, under({ x: e.clientX, y: e.clientY }));
+  };
+
+  const fitView = (): void => {
+    const { width, height } = scene.layout;
+    // A hidden or detached root has no size to fit into, nor computed styles to read.
+    if (!root.clientWidth || !root.clientHeight) return;
+    // The room is the scrollport less the root's padding and the canvas margins a host may set, which the scroll range
+    // also holds, and one px, so rounding the canvas size cannot add a scroll bar.
+    const [r, c] = [doc.defaultView!.getComputedStyle(root), doc.defaultView!.getComputedStyle(canvas)];
+    const sum = (...v: string[]): number => v.reduce((n, x) => n + parseFloat(x), 0);
+    const w = root.clientWidth - 1 - sum(r.paddingLeft, r.paddingRight, c.marginLeft, c.marginRight);
+    const h = root.clientHeight - 1 - sum(r.paddingTop, r.paddingBottom, c.marginTop, c.marginBottom);
+    if (w <= 0 || h <= 0) return;
+    zoomTo(Math.max(0.001, Math.min(1, w / width, h / height)), 0, 0);
+    root.scrollTo(0, 0);
+  };
+  /** What the view shows now: the zoom and the scroll, which is what a fit sets and what a user changes. */
+  const shown = (): string => `${zoom} ${root.scrollLeft} ${root.scrollTop}`;
+  /** What the last fit of the `fit` option left, so a zoom or a pan since then is the user's own. */
+  let fitted: string | null = null;
+  /**
+   * `fit: true` fits the graph on the first draw and on each resize of the scrollport, until the user zooms or pans:
+   * the view is then not the one the last fit left, and from there a resize keeps what the user is looking at.
+   */
+  const autoFit = (): void => {
+    // An empty graph has nothing to fit: records that load later get the first fit.
+    if (!options.fit || !scene.layout.nodes.size || (fitted !== null && fitted !== shown())) return;
+    fitView();
+    fitted = shown();
+  };
+  /** The node store and an edge store can both change in one task; the graph rebuilds once after them. */
+  let queued = false;
+  /** Store and edge store changes so far, counted as they commit: whether an edit wrote anything. */
+  let writes = 0;
+  const changed = (): void => {
+    writes++;
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      if (!queued) return;
+      queued = false;
+      build();
+      if (fitted === null) autoFit();
+    });
+  };
+  const stops = [store.subscribe(changed), ...(fields.edges ? [fields.edges.subscribe(changed)] : [])];
+  // A density change lays out again: the default node height follows it, and so may the gaps a `layout` passes.
+  let density = readDensity(container);
+  stops.push(
+    onThemeChange(container, () => {
+      const next = readDensity(container);
+      if (next === density) return;
+      density = next;
+      if (!options.nodeSize) nodeSize = sized();
+      build();
+    }),
+  );
+  const listeners: [string, EventListener, AddEventListenerOptions?][] = [
+    ['scroll', scrolled, { passive: true }],
+    ['keydown', key as EventListener],
+    ['wheel', wheel as EventListener, { passive: false }],
+    ['pointerdown', press as EventListener],
+    ['click', (() => {
+      const id = tapped;
+      tapped = undefined;
+      if (id !== undefined && store.get(id) !== undefined) pick(id, 'replace');
+    }) as EventListener],
+    ['dblclick', dblclick as EventListener],
+    ['focusin', focusin as EventListener],
+    ['focusout', focusout as EventListener],
+    ['pointerover', over as EventListener],
+    ['pointermove', dragMove as EventListener],
+    ['pointerleave', leave as EventListener],
+    ['selectstart', noSelect],
+    // In the capture phase, so a node template that stops a release's propagation cannot hide it.
+    ['pointerup', dragUp as EventListener, { capture: true }],
+    ['pointercancel', dragUp as EventListener, { capture: true }],
+  ];
+  for (const [type, fn, opts] of listeners) root.addEventListener(type, fn, opts);
+  doc.addEventListener('pointerdown', repress, true);
+  doc.addEventListener('scroll', pageScrolled, { capture: true, passive: true });
+  const resize = new ResizeObserver(() => {
+    autoFit();
+    draw();
+  });
+  details.addEventListener('toggle', fillTable);
+  build();
+  autoFit();
+  resize.observe(root);
+
+  const graph: Graph<R> = {
+    fit: fitView,
+    getSelection: () => [...selected],
+    setSelection(ids) {
+      const next = heldIds(ids);
+      if (sameSelection(next)) return;
+      show(next, next.at(-1) ?? null);
+    },
+    destroy() {
+      editing?.destroy?.();
+      editing = null;
+      queued = false;
+      doc.defaultView!.cancelAnimationFrame(edgeFrame);
+      for (const stop of stops) stop();
+      resize.disconnect();
+      for (const [type, fn, opts] of listeners) root.removeEventListener(type, fn, opts);
+      doc.removeEventListener('pointerdown', repress, true);
+      doc.removeEventListener('scroll', pageScrolled, { capture: true });
+      for (const d of drawn.values()) d.view.destroy();
+      drawn.clear();
+      details.removeEventListener('toggle', fillTable);
+      root.remove();
+      details.remove();
+    },
+  };
+  STATE.set(graph as Graph<unknown>, () => [scene, collapsed, rtl, msgs, options as GraphOptions<unknown>, nameOf, linksOf, endOf, before, root]);
+  return graph;
+}

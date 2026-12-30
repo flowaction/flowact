@@ -1,0 +1,82 @@
+{
+  "createIssue": {
+    "fields": {
+      "project": {
+        "key": "ORB"
+      },
+      "issuetype": {
+        "id": "11003"
+      },
+      "parent": {
+        "key": "ORB-8"
+      },
+      "summary": "Check ferry timetable",
+      "duedate": "2026-12-01",
+      "timetracking": {
+        "originalEstimate": "1d 2h",
+        "remainingEstimate": "1d 2h"
+      },
+      "assignee": {
+        "accountId": "acc-paulo-04"
+      }
+    }
+  },
+  "editIssueFields": {
+    "fields": {
+      "duedate": "2026-12-11",
+      "customfield_10300": "2026-11-23"
+    }
+  },
+  "editIssueUpdate": {
+    "update": {
+      "timetracking": [
+        {
+          "edit": {
+            "originalEstimate": "2d",
+            "remainingEstimate": "6h"
+          }
+        }
+      ]
+    }
+  },
+  "addWorklog": {
+    "query": {
+      "adjustEstimate": "new",
+      "newEstimate": "2h"
+    },
+    "body": {
+      "started": "2026-11-12T08:15:00.000+0900",
+      "timeSpent": "1h 30m"
+    }
+  },
+  "linkIssues": {
+    "type": {
+      "name": "Blocks"
+    },
+    "inwardIssue": {
+      "key": "ORB-9"
+    },
+    "outwardIssue": {
+      "key": "ORB-3"
+    }
+  },
+  "updateSprint": {
+    "state": "active",
+    "startDate": "2026-11-16T09:00:00.000+09:00",
+    "endDate": "2026-11-27T18:00:00.000+09:00"
+  },
+  "moveIssuesToSprint": {
+    "issues": [
+      "ORB-8",
+      "ORB-9"
+    ]
+  },
+  "estimateIssueForBoard": {
+    "query": {
+      "boardId": 77
+    },
+    "body": {
+      "value": "3h"
+    }
+  }
+}

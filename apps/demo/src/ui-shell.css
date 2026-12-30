@@ -1,0 +1,11 @@
+/* The boxes the shell components fill. No kit rule is here. */
+.ui-basics.ui-shell { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+.ui-shell .frame { width: 100%; height: 420px; border: 1px solid var(--fs-border, #ddd); border-radius: 8px; overflow: hidden; }
+.ui-shell .frame.short { height: 260px; }
+.ui-shell .cell { box-sizing: border-box; flex: 1 1 320px; min-width: 0; height: 220px; border: 1px solid var(--fs-border, #ddd); border-radius: 8px; overflow: hidden; }
+.ui-shell .cell.auto { height: auto; }
+.ui-shell :is(main, .page) { display: grid; gap: 8px; justify-items: start; padding: 12px; }
+.ui-shell .pad { padding: 12px; }
+.ui-shell .wide { width: 900px; }
+.ui-shell .brand { display: flex; align-items: center; justify-content: space-between; height: 32px; padding-inline: 6px; overflow: hidden; white-space: nowrap; }
+.ui-shell .promo { width: min(260px, calc(100vw - 40px)); padding: 12px; border-radius: 6px; background: var(--fs-muted, #f4f4f5); }

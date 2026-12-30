@@ -1,0 +1,54 @@
+// The basic UI kit's bundle size, one record per framework, and the proof that it stays out of everything else: a
+// bundle of the Gantt, the grid or either wrapper package holds no @ui-sdk module and no kit module, so an app that
+// draws a schedule never ships the behaviour library. A recorded size changes with a note in the pull request.
+// No browser: runs in the Chrome pass only.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { browserName } from '../../../tools/browser-gate.mjs';
+import { bundle } from './bundle-gzip.mjs';
+
+const skip = browserName() === 'chromium' ? false : 'node only: runs in the Chrome pass';
+
+/** The app has its framework already, so a kit measurement leaves it out. */
+const FRAMEWORKS = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', 'svelte/*', '@angular/*', 'rxjs', 'rxjs/*'];
+
+/**
+ * [package, what an app imports, recorded gzip bytes of the components and their glue, without the framework].
+ * Most of the three together is the behaviour library. One Button is small, and grows when a component stops being cut away. @flowact/ui-svelte is not here: its components are .svelte files, which this
+ * helper's esbuild cannot read without the Svelte compiler.
+ */
+const KITS = [
+  ['ui-react', 'Button', 6_371],
+  ['ui-vue', 'Button', 6_294],
+  ['ui-react', 'Button, Dialog, Select', 94_849],
+  ['ui-vue', 'Button, Dialog, Select', 96_963],
+  ['ui-angular', 'Button, Dialog, Select', 107_389],
+];
+
+/** What an app that only draws a schedule imports. None of it may reach the kit or the behaviour library. */
+const SCHEDULE = [
+  ['createGantt', 'gantt'],
+  ['createGrid', 'grid'],
+  ['createScheduler', 'scheduler'],
+  ['Gantt', 'react'],
+  ['Gantt', 'vue'],
+];
+
+const foreign = (modules) => modules.filter((m) => /node_modules\/@ui-sdk\/|packages\/ui(-react|-vue|-svelte|-angular)?\/src\//.test(m)).sort();
+
+test('each framework kit stays within 2 KiB of its recorded gzip', { skip }, async (t) => {
+  for (const [pkg, names, recorded] of KITS) {
+    const { gzip, modules } = await bundle(`export { ${names} } from '@flowact/${pkg}';`, undefined, { external: FRAMEWORKS });
+    t.diagnostic(`${pkg} ${names}: ${gzip} B gzip, recorded ${recorded} B`);
+    assert.deepEqual(modules.filter((m) => /packages\/time-editor\/src\//.test(m)), [], `${pkg} ${names} carries the date editor`);
+    assert.ok(Math.abs(gzip - recorded) <= 2048, `${pkg} ${names} ${gzip} B, ${gzip - recorded} B from ${recorded} B`);
+  }
+});
+
+test('a schedule or grid bundle holds no kit module and no @ui-sdk module', { skip }, async (t) => {
+  for (const [entry, pkg] of SCHEDULE) {
+    const { gzip, modules } = await bundle(`export { ${entry} } from '@flowact/${pkg}';`);
+    t.diagnostic(`${pkg} ${entry}: ${gzip} B gzip, ${modules.length} modules`);
+    assert.deepEqual(foreign(modules), [], `${pkg} ${entry} pulled the kit in`);
+  }
+});

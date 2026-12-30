@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "gid": "1208800000000851",
+      "resource_type": "goal",
+      "name": "Cut heating loss by a third",
+      "start_on": "2026-10-01",
+      "due_on": "2026-12-31",
+      "time_period": { "gid": "1208800000000802", "resource_type": "time_period", "start_on": "2026-10-01", "end_on": "2026-12-31", "period": "Q4", "display_name": "Q4 FY26" }
+    },
+    {
+      "gid": "1208800000000852",
+      "resource_type": "goal",
+      "name": "Grow seedlings year round",
+      "start_on": null,
+      "due_on": null,
+      "time_period": null
+    }
+  ],
+  "next_page": null
+}

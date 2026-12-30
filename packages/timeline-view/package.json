@@ -1,0 +1,60 @@
+{
+  "name": "@flowact/timeline-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test \"test/**/*.test.*\""
+  },
+  "dependencies": {
+    "@flowact/data": "workspace:*",
+    "@flowact/dom": "workspace:*",
+    "@flowact/export": "workspace:*",
+    "@flowact/recurrence": "workspace:*",
+    "@flowact/scheduling": "workspace:*",
+    "@flowact/time": "workspace:*",
+    "@flowact/time-editor": "workspace:*",
+    "@flowact/timeline": "workspace:*",
+    "@flowact/ui-css": "workspace:*",
+    "@flowact/virtual": "workspace:*"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/data",
+      "@flowact/dom",
+      "@flowact/export",
+      "@flowact/recurrence",
+      "@flowact/scheduling",
+      "@flowact/time",
+      "@flowact/time-editor",
+      "@flowact/timeline",
+      "@flowact/ui-css",
+      "@flowact/virtual"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "vue"
+    ]
+  }
+}

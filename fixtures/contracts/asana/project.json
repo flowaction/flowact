@@ -1,0 +1,30 @@
+{
+  "project": {
+    "data": {
+      "gid": "1208800000000001",
+      "resource_type": "project",
+      "name": "Greenhouse retrofit",
+      "start_on": "2026-11-02",
+      "due_on": "2026-12-23",
+      "default_view": "timeline",
+      "archived": false,
+      "created_at": "2026-10-28T11:20:31.806Z",
+      "modified_at": "2026-11-18T16:20:05.003Z",
+      "completed_at": null,
+      "owner": { "gid": "1208800000000901", "resource_type": "user", "name": "Mirela Dobos" },
+      "custom_field_settings": [
+        { "gid": "1208800000000601", "resource_type": "custom_field_setting", "custom_field": { "gid": "1208800000000501", "resource_type": "custom_field", "name": "Delivery window", "resource_subtype": "date" } },
+        { "gid": "1208800000000602", "resource_type": "custom_field_setting", "custom_field": { "gid": "1208800000000502", "resource_type": "custom_field", "name": "Effort", "resource_subtype": "number", "format": "duration" } },
+        { "gid": "1208800000000603", "resource_type": "custom_field_setting", "custom_field": { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage", "resource_subtype": "enum" } }
+      ]
+    }
+  },
+  "sections": {
+    "data": [
+      { "gid": "1208800000000011", "resource_type": "section", "name": "Sourcing" },
+      { "gid": "1208800000000012", "resource_type": "section", "name": "Install" },
+      { "gid": "1208800000000013", "resource_type": "section", "name": "Done" }
+    ],
+    "next_page": null
+  }
+}

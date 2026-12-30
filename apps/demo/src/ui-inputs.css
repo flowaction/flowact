@@ -1,0 +1,5 @@
+/* Page chrome of the input pages. */
+.ui-inputs { display: grid; gap: 24px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+.ui-inputs > :is(section, form) { display: grid; gap: 14px; min-width: 0; }
+.ui-inputs h2 { margin: 0; font-size: 14px; color: var(--fs-muted-fg, #44546f); }
+#root { height: auto; }

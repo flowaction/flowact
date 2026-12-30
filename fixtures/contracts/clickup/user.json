@@ -1,0 +1,13 @@
+{
+  "user": {
+    "id": 51207,
+    "username": "Rhea Lind",
+    "email": "rhea.lind@example.test",
+    "color": "#5b6cff",
+    "profilePicture": null,
+    "initials": "RL",
+    "week_start_day": 1,
+    "global_font_support": false,
+    "timezone": "Europe/Berlin"
+  }
+}

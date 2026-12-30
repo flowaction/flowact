@@ -1,0 +1,86 @@
+{
+  "data": {
+    "work_schedules": {
+      "cursor": null,
+      "work_schedules": [
+        {
+          "id": "880001",
+          "name": "Standard week",
+          "is_default": true,
+          "days": [
+            {
+              "week_day": "SUNDAY",
+              "is_active": false,
+              "start_time": null,
+              "end_time": null
+            },
+            {
+              "week_day": "MONDAY",
+              "is_active": true,
+              "start_time": "09:00",
+              "end_time": "18:00"
+            },
+            {
+              "week_day": "TUESDAY",
+              "is_active": true,
+              "start_time": "09:00",
+              "end_time": "18:00"
+            },
+            {
+              "week_day": "WEDNESDAY",
+              "is_active": true,
+              "start_time": "09:00",
+              "end_time": "18:00"
+            },
+            {
+              "week_day": "THURSDAY",
+              "is_active": true,
+              "start_time": "09:00",
+              "end_time": "18:00"
+            },
+            {
+              "week_day": "FRIDAY",
+              "is_active": true,
+              "start_time": "09:00",
+              "end_time": "15:00"
+            },
+            {
+              "week_day": "SATURDAY",
+              "is_active": false,
+              "start_time": null,
+              "end_time": null
+            }
+          ]
+        }
+      ]
+    },
+    "time_offs": {
+      "cursor": null,
+      "time_offs": [
+        {
+          "id": "880101",
+          "name": "Company holidays 2026",
+          "is_default": true,
+          "entries": [
+            {
+              "id": "880111",
+              "time_off_id": "880101",
+              "name": "Year-end break",
+              "type": "CUSTOM",
+              "start": "2026-12-24",
+              "end": "2026-12-26"
+            },
+            {
+              "id": "880112",
+              "time_off_id": "880101",
+              "name": "New year",
+              "type": "HOLIDAY",
+              "start": "2027-01-01",
+              "end": "2027-01-01"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

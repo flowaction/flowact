@@ -1,0 +1,39 @@
+{
+  "timeInStatus": {
+    "current_status": {
+      "status": "in progress",
+      "color": "#4194f6",
+      "total_time": { "by_minute": 10110, "since": "1794821400000" }
+    },
+    "status_history": [
+      { "status": "to do", "color": "#87909e", "type": "open", "total_time": { "by_minute": 10170, "since": "1794211200000" }, "orderindex": 0 },
+      { "status": "in progress", "color": "#4194f6", "type": "custom", "total_time": { "by_minute": 10110, "since": "1794821400000" }, "orderindex": 1 }
+    ]
+  },
+  "webhooks": [
+    {
+      "event": "taskDueDateUpdated",
+      "task_id": "k3p7a01",
+      "webhook_id": "5c1f0e2a-7d34-4b8e-9a61-0f3c2d7e4b10",
+      "history_items": [
+        { "id": "3100000000000000001", "type": 1, "date": "1794384000000", "field": "due_date", "parent_id": "990031", "data": { "due_date_time": false, "old_due_date_time": false }, "source": null, "before": null, "after": "1795143600000" }
+      ]
+    },
+    {
+      "event": "taskStatusUpdated",
+      "task_id": "k3p7a01",
+      "webhook_id": "5c1f0e2a-7d34-4b8e-9a61-0f3c2d7e4b10",
+      "history_items": [
+        { "id": "3100000000000000002", "type": 1, "date": "1794821400000", "field": "status", "parent_id": "990031", "data": { "status_type": "custom" }, "source": null, "before": { "status": "to do", "color": "#87909e", "orderindex": 0, "type": "open" }, "after": { "status": "in progress", "color": "#4194f6", "orderindex": 1, "type": "custom" } }
+      ]
+    },
+    {
+      "event": "taskDueDateUpdated",
+      "task_id": "k3p7a01",
+      "webhook_id": "5c1f0e2a-7d34-4b8e-9a61-0f3c2d7e4b10",
+      "history_items": [
+        { "id": "3100000000000000003", "type": 1, "date": "1795010700000", "field": "due_date", "parent_id": "990031", "data": { "due_date_time": false, "old_due_date_time": false }, "source": null, "before": "1795143600000", "after": "1794538800000" }
+      ]
+    }
+  ]
+}

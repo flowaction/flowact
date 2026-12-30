@@ -1,0 +1,31 @@
+{
+  "self": "https://example.atlassian.net/rest/api/3/issue/ORB-2/changelog?startAt=0&maxResults=100",
+  "maxResults": 100,
+  "startAt": 0,
+  "total": 3,
+  "isLast": true,
+  "values": [
+    {
+      "id": "70001",
+      "created": "2026-11-09T09:00:00.000+0100",
+      "items": [
+        { "field": "Start date", "fieldtype": "custom", "fieldId": "customfield_10300", "from": null, "fromString": null, "to": "2026-11-16", "toString": "16/Nov/26" },
+        { "field": "labels", "fieldtype": "jira", "fieldId": "labels", "from": null, "fromString": "", "to": null, "toString": "import" }
+      ]
+    },
+    {
+      "id": "70002",
+      "created": "2026-11-16T10:30:00.000+0100",
+      "items": [
+        { "field": "status", "fieldtype": "jira", "fieldId": "status", "from": "1", "fromString": "To Do", "to": "3", "toString": "In Progress" }
+      ]
+    },
+    {
+      "id": "70003",
+      "created": "2026-11-18T15:05:00.412+0100",
+      "items": [
+        { "field": "duedate", "fieldtype": "jira", "fieldId": "duedate", "from": "2026-11-20", "fromString": "2026-11-20 00:00:00.0", "to": "2026-11-27", "toString": "2026-11-27 00:00:00.0" }
+      ]
+    }
+  ]
+}

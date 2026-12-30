@@ -1,0 +1,101 @@
+---
+title: Accessibility
+description: The keyboard in each view, the names a screen reader hears, and what has been verified and what has not.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href, repository } from '../../../../site.config.mjs';
+import a11y from '../../../../examples/guides/accessibility.ts?raw';
+
+Every edit a pointer can make, a keyboard can make too. This page is the keyboard per view, what the views tell a
+screen reader, and where the verification stops.
+
+## Four rules the views share
+
+- **A drag has a key path.** Moving, stretching, reordering, and linking are all possible from the keyboard. One
+  gesture has no key path today, and it is named under Limits.
+- **One Tab stop per view.** A table, a calendar, or a board is one stop in the page's tab order, and the arrow keys
+  move inside it. That keeps a page with a 10,000-row grid tabbable.
+- **Focus is not lost.** A row or an event scrolled out of the drawn window keeps its focus, and a view redraws the
+  element the focus is on rather than dropping it.
+- **Escape cancels.** It puts down an item picked up for a move and closes a dialog, and the view announces that
+  nothing was written.
+
+## The keyboard, view by view
+
+| View | Movement | Editing |
+| --- | --- | --- |
+| Grid | Arrows, Home and End, Ctrl+Home and Ctrl+End, PageUp and PageDown, stopping at the edges. Header cells are the first row | A character, Enter, or F2 starts editing; Enter and Tab commit; Escape cancels. Space or Enter opens and closes a tree row or a group |
+| Gantt | Arrows move through the grid cells and across to the bar of the same row; the splitter moves with the arrows | Enter picks a bar up: arrows move it, Shift+arrow moves the end, Alt+arrow the start, and keys reach progress, links, and splitting a task |
+| Scheduler | One stop per grid. Arrows move by snap and by day; E and Shift+E step between events; Escape goes from an event back to its time slot | Enter or Space picks an event up, arrows move it, Shift+arrow changes the end, F2 opens the editor, Delete removes |
+| Kanban | Arrows and Home and End move between cards, columns, and lanes | Space picks a card up, arrows choose the drop place, Space or Enter drops, Escape cancels, Ctrl or Cmd with Space toggles selection |
+| Timeline view | Arrows move along a lane and between lanes; Home and End reach the ends; PageUp and PageDown jump a screen of lanes | Enter or Space picks an item up, arrows move it by one snap, Shift and Alt move one end, Enter drops |
+| Charts | Arrows step point by point, PageUp and PageDown by a tenth of the series, Home and End to the ends, up and down between series | `+` and `-` zoom the time axis, Shift with the arrows selects a range, Escape closes a tooltip |
+| Diagrams | The graph root is the stop; arrows move between nodes in reading order | Space collapses and expands a group node |
+| Time editors | Each section of the field takes digits, arrows step a section, and Alt+ArrowDown opens the date grid | The grid is a dialog: arrows move by day and week, Escape closes it |
+
+The grid, the Gantt, the scheduler, the board, the timeline view, the graph, and the time editors describe their
+own keys through `aria-describedby`, so the key map is available inside the app. The charts do not: their name is
+a summary of what is drawn, and the data table under them is the other way through.
+
+## What a screen reader is told
+
+- Roles follow the WAI-ARIA authoring practices: the grid and the treegrid pattern for tables and trees, grid for
+  the calendar views, buttons for events and cards, and a list with positions for the agenda.
+- Every view takes a `label`, which becomes its accessible name. Give each one a name that says what it holds.
+- Moves, drops, refusals, and cancellations are announced in a live region, and a refused move says why.
+- Charts and diagrams are pictures, so each one has a table of the same data under it, and the drawing itself
+  carries a summary as its name.
+- Every visible string is an option. Translate the message sets and the spoken names change with them.
+
+<Code code={a11y} lang="ts" title="accessibility.ts" />
+
+## Color and contrast
+
+- A state is not told by color alone, with the exception under Limits. Status, progress, and refusals come with
+  text, a pattern, or an icon as well.
+- The theme generates the color pairs it checks against WCAG 2 minimums, and a value set by hand is moved in
+  lightness until those pairs pass. `checkPreset(preset, display)` runs the same check on a preset of yours and
+  returns what failed, what is exempt, and how many pairs it looked at.
+- The check covers text on its background, the selection pair, the interface parts, and the first eight chart
+  colors. It does not cover every token: some are exempt by design, and the list of exemptions is part of the
+  result.
+- `contrast: 'high'` and the color vision settings (`red-green`, `blue-yellow`) are display settings a user can
+  pick at run time. In a color vision variant the state colors and the chart palette switch. State patterns are
+  on by default.
+- Reduced motion is a display setting too, and the views read it.
+
+## What was verified
+
+- **axe** runs over every demo page in the gate, in Chrome, and the build fails on a serious or critical violation.
+  The pages of this documentation site run through the same check.
+- **Keyboard behavior is covered by browser tests** that press the keys and compare what was written: the grid,
+  the Gantt, the scheduler, the board, the timeline view, the charts, and the graph each have their own.
+- **Right-to-left** is checked in Chrome, Firefox, and WebKit, and the arrow keys follow the visual direction.
+
+## Limits
+
+- **Some moves need a drag or a keyboard.** Every move, resize, reorder, and link can be done from the keyboard, but
+  a few have no way by single presses with a pointer. The conformance report below lists them.
+- **A label's color is not its meaning.** The item colors hold 3:1 against the page in every built-in preset, 4.5:1
+  at high contrast. Two of them can still look alike to a reader, so a label has to be read by its text.
+- **Some targets are small.** A few handles and buttons are under 24 pixels with a mouse. The `dense` preset makes
+  most controls of the basic UI 16 to 22 pixels high, so pick another where that size matters.
+- **The critical path can be set back to color alone.** By default a critical bar has a thicker border over its own
+  fill, and an over-allocated cell carries stripes. An app that sets the `critical` axis to `'color'` or turns
+  `a11y.patterns` off takes those marks away. The today line is a color of its own (`--fs-time-today`), so the date
+  and the path do not read as one red.
+
+## What was not verified
+
+- **No real screen reader has been run against the suite.** The roles, names, and live regions follow the
+  specifications and are checked in the markup, but NVDA, JAWS, VoiceOver, and TalkBack have not been through it.
+- **No outside party has audited the suite.** The conformance report below is our own.
+- axe is an automated check. It finds a known set of problems, and it cannot tell whether an announcement makes
+  sense to a listener.
+
+## Conformance report
+
+For a procurement process, the <a href={`${repository}/blob/main/docs/accessibility-conformance.md`}>accessibility
+conformance report</a> gives a verdict for every WCAG 2.2 criterion of level A and AA, with the test or the
+measurement behind it. It says where the suite supports a criterion only in part.

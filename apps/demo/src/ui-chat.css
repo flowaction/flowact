@@ -1,0 +1,11 @@
+/* Page chrome of the chat pages. The conversation has a fixed height, since the scroller fills its parent. */
+.ui-chat { display: grid; gap: 28px 20px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.ui-chat > :is(section, form) { display: grid; gap: 12px; justify-items: start; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ui-chat > :is(section, form) > * { max-width: 100%; }
+.ui-chat > :is(section, form) > :is(.fs-trace, .fs-bubbles, .fs-message, .fs-messages) { width: 100%; }
+.ui-chat h2 { margin: 0; font-size: 14px; color: var(--fs-muted-fg, #44546f); }
+.ui-chat .ui-talk { width: 100%; height: 420px; border: 1px solid var(--fs-border, #ddd); border-radius: 8px; overflow: hidden; }
+.ui-chat .ui-talk.is-short { height: 160px; }
+.ui-chat .ui-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ui-chat .ui-key { color: #a626a4; }
+#root { height: auto; }

@@ -1,0 +1,54 @@
+/* Layout of the example screens. The components bring their own rules. */
+body { margin: 0; }
+body > #root { height: 100dvh; }
+.screen { display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; height: 100%; padding: 16px 24px 24px; overflow: auto; }
+.screen > * { flex: none; }
+.screen > .fs-btn { align-self: start; }
+.screen-form { max-width: 480px; padding-top: 16px; }
+.screen > .screen-fill, .screen > .screen-split { flex: 1 1 0; min-height: 420px; }
+.screen-split { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 24px; }
+.screen-split .fs-field-group { align-content: start; }
+.screen-login { display: grid; place-content: center; grid-template-columns: minmax(0, 380px); height: 100%; padding: 16px; box-sizing: border-box; }
+@media (max-width: 720px) {
+  .screen > .screen-split { flex: none; grid-template-columns: minmax(0, 1fr); }
+  .screen-split > .screen-fill { height: 480px; }
+}
+.screen-times { flex-wrap: wrap; }
+.work-space { flex: 1 1 0; }
+.plans-view { height: 100%; }
+.plans-view[hidden] { display: none; }
+.work-open { all: unset; cursor: pointer; }
+.work-open:hover { text-decoration: underline; }
+.work-open:focus-visible { outline: 2px solid var(--fs-ring); outline-offset: 2px; }
+.plans-card { display: grid; gap: 2px; justify-items: start; padding-inline-start: 8px; border-inline-start: 3px solid; }
+.work-search { flex: 0 1 170px; }
+.work-body { display: flex; gap: 16px; }
+.work-views { flex: 1 1 0; min-width: 0; }
+.work-side { flex: 0 0 300px; display: grid; align-content: start; gap: 16px; box-sizing: border-box; padding: 16px; overflow: auto; border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); }
+.work-stats { white-space: nowrap; }
+.work-table { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: 100%; padding-top: 12px; }
+.work-table > :last-child { flex: 1 1 0; min-height: 0; }
+.roster-under { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; box-sizing: border-box; height: 100%; padding-top: 12px; }
+.roster-chart { --fs-chart-height: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.roster-chart > :last-child { flex: 1 1 0; min-height: 0; }
+
+.factory-under { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; box-sizing: border-box; height: 100%; padding-top: 12px; }
+.factory-node { display: grid; gap: 4px; font-size: 12px; white-space: nowrap; }
+.analysis-charts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; }
+.analysis-chart { --fs-chart-height: 190px; min-height: 218px; }
+.analysis-under { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+.analysis-table { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.analysis-table > :last-child { flex: 1 1 0; min-height: 0; }
+.staffing-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.staffing-top { box-sizing: border-box; height: 100%; padding-bottom: 12px; }
+.staffing-body .fs-graph-node { cursor: pointer; }
+.staffing-unit { display: grid; font-size: 13px; line-height: 16px; }
+@media (max-width: 1000px) { .analysis-charts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .screen > .analysis-under { flex: none; height: 900px; grid-template: minmax(0, 1.4fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .screen > .staffing-body { flex: none; height: 1200px; grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); }
+  .screen > .factory-body { flex: none; height: 1100px; }
+  .factory-under { grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .screen > .roster-body { flex: none; height: 1000px; }
+  .roster-under { grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>a shadcn/ui theme on the Gantt, the Scheduler and the Grid</title>
+<link rel="stylesheet" href="/src/demo.css">
+<link rel="stylesheet" href="/src/kit-shadcn.css">
+<body class="kit-body">
+<div class="kit-app">
+  <header class="kit-bar">
+    <strong class="kit-brand">Fit-out</strong>
+    <nav class="kit-nav"><a href="#plan" aria-current="page">Plan</a> <a href="#week">Week</a> <a href="#rows">Tasks</a></nav>
+    <span class="kit-grow"></span>
+    <span class="kit-badge" id="theme-name">shadcn</span>
+    <button type="button" class="kit-button kit-outline" id="mode">Dark</button>
+    <button type="button" class="kit-button">New task</button>
+  </header>
+  <main class="kit-main">
+    <section class="kit-card" id="plan">
+      <h2>Schedule</h2>
+      <p class="kit-muted">Our Gantt, drawn from the tokens the theme above sets.</p>
+      <div id="gantt" style="height:300px"></div>
+    </section>
+    <section class="kit-card" id="week">
+      <h2>Week</h2>
+      <p class="kit-muted">Our Scheduler, in the same tokens.</p>
+      <div id="scheduler" style="height:320px"></div>
+    </section>
+    <section class="kit-card" id="rows">
+      <h2>Tasks</h2>
+      <p class="kit-muted">Our Grid, in the same tokens.</p>
+      <div id="grid" style="height:260px"></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="/src/shell.ts"></script>
+<script type="module" src="/src/kit-shadcn.ts"></script>
+</html>

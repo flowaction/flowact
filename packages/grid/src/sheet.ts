@@ -1,0 +1,178 @@
+/**
+ * The grid as a `@flowact/export` sheet: the header row, the derived rows in display order with their outline
+ * levels, and the summary row, over the visible columns. Name cells (headers, group rows, the total label) carry the
+ * text the grid shows, `messages.groupRow` included; value cells carry the stored value, and the summary row each
+ * aggregate as a typed value, or as a duration column's text where its cells carry text.
+ */
+import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
+import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
+import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
+import type { GridMessages } from './messages.ts';
+
+/**
+ * Which writer the sheet is for. Time cells differ: ISO 8601 text for CSV, date or date-time cells for XLSX. So do
+ * `duration` cells: the column's text (`1d 4h`) for CSV, the minutes as a fraction of a 24-hour day under `[h]:mm` for XLSX.
+ */
+export type SheetFormat = 'csv' | 'xlsx';
+
+/** A column of the sheet. */
+export interface SheetColumn {
+  /** Column id, of a visible or a hidden column. */
+  readonly id: string;
+  /** Header row text. The column's `header` when absent. */
+  readonly header?: string;
+  /** Number format of the column's value cells, which then hold the value without the column's `format` text. */
+  readonly format?: NumberFormat;
+}
+
+/** A record cell as the style callback sees it. */
+export interface SheetCellContext<R> {
+  readonly record: R;
+  readonly column: string;
+  /** The stored value, before any format. */
+  readonly value: Scalar;
+}
+
+export interface SheetOptions<R> {
+  /** The columns to write, in this order. The visible columns in display order when absent; an empty list is a RangeError. */
+  readonly columns?: readonly SheetColumn[];
+  /** Style of each record cell, laid over the cell's own (a date-time cell's format, the column's `format`). */
+  readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
+  /**
+   * Default true: a row above the header for each level of the columns' `headerBands`, each band of two or more
+   * columns merged. False writes the header row alone, the shape code that reads the CSV back expects.
+   */
+  readonly bands?: boolean;
+}
+
+export const text = (v: Scalar): string => (v === null ? '' : String(v));
+/** An aggregate with its function, as in `sum 42`; empty when there is no value to aggregate. */
+export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${name(col.agg.fn)} ${(col.agg.screen ?? col.agg.show)(v)}` : '');
+
+/** A group row's text: its value, record count, and each aggregate, as in `North (12) · Cost sum 340`. */
+export function groupLabel<R>(row: Extract<Row, { kind: 'group' }>, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string {
+  let label = `${levels?.[row.depth]?.label?.(row.value) ?? text(row.value)} (${row.count})`;
+  for (const col of cols) {
+    const agg = aggText(col, row.aggregates[col.id], name);
+    if (agg) label += ` · ${col.header} ${agg}`;
+  }
+  return label;
+}
+
+/** Wall time as the grid's time columns hold it (`T`) or show it (a space, seconds optional). */
+const WALL = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d))?)?$/;
+export const MAX_LEVEL = 7;
+/** px per character of Excel's default font, to turn column widths into XLSX widths. */
+export const PX_PER_CHAR = 7;
+
+/** A date column's text as a cell. Text that is not a calendar date, or is outside Excel's years, stays text. */
+export function dateCell(s: string, format: SheetFormat): Cell {
+  const m = WALL.exec(s);
+  if (!m) return s === '' ? null : s;
+  const [, y = '', mo = '', d = '', h, mi = '', sec = '00'] = m;
+  const day = { y: Number(y), m: Number(mo), d: Number(d) };
+  let serial: number | null;
+  try {
+    serial = dateSerial(day);
+  } catch {
+    return s;
+  }
+  if (format === 'csv') return h === undefined ? `${y}-${mo}-${d}` : `${y}-${mo}-${d}T${h}:${mi}:${sec}`;
+  if (serial === null) return s;
+  if (h === undefined) return day;
+  return { value: serial + (Number(h) * 3600 + Number(mi) * 60 + Number(sec)) / 86_400, style: { format: 'datetime' } };
+}
+
+const styled = (cell: Cell, style: CellStyle): Cell =>
+  cell !== null && typeof cell === 'object' && 'value' in cell ? { value: cell.value, style: { ...cell.style, ...style } } : { value: cell as CellValue, style };
+
+export const bold = (cell: Cell): Cell => styled(cell, { bold: true });
+
+export interface SheetView<R> {
+  readonly name: string;
+  /** Ids of the visible data columns in display order. */
+  readonly shown: readonly string[];
+  /** A data column with its setting, hidden ones included. */
+  readonly column: (id: string) => readonly [Column<R>, ColumnSetting] | undefined;
+  readonly treeId: string | undefined;
+  readonly derived: DerivedRows;
+  readonly get: (id: Id) => R;
+  /** The query's group levels, above every grouped record. */
+  readonly groupBy: readonly GroupLevel<R>[] | undefined;
+  readonly messages: Pick<GridMessages, 'total' | 'aggregate' | 'groupRow'>;
+}
+
+interface Out<R> extends SheetColumn {
+  readonly col: Column<R>;
+  readonly setting: ColumnSetting;
+}
+
+const outColumns = <R>(view: SheetView<R>, columns: readonly SheetColumn[]): Out<R>[] =>
+  columns.map((c) => {
+    const found = view.column(c.id);
+    if (!found) throw new RangeError(`getSheet: no column ${JSON.stringify(c.id)}`);
+    return { ...c, col: found[0], setting: found[1] };
+  });
+
+export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: SheetOptions<R> = {}): Sheet {
+  const { derived } = view;
+  const screen = outColumns(view, view.shown.map((id) => ({ id })));
+  if (options.columns?.length === 0) throw new RangeError('getSheet: no columns');
+  const out = options.columns ? outColumns(view, options.columns) : screen;
+  const cols = out.map((o) => o.col);
+  const tree = cols.findIndex((c) => c.id === view.treeId);
+  const isDate = cols.map((c) => c.type === 'date');
+  // A work duration counts work minutes, so 1d of an 8-hour day goes out as 8:00.
+  const inDays = out.map((o) => format === 'xlsx' && o.col.basis !== undefined && (o.format ?? 'duration') === 'duration');
+  const days = (minutes: number): Cell => ({ value: minutes / 1440, style: { format: 'duration' } });
+  const { style } = options;
+  const recordCell = (o: Out<R>, d: number, record: R): Cell => {
+    const v = o.col.value(record);
+    const cell = isDate[d] && typeof v === 'string' ? dateCell(v, format) : inDays[d] && typeof v === 'number' ? days(v) : !o.format && o.col.format ? o.col.format(v, record) : v;
+    const shown = cell === '' ? null : cell;
+    if (!o.format && !style) return shown;
+    const s = { ...(o.format && { format: o.format }), ...style?.({ record, column: o.id, value: v }) };
+    return Object.keys(s).length ? styled(shown, s) : shown;
+  };
+  const aggCell = (o: Out<R>, d: number, values: DerivedRows['totals']): Cell => {
+    const { col } = o;
+    const n = col.agg && values[col.id];
+    if (!col.agg || n === null || n === undefined) return null;
+    const cell = col.agg.fn === 'count' ? n : isDate[d] ? dateCell(col.agg.show(n), format) : inDays[d] ? days(n) : col.basis && !o.format ? col.agg.show(n) : n;
+    return o.format ? styled(cell, { format: o.format }) : cell;
+  };
+  // Header bands, outermost first: the name in the band's first column, merged over the rest. None on a pinned side
+  // here, where every column sits in line.
+  const merges: MergeRange[] = [];
+  const bands = options.bands === false ? [] : bandsOf(cols, 0, cols.length);
+  const rows: SheetRow[] = bands.map((band, r) => {
+    const cells: Cell[] = cols.map(() => null);
+    for (const b of band) {
+      cells[b.from] = bold(b.label);
+      if (b.to - b.from > 1) merges.push({ row: r, col: b.from, rows: 1, cols: b.to - b.from });
+    }
+    return { cells };
+  });
+  rows.push(out.map((o) => bold(o.header ?? o.col.header)));
+  for (const row of derived.rows) {
+    if (row.kind === 'group') {
+      // The first cell is the group's name, so only the first column's own aggregate stays in its text.
+      const label = groupLabel(row, view.groupBy, cols.slice(0, 1), view.messages.aggregate);
+      const totals = out.slice(1).map((o, i) => aggCell(o, i + 1, row.aggregates));
+      rows.push({ cells: [bold(view.messages.groupRow(label, row)), ...totals.map((c) => (c === null ? null : bold(c)))], level: Math.min(row.depth, MAX_LEVEL) });
+      continue;
+    }
+    const record = view.get(row.id);
+    const level = (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
+    rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
+  }
+  if (cols.some((c) => c.agg)) rows.push(out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals))));
+  const left = out.findIndex((o) => o.setting.pin !== 'left' || o.setting.hidden);
+  return {
+    name: view.name,
+    rows,
+    columns: out.map((o) => ({ width: Math.round(o.setting.width / PX_PER_CHAR) })),
+    freeze: { rows: bands.length + 1, cols: left === -1 ? out.length : left },
+    ...(merges.length && { merges }),
+  };
+}

@@ -1,0 +1,195 @@
+---
+title: Using another UI kit
+description: Map a shadcn/ui, MUI, Ant Design, Mantine, Radix Themes or Chakra theme onto the view tokens, dark mode included.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { href } from '../../../../site.config.mjs';
+import kits from '../../../../examples/guides/kits.ts?raw';
+
+The views draw from `--fs-*` variables, and your kit has variables of its own. Point one set at the other and the
+Gantt, the Scheduler and the Grid look like the rest of the app, in both brightnesses. For shadcn/ui that is one
+function call. For the others it is a short table of names you copy once.
+
+## A shadcn/ui theme, read
+
+`shadcnPreset(css)` takes the text of a `globals.css` and returns a preset. It reads the current OKLCH form and the
+older bare HSL triplets, `:root` and `.dark` (including inside `@layer base` and a
+`@media (prefers-color-scheme: dark)` block), `--radius`, and `--chart-1` to `--chart-5`.
+
+<Code code={kits} lang="ts" title="kits.ts" />
+
+The two `presetCss` calls are the point of reading a theme rather than bridging it. Your views need colors your
+theme has no name for: a warning, a non-working day, a critical path, a heatmap ramp, twelve steps of gray. A
+preset generates all of them from the gray and the accent it found, once per brightness, so the dark side holds
+together instead of staying at the light default.
+
+<Example
+  page="kit-shadcn"
+  search="shadcn=default"
+  title="A shadcn-themed app with three views in it"
+  height={620}
+  note="The header and the cards read the theme's own variables. The views read ours. Dark switches both."
+/>
+
+- `?shadcn=` on that page picks another published theme. The page is built from the themes in `fixtures/shadcn/`.
+- A variable that is missing or is not a color is a `RangeError` naming it, so a half-converted theme fails at the
+  call. A `var()` or a `color-mix()` as a whole value is not a color this reads.
+- What the theme does not set stays ours: `--chart-6` to `--chart-10`, the item palette, and the time colors.
+- `readColor(value)` is exported on its own. It is what the table below uses to turn any kit's notation into hex.
+
+## What maps to what
+
+Our token names are in <a href={href('/reference/theme/')}>the theme reference</a>. Every variable below was read
+from the version named, and a row is left out when that kit has no documented variable for it.
+
+### shadcn/ui
+
+Read for you by `shadcnPreset`. Listed so you can see what it decided.
+Source: [ui.shadcn.com/docs/theming](https://ui.shadcn.com/docs/theming), tag `shadcn@4.24.1`.
+
+| Theirs | Ours | Note |
+|---|---|---|
+| `--background` | `--fs-bg`, `--fs-input` | `--input` is a border color in shadcn, not a field background |
+| `--foreground` | `--fs-fg` | |
+| `--card` | `--fs-surface-1` | |
+| `--card-foreground` | `--fs-surface-fg` | |
+| `--muted` | `--fs-muted`, `--fs-surface-2` | |
+| `--muted-foreground` | `--fs-muted-fg` | |
+| `--accent` | `--fs-surface-3` | shadcn's `--accent` is the hover and active surface, not a brand color |
+| `--primary` | `--fs-primary`, and the preset's accent axis | |
+| `--destructive` | `--fs-danger` | |
+| `--border` | `--fs-border` | |
+| `--ring` | `--fs-ring` | |
+| `--chart-1` to `--chart-5` | `--fs-chart-1` to `--fs-chart-5` | |
+| `--radius` | the radius axis | rounded to the nearest step the axis has |
+
+Read and not mapped: `--primary-foreground` and the other `*-foreground` pairs of a fill, because the text on a
+fill is computed against the fill we end up with; `--popover` and `--secondary`, which have no view that is only
+them; and `--sidebar-*`, which is app chrome rather than a view.
+
+### MUI
+
+Source: [mui.com/material-ui/customization/css-theme-variables/usage](https://mui.com/material-ui/customization/css-theme-variables/usage/), v9.6.0.
+Opt in with `createTheme({ cssVariables: true })`, and add `colorSchemeSelector: 'class'` if you want a class to
+switch brightness rather than the operating system setting.
+
+| Theirs | Ours |
+|---|---|
+| `--mui-palette-background-default` | `--fs-bg` |
+| `--mui-palette-background-paper` | `--fs-surface-1` |
+| `--mui-palette-text-primary` | `--fs-fg` |
+| `--mui-palette-text-secondary` | `--fs-muted-fg` |
+| `--mui-palette-divider` | `--fs-border` |
+| `--mui-palette-primary-main` | `--fs-primary` |
+| `--mui-palette-error-main` | `--fs-danger` |
+| `--mui-palette-warning-main` | `--fs-warning` |
+| `--mui-palette-success-main` | `--fs-success` |
+| `--mui-palette-info-main` | `--fs-info` |
+| `--mui-shape-borderRadius` | the radius axis |
+
+No variable for a focus ring or for chart colors. The `*Channel` siblings are RGB fragments for `rgba(var(--x) / a)`,
+not colors; read the plain name.
+
+### Ant Design
+
+Source: [ant.design/docs/react/css-variables](https://ant.design/docs/react/css-variables), v6.7.5. On by default in
+v6, but scoped to a generated `.css-var-<key>` class rather than `:root`, so read the variables from an element
+inside the provider. Dark is `theme.darkAlgorithm` in JavaScript and has no selector of its own: read the values
+again after you switch it.
+
+| Theirs | Ours |
+|---|---|
+| `--ant-color-bg-layout` | `--fs-bg` |
+| `--ant-color-text` | `--fs-fg` |
+| `--ant-color-text-secondary` | `--fs-muted-fg` |
+| `--ant-color-bg-container` | `--fs-surface-1` |
+| `--ant-color-bg-elevated` | `--fs-surface-2` |
+| `--ant-color-split` | `--fs-border` |
+| `--ant-color-primary` | `--fs-primary` |
+| `--ant-color-error` | `--fs-danger` |
+| `--ant-color-warning` | `--fs-warning` |
+| `--ant-color-success` | `--fs-success` |
+| `--ant-color-info` | `--fs-info` |
+| `--ant-color-primary-border` | `--fs-ring` |
+| `--ant-border-radius` | the radius axis |
+
+No chart colors.
+
+### Mantine
+
+Source: [mantine.dev/styles/css-variables-list](https://mantine.dev/styles/css-variables-list/), v9.9.2. On by
+default with `@mantine/core/styles.css`. Dark is the attribute `:root[data-mantine-color-scheme='dark']`, so both
+brightnesses are on the page and you can read each one.
+
+| Theirs | Ours |
+|---|---|
+| `--mantine-color-body` | `--fs-bg` |
+| `--mantine-color-text` | `--fs-fg` |
+| `--mantine-color-dimmed` | `--fs-muted-fg` |
+| `--mantine-color-default` | `--fs-surface-1` |
+| `--mantine-color-default-border` | `--fs-border` |
+| `--mantine-primary-color-filled` | `--fs-primary` |
+| `--mantine-color-error` | `--fs-danger` |
+| `--mantine-color-success` | `--fs-success` |
+| `--mantine-radius-default` | the radius axis |
+
+No variable for a warning, an info color, a focus ring, or chart colors.
+
+### Radix Themes
+
+Source: [the published stylesheet](https://unpkg.com/@radix-ui/themes@3.3.0/styles.css), v3.3.0. The scales are on
+`:root, .light, .light-theme` and `.dark, .dark-theme`; the semantic names below are scoped to
+`:where(.radix-themes)`, so read them from an element inside it.
+
+| Theirs | Ours |
+|---|---|
+| `--color-background` | `--fs-bg` |
+| `--color-panel-solid` | `--fs-surface-1` |
+| `--gray-12` | `--fs-fg` |
+| `--gray-11` | `--fs-muted-fg` |
+| `--gray-a6` | `--fs-border` |
+| `--accent-9` | `--fs-primary` |
+| `--accent-3` | `--fs-surface-3` |
+| `--focus-8` | `--fs-ring` |
+| `--radius-3` | the radius axis |
+
+Radix has no error, warning, success or info color and no chart colors; its own components reach for a color scale
+by name. The gray rows are the convention its components follow, not names it documents as semantic.
+
+### Chakra UI
+
+Source: [chakra-ui.com/docs/theming/semantic-tokens](https://chakra-ui.com/docs/theming/semantic-tokens), v3.38.0.
+Emitted at run time under `:where(html, .chakra-theme)`, with dark on the `.dark` class, so both brightnesses are
+on the page.
+
+| Theirs | Ours |
+|---|---|
+| `--chakra-colors-bg` | `--fs-bg` |
+| `--chakra-colors-fg` | `--fs-fg` |
+| `--chakra-colors-fg-muted` | `--fs-muted-fg` |
+| `--chakra-colors-bg-panel` | `--fs-surface-1` |
+| `--chakra-colors-border` | `--fs-border` |
+| `--chakra-colors-color-palette-solid` | `--fs-primary` |
+| `--chakra-colors-color-palette-focus-ring` | `--fs-ring` |
+| `--chakra-colors-fg-error` | `--fs-danger` |
+| `--chakra-colors-fg-warning` | `--fs-warning` |
+| `--chakra-colors-fg-success` | `--fs-success` |
+| `--chakra-colors-fg-info` | `--fs-info` |
+| `--chakra-radii-l2` | the radius axis |
+
+Out of the box `colorPalette` is gray, so `--chakra-colors-color-palette-solid` is a gray until your theme sets a
+palette. No chart colors.
+
+## Limits
+
+- A color you hand over is moved in lightness when it would not reach its contrast minimum against the page or
+  against the text on it. `checkPreset(preset, display)` tells you which ones, before anyone sees the screen.
+- A mid-tone brand color on a light page is darkened rather than lightened, so its label becomes white instead of
+  the page's own ink. Set `--fs-primary` yourself in `modes` if you want the other direction.
+- At `contrast: 'high'` or under a color vision setting, generated colors replace the chart and status colors you
+  handed over. A user's settings win over a theme.
+- Only shadcn/ui is read from CSS text. The other kits keep their values in JavaScript or behind a scoped class,
+  so the table is the recipe and `definePreset({ modes })` is the call.
+- None of these kits is a dependency of any published package here. The tables are names, read from their docs.

@@ -1,0 +1,43 @@
+{
+  "name": "@flowact/data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test \"test/**/*.test.*\"",
+    "bench": "node bench/rows.ts"
+  },
+  "dependencies": {
+    "@flowact/recurrence": "workspace:*"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/recurrence"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "vue"
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "service": "icalendar",
+  "files": ["events.ics", "todos.ics", "vtimezone.ics"],
+  "representations": {
+    "date-only": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.2.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.4" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.2.DTEND.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.2" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.3.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.1" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.3.EXDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.1" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.0.DUE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.3" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.4.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.4" }
+    ],
+    "offset-datetime": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.5.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.5" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.DTSTAMP.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.7.2" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.3.COMPLETED.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.1" }
+    ],
+    "floating": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.4.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.5" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.5.DUE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.5" }
+    ],
+    "named-zone": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.2.19" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.6.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.2.19" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.EXDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.1" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VTIMEZONE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.5" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VTIMEZONE.1", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.5" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.1.DUE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.3" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.2.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.2.19" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VTIMEZONE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.5" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VTIMEZONE.1.STANDARD.0.RDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.5" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VEVENT.0.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.2.19" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VEVENT.1.DTSTART.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.2.19" }
+    ],
+    "interval": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.7.RDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.9" }
+    ],
+    "duration": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.4.DURATION.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.2.5" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.7.DURATION.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.6" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.VALARM.0.TRIGGER.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.6.3" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.2.DURATION.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.6.2" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VEVENT.2.DURATION.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.3" }
+    ],
+    "recurrence": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.RRULE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.3" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.0.EXDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.1" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.1.RECURRENCE-ID.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.4" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.3.RRULE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.3.EXDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.1" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.6.RRULE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.7.RDATE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.2" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.4.RRULE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.3" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VEVENT.2.RRULE.0", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.5.3" }
+    ]
+  },
+  "relations": [
+    { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.1.RELATED-TO.0", "source": "spec-draft@contract.example", "kind": "SIBLING", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.5" },
+    { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.2.RELATED-TO.0", "source": "spec-draft@contract.example", "kind": "PARENT", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.5" },
+    { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.5.RELATED-TO.0", "source": "office-lease@contract.example", "kind": "SIBLING", "doc": "https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.5" }
+  ],
+  "edges": {
+    "null": [],
+    "nullReason": "RFC 5545 has no null value. An unset time is an absent property (3.6.1, 3.6.2), listed under missing.",
+    "missing": [
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.3", "key": "DTEND" },
+      { "file": "events.ics", "path": "VCALENDAR.0.VEVENT.5", "key": "DTEND" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.1", "key": "DTSTART" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.3", "key": "DUE" },
+      { "file": "todos.ics", "path": "VCALENDAR.0.VTODO.3", "key": "DTSTART" },
+      { "file": "vtimezone.ics", "path": "VCALENDAR.0.VEVENT.2", "key": "DTEND" }
+    ]
+  }
+}

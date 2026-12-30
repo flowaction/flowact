@@ -1,0 +1,165 @@
+/**
+ * Vue wrapper over the framework-free Gantt. Changes of `zoom`, `columnState`, `selection`, `markers`, `layers`, `alternative`,
+ * `baselines`, `calendar` and `calendars` go through the Gantt's setters, so its scroll, collapse state, and focus survive them; `critical`, `slack`, `constraints`, `conflictChoices`,
+ * `hideNonWorking`, `readOnly`, `today` and `project` go through its `update`, and `barColor` and `create` are passed
+ * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
+ * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
+ * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange` and `open` are emitted; the Gantt instance is exposed
+ * as `engine`.
+ */
+import type { Id, Store } from '@flowact/data';
+import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
+import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
+import type { ColumnDef, ColumnState } from '@flowact/grid';
+import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { slotColumns } from './grid.ts';
+import { defined, GANTT, given, keep, keysOf, live as liveOf, picked } from './options.ts';
+import { createTeleports, type AnyRecord } from './teleports.ts';
+
+type Options = GanttOptions<AnyRecord>;
+
+const CREATE = keysOf(GANTT, 'recreate');
+const LIVE = keysOf(GANTT, 'live');
+const UPDATE = keysOf(GANTT, 'update');
+const OPTIONS = keysOf(GANTT, 'recreate', 'setter', 'update', 'live');
+
+export const Gantt = defineComponent({
+  name: 'FsGantt',
+  props: {
+    store: { type: Object as PropType<Store<AnyRecord>>, required: true },
+    fields: { type: Object as PropType<GanttFields<AnyRecord>>, required: true },
+    calendar: { type: Object as PropType<Options['calendar']>, required: true },
+    calendars: { type: Object as PropType<Options['calendars']> },
+    columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
+    treeColumn: { type: String },
+    headerFilters: { type: Boolean },
+    columnState: { type: Object as PropType<ColumnState> },
+    /** Controlled selection. See `GanttOptions.selection`. */
+    selection: { type: Array as PropType<readonly Id[]> },
+    label: { type: String },
+    rowHeight: { type: Number },
+    zoom: { type: String },
+    zoomLevels: { type: Array as PropType<Options['zoomLevels']> },
+    weekStart: { type: Number },
+    /** The task grid's date grid. See `GanttOptions.dateGrid`. A change recreates the Gantt. */
+    dateGrid: { type: Function as PropType<Options['dateGrid']> },
+    /** The date and time inputs as the suite's own sections. See `GanttOptions.segmentedInput`. A change recreates the Gantt. */
+    segmentedInput: { type: Function as PropType<Options['segmentedInput']> },
+    hideNonWorking: { type: Boolean },
+    decimalDuration: { type: String as PropType<Options['decimalDuration']> },
+    workDay: { type: Object as PropType<Options['workDay']> },
+    gridWidth: { type: Number },
+    critical: { type: Boolean },
+    slack: { type: Boolean },
+    constraints: { type: Boolean },
+    unloaded: { type: Function as PropType<Options['unloaded']> },
+    conflictChoices: { type: Boolean },
+    project: { type: Object as PropType<Options['project']> },
+    /** Null hides the today marker; leaving it out shows the wall-clock time. */
+    today: { type: Number as unknown as PropType<Options['today']> },
+    /** Where the work was last reported, drawn as a line with the work each bar has done. */
+    statusDate: { type: Number as unknown as PropType<Options['statusDate']> },
+    markers: { type: Array as PropType<Options['markers']> },
+    layers: { type: Array as PropType<Options['layers']> },
+    alternative: { type: Map as PropType<Options['alternative']> },
+    baselines: { type: Array as PropType<Options['baselines']> },
+    zone: { type: String },
+    /** The scale and date cells' locale. See `GanttOptions.locale`. A change recreates the Gantt. */
+    locale: { type: String },
+    hourCycle: { type: String as PropType<Options['hourCycle']> },
+    calendarSystem: { type: String },
+    messages: { type: Object as PropType<Partial<GanttMessages>> },
+    icons: { type: Object as PropType<Options['icons']> },
+    gridMessages: { type: Object as PropType<Options['gridMessages']> },
+    timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
+    readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
+    canDrop: { type: Function as PropType<Options['canDrop']> },
+    scheduler: { type: Object as PropType<GanttPreviewer<AnyRecord>> },
+    summaryDates: { type: String as PropType<Options['summaryDates']> },
+    groupBy: { type: Array as PropType<Options['groupBy']> },
+    resources: { type: Object as PropType<Options['resources']> },
+    inheritCalendar: { type: Boolean },
+    defaultDuration: { type: Number },
+    create: { type: Function as PropType<Options['create']> },
+    /** Branch loading when its provider has `loadRows`. See `GanttOptions.connection`. */
+    connection: { type: Object as PropType<Options['connection']> },
+    barColor: { type: Function as PropType<Options['barColor']> },
+  },
+  emits: {
+    columnStateChange: (_: ColumnState) => true,
+    zoomChange: (_: string) => true,
+    selectionChange: (_: SelectionChange) => true,
+    open: (_: OpenInfo<AnyRecord>) => true,
+  },
+  setup(props, { emit, slots }) {
+    const host = ref<HTMLElement | null>(null);
+    const cells = createTeleports();
+    const engine = shallowRef<GanttEngine | null>(null);
+    const barContent: BarContentFactory<AnyRecord> = (el, ctx) => {
+      const show = (c: BarContentContext<AnyRecord>): void => cells.set(el, () => slots.bar?.(c));
+      show(ctx);
+      return { update: show, destroy: () => cells.delete(el) };
+    };
+    const tooltip: TooltipFactory<GanttTooltipContext<AnyRecord>> = (box, ctx) => {
+      const show = (c: GanttTooltipContext<AnyRecord>): void => cells.set(box, () => slots.tooltip?.(c));
+      show(ctx);
+      return { update: show, destroy: () => cells.delete(box) };
+    };
+
+    const create = (): void => {
+      engine.value = createGantt(host.value as HTMLElement, {
+        ...defined(props, OPTIONS),
+        ...liveOf(() => props, LIVE),
+        ...(slots.bar && { barContent }),
+        ...(slots.tooltip && { tooltip }),
+        columns: slotColumns(props.columns, slots, cells),
+        onColumnStateChange: (s) => emit('columnStateChange', s),
+        onZoomChange: (z) => emit('zoomChange', z),
+        onSelectionChange: (c) => emit('selectionChange', c),
+        onOpen: (o) => emit('open', o),
+      });
+    };
+    const destroy = (): void => {
+      engine.value?.destroy();
+      engine.value = null;
+      cells.clear();
+    };
+
+    onMounted(create);
+    onBeforeUnmount(destroy);
+    /** The list the view was made from: a render that built one of these options again with the content it had is no change. */
+    let kept: readonly unknown[] = [];
+    watch(
+      () => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])),
+      () => {
+        destroy();
+        create();
+      },
+    );
+    // One draw for a change of an option or a new inline function; none for any other render.
+    watch(
+      () => [...UPDATE.map((k) => props[k]), ...LIVE.map((k) => props[k])],
+      // Only the changed keys: `unloaded` handed over at all, the same function too, counts the schedule again.
+      (now, before) => engine.value?.update(picked(props, UPDATE.filter((_, i) => now[i] !== before[i]))),
+    );
+    watch(() => props.zoom, (z) => z !== undefined && engine.value?.setZoom(z));
+    watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
+    watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.markers, (m) => engine.value?.setMarkers(m ?? []));
+    watch(() => props.statusDate, (at) => engine.value?.setStatusDate(at ?? null));
+    watch(() => props.layers, (l) => engine.value?.setLayers(l ?? []));
+    watch(() => props.alternative, (a) => engine.value?.setAlternative(a ?? null));
+    watch(() => props.baselines, (b) => engine.value?.setBaselines(b));
+    // By value in the Gantt, so a new WorkCalendar on every render redraws nothing.
+    watch(
+      () => [props.calendar, props.calendars],
+      () => engine.value?.setCalendars({ calendar: props.calendar, ...(props.calendars && { calendars: props.calendars }) }),
+    );
+    return { engine, host, cells };
+  },
+  expose: ['engine'],
+  render() {
+    return h('div', { ref: 'host', style: 'height:100%' }, this.cells.nodes());
+  },
+});

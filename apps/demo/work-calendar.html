@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Work calendar editor, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>Work calendar editor</h1><p>Weekly hours, holidays and other exceptions, and hours that hold for a date range.</p></div>
+</header>
+<main class="time-editor">
+  <form id="form">
+    <div id="root"></div>
+    <button type="submit" class="demo-btn is-primary">Save</button>
+  </form>
+  <h2>Saved calendar</h2>
+  <pre id="saved"></pre>
+</main>
+<script type="module" src="/src/work-calendar.ts"></script>
+</html>

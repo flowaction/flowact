@@ -1,0 +1,50 @@
+{
+  "name": "@flowact/mspdi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test \"test/**/*.test.*\""
+  },
+  "dependencies": {
+    "@flowact/export": "workspace:*",
+    "@flowact/scheduling": "workspace:*",
+    "@flowact/time": "workspace:*"
+  },
+  "devDependencies": {
+    "@flowact/data": "workspace:*"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/data",
+      "@flowact/export",
+      "@flowact/scheduling",
+      "@flowact/time"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "react",
+      "react-dom",
+      "vue"
+    ]
+  }
+}

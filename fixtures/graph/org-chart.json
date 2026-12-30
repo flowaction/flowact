@@ -1,0 +1,13 @@
+[
+  { "id": 1, "name": "Avery", "role": "head" },
+  { "id": 2, "name": "Blake", "role": "assistant", "reportsTo": 1 },
+  { "id": 3, "name": "Casey", "role": "lead", "reportsTo": 1 },
+  { "id": 4, "name": "Devon", "role": "lead", "reportsTo": 1 },
+  { "id": 5, "name": "Emery", "role": "member", "reportsTo": 3 },
+  { "id": 6, "name": "Finley", "role": "member", "reportsTo": 3 },
+  { "id": 7, "name": "Gray", "role": "member", "reportsTo": 4, "dotted": [{ "source": 3, "kind": "dotted" }] },
+  { "id": 8, "name": "Harper", "role": "member", "reportsTo": 4 },
+  { "id": 9, "name": "Indy", "role": "member", "reportsTo": 42 },
+  { "id": 10, "name": "Jules", "role": "member", "reportsTo": 11 },
+  { "id": 11, "name": "Kai", "role": "member", "reportsTo": 10 }
+]

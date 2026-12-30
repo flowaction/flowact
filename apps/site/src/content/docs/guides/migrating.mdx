@@ -1,0 +1,161 @@
+---
+title: Moving from another library
+description: What maps to what when a Gantt or a scheduler is already in place, field by field, with each other library's own documentation cited.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../../../site.config.mjs';
+import migrating from '../../../../examples/guides/migrating.ts?raw';
+
+Another library's records do not have to change shape. A view here is told where each part of a task lives, so the
+records keep the keys and the notation they already have, and the server keeps sending what it sends.
+
+This page lists the field names the other libraries document and the place each one has here. Every row cites the
+other library's own documentation.
+
+## The idea that differs
+
+- **No model class.** Records stay your objects, identified by a `getId`. A view reads them through `fields`,
+  which maps each part of a task to a key name, a field object, or a function.
+- **One store, several views.** A Gantt, a grid, a board, and a chart over the same store show the same records,
+  and one edit is one transaction and one undo step.
+- **Working time is a calendar.** Durations are working minutes, and a `WorkCalendar` says which minutes those
+  are. A length is not a count of wall-clock hours.
+- **Dependencies are a list on the task.** A predecessor is `{ source, type, lag, lagUnit }`, where `type` is
+  `FS`, `SS`, `FF`, or `SF`. Where your data keeps links in a separate list, `fields.predecessors` reads them out
+  of it.
+- **Date-only ends are inclusive here.** A task whose end is a date runs through that day. See
+  <a href={href('/guides/dates/')}>Dates and time zones</a>, and the table below.
+
+### Does the other library's date-only end include that day?
+
+The answer decides whether every imported task is a day too long. What each library's own pages say:
+
+| Library | What the documentation says | What to do |
+| --- | --- | --- |
+| FullCalendar | Exclusive, and stated: an all-day event ending `2018-09-03` is shown through `2018-09-02` ([event object](https://fullcalendar.io/docs/event-object)) | Shift the day: read one back, write one forward |
+| DHTMLX Gantt | Exclusive, and stated: "By default, the last day of the task is excluded from the duration of the task" ([FAQ](https://docs.dhtmlx.com/gantt/faq/)). A one-day task on 22-12-2025 is kept as `22-12-2025 00:00:00 - 23-12-2025 00:00:00` ([loading guide](https://docs.dhtmlx.com/gantt/guides/loading/)), and a one-day task that starts on April 2nd 2020 has its end shown as April 3rd ([task_end_date](https://docs.dhtmlx.com/gantt/api/template/task_end_date/)) | Shift the day, as with FullCalendar, for an end that is a date. An end that carries a time is the moment itself and needs no shift |
+| Frappe Gantt | Inclusive when both ends are dates, stated for the timeline view: `whole_days` is "with `datetime`, whether the bar runs through the last day. Without it, that is so when `start` and `end` are both at 00:00, except in Hour zoom" ([README](https://github.com/frappe/gantt)). We did not find a rule for the main chart in that README | Keep the day, then check one record of known length |
+| Syncfusion Gantt | We did not find it in the [task scheduling](https://help.syncfusion.com/gantt-sdk/javascript/gantt-chart/task-scheduling), [data binding](https://help.syncfusion.com/gantt-sdk/javascript/gantt-chart/data-binding) or [taskFields](https://ej2.syncfusion.com/javascript/documentation/api/gantt/taskFields/) pages. `endDate` is "To map end date of task from data source" | Read one task of known length out of your own data and compare |
+| vis-timeline | We did not find it in the [timeline docs](https://visjs.github.io/vis-timeline/docs/timeline/). `end` is "The end date of the item", and an item with one is drawn as a range | The same |
+
+DHTMLX also describes the other case. Where the rest of an application keeps inclusive end dates, its loading
+guide tells you "to add one day to the end dates before loading data into the gantt" and "to subtract one day
+from the end dates before saving the changes received from the gantt back to the data storage". Data that has
+been through that shift already counts the last day, so read the records, not only the library.
+
+Where we found nothing, take one record whose length you know, read it in, and count the days on screen before
+you map the rest.
+
+<Code code={migrating} lang="ts" title="migrating.ts" />
+
+## Gantt libraries
+
+### DHTMLX Gantt
+
+Task properties from the [task properties guide](https://docs.dhtmlx.com/gantt/guides/task-properties/), link
+properties from the [link properties guide](https://docs.dhtmlx.com/gantt/guides/link-properties/).
+
+| There | Here |
+| --- | --- |
+| `id` | The store's `getId` |
+| `text` | `fields.name` |
+| `start_date`, `end_date` | `fields.start`, `fields.end`. A text date is read by a `TimeField`, which writes it back in the same notation. An `end_date` that is a date excludes its day, so shift it as above |
+| `duration` (in `duration_unit`, which defaults to `"day"`) | `fields.duration`, in working minutes. A length in days is a field object that multiplies |
+| `parent` | `fields.parent` |
+| `progress` (0 to 1) | `fields.progress`, also 0 to 1 |
+| `type` (`task`, `project`, `milestone`) | `fields.kind` (`task`, `summary`, `milestone`) |
+| `constraint_type`, `constraint_date` | `fields.constraint`, as `{ type, date }` |
+| `calendar_id` | `fields.calendar`, a key into the calendars you pass |
+| `baselines` | `fields.baselineStart` and `fields.baselineEnd`, or `fields.baselines` for several |
+| `deadline` | `fields.deadline` |
+| Link `source`, `target`, `type` (`"0"` to `"3"`) | A `Predecessor` on the target task: `source`, and `type` as `FS`, `SS`, `FF`, `SF` |
+
+### Frappe Gantt
+
+Task keys from the [project README](https://github.com/frappe/gantt).
+
+| There | Here |
+| --- | --- |
+| `id` | The store's `getId` |
+| `name` | `fields.name` |
+| `start`, `end` | `fields.start`, `fields.end`. Dates are `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss` with `datetime: true` |
+| `progress` (the README gives 0 to 100 for the timeline view) | `fields.progress`, 0 to 1 |
+
+### Syncfusion Gantt
+
+`taskFields` names from the [data binding article](https://help.syncfusion.com/gantt-sdk/javascript/gantt-chart/data-binding),
+the [task scheduling article](https://help.syncfusion.com/gantt-sdk/javascript/gantt-chart/task-scheduling) and
+the [taskFields API page](https://ej2.syncfusion.com/javascript/documentation/api/gantt/taskFields/). Both
+libraries map rather than rename, so the two configurations line up key for key.
+
+| There | Here |
+| --- | --- |
+| `taskFields.id` | The store's `getId` |
+| `taskFields.name` | `fields.name` |
+| `taskFields.startDate`, `taskFields.endDate` | `fields.start`, `fields.end` |
+| `taskFields.duration`, `taskFields.durationUnit` | `fields.duration`, in working minutes. `durationUnit` defaults to `day`, and the units are day, hour and minute ([task scheduling](https://help.syncfusion.com/gantt-sdk/javascript/gantt-chart/task-scheduling)) |
+| `taskFields.progress` | `fields.progress`, 0 to 1. We did not find the scale in the task scheduling, data binding or `taskFields` pages; the samples use whole numbers such as `50`, so divide by 100 if yours do too |
+| `taskFields.dependency` | `fields.predecessors` |
+| `taskFields.parentID` | `fields.parent` |
+| `taskFields.child` (nested records) | Flat records with a parent key. A tree comes from `parent`, not from nesting |
+
+## Scheduler and timeline libraries
+
+### FullCalendar
+
+Event properties from the [event object](https://fullcalendar.io/docs/event-object) and
+[event parsing](https://fullcalendar.io/docs/event-parsing) pages, resource properties from the
+[resource object](https://fullcalendar.io/docs/resource-object) page.
+
+| There | Here |
+| --- | --- |
+| `id` | The store's `getId` |
+| `title` | The Scheduler's `title` |
+| `start`, `end` | `fields.start`, `fields.end`. An all-day `end` needs the day shifted, below |
+| `allDay` | A date-only value, which a `TimeField` reports through `dateOnly` |
+| `resourceId`, `resourceIds` | `fields.assignments`, a list of assignments per record |
+| `extendedProps` | Nothing. Your own keys stay on your own record |
+| Resource `id`, `title` | The resource records you pass, with their own id and name |
+
+FullCalendar documents an exclusive all-day end: an event ending `2018-09-03` is shown through `2018-09-02`.
+Here a date-only end is inclusive, so the same value read as it stands would run through `2018-09-03`, one day
+longer than it did there.
+
+**So the day has to move.** Read the end one day back, and write it one day forward. Put that in the notation
+rather than in the records, and the record keeps the value it had: the `exclusiveDay` format at the end of the
+snippet above does it in six lines. An event covers the same days as before, and a record nobody edited is
+written back unchanged.
+
+A timed end is exclusive in both, and needs no shift.
+
+### vis-timeline
+
+Item properties from the [timeline documentation](https://visjs.github.io/vis-timeline/docs/timeline/).
+
+| There | Here |
+| --- | --- |
+| `id` | The store's `getId` |
+| `content` | The Timeline view's `title` |
+| `start`, `end` | `fields.start` and `fields.end` of the view |
+| `group` | `lanes`, whose records are the lanes and whose field says which lane a record is in |
+| `type` (`box`, `point`, `range`, `background`) | A record with a start and an end draws as a range, and one with a start alone as a point |
+
+## What to do first
+
+1. Keep the records as they are, and put them in a store with a `getId`.
+2. Write the `fields` map. Start with `start`, `duration` or `end`, and `name`.
+3. Add `parent` for the tree, then `predecessors` for the links.
+4. Give the view a `WorkCalendar` that matches the working time the old plan assumed, or the dates will move.
+5. Connect the server last, through a provider. See <a href={href('/guides/server-data/')}>Connecting server
+   data</a>.
+
+## Limits
+
+- Bryntum's documentation is not quoted here, because its API pages are rendered in the browser and could not be
+  read as text.
+- The tables cover the fields those libraries document for the task, event, and item objects. Options, templates,
+  and styling hooks are not mapped.
+- Imports from Microsoft Project XML and from iCalendar are packages of their own, listed in
+  <a href={href('/reference/mspdi/')}>the reference</a>, and they are not a general importer for another
+  library's JSON.

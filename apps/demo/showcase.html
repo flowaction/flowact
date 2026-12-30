@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three projects on one screen</title>
+<link rel="stylesheet" href="/src/showcase.css">
+<body>
+<header class="sc-head">
+<div class="sc-title"><h1>Delivery plan</h1><p>3 projects, 4 teams</p></div>
+<div class="sc-tools">
+<div class="fs-group" role="group" aria-label="History"><button type="button" id="undo" class="fs-btn" data-variant="outline" data-size="sm">Undo</button><button type="button" id="redo" class="fs-btn" data-variant="outline" data-size="sm">Redo</button></div>
+<div id="zoom" class="fs-seg" role="group" aria-label="Zoom"></div>
+<label class="fs-field fs-select sc-select"><span class="sc-sr">Preset</span><select id="preset"></select><svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+<div id="mode" class="fs-seg" role="group" aria-label="Brightness"></div>
+</div>
+</header>
+<main class="sc-main">
+<section class="fs-card sc-gantt" aria-labelledby="gantt-h"><h2 id="gantt-h" class="sc-sr">Schedule</h2><div id="gantt"></div></section>
+<section class="fs-card sc-load" aria-labelledby="load-h"><h2 id="load-h">Team workload</h2><div id="load"></div></section>
+<section class="fs-card sc-chart" aria-labelledby="chart-h"><h2 id="chart-h">Planned days per week</h2><div id="chart"></div></section>
+</main>
+<script type="module" src="/src/showcase.ts"></script>
+</html>

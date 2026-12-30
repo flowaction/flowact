@@ -1,0 +1,39 @@
+{
+  "createTask": {
+    "data": {
+      "name": "Seal roof vents",
+      "projects": ["1208800000000001"],
+      "start_on": "2026-12-14",
+      "due_on": "2026-12-16",
+      "assignee": "1208800000000902"
+    }
+  },
+  "updateTaskDue": {
+    "data": {
+      "due_on": "2026-12-14"
+    }
+  },
+  "updateTaskStartTimed": {
+    "data": {
+      "start_at": "2026-12-01T08:00:00.000Z",
+      "due_at": "2026-12-01T15:00:00.000Z"
+    }
+  },
+  "addDependencies": {
+    "data": {
+      "dependencies": ["1208800000000105"]
+    }
+  },
+  "setParent": {
+    "data": {
+      "parent": "1208800000000101",
+      "insert_after": null
+    }
+  },
+  "createTimeTrackingEntry": {
+    "data": {
+      "duration_minutes": 45,
+      "entered_on": "2026-11-18"
+    }
+  }
+}

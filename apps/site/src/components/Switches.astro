@@ -1,0 +1,26 @@
+---
+/**
+ * Preset and brightness for every live example on the page. The values go into each frame's query, which the demo
+ * pages already read, so nothing here knows how a theme is applied.
+ */
+import { PRESETS } from '@flowact/theme/presets';
+
+const presets = PRESETS.map((preset) => preset.name);
+---
+
+<div class="site-switches">
+  <label>
+    Preset
+    <select id="site-preset">
+      {presets.map((name) => <option value={name} selected={name === 'default'}>{name}</option>)}
+    </select>
+  </label>
+  <label>
+    Brightness
+    <select id="site-mode">
+      <option value="site">Follow this page</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
+</div>

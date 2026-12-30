@@ -1,0 +1,67 @@
+{
+  "data": [
+    {
+      "id": "4100000000000000101",
+      "task": {
+        "id": "k3p7a02",
+        "name": "Write changelog"
+      },
+      "wid": "4815162",
+      "user": {
+        "id": 51208,
+        "username": "Tomas Ueda"
+      },
+      "billable": false,
+      "start": "1793692800000",
+      "end": "1793698200000",
+      "duration": "5400000",
+      "description": "",
+      "tags": [],
+      "source": "clickup",
+      "at": "1793698200000",
+      "task_url": "https://app.clickup.com/t/k3p7a02"
+    },
+    {
+      "id": "4100000000000000102",
+      "task": {
+        "id": "k3p7a08",
+        "name": "Collect feedback"
+      },
+      "wid": "4815162",
+      "user": {
+        "id": 51209,
+        "username": "Ines Varga"
+      },
+      "billable": false,
+      "start": "1793797200000",
+      "end": "1793801700000",
+      "duration": "4500000",
+      "description": "",
+      "tags": [],
+      "source": "clickup",
+      "at": "1793801700000",
+      "task_url": "https://app.clickup.com/t/k3p7a08"
+    },
+    {
+      "id": "4100000000000000103",
+      "task": {
+        "id": "k3p7a10",
+        "name": "Fix flaky upload test"
+      },
+      "wid": "4815162",
+      "user": {
+        "id": 51208,
+        "username": "Tomas Ueda"
+      },
+      "billable": false,
+      "start": "1794193200000",
+      "end": "1794197700000",
+      "duration": "4500000",
+      "description": "",
+      "tags": [],
+      "source": "clickup",
+      "at": "1794197700000",
+      "task_url": "https://app.clickup.com/t/k3p7a10"
+    }
+  ]
+}

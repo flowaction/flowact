@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question
+    url: https://github.com/flowaction/flowact/discussions/categories/q-a
+    about: Ask how to do something, or why something works as it does.
+  - name: Idea
+    url: https://github.com/flowaction/flowact/discussions/categories/ideas
+    about: Talk about a direction before it is a request.
+  - name: Security problem
+    url: https://github.com/flowaction/flowact/security/policy
+    about: Report it privately. Do not open an issue for it.

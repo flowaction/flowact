@@ -1,0 +1,25 @@
+'use client';
+
+import { INDICATOR_STYLE, indicatorView, type IndicatorProps } from '@flowact/ui';
+import type { ComponentPropsWithRef } from 'react';
+import { useAdopt } from './part.tsx';
+
+type Native = Omit<ComponentPropsWithRef<'span'>, keyof IndicatorProps> & { [data: `data-${string}`]: unknown };
+
+/** The children are what the mark sits on. */
+export function Indicator({ label, count, max, showZero, tone, size, placement, shape, visible, className, ref, children, ...rest }: IndicatorProps & Native) {
+  const view = indicatorView({ ...(count !== undefined && { count }), ...(max !== undefined && { max }), showZero: showZero === true, ...(tone && { tone }), ...(size && { size }), ...(placement && { placement }), ...(shape && { shape }), visible: visible !== false });
+  return (
+    <span {...rest} className={className ? `fs-indicator ${className}` : 'fs-indicator'} ref={useAdopt(INDICATOR_STYLE, ref as never)}>
+      {children}
+      {view.shown && (
+        <>
+          <span className="fs-indicator-mark" {...view.attrs} aria-hidden="true">
+            {view.text || undefined}
+          </span>
+          <span className="fs-sr">{label}</span>
+        </>
+      )}
+    </span>
+  );
+}

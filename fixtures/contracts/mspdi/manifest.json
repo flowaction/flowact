@@ -1,0 +1,81 @@
+{
+  "service": "mspdi",
+  "files": ["empty.xml", "hierarchy.xml", "constraints.xml", "calendar.xml", "dst.xml", "assignments.xml", "undated.xml", "split.xml", "workweeks.xml", "actuals.xml", "effort.xml", "baselines.xml"],
+  "representations": {
+    "floating": [
+      { "file": "empty.xml", "path": "Project.0.StartDate.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/startdate-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.2.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.2.Finish.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/finish-element" },
+      { "file": "constraints.xml", "path": "Project.0.Tasks.0.Task.2.ConstraintDate.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/constraintdate-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.0.TimePeriod.0.FromDate.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/fromdate-element-calendar" },
+      { "file": "workweeks.xml", "path": "Project.0.Calendars.0.Calendar.0.WorkWeeks.0.WorkWeek.1.TimePeriod.0.ToDate.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/workweek-element" },
+      { "file": "dst.xml", "path": "Project.0.Tasks.0.Task.0.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "dst.xml", "path": "Project.0.Tasks.0.Task.1.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "dst.xml", "path": "Project.0.Tasks.0.Task.3.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "dst.xml", "path": "Project.0.Tasks.0.Task.4.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "assignments.xml", "path": "Project.0.Assignments.0.Assignment.0.Start.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/start-element" },
+      { "file": "split.xml", "path": "Project.0.Tasks.0.Task.0.Stop.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/stop-element" },
+      { "file": "split.xml", "path": "Project.0.Tasks.0.Task.0.Resume.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/resume-element" },
+      { "file": "actuals.xml", "path": "Project.0.StatusDate.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/statusdate-element" },
+      { "file": "actuals.xml", "path": "Project.0.Tasks.0.Task.0.ActualFinish.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/actualfinish-element" }
+    ],
+    "interval": [
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.0.TimePeriod.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/timeperiod-element-calendar" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.WeekDays.0.WeekDay.7.TimePeriod.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/timeperiod-element-calendar" },
+      { "file": "split.xml", "path": "Project.0.Assignments.0.Assignment.1.TimephasedData.1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/timephaseddata-element" }
+    ],
+    "duration": [
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.2.Duration.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/duration-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.4.Duration.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/duration-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.4.PredecessorLink.0.LinkLag.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/linklag-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.8.PredecessorLink.0.LinkLag.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/linklag-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.9.PredecessorLink.0.LinkLag.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/linklag-element" },
+      { "file": "dst.xml", "path": "Project.0.Tasks.0.Task.0.Duration.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/duration-element" },
+      { "file": "assignments.xml", "path": "Project.0.Assignments.0.Assignment.1.Work.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/work-element" },
+      { "file": "undated.xml", "path": "Project.0.Tasks.0.Task.2.Duration.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/duration-element" },
+      { "file": "split.xml", "path": "Project.0.Assignments.0.Assignment.1.TimephasedData.1.Value.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/value-element" }
+    ],
+    "recurrence": [
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.2", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/exception-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.3", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/exception-element" }
+    ],
+    "work-calendar": [
+      { "file": "empty.xml", "path": "Project.0.Calendars.0.Calendar.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/calendar-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.Calendars.0.Calendar.0.WeekDays.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/weekdays-element" },
+      { "file": "hierarchy.xml", "path": "Project.0.MinutesPerDay.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/minutesperday-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.WeekDays.0.WeekDay.1.WorkingTimes.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/workingtimes-element-calendar" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.WeekDays.0.WeekDay.7", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/weekday-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/exception-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.0.Exceptions.0.Exception.1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/exception-element" },
+      { "file": "calendar.xml", "path": "Project.0.Calendars.0.Calendar.1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/calendar-element" },
+      { "file": "calendar.xml", "path": "Project.0.Tasks.0.Task.2.CalendarUID.0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/calendaruid-element" }
+    ]
+  },
+  "relations": [
+    { "file": "actuals.xml", "path": "Project.0.Tasks.0.Task.1.PredecessorLink.0", "source": "1", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "actuals.xml", "path": "Project.0.Tasks.0.Task.2.PredecessorLink.0", "source": "2", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.3.PredecessorLink.0", "source": "2", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.4.PredecessorLink.0", "source": "5", "kind": "0", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.6.PredecessorLink.0", "source": "2", "kind": "3", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.8.PredecessorLink.0", "source": "6", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.9.PredecessorLink.0", "source": "8", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.10.PredecessorLink.0", "source": "3", "kind": "2", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" },
+    { "file": "hierarchy.xml", "path": "Project.0.Tasks.0.Task.10.PredecessorLink.1", "source": "42", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/crossproject-element" },
+    { "file": "assignments.xml", "path": "Project.0.Tasks.0.Task.1.PredecessorLink.0", "source": "1", "kind": "1", "doc": "https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element" }
+  ],
+  "edges": {
+    "null": [],
+    "nullReason": "XML element content has no null. An unset time is an absent element (minOccurs 0 in mspdi_pj12.xsd), listed under missing. IsNull marks a blank task row, not a null value.",
+    "missing": [
+      { "file": "empty.xml", "path": "Project.0", "key": "Tasks" },
+      { "file": "constraints.xml", "path": "Project.0.Tasks.0.Task.0", "key": "ConstraintDate" },
+      { "file": "constraints.xml", "path": "Project.0.Tasks.0.Task.1", "key": "ConstraintDate" },
+      { "file": "undated.xml", "path": "Project.0.Tasks.0.Task.1", "key": "Start" },
+      { "file": "undated.xml", "path": "Project.0.Tasks.0.Task.1", "key": "Finish" },
+      { "file": "undated.xml", "path": "Project.0.Tasks.0.Task.2", "key": "Start" },
+      { "file": "undated.xml", "path": "Project.0.Tasks.0.Task.3", "key": "Name" },
+      { "file": "assignments.xml", "path": "Project.0.Assignments.0.Assignment.2", "key": "Work" },
+      { "file": "assignments.xml", "path": "Project.0.Tasks.0.Task.1.PredecessorLink.0", "key": "LinkLag" }
+    ]
+  }
+}

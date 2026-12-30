@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>gantt with the work calendar editor, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<body class="demo-fill">
+<header class="demo-head">
+<div class="demo-title"><h1>Work calendar beside the Gantt</h1><p>Edit the working hours or add a holiday; the bars, the shading and the load follow. One undo puts everything back.</p></div>
+<div class="demo-toolbar">
+<span id="calendar-status" class="demo-status" role="status"></span>
+</div>
+</header>
+<main class="with-panel"><div id="panel"></div><div id="root"></div></main>
+<script type="module" src="/src/gantt-calendar.ts"></script>
+</html>

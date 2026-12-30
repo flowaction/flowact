@@ -1,0 +1,56 @@
+name: Bug
+description: Something draws, calculates, or behaves wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: For a security problem, use the Security tab instead of this form.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: Dragging the end of a task moves the task after it by one day too many.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: The smallest records and options that show the problem. A demo page that shows it also works.
+      placeholder: |
+        1. Open gantt.html
+        2. Drag the end of "Site survey" to Friday
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Gantt
+        - Grid or Pivot
+        - Scheduler
+        - Kanban
+        - Timeline or Workload
+        - Chart
+        - Graph
+        - Time editor
+        - Basic UI (buttons, forms, dialogs, menus)
+        - Presets and theme
+        - Scheduling, dates, or data store
+        - Files, print, or export
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: flowact version or commit, framework, browser, operating system.
+      placeholder: 0.1.0, React 19.2, Chrome 145, macOS 26
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures or console output

@@ -1,0 +1,100 @@
+---
+title: Theming
+description: The CSS variables every view reads, the thirty presets, dark mode, and how to set a token yourself.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../../../site.config.mjs';
+import theming from '../../../../examples/guides/theming.ts?raw';
+
+Every view draws from `--fs-*` CSS variables. Set them and the whole suite changes at once: the Gantt, the grid, the
+board, the chart, and the controls inside them. There is one set of variables, and a preset is a named set of values
+for it.
+
+## Without the theme package
+
+The views have a look of their own already. The control primitives ship a default token set that matches the light
+`default` preset, and each view adds its rules to the root it is mounted in. There is nothing to import, no stylesheet
+to link, and no call to make. The <a href={href('/start/')}>Get started</a> page draws a Gantt that way.
+
+## A preset
+
+A preset sets the brand axes: the gray, the accent, the corner radius, the font stack, the surface and selection
+style, the chart palettes, and how non-working time, today, the critical path, baselines, slack, and progress are
+shown. Thirty of them ship, imported one at a time.
+
+<Code code={theming} lang="ts" title="theming.ts" />
+
+- `applyPreset(root, preset, display)` writes the tokens onto the element with `style.setProperty`, which works
+  under a strict content security policy (`style-src 'self'`). It returns a function that removes them again.
+- It also sets `data-fs-mode`, `data-fs-preset`, and `color-scheme` on the element, and dispatches an
+  `fs-themechange` event.
+- `definePreset({ extends, ... })` starts from another preset and overrides axes. An unknown axis or value is a
+  `RangeError`, so a typo fails at the call rather than on screen.
+- `presetCss(preset, display, selector)` is the same tokens as CSS text, for a file made at build time. This
+  documentation site is built that way.
+
+## The page around the views
+
+A preset sets variables. The views and the controls paint themselves with them, and the page between them stays as
+your CSS has it. In dark mode that shows as a wrong background, so give the page the same colors:
+
+```css
+body {
+  background: var(--fs-bg);
+  color: var(--fs-fg);
+  font-family: var(--fs-font);
+}
+```
+
+The basic UI takes the font of the page. When the page has none of its own, or has it on `html` inside a cascade layer
+as Tailwind v4 does, the page takes the preset's font once a control is on it. To keep your font, set it on `body`.
+
+These are the variables an app's own CSS needs most:
+
+| Variable | What it colors |
+|---|---|
+| `--fs-bg`, `--fs-fg` | The page and its text |
+| `--fs-muted`, `--fs-muted-fg` | A quiet surface, and text of less weight |
+| `--fs-on-muted` | Quiet text on that surface, as in tabs. `--fs-muted-fg` where that has enough contrast |
+| `--fs-border` | Lines between parts |
+| `--fs-primary`, `--fs-on-primary` | The main button, and the text on it |
+| `--fs-accent` | Links and marks |
+| `--fs-danger`, `--fs-warning`, `--fs-success`, `--fs-info` | The four states |
+| `--fs-font` | The font stack of the preset. Set only while a preset is applied |
+
+## Dark mode
+
+`mode` is a display setting, not a preset: the same preset has a light and a dark set of values.
+
+- `{ mode: 'light' | 'dark' | 'dim' | 'black' }` picks one.
+- `{ mode: 'system' }` follows the operating system and writes the tokens again when it changes.
+- `applyDisplay(root, display)` changes only the display settings and keeps the preset.
+- `ColorModeSwitch` of the basic UI lets the user pick system, light, or dark. Apply the preset first. The switch then
+  changes the mode on the same element and keeps the preset.
+
+The other display settings are contrast (`standard`, `high`), color vision (`default`, `red-green`,
+`blue-yellow`), density, scale, text size, motion, accessibility toggles, and output (`screen`, `print`,
+`presentation`). They are the user's settings, and they win over whatever the preset carries.
+
+## Your own CSS
+
+Tokens are plain CSS variables, so the usual rules apply. Set them on any element and the views under it follow,
+which is how one report in a page can carry a different accent. Define them in a stylesheet of your own, or write
+them with `style.setProperty`.
+
+Contrast is checked when a preset's values are generated, and values set by hand are moved in lightness until each
+contrast pair passes. `checkPreset(preset, display)` runs those checks on a preset of yours and returns what failed,
+including the color distance after a color vision simulation.
+
+## Limits
+
+- A token you set by hand is not checked for contrast. `checkPreset` reads presets, not stray CSS.
+- A preset carries no fonts with it. The font axis is a stack of names, and the browser uses what it can find.
+- The suite's own `fs-` class names are internal. To style particular rows or cells, give them classes of your own
+  with the Grid's `rowClass` and `cellClass`, and set the documented variables from those classes.
+
+Every axis and the full preset list are in <a href={href('/reference/theme/')}>the `flowact/theme` reference</a>.
+The variables of one view are on that view's own page, such as
+<a href={href('/reference/gantt/theme-token/')}>the Gantt's</a>. `resolvePreset(preset, display)` returns every token
+with its value.

@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "gid": "1208800000000301",
+      "resource_type": "story",
+      "created_at": "2026-11-09T08:00:00.000Z",
+      "resource_subtype": "due_date_changed",
+      "type": "system",
+      "old_dates": { "start_on": null, "due_at": null, "due_on": "2026-12-04" },
+      "new_dates": { "start_on": "2026-12-01", "due_at": null, "due_on": "2026-12-11" }
+    },
+    {
+      "gid": "1208800000000302",
+      "resource_type": "story",
+      "created_at": "2026-11-16T09:30:00.000Z",
+      "resource_subtype": "enum_custom_field_changed",
+      "type": "system",
+      "custom_field": { "gid": "1208800000000503", "resource_type": "custom_field", "name": "Stage" },
+      "old_enum_value": { "gid": "1208800000000511", "resource_type": "enum_option", "name": "Planned" },
+      "new_enum_value": { "gid": "1208800000000512", "resource_type": "enum_option", "name": "Building" }
+    },
+    {
+      "gid": "1208800000000303",
+      "resource_type": "story",
+      "created_at": "2026-11-18T14:05:00.000Z",
+      "resource_subtype": "name_changed",
+      "type": "system",
+      "old_name": "Order glass panels",
+      "new_name": "Order glazing panels"
+    }
+  ]
+}

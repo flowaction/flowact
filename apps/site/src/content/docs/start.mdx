@@ -1,0 +1,69 @@
+---
+title: Get started
+description: From an empty app to a Gantt with three tasks, in React, Vue, Svelte, Angular, or no framework.
+---
+
+import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { href, onNpm, packageName } from '../../../site.config.mjs';
+import vanilla from '../../../examples/start/vanilla/main.ts?raw';
+import react from '../../../examples/start/react/main.tsx?raw';
+import vue from '../../../examples/start/vue/main.ts?raw';
+import svelte from '../../../examples/start/svelte/main.ts?raw';
+import angular from '../../../examples/start/angular/main.ts?raw';
+
+At the end of this page an empty app draws a Gantt with three tasks. It takes one install and one file.
+
+## Install
+
+The suite is one package. Nothing else is needed, whichever framework the app uses.
+
+<Code code={`npm install ${packageName}`} lang="sh" frame="none" />
+
+{!onNpm && (
+  <Aside type="caution" title="Not published yet">
+    <p>
+      That is the command after the first release. <code>{packageName}</code> is not on npm
+      yet. Until then, run <code>pnpm install && pnpm one:pack</code> in a clone of the repository and
+      install the file it writes to <code>pkgs/</code>.
+    </p>
+  </Aside>
+)}
+
+## Draw a Gantt
+
+Each tab is the whole entry file of an app that has nothing else in it. Make an empty app with the framework's
+own starter, put this in its entry file, and give the page the element it draws in: a `<div id="app">` for the
+first four, and the `<app-root>` Angular already has, since an Angular app bootstraps a component.
+
+<Tabs syncKey="framework">
+  <TabItem label="No framework"><Code code={vanilla} lang="ts" title="src/main.ts" /></TabItem>
+  <TabItem label="React"><Code code={react} lang="tsx" title="src/main.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={vue} lang="ts" title="src/main.ts" /></TabItem>
+  <TabItem label="Svelte"><Code code={svelte} lang="ts" title="src/main.ts" /></TabItem>
+  <TabItem label="Angular"><Code code={angular} lang="ts" title="src/main.ts" /></TabItem>
+</Tabs>
+
+Run the app. Three bars stand on a day scale, the task names are in the table on the left, and the bars can be
+dragged and stretched straight away. A link between two tasks needs a field to keep it in, which the next
+section is about.
+
+## What the four parts are
+
+- **The store** holds your records as they are. It is given a `getId`, not a shape: no field of yours has to be
+  renamed, and nothing is copied into a model of the suite's own.
+- **`fields`** says which of your keys hold the start, the end and the name. Every other field the Gantt can
+  read, such as a parent, a progress or a predecessor list, is named the same way.
+- **`columns`** is the table on the left of the chart. It is the same column definition the
+  <a href={href('/reference/grid/')}>Grid</a> takes.
+- **The height** is the app's to give: the Gantt fills the element it is in. The colors and sizes come with the view,
+  and <a href={href('/guides/theming/')}>a preset</a> restyles every view at once.
+
+In Angular, `ng build` fails by default when the first load passes 1 MB before compression, which a few views and a
+form together reach. Raise `budgets` in `angular.json`, or load a view with `@defer`.
+
+## Next
+
+- <a href={href('/demo/')}>Live demo</a>: every view running, in the framework and the preset you pick.
+- <a href={href('/reference/gantt/')}>Gantt reference</a>: the rest of the options, editing, and the scheduling behind the bars.
+- <a href={href('/guides/dates/')}>Dates and time zones</a>: what a date without a time means, and what is written back.
+- <a href={href('/guides/server-data/')}>Connecting server data</a>: the provider that loads and saves, and what a refused save undoes.

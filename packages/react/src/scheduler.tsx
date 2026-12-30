@@ -1,0 +1,135 @@
+'use client';
+
+/**
+ * React wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the
+ * scheduler's setters, so its scroll and focus survive them; a new inline `filter` is a new function, so it draws (keep it stable to avoid that); `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
+ * a change of an option with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. `renderEvent`
+ * content and the `renderTooltip` description box render through portals, inside the caller's React tree; an `editor`
+ * component renders into the event editor dialog the same way.
+ */
+import type { TooltipFactory } from '@flowact/dom';
+import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerTooltipContext } from '@flowact/scheduler';
+import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { FOCUSABLE } from './grid.tsx';
+import { given, keysOf, live as liveOf, SCHEDULER } from './options.ts';
+import { useRecreate } from './recreate.ts';
+import { usePortals, type Portals } from './portals.ts';
+
+export interface SchedulerEditorProps<R> {
+  readonly record: R;
+  readonly occurrence: Occurrence;
+  /** Reports the draft as a patch of the record. Call on every change; Save writes the last patch reported. */
+  readonly onChange: (draft: Partial<R>) => void;
+}
+
+export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 'eventContent' | 'tooltip'> {
+  /** Replaces the default event editor with a React component. Whether it is set is read when the scheduler is created. */
+  readonly editor?: ComponentType<SchedulerEditorProps<R>>;
+  /** Replaces the default event editor with the core factory, `SchedulerOptions.editor`. Ignored when `editor` is set. Read when the scheduler is created. */
+  readonly editorFactory?: EventEditorFactory<R>;
+  /** Renders an event's content in every view, in place of its title and time. Whether it is set is read when the scheduler is created. */
+  readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
+  /** Draws the description box of the event the pointer rests on or the keyboard focuses. Whether it is set is read when the scheduler is created. */
+  readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
+  readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly ref?: Ref<SchedulerEngine>;
+}
+
+const CREATE = keysOf(SCHEDULER, 'recreate');
+const LIVE = keysOf(SCHEDULER, 'live');
+/** What of `groups` recreates the scheduler: all but `onHiddenChange`. */
+const groupParts = <R,>(g: SchedulerOptions<R>['groups']): unknown[] => [g?.field, g?.list, g?.hidden, g?.color];
+
+/**
+ * The dialog opens before a portal can render, so it first focuses its own Cancel button; focus moves
+ * into the editor once its control exists.
+ */
+function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerEditorProps<R>> | undefined): EventEditorFactory<R> {
+  return (el, { record, occurrence }) => {
+    let draft: Partial<R> = {};
+    const onChange = (next: Partial<R>): void => void (draft = next);
+    portals.set(el, () => {
+      const Editor = editor();
+      return Editor ? createElement(Editor, { record, occurrence, onChange }) : null;
+    });
+    portals.afterFlush(() => el.querySelector<HTMLElement>(`[autofocus], ${FOCUSABLE}`)?.focus());
+    return { read: () => draft, destroy: () => portals.delete(el) };
+  };
+}
+
+export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<SchedulerEngine | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const portals = usePortals();
+  /** What the scheduler shows now, so a render applies only the props that changed. */
+  const applied = useRef({ view: props.view, date: props.date, selection: props.selection });
+  /** The `live` props as the scheduler last read them, so a render that passed no new one asks it for nothing. */
+  const live = useRef(LIVE.map((k) => props[k]) as readonly unknown[]);
+  const recreate = useRecreate([...CREATE.flatMap((k) => (k === 'groups' ? groupParts(props.groups) : [props[k]])), ...given(props, LIVE)]);
+
+  useLayoutEffect(() => {
+    const { renderEvent, renderTooltip, editor, editorFactory, className: _c, style: _s, ref: _r, ...options } = latest.current;
+    const eventContent: EventContentFactory<R> = (el, ctx) => {
+      const show = (c: EventContentContext<R>): void => portals.set(el, () => latest.current.renderEvent?.(c));
+      show(ctx);
+      return { update: show, destroy: () => portals.delete(el) };
+    };
+    const tooltip: TooltipFactory<SchedulerTooltipContext<R>> = (box, ctx) => {
+      const show = (c: SchedulerTooltipContext<R>): void => portals.set(box, () => latest.current.renderTooltip?.(c));
+      show(ctx);
+      return { update: show, destroy: () => portals.delete(box) };
+    };
+    const scheduler = createScheduler<R>(host.current as HTMLDivElement, {
+      ...options,
+      ...liveOf(() => latest.current, LIVE),
+      ...(editor ? { editor: reactEditor(portals, () => latest.current.editor) } : editorFactory && { editor: editorFactory }),
+      ...(renderEvent && { eventContent }),
+      ...(renderTooltip && { tooltip }),
+      ...(options.groups && { groups: { ...options.groups, onHiddenChange: (hidden) => latest.current.groups?.onHiddenChange?.(hidden) } }),
+      onViewChange: (v) => latest.current.onViewChange?.(v),
+      onDateChange: (d) => latest.current.onDateChange?.(d),
+      onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onOpen: (o) => latest.current.onOpen?.(o),
+    });
+    applied.current = { view: options.view, date: options.date, selection: options.selection };
+    engine.current = scheduler;
+    return () => {
+      engine.current = null;
+      scheduler.destroy();
+      portals.clear();
+    };
+  }, recreate);
+
+  useImperativeHandle(props.ref, () => engine.current as SchedulerEngine, recreate);
+
+  useLayoutEffect(() => {
+    const scheduler = engine.current;
+    const a = applied.current;
+    if (!scheduler) return;
+    // A prop that follows the user's navigation through onViewChange or onDateChange is already shown.
+    if (props.view !== a.view && props.view !== undefined && props.view !== scheduler.view) scheduler.setView(props.view);
+    if (props.date !== a.date && props.date !== undefined && props.date !== scheduler.date) scheduler.setDate(props.date);
+    if (props.selection !== a.selection && props.selection) scheduler.setSelection(props.selection);
+    applied.current = { view: props.view, date: props.date, selection: props.selection };
+    // Every render, as a render that builds the same calendar again passes a new object; the scheduler reads what it
+    // holds. The resource calendars come with `resources`, which recreates.
+    scheduler.setCalendars({ ...(props.calendar && { calendar: props.calendar }), ...(props.resources?.calendars && { calendars: props.resources.calendars }) });
+    // A new inline `filter` is a new function, so this draws; keep `filter` stable (`useCallback`) to pay nothing for
+    // a render that did not change it, as Kanban and the Timeline view also ask. A render that changed both it and an
+    // inline `title` draws twice.
+    scheduler.setFilter(props.filter);
+    // One draw for a render that passed a new inline `title`, `create`, `now`, `blocked`, `readOnly` or `canDrop`.
+    const next = LIVE.map((k) => props[k]) as readonly unknown[];
+    if (next.some((v, i) => v !== live.current[i])) scheduler.update();
+    live.current = next;
+  });
+
+  return (
+    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+      {portals.nodes()}
+    </div>
+  );
+}

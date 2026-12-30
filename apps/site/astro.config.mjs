@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import starlight from '@astrojs/starlight';
+import { defineConfig, passthroughImageService } from 'astro/config';
+import { base, repository } from './site.config.mjs';
+
+// tools/content.mjs writes it from the package READMEs before every build.
+const reference = JSON.parse(readFileSync(new URL('.generated/sidebar.json', import.meta.url), 'utf8'));
+
+export default defineConfig({
+  base,
+  // No picture is resized or re-encoded, so the site needs no build-time image service.
+  image: { service: passthroughImageService() },
+  integrations: [
+    starlight({
+      title: 'flowact',
+      logo: { light: '../../docs/brand/flowact-light.svg', dark: '../../docs/brand/flowact-dark.svg', replacesTitle: true, alt: 'flowact' },
+      description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
+      customCss: ['./.generated/tokens.css', './src/styles/site.css'],
+      social: [{ icon: 'github', label: 'Source', href: repository }],
+      // Search reads a Pagefind index built into the site. No request leaves the reader's browser.
+      pagefind: true,
+      lastUpdated: false,
+      expressiveCode: {
+        styleOverrides: { borderRadius: 'var(--fs-radius)', borderColor: 'var(--fs-border)', frames: { shadowColor: 'transparent' } },
+      },
+      sidebar: [
+        { label: 'Get started', link: '/start/' },
+        { label: 'Live demo', link: '/demo/' },
+        {
+          label: 'Guides',
+          // In the order a reader meets them: what a date means, where the data comes from, what goes around the views, how it looks, who can
+          // use it, how to arrive from another library, and what the licence and the version promise.
+          items: [
+            { label: 'Dates and time zones', link: '/guides/dates/' },
+            { label: 'Connecting server data', link: '/guides/server-data/' },
+            { label: 'Basic UI', link: '/guides/basic-ui/' },
+            { label: 'Theming', link: '/guides/theming/' },
+            { label: 'Accessibility', link: '/guides/accessibility/' },
+            { label: 'Using another UI kit', link: '/guides/kits/' },
+            { label: 'Moving from another library', link: '/guides/migrating/' },
+            { label: 'License and versions', link: '/guides/license/' },
+          ],
+        },
+        { label: 'Reference', items: reference },
+      ],
+    }),
+  ],
+});

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>gantt output, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<header class="demo-head">
+<div class="demo-title"><h1>Gantt output</h1><p>Choose a font file to lay out the Gantt as pages, then save them as SVG, PDF, or PNG.</p></div>
+<div class="demo-toolbar">
+<div class="demo-group" role="group" aria-label="Font"><label class="demo-field">Font file <input id="font" class="demo-input" type="file" accept=".ttf,.otf,.ttc"></label></div>
+<span id="out" class="demo-group demo-field"></span>
+</div>
+</header>
+<main class="with-toolbar">
+<div id="root"></div>
+<section aria-label="First page"><div id="page"></div></section>
+</main>
+<script type="module" src="/src/gantt-output.ts"></script>
+</html>

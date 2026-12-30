@@ -1,0 +1,40 @@
+.theme-page { min-height: 100vh; box-sizing: border-box; padding: 12px 16px; background: var(--fs-bg, #fff); color: var(--fs-fg, #1f2328); font-family: var(--fs-font, system-ui, sans-serif); }
+.theme-page h1 { margin: 0; font-size: calc(20px * var(--fs-text-scale, 1)); font-family: var(--fs-font-heading, inherit); }
+.theme-page header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+.theme-page header p { margin: 0; color: var(--fs-muted-fg, #57606a); }
+.theme-page button, .theme-page select, .theme-page input, .theme-page textarea { font: inherit; color: var(--fs-fg, inherit); background: var(--fs-input, #fff); border: var(--fs-border-width, 1px) solid var(--fs-border-strong, #8c959f); border-radius: var(--fs-radius, 6px); padding: 4px 8px; }
+.theme-page input[aria-invalid=true] { border-color: var(--fs-danger, #cf222e); }
+.theme-page button { background: var(--fs-surface-1, #f6f8fa); cursor: pointer; }
+.theme-page button.primary { background: var(--fs-primary, #0969da); color: var(--fs-on-primary, #fff); border-color: transparent; }
+.theme-page :focus-visible { outline: var(--fs-focus-width, 2px) solid var(--fs-ring, #0969da); outline-offset: var(--fs-focus-offset, 2px); }
+.theme-page a { color: var(--fs-accent, #0969da); text-decoration: var(--fs-link-decoration, none); }
+.swatches { display: flex; gap: 2px; }
+.swatches > span { width: 18px; height: 18px; border-radius: var(--fs-radius-sm, 3px); box-shadow: inset 0 0 0 1px #0000001f; }
+.gallery-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 0 10px; }
+.gallery-bar label { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs-text-scale, 1)); }
+.gallery-bar label, .gallery-bar select { min-width: 0; max-width: 100%; }
+.gallery-bar label[hidden] { display: none; }
+#views { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#views a { padding-block: 4px; border-block-end: 2px solid transparent; }
+#views a[aria-current] { color: var(--fs-fg, #1f2328); border-color: var(--fs-accent, #0969da); }
+#about { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 10px; color: var(--fs-muted-fg, #57606a); font-size: calc(13px * var(--fs-text-scale, 1)); }
+/* Samples in one row share a height: basis and growth both follow the width to height ratio of the page (--w, --h). A sample grows to 1.5 times its own size at most. */
+.samples { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+.samples > h2 { flex: 0 0 100%; margin: 8px 0 0; font-size: calc(16px * var(--fs-text-scale, 1)); }
+.sample { --ratio: calc(var(--w) / var(--h)); box-sizing: border-box; min-width: 0; max-width: min(100%, var(--w) * 1.5px); flex: var(--ratio) 1 calc(var(--ratio) * 300px); }
+.sample > div { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+.sample iframe { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.pane { display: flex; flex-direction: column; min-height: 0; border-radius: var(--fs-radius-lg, 9px); overflow: hidden; background: var(--fs-surface-1, #f6f8fa); box-shadow: var(--fs-shadow-1, none); border: var(--fs-border-width, 1px) solid var(--fs-border, #d0d7de); }
+.pane > :is(h2, h3) { margin: 0; padding: 4px 10px; font-size: calc(12px * var(--fs-text-scale, 1)); color: var(--fs-muted-fg, #57606a); font-weight: 600; }
+.pane iframe { border: 0; background: var(--fs-bg, #fff); }
+.gallery { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.card { display: grid; gap: 6px; padding: 10px; border-radius: var(--fs-radius, 6px); background: var(--fs-surface-1, #f6f8fa); border: var(--fs-border-width, 1px) solid var(--fs-border, #d0d7de); }
+.card h2 { margin: 0; font-size: calc(15px * var(--fs-text-scale, 1)); }
+.card p { margin: 0; font-size: calc(12px * var(--fs-text-scale, 1)); color: var(--fs-muted-fg, #57606a); }
+.card .modes { display: grid; gap: 4px; }
+.editor { display: grid; grid-template-columns: 320px 1fr; gap: 12px; height: calc(100vh - 70px); }
+.editor form { display: grid; gap: 6px; align-content: start; overflow: auto; padding-inline-end: 4px; }
+.editor label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 6px; font-size: calc(13px * var(--fs-text-scale, 1)); }
+.editor .preview { align-content: start; overflow: auto; }
+.editor output, .editor textarea { display: block; width: 100%; box-sizing: border-box; font-family: var(--fs-font-mono, monospace); font-size: 12px; }
+.editor .report { font-size: 12px; color: var(--fs-muted-fg, #57606a); white-space: pre-wrap; }

@@ -1,0 +1,52 @@
+name: Browser suite
+
+# Run by hand, and by release.yml before it publishes. macOS minutes count ten times on a private repository, so no
+# pull request runs it.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLOWACT_TIMING: report
+
+# The browser tests are verified on macOS (Chrome stable, Playwright's Firefox and WebKit) in America/Chicago, so the
+# jobs run there. Each browser's demo tests are split into shards to fit the job time.
+jobs:
+  check:
+    name: pnpm check (demo browser tests in Chrome)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      FLOWACT_BROWSERS: chromium
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+
+  demo-browser:
+    name: demo browser tests in ${{ matrix.browser }} (${{ matrix.shard }}/${{ matrix.shards }})
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, shard: 1, shards: 2 }
+          - { browser: firefox, shard: 2, shards: 2 }
+          - { browser: webkit, shard: 1, shards: 3 }
+          - { browser: webkit, shard: 2, shards: 3 }
+          - { browser: webkit, shard: 3, shards: 3 }
+    env:
+      FLOWACT_BROWSERS: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup
+      - working-directory: apps/demo
+        run: node test/run.mjs $(ls test/*.test.* | awk 'NR % ${{ matrix.shards }} == ${{ matrix.shard }} - 1')

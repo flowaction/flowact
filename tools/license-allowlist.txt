@@ -1,0 +1,17 @@
+# One SPDX id per line. Append "dev" to allow it only in devDependency trees.
+# Used by tools/check-deps.mjs. OR expressions pass if any part is allowed; AND needs every part.
+MIT
+ISC
+BSD-2-Clause
+BSD-3-Clause
+Apache-2.0
+0BSD
+MPL-2.0 dev
+CC-BY-4.0 dev
+# Permissive, with a patent grant, and approved by the OSI. Build tools only (astro, svgo, sitemap).
+BlueOak-1.0.0 dev
+# A public domain dedication, not a license: the data tables svgo reads. No condition to carry.
+CC0-1.0 dev
+# A font license: free to use and serve, the font itself may not be sold alone. The showcase site only (apps/showcase,
+# which is not published); no package may depend on a font.
+OFL-1.1 dev

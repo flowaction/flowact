@@ -1,0 +1,26 @@
+{
+  "id": "990031",
+  "name": "Sprint 7 (11/2 - 11/13)",
+  "orderindex": 7,
+  "content": "",
+  "assignee": null,
+  "task_count": "10",
+  "due_date": "1794538800000",
+  "due_date_time": false,
+  "start_date": "1793588400000",
+  "start_date_time": null,
+  "folder": {
+    "id": "880021",
+    "name": "Sprints",
+    "hidden": false,
+    "access": true
+  },
+  "space": {
+    "id": "770011",
+    "name": "Platform",
+    "access": true
+  },
+  "archived": false,
+  "override_statuses": false,
+  "permission_level": "create"
+}

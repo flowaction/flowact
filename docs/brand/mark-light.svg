@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="flowact">
+  <title>flowact</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .line { stroke-dasharray: 1 1; animation: line .75s cubic-bezier(.2, .8, .2, 1) backwards }
+      .dot { transform-origin: 66px 61px; animation: dot .75s cubic-bezier(.2, .8, .2, 1) .45s backwards }
+    }
+    @keyframes line { from { stroke-dashoffset: 1 } }
+    @keyframes dot { from { transform: scale(0) } }
+  </style>
+  <path class="line" d="M29 92V47A29 29 0 0 1 58 18H84" pathLength="1" fill="none" stroke="#1740C8" stroke-width="20"/><circle class="dot" cx="66" cy="61" r="15" fill="#D43A2F"/>
+</svg>

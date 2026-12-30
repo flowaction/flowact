@@ -1,0 +1,11 @@
+{
+  "maxResults": 50,
+  "startAt": 0,
+  "isLast": true,
+  "values": [
+    { "id": 501, "state": "closed", "name": "ORB cycle 7", "startDate": "2026-10-12T02:00:00.000+02:00", "endDate": "2026-10-23T11:00:00.000+02:00", "completeDate": "2026-10-23T10:42:10.000+02:00", "originBoardId": 77, "goal": "Budget signed off" },
+    { "id": 502, "state": "active", "name": "ORB cycle 8", "startDate": "2026-10-26T01:00:00.000+01:00", "endDate": "2026-11-13T10:00:00.000+01:00", "originBoardId": 77, "goal": "Vehicles booked" },
+    { "id": 503, "state": "future", "name": "ORB cycle 9", "startDate": "2026-11-16T09:00:00.000+01:00", "endDate": "2026-11-27T18:00:00.000+01:00", "originBoardId": 77, "goal": "Photo upload fixed" },
+    { "id": 504, "state": "future", "name": "ORB cycle 10", "originBoardId": 77 }
+  ]
+}

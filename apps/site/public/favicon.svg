@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="flowact">
+  <title>flowact</title>
+  <style>
+    path { stroke: #1740c8 } circle { fill: #d43a2f }
+    @media (prefers-color-scheme: dark) { path { stroke: #fff } circle { fill: #ff8674 } }
+  </style>
+  <path d="M29 92V47A29 29 0 0 1 58 18H84" fill="none" stroke-width="20"/>
+  <circle cx="66" cy="61" r="15"/>
+</svg>

@@ -1,0 +1,39 @@
+{
+  "startAt": 0,
+  "maxResults": 50,
+  "total": 3,
+  "issues": [
+    {
+      "id": "40002",
+      "key": "ORB-2",
+      "fields": {
+        "summary": "Book vehicle rentals",
+        "duedate": "2026-11-27",
+        "sprint": { "id": 502, "state": "active", "name": "ORB cycle 8", "startDate": "2026-10-26T01:00:00.000+01:00", "endDate": "2026-11-13T10:00:00.000+01:00", "goal": "Vehicles booked" },
+        "closedSprints": [
+          { "id": 501, "state": "closed", "name": "ORB cycle 7", "startDate": "2026-10-12T02:00:00.000+02:00", "endDate": "2026-10-23T11:00:00.000+02:00", "completeDate": "2026-10-23T10:42:10.000+02:00", "goal": "Budget signed off" }
+        ],
+        "timetracking": { "originalEstimate": "3d", "originalEstimateSeconds": 86400, "remainingEstimate": "1d 4h", "remainingEstimateSeconds": 43200, "timeSpent": "1d 4h", "timeSpentSeconds": 43200 }
+      }
+    },
+    {
+      "id": "40003",
+      "key": "ORB-3",
+      "fields": {
+        "summary": "Compare rental quotes",
+        "duedate": null,
+        "sprint": { "id": 502, "state": "active", "name": "ORB cycle 8", "startDate": "2026-10-26T01:00:00.000+01:00", "endDate": "2026-11-13T10:00:00.000+01:00", "goal": "Vehicles booked" },
+        "closedSprints": []
+      }
+    },
+    {
+      "id": "40007",
+      "key": "ORB-7",
+      "fields": {
+        "summary": "Photo upload fails on slow links",
+        "duedate": "2026-11-13",
+        "sprint": { "id": 502, "state": "active", "name": "ORB cycle 8", "startDate": "2026-10-26T01:00:00.000+01:00", "endDate": "2026-11-13T10:00:00.000+01:00", "goal": "Vehicles booked" }
+      }
+    }
+  ]
+}

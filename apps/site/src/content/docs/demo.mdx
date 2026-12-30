@@ -1,0 +1,69 @@
+---
+title: Live demo
+description: Every view running on this page, in the framework and the preset you pick.
+---
+
+import Example from '../../components/Example.astro';
+import Switches from '../../components/Switches.astro';
+
+Each example below is a real page of the suite running in this one, on local data, with no server behind it. Pick a
+framework per example, and a preset and brightness for all of them. The same switches work on the page you get from
+"Open in a new tab", so you can send someone a link to exactly what you are looking at.
+
+<Switches />
+
+## Several projects on one screen
+
+<Example
+  page="showcase"
+  title="Three projects on one screen"
+  height={560}
+  picture="docs/screenshots/showcase"
+  note="Three projects, four teams, one list of records. The Gantt, the workload under it, and the chart read the same store."
+/>
+
+<Example
+  page="multi-project"
+  title="Three projects from two sources"
+  height={820}
+  note="Two services in one store. Shift moves a task of each in one edit, and the second button makes one service refuse its next save, which rolls back its own record and leaves the other's."
+/>
+
+## Gantt
+
+<Example page="gantt" title="Gantt" height={520} note="10,000 tasks, a work calendar, baselines, and the critical path. Drag a bar, and the tasks after it follow." />
+
+## Grid
+
+<Example page="grid" title="Grid" height={520} note="Sorting, filtering, grouping, a tree, frozen columns, and cell editing over a large set of rows." />
+
+<Example page="grid-pivot" title="Pivot table" height={460} note="The same records summed across two axes." />
+
+## Scheduler
+
+<Example page="scheduler" title="Scheduler" height={520} note="Events on a resource axis. Drag to move or resize, and drag on empty time to add." />
+
+## Kanban
+
+<Example page="kanban" title="Kanban board" height={520} note="Columns, swimlanes, and card moves saved as one change." />
+
+## Timeline and workload
+
+<Example page="timeline-view" title="Timeline view" height={460} note="Records on a time axis with no hierarchy, grouped into rows." />
+
+<Example page="workload" title="Resource load" height={420} note="How much of each person's working time the assignments take." />
+
+## Charts
+
+<Example page="chart" title="Time axis chart" height={420} note="A chart that shares the time axis of the schedule views." />
+
+<Example page="chart-plot" title="General chart" height={420} note="Bars, lines, areas, and the other kinds, on the usual axes." />
+
+## Diagrams
+
+<Example page="graph" title="Dependency graph" height={460} note="A network of tasks and their dependencies, laid out automatically." />
+
+## Time editors
+
+<Example page="time-editor" title="Time editor" height={380} note="One control for a date, a date and time, a duration, a period, or a recurrence rule." />
+

@@ -1,0 +1,6 @@
+{
+  "history": {
+    "icalendar": "RFC 5545 has no history representation. CREATED, DTSTAMP, LAST-MODIFIED and SEQUENCE (3.8.7) give the latest change time and a revision number, not which property changed or its previous value. https://www.rfc-editor.org/rfc/rfc5545#section-3.8.7",
+    "mspdi": "MSPDI has no history representation. Project CreationDate, LastSaved and Revision and task CreateDate give creation time, last save time and a save count; Baseline keeps saved copies of planned values without change times. None says which element changed or its previous value. https://learn.microsoft.com/en-us/office-project/xml-data-interchange/xml-schema-for-the-project-element"
+  }
+}

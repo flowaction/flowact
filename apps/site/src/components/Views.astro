@@ -1,0 +1,42 @@
+---
+/**
+ * The views, one line and one picture each, in the README's order and under its names, so the two front pages
+ * say the same. The pictures are shot by tools/readme-showcase.mjs into docs/screenshots/home, every view in the
+ * default preset so the row reads as one product; tools/content.mjs copies them into public/img. The presets are
+ * shown where they belong, in the theme reference, not as nine looks in one row.
+ *
+ * Basic UI is the exception: it has no plain demo page yet, only one per framework, so it keeps the picture its
+ * own README was shot in until that kit lands.
+ *
+ * Both pictures are in the page and the theme hides one. Starlight's own `light:sl-hidden` utility sits in a
+ * cascade layer that an unlayered rule of this site would beat, so the pair of classes is the site's own.
+ */
+import { href } from '../../site.config.mjs';
+
+const shot = (name: string) => href(`/img/docs/screenshots/${name}.png`);
+
+const VIEWS = [
+  ['Gantt', '/demo/#gantt', 'Dependencies, critical path, baselines, resource load, split tasks.', 'home/gantt-light', 'home/gantt-dark'],
+  ['Grid', '/demo/#grid', 'Tree rows, grouping, pivot, filters, range selection, Excel and CSV.', 'home/grid-light', 'home/grid-dark'],
+  ['Scheduler', '/demo/#scheduler', 'Day to year, resources, recurring events, time zones.', 'home/scheduler-light', 'home/scheduler-dark'],
+  ['Kanban', '/demo/#kanban', 'Swimlanes, work in progress limits, a card editor.', 'home/kanban-light', 'home/kanban-dark'],
+  ['Timeline and workload', '/demo/#timeline-and-workload', 'Several items in a lane, load against capacity.', 'home/timeline-light', 'home/timeline-dark'],
+  ['Charts', '/demo/#charts', 'Burndown, cumulative flow, and general charts from bar to Sankey.', 'home/chart-light', 'home/chart-dark'],
+  ['Diagrams', '/demo/#diagrams', 'Dependency network, flowchart, org chart, mind map.', 'home/graph-light', 'home/graph-dark'],
+  ['Time editors', '/demo/#time-editors', 'Dates, intervals, durations, recurrence.', 'home/time-editor-light', 'home/time-editor-dark'],
+  ['Basic UI', '/reference/ui/', 'Forms, dates, dialogs, menus, navigation, notices, layout, and chat, the same in four frameworks.', 'components/controls-in-context-soft-light', 'components/controls-in-context-graphite-dark'],
+] as const;
+---
+
+<ul class="site-views">
+  {VIEWS.map(([title, path, line, light, dark]) => (
+    <li>
+      <a href={href(path)}>
+        <img class="site-light" src={shot(light)} alt={`${title}, light`} loading="lazy" decoding="async" />
+        <img class="site-dark" src={shot(dark)} alt={`${title}, dark`} loading="lazy" decoding="async" />
+        <strong>{title}</strong>
+      </a>
+      <p>{line}</p>
+    </li>
+  ))}
+</ul>

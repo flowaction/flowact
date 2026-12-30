@@ -1,0 +1,229 @@
+/*
+ * Demo page controls: the page header and the buttons, toggles, fields, and toolbars a demo
+ * page puts around a component. Sizes and colors read the theme tokens; each fallback is
+ * the neutral look a page has without `?theme=`. Component-internal controls keep their own style text in packages.
+ *
+ * Roles. One `is-primary` per toolbar, for the action that commits (Apply, Save). The default button is for actions
+ * that open, export, or compute without committing. `is-quiet` drops the box for low-emphasis actions next to a
+ * primary. `is-danger` marks an action that throws work away; quiet danger is the usual form, solid danger is for a
+ * confirm step. `is-icon` is a square button with an accessible name in `aria-label`. A `demo-seg` group joins buttons
+ * with `aria-pressed` (or links with `aria-current`) into one view switch.
+ *
+ * Every control is `--demo-h` tall in every state: the border is always drawn (transparent when the role shows none),
+ * labels never wrap, and a toolbar wraps whole groups. Lengths a density or text scale multiplies are rounded to whole
+ * pixels, so the header ends on a pixel row and the component under it draws its lines sharp.
+ */
+:root {
+  --demo-h: round(calc(28px * var(--fs-density, 1)), 1px);
+  --demo-gap: round(calc(4px * var(--fs-density, 1)), 1px);
+  --demo-pad-x: round(calc(10px * var(--fs-density, 1)), 1px);
+  --demo-text: calc(13px * var(--fs-text-scale, 1));
+  --demo-radius: var(--fs-radius, 6px);
+  --demo-bw: var(--fs-border-width, 1px);
+  --demo-motion: calc(120ms * var(--fs-motion, 1));
+  --demo-bg: var(--fs-bg, #ffffff);
+  --demo-fg: var(--fs-fg, #1c2128);
+  --demo-muted-fg: var(--fs-muted-fg, #57606b);
+  --demo-surface: var(--fs-surface-1, #f4f5f7);
+  --demo-hover: var(--fs-surface-3, #e3e6ea);
+  --demo-muted: var(--fs-muted, #eceef1);
+  --demo-line: var(--fs-border, #d9dde3);
+  --demo-line-strong: var(--fs-border-strong, #8a919b);
+  --demo-input: var(--fs-input, #ffffff);
+  --demo-primary: var(--fs-primary, #2457c5);
+  --demo-on-primary: var(--fs-on-primary, #ffffff);
+  --demo-danger: var(--fs-danger, #c62f2b);
+  --demo-on-danger: var(--fs-on-danger, #ffffff);
+  --demo-selection: var(--fs-selection, #dce6fa);
+  --demo-on-selection: var(--fs-on-selection, #1c2128);
+  --demo-selection-line: var(--fs-selection-line, var(--demo-primary));
+  --demo-ring: var(--fs-ring, #2457c5);
+  /* Header height: padding, the title and description lines, the bottom border. Fill pages size the component from it. */
+  --demo-head-h: calc(var(--demo-gap) * 4 + round(calc(20px * var(--fs-text-scale, 1)), 1px) + round(calc(18px * var(--fs-text-scale, 1)), 1px) + var(--demo-bw));
+}
+
+/*
+ * Page header: title and one-line description on the start side, the page toolbar on the end side. The 8px inline
+ * padding puts the title on the line where the component's first column of text starts (grid cells, plot margin).
+ */
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--demo-gap) * 2) 24px;
+  box-sizing: border-box;
+  min-height: var(--demo-head-h);
+  padding: calc(var(--demo-gap) * 2) 8px;
+  border-block-end: var(--demo-bw) solid var(--demo-line);
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  font-family: var(--fs-font, system-ui, sans-serif);
+}
+.demo-title { flex: 1 1 280px; min-width: 0; }
+.demo-title h1 {
+  margin: 0;
+  font: 650 calc(15px * var(--fs-text-scale, 1)) / round(calc(20px * var(--fs-text-scale, 1)), 1px) var(--fs-font-heading, var(--fs-font, system-ui, sans-serif));
+  letter-spacing: var(--fs-letter-spacing, normal);
+}
+.demo-title p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--demo-muted-fg);
+  font-size: var(--demo-text);
+  line-height: round(calc(18px * var(--fs-text-scale, 1)), 1px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Toolbar: groups sit side by side and wrap as units; a thin rule starts every group after the first. */
+.demo-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--demo-gap) calc(var(--demo-gap) * 3); min-width: 0; margin-inline-start: auto; }
+.demo-group { display: inline-flex; align-items: center; gap: var(--demo-gap); }
+/* A group a script fills later takes no room, and draws no rule, until it has content. */
+.demo-group:empty { display: none; }
+/* Limit: a group that wraps to a new line keeps its leading rule; at 1280px no demo toolbar wraps. */
+.demo-group + .demo-group::before {
+  content: "";
+  align-self: center;
+  width: var(--demo-bw);
+  height: calc(var(--demo-h) * 0.6);
+  margin-inline-end: calc(var(--demo-gap) * 2);
+  background: var(--demo-line);
+}
+/* A status line (role="status") before the groups: it grows toward the start, so the buttons never move. */
+.demo-status {
+  max-width: 44ch;
+  overflow: hidden;
+  color: var(--demo-muted-fg);
+  font-size: calc(12px * var(--fs-text-scale, 1));
+  font-variant-numeric: var(--fs-numeric, tabular-nums);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A toolbar row on its own, outside the header (export bars under a component). */
+.demo-bar { justify-content: flex-start; margin: 0; padding: 8px; }
+
+/* Buttons. */
+.demo-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--demo-h);
+  min-width: var(--demo-h);
+  margin: 0;
+  padding: 0 var(--demo-pad-x);
+  border: var(--demo-bw) solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  background: var(--demo-surface);
+  color: var(--demo-fg);
+  font: 500 var(--demo-text) / 1 var(--fs-font, system-ui, sans-serif);
+  letter-spacing: var(--fs-letter-spacing, normal);
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--demo-motion), border-color var(--demo-motion), color var(--demo-motion), box-shadow var(--demo-motion);
+}
+.demo-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--demo-hover); }
+.demo-btn:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-hover) 88%, var(--demo-fg)); }
+.demo-btn > svg { flex: none; width: 16px; height: 16px; }
+
+.demo-btn.is-primary { border-color: var(--demo-primary); background: var(--demo-primary); color: var(--demo-on-primary); font-weight: 600; }
+.demo-btn.is-primary:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-primary) 88%, var(--demo-fg)); border-color: color-mix(in srgb, var(--demo-primary) 88%, var(--demo-fg)); }
+.demo-btn.is-primary:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-primary) 76%, var(--demo-fg)); }
+
+.demo-btn.is-quiet { border-color: transparent; background: transparent; }
+.demo-btn.is-quiet:hover:not(:disabled, [aria-disabled="true"]) { background: var(--demo-hover); }
+
+/* Danger text is mixed toward the body text, so it keeps text contrast where the danger fill alone would not. */
+.demo-btn.is-danger { border-color: var(--demo-danger); background: var(--demo-danger); color: var(--demo-on-danger); }
+.demo-btn.is-danger:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-danger) 88%, var(--demo-fg)); }
+.demo-btn.is-danger.is-quiet { border-color: transparent; background: transparent; color: color-mix(in srgb, var(--demo-danger) 78%, var(--demo-fg)); }
+.demo-btn.is-danger.is-quiet:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-danger) 12%, transparent); }
+.demo-btn.is-danger.is-quiet:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-danger) 20%, transparent); }
+
+.demo-btn.is-icon { width: var(--demo-h); padding: 0; }
+
+/* Unavailable: flat muted fill and muted text in every role, so a disabled primary does not read as the next step. */
+:root .demo-btn:is(:disabled, [aria-disabled="true"]) { border-color: var(--demo-line); background: var(--demo-muted); color: var(--demo-muted-fg); cursor: not-allowed; }
+:root .demo-btn.is-quiet:is(:disabled, [aria-disabled="true"]) { border-color: transparent; background: transparent; }
+
+/* Segmented view switch: joined buttons, the pressed one in the selection colors with a selection-line edge. */
+.demo-seg { display: inline-flex; align-items: center; }
+.demo-seg > .demo-btn { border-radius: 0; }
+.demo-seg > .demo-btn + .demo-btn { margin-inline-start: calc(var(--demo-bw) * -1); }
+.demo-seg > .demo-btn:first-child { border-start-start-radius: var(--demo-radius); border-end-start-radius: var(--demo-radius); }
+.demo-seg > .demo-btn:last-child { border-start-end-radius: var(--demo-radius); border-end-end-radius: var(--demo-radius); }
+.demo-seg > .demo-btn:hover, .demo-seg > .demo-btn:focus-visible { position: relative; z-index: 1; }
+/* :root lifts it over the hover rules, so a pressed button keeps its colors under the pointer. */
+:root .demo-btn:is([aria-pressed="true"], [aria-current]) {
+  position: relative;
+  z-index: 2;
+  border-color: var(--demo-selection-line);
+  background: var(--demo-selection);
+  box-shadow: inset 0 0 0 var(--demo-bw) var(--demo-selection-line);
+  color: var(--demo-on-selection);
+  font-weight: 600;
+}
+
+/* Fields. */
+.demo-field { display: inline-flex; align-items: center; gap: 6px; color: var(--demo-muted-fg); font-size: var(--demo-text); white-space: nowrap; }
+.demo-input, .demo-select {
+  box-sizing: border-box;
+  height: var(--demo-h);
+  margin: 0;
+  padding: 0 calc(8px * var(--fs-density, 1));
+  border: var(--demo-bw) solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  background: var(--demo-input);
+  color: var(--demo-fg);
+  font: 400 var(--demo-text) / 1 var(--fs-font, system-ui, sans-serif);
+  transition: border-color var(--demo-motion), box-shadow var(--demo-motion);
+}
+.demo-input[type="number"] { font-variant-numeric: var(--fs-numeric, tabular-nums); }
+.demo-input:hover, .demo-select:hover { border-color: var(--demo-fg); }
+.demo-input:disabled, .demo-select:disabled { border-color: var(--demo-line); background: var(--demo-muted); color: var(--demo-muted-fg); cursor: not-allowed; }
+/* A file input: the picker button as a default button, the chosen name as muted text. */
+.demo-input[type="file"] { height: auto; padding: 0; border: 0; background: none; color: var(--demo-muted-fg); }
+.demo-input[type="file"]::file-selector-button {
+  box-sizing: border-box;
+  height: var(--demo-h);
+  margin-inline-end: 8px;
+  padding: 0 var(--demo-pad-x);
+  border: var(--demo-bw) solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  background: var(--demo-surface);
+  color: var(--demo-fg);
+  font: 500 var(--demo-text) / 1 var(--fs-font, system-ui, sans-serif);
+  cursor: pointer;
+  transition: background-color var(--demo-motion);
+}
+.demo-input[type="file"]:hover::file-selector-button { background: var(--demo-hover); }
+.demo-check { width: 16px; height: 16px; margin: 0; accent-color: var(--demo-primary); }
+
+.demo-btn:focus-visible, .demo-input:focus-visible, .demo-select:focus-visible, .demo-check:focus-visible {
+  outline: var(--fs-focus-width, 2px) solid var(--demo-ring);
+  outline-offset: var(--fs-focus-offset, 2px);
+}
+
+@media (forced-colors: active) {
+  .demo-btn, .demo-btn.is-quiet, .demo-btn.is-danger.is-quiet, .demo-input, .demo-select, .demo-input[type="file"]::file-selector-button { border-color: ButtonText; }
+  :root .demo-btn:is([aria-pressed="true"], [aria-current]) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none; }
+  :root .demo-btn:is(:disabled, [aria-disabled="true"]) { border-color: GrayText; color: GrayText; }
+  .demo-btn:focus-visible, .demo-input:focus-visible, .demo-select:focus-visible, .demo-check:focus-visible { outline-color: Highlight; }
+  .demo-group + .demo-group::before { background: CanvasText; }
+}
+
+/* In a theme page pane the pane names the page: the header keeps its toolbar and drops the title. */
+:root[data-embedded] { --demo-head-h: calc(var(--demo-gap) * 4 + var(--demo-h) + var(--demo-bw)); }
+:root[data-embedded]:not(:has(.demo-head .demo-toolbar)) { --demo-head-h: 0px; }
+/* Child margins stay inside the body, so a page that fits its pane does not scroll by them. */
+:root[data-embedded] body { display: flow-root; }
+:root[data-embedded] body.demo-fill { display: flex; flex-direction: column; }
+:root[data-embedded] body.demo-fill > :is(#root, #board, .with-panel) { flex: 1; min-height: 0; height: auto; }
+:root[data-embedded] .demo-title { display: none; }
+:root[data-embedded] .demo-head:not(:has(.demo-toolbar)) { display: none; }

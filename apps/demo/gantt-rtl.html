@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="fs-budget-ms" content="107">
+<title>gantt, vanilla, right to left</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<body class="demo-fill">
+<header class="demo-head" dir="rtl">
+<div class="demo-title"><h1>Gantt, right to left</h1><p>Drag bars to move or resize tasks. Level resources previews a plan; apply or discard it.</p></div>
+<div class="demo-toolbar">
+<span id="level-status" class="demo-status" role="status"></span>
+<div class="demo-group" role="group" aria-label="Zoom"><div id="zoom-levels" class="fs-seg" role="radiogroup" aria-label="Zoom level"></div><div class="fs-group"><button type="button" id="zoom-out" class="fs-btn" data-variant="outline" data-size="sm" data-icon aria-label="Zoom out" title="Zoom out"><svg class="fs-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14M5 7h4"/></svg></button><button type="button" id="zoom-in" class="fs-btn" data-variant="outline" data-size="sm" data-icon aria-label="Zoom in" title="Zoom in"><svg class="fs-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14M5 7h4M7 5v4"/></svg></button></div></div>
+<div class="demo-group" role="group" aria-label="Resource leveling"><button type="button" id="level" class="fs-btn" data-variant="outline" data-size="sm">Level resources</button><button type="button" id="discard" class="fs-btn is-danger" data-variant="ghost" data-size="sm">Discard</button><button type="button" id="apply" class="fs-btn" data-size="sm">Apply</button></div>
+</div>
+</header>
+<main id="root" dir="rtl"></main>
+<script type="module" src="/src/gantt.ts"></script>
+</html>

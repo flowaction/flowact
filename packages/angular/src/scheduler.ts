@@ -1,0 +1,223 @@
+/**
+ * Angular wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the
+ * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at most;
+ * a change of an input with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest input. An
+ * `<ng-template fsSchedulerEvent let-record>` child renders each event's content as a view
+ * attached to the application, and an `editor` component renders in the event editor dialog. `viewChange` and
+ * `dateChange`, with `selectionChange` and `open`, are outputs; the scheduler instance is `engine`.
+ */
+import type { Id, Store } from '@flowact/data';
+import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import {
+  createScheduler,
+  type EventContentContext,
+  type EventEditorContext,
+  type EventEditorFactory,
+  type EventFields,
+  type EventWriter,
+  type Scheduler as SchedulerEngine,
+  type SchedulerOptions,
+  type SchedulerTooltipContext,
+  type SchedulerView,
+} from '@flowact/scheduler';
+import {
+  ApplicationRef,
+  Component,
+  ContentChild,
+  Directive,
+  ElementRef,
+  EventEmitter,
+  Injector,
+  Input,
+  Output,
+  TemplateRef,
+  PLATFORM_ID,
+  inject,
+  type AfterViewInit,
+  type OnChanges,
+  type OnDestroy,
+  type SimpleChange,
+  type SimpleChanges,
+  type Type,
+} from '@angular/core';
+import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
+import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
+
+/** What an `fsSchedulerEvent` template gets: the event's record as the implicit `let-record`, and the content context by name. */
+export interface SchedulerEventContext<R> extends EventContentContext<R> {
+  readonly $implicit: R;
+}
+
+/** `<ng-template fsSchedulerEvent let-record>`: renders each event's content in every view, in place of its title and time. */
+@Directive({ selector: 'ng-template[fsSchedulerEvent]' })
+export class SchedulerEvent<R = unknown> {
+  readonly template: TemplateRef<SchedulerEventContext<R>> = inject(TemplateRef);
+}
+
+const contextOf = <R>(ctx: EventContentContext<R>): SchedulerEventContext<R> => ({ ...ctx, $implicit: ctx.record });
+
+/** What an `fsSchedulerTooltip` template gets: the event's record as the implicit `let-record`, and the tooltip context by name. */
+export interface SchedulerTooltipTemplateContext<R> extends SchedulerTooltipContext<R> {
+  readonly $implicit: R;
+}
+
+/** `<ng-template fsSchedulerTooltip let-record>`: draws the description box of the event the pointer rests on or the keyboard focuses. */
+@Directive({ selector: 'ng-template[fsSchedulerTooltip]' })
+export class SchedulerTooltip<R = unknown> {
+  readonly template: TemplateRef<SchedulerTooltipTemplateContext<R>> = inject(TemplateRef);
+}
+
+const tooltipContextOf = <R>(ctx: SchedulerTooltipContext<R>): SchedulerTooltipTemplateContext<R> => ({ ...ctx, $implicit: ctx.record });
+
+const CREATE = keysOf(SCHEDULER, 'recreate');
+const LIVE = keysOf(SCHEDULER, 'live');
+const OPTIONS = keysOf(SCHEDULER, 'recreate', 'setter', 'live');
+/** What of `groups` recreates the scheduler: all but `onHiddenChange`. */
+const groupParts = (g: SchedulerOptions<unknown>['groups']): unknown[] => [g?.field, g?.list, g?.hidden, g?.color];
+const recreates = (k: string, change: SimpleChange | undefined): boolean => {
+  if (!change) return false;
+  if (k !== 'groups') return createChanged(change);
+  const next = groupParts(change.currentValue);
+  return groupParts(change.previousValue).some((v, i) => !same(v, next[i]));
+};
+
+@Component({
+  selector: 'fs-scheduler',
+  template: '',
+  host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
+})
+export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  @Input({ required: true }) store!: Store<R>;
+  @Input({ required: true }) fields!: EventFields<R>;
+  @Input({ required: true }) writer!: EventWriter<R>;
+  @Input({ required: true }) title!: (record: R) => string;
+  @Input() create?: SchedulerOptions<R, U>['create'];
+  @Input() view?: SchedulerView | undefined;
+  @Input() views?: SchedulerOptions<R, U>['views'];
+  @Input() date?: SchedulerOptions<R, U>['date'];
+  @Input() weekStart?: SchedulerOptions<R, U>['weekStart'];
+  @Input() hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
+  @Input() period?: SchedulerOptions<R, U>['period'];
+  @Input() zone?: string | undefined;
+  @Input() now?: SchedulerOptions<R, U>['now'];
+  @Input() snapMinutes?: number | undefined;
+  @Input() hourHeight?: number | undefined;
+  @Input() minEventWidth?: number | undefined;
+  @Input() scrollHour?: number | undefined;
+  @Input() hours?: SchedulerOptions<R, U>['hours'];
+  @Input() calendar?: SchedulerOptions<R, U>['calendar'];
+  @Input() blocked?: SchedulerOptions<R, U>['blocked'];
+  @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];
+  @Input() canDrop?: SchedulerOptions<R, U>['canDrop'];
+  @Input() maxLanes?: number | undefined;
+  @Input() maxAllDayLanes?: number | undefined;
+  @Input() agendaDays?: number | undefined;
+  @Input() gridView?: SchedulerOptions<R, U>['gridView'];
+  @Input() locale?: string | undefined;
+  /** Hour cycle of times and `Intl` calendar id of the month, grid and year views and of date text. A change recreates the scheduler. */
+  @Input() hourCycle?: SchedulerOptions<R, U>['hourCycle'];
+  @Input() calendarSystem?: string | undefined;
+  /** Draws the built-in toolbar; default true. See `SchedulerOptions.toolbar`. A change recreates the scheduler. */
+  @Input() toolbar?: boolean | undefined;
+  @Input() label?: string | undefined;
+  /** Replaces some or all of the scheduler's `DEFAULT_MESSAGES`. A change recreates the scheduler. */
+  @Input() messages?: SchedulerOptions<R, U>['messages'];
+  @Input() icons?: SchedulerOptions<R, U>['icons'];
+  @Input() timeEditorMessages?: SchedulerOptions<R, U>['timeEditorMessages'];
+  /** The default editor's date grid. See `SchedulerOptions.dateGrid`. A change recreates the scheduler. */
+  @Input() dateGrid?: SchedulerOptions<R, U>['dateGrid'];
+  /** The date and time inputs as the suite's own sections. See `SchedulerOptions.segmentedInput`. A change recreates the scheduler. */
+  @Input() segmentedInput?: SchedulerOptions<R, U>['segmentedInput'];
+  @Input() resources?: SchedulerOptions<R, U>['resources'];
+  @Input() groups?: SchedulerOptions<R, U>['groups'];
+  @Input() member?: SchedulerOptions<R, U>['member'];
+  /** Shows only the records it answers true for. See `SchedulerOptions.filter`. */
+  @Input() filter?: SchedulerOptions<R, U>['filter'];
+  /** Period mode when its provider has `loadPeriod`. See `SchedulerOptions.connection`. */
+  @Input() connection?: SchedulerOptions<R, U>['connection'];
+  /** Controlled selection. See `SchedulerOptions.selection`. */
+  @Input() selection?: readonly Id[] | undefined;
+  /**
+   * Replaces the default event editor with a component that gets the inputs it declares of `record` and `occurrence` and
+   * emits every new draft, a patch of the record, from its `change` output. Read when the scheduler is created.
+   */
+  @Input() editor?: Type<unknown> | undefined;
+  /** Replaces the default event editor with the core factory, `SchedulerOptions.editor`. Ignored when `editor` is set. Read when the scheduler is created. */
+  @Input() editorFactory?: EventEditorFactory<R> | undefined;
+
+  @Output() readonly viewChange = new EventEmitter<SchedulerView>();
+  @Output() readonly dateChange: EventEmitter<SchedulerEngine['date']> = new EventEmitter();
+  @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+
+  /** Read when the scheduler is created. */
+  @ContentChild(SchedulerEvent) event?: SchedulerEvent<R>;
+  /** Read when the scheduler is created. */
+  @ContentChild(SchedulerTooltip) tooltip?: SchedulerTooltip<R>;
+
+  /** The scheduler instance, from view init until destroy. */
+  engine: SchedulerEngine | null = null;
+
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly appRef = inject(ApplicationRef);
+  private readonly injector = inject(Injector);
+
+  ngAfterViewInit(): void {
+    if (this.browser) this.make();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const scheduler = this.engine;
+    if (!scheduler) return;
+    if (CREATE.some((k) => recreates(k, changes[k])) || LIVE.some((k) => liveChanged(changes[k]))) {
+      this.ngOnDestroy();
+      this.make();
+      return;
+    }
+    // One draw for a change of an option or a new inline function; none for any other change detection.
+    if (LIVE.some((k) => changes[k])) scheduler.update();
+    // An input that follows the user's navigation through viewChange or dateChange is already shown.
+    if (changes['view'] && this.view !== undefined && this.view !== scheduler.view) scheduler.setView(this.view);
+    if (changes['date'] && this.date !== undefined && this.date !== scheduler.date) scheduler.setDate(this.date);
+    // A change that builds the same calendar again passes a new object; the scheduler reads what it holds.
+    // The resource calendars come with `resources`, which recreates.
+    if (changes['calendar'] || changes['resources']) scheduler.setCalendars({ ...(this.calendar && { calendar: this.calendar }), ...(this.resources?.calendars && { calendars: this.resources.calendars }) });
+    if (changes['selection'] && this.selection) scheduler.setSelection(this.selection);
+    if (changes['filter']) scheduler.setFilter(this.filter);
+  }
+
+  ngOnDestroy(): void {
+    this.engine?.destroy();
+    this.engine = null;
+  }
+
+  /** Not `create`: that name is the `create` input. */
+  private make(): void {
+    const { editor, editorFactory, appRef, groups } = this;
+    const template = this.event?.template;
+    const tip = this.tooltip?.template;
+    this.engine = createScheduler<R, U>(this.host, {
+      ...defined(this, OPTIONS),
+      ...liveOf(() => this, LIVE),
+      ...(editor ? { editor: dialogEditor<R, EventEditorContext<R>>(appRef, this.injector, editor) } : editorFactory && { editor: editorFactory }),
+      ...(template && {
+        eventContent: (el, ctx) => {
+          const view = mountTemplate(appRef, template, el, contextOf(ctx));
+          return { update: (next) => view.update(contextOf(next)), destroy: view.destroy };
+        },
+      }),
+      ...(tip && {
+        tooltip: (box, ctx) => {
+          const view = mountTemplate(appRef, tip, box, tooltipContextOf(ctx));
+          return { update: (next) => view.update(tooltipContextOf(next)), destroy: view.destroy };
+        },
+      }),
+      ...(groups && { groups: { ...groups, onHiddenChange: (hidden) => this.groups?.onHiddenChange?.(hidden) } }),
+      onViewChange: (v) => this.viewChange.emit(v),
+      onDateChange: (d) => this.dateChange.emit(d),
+      onSelectionChange: (c) => this.selectionChange.emit(c),
+      onOpen: (o) => this.open.emit(o),
+    });
+  }
+}

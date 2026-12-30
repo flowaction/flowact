@@ -1,0 +1,271 @@
+// The showcase in Chrome, on the built site: every page and every framed screen opens without an error and without a
+// request to another host, the headline follows the plan, one look reaches the site and its frames, and axe finds nothing
+// serious. Takes the machine-wide browser lock.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { after, before, test } from 'node:test';
+import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
+import { PART_GROUPS, SCREENS } from '../src/screens.ts';
+
+const skip = browserSkip();
+const here = new URL('..', import.meta.url).pathname;
+const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/themes', '/open', '/scale', '/create'];
+const LIVE = [...Object.keys(SCREENS).map((name) => `/live/${name}`), ...PART_GROUPS.map(([name]) => `/live/parts/${name}`)];
+let server;
+let browser;
+let address;
+
+const freePort = () => new Promise((done) => {
+  const probe = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = probe.address();
+    probe.close(() => done(port));
+  });
+});
+
+before(async () => {
+  if (skip) return;
+  if (!process.env.FLOWACT_BUILT) execFileSync('pnpm', ['build'], { cwd: here, stdio: 'ignore', timeout: 300_000 });
+  await suiteLock();
+  const port = await freePort();
+  address = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, [createRequire(import.meta.url).resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)], { cwd: here, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((ready, failed) => {
+    server.stdout.on('data', (text) => String(text).includes('Ready') && ready());
+    server.once('exit', () => failed(new Error('the site did not start')));
+  });
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+/** A page of the site, and what went wrong on it. */
+async function open(path, options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
+  const wrong = [];
+  page.on('pageerror', (error) => wrong.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && wrong.push(message.text()));
+  page.on('request', (request) => /^(data|blob):/.test(request.url()) || request.url().startsWith(address) || wrong.push(`asks ${request.url()}`));
+  // What a script changed before React took the page over: it names the element if the two ever disagree.
+  await page.addInitScript(() => {
+    globalThis.early = [];
+    new MutationObserver((all) => {
+      if (globalThis.early.length < 40 && document.readyState !== 'loading') globalThis.early.push(...all.slice(0, 5).map((one) => `${one.type} ${one.attributeName ?? ''} ${one.target.outerHTML?.slice(0, 160) ?? one.target.data}`));
+    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+  await page.goto(address + path, { waitUntil: 'load' });
+  if (wrong.some((text) => /React error #4[12]/.test(text))) wrong.push(...(await page.evaluate(() => globalThis.early)));
+  return { page, wrong };
+}
+const shown = (page) => page.waitForFunction(() => !document.querySelector('[aria-busy="true"]') && document.documentElement.dataset.fsPreset);
+
+test('every framed page draws, with no error and nothing asked of another host', { skip }, async () => {
+  for (const path of LIVE) {
+    const { page, wrong } = await open(path);
+    await shown(page);
+    assert.ok((await page.locator('main').innerText()).length > 20, `${path} is empty`);
+    assert.deepEqual(wrong, [], path);
+    await page.close();
+  }
+});
+
+for (const width of [1440, 390]) {
+  test(`the pages at ${width} px: no error, no sideways scroll, nothing serious from axe`, { skip }, async () => {
+    for (const path of PAGES) {
+      const { page, wrong } = await open(path, { viewport: { width, height: 900 } });
+      await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width, `${path} scrolls sideways`);
+      await page.addScriptTag({ content: readFileSync(new URL('../../../tools/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8') });
+      const found = await page.evaluate(async () => {
+        const { violations } = await globalThis.axe.run({ exclude: ['iframe'] }, { iframes: false });
+        return violations.filter((one) => ['serious', 'critical'].includes(one.impact)).map((one) => `${one.id}: ${one.nodes.map((node) => node.html.slice(0, 120)).join(' | ')}`);
+      });
+      assert.deepEqual(found, [], path);
+      assert.deepEqual(wrong, [], path);
+      await page.close();
+    }
+  });
+}
+
+test('dragging a task moves the launch in the headline, and undo brings it back', { skip }, async () => {
+  const { page } = await open('/');
+  const said = () => page.locator('h1').innerText();
+  await page.keyboard.press('Shift'); // ends the show, so the plan is the visitor's
+  const first = await said();
+  const bar = page.locator('.fs-gantt-bar[data-id="p3"]');
+  await bar.waitFor();
+  const box = await bar.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction((text) => document.querySelector('h1').innerText !== text, first);
+  assert.match(await said(), /^The launch moved to \w+, (February|March) \d+\.$/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction((text) => document.querySelector('h1').innerText === text, first);
+  await page.close();
+});
+
+test('the first page shows by itself that the plan moves, and leaves nothing behind', { skip }, async () => {
+  const { page, wrong } = await open('/');
+  await page.getByRole('heading', { level: 1, name: 'The launch moved to Monday, March 1.' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'The launch is on Monday, February 22.' }).waitFor();
+  await page.locator('.show-hand').waitFor({ state: 'detached' });
+  assert.ok(await page.getByRole('button', { name: 'Undo' }).isDisabled());
+  assert.deepEqual(wrong, []);
+  await page.close();
+  const still = await open('/', { reducedMotion: 'reduce' });
+  await still.page.waitForTimeout(2600);
+  assert.equal(await still.page.locator('.show-hand').count(), 0);
+  assert.match(await still.page.locator('h1').innerText(), /February 22/);
+  await still.page.close();
+});
+
+test('an edit in one view is there in the next', { skip }, async () => {
+  const { page, wrong } = await open('/views');
+  const ways = page.locator('.ways-names button');
+  await ways.filter({ hasText: 'Board' }).click();
+  const card = page.locator('.fs-kb-card', { hasText: 'Book venues' });
+  await card.focus();
+  for (const key of ['Space', 'ArrowRight', 'Space']) await page.keyboard.press(key);
+  await ways.filter({ hasText: 'Grid' }).click();
+  const row = page.locator('.fs-grid-row', { hasText: 'Book venues' });
+  await row.waitFor();
+  assert.match(await row.innerText(), /Design/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.fs-grid-row')].some((one) => /Book venues/.test(one.textContent) && /No team yet/.test(one.textContent)));
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('every component runs its own example', { skip }, async () => {
+  const { page, wrong } = await open('/components');
+  await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
+  const examples = page.locator('.example');
+  const count = await examples.count();
+  assert.ok(count >= 109);
+  for (let i = 0; i < count; i += 3) await examples.nth(i).scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('.example > div')].every((one) => one.childNodes.length));
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('every chart draws and opens its code', { skip }, async () => {
+  const { page, wrong } = await open('/charts');
+  await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
+  const tiles = page.locator('.tile');
+  const count = await tiles.count();
+  assert.ok(count >= 28);
+  for (let i = 0; i < count; i++) {
+    await tiles.nth(i).scrollIntoViewIfNeeded();
+    await tiles.nth(i).locator('svg, canvas').first().waitFor();
+  }
+  await tiles.first().getByRole('button', { name: /Code/ }).click();
+  const code = page.locator('pre', { hasText: 'export default function' });
+  await code.waitFor();
+  assert.doesNotMatch(await code.innerText(), /@flowact/);
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('the code of a screen by its address, and the screen behind it', { skip }, async () => {
+  const { page, wrong } = await open('/screens/factory?code');
+  await page.locator('pre', { hasText: 'export function Factory' }).waitFor();
+  assert.doesNotMatch(await page.locator('pre').innerText(), /@flowact/);
+  for (const [label, own] of [['Vue', '<template>'], ['Svelte', '<script lang="ts">'], ['Angular', '@Component('], ['Its data', 'createStore']]) {
+    await page.getByRole('group', { name: 'File' }).getByText(label, { exact: true }).click();
+    await page.locator('pre', { hasText: own }).waitFor();
+    assert.doesNotMatch(await page.locator('pre').innerText(), /@flowact/);
+  }
+  assert.equal(new URL(page.url()).search, '?code=data');
+  await page.getByRole('group', { name: 'Show' }).getByText('Screen').click();
+  await page.frameLocator('iframe').getByRole('heading', { name: 'Factory' }).waitFor();
+  assert.equal(new URL(page.url()).search, '');
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('a screen opens in the look it was made with, and another one stays in the address', { skip }, async () => {
+  const { page } = await open('/screens/market');
+  const worn = (name) => page.frameLocator('iframe').locator(`html[data-fs-preset="${name}"]`).waitFor({ state: 'attached' });
+  await worn('midnight');
+  await page.getByRole('button', { name: 'Another look' }).click();
+  await page.waitForURL('**/screens/market?look=*');
+  const next = new URL(page.url()).searchParams.get('look');
+  await page.reload();
+  await worn(next.includes('.') ? 'house' : next);
+  await page.close();
+});
+
+test('a look from the themes reaches the site, its frames and the next page', { skip }, async () => {
+  const { page } = await open('/themes');
+  await page.getByRole('button', { name: 'Retro' }).click();
+  await page.locator('html[data-fs-preset="retro"][data-fs-mode="dark"]').waitFor({ state: 'attached' });
+  await page.locator('.head a[href="/components"]').click();
+  await page.waitForURL('**/components');
+  await page.frameLocator('iframe').first().locator('html[data-fs-preset="retro"]').waitFor({ state: 'attached' });
+  await page.close();
+});
+
+test('a file opens, is saved, and opens again; a wrong one says why', { skip }, async () => {
+  const { page, wrong } = await open('/open');
+  const pick = (file) => page.locator('input[type=file]').setInputFiles(file);
+  const says = (text) => page.getByRole('status').filter({ hasText: text }).waitFor();
+  for (const [example, drawn, save, again] of [['A Project file', '20 tasks', 'Project XML', 'plan.xml'], ['A calendar file', '13 events', 'Calendar file', 'events.ics'], ['An Excel file', '13 rows', 'Excel', 'table.xlsx']]) {
+    await page.getByRole('button', { name: example }).click();
+    await says(drawn);
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: `Save as ${save}` }).click();
+    await pick({ name: again, mimeType: '', buffer: readFileSync(await (await saved).path()) });
+    await page.getByRole('region', { name: `${again}, opened` }).waitFor();
+    await says(drawn);
+  }
+  await pick({ name: 'wrong.xml', mimeType: '', buffer: Buffer.from('<nope/>') });
+  await page.getByText('wrong.xml did not open').waitFor();
+  await page.getByRole('region', { name: 'table.xlsx, opened' }).waitFor();
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('a hundred thousand rows are made, sorted and scrolled to the last', { skip }, async () => {
+  const { page, wrong } = await open('/scale');
+  const ready = () => page.getByText('100,000 rows are in the grid.').waitFor();
+  await page.getByRole('button', { name: '100,000 rows', exact: true }).click();
+  await ready();
+  await page.getByText('Largest first', { exact: true }).click();
+  await page.locator('.scale-took', { hasText: 'Largest first' }).waitFor();
+  await ready();
+  const sums = (await page.locator('.opener-view [role="gridcell"]:last-child').allInnerTexts()).map((text) => Number(text.replace(/[^\d.]/g, '')));
+  assert.ok(sums.length > 10);
+  assert.deepEqual(sums, [...sums].sort((a, b) => b - a));
+  await page.getByText('As made', { exact: true }).click();
+  await page.locator('.scale-took', { hasText: 'As made' }).waitFor();
+  await ready();
+  await page.getByRole('button', { name: 'Scroll to the end' }).click();
+  await page.getByText('A-100000', { exact: true }).waitFor();
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('the maker: a choice, its address opened by another person, and a code that does not read', { skip }, async () => {
+  const { page } = await open('/create');
+  const primary = (at) => at.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--fs-primary').trim());
+  const before = await primary(page);
+  await page.getByRole('button', { name: 'Shuffle' }).click();
+  await page.waitForURL('**/create?preset=*');
+  const made = await primary(page);
+  assert.notEqual(made, before);
+  const other = await open(page.url().slice(address.length));
+  await other.page.waitForFunction((value) => getComputedStyle(document.documentElement).getPropertyValue('--fs-primary').trim() === value, made);
+  assert.deepEqual(other.wrong, []);
+  await page.close();
+  await other.page.close();
+  const broken = await open('/create?preset=nonsense');
+  await broken.page.getByText('That preset code does not read').first().waitFor();
+  assert.deepEqual(broken.wrong, []);
+  await broken.page.close();
+});

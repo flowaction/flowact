@@ -1,0 +1,110 @@
+/**
+ * Angular wrapper over the framework-free graph view. An `<ng-template fsGraphNode let-record>` child renders each
+ * drawn node as a view attached to the application; a node leaving the drawn area destroys its view. A change of
+ * `selection` goes through the view's setter; a change of any other input recreates the view. `selectionChange` and
+ * `open` are outputs; the view instance is `engine`.
+ */
+import type { Id, Store } from '@flowact/data';
+import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
+import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
+import { createChanged, mountTemplate } from './grid.ts';
+import { defined, GRAPH, keysOf } from './options.ts';
+
+/** What an `fsGraphNode` template gets: the node's record as the implicit `let-record`, and by name. */
+export interface GraphNodeContext<R> {
+  readonly $implicit: R;
+  readonly record: R;
+  /** The node's position in the store's order. */
+  readonly index: number;
+}
+
+/** `<ng-template fsGraphNode let-record>`: renders each node. Read when a node element is first filled. */
+@Directive({ selector: 'ng-template[fsGraphNode]' })
+export class GraphNode<R = unknown> {
+  readonly template: TemplateRef<GraphNodeContext<R>> = inject(TemplateRef);
+}
+
+const CREATE = keysOf(GRAPH, 'recreate');
+const OPTIONS = keysOf(GRAPH, 'recreate', 'setter');
+
+@Component({
+  selector: 'fs-graph',
+  template: '',
+  host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
+})
+export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  @Input({ required: true }) store!: Store<R>;
+  @Input({ required: true }) fields!: GraphOptions<R>['fields'];
+  @Input() nodeSize?: GraphOptions<R>['nodeSize'];
+  @Input() label?: string | undefined;
+  /** Fits the graph in its box on the first draw and on each resize. See `GraphOptions.fit`. */
+  @Input() fit?: boolean | undefined;
+  /** Which records may not be edited. See `GraphOptions.readOnly`. */
+  @Input() readOnly?: GraphOptions<R>['readOnly'];
+  /** BCP 47 locale of the numbers in announcements. A change recreates the view. */
+  @Input() locale?: string | undefined;
+  /** Replaces some or all of the view's `DEFAULT_MESSAGES`. A change recreates the view. */
+  @Input() messages?: GraphOptions<R>['messages'];
+  @Input() icons?: GraphOptions<R>['icons'];
+  @Input() kinds?: GraphOptions<R>['kinds'];
+  @Input() marks?: GraphOptions<R>['marks'];
+  @Input() edgeEditor?: GraphOptions<R>['edgeEditor'];
+  @Input() nodeEditor?: GraphOptions<R>['nodeEditor'];
+  @Input() palette?: GraphOptions<R>['palette'];
+  @Input() nodeText?: GraphOptions<R>['nodeText'];
+  @Input() undrawn?: GraphOptions<R>['undrawn'];
+  @Input() container?: GraphOptions<R>['container'];
+  @Input() layout?: GraphOptions<R>['layout'];
+  @Input() edgeLabel?: GraphOptions<R>['edgeLabel'];
+  /** Controlled selection. See `GraphOptions.selection`. */
+  @Input() selection?: readonly Id[] | undefined;
+
+  @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+
+  @ContentChild(GraphNode) node?: GraphNode<R>;
+
+  /** The view instance, from view init until destroy. */
+  engine: GraphEngine<R> | null = null;
+
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly appRef = inject(ApplicationRef);
+
+  ngAfterViewInit(): void {
+    if (this.browser) this.create();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!this.engine) return;
+    if (CREATE.some((k) => createChanged(changes[k]))) {
+      this.ngOnDestroy();
+      this.create();
+    } else if (changes['selection'] && this.selection) this.engine.setSelection(this.selection);
+  }
+
+  ngOnDestroy(): void {
+    this.engine?.destroy();
+    this.engine = null;
+  }
+
+  private create(): void {
+    this.engine = createGraph<R>(this.host, {
+      ...defined(this, OPTIONS),
+      onSelectionChange: (c) => this.selectionChange.emit(c),
+      onOpen: (o) => this.open.emit(o),
+      node: (el) => {
+        let view: ReturnType<typeof mountTemplate<GraphNodeContext<R>>> | undefined;
+        return {
+          update: (record, index) => {
+            const context = { $implicit: record, record, index };
+            if (view) view.update(context);
+            else if (this.node) view = mountTemplate(this.appRef, this.node.template, el, context);
+          },
+          destroy: () => view?.destroy(),
+        };
+      },
+    });
+  }
+}

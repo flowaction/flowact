@@ -1,0 +1,148 @@
+{
+  "service": "monday",
+  "files": [
+    "board.json",
+    "sprints.json",
+    "users.json",
+    "availability.json",
+    "writes.json",
+    "activity-logs.json"
+  ],
+  "representations": {
+    "history": [
+      { "file": "activity-logs.json", "path": "data.boards.0.activity_logs.0", "doc": "https://developer.monday.com/api-reference/reference/activity-logs" },
+      { "file": "activity-logs.json", "path": "data.boards.0.activity_logs.1", "doc": "https://developer.monday.com/api-reference/reference/activity-logs" },
+      { "file": "activity-logs.json", "path": "data.boards.0.activity_logs.2", "doc": "https://developer.monday.com/api-reference/reference/activity-logs" }
+    ],
+    "date-only": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.0.value",
+        "doc": "https://developer.monday.com/api-reference/reference/date"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.1.column_values.0.value",
+        "doc": "https://developer.monday.com/api-reference/reference/date"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.0.date",
+        "doc": "https://developer.monday.com/api-reference/reference/date"
+      }
+    ],
+    "offset-datetime": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.2.from",
+        "doc": "https://developer.monday.com/api-reference/reference/timeline"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.10.created_at",
+        "doc": "https://developer.monday.com/api-reference/reference/creation-log"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.3.column_values.5.started_at",
+        "doc": "https://developer.monday.com/api-reference/reference/time-tracking"
+      }
+    ],
+    "floating": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.8.value",
+        "doc": "https://developer.monday.com/api-reference/reference/hour"
+      }
+    ],
+    "named-zone": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.9.value",
+        "doc": "https://developer.monday.com/api-reference/reference/world-clock"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.9.timezone",
+        "doc": "https://developer.monday.com/api-reference/reference/world-clock"
+      }
+    ],
+    "interval": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.2.value",
+        "doc": "https://developer.monday.com/api-reference/reference/timeline"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.2.column_values.2.visualization_type",
+        "doc": "https://developer.monday.com/api-reference/reference/timeline"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.7.value",
+        "doc": "https://developer.monday.com/api-reference/reference/week"
+      }
+    ],
+    "duration": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.0.column_values.5.duration",
+        "doc": "https://developer.monday.com/api-reference/reference/time-tracking"
+      }
+    ],
+    "timebox": [
+      {
+        "file": "sprints.json",
+        "path": "data.boards.0.items_page.items.1.column_values.1.value",
+        "doc": "https://developer.monday.com/api-reference/docs/get-sprints-metadata"
+      }
+    ],
+    "work-calendar": [
+      {
+        "file": "availability.json",
+        "path": "data.work_schedules.work_schedules.0.days",
+        "doc": "https://developer.monday.com/api-reference/reference/availability"
+      },
+      {
+        "file": "availability.json",
+        "path": "data.time_offs.time_offs.0.entries",
+        "doc": "https://developer.monday.com/api-reference/reference/availability"
+      }
+    ]
+  },
+  "relations": [
+    { "file": "board.json", "path": "data.boards.0.items_page.items.1.column_values.3.linked_item_ids.0", "source": "9180000101", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.2.column_values.3.linked_item_ids.0", "source": "9180000102", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.3.column_values.3.linked_item_ids.0", "source": "9180000103", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.5.column_values.3.linked_item_ids.0", "source": "9180000104", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.5.column_values.3.linked_item_ids.1", "source": "9180000105", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.6.column_values.3.linked_item_ids.0", "source": "9180000106", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.7.column_values.3.linked_item_ids.0", "source": "9180000107", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.8.column_values.3.linked_item_ids.0", "source": "9180000108", "doc": "https://developer.monday.com/api-reference/reference/dependency" },
+    { "file": "board.json", "path": "data.boards.0.items_page.items.9.column_values.3.linked_item_ids.0", "source": "9180000999", "doc": "https://developer.monday.com/api-reference/reference/dependency" }
+  ],
+  "edges": {
+    "null": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.1.column_values.1.value"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.4.column_values.0.value"
+      },
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.4.column_values.2.from"
+      }
+    ],
+    "missing": [
+      {
+        "file": "board.json",
+        "path": "data.boards.0.items_page.items.3.subitems.0.column_values",
+        "key": "due"
+      }
+    ]
+  }
+}

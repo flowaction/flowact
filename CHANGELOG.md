@@ -1,0 +1,75 @@
+# Changelog
+
+The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
+
+## 0.1.0 (2026-12-29)
+
+First public release: seven data views and 109 basic components, for React, Vue, Svelte, Angular, and plain JavaScript.
+
+- [`flowact/data`](packages/data/README.md): Framework-agnostic record store with transactions, undo, tree and group row model, period buckets, pivot model and a server data provider contract.
+  - Keep your own record objects in one store; every edit is one transaction and one undo step.
+  - Derive tree, grouped and aggregated rows, period buckets and pivot results from the same records.
+  - Connect a server through a data provider adapter: lazy loading, server sort, filter and aggregation.
+- [`flowact/time`](packages/time/README.md): Reads project date and time values (date-only, offset, epoch, floating, duration) into one time value and writes edits back in the original format.
+- [`flowact/recurrence`](packages/recurrence/README.md): RFC 5545 RRULE parsing and wall-clock expansion of recurring instances, with no dependencies.
+- [`flowact/scheduling`](packages/scheduling/README.md): Project scheduling engine: working calendars, dependency scheduling, constraints, critical path and resource leveling. Runs in the browser and Node.
+  - Schedule forward or backward over working calendars with FS, SS, FF, SF dependencies, lag and constraints.
+  - Compute the critical path and slack, and level overallocated resources, in the browser or on a Node server.
+  - Give a task a length in clock time (`durationUnit: 'elapsed'`) so 24 hours of curing stays 24 hours across a weekend.
+- [`flowact/timeline`](packages/timeline/README.md): Time-axis engine shared by the Gantt and Scheduler timelines: scales, zoom levels and bar geometry as pure functions.
+- [`flowact/virtual`](packages/virtual/README.md): Virtualization window math and grid keyboard navigation as pure functions.
+- [`flowact/dom`](packages/dom/README.md): Framework-free DOM virtual list with reusable row views, plus scene PNG and print helpers.
+- [`flowact/export`](packages/export/README.md): CSV and XLSX read and write, output scene pagination, and SVG and PDF writers with font subsetting, for the browser and Node.
+  - Split any component's output scene into pages and write SVG or PDF (PNG and print come from flowact/dom), with repeated headers and right-to-left text.
+  - Read and write CSV and XLSX in the browser or Node, without a server or external URLs.
+- [`flowact/grid`](packages/grid/README.md): Framework-agnostic data grid and tree grid with virtualization, grouping, aggregation, pivot, cell range selection and CSV and XLSX export.
+  - Show tens of thousands of rows and columns with virtualization, tree data and row grouping together, aggregation and summary rows.
+  - Pin, resize, reorder, hide, sort and filter columns; the column state is one serializable value.
+  - Select ranges, paste, fill, undo and redo; export CSV and XLSX; build pivots from a drag-and-drop panel.
+  - Work against a server in range mode with lazy loading and server sort and filter.
+- [`flowact/gantt`](packages/gantt/README.md): Framework-agnostic Gantt chart with dependencies, auto scheduling, critical path, baselines, resource load and leveling.
+  - Edit tasks in one grid and timeline: drag to move, resize and set progress, link tasks, zoom from hours to years.
+  - Auto schedule with constraints and working calendars, show the critical path, baselines, deadlines and what-if schedules.
+  - Assign resources, see their load and overallocation, and level them.
+- [`flowact/scheduler`](packages/scheduler/README.md): Framework-agnostic event calendar and resource scheduler: day, week, month, year, agenda, units and resource timeline views with recurring events.
+  - Switch between day, week, month, year, agenda, units, timeline and grid views of the same events.
+  - Drag, resize and edit events, including recurring series with exceptions and partial edits.
+  - Show resource availability, reject overlapping assignments, switch the display time zone and load by range.
+- [`flowact/kanban`](packages/kanban/README.md): Framework-agnostic Kanban board with swimlanes, WIP limits, virtualized columns and keyboard and touch card moves.
+  - Move cards across columns and swimlanes by pointer, keyboard or touch, with WIP limits and collapsible columns and lanes.
+  - Keep large boards fast with per-column virtualization; select several cards, undo and redo.
+- [`flowact/timeline-view`](packages/timeline-view/README.md): Framework-agnostic timeline view that stacks items in lanes keyed by any field, with a workload mode for capacity per period.
+  - Lay out items in lanes by resource, any field or hierarchy; drag to edit and schedule undated records.
+  - Switch to workload mode to see load per period and the cells over capacity.
+- [`flowact/chart`](packages/chart/README.md): Framework-agnostic SVG and canvas charts: time-axis flow and burn charts plus general-purpose bar, line, pie, scatter, heatmap, sankey, treemap and more.
+  - Draw cumulative flow, burndown, burnup, throughput and lead time charts from the history of value changes.
+  - Combine fourteen general-purpose chart kinds in one plot with tooltips, legend, zoom, brush and reference lines; add only the parts you use to the bundle.
+  - Navigate points by keyboard, read a table alternative, and draw large series on canvas.
+- [`flowact/graph`](packages/graph/README.md): Framework-agnostic graph view for dependency networks and diagrams: PERT, layered and tree layouts, orthogonal connectors.
+  - Show store records as nodes and connectors with layered, tree or orthogonal layouts, for flowcharts, org charts and mind maps.
+  - Plan with a PERT network that shares the Gantt's schedule, slack and critical path.
+  - Connect, move and edit nodes by pointer or keyboard; collapse groups; zoom and fit.
+- [`flowact/time-editor`](packages/time-editor/README.md): Keyboard-first editor for dates, times, ranges, durations and recurrence rules, with date grid and time picker popups.
+  - Enter a date, time, range, working duration or recurrence rule by keyboard alone, or pick it from a date grid, time list or clock.
+- [`flowact/theme`](packages/theme/README.md): Theme tokens and built-in presets for every flowact component, with light, dark and high contrast modes, densities and contrast checks.
+  - Restyle every component with one preset: color, corners, fonts, density, brightness mode, high contrast and color-vision variants.
+- [`flowact/ui-css`](packages/ui-css/README.md): Control primitive CSS (buttons, fields, menus, calendar) and default tokens shared by flowact components.
+- [`flowact/ui`](packages/ui/README.md): Framework-free part of the basic UI kit: the rules, texts, behaviour glue and prop types the four framework packages share.
+  - Keep one definition of what a button and a select are, so the four framework packages differ only in how they draw it.
+- [`flowact/react`](packages/ui-react/README.md): React components for app screens: forms, dates, overlays, navigation, feedback, layout and chat, on the same tokens and classes as the grid and the Gantt.
+  - Put a button, a select and a dialog beside a grid or a Gantt and have one preset style all of them.
+- [`flowact/vue`](packages/ui-vue/README.md): Vue components for app screens: forms, dates, overlays, navigation, feedback, layout and chat, on the same tokens and classes as the grid and the Gantt.
+- [`flowact/svelte`](packages/ui-svelte/README.md): Svelte components for app screens: forms, dates, overlays, navigation, feedback, layout and chat, on the same tokens and classes as the grid and the Gantt.
+- [`flowact/angular`](packages/ui-angular/README.md): Angular components for app screens: forms, dates, overlays, navigation, feedback, layout and chat, on the same tokens and classes as the grid and the Gantt.
+- [`flowact/icalendar`](packages/icalendar/README.md): iCalendar (RFC 5545) .ics import and export adapter for store records.
+  - Import .ics text into store records and export edited events or Gantt tasks back to .ics.
+- [`flowact/mspdi`](packages/mspdi/README.md): Read and write MSPDI project XML: tasks, hierarchy, dependencies, constraints, calendars and assignments as store records.
+  - Read MSPDI project XML into store records and write it back; an unedited file round-trips byte for byte.
+- [`flowact/react`](packages/react/README.md): React components for the flowact grid, Gantt, scheduler, Kanban, timeline view, time editor and charts.
+  - Use every component as a React component, with React content in cells, cards and editors; safe to import from server components.
+- [`flowact/vue`](packages/vue/README.md): Vue components for the flowact grid, Gantt, scheduler, Kanban, timeline view, time editor and charts.
+  - Use every component as a Vue component, with Vue content in cells, cards and editors.
+- [`flowact/angular`](packages/angular/README.md): Angular standalone components for the flowact grid, Gantt, scheduler, Kanban, timeline view, time editor and charts.
+  - Use every component as an Angular standalone component, with Angular templates in cells, cards and editors.
+- [`flowact/svelte`](packages/svelte/README.md): Svelte components for the flowact grid, Gantt, scheduler, Kanban, timeline view, time editor and charts.
+  - Use every component as a Svelte component, with Svelte content in cells, cards and editors.
