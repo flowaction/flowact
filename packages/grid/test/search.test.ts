@@ -2,6 +2,7 @@
 // The rules here are column rules only; the grid wires them to rows, marks and `findNext` in the browser tests.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { cellText, createFinder, localText, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from '../src/columns.ts';
 
 interface Item {
@@ -89,5 +90,5 @@ test('a search over 100,000 rows by 12 columns filters in under 100 ms once the 
   let ms = Infinity;
   for (const q of ['na', 'nam', 'name', 'name 1', 'name 12']) ms = Math.min(ms, run(q));
   console.log(`search 100,000 x 12: first ${first.toFixed(0)} ms (text made), best of the next five ${ms.toFixed(1)} ms`);
-  assert.ok(ms < 100, `${ms.toFixed(1)} ms, with the text made in the first search`);
+  timing.ok(ms < 100, `${ms.toFixed(1)} ms, with the text made in the first search`);
 });

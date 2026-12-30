@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { occurrences, parseRule, serializeRule, toInstant, type Rule, type WallTime, type Weekday } from '@flowact/recurrence';
 import { fmt, local, prng } from './helpers.ts';
 
@@ -281,7 +282,7 @@ test('an unbounded daily rule over one year expands in well under 10 ms', (t) =>
   }
   const median = times.sort((a, b) => a - b)[10]!;
   t.diagnostic(`median ${median.toFixed(3)} ms over 21 runs`);
-  assert.ok(median < 10, `median ${median} ms`);
+  timing.ok(median < 10, `median ${median} ms`);
 });
 
 test('an unbounded rule whose filters never match still terminates at the window end', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { OutputError, readFont, subsetCff } from '@flowact/export';
 import { cs, readCff, testCff, withCff } from './test-cff.ts';
 import { testCollection, testFont } from './test-font.ts';
@@ -119,5 +120,5 @@ test('a subroutine fan-out that would walk 20^9 subroutines fails fast', () => {
   const font = readFont(sfntOf(testCff({ charStrings: [cs('endchar'), cs(0 - 107, 'callgsubr', 'endchar')], globalSubrs }), 2));
   const start = performance.now();
   assert.throws(() => subsetCff(font, [1]), fontFormat);
-  assert.ok(performance.now() - start < 1000);
+  timing.ok(performance.now() - start < 1000, `${(performance.now() - start).toFixed(0)} ms`);
 });

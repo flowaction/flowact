@@ -1,6 +1,7 @@
 // Headless pivot. Expected values are worked out by hand from the design.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import type { WallTime } from '@flowact/recurrence';
 import {
   derivePivot,
@@ -302,7 +303,7 @@ test('counting lines walks members with records, not every fixed member under ev
   const t0 = performance.now();
   assert.throws(() => derivePivot(owners, { rows: [owner, days], columns: [] }), PivotSizeError, '1 + 5,000 x 500,001 lines');
   // About 0.1 s here; walking 500,000 fixed members under each of 5,000 owners took 47 s.
-  assert.ok(performance.now() - t0 < 5_000, 'refused without a 2.5e9-step walk');
+  timing.ok(performance.now() - t0 < 5_000, 'refused without a 2.5e9-step walk');
 });
 
 test('invariants: the total cell counts every record; sibling lines add up to their parent in count and sum', () => {

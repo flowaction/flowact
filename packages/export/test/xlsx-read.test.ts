@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { deflateRawSync } from 'node:zlib';
 import {
   columnLetter,
@@ -328,7 +329,7 @@ test('readXlsx: a 1 MB zip bomb in place of a worksheet is refused quickly', asy
     assert.ok(file.length < 1.1e6);
     const start = performance.now();
     await assert.rejects(readXlsx(file), code(expected));
-    assert.ok(performance.now() - start < 1000, `declared ${size}: ${(performance.now() - start).toFixed(0)} ms`);
+    timing.ok(performance.now() - start < 1000, `declared ${size}: ${(performance.now() - start).toFixed(0)} ms`);
   }
 });
 
