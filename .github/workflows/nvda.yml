@@ -1,7 +1,7 @@
 name: NVDA
 
-# What NVDA says over the views (tools/nvda.mjs). Run by hand before a release: Windows minutes count twice on a
-# private repository, and a reader run is slow. It has not been run yet.
+# What NVDA says over the views (tools/nvda.mjs). Run by hand before a release, since
+# a reader run is slow.
 on:
   workflow_dispatch:
 

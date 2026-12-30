@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import type { WallTime } from '@flowact/recurrence';
 import { monthGrid, occurrences, startOfWeek, timeGrid } from '@flowact/scheduler';
 import { DAY, MINUTE, at, int, pick, prng, source, store, type Ev } from './helpers.ts';
@@ -54,6 +55,6 @@ for (const back of [28, 180]) {
     // The budget is 10 ms each and an idle run takes about 4. Load alone has stretched it past 12x inside pnpm check,
     // so the bound only catches an order-of-magnitude regression; the printed medians are the measurement.
     // Expansion time grows with the days between DTSTART and the window (no skip-ahead in @flowact/recurrence).
-    assert.ok(w.ms < 200 && m.ms < 200, `week ${w.ms} ms, month ${m.ms} ms`);
+    timing.ok(w.ms < 200 && m.ms < 200, `week ${w.ms} ms, month ${m.ms} ms`);
   });
 }

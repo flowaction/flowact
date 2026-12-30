@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { createStore, deriveRows, type Id, type Row } from '@flowact/data';
 
 interface Item {
@@ -144,7 +145,7 @@ test('10,000 records, two group levels, tree depth 3, two sort keys: derivation 
   const median = times.sort((a, b) => a - b)[2] as number;
   console.log(`deriveRows 10k median ${median.toFixed(1)} ms`);
   // About 15 ms idle. The bound catches only an order-of-magnitude regression under any load; bench/rows.ts measures.
-  assert.ok(median < 1000, `median ${median} ms`);
+  timing.ok(median < 1000, `median ${median} ms`);
 });
 
 test('tree: a record on a parent cycle is a root; records hanging off the cycle stay under their parent', () => {

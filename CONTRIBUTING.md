@@ -110,20 +110,14 @@ flowact is licensed under the [Apache License 2.0](LICENSE). By submitting a con
 
 A release is one package, `flowact`, in one tarball. Every package under `packages/` stays private and shares one version.
 
-The first version is published by hand, because npm accepts a trusted publisher only for a package that exists. Do not push a tag for it: the workflow would try to publish the same version again.
+GitHub Actions publishes it (`.github/workflows/release.yml`), and npm trusts that workflow through OIDC, so no token is stored. A maintainer approves each release in the `npm-publish` environment.
+
+Rehearse on your own machine first. Nothing is published:
 
 ```sh
 pnpm check
 node tools/check-deps.mjs . --release
 pnpm release:rehearse
-pnpm one:pack
-npm publish ./pkgs/flowact-0.1.0.tgz --access public
 ```
-
-After that, GitHub Actions publishes (`.github/workflows/release.yml`). One-time setup:
-
-1. Make the repository public. npm writes no provenance statement for a private one.
-2. Create the environment `npm-publish` (Settings, Environments) and add the maintainers who approve releases as required reviewers.
-3. In the package settings on npmjs.com, add a trusted publisher: organization `flowaction`, repository `flowact`, workflow `release.yml`, environment `npm-publish`, and allow `npm publish`. The first release has to follow within two days, or the entry expires.
 
 To release, set the same version in every package, replace `(unreleased)` in the `CHANGELOG.md` heading with the date, merge to `main`, then tag and push: `git tag v0.1.1 && git push origin v0.1.1`. The run fails if the tag is not the version of the package.

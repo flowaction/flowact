@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { createStore, type Id, type Relation } from '@flowact/data';
 import { layered, listEdges, orthogonal, storeEdges, tree, type GraphLayout, type LayoutGraph } from '@flowact/graph';
 import { selfLoop } from '../src/layered.ts';
@@ -272,7 +273,7 @@ test('positioned nodes: crowded lines and boxes far apart or very large keep the
     const s = graph([{ id: 'a', x: 0, y: 0 }, { id: 'b', x: far, y: 100, after: [{ source: 'a' }] }, { id: 'c', x: 0, y: 200, w: 1e6 }]);
     assert.deepEqual([s.layout.edges.get('b:0')!.points[0], s.layout.edges.get('b:0')!.points.at(-1)], [{ x: 100, y: 20 }, { x: far, y: 120 }]);
   }
-  assert.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);
+  timing.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);
 });
 
 test('some nodes positioned: lines routed here and lines layered drew do not share a track unless alike', () => {
@@ -297,5 +298,5 @@ test('some nodes positioned, containers: a line routed again keeps out of a cont
 test('long lines far apart keep the routing bounded too', () => {
   const start = performance.now();
   graph(Array.from({ length: 20_000 }, (_, i): N => ({ id: i, x: i * 300, y: i * 300, after: i < 10_000 ? [] : [{ source: i - 10_000 }] })));
-  assert.ok(performance.now() - start < 2000, `${performance.now() - start} ms`);
+  timing.ok(performance.now() - start < 2000, `${performance.now() - start} ms`);
 });
