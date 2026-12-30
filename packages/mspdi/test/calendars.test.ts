@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { mspdiCalendars, mspdiFields, readMspdi } from '@flowact/mspdi';
 import { asMinute, type WorkCalendar } from '@flowact/scheduling';
 
@@ -135,7 +136,7 @@ test('repeating exceptions stop 100 years after FromDate and read in under 1 s',
     const t = performance.now();
     const read = mspdiCalendars(file);
     const ms = performance.now() - t;
-    assert.ok(ms < 1000, `read in ${ms.toFixed(0)} ms`);
+    timing.ok(ms < 1000, `read in ${ms.toFixed(0)} ms`);
     return read;
   };
   const count = (fields: string) => exception(`<EnteredByOccurrences>1</EnteredByOccurrences>${fields}`, '2026-01-05');

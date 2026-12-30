@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { deflateRawSync } from 'node:zlib';
 import { crc32, ImportError, unzip, zip, type ImportErrorCode, type ZipArchive } from '@flowact/export';
 import { deflateBomb, NO_PYTHON, NO_UNZIP, pick, python, pythonBytes, rawZip, rng, tempFile, unzipTest, type RawEntry } from './oracle.ts';
@@ -130,7 +131,7 @@ test('unzip: a 1 MB deflate bomb is refused quickly whether its declared size is
     const start = performance.now();
     await assert.rejects(unzip(rawZip([{ ...entry, size }])).read(entry.name), code(expected));
     const ms = performance.now() - start;
-    assert.ok(ms < 1000, `declared ${size}: refused in ${ms.toFixed(0)} ms`);
+    timing.ok(ms < 1000, `declared ${size}: refused in ${ms.toFixed(0)} ms`);
   }
   const two = unzip(rawZip(['a', 'b'].map((name) => ({ name, body: deflateBomb(2), method: 8, crc: crc32(new Uint8Array(2 << 20)), size: 2 << 20 }))), { maxUncompressedBytes: 3 << 20 });
   assert.equal((await two.read('a'))!.length, 2 << 20);
