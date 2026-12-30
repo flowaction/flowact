@@ -198,6 +198,9 @@ test('the pages open with no error and every live example draws', { skip, timeou
       const inside = await (await frame.elementHandle()).contentFrame();
       // A view times its first drawing. The screens of the basic UI may show none, and are there with their heading.
       await inside.waitForFunction(() => performance.getEntriesByName('fs:first-render').length > 0 || document.querySelector('h1') !== null, null, { timeout: 120_000 });
+      // A chart on a time axis draws its rules with no data too, so an example of one has to show a line, an area, or a bar.
+      const empty = await inside.evaluate(() => document.querySelector('.fs-chart-base') !== null && !document.querySelector('svg :is(polyline, polygon, rect:not(.fs-chart-area))'));
+      assert.equal(empty, false, `${page}: ${await frame.getAttribute('src')} shows a chart with nothing in it`);
     }
     if (WITH_EXAMPLES.has(page)) assert.ok(frames.length > 0, `${page} shows no live example`);
     assert.deepEqual(failures, [], failures.join('\n'));
