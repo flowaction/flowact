@@ -52,6 +52,8 @@ flowact is a component library, not a project management tool. Your app keeps th
 npm install flowact
 ```
 
+Or `pnpm add flowact`, `yarn add flowact`, `bun add flowact`, or `deno add npm:flowact`.
+
 That is the whole setup. There is no init command, no config file, no provider, and no stylesheet to import: a component brings its own styles. Installing asks nothing and runs no script.
 
 A button and a date, in React:
