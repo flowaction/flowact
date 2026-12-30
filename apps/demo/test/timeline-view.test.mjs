@@ -1385,7 +1385,7 @@ test('the list takes Home, End, PageUp, and PageDown; out of view, its Tab stop 
   const tab = await open('?tasks=0&people=1');
   await seed(tab, Array.from({ length: 200 }, (_, i) => task(`u${i}`)));
   await tab.focus('.fs-tl-ud[data-undated="u0"]');
-  const page = await tab.evaluate(() => Math.floor(document.querySelector('.fs-tl-undated [role=list]').clientHeight / 26));
+  const page = await tab.evaluate(() => Math.floor(document.querySelector('.fs-tl-undated [role=list]').clientHeight / 28));
   assert.ok(page > 1, `a page is ${page} rows`);
   const mounted = () => tab.evaluate(() => [...document.querySelectorAll('.fs-tl-ud')].filter((b) => !b.closest('[hidden]')).map((b) => b.dataset.undated));
   assert.equal((await mounted()).includes('u199'), false, 'the last record is not drawn');

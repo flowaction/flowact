@@ -10,7 +10,7 @@ import { demoDist } from './demo-dist.mjs';
 
 const skip = browserSkip();
 const TARGET_PX = 24;
-const PAGES = ['grid.html', 'gantt.html', 'scheduler.html?view=month'];
+const PAGES = ['grid.html', 'gantt.html', 'scheduler.html?view=month', 'timeline-view.html'];
 /** Per page, what each control is called and how to find it. Every one of them is at least 24 px high to a mouse. */
 const CONTROLS = {
   'grid.html': [
@@ -23,6 +23,7 @@ const CONTROLS = {
   ],
   'gantt.html': [['tree toggle', '.fs-grid-toggle']],
   'scheduler.html?view=month': [['"+N more"', '.fs-sched-more']],
+  'timeline-view.html': [['undated row', '.fs-tl-ud']],
 };
 
 /** The clear button is drawn only once a filter has a value, so the page gets one before it is measured. */

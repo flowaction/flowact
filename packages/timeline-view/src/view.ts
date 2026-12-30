@@ -366,7 +366,7 @@ const NAME_PX = 160;
 const LANE_COL_PX = 80;
 const TICKS_PX = 28;
 const LIST_PX = 120;
-const LIST_ROW_PX = 26;
+const LIST_ROW_PX = 28;
 const LOAD_PX = 18;
 /** The time axis is drawn in windows of whole tiles, so a horizontal scroll redraws only when a tile enters or leaves. */
 const TILE_PX = 200;
