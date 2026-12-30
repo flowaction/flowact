@@ -1,8 +1,9 @@
 name: Release
 
+# Run by hand on a tag: gh workflow run release.yml --ref v<version>. A tag alone publishes nothing, so a version
+# published from a maintainer's machine can have its tag too.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 # Every job here only reads the repository; the publish job adds the one write it needs, the OIDC token npm
 # signs the provenance statement with. Each action is pinned to a commit, so a moved tag cannot change what runs.
