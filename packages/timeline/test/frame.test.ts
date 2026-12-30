@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { minuteFromCivil, type Minute } from '@flowact/scheduling';
 import { fixedAxis, measuredAxis } from '@flowact/virtual';
 import { barsInView, indexItems, scaleWidth, timeScale, xOf, ZOOM_LEVELS, type ItemAccess } from '@flowact/timeline';
@@ -88,7 +89,7 @@ test('frame cost: 10,000 items, 2,000 px window', () => {
     const perFrame = (performance.now() - t0) / runs;
     console.log(`frame ${c.name}: ${perFrame.toFixed(4)} ms per frame, ${(found / (runs + 50)).toFixed(0)} bars per frame`);
     // At most about 0.06 ms idle. The bound catches only an order-of-magnitude regression under any load.
-    assert.ok(perFrame < 5, `${c.name}: ${perFrame} ms`);
+    timing.ok(perFrame < 5, `${c.name}: ${perFrame} ms`);
   }
 });
 

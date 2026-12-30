@@ -337,3 +337,42 @@ main:has(.site-actions) .sl-markdown-content > p:first-child {
 
 /* The frameworks the kit is made for, as their logos. */
 .site-frameworks img { height: 28px; max-width: 100%; }
+
+/*
+ * "On this page" is a remote for the text beside it, so it is one narrow strip against the right edge. Starlight gives
+ * it a full sidebar and half of the free space on a wide screen. The text sits in the middle of what is left.
+ */
+@media (min-width: 72rem) {
+  :root {
+    --site-toc-width: 11rem;
+  }
+
+  .right-sidebar-container,
+  .right-sidebar {
+    width: var(--site-toc-width);
+  }
+
+  .right-sidebar {
+    inset-inline-end: 0;
+    border-inline-start: 0;
+  }
+
+  .right-sidebar-panel {
+    padding: 1rem 0.5rem 1rem 0;
+  }
+
+  .right-sidebar-panel .sl-container {
+    width: auto;
+    max-width: none;
+  }
+
+  .right-sidebar-panel h2 {
+    font-size: var(--sl-text-sm);
+  }
+
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+
+    width: calc(100% - var(--site-toc-width));
+  }
+}

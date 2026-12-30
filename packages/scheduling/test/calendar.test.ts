@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import {
   asMinute,
   CalendarError,
@@ -360,5 +361,5 @@ test('performance: adding 10,000 working days on a 5x8 calendar with 50 holidays
   assert.equal(cal.workBetween(starts[0]!, cal.add(starts[0]!, work)), work);
   assert.ok(sink > 0);
   t.diagnostic(`add(t, 10000 days) mean ${(perCall * 1000).toFixed(2)} us over ${calls} calls, ${holidays.size} holidays`);
-  assert.ok(perCall < 0.1, `mean ${perCall} ms per call`);
+  timing.ok(perCall < 0.1, `mean ${perCall} ms per call`);
 });
