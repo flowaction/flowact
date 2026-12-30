@@ -51,7 +51,7 @@ export default function Home() {
           <div><dt>Plans that calculate</dt><dd>Dependencies, constraints, work calendars, critical path, and baselines, worked out in the browser.</dd></div>
           <div><dt>Files that open elsewhere</dt><dd>Microsoft Project XML and iCalendar in and out. Excel, PDF, SVG, and PNG out.</dd></div>
           <div><dt>Your data stays yours</dt><dd>Plain local records are enough. No component calls the network, and there is no telemetry.</dd></div>
-          <div><dt>Not released yet</dt><dd>Version 0.1.0 comes first to npm. Until 1.0.0 a minor version may change names.</dd></div>
+          <div><dt>On npm</dt><dd>Install <code>flowact</code>. Until 1.0.0 a minor version may change names.</dd></div>
         </dl>
       </section>
     </>
