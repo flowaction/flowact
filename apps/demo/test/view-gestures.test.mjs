@@ -163,7 +163,8 @@ async function schedDrag(tab, seed, px, scroll) {
 }
 
 test('Scheduler: a scroll during a drag leaves the event on the time under the pointer', { skip }, async () => {
-  const seed = [{ id: 'a', title: 'Planning', start: ANCHOR + 9 * HOUR, end: ANCHOR + 10 * HOUR }];
+  // At noon the press and every drop stay out of the 32 px at an edge that scroll the grid while the pointer rests there.
+  const seed = [{ id: 'a', title: 'Planning', start: ANCHOR + 12 * HOUR, end: ANCHOR + 13 * HOUR }];
   const tab = await open('scheduler.html?events=0', { width: 1280, height: 600 }, schedReady, seed);
   // Each drop aims at the middle of a snap: 3 px (3.75 minutes) past two hours sits between the boundary a floor
   // snaps at and the one a round snaps at, so neither run can land a snap away from the other.

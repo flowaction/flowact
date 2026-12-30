@@ -2792,6 +2792,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return drawn ?? (more?.isConnected && !more.closest('[hidden]') ? more : undefined);
   };
 
+  /** Where the event of `key` is drawn after its start changed: the occurrence of the same record nearest the old start. */
+  const restarted = (key: string): HTMLElement | undefined => {
+    const at = key.lastIndexOf('@');
+    const id = key.slice(0, at);
+    const start = Number(key.slice(at + 1));
+    const [near] = [...byKey.values()].filter((o) => String(o.id) === id).sort((x, y) => Math.abs(x.start - start) - Math.abs(y.start - start));
+    return near && drawnAs(keyOf(near));
+  };
+
   function render(): void {
     if (destroyed) return;
     // Set aside while the old grid goes: removing the focused element fires a focusout that would cancel it.
@@ -2862,10 +2871,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const key = occ && gesture.kind !== 'none' ? keyOf(occ) : was.key;
       const q = (selector: string) => main.querySelector<HTMLElement>(selector);
       const same = was.nav === 'slot' ? (slotEl?.isConnected ? slotEl : null) : was.nav !== undefined && (key === undefined || was.nav.startsWith(`${key}/`)) ? q(`[data-nav="${CSS.escape(was.nav)}"]`) : null;
-      const moved = key === undefined ? undefined : drawnAs(key);
-      const next = (was.grid && listEl()) || same || moved || q('[data-nav][tabindex="0"]') || listEl();
+      const drawnNow = key === undefined ? undefined : drawnAs(key);
+      const next = (was.grid && listEl()) || same || drawnNow || (key !== undefined && restarted(key)) || q('[data-nav][tabindex="0"]') || listEl();
       // The same target sits where it was under the restored scroll, which a scroll into view would undo, as for a pinned agenda row scrolled away.
-      next?.focus({ preventScroll: next === same });
+      // An event whose time changed or that went leaves the scroll alone too: an undo or someone else's edit is no reason to jump.
+      next?.focus({ preventScroll: next !== drawnNow || next === same });
     }
     if (refocus) {
       const wanted = refocus;

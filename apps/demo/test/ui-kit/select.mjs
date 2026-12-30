@@ -269,8 +269,8 @@ export const SCENARIOS = {
 
   async 'combobox: a server search says loading, keeps the last answer and names an error'(page) {
     const status = (words) => page.getByRole('status').filter({ hasText: words, visible: true }).first();
-    await box(page, 'City').click();
-    await status('Loading').waitFor();
+    // Watched from before the click: the answer comes after 250 ms, and a slow machine is not back from the click by then.
+    await Promise.all([status('Loading').waitFor(), box(page, 'City').click()]);
     await eventually(() => options(page).then((all) => all.length), 6);
     await page.keyboard.type('p', { delay: 0 });
     await page.keyboard.type('a', { delay: 0 });

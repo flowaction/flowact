@@ -70,7 +70,8 @@ const rowCount = (tab) => tab.evaluate(() => document.querySelector('.fs-grid').
 test('the vanilla page asks for the same windows, shows placeholders then rows, and sends the same sort query', { skip }, async () => {
   const runs = {};
   for (const fw of FRAMEWORKS) {
-    const tab = await open(fw);
+    // Long enough for a slow machine to read the placeholder before the rows replace it.
+    const tab = await open(fw, '?delay=1500');
     const run = { placeholder: await rowAt(tab, 0), first: (await log(tab))[0] };
     await loaded(tab, 60);
     run.rows = { first: await rowAt(tab, 0), count: await rowCount(tab) };
