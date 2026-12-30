@@ -191,7 +191,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 0.1.0, the first release. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release.
+Version 0.1.1. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

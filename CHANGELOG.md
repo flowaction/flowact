@@ -2,6 +2,12 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.1.1 (2026-12-30)
+
+- [`flowact/timeline-view`](packages/timeline-view/README.md): Each row in the list of records without dates is 24 pixels high at the default density, up from 22, so it meets the target size of WCAG 2.2 (2.5.8).
+- [`flowact/scheduler`](packages/scheduler/README.md): A focused event keeps the focus, and the time grid its scroll, when an undo or a change from outside moves the event's time. Before, the focus went to the 7:00 slot and the grid jumped to it.
+- The [accessibility report](docs/accessibility-conformance.md) no longer lists a focus fault of the folded NavigationMenu in a shadow root. A test covers it.
+
 ## 0.1.0 (2026-12-29)
 
 First public release: seven data views and 109 basic components, for React, Vue, Svelte, Angular, and plain JavaScript.
