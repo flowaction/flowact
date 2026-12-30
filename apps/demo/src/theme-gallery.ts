@@ -135,7 +135,9 @@ function samples(): void {
     };
     return { ...item, sample, restyle: () => {
       item.pane.querySelector('a')!.href = paneUrl(sample.page, themed(theme));
-      if (item.frame.contentWindow?.location.href !== 'about:blank' && apply()) void item.refit();
+      // A page still loading puts its own theme on later, so the load handler applies the choice. Measured now, it would count as drawn.
+      const { contentWindow: page, contentDocument: doc } = item.frame;
+      if (page?.location.href !== 'about:blank' && doc?.readyState === 'complete' && apply()) void item.refit();
     } };
   });
   const body: HTMLElement[] = [];
