@@ -17,7 +17,15 @@ At the end of this page an empty app draws a Gantt with three tasks. It takes on
 
 The suite is one package. Nothing else is needed, whichever framework the app uses.
 
-<Code code={`npm install ${packageName}`} lang="sh" frame="none" />
+<Tabs syncKey="package-manager">
+  <TabItem label="npm"><Code code={`npm install ${packageName}`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="pnpm"><Code code={`pnpm add ${packageName}`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Yarn"><Code code={`yarn add ${packageName}`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Bun"><Code code={`bun add ${packageName}`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Deno"><Code code={`deno add npm:${packageName}`} lang="sh" frame="none" /></TabItem>
+</Tabs>
+
+Yarn and Deno hold back a version for its first 24 hours on npm, so right after a release they install the one before it.
 
 {!onNpm && (
   <Aside type="caution" title="Not published yet">
