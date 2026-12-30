@@ -3,7 +3,7 @@
 // hands that one file to npm. Without --publish it stops at `npm publish --dry-run`, so the whole path can be
 // rehearsed without releasing anything.
 //   node tools/release.mjs             the rehearsal, what `pnpm release:rehearse` ends with
-//   node tools/release.mjs --publish   what .github/workflows/release.yml runs on a v* tag
+//   node tools/release.mjs --publish   what .github/workflows/release.yml runs, by hand, on a v* tag
 // The gates come first and are not this tool's job: the browser suite, `pnpm check:one`, and the same check at
 // the lowest version of every peer range. The workflow runs them as the jobs this one needs.
 import { execFileSync } from 'node:child_process';
