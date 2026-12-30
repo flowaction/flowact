@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { createStore, deriveRows, type Id, type RecordField, type Scalar, type Store } from '@flowact/data';
 import { applyMove, createKanban, deriveBoard, evenKeys, isOrderKey, type Board, type BoardConfig, type MovePlan, type MoveRefusal, type RankOrder } from '@flowact/kanban';
 import { keyDuration, workUnits } from '@flowact/time';
@@ -544,7 +545,7 @@ test('derivation time for 10,000 cards, 8 columns, 5 lanes', () => {
   times.sort((a, b) => a - b);
   console.log(`deriveBoard 10k cards 8x5 median ${times[5]!.toFixed(2)} ms (min ${times[0]!.toFixed(2)}, max ${times[10]!.toFixed(2)}, 11 runs)`);
   // About 2 ms idle. The bound catches only an order-of-magnitude regression under any load; bench/derive.ts measures.
-  assert.ok(times[5]! < 100, `median ${times[5]} ms`);
+  timing.ok(times[5]! < 100, `median ${times[5]} ms`);
 });
 
 test('createKanban refuses a field of work durations without workDay', () => {

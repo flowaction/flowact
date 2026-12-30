@@ -2,6 +2,7 @@
 // Reorder and pinning invariants are checked on random edit sequences.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import { deriveRows, type Scalar } from '@flowact/data';
 import { MAX_WIDTH, cycleSort, filterOf, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
 
@@ -135,7 +136,7 @@ test('a set filter with 100,000 values tests 10,000 rows through a Set', () => {
     rows.filter(t);
     ms = Math.min(ms, performance.now() - start);
   }
-  assert.ok(ms < 50, `${ms.toFixed(1)} ms; Array.includes took about 144 ms`);
+  timing.ok(ms < 50, `${ms.toFixed(1)} ms; Array.includes took about 144 ms`);
 });
 
 test('cycleSort: a plain activation replaces the sort and cycles asc, desc, none; an added key cycles in place', () => {

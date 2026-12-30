@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timing } from '../../../tools/timing-gate.mjs';
 import type { FieldChange } from '@flowact/data';
 import type { Instant, WallTime } from '@flowact/recurrence';
 import { cellsOf, checkUnit, MAX_BUCKETS, stackOf, type ChangeData } from '../src/stack.ts';
@@ -272,7 +273,7 @@ test('more than 100,000 buckets throw before they are made; 100,000 day buckets 
   const years = { from: wall('0001-01-01T00:00'), to: wall('9999-12-31T00:00') };
   const t = performance.now();
   assert.throws(() => stackOf(data(changes, { order, range: years }), ny, gregory), RangeError, 'years 1 to 9999 in days, about 3.65 million buckets');
-  assert.ok(performance.now() - t < 2_000, 'it stops counting at the cap instead of making every day');
+  timing.ok(performance.now() - t < 2_000, 'it stops counting at the cap instead of making every day');
   assert.equal(stackOf(data(changes, { order, unit: 'year', range: years }), ny, gregory)!.buckets.length, 9_999, 'year buckets over the same range are few');
   assert.equal(cellsOf(data(changes, { unit: 'week' }), gregory, span(7 * 100_001)), null, 'week buckets count the same way');
 });
