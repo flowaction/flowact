@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
-import { base, repository } from './site.config.mjs';
+import { base, packageName, repository } from './site.config.mjs';
 
 // tools/content.mjs writes it from the package READMEs before every build.
 const reference = JSON.parse(readFileSync(new URL('.generated/sidebar.json', import.meta.url), 'utf8'));
@@ -16,7 +16,10 @@ export default defineConfig({
       logo: { light: '../../docs/brand/flowact-light.svg', dark: '../../docs/brand/flowact-dark.svg', replacesTitle: true, alt: 'flowact' },
       description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
       customCss: ['./.generated/tokens.css', './src/styles/site.css'],
-      social: [{ icon: 'github', label: 'Source', href: repository }],
+      social: [
+        { icon: 'github', label: 'Source', href: repository },
+        { icon: 'npm', label: 'npm', href: `https://www.npmjs.com/package/${packageName}` },
+      ],
       // Search reads a Pagefind index built into the site. No request leaves the reader's browser.
       pagefind: true,
       lastUpdated: false,
