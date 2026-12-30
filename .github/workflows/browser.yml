@@ -1,8 +1,10 @@
 name: Browser suite
 
-# Run by hand, and by release.yml before it publishes. macOS minutes count ten times on a private repository, so no
-# pull request runs it.
+# Runs for a pull request that changes more than text and pictures, by hand, and by release.yml before it publishes.
 on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**/*.md', '**/*.png', '**/*.jpg', '.github/ISSUE_TEMPLATE/**', '.github/dependabot.yml']
   workflow_dispatch:
   workflow_call:
 
