@@ -34,7 +34,8 @@
     "@flowact/time": "workspace:*",
     "@flowact/time-editor": "workspace:*",
     "@flowact/timeline": "workspace:*",
-    "@flowact/ui-css": "workspace:*"
+    "@flowact/ui-css": "workspace:*",
+    "@flowact/virtual": "workspace:*"
   },
   "flowact": {
     "allow": [
@@ -47,7 +48,8 @@
       "@flowact/time",
       "@flowact/time-editor",
       "@flowact/timeline",
-      "@flowact/ui-css"
+      "@flowact/ui-css",
+      "@flowact/virtual"
     ],
     "forbid": [
       "@mui/*",

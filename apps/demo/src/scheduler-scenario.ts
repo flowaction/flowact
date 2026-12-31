@@ -30,6 +30,8 @@ export interface Person {
   readonly id: string;
   readonly name: string;
   readonly calendar?: string;
+  /** The team the person is in, under `?teams`; a team is a resource of its own. */
+  readonly team?: string;
 }
 
 const MINUTE = 60_000;

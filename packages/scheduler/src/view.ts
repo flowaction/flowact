@@ -16,9 +16,11 @@ import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, 
 import { eventBuffers, heldAround, heldSpan, inWindow, occurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
 import type { SchedulerGridView } from './grid-view.ts';
 import { agenda, calendarCell, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, weekdayNumber, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
+import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
 import { drawsBuffers, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerView } from './nav.ts';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
+import { axisExtent, fixedAxis, itemAt, itemStart, measuredAxis, type Axis } from '@flowact/virtual';
 import { adoptStyle, BASE_CSS, FIELD_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { DEFAULT_MESSAGES, type SchedulerMessages } from './messages.ts';
 import { ITEM_COLORS, schedulerState } from './state.ts';
@@ -46,6 +48,9 @@ const AGENDA_ROW_PX = 40;
 const ITEM_PX = 20;
 const DRAG_THRESHOLD_PX = 4;
 const NAME_PX = 160;
+/** A level of a resource tree, and the room of the fold button that a row without one leaves. */
+const INDENT_PX = 14;
+const FOLD_PX = 18;
 const TICKS_PX = 28;
 const MORE_PX = 18;
 /** The smallest a target may be with a mouse (WCAG 2.5.8). */
@@ -135,6 +140,22 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
    * give them, a move keeps the time of day, and a resize moves an end by whole days. Buffers are not drawn. Default false.
    */
   readonly fillDays?: boolean;
+  /**
+   * The resource above this one, such as the team of a person, by its id in `records`; null or undefined for a top row.
+   * The timeline then draws each parent before its children, with a button that folds them away, and a total in each of
+   * its hours or days. Each row is as high as its own events need. A parent is a resource like any other: an event can
+   * be assigned to it, and `canDrop` is where an app refuses that. The units view draws the same order with nothing folded.
+   */
+  parent?(resource: U): Id | null | undefined;
+  /** The parents folded at creation. `Scheduler.setCollapsed` changes one later. */
+  readonly collapsed?: readonly Id[];
+  /** The user folded or opened a parent. `setCollapsed` does not call it. */
+  readonly onCollapseChange?: (change: { readonly id: Id; readonly collapsed: boolean }) => void;
+  /**
+   * The total in one hour or day of a parent's row, from the records drawn there for it and every resource under it.
+   * An empty text draws none. Default the number of events.
+   */
+  total?(records: readonly R[], range: WallRange): string;
 }
 
 /** One record group, such as a calendar of a calendar list. */
@@ -503,6 +524,9 @@ export interface Scheduler {
    * shown dates opens the editor there without moving the view.
    */
   createEvent(range?: EventRange): boolean;
+  /** Folds or opens the rows under resource `id`, as its button does. A resource with none under it changes nothing. */
+  setCollapsed(id: Id, collapsed: boolean): void;
+  isCollapsed(id: Id): boolean;
   /**
    * Takes `item` as a drop from outside does, without a drag: opens the editor on the record `dropIn` returns, at the
    * time `createEvent` starts from, and Save writes it. An app calls it from the click or the Enter key of the element
@@ -669,6 +693,13 @@ dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-lhead{position:sticky;top:0;z-index:4;height:${TICKS_PX}px;background:var(--fs-sched-bg,var(--fs-bg,#fff));border-bottom:1px solid var(--fs-sched-line)}
 .fs-sched-lrow{border-bottom:1px solid var(--fs-sched-line)}
 .fs-sched-rname{flex:0 0 ${NAME_PX}px;box-sizing:border-box;position:sticky;inset-inline-start:0;z-index:3;padding:4px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;background:var(--fs-sched-bg,var(--fs-bg,#fff));border-inline-end:1px solid var(--fs-sched-line)}
+.fs-sched-fold{display:flex;align-items:center;gap:2px;max-width:100%;min-height:24px;margin:-3px 0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;overflow:hidden}
+.fs-sched-fold>span{overflow:hidden;text-overflow:ellipsis}
+.fs-sched-fold>.fs-icon{flex:none;transition:transform var(--fs-duration,.15s)}
+.fs-sched-fold[aria-expanded=false]>.fs-icon{transform:rotate(-90deg)}
+.fs-sched[dir=rtl] .fs-sched-fold[aria-expanded=false]>.fs-icon{transform:rotate(90deg)}
+.fs-sched-lrow[data-parent],.fs-sched-lrow[data-parent]>.fs-sched-rname{background-color:var(--fs-surface-1,#f6f8fa)}
+.fs-sched-total{position:absolute;top:2px;box-sizing:border-box;padding:0 5px;overflow:hidden;color:var(--fs-muted-fg,#57606a);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 .fs-sched-ticks,.fs-sched-lane{position:relative;flex:1 0 auto}
 .fs-sched-lane{background:repeating-linear-gradient(to right,var(--fs-sched-line) 0 1px,transparent 1px var(--fs-sched-cw))}
 .fs-sched[dir=rtl] .fs-sched-lane{background-image:repeating-linear-gradient(to left,var(--fs-sched-line) 0 1px,transparent 1px var(--fs-sched-cw))}
@@ -880,7 +911,14 @@ type Load = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonl
  * A resource timeline row or units view column: `null` is "Unassigned". `shade` is the non-working cells of the
  * resource calendar, else `SchedulerOptions.calendar`, `free` its free time in the shown range under `SchedulerResources.slots`, in wall minutes.
  */
-type LaneRow = { readonly key: Id | null; readonly name: string; readonly shade: readonly TickCell[]; readonly free?: () => readonly Span[] };
+type LaneRow = { readonly key: Id | null; readonly name: string; readonly shade: readonly TickCell[]; readonly free?: () => readonly Span[]; readonly group?: RowGroup };
+/** Where a row is in the tree of `SchedulerResources.parent`; `events` is there for a parent: the ones it and every row under it hold. */
+interface RowGroup {
+  readonly level: number;
+  readonly children: number;
+  readonly collapsed: boolean;
+  readonly events: Occurrence[];
+}
 type Span = { readonly start: Minute; readonly end: Minute };
 
 /** A keyboard target in a resource timeline row: `data-nav` of an event or "+K", and its x on the time axis. */
@@ -899,7 +937,12 @@ interface Timeline {
   readonly layout: readonly ResourceRow[];
   /** Lanes drawn per row: the most any row needs, at most `maxLanes`. */
   readonly lanes: number;
-  readonly rowPx: number;
+  /** The rows down the timeline: one height for all, or each its own when resources have groups. */
+  readonly axis: Axis;
+  /** Height of the line of totals in row `i`, over its events; 0 but for a parent. */
+  readonly head: (i: number) => number;
+  /** The total of a parent's row in each tick cell; the empty ones left out. */
+  readonly totals: (i: number) => readonly { readonly x: number; readonly width: number; readonly from: number; readonly to: number; readonly text: string }[];
   /** Keyboard targets per row, built when first asked for. */
   readonly nav: (LaneNav[] | undefined)[];
   /**
@@ -908,6 +951,9 @@ interface Timeline {
    */
   readonly days: readonly number[] | null;
 }
+
+/** Height of row `i`. */
+export const rowPx = (tl: Timeline, i: number): number => itemStart(tl.axis, i + 1) - itemStart(tl.axis, i);
 
 /** One event on a clipboard, as the text of a copy carries it. No id and no repeat rule: a paste makes new events. */
 interface Copied {
@@ -2540,10 +2586,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function revealRow(row: number): void {
     const g = laneList?.element;
     if (!g || !timeline) return;
-    const top = row * timeline.rowPx;
+    const top = itemStart(timeline.axis, row);
+    const bottom = itemStart(timeline.axis, row + 1);
     const height = g.clientHeight - TICKS_PX;
-    if (top >= g.scrollTop && top + timeline.rowPx <= g.scrollTop + height) return;
-    g.scrollTop = top < g.scrollTop ? top : top + timeline.rowPx - height;
+    if (top >= g.scrollTop && bottom <= g.scrollTop + height) return;
+    g.scrollTop = top < g.scrollTop ? top : bottom - height;
     // The list redraws on scroll events, which come a frame later.
     g.dispatchEvent(new Event('scroll'));
   }
@@ -2604,9 +2651,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /**
    * "Unassigned", then the resources in order: the resource timeline's rows and the units view's columns. `rowsOf` gives
    * the ones an event is drawn in, one per resource it is assigned to, else "Unassigned". `shade` gives a calendar's
-   * non-working cells, once per calendar.
+   * non-working cells, once per calendar. With `folds` the rows under a folded parent are left out, and an event of
+   * those alone is in no row.
    */
-  function resourceLines(shade: (cal: WorkCalendar) => readonly TickCell[] = () => []): { rows: LaneRow[]; rowsOf: (o: Occurrence) => readonly number[] } {
+  function resourceLines(shade: (cal: WorkCalendar) => readonly TickCell[] = () => [], folds = false): { rows: LaneRow[]; rowsOf: (o: Occurrence) => readonly number[] } {
     const shades = new Map<WorkCalendar, readonly TickCell[]>();
     const shadeOf = (cal: WorkCalendar | undefined): readonly TickCell[] => {
       if (!cal) return [];
@@ -2618,13 +2666,24 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const rowOf = new Map<Id, number>();
     const booked = res?.slots ? bookings(range) : undefined;
     const shown: Span = { start: (range.from / MINUTE) as Minute, end: (range.to / MINUTE) as Minute };
+    /** The rows of the parents an event counts in, by the resource it is assigned to. */
+    const countedIn = new Map<Id, RowGroup[]>();
     if (res) {
-      for (const id of res.records.ids()) {
-        const u = res.records.get(id);
-        if (u === undefined) continue;
+      const nodes = treeOf();
+      const kids = new Map<Id, number>();
+      for (const n of nodes) if (n.above.length) kids.set(n.above[0]!, (kids.get(n.above[0]!) ?? 0) + 1);
+      const groups = new Map<Id, RowGroup>();
+      for (const { id, level, above } of nodes) {
+        const group: RowGroup | undefined = res.parent && { level, children: kids.get(id) ?? 0, collapsed: folds && collapsed.has(id), events: [] };
+        if (group) {
+          groups.set(id, group);
+          countedIn.set(id, [group, ...above.map((a) => groups.get(a)!)].filter((g) => g.children > 0));
+        }
+        if (folds && above.some((a) => collapsed.has(a))) continue;
+        const u = res.records.get(id) as U;
         const cal = resourceCalendar(u);
         const free = booked && ((): readonly Span[] => freeRuns(booked.get(id) ?? [], cal ?? ALWAYS, res.capacity?.(u) ?? 1, res.need ?? 1, shown));
-        rowOf.set(id, rows.push({ key: id, name: res.name(u), shade: shadeOf(cal), ...(free && { free }) }) - 1);
+        rowOf.set(id, rows.push({ key: id, name: res.name(u), shade: shadeOf(cal), ...(free && { free }), ...(group && { group }) }) - 1);
       }
     }
     const unassigned = [0];
@@ -2632,10 +2691,47 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       rows,
       rowsOf(o) {
         const r = store.get(o.id);
-        const at = r === undefined || !laneField ? [] : laneField.read(r).flatMap((k) => rowOf.get(k) ?? []);
-        return at.length ? at : unassigned;
+        const keys = r === undefined || !laneField ? [] : laneField.read(r);
+        const at = keys.flatMap((k) => rowOf.get(k) ?? []);
+        if (!countedIn.size) return at.length ? at : unassigned;
+        const groups = new Set(keys.flatMap((k) => countedIn.get(k) ?? []));
+        for (const g of groups) g.events.push(o);
+        return at.length || keys.some((k) => countedIn.has(k)) ? at : unassigned;
       },
     };
+  }
+
+  /** The folded parents. */
+  const collapsed = new Set<Id>(res?.collapsed);
+  /** The resources in row order. */
+  const treeOf = (): ReturnType<typeof resourceTree> => resourceTree(res!.records.ids().filter((id) => res!.records.get(id) !== undefined), (id) => res!.parent?.(res!.records.get(id) as U));
+
+  /** Folds or opens the rows under resource `id`; focus that was in the timeline goes to the slot of its row. */
+  function fold(id: Id, to: boolean, byUser: boolean): void {
+    if (!res?.parent || collapsed.has(id) === to) return;
+    const nodes = treeOf();
+    const count = nodes.filter((n) => n.above[0] === id).length;
+    if (count === 0) return;
+    if (to) collapsed.add(id);
+    else collapsed.delete(id);
+    if (isTimeline(view) && view !== 'day-timeline') {
+      cancelGesture(false);
+      const focused = laneList?.element.contains(activeIn(root)) ?? false;
+      // The rows move, so what held the Tab stop by its row number is told again by its resource.
+      const held = timeline?.rows[tabStop === 'slot' ? slotRow : tabRow]?.key;
+      const stays = !byUser && held != null && nodes.find((n) => n.id === held)?.above.every((a) => !collapsed.has(a));
+      const key = stays ? held : id;
+      tabStop = 'slot';
+      render();
+      slotRow = Math.max(0, timeline?.rows.findIndex((r) => r.key === key) ?? 0);
+      const slot = placeLaneSlot(slotRow, slotAt);
+      if (focused) slot.focus({ preventScroll: true });
+      syncLaneTab();
+    }
+    if (!byUser) return;
+    const u = res.records.get(id);
+    announce(msgs.folded(u === undefined ? String(id) : res.name(u), to, count));
+    res.onCollapseChange?.({ id, collapsed: to });
   }
 
   const fillsDays = (): boolean => view === 'resource-week' && options.resources?.fillDays === true;
@@ -2660,7 +2756,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const x = (t: number): number => xOf(scale, (t / MINUTE) as Minute);
     const fit = { width, minWidth: MIN_BAR_PX, maxLanes };
     const one = [0];
-    const { rows, rowsOf } = shownDays ? { rows: shownDays.map((d): LaneRow => ({ key: d, name: fmt.dayShort(d), shade: [] })), rowsOf: () => one } : resourceLines((cal) => nonWorkingRuns(scale, cal, 0, width, cell));
+    const { rows, rowsOf } = shownDays ? { rows: shownDays.map((d): LaneRow => ({ key: d, name: fmt.dayShort(d), shade: [] })), rowsOf: () => one } : resourceLines((cal) => nonWorkingRuns(scale, cal, 0, width, cell), true);
     const layout = shownDays
       // A day row takes an event by the time it holds, so a buffer reaching into the row draws its strip there.
       ? shownDays.map((d) => resourceRows(occs.filter((o) => { const [a, b] = heldSpan(o); return a < d + DAY && (b > d || a >= d); }), { ...fit, rows: 1, rowsOf, x: (t) => x(t - d + range.from) })[0] as ResourceRow)
@@ -2672,7 +2768,42 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       if (r.more.length) more = true;
     }
     const lanes = Math.min(need, maxLanes);
-    const tl: Timeline = { surface: hours ? 'time' : 'days', cell, scale, x, width, rows, layout, lanes, rowPx: lanes * laneH + (more ? MORE_PX : 0) + 5, nav: [], days: shownDays };
+    const grouped = rows.some((r) => r.group);
+    const headOf = (i: number): number => (rows[i]?.group?.children ? laneH : 0);
+    const heightOf = (i: number): number => {
+      const r = layout[i] as ResourceRow;
+      const own = headOf(i);
+      // A parent with no events of its own is the line of its totals alone.
+      return own + Math.min(own && !r.items.length ? r.lanes : Math.max(1, r.lanes), maxLanes) * laneH + (r.more.length ? MORE_PX : 0) + 5;
+    };
+    const heights = grouped ? measuredAxis(rows.map((_, i) => heightOf(i))) : fixedAxis(rows.length, lanes * laneH + (more ? MORE_PX : 0) + 5);
+    const ticksAt = cellsIn(scale, cell, 0, width);
+    const totalOf = res?.total?.bind(res) ?? ((records: readonly R[]): string => (records.length ? String(records.length) : ''));
+    const tl: Timeline = {
+      surface: hours ? 'time' : 'days',
+      cell,
+      scale,
+      x,
+      width,
+      rows,
+      layout,
+      lanes,
+      axis: heights,
+      head: headOf,
+      totals: (i) => {
+        const g = rows[i]?.group;
+        if (!g?.children) return [];
+        return ticksAt.flatMap((c) => {
+          const [from, to] = [c.start * MINUTE, c.end * MINUTE];
+          // A point event counts in the cell it starts in.
+          const records = g.events.filter((o) => o.start < to && (o.end > from || o.start >= from)).flatMap((o) => store.get(o.id) ?? []);
+          const text = totalOf(records, { from: from as WallTime, to: to as WallTime });
+          return text ? [{ x: c.x, width: c.width, from, to, text }] : [];
+        });
+      },
+      nav: [],
+      days: shownDays,
+    };
     timeline = tl;
     host.style.setProperty('--fs-sched-lw', `${NAME_PX + width}px`);
     host.style.setProperty('--fs-sched-cw', `${(width * (hours ? HOUR : DAY)) / axis}px`);
@@ -2696,7 +2827,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const head = roleEl('row', 'fs-sched-lhead');
     head.setAttribute('aria-rowindex', '1');
     const ticks = roleEl('columnheader', 'fs-sched-ticks');
-    for (const c of cellsIn(scale, cell, 0, width)) {
+    for (const c of ticksAt) {
       const t = el('div', 'fs-sched-tick', hours ? fmt.hour(c.start * MINUTE) : fmt.dayHead(c.start * MINUTE));
       t.setAttribute('aria-hidden', 'true');
       t.style.cssText = `inset-inline-start:${c.x}px;width:${c.width}px`;
@@ -2715,6 +2846,14 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const name = roleEl('rowheader', 'fs-sched-rname');
       const nameText = name.appendChild(el('span'));
       nameText.dir = 'auto';
+      let shownId: Id | null = null;
+      const foldButton = grouped ? button('', () => shownId !== null && fold(shownId, !collapsed.has(shownId), true)) : null;
+      if (foldButton) {
+        foldButton.className = 'fs-sched-fold';
+        // Minus and Plus do it from the row's own Tab stop.
+        foldButton.tabIndex = -1;
+        foldButton.append(icon(root, 'chevron-down', options.icons));
+      }
       const lane = gridcell('fs-sched-lane');
       rowEl.append(name, lane);
       return {
@@ -2728,6 +2867,33 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           nameText.textContent = row.name;
           lane.dataset.row = String(i);
           const nodes: HTMLElement[] = [];
+          const top = 2 + tl.head(i);
+          const { group } = row;
+          if (foldButton) {
+            shownId = row.key;
+            const parent = group !== undefined && group.children > 0;
+            rowEl.setAttribute('aria-level', String((group?.level ?? 0) + 1));
+            rowEl.toggleAttribute('data-parent', parent);
+            name.style.paddingInlineStart = `${8 + (group?.level ?? 0) * INDENT_PX + (parent ? 0 : FOLD_PX)}px`;
+            if (parent) {
+              rowEl.setAttribute('aria-expanded', String(!group.collapsed));
+              foldButton.setAttribute('aria-expanded', String(!group.collapsed));
+              // The button holds the name, so a press on either folds, and the row header reads the name once.
+              foldButton.append(nameText);
+              name.replaceChildren(foldButton);
+            } else {
+              rowEl.removeAttribute('aria-expanded');
+              name.replaceChildren(nameText);
+            }
+          }
+          for (const t of tl.totals(i)) {
+            const box = el('div', 'fs-sched-total');
+            box.style.cssText = `inset-inline-start:${t.x}px;width:${t.width}px;height:${laneH}px;line-height:${laneH}px`;
+            const seen = el('span', undefined, t.text);
+            seen.setAttribute('aria-hidden', 'true');
+            box.append(seen, el('span', 'fs-sched-sr', msgs.total(when(t.from, t.to, !hours), t.text)));
+            nodes.push(box);
+          }
           for (const c of row.shade) nodes.push(shadeEl(`inset-inline-start:${c.x}px;width:${c.width}px`));
           for (const f of row.free?.() ?? []) nodes.push(shadeEl(`inset-inline-start:${x(f.start * MINUTE)}px;width:${x(f.end * MINUTE) - x(f.start * MINUTE)}px`, 'fs-sched-free'));
           for (const s of blocks) {
@@ -2737,12 +2903,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           }
           const r = layout[i] as ResourceRow;
           const from = rowFrom(tl, i);
-          for (const b of r.buffers ?? []) nodes.push(bufferEl(b.occurrence, `inset-inline-start:${b.x}px;top:${2 + b.lane * laneH}px;width:${b.width}px;height:${laneH - 2}px`));
+          for (const b of r.buffers ?? []) nodes.push(bufferEl(b.occurrence, `inset-inline-start:${b.x}px;top:${top + b.lane * laneH}px;width:${b.width}px;height:${laneH - 2}px`));
           for (const item of r.items) {
             const o = item.occurrence;
             const before = o.start < from;
             const after = o.end > rowTo(tl, i);
-            const style = `inset-inline-start:${item.x}px;top:${2 + item.lane * laneH}px;width:${item.width}px;height:${laneH - 2}px`;
+            const style = `inset-inline-start:${item.x}px;top:${top + item.lane * laneH}px;width:${item.width}px;height:${laneH - 2}px`;
             const label = !shownDays ? `${eventLabel(o)}, ${row.name}` : before || after ? `${eventLabel(o)}, ${msgs.continues(fmt.dayLong(from), before, after)}` : eventLabel(o);
             const b = eventButton(o, 'timeline', style, [o.allDay || (shownDays && before) ? titleOf(o) : `${fmt.time(o.start)} ${titleOf(o)}`], own, label);
             if (item.width < MIN_TEXT_PX) {
@@ -2768,7 +2934,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
             b.dataset.nav = `more/${i}/${m.x}`;
             b.tabIndex = b.dataset.nav === tabStop ? 0 : -1;
             b.setAttribute('aria-haspopup', 'dialog');
-            b.style.cssText = `inset-inline-start:${m.x}px;top:${2 + lanes * laneH}px;width:${m.width}px;height:${MORE_PX - 2}px`;
+            b.style.cssText = `inset-inline-start:${m.x}px;top:${top + lanes * laneH}px;width:${m.width}px;height:${MORE_PX - 2}px`;
             for (const o of m.items) hiddenIn.set(keyOf(o), b);
             nodes.push(b);
           }
@@ -2785,11 +2951,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         destroy: release,
       };
     };
-    const list = createVirtualList<LaneRow>(host, { count: rows.length, rowHeight: tl.rowPx, item: (i) => rows[i] as LaneRow, rowClass: 'fs-sched-lrow', row: rowView });
+    const list = createVirtualList<LaneRow>(host, { count: rows.length, rowHeight: grouped ? (i) => rowPx(tl, i) : rowPx(tl, 0), item: (i) => rows[i] as LaneRow, rowClass: 'fs-sched-lrow', row: rowView });
     const grid = list.element;
     grid.firstElementChild?.setAttribute('role', 'rowgroup');
     grid.prepend(head);
-    grid.setAttribute('role', 'grid');
+    grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
     // A target focused under the sticky row headers scrolls out beside them.
     grid.style.scrollPaddingInlineStart = `${NAME_PX}px`;
     grid.setAttribute('aria-labelledby', titleEl.id);
@@ -2883,7 +3049,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
-    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates);
+    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '');
     const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
@@ -2972,7 +3138,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function rowAt(y: number): number {
     const tl = timeline as Timeline;
     const g = (laneList as VirtualList).element;
-    return clamp(Math.floor((y - g.getBoundingClientRect().top - TICKS_PX + g.scrollTop) / tl.rowPx), 0, tl.rows.length - 1);
+    return itemAt(tl.axis, y - g.getBoundingClientRect().top - TICKS_PX + g.scrollTop);
   }
 
   /**
@@ -3104,8 +3270,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         const [start, end] = fillsDays() ? filled(p.start, p.end, DAY) : [p.start, p.end];
         const x = rowX(tl, i, Math.max(start, from));
         if (p.start < to && (p.end > from || p.start >= from)) {
-          if (!fillsDays()) strips(laneCell(i), from, to, (s, e) => `inset-inline-start:${rowX(tl, i, s)}px;width:${rowX(tl, i, e) - rowX(tl, i, s)}px;top:1px;height:${tl.rowPx - 4}px`);
-          ghost(laneCell(i), `inset-inline-start:${x}px;width:${Math.max(rowX(tl, i, Math.min(end, to)) - x, MIN_BAR_PX)}px;top:1px;height:${tl.rowPx - 4}px`);
+          if (!fillsDays()) strips(laneCell(i), from, to, (s, e) => `inset-inline-start:${rowX(tl, i, s)}px;width:${rowX(tl, i, e) - rowX(tl, i, s)}px;top:1px;height:${rowPx(tl, i) - 4}px`);
+          ghost(laneCell(i), `inset-inline-start:${x}px;width:${Math.max(rowX(tl, i, Math.min(end, to)) - x, MIN_BAR_PX)}px;top:1px;height:${rowPx(tl, i) - 4}px`);
         }
       }
       return;
@@ -3811,6 +3977,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function laneNavKey(tl: Timeline, t: HTMLElement, e: KeyboardEvent): boolean {
     const dir = e.key === 'ArrowUp' || e.key === back || e.key === 'E' ? -1 : 1;
     const step = tl.surface === 'time' ? snap * MINUTE : DAY;
+    if (res?.parent && !tl.days && (e.key === '-' || e.key === '+' || e.key === '=')) {
+      const at = tl.rows[t === slotEl ? slotRow : Number(t.closest<HTMLElement>('.fs-sched-lane')?.dataset.row)];
+      if (at?.key == null) return false;
+      // Minus in a row with nothing to fold goes to the group it is in, as Left does in a tree.
+      const own = at.group!.children > 0 && !(e.key === '-' && at.group!.collapsed);
+      const id = own ? at.key : e.key === '-' ? treeOf().find((n) => n.id === at.key)?.above[0] : undefined;
+      if (id !== undefined) fold(id, e.key === '-', true);
+      return true;
+    }
     if (t === slotEl) {
       switch (e.key) {
         case 'ArrowLeft':
@@ -4891,6 +5066,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       settle();
       return put(got.record, start, end, false, undefined, true, got.arrival);
     },
+    setCollapsed: (id, to) => fold(id, to, false),
+    isCollapsed: (id) => collapsed.has(id),
     copyEvents: () => {
       const events = copyEvents();
       if (events.length) {

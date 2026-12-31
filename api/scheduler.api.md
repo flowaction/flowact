@@ -238,6 +238,8 @@ export interface Scheduler {
     next(): void;
     previous(): void;
     createEvent(range?: EventRange): boolean;
+    setCollapsed(id: Id, collapsed: boolean): void;
+    isCollapsed(id: Id): boolean;
     dropIn(item: DragItem): boolean;
     copyEvents(): number;
     pasteEvents(): number;
@@ -304,6 +306,9 @@ export interface SchedulerMessages {
     allDayPeriod(days: string): string;
     readonly selected: string;
     slot(when: string, resource?: string): string;
+    total(when: string, total: string): string;
+    folded(resource: string, collapsed: boolean, count: number): string;
+    readonly foldKeys: string;
     more(count: number): string;
     moreEvents(count: number, when: string): string;
     moreOnDay(count: number, day: string): string;
@@ -435,6 +440,13 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly refuseOverlap?: boolean;
     readonly need?: number;
     readonly fillDays?: boolean;
+    parent?(resource: U): Id | null | undefined;
+    readonly collapsed?: readonly Id[];
+    readonly onCollapseChange?: (change: {
+        readonly id: Id;
+        readonly collapsed: boolean;
+    }) => void;
+    total?(records: readonly R[], range: WallRange): string;
 }
 
 export interface SchedulerSceneBox {

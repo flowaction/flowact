@@ -65,6 +65,12 @@ export interface SchedulerMessages {
   /** Added to the name of every box and agenda row of a selected record. */
   readonly selected: string;
   slot(when: string, resource?: string): string;
+  /** A total in the row of a resource with others under it: the hour or day, and what `SchedulerResources.total` says of it. */
+  total(when: string, total: string): string;
+  /** Announced when the group of a resource is folded or opened; `count` is the resources right under it. */
+  folded(resource: string, collapsed: boolean, count: number): string;
+  /** Added to `help` in a resource timeline whose resources have groups. */
+  readonly foldKeys: string;
   /** Month cell overflow button. */
   more(count: number): string;
   moreEvents(count: number, when: string): string;
@@ -202,6 +208,9 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   period: (from, to) => `${from} to ${to}`,
   allDayPeriod: (days) => `${days}, all day`,
   selected: 'selected',
+  total: (when, total) => `${when}, total ${total}`,
+  folded: (resource, collapsed, count) => `${resource} ${collapsed ? 'collapsed' : 'expanded'}, ${count} ${count === 1 ? 'resource' : 'resources'}`,
+  foldKeys: 'Minus collapses the group of the row, Plus expands it.',
   slot: (when, resource) => `Time slot, ${resource === undefined ? '' : `${resource}, `}${when}`,
   more: (count) => `+${count} more`,
   moreEvents: (count, when) => `+${count} more ${events(count)}, ${when}`,
