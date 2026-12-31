@@ -59,6 +59,7 @@ const groups = shallowRef(options.groups);
 const calendar = shallowRef(options.calendar);
 const toolbar = shallowRef(options.toolbar);
 const selection = shallowRef(options.selection);
+const collapsed = shallowRef(options.collapsed);
 const filter = shallowRef(options.filter);
 const scheduler = ref<InstanceType<typeof Scheduler> | null>(null);
 const tick = ref(0);
@@ -82,6 +83,7 @@ const app = createApp({
           ...(groups.value && { groups: groups.value }),
           ...(calendar.value && { calendar: calendar.value }),
           ...(selection.value && { selection: selection.value }),
+          ...(collapsed.value && { collapsed: collapsed.value }),
           filter: filter.value,
           toolbar: toolbar.value,
           ...inlineProps(),
@@ -113,6 +115,7 @@ const demo: SchedulerDemo = {
   calendar: (same) => void (calendar.value = same ? lunchAgain() : LUNCH),
   filter: (text) => void (filter.value = titleHas(text)),
   selection: (ids) => void (selection.value = ids),
+  collapsed: (rows) => void (collapsed.value = rows),
   shout: () => void (resources.value = shoutedResources),
   timeEditorMessages: (m) => void (timeEditorMessages.value = m),
   messages: (m) => void (messages.value = m),

@@ -15,7 +15,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime, Weekday } from '@flowact/recurrence';
-import { schedulerGridView, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -217,6 +217,8 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...(customMessages && { messages: SCHEDULER, timeEditorMessages: TIME }),
   onViewChange: (v) => void navLog.push(`view ${v}`),
   onDateChange: (d) => void navLog.push(`date ${d}`),
+  ...(params.has('folded') && { collapsed: { ids: params.get('folded')!.split(',') } }),
+  onCollapsedChange: ({ ids }) => void navLog.push(`collapsed ${ids.join(',')}`),
   ...(customEditor && { editor: domEditor }),
   ...(listEditor && { editor: domListEditor }),
   ...(people > 0 && {
@@ -232,8 +234,6 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
       fillDays: params.get('fill') === '1',
       ...(teams > 0 && {
         parent: (p: Person) => p.team,
-        ...(params.has('folded') && { collapsed: params.get('folded')!.split(',') }),
-        onCollapseChange: ({ id, collapsed }: { readonly id: Id; readonly collapsed: boolean }) => void navLog.push(`${collapsed ? 'fold' : 'open'} ${id}`),
       }),
     },
   }),
@@ -309,6 +309,8 @@ export interface SchedulerDemo {
   filter(text?: string): void;
   /** Shows these records as selected: `setSelection`, or the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
+  /** The folded resource groups: `setCollapsed`, or the `collapsed` prop on the wrapper pages. */
+  collapsed(rows: CollapsedRows): void;
   /** Wrapper pages only: passes `shoutedResources` as a new `resources` prop. */
   shout?(): void;
   /** Wrapper pages only: passes these texts as a new `timeEditorMessages` prop. */

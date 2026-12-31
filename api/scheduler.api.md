@@ -10,6 +10,10 @@ export interface AgendaDay {
     readonly occurrences: readonly Occurrence[];
 }
 
+export interface CollapsedRows {
+    readonly ids: readonly Id[];
+}
+
 export declare const DEFAULT_MESSAGES: Required<SchedulerMessages>;
 
 export interface DaySegment {
@@ -239,7 +243,9 @@ export interface Scheduler {
     previous(): void;
     createEvent(range?: EventRange): boolean;
     setCollapsed(id: Id, collapsed: boolean): void;
+    setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
+    getCollapsed(): CollapsedRows;
     dropIn(item: DragItem): boolean;
     copyEvents(): number;
     pasteEvents(): number;
@@ -415,6 +421,8 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly messages?: Partial<SchedulerMessages>;
     readonly icons?: IconMap;
     readonly resources?: SchedulerResources<R, U>;
+    readonly collapsed?: CollapsedRows;
+    readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly groups?: SchedulerGroups<R>;
     readonly member?: SchedulerMember<R>;
     readonly filter?: (record: R) => boolean;
@@ -441,11 +449,6 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly need?: number;
     readonly fillDays?: boolean;
     parent?(resource: U): Id | null | undefined;
-    readonly collapsed?: readonly Id[];
-    readonly onCollapseChange?: (change: {
-        readonly id: Id;
-        readonly collapsed: boolean;
-    }) => void;
     total?(records: readonly R[], range: WallRange): string;
 }
 

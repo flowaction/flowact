@@ -1738,6 +1738,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resources: {
         type: PropType<Options["resources"]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     groups: {
         type: PropType<Options["groups"]>;
     };
@@ -1767,6 +1770,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     viewChange: (_: SchedulerView) => true;
     dateChange: (_: SchedulerEngine["date"]) => true;
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -1892,6 +1896,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resources: {
         type: PropType<Options["resources"]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     groups: {
         type: PropType<Options["groups"]>;
     };
@@ -1917,6 +1924,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: SchedulerView) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
 }>, {

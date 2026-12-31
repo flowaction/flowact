@@ -500,6 +500,12 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.scheduler.getSelection().length),
         expect: 3,
       },
+      // What a fold draws is scheduler-groups.test.mjs; here the state only has to reach the instance.
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.collapsed({ ids: ['t0'] })),
+        shows: (tab) => tab.evaluate(() => window.scheduler.getCollapsed().ids),
+        expect: ['t0'],
+      },
       // A text no sample title holds, so the count after it is the same whatever month the setters above left open.
       // Which records a filter keeps is scheduler-filter.test.mjs; here it only has to reach the instance.
       filter: {
@@ -520,7 +526,7 @@ const COMPONENTS = {
       why: 'the new scheduler draws no toolbar',
     },
     events: {
-      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass`,
+      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass&resources=6&teams=2`,
       act: async (tab) => {
         // Space on an event selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day view three days on, where the page may draw no event.
@@ -534,12 +540,14 @@ const COMPONENTS = {
         await tab.click('.fs-sched-bar [aria-label="Next month"]');
         await tab.click('.fs-sched-bar button:text-is("Today")');
         await frames(tab);
-        await tab.evaluate((d) => window.demo.show('day', window.scheduler.date + 3 * d), DAY);
+        await tab.evaluate((d) => window.demo.show('resource-week', window.scheduler.date + 3 * d), DAY);
+        await frames(tab);
+        await tab.click('.fs-sched-fold');
         await frames(tab);
       },
       log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
-      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
-      after: (log) => assert.equal(log.length, 6, 'the view and date the props set are not reported back'),
+      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu', onCollapsedChange: 'collapsed' },
+      after: (log) => assert.equal(log.length, 7, 'the view and date the props set are not reported back'),
     },
     template: {
       log: templates.scheduler,

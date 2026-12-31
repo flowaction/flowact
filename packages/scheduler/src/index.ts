@@ -7,7 +7,7 @@ export type { AgendaDay, DaySegment, LaneBuffer, LaneItem, LaneMore, MonthGridOp
 export { agenda, monthGrid, resourceRows, startOfWeek, timeGrid } from './layout.ts';
 export type { RangeOptions, SchedulerPeriod, SchedulerView } from './nav.ts';
 export { stepDate, viewRange } from './nav.ts';
-export type { EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResources, SchedulerTooltipContext } from './view.ts';
+export type { CollapsedRows, EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResources, SchedulerTooltipContext } from './view.ts';
 export { createScheduler } from './view.ts';
 export { schedulerSheet } from './sheet.ts';
 export type { SchedulerSceneBox, SchedulerSceneEventContext, SchedulerSceneOptions } from './output.ts';

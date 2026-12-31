@@ -480,6 +480,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     dateGrid?: SchedulerOptions<R, U>['dateGrid'];
     segmentedInput?: SchedulerOptions<R, U>['segmentedInput'];
     resources?: SchedulerOptions<R, U>['resources'];
+    collapsed?: SchedulerOptions<R, U>['collapsed'];
     groups?: SchedulerOptions<R, U>['groups'];
     member?: SchedulerOptions<R, U>['member'];
     filter?: SchedulerOptions<R, U>['filter'];
@@ -490,6 +491,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly viewChange: EventEmitter<SchedulerView>;
     readonly dateChange: EventEmitter<SchedulerEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;

@@ -19,6 +19,7 @@ const demo: SchedulerDemo = {
   calendar: (same) => now(() => app.setCalendar(same)),
   filter: (text) => now(() => app.setFilter(text)),
   selection: (ids) => now(() => app.setSelection(ids)),
+  collapsed: (rows) => now(() => app.setCollapsed(rows)),
   shout: () => now(app.shout),
   timeEditorMessages: (m) => now(() => app.setTimeEditorMessages(m)),
   messages: (m) => now(() => app.setMessages(m)),

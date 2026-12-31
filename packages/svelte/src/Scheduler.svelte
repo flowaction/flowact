@@ -2,7 +2,7 @@
   Svelte wrapper over the framework-free scheduler. The `event` snippet renders each event's content, the `tooltip`
   snippet draws the description box, and an `editor` component renders in the event editor dialog, all mounted with the
   contexts of this component. An `editorFactory` core factory renders there when `editor` is not set.
-  Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the scheduler's setters, so its scroll and focus survive them; a
+  Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the scheduler's setters, so its scroll and focus survive them; a
   change of a prop without a setter recreates the scheduler, except `groups.onHiddenChange`, which is called from the
   latest props.
 -->
@@ -43,6 +43,7 @@
         onViewChange: (v) => props.onViewChange?.(v),
         onDateChange: (d) => props.onDateChange?.(d),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
+        onCollapsedChange: (c) => props.onCollapsedChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
         ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });
@@ -54,6 +55,7 @@
     watch(() => props.view, (v) => v !== undefined && v !== scheduler.view && scheduler.setView(v));
     watch(() => props.date, (d) => d !== undefined && d !== scheduler.date && scheduler.setDate(d));
     watch(() => props.selection, (ids) => ids && scheduler.setSelection(ids));
+    watch(() => props.collapsed, (c) => c && scheduler.setCollapsed(c));
     watch(() => props.filter, (f) => scheduler.setFilter(f));
     // A render that builds the same calendar again passes a new object; the scheduler reads what it holds.
     // The resource calendars come with `resources`, which recreates.

@@ -35,7 +35,7 @@ const rows = (tab) =>
 const names = async (tab) => (await rows(tab)).map((r) => r.name);
 const totals = (tab, name) => tab.$$eval('.fs-sched-lrow:not([hidden])', (list, n) => [...list.find((r) => r.querySelector('[role=rowheader]').textContent === n).querySelectorAll('.fs-sched-total')].map((t) => Number(t.firstChild.textContent)), name);
 const fold = (tab, name) => tab.click(`.fs-sched-fold:has-text("${name}")`);
-const log = (tab) => tab.evaluate(() => window.navLog.filter((l) => /^(fold|open) /.test(l)));
+const log = (tab) => tab.evaluate(() => window.navLog.filter((l) => /^collapsed /.test(l)));
 
 test('rows fit their own events, a parent totals what is under it, and folding keeps the total', { skip }, async () => {
   const tab = await open('scheduler.html?events=40&resources=6&teams=2&view=resource-week');
@@ -74,10 +74,25 @@ test('rows fit their own events, a parent totals what is under it, and folding k
   await frames(tab);
   assert.equal((await rows(tab)).length, 6);
   assert.match(await tab.evaluate(() => document.activeElement.getAttribute('aria-label')), /Team 1/, 'focus goes to the group');
-  assert.deepEqual(await log(tab), ['fold t0', 'open t0', 'fold t0']);
+  assert.deepEqual(await log(tab), ['collapsed t0', 'collapsed ', 'collapsed t0']);
   await tab.evaluate(() => window.scheduler.setCollapsed('t1', true));
   await frames(tab);
   assert.deepEqual([(await rows(tab)).length, (await log(tab)).length, await tab.evaluate(() => window.scheduler.isCollapsed('t1'))], [3, 3, true], 'the method folds and reports nothing');
+  // The whole state as saved data: back in, it shows the same rows, and an id of a team not loaded yet is kept.
+  const saved = await tab.evaluate(() => JSON.stringify(window.scheduler.getCollapsed()));
+  assert.equal(saved, '{"ids":["t0","t1"]}');
+  await tab.evaluate(() => window.scheduler.setCollapsed({ ids: ['later'] }));
+  await frames(tab);
+  assert.deepEqual([(await rows(tab)).length, await tab.evaluate(() => window.scheduler.getCollapsed().ids)], [9, ['later']]);
+  await tab.focus('.fs-sched-slot');
+  await tab.keyboard.press('ArrowDown');
+  const held = await tab.evaluate(() => document.activeElement.getAttribute('aria-label'));
+  await tab.evaluate((s) => window.scheduler.setCollapsed(JSON.parse(s)), saved);
+  await frames(tab);
+  assert.equal((await rows(tab)).length, 3);
+  assert.doesNotMatch(held, /Team/, 'the slot was in the row of a person');
+  assert.match(await tab.evaluate(() => document.activeElement.getAttribute('aria-label')), /Team 1/, 'focus goes to the group that hides its row');
+  assert.equal((await log(tab)).length, 3);
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
@@ -123,7 +138,11 @@ for (const fw of ['react', 'vue', 'svelte', 'angular'])
     await fold(tab, 'Team 1');
     await frames(tab);
     assert.equal((await rows(tab)).length, 6);
-    assert.deepEqual(await log(tab), ['fold t0']);
+    assert.deepEqual(await log(tab), ['collapsed t0']);
+    await tab.evaluate(() => window.demo.collapsed({ ids: ['t1'] }));
+    await frames(tab);
+    assert.deepEqual([(await rows(tab)).map((r) => r.open), await tab.evaluate(() => window.scheduler.getCollapsed())], [[null, 'true', null, null, null, 'false'], { ids: ['t1'] }], 'the prop folds exactly these');
+    assert.equal((await log(tab)).length, 1, 'and reports nothing');
     assert.deepEqual(tab.errors, []);
     await tab.close();
   });
