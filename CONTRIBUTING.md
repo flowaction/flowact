@@ -70,6 +70,8 @@ The library installs as one package, `flowact`. This repository keeps its parts 
 
 `apps/demo` holds one page per component. `pnpm --filter @flowact/demo exec vite` serves it.
 
+`examples` holds a starter for each framework. They install the published package, so they are not part of the workspace; `pnpm check:one` builds and uses them with the packed one. `tools/mcp` holds the server that `npx flowact mcp` runs and what writes its documentation from the READMEs and `api/`.
+
 Out of scope: cell formulas, translated text, maps, animation effects, and anything that needs a server or belongs to one project management service. Those stay in the app.
 
 ## Pictures
@@ -120,7 +122,7 @@ pnpm one:pack
 npm publish ./pkgs/flowact-<version>.tgz --access public
 ```
 
-When npm lists the version, tag the commit it was built from and push the tag: `git tag v<version> && git push origin v<version>`. A tag cannot be moved or deleted, and it publishes nothing.
+When npm lists the version, tag the commit it was built from and push the tag: `git tag v<version> && git push origin v<version>`. A tag cannot be moved or deleted, and it publishes nothing. Then set the new version of `flowact` in `examples/*/package.json`.
 
 GitHub Actions can publish instead (`.github/workflows/release.yml`). One-time setup:
 
