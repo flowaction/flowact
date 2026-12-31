@@ -8,7 +8,7 @@
     "url": "git+https://github.com/flowaction/flowact.git"
   },
   "scripts": {
-    "prebuild": "node tools/content.mjs && node tools/examples.mjs",
+    "prebuild": "node tools/content.mjs && node tools/examples.mjs && node tools/parts.mjs",
     "build": "astro build",
     "postbuild": "node tools/llms.mjs",
     "dev": "pnpm prebuild && astro dev",

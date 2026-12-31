@@ -16,6 +16,8 @@ apps/site/.astro/
 apps/site/.generated/
 apps/site/src/content/docs/reference/
 apps/site/public/examples/
+apps/site/public/parts/
+apps/demo/.parts/
 apps/site/public/img/
 
 # Next.js

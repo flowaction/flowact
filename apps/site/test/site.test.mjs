@@ -12,13 +12,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
 import { findUrls, loadAllowlist, serve, walk } from '../../../tools/check-external-urls.mjs';
 import { base } from '../site.config.mjs';
 import { pages, textPath } from '../tools/llms.mjs';
+import { examples, LANGUAGES } from '../tools/parts.mjs';
+import { OPENS } from '../tools/reference.mjs';
 
 const skip = browserSkip();
 const site = new URL('..', import.meta.url).pathname;
@@ -207,6 +209,48 @@ test('the pages open with no error and every live example draws', { skip, timeou
     assert.deepEqual(outside, [], `${page} asked for ${outside.join(', ')}`);
     await context.close();
   }
+});
+
+test('the example of every component runs beside its code, in all four frameworks', { skip, timeout: 300_000 }, async () => {
+  const names = Object.keys(LANGUAGES).flatMap((framework) => examples(framework).map(([name]) => [framework, name]));
+  assert.deepEqual([...OPENS].filter((one) => !names.some(([, name]) => name === one)), []);
+  const wrong = [];
+  const rest = [...names];
+  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
+    const tab = await browser.newPage({ viewport: { width: 700, height: 400 } });
+    let now = '';
+    tab.on('pageerror', (error) => wrong.push(`${now}: ${error.message}`));
+    tab.on('console', (message) => message.type() === 'error' && wrong.push(`${now}: console ${message.text()}`));
+    tab.on('request', (request) => request.url().startsWith(address) || /^(data|blob):/.test(request.url()) || wrong.push(`${now}: asks ${request.url()}`));
+    while (rest.length) {
+      const [framework, name] = rest.shift();
+      now = `${framework} ${name}`;
+      const file = `reference/ui-${framework}/${name.toLowerCase()}/index.html`;
+      const frames = existsSync(join(dist, file)) ? readFileSync(join(dist, file), 'utf8').match(/<iframe class="site-part"/g)?.length : 0;
+      if (frames !== 1) wrong.push(`${now}: ${frames ?? 0} running examples on its page`);
+      await tab.goto(`${address}/parts/${framework}.html?name=${name}&theme=default&mode=dark`);
+      await tab.waitForFunction(() => [...document.querySelectorAll('#root *')].some((one) => one.getBoundingClientRect().height > 1), null, { timeout: 10_000 }).catch(() => wrong.push(`${now}: draws nothing`));
+      // Rows drawn before they had a place all lay on the first one, in Angular only.
+      const placed = () => {
+        const rows = [...document.querySelectorAll('.fs-virtual-row')].map((row) => row.getBoundingClientRect().top);
+        return new Set(rows).size === rows.length && rows.length !== 12;
+      };
+      if (name === 'VirtualScroller') await tab.waitForFunction(placed, null, { timeout: 5_000 }).catch(() => wrong.push(`${now}: rows on top of each other`));
+      if (await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong.push(`${now}: wider than its frame`);
+    }
+    await tab.close();
+  }));
+  assert.deepEqual(wrong, []);
+
+  const tab = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  await tab.goto(`${address}/reference/ui-vue/button/index.html`);
+  const inside = tab.frameLocator('iframe.site-part');
+  await inside.getByRole('button', { name: 'Save' }).waitFor();
+  await tab.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+  await tab.locator('iframe.site-part[src$="mode=dark"]').waitFor();
+  await inside.getByRole('button', { name: 'Save' }).waitFor();
+  assert.ok((await tab.locator('iframe.site-part').boundingBox()).height < 200, 'the frame is as high as its example');
+  await tab.close();
 });
 
 test('search finds the page a reader means, and a component once', { skip, timeout: 60_000 }, async () => {

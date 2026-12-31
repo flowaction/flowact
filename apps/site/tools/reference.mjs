@@ -39,6 +39,8 @@ const PICTURE = /!\[([^\]]*)\]\(https:\/\/raw\.githubusercontent\.com\/flowactio
 const CATALOGUE = /<!-- ui-docs:start[^>]*-->\n([\s\S]*?)(?=\n## )/;
 /** `- Actions: [Button](#button), ...` in a catalogue: a category and its components. */
 const CATEGORY = /^- ([^:[]+): (\[.*)$/gm;
+/** Components that open a list or a dialog over the page. Their running example keeps room for it. */
+export const OPENS = new Set(['AlertDialog', 'ColorPicker', 'Combobox', 'CommandDialog', 'ContextMenu', 'DatePicker', 'DateTimePicker', 'Dialog', 'Drawer', 'DropdownMenu', 'Menubar', 'MonthPicker', 'NavigationMenu', 'Popover', 'Select', 'Sheet', 'SplitButton', 'TimePicker']);
 const ANCHOR = /\]\(#([^)\s]+)\)/g;
 const README_LINK = /\[([^\]]+)\]\(https:\/\/github\.com\/flowaction\/flowact\/blob\/main\/packages\/([a-z-]+)\/README\.md\)/g;
 
@@ -150,6 +152,14 @@ const quote = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
 /** `ui-react` is React. */
 const framework = (name) => `${name[3].toUpperCase()}${name.slice(4)}`;
 
+/** The running example of a component, above the code it runs. tools/parts.mjs builds the page in the frame. */
+function running(name, title, lines, at) {
+  const code = lines.findIndex((line) => line.startsWith('```'));
+  if (code < 0) return lines;
+  const page = at(`/parts/${name.slice(3)}.html?name=${title}`);
+  return lines.toSpliced(code, 0, `<iframe class="site-part"${OPENS.has(title) ? ' data-opens' : ''} src="${page}&theme=default&mode=system" data-fs-example="${page}" title="${title}, running in ${framework(name)}" loading="lazy"></iframe>`, '');
+}
+
 /** A link to another page of the site. */
 const link = (target, text) => `[${text}](${target})`;
 
@@ -209,7 +219,7 @@ export function generate({ out, images, base = '/', repository }) {
     const others = same.filter((other) => other.name !== name).map((other) => link(at(href(other.page.path)), framework(other.name)));
     const front = [`title: ${quote(component ? `${page.title} (${framework(name)})` : page.title)}`, ...(component && same.find((one) => one.name === 'ui-react' || !same.some((two) => two.name === 'ui-react')).name !== name ? ['pagefind: false'] : [])];
     const also = others.length ? [`The same component for ${others.join(', ')}.`, ''] : [];
-    writeFileSync(file, `---\n${front.join('\n')}\n---\n\n${trim([...also, ...lines])}\n`);
+    writeFileSync(file, `---\n${front.join('\n')}\n---\n\n${trim([...also, ...(component ? running(name, page.title, lines, at) : lines)])}\n`);
   }
 
   rmSync(images, { recursive: true, force: true });

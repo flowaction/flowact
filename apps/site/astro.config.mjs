@@ -15,6 +15,7 @@ export default defineConfig({
       title: 'flowact',
       logo: { light: '../../docs/brand/myflowaction-light.svg', dark: '../../docs/brand/myflowaction-dark.svg', replacesTitle: true, alt: 'myflowaction' },
       description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
+      components: { MarkdownContent: './src/components/Content.astro' },
       customCss: ['@fontsource-variable/outfit/wght.css', './.generated/tokens.css', './src/styles/site.css'],
       social: [
         { icon: 'github', label: 'Source', href: repository },

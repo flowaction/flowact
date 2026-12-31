@@ -84,6 +84,19 @@
   color-scheme: light dark;
 }
 
+/* The running example of a component page. The page in the frame says how high it is. */
+.site-part {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(120px, var(--site-part-height, 160px), 520px);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: var(--fs-radius);
+}
+.site-part[data-opens] {
+  height: max(360px, var(--site-part-height, 0px));
+}
+
 .site-example figcaption {
   display: flex;
   flex-wrap: wrap;

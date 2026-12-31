@@ -14,18 +14,17 @@ const root = new URL('.', import.meta.url);
 const input = Object.fromEntries(readdirSync(root).filter((f) => f.endsWith('.html')).map((f) => [f.slice(0, -'.html'.length), f]));
 
 /**
- * Angular pages compiled ahead of time, as the Angular CLI builds them. One ngtsc program holds every `src/*-angular.ts`
- * page and the `@flowact/angular` sources they import, and its output replaces each file that imports
+ * Angular pages compiled ahead of time, as the Angular CLI builds them. One ngtsc program holds every page of `pages`
+ * and the `@flowact/angular` sources they import, and its output replaces each file that imports
  * `@angular/core`. The Angular packages ship partial declarations (`ɵɵngDeclare*`), which the Angular linker turns into
  * full definitions. Compiled at runtime (JIT), a page would need `@angular/compiler` and `'unsafe-eval'` in its CSP.
  */
-function angularAot(): Plugin {
+export function angularAot(pages: () => string[]): Plugin {
   const compiled = new Map<string, string>();
   return {
     name: 'angular-aot',
     enforce: 'pre',
     buildStart() {
-      const src = fileURLToPath(new URL('src/', root));
       const { options } = readConfiguration(fileURLToPath(new URL('tsconfig.json', root)), {
         noEmit: false,
         outDir: fileURLToPath(new URL('aot/', root)),
@@ -42,8 +41,7 @@ function angularAot(): Plugin {
         const file = sources?.[0];
         if (file?.text.includes('@angular/core')) compiled.set(file.fileName, text);
       };
-      const rootNames = readdirSync(src).filter((f) => f.endsWith('-angular.ts')).map((f) => src + f);
-      const errors = performCompilation({ rootNames, options, host }).diagnostics.filter((d) => d.category === 1);
+      const errors = performCompilation({ rootNames: pages(), options, host }).diagnostics.filter((d) => d.category === 1);
       if (errors.length) this.error(formatDiagnostics(errors));
     },
     // Limit: build only. A dev server would need a recompile on edit and the prebundled Angular packages linked.
@@ -69,8 +67,11 @@ function themeQuery(): Plugin {
   };
 }
 
+const src = fileURLToPath(new URL('src/', root));
+const angularPages = () => readdirSync(src).filter((f) => f.endsWith('-angular.ts')).map((f) => src + f);
+
 export default defineConfig({
-  plugins: [themeQuery(), angularAot(), react(), vue(), svelte()],
+  plugins: [themeQuery(), angularAot(angularPages), react(), vue(), svelte()],
   // Angular's production mode, as the Angular CLI builds it.
   define: { ngDevMode: 'false' },
   build: { rollupOptions: { input } },
