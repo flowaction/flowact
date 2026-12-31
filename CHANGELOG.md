@@ -25,6 +25,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Fixed: with project keys, an ALAP task goes to the end of its own project, where its slack is already measured, and no longer to the end of the latest one. A change of the project key places it again.
+- [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): Fixed: a change of a task's project key measures the critical path and the slack again.
 
 ## 0.3.0 (2026-12-31)
 

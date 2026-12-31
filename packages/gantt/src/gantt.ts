@@ -2978,10 +2978,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   // A changed constraint moves no stored date, only the schedule the critical marks and conflicts come from.
   // Compared by value: an accessor may build a new object on every read.
-  const scheduled = (): boolean => (constraintFields.length > 0 || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints);
-  /** Whether the pass reads another project or other actual dates from the record, which it does with `statusDates`. */
+  const scheduled = (): boolean => (constraintFields.length > 0 || fields.projectKey !== undefined || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints || asked);
+  /** Whether the pass reads another project from the record, or with `statusDates` other actual dates. */
   const restated = (c: Change<R>): boolean =>
-    Boolean(options.statusDates?.size) && (ownProject(c.before!, reader) !== ownProject(c.after!, reader) || JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
+    ownProject(c.before!, reader) !== ownProject(c.after!, reader) ||
+    (Boolean(options.statusDates?.size) && JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
   const reconstrained = (c: Change<R>): boolean =>
     restated(c) ||
     constraintFields.some((f) => {
