@@ -58,7 +58,11 @@ const COMPONENTS = [
   // the menu and from a saved state, with the calendar cells of dates (about 700 B, which a Gantt already holds), the
   // server's groups and trees over a window a branch, and the whole view as data. +305 B: the text of a pivot value
   // shown as a percent and the filter behind a pivot cell. A grid that groups nothing still carries them.
-  ['createGrid', 'grid', 41_265, 67_856],
+  // +3,137 B: rows the user moves (`rowOrder`), with the handle, its menu, the keys, and the order key they write.
+  // +1,076 B: pinned rows and the summary row at the top. +749 B: group headers that stay, and +340 B to read them
+  // from a server's groups and to refuse a move while the user groups. +1,804 B: the detail area under a row.
+  // +498 B: merged cells, `flex`, and cells locked one by one. +1,055 B: pages. A grid with none of them carries them.
+  ['createGrid', 'grid', 41_265, 76_515],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -119,7 +123,8 @@ const COMPONENTS = [
   // +33 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +3,271 B: the grid's grouping and data options, as in the grid above. `groupable` is off in a Gantt, whose own
   // `groupBy` groups it, and the pane still carries the code.
-  ['createGantt', 'gantt', 84_308, 130_446],
+  // +8,619 B: the grid's rows, pages and column options above, which its task grid carries.
+  ['createGantt', 'gantt', 84_308, 139_065],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -156,7 +161,8 @@ const COMPONENTS = [
   // +11 B: the quiet text of tabs and segments reads a color of its own, checked against the fill it is on.
   // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createScheduler', 'scheduler', 57_511, 84_396],
+  // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
+  ['createScheduler', 'scheduler', 57_511, 84_538],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -174,7 +180,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 40_706],
+  ['createKanban', 'kanban', 28_882, 40_855],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -214,7 +220,7 @@ const COMPONENTS = [
   // same `drop` as any other place, with its own refusal, the drop box over the list, and the editor's button.
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimelineView', 'timeline-view', 24_717, 57_586],
+  ['createTimelineView', 'timeline-view', 24_717, 57_744],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
