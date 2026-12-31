@@ -191,6 +191,26 @@ connection.dispose();     // stops syncing. queued saves are not sent and in-fli
 - Server history is read through the optional method `loadChanges(ChangeRequest)` in both modes. The result is the same `readonly FieldChange[]` as the recorder, in ascending `at`. `ChangeRequest` has optional `ids`, `fields`, `from`, and `to` (`Instant`, half-open [from, to)) and `signal`. The span the result fully covers is [`from`, `to ?? now`), and a field without history has 0 changes. A consumer or component calls it directly. `connect` does not call it or keep results.
 - Server-computed buckets and pivots come through the optional method `loadComputed(ComputeRequest)` in both modes. The result is `ComputeResult | null`. The members of both aliases are split by `kind`. `BucketRequest` (`kind: 'bucket'`, the time field key `time` to group by, `by` (`BucketBy`, `zone` wall-clock ms), `zone`, optional `query` (only the filters of `ServerQuery` are used), `aggregates` (`FieldAggregate[]`: result key `key`, field key `field`, `fn` is an `AggregateFn` or `'countUnique'`), `signal`) has the result `BucketResult` (the same shape as `deriveBuckets`). `PivotRequest` (`kind: 'pivot'`, `rows` and `columns` are `PivotFieldLevel[]`, `zone`, optional `query`, `aggregates`, `signal`) has the result `PivotResult` (the same shape as `derivePivot`). A `PivotFieldLevel` is a value level with a field key `field` instead of an accessor (optional `order`) or a date level (`by`). The structural checks Grid runs before drawing the result are in the server pivot item of the [grid README](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md). Custom aggregates are functions, so they are not sent. A received result is used as is and not recomputed (0 aggregate function calls). A key the server omits is an empty cell. null is not an error. It means the server does not compute this request, and if any part cannot be computed, the whole request gets null. In that case and when the method is missing, local rules apply: full load and local mode use `deriveBuckets` or `derivePivot`, and range mode uses the refusal reason `'partial-data'`. A reject is an error and is not replaced by a local computation. The components that use this without a public helper (chart, Grid pivot) apply these rules. `connect` does not call it.
 
+### Saving in batches
+
+With `hold: true` the connection keeps the user's edits until the app says so, for a screen with a Save button.
+
+```ts
+const connection = connect(store, provider, { getId: (t) => t.id, hold: true });
+const count = () => (saveButton.disabled = connection.pending === 0); // records with an edit not saved yet
+store.subscribe(count);
+saveButton.onclick = () => connection.flush().then(count, showError); // one save for every held edit
+cancelButton.onclick = () => connection.discard();                    // back to what the server holds
+```
+
+- `flush()` sends one `save` with one change a record: a record edited three times goes out once, from its first value to its last. An edit undone before it was sent is not sent at all. The promise resolves once the server has answered. Edits made while it is out are held for the next `flush`.
+- A server that takes only some of the records answers with `refused`, as for any save: those records go back, `onReject` is called for each, and the rest are saved.
+- A save the server rejects whole keeps every edit held, and `flush()` rejects with the error. The app sends them again with another `flush()`, or drops them with `discard()`. Without `hold` a rejected save is rolled back at once, as described above.
+- `discard()` takes back every edit not sent yet, in one load, and drops it from undo history. Each record shows what the server last said about it. A save already out goes on.
+- Held edits survive a push, a page of rows, and `refresh()`: the record stays as the user sees it, and the connection remembers the server's value for `discard()`.
+- `flush()` and `discard()` exist without `hold` too. `flush()` is then `idle()`, and `discard()` takes back the edits still waiting behind the save in flight.
+- `dispose()` drops held edits without sending them. Call `flush()` before it when they matter.
+
 ### Several sources
 
 Call `connect` on one store more than once to bring records of several services onto one screen. Give every connection an `owns`, and let those functions name exactly one owner for each record.

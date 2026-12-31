@@ -117,6 +117,7 @@ export type ComputeResult = BucketResult | PivotResult;
 export interface ConnectOptions<R> {
     readonly getId: (record: R) => Id;
     readonly owns?: (record: R) => boolean;
+    readonly hold?: boolean;
     readonly onReject?: (error: unknown, reverted: readonly Transaction<R>[]) => void;
 }
 
@@ -128,6 +129,8 @@ export interface Connection<R> {
     subscribe(listener: () => void): () => void;
     readonly pending: number;
     idle(): Promise<void>;
+    flush(): Promise<void>;
+    discard(): void;
     dispose(): void;
     refresh(): void;
     rows?(query: ServerQuery): RowWindow;
