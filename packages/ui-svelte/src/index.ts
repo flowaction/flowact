@@ -308,6 +308,14 @@ export { maskText, unmaskText } from '@flowact/ui';
 /** `onChange` gets the text as it shows. `unmaskText` leaves out what the field wrote. */
 export const MaskedInput = MaskedInputComponent as unknown as Component<MaskedInputProps & Changes & Rest<HTMLInputAttributes, MaskedInputProps>, NoExports, 'value'>;
 export const Mention = MentionComponent as unknown as Component<MentionProps & MentionEvents & Changes & Rest<HTMLTextareaAttributes, MentionProps>, NoExports, 'value'>;
+export type { ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
+import type { FloatingPanelProps, TableOfContentsProps, TourProps } from '@flowact/ui';
+import FloatingPanelComponent from './FloatingPanel.svelte';
+import TableOfContentsComponent from './TableOfContents.svelte';
+import TourComponent from './Tour.svelte';
+export const FloatingPanel = FloatingPanelComponent as unknown as Component<FloatingPanelProps & WindowSnippets & NativeOverlay, NoExports, 'open'>;
+export const TableOfContents = TableOfContentsComponent as unknown as Component<TableOfContentsProps & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> & { class?: string; [data: `data-${string}`]: unknown }>;
+export const Tour = TourComponent as unknown as Component<TourProps & NativeOverlay, NoExports, 'open' | 'step'>;
 type SortableOf<T extends SortableItem> = SortableListProps<T> & { onChange?: (items: T[]) => void; /** Draws a row. Without it the label shows. */ children?: Snippet<[item: T, index: number]> } & NativeBox<SortableListProps<T>>;
 /** Typed by its items, in the shape Svelte writes for a component with generics. */
 export const SortableList = SortableListComponent as unknown as {

@@ -1,8 +1,8 @@
 /** UI kit guide, Vue: the sections of ui-guide-react.tsx. */
-import { Button, Checkbox, Field, Form, Input, Select, useForm, type FormValues } from '@flowact/ui-vue';
-import { createApp, defineComponent, h } from 'vue';
-import { mountPage } from './ui-basics-setup.ts';
-import { LINES, ORDER, saved, SIZES } from './ui-guide-setup.ts';
+import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useForm, type FormValues } from '@flowact/ui-vue';
+import { createApp, defineComponent, h, ref } from 'vue';
+import { change, mountPage } from './ui-basics-setup.ts';
+import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
 const Order = defineComponent({
   setup() {
@@ -29,8 +29,32 @@ const Order = defineComponent({
   },
 });
 
+const Guide = defineComponent({
+  setup() {
+    const open = ref(false);
+    return () => [
+      h(Button, { id: 'new-order', onPress: () => (open.value = true) }, () => 'Show me around'),
+      h(Tour, { steps: STEPS, open: open.value, 'onUpdate:open': (next: boolean) => (open.value = next), 'onUpdate:step': (step: number) => change('step', String(step)), onFinish: () => change('tour', 'finished') }),
+    ];
+  },
+});
+
 const Page = defineComponent({
-  setup: () => () => h('main', { class: 'ui-inputs' }, [h('section', { id: 'form' }, [h('h2', 'Form state'), h(Order)])]),
+  setup: () => () =>
+    h('main', { class: 'ui-inputs' }, [
+      h('section', { id: 'form' }, [h('h2', 'Form state'), h(Order)]),
+      h('section', { id: 'tour' }, [h('h2', 'Tour'), h(Guide)]),
+      h('section', { id: 'panel' }, [
+        h('h2', 'Floating panel'),
+        h(FloatingPanel, { title: 'Notes', defaultPlace: PLACE, onPlaceChange: placed }, { trigger: (props: object) => h(Button, props, () => 'Notes'), default: () => h(Input, { 'aria-label': 'Note' }) }),
+      ]),
+      h('section', { id: 'contents' }, [
+        h('h2', 'Table of contents'),
+        h(TableOfContents, { target: '#article', onNavigate: (id: string) => change('went', id) }),
+        h('div', { id: 'article' }, CHAPTERS.map((one) => h('div', { style: { minHeight: '700px' } }, [h('h2', { id: one.id }, one.title), ...(one.parts ?? []).map((part) => h('h3', part))]))),
+        h('p', { id: 'far' }, 'The end'),
+      ]),
+    ]),
 });
 
 const app = createApp(Page);

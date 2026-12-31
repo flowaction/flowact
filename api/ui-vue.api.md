@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxManyProps, type ComboboxMessages, type ComboboxOneProps, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectManyProps, type SelectMessages, type SelectOneProps, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
+export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxManyProps, type ComboboxMessages, type ComboboxOneProps, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type ContentsItem, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FloatingPanelMessages, type FloatingPanelProps, type FloatingPlace, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectManyProps, type SelectMessages, type SelectOneProps, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TableOfContentsProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TourMessages, type TourProps, type TourStep, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
 
 export declare const Accordion: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     icon: PropType<"chevron" | "plus" | "none">;
@@ -1764,6 +1764,68 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
     directory: boolean;
     modelValue: readonly File[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const FloatingPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    title: {
+        type: StringConstructor;
+        required: true;
+    };
+    description: StringConstructor;
+    defaultPlace: PropType<Partial<FloatingPlace>>;
+    resizable: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    minWidth: NumberConstructor;
+    minHeight: NumberConstructor;
+    messages: PropType<Partial<FloatingPanelMessages>>;
+    initialFocus: PropType<import("@flowact/ui").FocusTarget>;
+    finalFocus: PropType<import("@flowact/ui").FocusTarget>;
+    open: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    defaultOpen: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:open': (_open: boolean, _details: OpenChangeDetails) => true;
+    placeChange: (_place: FloatingPlace) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    title: {
+        type: StringConstructor;
+        required: true;
+    };
+    description: StringConstructor;
+    defaultPlace: PropType<Partial<FloatingPlace>>;
+    resizable: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    minWidth: NumberConstructor;
+    minHeight: NumberConstructor;
+    messages: PropType<Partial<FloatingPanelMessages>>;
+    initialFocus: PropType<import("@flowact/ui").FocusTarget>;
+    finalFocus: PropType<import("@flowact/ui").FocusTarget>;
+    open: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    defaultOpen: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+}>> & Readonly<{
+    "onUpdate:open"?: (_open: boolean, _details: OpenChangeDetails) => any;
+    onPlaceChange?: (_place: FloatingPlace) => any;
+}>, {
+    open: boolean;
+    defaultOpen: boolean;
+    resizable: boolean;
+}, OverlaySlots, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Form: new <Output = FormValues>(props: FormProps<Output> & {} & import("vue").VNodeProps & import("vue").AllowedComponentProps & import("vue").ComponentCustomProps) => import("vue").CreateComponentPublicInstanceWithMixins<FormProps<Output> & {}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {}, false, {}, SlotsType<{
     default?: (state: {
@@ -4139,6 +4201,34 @@ export declare const TableHead: import("./part.ts").PartComponent<{
 
 export declare const TableHeader: import("./part.ts").PartComponent<object>;
 
+export declare const TableOfContents: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    target: PropType<string | HTMLElement>;
+    headings: StringConstructor;
+    items: PropType<readonly ContentsItem[]>;
+    offset: NumberConstructor;
+    label: {
+        type: StringConstructor;
+        default: string;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    navigate: (_id: string, _event: MouseEvent) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    target: PropType<string | HTMLElement>;
+    headings: StringConstructor;
+    items: PropType<readonly ContentsItem[]>;
+    offset: NumberConstructor;
+    label: {
+        type: StringConstructor;
+        default: string;
+    };
+}>> & Readonly<{
+    onNavigate?: (_id: string, _event: MouseEvent) => any;
+}>, {
+    label: string;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
 export declare const TableRow: import("./part.ts").PartComponent<{
     selected?: boolean;
 }>;
@@ -4842,6 +4932,60 @@ export declare const Tooltip: import("vue").DefineComponent<import("vue").Extrac
 }, MaybeSlots<{
     trigger: TriggerSlot;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+export declare const Tour: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    steps: {
+        type: PropType<readonly TourStep[]>;
+        required: true;
+    };
+    step: NumberConstructor;
+    defaultStep: {
+        type: NumberConstructor;
+        default: number;
+    };
+    messages: PropType<Partial<TourMessages>>;
+    open: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    defaultOpen: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:open': (_open: boolean) => true;
+    'update:step': (_step: number) => true;
+    finish: () => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    steps: {
+        type: PropType<readonly TourStep[]>;
+        required: true;
+    };
+    step: NumberConstructor;
+    defaultStep: {
+        type: NumberConstructor;
+        default: number;
+    };
+    messages: PropType<Partial<TourMessages>>;
+    open: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    defaultOpen: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+}>> & Readonly<{
+    onFinish?: () => any;
+    "onUpdate:open"?: (_open: boolean) => any;
+    "onUpdate:step"?: (_step: number) => any;
+}>, {
+    open: boolean;
+    defaultOpen: boolean;
+    defaultStep: number;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Trace: import("./part.ts").PartComponent<object>;
 

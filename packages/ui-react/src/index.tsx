@@ -66,6 +66,10 @@ export type { MaskedInputProps, MentionMessages, MentionProps, SortableItem, Sor
 export { maskText, unmaskText } from '@flowact/ui';
 export { MaskedInput } from './masked-input.tsx';
 export { Mention } from './mention.tsx';
+export type { ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
+export { FloatingPanel } from './floating-panel.tsx';
+export { TableOfContents } from './table-of-contents.tsx';
+export { Tour } from './tour.tsx';
 export { SortableList } from './sortable-list.tsx';
 export { TreeSelect } from './tree-select.tsx';
 export type { CommandDialogProps, CommandEntry, CommandGroup, CommandItem, CommandMessages, CommandProps, CommandSeparator, DrawerMessages, DrawerProps, DrawerSnapPoint, HoverCardProps, MenubarMenu, MenubarProps, NavigationMenuMessages, NavigationMenuProps, PanelSize, ResizableHandleProps, ResizablePanelProps, ResizableProps, ScrollAreaProps, SidebarAction, SidebarMessages, SidebarProps, SidebarSeparator, SidebarState, ToolbarButtonProps, ToolbarGroupProps, ToolbarProps } from '@flowact/ui';

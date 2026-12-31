@@ -1,8 +1,10 @@
 <!-- UI kit guide, Svelte: the sections of ui-guide-react.tsx. -->
 <script lang="ts">
-  import { Button, Checkbox, Field, Form, Input, Select, useForm } from '@flowact/ui-svelte';
-  import { LINES, ORDER, saved, SIZES } from './ui-guide-setup.ts';
+  import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useForm } from '@flowact/ui-svelte';
+  import { change } from './ui-basics-setup.ts';
+  import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
+  let touring = $state(false);
   const form = useForm({ rows: { lines: LINES } });
 </script>
 
@@ -27,5 +29,30 @@
       <Button type="submit" variant="primary">Save</Button>
       <Button type="reset">Reset</Button>
     </Form>
+  </section>
+  <section id="tour">
+    <h2>Tour</h2>
+    <Button id="new-order" onPress={() => (touring = true)}>Show me around</Button>
+    <Tour steps={STEPS} bind:open={touring} onStepChange={(step) => change('step', String(step))} onFinish={() => change('tour', 'finished')} />
+  </section>
+  <section id="panel">
+    <h2>Floating panel</h2>
+    <FloatingPanel title="Notes" defaultPlace={PLACE} onPlaceChange={placed}>
+      {#snippet trigger(props)}<Button {...props}>Notes</Button>{/snippet}
+      <Input aria-label="Note" />
+    </FloatingPanel>
+  </section>
+  <section id="contents">
+    <h2>Table of contents</h2>
+    <TableOfContents target="#article" onNavigate={(id) => change('went', id)} />
+    <div id="article">
+      {#each CHAPTERS as one (one.title)}
+        <div style:min-height="700px">
+          <h2 id={one.id}>{one.title}</h2>
+          {#each one.parts ?? [] as part (part)}<h3>{part}</h3>{/each}
+        </div>
+      {/each}
+    </div>
+    <p id="far">The end</p>
   </section>
 </main>

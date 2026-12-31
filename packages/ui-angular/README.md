@@ -73,8 +73,8 @@ Below is every Angular component with an example and its props, generated from t
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
 - Form controls: [Form](#form), [useForm](#useform), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
-- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Trigger](#trigger)
-- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
+- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Tour](#tour), [FloatingPanel](#floatingpanel), [Trigger](#trigger)
+- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [TableOfContents](#tableofcontents), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
 - Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
@@ -2983,6 +2983,153 @@ Types in these tables:
 type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
+## Tour
+
+Leads through a screen one part at a time, for a first visit or a new feature. Each step stands beside its part, which stays lit while the rest of the page is dimmed. Selector: `fs-tour`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { Button, ButtonGroup, Tour } from 'flowact/angular';
+
+@Component({
+  selector: 'app-tour-example',
+  imports: [Button, ButtonGroup, Tour],
+  template: `
+    <div fsButtonGroup aria-label="Orders">
+      <button fsButton id="tour-new">New order</button>
+      <button fsButton id="tour-export">Export</button>
+    </div>
+    <button fsButton variant="ghost" (press)="open.set(true)">Show me around</button>
+    <fs-tour [steps]="steps" [(open)]="open" />
+  `,
+})
+export class TourExample {
+  protected readonly open = signal(false);
+  protected readonly steps = [
+    { target: '#tour-new', title: 'Start here', description: 'Every order begins with this button.' },
+    { target: '#tour-export', title: 'Take it with you', description: 'A file with the orders you see.' },
+    { title: 'That is all' },
+  ];
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `steps` | `readonly TourStep[]` | required | The parts to show, in order. One without a target, or whose target is not on the page, stands in the middle of the screen. |
+| `[(step)]` | `number` |  | The step on screen, from 0, when the app holds it. |
+| `defaultStep` | `number` | `0` | Where it starts, when the component holds it. Opened again, it starts there again. |
+| `(finish)` | `void` |  | Runs when the last step is done, before it closes. Leaving early only closes it. |
+| `[(open)]` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| `messages` | `Partial<TourMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `aria` | `Attrs` |  | Attributes of the popover itself. |
+
+The page goes to a target that is out of sight. Tab stays in the step, Escape or the button in the corner ends the tour, and a press beside it does nothing. Each next step is read out.
+
+Types in these tables:
+
+```ts
+interface TourStep {
+  /** What the step is about: a selector, an element, or a function that finds one. */
+  readonly target?: FocusTarget;
+  readonly title: string;
+  readonly description?: string;
+  readonly side?: 'top' | 'bottom' | 'start' | 'end';
+  readonly align?: 'start' | 'center' | 'end';
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface TourMessages {
+  previous: string;
+  next: string;
+  /** The button of the last step. */
+  done: string;
+  /** The name of the button that leaves the tour. */
+  close: string;
+  progress: (step: number, count: number) => string;
+}
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
+## FloatingPanel
+
+A window that stays over the page while the page is used, such as notes, a chat, or the details of what is selected. It is moved by its head and sized by its corner. Selector: `fs-floating-panel`.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, FloatingPanel, Textarea, Trigger } from 'flowact/angular';
+
+@Component({
+  selector: 'app-floating-panel-example',
+  imports: [Button, FloatingPanel, Textarea, Trigger],
+  template: `
+    <button fsButton [fsTrigger]="panel">Notes</button>
+    <fs-floating-panel #panel title="Notes">
+      <textarea fsTextarea aria-label="Notes" rows="4" defaultValue="Ask the glazier for a second price."></textarea>
+    </fs-floating-panel>
+  `,
+})
+export class FloatingPanelExample {}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `title` | `string` | required | Names the panel. It is also what the panel is dragged by. |
+| `description` | `string` |  | A line of help under the name, read out with it. |
+| `defaultPlace` | `Partial<FloatingPlace>` |  | Where it opens first. What is left out follows: the bottom corner at the end side, 360 px wide, as high as its content. Opened again, it stands where it was left. |
+| `(placeChange)` | `FloatingPlace` |  | Runs once a move or a resize ends, for an app that keeps the place. |
+| `resizable` | `boolean` | `true` | The corner that sizes it. On unless `false`. |
+| `minWidth` | `number` | `200` | The narrowest it gets, in px. |
+| `minHeight` | `number` | `120` | The lowest it gets, in px. |
+| `initialFocus` | `FocusTarget` |  | The first focusable element unless said. `'content'` is the panel itself. |
+| `finalFocus` | `FocusTarget` |  | The trigger unless said, or what had focus before. |
+| `messages` | `Partial<FloatingPanelMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `[(open)]` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| content | content |  | The content. |
+| `[fsFooter]` | content |  | The row of buttons, which stays in place while the content scrolls. |
+| `aria` | `Attrs` |  | Attributes of the panel itself. Those on `<fs-floating-panel>` stay on that element, which has no box. |
+| `(openDetails)` | `OpenChangeDetails & { readonly open: boolean; }` |  | Right before `openChange`, with what opened or closed it. |
+| `close()` | method |  | For a button of the app's own. |
+
+The arrow keys on the dots beside its name move it, and those on its corner size it, by 10 px or by 50 px with Shift. Escape during a drag puts it back. It never leaves the window of the browser.
+
+Types in these tables:
+
+```ts
+interface FloatingPlace {
+  /** From the start side: the left, and the right in right-to-left text. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface FloatingPanelMessages {
+  close: string;
+  /** The name of the handle that moves the panel. */
+  move: string;
+  /** The name of the handle that sizes it. */
+  resize: string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** Read out after a key moved or sized it. */
+  placed: (place: FloatingPlace) => string;
+}
+
+interface OpenChangeDetails {
+  readonly reason: OpenChangeReason;
+}
+
+type OpenChangeReason = 'trigger' | 'close' | 'confirm' | 'escape' | 'outside' | 'swipe' | 'focus' | 'code';
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
 ## Trigger
 
 Puts the behaviour of an overlay on the app's own button: `<button fsButton [fsTrigger]="menu">` for a `<fs-dropdown-menu #menu …>` anywhere in the template. For a ContextMenu it goes on the area. One button can open one thing and be explained by another: `[fsTrigger]="[menu, tip]"`. The number of overlays is read once. Selector: `[fsTrigger]`.
@@ -3116,6 +3263,55 @@ interface TabItem<Icon = string> {
   readonly icon?: Icon;
   readonly count?: number | string;
   readonly disabled?: boolean;
+}
+```
+
+## TableOfContents
+
+Links to the headings of a long page, with the one the reader is at marked. It reads the headings by itself. Selector: `fs-table-of-contents`.
+
+```ts
+import { Component } from '@angular/core';
+import { TableOfContents } from 'flowact/angular';
+
+@Component({
+  selector: 'app-table-of-contents-example',
+  imports: [TableOfContents],
+  template: `
+    <fs-table-of-contents target="#how-to" />
+    <article id="how-to">
+      <h2>Measure</h2>
+      <p>Take the height at both sides.</p>
+      <h2>Cut</h2>
+      <p>Leave the width of the saw.</p>
+      <h3>The corners</h3>
+      <p>Forty five degrees, all four.</p>
+    </article>
+  `,
+})
+export class TableOfContentsExample {}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `'main'` | The element whose headings are read: a selector or the element. Without a `main` it is the whole page. |
+| `headings` | `string` | `'h2, h3'` | Which headings, as a selector. |
+| `items` | `readonly ContentsItem[]` |  | The rows, when the app knows them. Then a server can draw them too, and no heading is read. |
+| `offset` | `number` | `0` | How far from the top a heading counts as reached, and stops after a press: the height of a header that stays. |
+| `label` | `string` | `'On this page'` | The accessible name of the navigation. |
+| `(navigate)` | `{ id: string; event: MouseEvent; }` |  | Runs on a plain press. Call `event.preventDefault()` to scroll in the app's own way. |
+
+A heading without an `id` gets one from its words. The list follows headings that come, go, and change. For a smooth way to the heading set `scroll-behavior` on the page, inside `@media (prefers-reduced-motion: no-preference)`. To keep the list in sight give it `position: sticky`.
+
+Types in these tables:
+
+```ts
+interface ContentsItem {
+  /** The `id` of its heading. */
+  readonly id: string;
+  readonly label: string;
+  /** 0 is the outermost, and each step sets it further in. 0 unless said. */
+  readonly depth?: number;
 }
 ```
 

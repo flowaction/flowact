@@ -5,6 +5,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## 0.6.0 (unreleased)
 
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: three components. `Tour` leads through a screen one part at a time, `TableOfContents` follows the headings of a long page, and `FloatingPanel` is a window to move and size while the page stays usable.
 
 ## 0.2.1 (2026-12-31)
 

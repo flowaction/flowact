@@ -1,9 +1,9 @@
 /** UI kit guide, React. StrictMode, so a double mount shows. */
-import { Button, Checkbox, Field, Form, Input, Select, useForm } from '@flowact/ui-react';
-import { StrictMode } from 'react';
+import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useForm } from '@flowact/ui-react';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { mountPage } from './ui-basics-setup.ts';
-import { LINES, ORDER, saved, SIZES } from './ui-guide-setup.ts';
+import { change, mountPage } from './ui-basics-setup.ts';
+import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
 function Order() {
   const form = useForm({ rows: { lines: LINES } });
@@ -29,11 +29,42 @@ function Order() {
   );
 }
 
+function Guide() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button id="new-order" onPress={() => setOpen(true)}>Show me around</Button>
+      <Tour steps={STEPS} open={open} onOpenChange={setOpen} onStepChange={(step) => change('step', String(step))} onFinish={() => change('tour', 'finished')} />
+    </>
+  );
+}
+
 const Page = () => (
   <main className="ui-inputs">
     <section id="form">
       <h2>Form state</h2>
       <Order />
+    </section>
+    <section id="tour">
+      <h2>Tour</h2>
+      <Guide />
+    </section>
+    <section id="panel">
+      <h2>Floating panel</h2>
+      <FloatingPanel trigger={<Button>Notes</Button>} title="Notes" defaultPlace={PLACE} onPlaceChange={placed}><Input aria-label="Note" /></FloatingPanel>
+    </section>
+    <section id="contents">
+      <h2>Table of contents</h2>
+      <TableOfContents target="#article" onNavigate={(id) => change('went', id)} />
+      <div id="article">
+        {CHAPTERS.map((one) => (
+          <div key={one.title} style={{ minHeight: 700 }}>
+            <h2 id={one.id}>{one.title}</h2>
+            {one.parts?.map((part) => <h3 key={part}>{part}</h3>)}
+          </div>
+        ))}
+      </div>
+      <p id="far">The end</p>
     </section>
   </main>
 );

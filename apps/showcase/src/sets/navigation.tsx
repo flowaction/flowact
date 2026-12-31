@@ -1,5 +1,5 @@
 import { line } from '@flowact/theme/icons/line';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, Command, Menubar, Pagination, Stepper, TabPanel, Tabs, Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput, ToolbarSeparator, TreeView } from '@flowact/ui-react';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, Command, Menubar, Pagination, Stepper, TableOfContents, TabPanel, Tabs, Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput, ToolbarSeparator, TreeView } from '@flowact/ui-react';
 import { Cell } from './cell.tsx';
 
 const MENUS = [
@@ -29,6 +29,7 @@ export default function Navigation() {
       <Cell title="By name"><Command label="Commands" items={COMMANDS} /></Cell>
       <Cell title="Step by step, page by page" span={8}><Stepper label="Order" defaultValue="glass" items={STEPS} /><Pagination total={420} defaultPage={3} /></Cell>
       <Cell title="Through folders"><TreeView label="Files" items={FILES} defaultExpanded={['plans']} defaultValue={['roof']} /></Cell>
+      <Cell title="Along a long page" span={12}><TableOfContents target="#glass-guide" headings="h4" label="In this guide" /><div id="glass-guide"><h4>Measure the frame</h4><p>Take the height at both sides, and keep the smaller one.</p><h4>Order the glass</h4><p>Leave three millimeters at every edge.</p><h4>Set it</h4><p>Two people, and no wind.</p></div></Cell>
     </>
   );
 }

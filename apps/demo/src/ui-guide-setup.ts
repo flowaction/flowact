@@ -1,5 +1,5 @@
 /** What the four pages of the guide components share, so each page draws the same thing. */
-import type { FormValues, StandardSchema } from '@flowact/ui';
+import type { FloatingPlace, FormValues, StandardSchema, TourStep } from '@flowact/ui';
 import { change } from './ui-basics-setup.ts';
 
 export const LINES = [{ title: 'Frames', size: 'm' }, { title: 'Glass', size: 'l' }];
@@ -17,4 +17,12 @@ export const ORDER: StandardSchema<unknown, FormValues> = {
     },
   },
 };
+export const STEPS: readonly TourStep[] = [
+  { target: '#new-order', title: 'Start here', description: 'Every order begins with this button.', side: 'bottom', align: 'start' },
+  { target: '#far', title: 'Orders that are done', side: 'top' },
+  { title: 'That is all', description: 'Find this tour again under Help.' },
+];
+export const CHAPTERS = [{ id: 'cut', title: 'Cut the frame' }, { title: 'Glue the corners', parts: ['Mix the glue'] }, { title: 'Set the glass' }];
+export const PLACE = { x: 20, y: 60, width: 300, height: 240 };
+export const placed = (place: FloatingPlace): void => change('place', [place.x, place.y, place.width, place.height].join(' '));
 export const saved = (values: FormValues): void => change('saved', JSON.stringify(values));

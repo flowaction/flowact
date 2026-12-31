@@ -26,11 +26,11 @@ export const ALSO: Readonly<Record<string, string>> = {
   AlertDialog: 'confirm popconfirm modal', Alert: 'callout message notice', AvatarGroup: 'facepile', Badge: 'pill status label', Banner: 'announcement bar notice', Bubble: 'chat', Calendar: 'date',
   Carousel: 'slideshow gallery', Collapsible: 'spoiler show more disclosure', ColorModeSwitch: 'dark mode theme toggle', Columns: 'grid', Combobox: 'autocomplete multi select typeahead',
   Command: 'command palette', CommandDialog: 'command palette spotlight', DataList: 'description list', Dialog: 'modal popup', Drawer: 'bottom sheet', DropdownMenu: 'menu actions',
-  Empty: 'empty state placeholder', EventTimeline: 'timeline history activity', FileUpload: 'dropzone drag and drop', HoverCard: 'preview', Indicator: 'notification dot counter',
+  Empty: 'empty state placeholder', EventTimeline: 'timeline history activity', FileUpload: 'dropzone drag and drop', FloatingPanel: 'floating window draggable resizable palette', HoverCard: 'preview', Indicator: 'notification dot counter',
   Item: 'list row', Kbd: 'keyboard shortcut hotkey', Marker: 'divider', MaskedInput: 'input mask format phone number', Mention: 'at mention autocomplete tag people', NavigationMenu: 'navbar mega menu', NativeSelect: 'dropdown', NumberInput: 'stepper spinner quantity',
   OtpInput: 'pin code verification', Popover: 'popup', Progress: 'progress bar loading', Prose: 'typography blockquote markdown', Rating: 'stars', Resizable: 'splitter split pane',
   Select: 'dropdown', Separator: 'divider line', Sheet: 'side panel offcanvas drawer', Skeleton: 'loading placeholder', SortableList: 'drag and drop reorder', Spinner: 'loader loading', Stack: 'flex row group', Stat: 'kpi metric',
-  Stepper: 'wizard steps', Switch: 'toggle', Tag: 'chip', TagsInput: 'chips', Toaster: 'toast snackbar notification', ToggleGroup: 'segmented control', TreeSelect: 'tree dropdown category cascader', TreeView: 'file tree', VirtualScroller: 'virtual list infinite scroll',
+  Stepper: 'wizard steps', Switch: 'toggle', TableOfContents: 'on this page anchor scrollspy', Tag: 'chip', TagsInput: 'chips', Toaster: 'toast snackbar notification', ToggleGroup: 'segmented control', Tour: 'onboarding walkthrough product tour coach mark', TreeSelect: 'tree dropdown category cascader', TreeView: 'file tree', VirtualScroller: 'virtual list infinite scroll',
 };
 
 /** The code of a variant in the frameworks beside React. */

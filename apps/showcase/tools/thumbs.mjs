@@ -18,9 +18,10 @@ const OPEN = {
     'conflict-dialog': press((box) => box.getByRole('button', { name: 'Solve it' })), 'person-hover': over('a'), 'delete-confirm': press((box) => box.getByRole('button', { name: 'Delete' }).last()),
   },
   parts: {
-    ...names('Dialog AlertDialog Sheet Popover Drawer DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker MultiSelect TreeSelect', press()),
+    ...names('Dialog AlertDialog Sheet Popover Drawer FloatingPanel DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker MultiSelect TreeSelect', press()),
     ...names('DatePicker DateRangePicker TimePicker DateTimePicker SplitButton', press((box) => box.locator('button:visible').last())),
     Mention: async (box) => { await box.locator('textarea').click(); await box.page().keyboard.type('Ask @'); },
+    Tour: press((box) => box.getByRole('button', { name: 'Show me around' })),
     NavigationMenu: press((box) => box.getByText('Products')), SkipLink: (box) => box.locator('a').focus(), Menubar: press((box) => box.getByRole('menuitem').first()),
     Tooltip: over('button'), HoverCard: over('a'), ContextMenu: (box) => box.locator('.fs-card').click({ button: 'right' }),
   },
@@ -54,7 +55,7 @@ const around = (page, box) => page.evaluate((where) => {
   const root = document.querySelector(where);
   const seen = (one) => { const r = one.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(one).visibility !== 'hidden'; };
   const opened = [...document.querySelectorAll('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=tooltip], .fs-toast, [data-slot=hover-card], [data-slot=popover]')].filter(seen);
-  const modal = opened.some((one) => one.getAttribute('aria-modal') === 'true' || one.matches('dialog:modal, .fs-toast'));
+  const modal = opened.some((one) => one.getAttribute('aria-modal') === 'true' || one.matches('dialog:modal, .fs-toast, [data-floating]'));
   const drawn = [...root.querySelectorAll('*')].filter((one) => {
     const style = getComputedStyle(one);
     return seen(one) && one.getBoundingClientRect().right <= innerWidth + 1 && (one.matches('svg, img, input, button, textarea, select') || [...one.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || parseFloat(style.borderTopWidth) > 0 || style.backgroundColor !== 'rgba(0, 0, 0, 0)');

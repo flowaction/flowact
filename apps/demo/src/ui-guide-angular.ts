@@ -1,13 +1,13 @@
 /** UI kit guide, Angular: the sections of ui-guide-react.tsx. */
-import { Button, Checkbox, Field, Form, Input, Select, useForm, type FormValues } from '@flowact/ui-angular';
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, Trigger, useForm, type FormValues } from '@flowact/ui-angular';
+import { Component, signal, provideZonelessChangeDetection } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
-import { mountPage } from './ui-basics-setup.ts';
-import { LINES, ORDER, saved, SIZES } from './ui-guide-setup.ts';
+import { change, mountPage } from './ui-basics-setup.ts';
+import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
 @Component({
   selector: 'fs-ui-guide',
-  imports: [Button, Checkbox, Field, Form, Input, Select],
+  imports: [Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, Trigger],
   template: `<main class="ui-inputs">
     <section id="form">
       <h2>Form state</h2>
@@ -30,11 +30,40 @@ import { LINES, ORDER, saved, SIZES } from './ui-guide-setup.ts';
         <button fsButton type="reset">Reset</button>
       </form>
     </section>
+    <section id="tour">
+      <h2>Tour</h2>
+      <button fsButton id="new-order" (press)="touring.set(true)">Show me around</button>
+      <fs-tour [steps]="STEPS" [open]="touring()" (openChange)="touring.set($event)" (stepChange)="change('step', '' + $event)" (finish)="change('tour', 'finished')" />
+    </section>
+    <section id="panel">
+      <h2>Floating panel</h2>
+      <button fsButton [fsTrigger]="notes">Notes</button>
+      <fs-floating-panel #notes title="Notes" [defaultPlace]="PLACE" (placeChange)="placed($event)"><input fsInput aria-label="Note" /></fs-floating-panel>
+    </section>
+    <section id="contents">
+      <h2>Table of contents</h2>
+      <fs-table-of-contents target="#article" (navigate)="change('went', $event.id)" />
+      <div id="article">
+        @for (one of CHAPTERS; track one.title) {
+          <div [style.min-height.px]="700">
+            <h2 [attr.id]="one.id">{{ one.title }}</h2>
+            @for (part of one.parts ?? []; track part) {<h3>{{ part }}</h3>}
+          </div>
+        }
+      </div>
+      <p id="far">The end</p>
+    </section>
   </main>`,
 })
 class PageComponent {
   readonly ORDER = ORDER;
   readonly SIZES = SIZES;
+  readonly CHAPTERS = CHAPTERS;
+  readonly PLACE = PLACE;
+  readonly STEPS = STEPS;
+  readonly change = change;
+  readonly placed = placed;
+  readonly touring = signal(false);
   readonly form = useForm({ rows: { lines: LINES } });
   readonly save = (values: FormValues): void => {
     saved(values);

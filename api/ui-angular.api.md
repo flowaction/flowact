@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxMessages, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectMessages, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
+export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxMessages, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type ContentsItem, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FloatingPanelMessages, type FloatingPanelProps, type FloatingPlace, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectMessages, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TableOfContentsProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TourMessages, type TourProps, type TourStep, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
 
 export declare class Accordion extends Panels {
     readonly value: import("@angular/core").InputSignal<readonly string[] | undefined>;
@@ -812,6 +812,21 @@ export declare class FileUpload extends FormControlInputs {
     protected leave(refused: RefusedFile[]): void;
 }
 
+export declare class FloatingPanel extends Window {
+    readonly defaultPlace: import("@angular/core").InputSignal<Partial<FloatingPlace> | undefined>;
+    readonly placeChange: import("@angular/core").OutputEmitterRef<FloatingPlace>;
+    readonly resizable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
+    readonly minWidth: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
+    readonly minHeight: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
+    readonly modal: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
+    readonly closeOnOutsidePress: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
+    readonly messages: import("@angular/core").InputSignal<Partial<FloatingPanelMessages> | undefined>;
+    readonly root: Signal<unknown>;
+    protected readonly tools: ((el: HTMLElement) => () => void) | undefined;
+    protected look(): string;
+    protected side(): null;
+}
+
 export declare class Form<Output = FormValues> {
     readonly schema: import("@angular/core").InputSignal<StandardSchema<unknown, Output> | undefined>;
     readonly errors: import("@angular/core").InputSignal<Readonly<Record<string, string | readonly string[] | undefined>> | undefined>;
@@ -833,7 +848,7 @@ export declare class FsAttrs {
 }
 
 export declare class FsMount {
-    readonly fsMount: import("@angular/core").InputSignal<(el: Element) => void>;
+    readonly fsMount: import("@angular/core").InputSignal<(el: HTMLElement) => void>;
     constructor();
 }
 
@@ -1997,6 +2012,26 @@ export declare class TableHeader {
     constructor();
 }
 
+export declare class TableOfContents {
+    readonly target: import("@angular/core").InputSignal<string | HTMLElement | undefined>;
+    readonly headings: import("@angular/core").InputSignal<string | undefined>;
+    readonly items: import("@angular/core").InputSignal<readonly ContentsItem[] | undefined>;
+    readonly offset: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
+    readonly label: import("@angular/core").InputSignal<string>;
+    readonly navigate: import("@angular/core").OutputEmitterRef<{
+        id: string;
+        event: MouseEvent;
+    }>;
+    protected readonly css: Readonly<Record<string, string>>;
+    protected readonly rows: import("@angular/core").Signal<readonly ContentsItem[]>;
+    private readonly state;
+    private readonly nav;
+    private handle;
+    constructor();
+    protected link(item: ContentsItem): Attrs;
+    protected press(event: MouseEvent, id: string): void;
+}
+
 export declare class TableRow {
     readonly selected: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
@@ -2216,6 +2251,60 @@ export declare class Tooltip extends Overlay {
     protected readonly place: Signal<import("@flowact/ui").PlacementProps>;
     protected readonly css: Readonly<Record<string, string>>;
     protected readonly adopt: (el: Element | null | undefined) => void;
+}
+
+export declare class Tour {
+    readonly steps: import("@angular/core").InputSignal<readonly TourStep[]>;
+    readonly step: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
+    readonly defaultStep: import("@angular/core").InputSignalWithTransform<number, unknown>;
+    readonly stepChange: import("@angular/core").OutputEmitterRef<number>;
+    readonly finish: import("@angular/core").OutputEmitterRef<void>;
+    readonly open: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
+    readonly defaultOpen: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
+    readonly openChange: import("@angular/core").OutputEmitterRef<boolean>;
+    readonly messages: import("@angular/core").InputSignal<Partial<TourMessages> | undefined>;
+    readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
+    private readonly ownOpen;
+    private readonly ownStep;
+    private readonly handle;
+    protected readonly shown: import("@angular/core").Signal<boolean>;
+    protected readonly view: import("@angular/core").Signal<{
+        at: number;
+        step: TourStep | undefined;
+        words: {
+            previous: string;
+            next: string;
+            done: string;
+            close: string;
+            progress: (step: number, count: number) => string;
+        };
+        first: boolean;
+        last: boolean;
+        progress: string;
+        anchor: import("@flowact/ui").OverlayAnchor | undefined;
+    }>;
+    protected readonly place: import("@angular/core").Signal<{
+        anchor: import("@flowact/ui").OverlayAnchor | undefined;
+        side?: import("@flowact/ui").OverlaySide;
+        align?: import("@flowact/ui").OverlayAlign;
+        sideOffset?: number;
+    }>;
+    protected readonly closing: import("@angular/core").Signal<{
+        'data-size': string;
+    }>;
+    protected readonly css: Readonly<Record<string, string>>;
+    protected readonly adopt: (el: Element | null | undefined) => void;
+    protected readonly cross: (el: Element | null | undefined) => void;
+    protected readonly lit: (el: HTMLElement) => () => void;
+    constructor();
+    protected ask(change: {
+        readonly value: boolean;
+        readonly reason: string;
+        cancel: () => void;
+    }): void;
+    protected go(next: number): void;
+    protected next(): void;
+    private change;
 }
 
 export declare class Trace {

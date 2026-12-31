@@ -299,6 +299,16 @@ export declare const COMMAND_CLASS: {
 
 export declare const COMMAND_MESSAGES: CommandMessages;
 
+export declare const CONTENTS_CLASS: {
+    readonly root: "fs-contents";
+    readonly list: "fs-contents-list";
+    readonly link: "fs-contents-link";
+};
+
+export declare const CONTENTS_LABEL = "On this page";
+
+export declare const CONTENTS_START: ContentsState;
+
 export declare const COPY_BUTTON_MESSAGES: CopyButtonMessages;
 
 export declare const COPY_BUTTON_STYLE: readonly string[];
@@ -665,6 +675,21 @@ export declare const ContainerPart: Part<{
     size?: "sm" | "md" | "lg" | "full";
 }>;
 
+export interface ContentsItem {
+    readonly id: string;
+    readonly label: string;
+    readonly depth?: number;
+}
+
+export type ContentsOptions = {
+    readonly [K in 'target' | 'headings' | 'items' | 'offset']?: TableOfContentsProps[K] | undefined;
+};
+
+export interface ContentsState {
+    readonly items: readonly ContentsItem[];
+    readonly current: string | undefined;
+}
+
 export interface Copier {
     press(button: HTMLElement): Promise<void>;
     stop(): void;
@@ -895,6 +920,11 @@ export interface DrawnMark {
     readonly at: string;
 }
 
+export interface ElementSize {
+    readonly width: number;
+    readonly height: number;
+}
+
 export declare const EmptyActionsPart: Part<object>;
 
 export declare const EmptyDescriptionPart: Part<object>;
@@ -943,6 +973,8 @@ export declare const FIELD_START: FieldState;
 export declare const FILE_UPLOAD_CSS: string;
 
 export declare const FILE_UPLOAD_MESSAGES: FileUploadMessages;
+
+export declare const FLOATING_PANEL_MESSAGES: FloatingPanelMessages;
 
 export declare const FORM_CLASS: {
     readonly form: "fs-form";
@@ -1058,6 +1090,38 @@ export interface FileUploadProps {
     disabled?: boolean;
     messages?: Partial<FileUploadMessages>;
 }
+
+export interface FloatingPanelMessages {
+    close: string;
+    move: string;
+    resize: string;
+    hint: string;
+    placed: (place: FloatingPlace) => string;
+}
+
+export interface FloatingPanelProps extends WindowOpenProps {
+    title: string;
+    description?: string;
+    defaultPlace?: Partial<FloatingPlace>;
+    onPlaceChange?: (place: FloatingPlace) => void;
+    resizable?: boolean;
+    minWidth?: number;
+    minHeight?: number;
+    initialFocus?: FocusTarget;
+    finalFocus?: FocusTarget;
+    messages?: Partial<FloatingPanelMessages>;
+}
+
+export interface FloatingPlace {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export type FloatingState = {
+    readonly [K in 'defaultPlace' | 'onPlaceChange' | 'resizable' | 'minWidth' | 'minHeight' | 'messages']?: FloatingPanelProps[K] | undefined;
+};
 
 export type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
 
@@ -2605,6 +2669,14 @@ export declare const TOOLBAR_CLASS: {
 
 export declare const TOOLBAR_STYLE: readonly string[];
 
+export declare const TOUR_CLASS: {
+    readonly root: "fs-tour";
+    readonly foot: "fs-tour-foot";
+    readonly progress: "fs-tour-progress";
+};
+
+export declare const TOUR_MESSAGES: TourMessages;
+
 export declare const TRACE_CSS: string;
 
 export declare const TRACE_MESSAGES: TraceMessages;
@@ -2656,6 +2728,15 @@ export declare const TableHeadPart: Part<Align & {
 }>;
 
 export declare const TableHeaderPart: Part<object>;
+
+export interface TableOfContentsProps {
+    target?: string | HTMLElement;
+    headings?: string;
+    items?: readonly ContentsItem[];
+    offset?: number;
+    label?: string;
+    onNavigate?: (id: string, event: MouseEvent) => void;
+}
 
 export declare const TablePart: Part<{
     size?: "sm" | "md";
@@ -2895,6 +2976,31 @@ export interface TooltipProps extends OpenProps, PlacementProps {
     closeDelay?: number;
     arrow?: boolean;
     shortcut?: string;
+}
+
+export interface TourMessages {
+    previous: string;
+    next: string;
+    done: string;
+    close: string;
+    progress: (step: number, count: number) => string;
+}
+
+export interface TourProps extends OpenProps {
+    steps: readonly TourStep[];
+    step?: number;
+    defaultStep?: number;
+    onStepChange?: (step: number) => void;
+    onFinish?: () => void;
+    messages?: Partial<TourMessages>;
+}
+
+export interface TourStep {
+    readonly target?: FocusTarget;
+    readonly title: string;
+    readonly description?: string;
+    readonly side?: OverlaySide;
+    readonly align?: OverlayAlign;
 }
 
 export type TraceMessages = Record<TraceState, string>;
@@ -3165,6 +3271,8 @@ export declare const commandRows: (items: unknown) => readonly CommandEntry[];
 
 export declare const commandStatus: (status: CommandProps["status"], messages: Partial<CommandMessages> | undefined) => string;
 
+export declare const contentsAttrs: (item: ContentsItem, current: string | undefined) => Attrs;
+
 export declare const controlAttrs: (props: {
     aria?: Attrs | undefined;
     invalid?: boolean | undefined;
@@ -3183,6 +3291,10 @@ export declare function createCopier(read: () => {
     value: CopyButtonProps['value'];
     messages?: CopyButtonProps['messages'] | undefined;
 }, draw: (state: CopyState) => void, say: (text: string) => void, onCopy: (done: boolean) => void): Copier;
+
+export declare function createFloating(read: () => FloatingState): {
+    mount(slot: HTMLElement): () => void;
+};
 
 export declare function createForm<Rows extends FormRows = FormRows>(options?: FormOptions<Rows>): FormStore<Rows>;
 
@@ -3325,6 +3437,12 @@ export declare function mountCombobox(root: HTMLElement): () => void;
 
 export declare function mountCommand(el: Element | null | undefined): void;
 
+export declare function mountContents(nav: HTMLElement, read: () => ContentsOptions, show: (state: ContentsState) => void): {
+    update(): void;
+    press(id: string): void;
+    stop(): void;
+};
+
 export declare function mountCopy(el: Element | null | undefined): void;
 
 export declare const mountDatePicker: (root: HTMLElement, first: DateState) => DateHandle;
@@ -3411,6 +3529,11 @@ export declare const mountTimePicker: (root: HTMLElement, first: DateState) => D
 
 export declare function mountToast(el: Element | null | undefined): void;
 
+export declare function mountTour(el: HTMLElement): {
+    update(step: TourStep | undefined): void;
+    stop(): void;
+};
+
 export declare function mountTraceMark(state: TraceState | undefined, source: string | undefined): (el: Element | null | undefined) => void;
 
 export declare function mountTreeForm(root: HTMLElement, read: () => {
@@ -3475,6 +3598,8 @@ export declare function plainPress(event: Event): boolean;
 export declare function pressBox(event: Pick<Event, 'target' | 'currentTarget'>, text: PromptText): void;
 
 export declare function pressButton(event: Pick<Event, 'currentTarget' | 'preventDefault'>, props: ButtonProps, onPress: (() => void) | undefined): void;
+
+export declare function pressContents(id: string, event: MouseEvent, onNavigate: TableOfContentsProps['onNavigate'], press: (id: string) => void): void;
 
 export declare function pressPages(event: Event, page: number, onNavigate: PaginationProps['onNavigate']): void;
 
@@ -3678,6 +3803,26 @@ export declare const toolbarAttrs: (props: Pick<ToolbarProps, "label" | "variant
 
 export declare const tooltipType: (purpose: TooltipProps["purpose"]) => "label" | "description" | undefined;
 
+export declare const tourStays: (open: boolean, details: OpenChangeDetails) => boolean;
+
+export declare function tourTarget(step: TourStep | undefined): HTMLElement | undefined;
+
+export declare function tourView(steps: readonly TourStep[], index: number, messages: Partial<TourMessages> | undefined): {
+    at: number;
+    step: TourStep | undefined;
+    words: {
+        previous: string;
+        next: string;
+        done: string;
+        close: string;
+        progress: (step: number, count: number) => string;
+    };
+    first: boolean;
+    last: boolean;
+    progress: string;
+    anchor: OverlayAnchor | undefined;
+};
+
 export declare const traceOpen: (props: Loose<TraceStepProps>, chosen: boolean | undefined) => boolean;
 
 export declare const traceStepClass: (state: TraceState | undefined) => string;
@@ -3735,6 +3880,8 @@ export declare const virtualAttrs: (label: string) => Attrs;
 export declare function watchNarrow(below: number, changed: (narrow: boolean) => void): () => void;
 
 export declare function watchPageDir(changed: () => void): () => void;
+
+export declare function watchSize(el: Element, changed: (size: ElementSize) => void): () => void;
 
 export declare const windowAttrs: (props: {
     size?: OverlaySize | undefined;

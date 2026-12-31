@@ -96,7 +96,7 @@ test('every page leads to the docs, GitHub and npm, and an address with no page 
 
 test('every component stands in one set, and every screen in one group', () => {
   const parts = partsOf();
-  assert.ok(parts.length >= 114);
+  assert.ok(parts.length >= 117);
   assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
   // The page opens with that sentence, not with a detail, and has the props of the component itself first.
   assert.deepEqual(parts.filter(({ name, text }) => !partOf(name).text[0].startsWith(text) || partOf(name).tables[0]?.name !== name).map(({ name }) => name), []);
