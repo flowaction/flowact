@@ -32,3 +32,34 @@ test('a cell range holds no column of the grid’s own', { skip }, async () => {
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('undo and select all inside a detail are the content’s own', { skip }, async () => {
+  const tab = await build(5, () => ({ rowSelection: true, openDetails: ['r0'], rowDetail: (el) => (el.append(document.createElement('input')), {}) }));
+  await tab.evaluate(() => window.s.transact((d) => d.update('r1', { name: 'edited' })));
+  await tab.locator('.fs-grid-dcell input').click();
+  await tab.keyboard.type('ab');
+  await tab.keyboard.press('ControlOrMeta+a');
+  assert.equal(await tab.evaluate(() => window.g.getSelection().rows.length), 0);
+  await tab.keyboard.press('ControlOrMeta+z');
+  assert.equal(await tab.evaluate(() => window.s.get('r1').name), 'edited');
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test('a detail in a grid that is itself in a detail keeps its keys from the outer grid', { skip }, async () => {
+  const tab = await build(3, () => ({
+    openDetails: ['r0'],
+    rowDetail(el, { id }) {
+      el.style.height = '200px';
+      const inner = window.lib.createStore({ getId: (r) => r.id, records: [{ id: 'x' }] });
+      window.lib.createGrid(el, { source: inner, label: `In ${id}`, columns: [{ id: 'id', header: 'id', value: (r) => r.id }], openDetails: ['x'], rowDetail: (box) => (box.append(Object.assign(document.createElement('input'), { id: 'deep' })), {}) });
+      return {};
+    },
+  }));
+  await tab.locator('#deep').click();
+  await tab.keyboard.press('ArrowDown');
+  await tab.keyboard.type('q');
+  assert.deepEqual(await tab.evaluate(() => [document.activeElement.id, document.activeElement.value]), ['deep', 'q']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

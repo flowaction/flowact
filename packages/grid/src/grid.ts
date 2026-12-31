@@ -1372,11 +1372,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       d.cell.setAttribute('aria-label', msgs.detailOf(nameOf(d.record)));
     }
   };
-  /** The detail an element is in, when that is one of this grid's own: a grid inside a detail finds the outer one too. */
-  const detailOf = (t: EventTarget | null): Element | null => {
-    const el = rowDetail && t instanceof Element ? t.closest('.fs-grid-detail') : null;
-    return el && grid.contains(el) ? el : null;
-  };
+  /** The detail of this grid's own an element is in. A grid inside a detail may have details too: those are not it. */
+  const detailOf = (t: EventTarget | null): Element | null => (t instanceof Element && [...details.values()].find((d) => d.el.contains(t))?.el) || null;
   const idOfDetail = (el: Element): Id | undefined => [...details].find(([, d]) => d.el === el)?.[0];
   const shutDetail = (id: Id): void => {
     const d = details.get(id);
@@ -4210,7 +4207,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
 
   /** Inside the content of a detail, where the browser's own copy and paste act. */
-  const inContent = (t: Element | null): boolean => t !== null && detailOf(t) !== null && !t.classList.contains('fs-grid-dcell');
+  const inContent = (t: Element | null): boolean => {
+    const el = detailOf(t);
+    return el !== null && t !== el.firstElementChild;
+  };
   const isEditor = (t: EventTarget | null): boolean => t instanceof Element && t.closest('input,select,textarea,button') !== null;
   const rowIndex = (el: Element): number => indexOfEl.get(el) ?? -1;
 
@@ -4501,6 +4501,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (!lay.cols.length) return;
     const target = e.target as HTMLElement;
     if (session?.wrap.contains(target)) return editKey(e);
+    if (inContent(target)) return void detailKey(e);
     const fcell = target.closest<HTMLElement>('.fs-grid-fcell');
     if (fcell && fcell !== target) return editorKey(e, fcell);
     if (resizing && resizeKey(e, resizing)) return;
