@@ -156,6 +156,10 @@ ganttSheet(gantt, 'xlsx', options);      // task grid as a Sheet from flowact/ex
 
 Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button carries the name). The names drawn are the same as the grid's (`icons` is passed to the grid). The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names. A missing name takes the preset icon set that `applyPreset` put on an ancestor root, and without one the default `line`. Size is `--fs-icon-size` and stroke width `--fs-icon-stroke`. Changing the preset redraws the attached icons. The option is read at creation, so changing it in a wrapper recreates the view.
 
+## Rows in the first HTML
+
+`ganttFirstView(options)` gives the rows as an HTML table for a page a server sends, and the framework components do it with `firstView`. See [`flowact/first-view`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md).
+
 ## Strict CSP
 
 Strict CSP support: works under `style-src 'self'`. No inline styles. The default CSS is not a `<style>` element but a `CSSStyleSheet` added once per root and text to `adoptedStyleSheets` of the container's root node (the document or a shadow root), and positions and sizes are written through CSSOM (`el.style`). So the rules also reach a container inside a shadow root. Destroying one instance keeps the rules another instance on the same root uses. The Svelte wrapper sets the host height through CSSOM, not a `style` attribute in its markup.

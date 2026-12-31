@@ -328,6 +328,9 @@ importers:
       '@angular/compiler-cli':
         specifier: 22.3.0
         version: 22.3.0(@angular/compiler@22.3.0)(typescript@5.9.3)
+      '@angular/platform-server':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@babel/core':
         specifier: 8.1.0
         version: 8.1.0
@@ -520,6 +523,9 @@ importers:
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
+      '@flowact/first-view':
+        specifier: workspace:*
+        version: link:../first-view
       '@flowact/gantt':
         specifier: workspace:*
         version: link:../gantt
@@ -601,6 +607,24 @@ importers:
         version: link:../virtual
 
   packages/export: {}
+
+  packages/first-view:
+    dependencies:
+      '@flowact/gantt':
+        specifier: workspace:*
+        version: link:../gantt
+      '@flowact/grid':
+        specifier: workspace:*
+        version: link:../grid
+      '@flowact/kanban':
+        specifier: workspace:*
+        version: link:../kanban
+      '@flowact/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
+      '@flowact/timeline-view':
+        specifier: workspace:*
+        version: link:../timeline-view
 
   packages/gantt:
     dependencies:
@@ -757,6 +781,9 @@ importers:
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
+      '@flowact/first-view':
+        specifier: workspace:*
+        version: link:../first-view
       '@flowact/gantt':
         specifier: workspace:*
         version: link:../gantt
@@ -850,6 +877,9 @@ importers:
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
+      '@flowact/first-view':
+        specifier: workspace:*
+        version: link:../first-view
       '@flowact/gantt':
         specifier: workspace:*
         version: link:../gantt
@@ -1075,6 +1105,9 @@ importers:
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
+      '@flowact/first-view':
+        specifier: workspace:*
+        version: link:../first-view
       '@flowact/gantt':
         specifier: workspace:*
         version: link:../gantt
@@ -1157,6 +1190,16 @@ packages:
     peerDependenciesMeta:
       '@angular/animations':
         optional: true
+
+  '@angular/platform-server@22.3.0':
+    resolution: {integrity: sha512-tLKNG7oNM2y2N2U+tNuzyqkeVNEiRWUDP22M6rd/2XFLHhuQ0FRbkhC6fNQzvQqDxHU4cowlFlEBLZJWyepsfQ==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
+    peerDependencies:
+      '@angular/common': 22.3.0
+      '@angular/compiler': 22.3.0
+      '@angular/core': 22.3.0
+      '@angular/platform-browser': 22.3.0
+      rxjs: ^6.5.3 || ^7.4.0
 
   '@astrojs/astro2tsx@0.1.6':
     resolution: {integrity: sha512-dbGUIf6YyX7Rba7pdspLMfixXGz0+0jlcs490FJjeupJHKjACC4kFBpPPSBAUbpCNVuZomr9u1/4F0vNCrHmZQ==}
@@ -3943,6 +3986,10 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
+  xhr2@0.2.1:
+    resolution: {integrity: sha512-sID0rrVCqkVNUn8t6xuv9+6FViXjUVXq8H5rWOH2rz9fDNQEd4g0EA2XlcEdJXRz5BMEn4O1pJFdT+z4YHhoWw==}
+    engines: {node: '>= 6'}
+
   xxhash-wasm@1.1.0:
     resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
 
@@ -4036,6 +4083,16 @@ snapshots:
       '@angular/common': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
       tslib: 2.9.1
+
+  '@angular/platform-server@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/common': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler': 22.3.0
+      '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      '@angular/platform-browser': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
+      rxjs: 7.8.2
+      tslib: 2.9.1
+      xhr2: 0.2.1
 
   '@astrojs/astro2tsx@0.1.6':
     dependencies:
@@ -6857,6 +6914,8 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
+
+  xhr2@0.2.1: {}
 
   xxhash-wasm@1.1.0: {}
 

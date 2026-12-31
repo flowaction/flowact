@@ -8,7 +8,8 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorContext, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type LaneDef } from '@flowact/kanban';
+import { kanbanFirstView } from '@flowact/first-view';
+import { createKanban, type CardEditorContext, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type LaneDef, type KanbanFirstView } from '@flowact/kanban';
 import {
   ApplicationRef,
   Component,
@@ -28,6 +29,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
+import { writeFirstView } from './first-view.ts';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
@@ -56,6 +58,10 @@ const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `card` gives the text of a card, which only the app knows. At most `rows` cards in a cell, default 50; `nonce` is the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: KanbanFirstView<R> | undefined;
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) column!: KanbanOptions<R>['column'];
   @Input({ required: true }) columns!: readonly ColumnDef[];
@@ -126,6 +132,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
+    else if (this.firstView) writeFirstView(this.host, kanbanFirstView(defined(this, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -141,7 +141,7 @@ A template takes the record type from the props: with a `Store<Task>`, `svelte-c
 
 ## Server rendering
 
-The core is created in an attachment (`{@attach}`). The server render (`render` from `svelte/server`) runs no attachment or effect, so it emits the host element alone. Module load and component scripts use no DOM API.
+The core is created in an attachment (`{@attach}`). The server render (`render` from `svelte/server`) runs no attachment or effect, so it emits the host element alone. Module load and component scripts use no DOM API. With [`firstView`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md) the host of a Grid, Gantt, Scheduler, Timeline view, or Kanban holds the rows as a table until the core is there.
 
 ## Build and consumption
 

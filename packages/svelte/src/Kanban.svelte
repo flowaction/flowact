@@ -6,7 +6,9 @@
 -->
 <script lang="ts" generics="R">
   import { createKanban, type CardEditorContext, type Kanban as KanbanEngine } from '@flowact/kanban';
+  import { kanbanFirstView } from '@flowact/first-view';
   import { getAllContexts, untrack } from 'svelte';
+  import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { dialogEditor } from './grid.ts';
   import { CREATE, LIVE, OPTIONS, snippetCards, UPDATE, type KanbanProps } from './kanban.ts';
@@ -61,4 +63,4 @@
   }
 </script>
 
-<div {@attach attach}></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => kanbanFirstView(defined(props, OPTIONS), props.firstView!)} /></div>

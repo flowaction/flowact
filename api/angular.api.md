@@ -57,6 +57,7 @@ export declare class FilterPanel<R = unknown> implements AfterViewInit, OnChange
 }
 
 export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    firstView?: boolean | FirstViewOptions | undefined;
     store: Store<R>;
     fields: GanttFields<R>;
     calendar: GanttOptions<R, U>['calendar'];
@@ -197,6 +198,7 @@ export interface GraphNodeContext<R> {
 }
 
 export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    firstView?: boolean | FirstViewOptions | undefined;
     source: GridSource<R>;
     connection?: Connection<R> | undefined;
     support?: QuerySupport | undefined;
@@ -287,6 +289,7 @@ export interface GridEditor {
 }
 
 export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    firstView?: KanbanFirstView<R> | undefined;
     store: Store<R>;
     column: KanbanOptions<R>['column'];
     columns: readonly ColumnDef[];
@@ -441,6 +444,7 @@ export declare class RecurrenceEditor extends EditorHost<RecurrenceValue, Recurr
 }
 
 export declare class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    firstView?: boolean | FirstViewOptions | undefined;
     store: Store<R>;
     fields: EventFields<R>;
     writer: EventWriter<R>;
@@ -573,6 +577,7 @@ export declare class TimeRangeEditor extends EditorHost<TimeRange, RangeEngine> 
 }
 
 export declare class TimelineView<R = unknown, L = unknown, P = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    firstView?: boolean | FirstViewOptions | undefined;
     store: Store<R>;
     fields: TimelineViewOptions<R, L, P>['fields'];
     title: (record: R) => string;

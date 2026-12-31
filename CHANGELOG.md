@@ -24,6 +24,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
+- [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 
 ## 0.3.0 (2026-12-31)
 

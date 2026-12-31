@@ -26,7 +26,8 @@ function fail(diagnostics) {
 /** Emits the declarations of `pkgDir`'s entry; returns the emitted entry .d.ts path and the temp dir. */
 function emit(pkgDir) {
 	const config = ts.getParsedCommandLineOfConfigFile(join(pkgDir, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: (d) => fail([d]) });
-	const entry = join(pkgDir, JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).exports['.']);
+	const main = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).exports['.'];
+	const entry = join(pkgDir, main.types ?? main);
 	const out = mkdtempSync(join(tmpdir(), 'fs-api-'));
 	const base = dirname(pkgDir);
 	const options = { ...config.options, noEmit: false, declaration: true, emitDeclarationOnly: true, declarationMap: false, sourceMap: false, outDir: out, rootDir: base };

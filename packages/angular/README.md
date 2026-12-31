@@ -129,7 +129,7 @@ class Form {
 
 ## Server rendering
 
-Components create the core in `ngAfterViewInit` only when `PLATFORM_ID` is `'browser'`. Under Angular SSR (`PLATFORM_ID` `'server'`) only the host element is rendered and none of the DOM APIs the core uses are called. Input changes are ignored while there is no core; the core is created when the component is created again in the browser.
+Components create the core in `ngAfterViewInit` only when `PLATFORM_ID` is `'browser'`. Under Angular SSR (`PLATFORM_ID` `'server'`) only the host element is rendered and none of the DOM APIs the core uses are called. With [`firstView`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md) the host of a Grid, Gantt, Scheduler, Timeline view, or Kanban holds the rows as a table until the core is there, with `provideClientHydration` too. Input changes are ignored while there is no core; the core is created when the component is created again in the browser.
 
 ## Build and consumption
 

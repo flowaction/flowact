@@ -8,6 +8,7 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
+import { schedulerFirstView } from '@flowact/first-view';
 import {
   createScheduler,
   type EventContentContext,
@@ -19,6 +20,7 @@ import {
   type SchedulerOptions,
   type SchedulerTooltipContext,
   type SchedulerView,
+  type FirstViewOptions,
 } from '@flowact/scheduler';
 import {
   ApplicationRef,
@@ -40,6 +42,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
+import { writeFirstView } from './first-view.ts';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
 import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
 
@@ -87,6 +90,10 @@ const recreates = (k: string, change: SimpleChange | undefined): boolean => {
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: boolean | FirstViewOptions | undefined;
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) fields!: EventFields<R>;
   @Input({ required: true }) writer!: EventWriter<R>;
@@ -168,6 +175,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
+    else if (this.firstView) writeFirstView(this.host, schedulerFirstView(defined(this, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

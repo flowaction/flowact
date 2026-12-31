@@ -7,8 +7,10 @@
  */
 import type { Connection, Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
+import { timelineViewFirstView } from '@flowact/first-view';
+import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { hostNode } from './first-view.ts';
 import { defined, given, keep, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -22,6 +24,8 @@ const OPTIONS = keysOf(TIMELINE_VIEW, 'recreate', 'setter', 'update', 'live');
 export const TimelineView = defineComponent({
   name: 'FsTimelineView',
   props: {
+    /** The rows in the first HTML of a server render. See `firstView` in the README. */
+    firstView: { type: [Boolean, Object] as PropType<boolean | FirstViewOptions> },
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     fields: { type: Object as PropType<Options['fields']>, required: true },
     title: { type: Function as PropType<Options['title']>, required: true },
@@ -134,6 +138,6 @@ export const TimelineView = defineComponent({
   },
   expose: ['engine'],
   render() {
-    return h('div', { ref: 'host', style: 'height:100%' }, this.contents.nodes());
+    return hostNode(this.firstView, () => timelineViewFirstView(defined(this.$props, OPTIONS), this.firstView), this.contents.nodes());
   },
 });

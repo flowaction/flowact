@@ -2,12 +2,16 @@
  * The Svelte Timeline view's props, exports, the props whose change recreates it, and its snippet item content and description box.
  * `hideNonWorking` goes through the view's `update`, and `title`, `itemColor`, `canDrop`, a `readOnly` or `defaultDuration` given as a function are passed once as a stable function that calls the latest prop.
  */
-import type { ItemContentContext, ItemContentFactory, TimelineView as TimelineEngine, TimelineViewOptions, TimelineViewTooltipContext } from '@flowact/timeline-view';
+import type { ItemContentContext, ItemContentFactory, TimelineView as TimelineEngine, TimelineViewOptions, TimelineViewTooltipContext, FirstViewOptions } from '@flowact/timeline-view';
 import type { Snippet } from 'svelte';
 import { mountSnippet, type AnyRecord, type Props } from './grid.ts';
 import { keysOf, TIMELINE_VIEW } from './options.ts';
 
 export interface TimelineViewProps<R = AnyRecord, L = AnyRecord, P = AnyRecord> extends Props<Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'>> {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   /** Renders the visible content of each drawn item, in place of its title. Read when the view is created. */
   readonly item?: Snippet<[ItemContentContext<R>]> | undefined;
   /** Draws the description box of the item the pointer rests on or the keyboard focuses. Read when the view is created. */

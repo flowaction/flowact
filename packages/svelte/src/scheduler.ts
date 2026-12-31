@@ -2,7 +2,7 @@
  * The Svelte scheduler's props, exports, the props whose change recreates it, and its snippet event content and
  * description box. `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most.
  */
-import type { EventContentContext, EventContentFactory, EventEditorFactory, Occurrence, Scheduler as SchedulerEngine, SchedulerOptions, SchedulerTooltipContext } from '@flowact/scheduler';
+import type { EventContentContext, EventContentFactory, EventEditorFactory, Occurrence, Scheduler as SchedulerEngine, SchedulerOptions, SchedulerTooltipContext, FirstViewOptions } from '@flowact/scheduler';
 import type { Component, Snippet } from 'svelte';
 import { mountSnippet, type AnyRecord, type Props } from './grid.ts';
 import { keysOf, SCHEDULER } from './options.ts';
@@ -13,6 +13,10 @@ import { keysOf, SCHEDULER } from './options.ts';
  * one prop cannot take both.
  */
 export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'tooltip'>> {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   /**
    * Replaces the default event editor. Gets `record` and `occurrence`, and calls `onchange` with every new draft, a patch
    * of the record. Read when the scheduler is created.

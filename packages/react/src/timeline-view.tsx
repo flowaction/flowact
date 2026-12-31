@@ -8,8 +8,10 @@
  * `renderItem` content and the description box from `renderTooltip` render through portals, inside the caller's React tree.
  */
 import type { TooltipFactory } from '@flowact/dom';
-import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
+import { timelineViewFirstView } from '@flowact/first-view';
+import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
 import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { hostContent } from './first-view.ts';
 import { given, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
@@ -19,6 +21,10 @@ export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<Tim
   readonly renderItem?: (ctx: ItemContentContext<R>) => ReactNode;
   /** Draws the description box of the item the pointer rests on or the keyboard focuses. Whether it is set is read when the view is created. */
   readonly renderTooltip?: (ctx: TimelineViewTooltipContext<R>) => ReactNode;
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<TimelineEngine>;
@@ -41,7 +47,7 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
   const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
-    const { renderItem, renderTooltip, className: _c, style: _s, ref: _r, ...options } = latest.current;
+    const { renderItem, renderTooltip, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
     const itemContent: ItemContentFactory<R> = (el, ctx) => {
       const show = (c: ItemContentContext<R>): void => portals.set(el, () => latest.current.renderItem?.(c));
       show(ctx);
@@ -93,8 +99,9 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
   });
 
   return (
-    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+    <>
+      <div ref={host} className={props.className} style={{ height: '100%', ...props.style }} {...hostContent(props.firstView, () => timelineViewFirstView(props, props.firstView))} />
       {portals.nodes()}
-    </div>
+    </>
   );
 }

@@ -10,9 +10,11 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
+import { ganttFirstView } from '@flowact/first-view';
+import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { hostNode } from './first-view.ts';
 import { slotColumns } from './grid.ts';
 import { defined, GANTT, given, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
@@ -27,6 +29,8 @@ const OPTIONS = keysOf(GANTT, 'recreate', 'setter', 'update', 'live');
 export const Gantt = defineComponent({
   name: 'FsGantt',
   props: {
+    /** The rows in the first HTML of a server render. See `firstView` in the README. */
+    firstView: { type: [Boolean, Object] as PropType<boolean | FirstViewOptions> },
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     fields: { type: Object as PropType<GanttFields<AnyRecord>>, required: true },
     calendar: { type: Object as PropType<Options['calendar']>, required: true },
@@ -175,6 +179,6 @@ export const Gantt = defineComponent({
   },
   expose: ['engine'],
   render() {
-    return h('div', { ref: 'host', style: 'height:100%' }, this.cells.nodes());
+    return hostNode(this.firstView, () => ganttFirstView({ ...defined(this.$props, OPTIONS), columns: this.columns }, this.firstView), this.cells.nodes());
   },
 });

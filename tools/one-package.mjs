@@ -83,6 +83,12 @@ export function quoted(names) {
 	return new RegExp(`(['"])((?:${alt})(?:/[^'"]+)?)\\1`, 'g');
 }
 
+/** The `imports` key of a package whose exports have a `browser` condition. */
+const conditional = (pkg) => `#${pkg.slot}`;
+
+/** The `imports` of the assembled package for those packages: their own conditions, in their own order. */
+export const conditionalImports = (packages, exportsMap) => Object.fromEntries(packages.filter((p) => !p.framework && p.exports['.']?.browser).map((p) => [conditional(p), exportsMap[`./${publicSlot(p)}`]]));
+
 /** The file a bare `@flowact/x[/sub]` specifier names in the assembled package, relative to `fromDir`. */
 export function resolveInner(spec, fromDir, out, packages) {
 	const [scope, name, ...rest] = spec.split('/');
@@ -92,6 +98,8 @@ export function resolveInner(spec, fromDir, out, packages) {
 	const key = pkg.exports[sub] !== undefined ? sub : Object.keys(pkg.exports).find((k) => k.endsWith('/*') && sub.startsWith(k.slice(0, -1)));
 	if (!key) throw new Error(`${spec}: no exports key`);
 	const entry = pkg.exports[key];
+	// A relative path has no conditions, so a package that has another file for a browser is reached through `imports`.
+	if (entry.browser) return conditional(pkg);
 	let target = typeof entry === 'string' ? entry : entry.default;
 	if (key.endsWith('/*')) target = target.replace('*', sub.slice(key.length - 1));
 	const rel = relative(fromDir, join(out, 'p', pkg.slot, target.replace(/^\.\//, '')));
@@ -187,6 +195,7 @@ export function assemble({ out, packages, version }) {
 	// No "." key: this package has no one thing to import, and Node's "No exports main defined" names
 	// the package and the mistake. A root export that resolved to some arbitrary part would not.
 	const peers = frameworkPeers(packages);
+	const imports = { ...ui.imports, ...conditionalImports(packages, exportsMap) };
 	writeFileSync(join(out, 'package.json'), `${JSON.stringify({
 		name: PACKAGE,
 		version,
@@ -204,7 +213,7 @@ export function assemble({ out, packages, version }) {
 		exports: Object.fromEntries(Object.entries(exportsMap).sort(([a], [b]) => (a < b ? -1 : 1))),
 		bin: { [PACKAGE]: 'bin/flowact.js' },
 		// A vendored package's own `#` imports resolve against the manifest they came from; hoisted here.
-		...(Object.keys(ui.imports).length ? { imports: ui.imports } : {}),
+		...(Object.keys(imports).length ? { imports } : {}),
 		// Only the frameworks the inner packages declare, at the range they declare, each optional: an app
 		// installs the one it uses and nothing drags the other three in.
 		peerDependencies: peers,

@@ -7,6 +7,7 @@
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import { activeIn, type OpenInfo } from '@flowact/dom';
+import { gridFirstView } from '@flowact/first-view';
 import {
   createGrid,
   createFilterPanel,
@@ -35,6 +36,7 @@ import {
   type PivotPanelMessages,
   type PivotPanelOptions,
   type RowDetailContext,
+  type FirstViewOptions,
 } from '@flowact/grid';
 import {
   ApplicationRef,
@@ -63,6 +65,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
+import { writeFirstView } from './first-view.ts';
 import { defined, FILTER_PANEL, GRID, keysOf, liveKey, PIVOT_PANEL, same } from './options.ts';
 
 export const FOCUSABLE = 'input, select, textarea, button, [contenteditable], [tabindex]';
@@ -244,6 +247,10 @@ const OPTIONS = keysOf(GRID, 'recreate', 'setter').filter((k) => k !== 'columns'
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: boolean | FirstViewOptions | undefined;
   @Input({ required: true }) source!: GridSource<R>;
   /** Range mode when its provider has `loadRows`. See `GridOptions.connection`. */
   @Input() connection?: Connection<R> | undefined;
@@ -333,6 +340,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
+    else if (this.firstView) writeFirstView(this.host, gridFirstView({ ...defined(this, OPTIONS), columns: this.columns, rowDetail: this.detail }, this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

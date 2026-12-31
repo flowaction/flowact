@@ -358,6 +358,10 @@ const pdf = await toPdf(paginate(scene, { orientation: 'landscape' }));
 
 Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button holds the name). The names drawn are `chevron-right` (column and lane toggles), `chevron-down` (editor selects), `x` (removing a relation in the card editor), and the icons of the default card (Default card section). The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names; a missing name takes the preset icon set that `applyPreset` put on an ancestor root, else the default `line`. Size `--fs-icon-size`, stroke width `--fs-icon-stroke`. When the preset changes, attached icons are drawn again. The option is read at creation, so changing it in a wrapper recreates the board.
 
+## Rows in the first HTML
+
+`kanbanFirstView(options)` gives the rows as an HTML table for a page a server sends, and the framework components do it with `firstView`. See [`flowact/first-view`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md).
+
 ## Strict CSP
 
 Strict CSP support: works under `style-src 'self'`. No inline styles. The default CSS is not a `<style>` element but a `CSSStyleSheet` added once per root and text to `adoptedStyleSheets` of the container's root node (the document or a shadow root), and positions and sizes are written through CSSOM (`el.style`). So the rules also reach a container inside a shadow root. Destroying one instance keeps the rules another instance on the same root uses. The Svelte wrapper sets the host height through CSSOM, not a `style` attribute in its markup.

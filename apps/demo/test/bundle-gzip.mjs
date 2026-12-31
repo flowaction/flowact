@@ -20,7 +20,8 @@ function workspace(root) {
         const [, pkg, ...rest] = a.path.split('/');
         const sub = ['.', ...rest].join('/');
         const ex = JSON.parse(readFileSync(`${root}packages/${pkg}/package.json`, 'utf8')).exports ?? { '.': './src/index.ts' };
-        const file = ex[sub] ?? ex[sub.replace(/[^/]+$/, '*')]?.replace('*', rest.at(-1));
+        const entry = ex[sub] ?? ex[sub.replace(/[^/]+$/, '*')]?.replace('*', rest.at(-1));
+        const file = entry?.browser ?? entry;
         return { path: `${root}packages/${pkg}/${file}` };
       });
     },

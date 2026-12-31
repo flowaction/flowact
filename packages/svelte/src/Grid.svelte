@@ -19,7 +19,9 @@
 
 <script lang="ts" generics="R">
   import { createGrid, type Grid as GridEngine } from '@flowact/grid';
+  import { gridFirstView } from '@flowact/first-view';
   import { getAllContexts } from 'svelte';
+  import FirstView from './FirstView.svelte';
   import { CREATE, cellColumns, OPTIONS, snippetDetail, svelteEditor, type GridProps } from './grid.ts';
   import { defined, keep } from './options.ts';
 
@@ -76,4 +78,4 @@
   }
 </script>
 
-<div {@attach attach}></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => gridFirstView({ ...defined(props, OPTIONS), columns: props.columns, rowDetail: props.rowDetail }, props.firstView)} /></div>
