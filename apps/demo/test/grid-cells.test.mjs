@@ -32,7 +32,8 @@ test('a paste, a clear and the checkbox pass a locked cell by', { skip }, async 
   await tab.evaluate(() => {
     const data = new DataTransfer();
     data.setData('text/plain', 'x\ny\nz');
-    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    // Firefox drops the data handed to `new ClipboardEvent`, so this is a plain event that carries it.
+    document.activeElement.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: data }));
   });
   assert.deepEqual(await rows('note'), ['x', 'b', 'z']);
   await tab.keyboard.press('Delete');
@@ -52,9 +53,11 @@ test('a resize ends the share, a cancelled one does not, and the grid width move
   const drag = async (dx, cancel) => {
     const box = await tab.locator('.fs-grid-head [role=columnheader]').nth(1).boundingBox();
     await tab.mouse.move(box.x + box.width - 2, box.y + 10);
+    // The id of a mouse pointer differs by browser.
+    await tab.evaluate(() => document.addEventListener('pointerdown', (event) => (window.pointer = event.pointerId), { capture: true, once: true }));
     await tab.mouse.down();
     await tab.mouse.move(box.x + box.width - 2 + dx, box.y + 10, { steps: 3 });
-    if (cancel) await tab.evaluate(() => document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
+    if (cancel) await tab.evaluate(() => document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: window.pointer })));
     await tab.mouse.up();
     await frames(tab);
   };

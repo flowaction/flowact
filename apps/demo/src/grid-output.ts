@@ -37,9 +37,10 @@ const columns: ColumnDef<Row>[] = Array.from({ length: COLS }, (_, c) =>
         id: `c${c}`,
         header: `Col ${c}`,
         value: (r: Row) =>
-          (c === 1 && params.has('group') ? `g${r.id % 3}` : c === 1 && params.has('wrap') ? `r${r.id} wraps over as many lines as it takes `.repeat(1 + (r.id % 4)).trim() : c === 1 && r.id === 0 && params.get('text')) || `r${r.id}c${c}`,
+          (c === 1 && params.has('group') ? `g${r.id % 3}` : c === 1 && params.has('merge') ? `g${Math.floor(r.id / 3)}` : c === 1 && params.has('wrap') ? `r${r.id} wraps over as many lines as it takes `.repeat(1 + (r.id % 4)).trim() : c === 1 && r.id === 0 && params.get('text')) || `r${r.id}c${c}`,
         ...(c === 0 && { pin: 'left' as const }),
         ...(c === 1 && params.has('wrap') && { wrap: true }),
+        ...(c === 1 && params.has('merge') && { merge: true }),
       },
 );
 if (params.has('time')) columns.splice(1, 0, { id: 'at', header: 'At', time: keyField<Row>('at', isoDateTime) });
@@ -52,6 +53,8 @@ const plain: GridOptions<Row> = {
   label: 'Generated table',
   ...LOCALE,
   ...(params.has('wrap') && { rowHeights: 'auto' as const }),
+  // `?page=<n>`: n rows to a page.
+  ...(params.has('page') && { page: { page: 1, size: Number(params.get('page')) } }),
   ...(params.has('group') && { query: { groupBy: [{ value: (r: Row) => `g${r.id % 3}` }] } }),
 };
 const grid = (params.has('pivot') ? createGrid(root, pivotOptions) : createGrid(root, plain)) as Grid<unknown>;
