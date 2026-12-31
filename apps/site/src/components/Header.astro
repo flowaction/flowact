@@ -1,0 +1,131 @@
+---
+/**
+ * The header of the showcase, so the two sites read as one: every link goes to the same place on both. On a narrow
+ * screen the menu is behind one button. Starlight's own button beside it opens the list of pages.
+ */
+import { Icon } from '@astrojs/starlight/components';
+import Search from '@astrojs/starlight/components/Search.astro';
+import ThemeSelect from './ThemeSelect.astro';
+import dark from '../../../../docs/brand/myflowaction-dark.svg';
+import light from '../../../../docs/brand/myflowaction-light.svg';
+import { href, menu, npm, repository, showcase } from '../../site.config.mjs';
+---
+
+<div class="site-head">
+  <a class="home" href={showcase} aria-label="myflowaction, home">
+    <img class="site-light" src={light.src} alt="" />
+    <img class="site-dark" src={dark.src} alt="" />
+  </a>
+  <nav id="site-menu" popover aria-label="Main">
+    {menu.map(([path, text]) => <a href={`${showcase}${path}`}>{text}</a>)}
+    <a class="docs" href={href('/')} aria-current="true">Docs</a>
+  </nav>
+  <Search />
+  <button type="button" class="open" popovertarget="site-menu">Docs<span class="sr-only">, site menu</span><Icon name="down-caret" /></button>
+  <div class="out print:hidden">
+    <a class="site-icon" href={repository} aria-label="GitHub" title="GitHub"><Icon name="github" size="1.25rem" /></a>
+    <a class="site-icon" href={npm} aria-label="npm" title="npm"><Icon name="npm" size="1.25rem" /></a>
+    <ThemeSelect />
+  </div>
+</div>
+
+<script>
+  // The list of a framework is longer than the screen, so the page the reader is on is brought into sight.
+  document.querySelector('.sidebar-pane [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+</script>
+
+<style>
+  .site-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    height: 100%;
+  }
+  .home {
+    flex: none;
+    margin-inline-end: auto;
+  }
+  .home img {
+    height: 40px;
+  }
+  nav a,
+  .open {
+    display: inline-flex;
+    align-items: center;
+    color: var(--fs-muted-fg);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  nav a:is(:hover, [aria-current]) {
+    color: var(--fs-fg);
+  }
+  .open {
+    gap: 0.25rem;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--fs-fg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .out {
+    display: none;
+  }
+
+  @media (max-width: 71.99rem) {
+    nav {
+      inset: var(--sl-nav-height) 0 auto;
+      width: 100%;
+      max-height: calc(100dvh - var(--sl-nav-height));
+      padding: 0.5rem var(--sl-nav-pad-x) 1rem;
+      border: 0;
+      border-bottom: 1px solid var(--fs-border);
+      background: var(--fs-bg);
+      box-shadow: var(--fs-shadow-3);
+    }
+    nav:popover-open {
+      display: grid;
+    }
+    nav a {
+      min-height: 44px;
+    }
+  }
+
+  @media (min-width: 50rem) {
+    .out {
+      display: flex;
+      align-items: center;
+      margin-inline-end: -0.625rem;
+    }
+  }
+
+  @media (min-width: 72rem) {
+    /* The same element, in the line. A popover hides itself only through the browser's own styles. */
+    nav {
+      position: static;
+      display: flex;
+      flex: 1;
+      gap: 2px;
+      width: auto;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: none;
+    }
+    nav a {
+      padding: 8px 12px;
+    }
+    nav a[aria-current] {
+      box-shadow: inset 0 -2px var(--fs-primary);
+    }
+    .docs {
+      margin-inline-start: auto;
+    }
+    .open {
+      display: none;
+    }
+  }
+</style>

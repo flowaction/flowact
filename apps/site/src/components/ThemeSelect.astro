@@ -1,0 +1,33 @@
+---
+/**
+ * Light or dark in one press, as on the showcase, in place of Starlight's select. It keeps Starlight's own key, which
+ * the script in its ThemeProvider reads before the first paint. Until a reader picks, the page follows the system.
+ */
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<button type="button" class="site-icon" data-turn aria-label="Use dark colors">
+  <span class="site-dark"><Icon name="sun" size="1.25rem" /></span>
+  <span class="site-light"><Icon name="moon" size="1.25rem" /></span>
+</button>
+
+<script>
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-turn]');
+
+  function show(theme: string) {
+    root.dataset.theme = theme;
+    for (const button of buttons) button.title = button.ariaLabel = theme === 'dark' ? 'Use light colors' : 'Use dark colors';
+  }
+
+  show(root.dataset.theme!);
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('starlight-theme', theme);
+      show(theme);
+    });
+  }
+  system.addEventListener('change', () => localStorage.getItem('starlight-theme') || show(system.matches ? 'dark' : 'light'));
+</script>

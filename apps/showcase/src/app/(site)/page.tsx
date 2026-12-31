@@ -10,6 +10,7 @@ import { ThemeCards } from '../../parts/theme-cards.tsx';
 import { SCREEN_COUNT } from '../../screens.ts';
 import { SetScene } from '../../parts/set-scene.tsx';
 
+export const metadata = { alternates: { canonical: '/' } };
 export default function Home() {
   const parts = partsOf().length;
   return (

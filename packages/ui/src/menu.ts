@@ -98,7 +98,7 @@ const BARE = '.fs-item:not(:has(> .fs-item-icon))';
 const CSS =
   heldByScript('.fs-menu-list') +
   '.fs-menu-list{box-sizing:border-box;width:max-content;min-width:max(180px,var(--anchor-width,0px));max-width:min(360px,calc(100vw - 16px));max-height:var(--available-height,none);overflow-y:auto;outline:none}.fs-menu-list .fs-menu-list{min-width:160px}' +
-  '.fs-menu-group{display:grid;gap:1px}.fs-menu-sep{height:1px;margin:4px -4px;background:var(--fs-border)}' +
+  '.fs-menu-group{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}.fs-menu-sep{height:1px;margin:4px -4px;background:var(--fs-border)}' +
   // Focus follows the pointer from row to row, so focus alone marks the row and there is never a second one under a resting pointer.
   '.fs-menu-list .fs-item{outline:none;text-decoration:none;cursor:pointer}.fs-menu-list .fs-item[aria-disabled="true"]{cursor:default}.fs-menu-list .fs-item:hover:not(:focus){background:transparent}.fs-menu-list .fs-item:is(:focus,[aria-expanded="true"]){background:var(--fs-item-active-bg)}' +
   '.fs-menu-list .fs-item[aria-checked="true"] > .fs-item-end{color:var(--fs-accent)}.fs-menu-list .fs-item[aria-busy="true"]{opacity:.5}.fs-item-icon{display:inline-flex;flex:none;color:var(--fs-muted-fg)}.is-danger > .fs-item-icon{color:inherit}.fs-menu-list .fs-item-hint{margin-inline-start:16px}' +

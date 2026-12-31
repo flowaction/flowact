@@ -2,12 +2,13 @@
 // into a fresh app per framework in tools/fixtures/one-consumer, and runs that framework's own
 // toolchain over it. Every example of the four READMEs is type-checked there too, in an app with plain
 // settings, and each React one is drawn on a page of its own to check flowact/ui.css. A fifth app is Next.js,
-// with a Server Component that draws the kit. Each app installs the tarball and its own framework and nothing else, so it also
+// with a Server Component that draws the kit. The starters of examples/ are built and used once too, each a copy with
+// its own package.json where only `flowact` is the tarball. Each app installs the tarball and its own framework and nothing else, so it also
 // measures that nothing drags a second framework or @ui-sdk in. The apps run side by side; the
 // browser pass is serial, on one browser.
 //   node tools/check-one.mjs [--keep]
 // The same check runs as a test in tools/check-one.test.mjs, behind FLOWACT_PACK like check:pack.
-import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
@@ -137,9 +138,18 @@ async function checkExamples(app, out) {
 	for (const { name, code } of examples) if (code) writeFileSync(join(out, 'examples', `${name}.${FENCE[app.name]}`), code);
 	const compilerOptions = { exactOptionalPropertyTypes: false, noUncheckedIndexedAccess: false, ...(app.name === 'angular' && { rootDir: '.', outDir: 'aot-examples' }) };
 	writeFileSync(join(out, 'tsconfig.examples.json'), JSON.stringify({ extends: './tsconfig.json', compilerOptions, include: ['examples'], ...(app.name === 'angular' && { angularCompilerOptions: { strictTemplates: true } }) }));
+	// The views' examples come from the installed package: its MCP server hands them out as compiled.
+	const views = join(out, 'node_modules', PACKAGE, 'docs/examples', app.name);
+	for (const file of readdirSync(views)) cpSync(join(views, file), join(out, 'examples', `view-${file}`));
 	const errors = await run('pnpm', ['exec', ...CHECK[app.name], 'tsconfig.examples.json'], out).then(() => null, (e) => e.message);
 	return { names: examples.map((e) => e.name), without: examples.filter((e) => !e.code).map((e) => e.name), errors };
 }
+
+/** The cached version lists come first; one from before a pinned version came out does not know it. */
+const pnpmInstall = (out) => run('pnpm', ['install', '--prefer-offline'], out).catch((e) => {
+	if (!e.message.includes('ERR_PNPM_NO_MATCHING_VERSION')) throw e;
+	return run('pnpm', ['install'], out);
+});
 
 /** Installs the tarball into a copy of the app's fixture under `dir`. Returns the app's folder and pnpm's peer warnings. */
 async function install(app, tarball, dir, floor) {
@@ -148,11 +158,7 @@ async function install(app, tarball, dir, floor) {
 	writeFileSync(join(out, 'package.json'), `${JSON.stringify(appManifest(app, tarball, floor), null, 2)}\n`);
 	// The file also ends pnpm's search for a workspace, so the app installs as an app outside this repo would.
 	writeFileSync(join(out, 'pnpm-workspace.yaml'), JSON.stringify({ allowBuilds: { esbuild: false, sharp: false } }));
-	// The cached version lists come first; one from before a pinned version came out does not know it.
-	const log = await run('pnpm', ['install', '--prefer-offline'], out).catch((e) => {
-		if (!e.message.includes('ERR_PNPM_NO_MATCHING_VERSION')) throw e;
-		return run('pnpm', ['install'], out);
-	});
+	const log = await pnpmInstall(out);
 	return { out, peers: log.split('\n').filter((l) => /peer|ERESOLVE|unmet/i.test(l)) };
 }
 
@@ -167,7 +173,53 @@ async function buildApp(app, tarball, dir, floor) {
 	if (app.name === 'react') await run('pnpm', ['exec', 'vite', 'build', 'sheet', '--config', 'vite.config.js', '--base', './', '--minify', 'false', '--outDir', '../dist-sheet'], out);
 	// The package has no root export; what an app that imports the bare name gets is part of the contract.
 	const rootImport = await run('node', ['-e', `import('${PACKAGE}').then(() => console.log('resolved'), (e) => console.log(e.code))`], out);
-	return { name: app.name, dir: out, peers, examples, served, rootImport: rootImport.trim(), frameworks: installed(out) };
+	const ask = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_example', arguments: { name: 'Gantt', framework: app.name }, _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} } } };
+	const mcp = JSON.parse(await run('sh', ['-c', `printf '%s\\n' "$0" | pnpm exec ${PACKAGE} mcp`, JSON.stringify(ask)], out)).result?.content[0].text ?? '';
+	return { name: app.name, dir: out, peers, examples, served, mcp: mcp.includes(`from '${PACKAGE}/${app.name}'`), rootImport: rootImport.trim(), frameworks: installed(out) };
+}
+
+/** Installs a copy of a starter with the tarball for `flowact`, and runs its own build. Returns where the build is. */
+export async function buildStarter(framework, tarball, dir) {
+	const out = join(dir, `starter-${framework}`);
+	const source = join(root, 'examples', framework);
+	cpSync(source, out, { recursive: true, filter: (from) => !/\/(node_modules|dist|\.angular)$/.test(from) });
+	const manifest = readJson(join(source, 'package.json'));
+	manifest.dependencies[PACKAGE] = `file:${tarball}`;
+	writeFileSync(join(out, 'package.json'), JSON.stringify(manifest, null, 2));
+	writeFileSync(join(out, 'pnpm-workspace.yaml'), JSON.stringify({ allowBuilds: { '@parcel/watcher': false, esbuild: false, lmdb: false, 'msgpackr-extract': false } }));
+	await pnpmInstall(out);
+	await run('pnpm', ['build'], out);
+	return { name: framework, dist: join(out, 'dist') };
+}
+
+/** Uses a built starter once: a task added in the dialog shows in both views, and Undo takes it back. Returns what went wrong. */
+export async function useStarter(browser, dist) {
+	const server = await serve(dist);
+	const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1200, height: 900 } });
+	page.setDefaultTimeout(10_000);
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	try {
+		await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+		const shown = page.getByRole('gridcell', { name: 'Paint', exact: true });
+		await page.getByRole('gridcell', { name: 'Handover', exact: true }).nth(1).waitFor();
+		await page.getByRole('button', { name: 'New task' }).click();
+		const dialog = page.getByRole('dialog', { name: 'New task' });
+		await dialog.getByLabel('Name', { exact: true }).fill('Paint');
+		await dialog.getByRole('spinbutton').first().click();
+		await page.keyboard.type('02082027');
+		await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+		await dialog.waitFor({ state: 'hidden' });
+		await shown.nth(1).waitFor();
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await shown.first().waitFor({ state: 'detached' });
+	} catch (e) {
+		errors.push(e.message.split('\n').slice(0, 3).join(' '));
+	} finally {
+		await page.close();
+		server.close();
+	}
+	return errors;
 }
 
 /** Opens a built app and counts what the one package put on the page. */
@@ -277,10 +329,14 @@ export async function checkOne({ keep = false, floor = false } = {}) {
 		// The apps install and build side by side; each is its own pnpm store client and temp directory. Every one
 		// is waited for even when another fails: ending early leaves four builds writing into the directory the
 		// cleanup below removes, and the ENOTEMPTY it then throws is what the caller sees instead of the failure.
+		// The starters pin their versions, so the floor run leaves them out.
+		const starting = Promise.allSettled(floor ? [] : APPS.map((a) => buildStarter(a.name, packed.file, dir)));
 		const built = await Promise.allSettled([buildNext(packed.file, dir, versions), ...APPS.map((a) => buildApp(a, packed.file, dir, versions))]);
-		const failed = built.find((r) => r.status === 'rejected');
+		const started = await starting;
+		const failed = [...built, ...started].find((r) => r.status === 'rejected');
 		if (failed) throw failed.reason;
 		const [next, ...apps] = built.map((r) => r.value);
+		const starters = started.map((r) => r.value);
 		const css = readFileSync(join(dir, PACKAGE, manifest.exports['./ui.css'].default));
 		const sheet = { bytes: css.length, gzip: gzipSync(css).length };
 		const browser = await launch();
@@ -292,6 +348,7 @@ export async function checkOne({ keep = false, floor = false } = {}) {
 				app.runtimeUrls = (await runtimeCheck(dist)).flatMap((r) => r.attempted);
 				Object.assign(app, await render(browser, dist));
 			}
+			for (const starter of starters) starter.errors = await useStarter(browser, starter.dist);
 			const react = apps.find((a) => a.name === 'react');
 			sheet.components = await checkSheet(browser, join(react.dir, 'dist-sheet'), react.examples.names);
 			if (!next.error) Object.assign(next, await renderNext(browser, join(next.dir, 'out')));
@@ -299,7 +356,7 @@ export async function checkOne({ keep = false, floor = false } = {}) {
 			await browser.close();
 		}
 		const read = (f) => readFileSync(join(dir, PACKAGE, f), 'utf8');
-		return { dir, packed, manifest, apps, sheet, next, versions, notice: noticeProblems(packed, read), bom: bomProblems({ files: packed.files, read, vendored: packed.vendoredPackages }) };
+		return { dir, packed, manifest, apps, starters, sheet, next, versions, notice: noticeProblems(packed, read), bom: bomProblems({ files: packed.files, read, vendored: packed.vendoredPackages }) };
 	} finally {
 		if (!keep) rmSync(dir, { recursive: true, force: true });
 	}
@@ -322,7 +379,7 @@ export function noticeProblems({ files, vendoredPackages }, read) {
 }
 
 /** What a result has to satisfy, as one list, so the test and the CLI read the same. */
-export function problems({ manifest, packed, apps, sheet, next, notice, bom }) {
+export function problems({ manifest, packed, apps, starters, sheet, next, notice, bom }) {
 	const out = [...notice, ...bom];
 	// Every subpath names a file that is in the tarball, the ones no app imports included. The "."
 	// exportProblems wants is the one this package deliberately leaves out.
@@ -354,8 +411,10 @@ export function problems({ manifest, packed, apps, sheet, next, notice, bom }) {
 		if (a.display !== 'inline-flex') out.push(`${a.name}: the Button's display is ${a.display}, so @flowact/ui-css did not reach it`);
 		for (const n of a.examples.without) out.push(`${a.name}: ${n} has no README example, so nothing checks it`);
 		if (a.examples.names.length < 100) out.push(`${a.name}: only ${a.examples.names.length} components found in the README`);
+		if (!a.mcp) out.push(`${a.name}: \`${PACKAGE} mcp\` did not give the example of the Gantt`);
 		if (a.examples.errors) out.push(`${a.name}: a README example does not compile: ${a.examples.errors}`);
 	}
+	for (const s of starters) for (const e of s.errors) out.push(`examples/${s.name}: ${e}`);
 	for (const c of sheet.components) {
 		if (!c.drawn) out.push(`ui.css: ${c.name} was not drawn, so its rules are not checked`);
 		if (!c.opened) out.push(`ui.css: ${c.name} did not open, so its rules are not checked`);
@@ -383,6 +442,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	console.log(`peers: ${Object.entries(r.manifest.peerDependencies).map(([n, v]) => `${n} ${v}`).join(', ')}`);
 	console.log(Object.keys(r.versions).length ? `at the floor of every range: ${Object.entries(r.versions).map(([n, v]) => `${n} ${v}`).join(', ')}` : 'at the pinned versions');
 	for (const a of r.apps) console.log(`${a.name}: ${a.rows} rows, ${a.buttons} button, ${a.selects} select, ${a.dialogs} dialog, ${Object.keys(a.frameworks).length} framework packages, ${a.examples.names.length} README examples${a.served ? `, ${a.served}` : ''}`);
+	console.log(`starters: ${r.starters.map((s) => s.name).join(', ') || 'left out at the floor'}`);
 	console.log(`ui.css: ${r.sheet.bytes} bytes, ${r.sheet.gzip} gzipped, ${r.sheet.components.length} components looked at`);
 	console.log(`next: ${r.next.error ? 'build failed' : `${r.next.first} before the script, pressed ${r.next.pressed}, sent ${r.next.sent}`}`);
 	const bad = problems(r);

@@ -1,7 +1,7 @@
 import { partsOf } from '../../../index-of-parts.ts';
 import { PartsIndex } from '../../../parts/parts-index.tsx';
 
-export const metadata = { title: 'Components' };
+export const metadata = { title: 'Components', description: `${partsOf().length} basic components for business apps, with the same names in React, Vue, Svelte, and Angular: buttons, forms, dates, dialogs, menus, and chat.`, alternates: { canonical: '/components' } };
 export default function Page() {
   const parts = partsOf();
   return (

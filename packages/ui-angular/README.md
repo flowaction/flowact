@@ -4,6 +4,8 @@ The Angular components of the basic UI kit. The list further down has an example
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/angular`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 ```html
 <fs-dialog [(open)]="open" title="New task">
   <fs-select [items]="items" [(value)]="status" aria-label="Status" />
@@ -81,6 +83,8 @@ Below is every Angular component with an example and its props, generated from t
 
 ## Button
 
+Runs an action when it is pressed, such as save or delete.
+
 On the native button, so `form`, `name`, `class` and every ARIA attribute are the element's own. `label` makes it an icon button and names it. `press` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `(click)`. Selector: `button[fsButton]`.
 
 ```ts
@@ -115,6 +119,8 @@ export class ButtonExample {
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
 ## IconButton
+
+An action shown as an icon alone, with a name that a screen reader reads.
 
 On the native button, so `form`, `name`, `class` and every ARIA attribute are the element's own. `label` makes it an icon button and names it. `press` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `(click)`. Selector: `button[fsButton]`.
 
@@ -639,6 +645,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## CopyButton
 
+Copies a text, and says that it did.
+
 On the native button. `copy` says whether the browser let it. Selector: `button[fsCopyButton]`.
 
 ```ts
@@ -678,6 +686,8 @@ interface CopyButtonMessages {
 ```
 
 ## Form
+
+Checks its fields, says what is wrong, and sends them once.
 
 On the native form. `onSubmit` is an input and not an event, since the form waits for the promise it returns and hands the errors it returns to their fields. Selector: `form[fsForm]`.
 
@@ -750,6 +760,8 @@ type FormValues = Record<string, unknown>;
 ```
 
 ## Field
+
+A label, a hint, and an error around one control.
 
 `label` and `description` take a template for more than text. Selector: `fs-field`.
 
@@ -858,6 +870,8 @@ export class LabelExample {}
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
 ## Input
+
+One line of text to type.
 
 On the native input, so `type`, `name`, `placeholder` and every other attribute are the element's own. Selector: `input[fsInput]`.
 
@@ -980,6 +994,8 @@ interface InputClearMessages {
 
 ## PasswordInput
 
+A password field, with a button that shows what was typed.
+
 `aria` reaches the input itself, with any other native attribute in it, an `id` too. Selector: `fs-password-input`.
 
 ```ts
@@ -1028,6 +1044,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## NativeSelect
 
+One choice from the list of the browser itself, which works best on a phone.
+
 `aria` reaches the select itself, with any other native attribute in it, an `id` too. Selector: `fs-native-select`.
 
 ```ts
@@ -1071,6 +1089,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Select
+
+One or several choices from a short list.
 
 The element is the box: `class`, `style` and `data-*` stay on it. Its `id` and accessible name move to the control inside. Further attributes for the control go through `aria`. Selector: `fs-select`.
 
@@ -1151,6 +1171,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Combobox
+
+One or several choices from a long list, found by typing.
 
 The element is the box: `class`, `style` and `data-*` stay on it. Its `id` and accessible name move to the input inside. Further attributes for the input go through `aria`. Selector: `fs-combobox`.
 
@@ -1250,6 +1272,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Checkbox
+
+Turns one choice on or off, alone or in a group.
 
 Selector: `fs-checkbox`.
 
@@ -1539,7 +1563,9 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## Calendar
 
-The same calendar, open on the page. Selector: `fs-calendar`.
+A month that stays on the page, to pick a day or, with `range`, a start and an end.
+
+Selector: `fs-calendar`.
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -1806,6 +1832,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## NumberInput
 
+A number, typed or stepped, in the format of the reader.
+
 `className` goes to the box, every other native attribute to the text input. Selector: `fs-number-input`.
 
 ```ts
@@ -1977,6 +2005,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## OtpInput
 
+A code of a few digits, with a box for each.
+
 `id` and `aria-*` go to the input over the boxes, the rest to the element around them. Selector: `fs-otp-input`.
 
 ```ts
@@ -2023,6 +2053,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## TagsInput
+
+Several short words in one field.
 
 `className` goes to the box, every other native attribute to the text input. Selector: `fs-tags-input`.
 
@@ -2338,6 +2370,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## FileUpload
+
+Takes files, dropped or chosen, within the limits you set.
 
 `aria` reaches the button. Sending the files is the app's. Selector: `fs-file-upload`.
 
@@ -2910,6 +2944,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## Tabs
 
+Shows one part of a page at a time, by its tab.
+
 The row of tabs from `items`, and a template with `fsTabPanel` for each. Selector: `fs-tabs`.
 
 ```ts
@@ -3138,6 +3174,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## Stepper
 
+Shows the steps of a task, and which one a person is at.
+
 The row of steps from `items`, and a `StepPanel` for each as its children. Selector: `fs-stepper`.
 
 ```ts
@@ -3216,6 +3254,8 @@ interface StepperMessages {
 ```
 
 ## TreeView
+
+Rows inside rows, to open and to pick, such as folders and files.
 
 Selector: `fs-tree-view`.
 
@@ -3332,7 +3372,9 @@ interface SkipLinkMessages {
 
 ## Sidebar
 
-The navigation of an app beside its content, which is what stands inside. It fills its box, so that box needs a height. Selector: `fs-sidebar`.
+The navigation of an app beside its content.
+
+The content is what stands inside. It fills its box, so that box needs a height. Selector: `fs-sidebar`.
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -3536,6 +3578,8 @@ interface SidebarMessages {
 ```
 
 ## NavigationMenu
+
+The links of a site, some with a panel under them.
 
 Selector: `fs-navigation-menu`.
 
@@ -4010,6 +4054,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## Alert
 
+A message that stays on the page, such as a warning or an error.
+
 `live` reads it out when it appears: `assertive` for an error, `polite` for the rest. Selector: `[fsAlert]`. Meant for `div`.
 
 ```ts
@@ -4296,6 +4342,8 @@ import { Button, Empty, EmptyActions, EmptyDescription, EmptyIcon, EmptyTitle } 
 export class EmptyExample {}
 ```
 
+It has no inputs of its own.
+
 ### EmptyIcon
 
 The picture. Selector: `[fsEmptyIcon]`. Meant for `div`.
@@ -4315,6 +4363,8 @@ The buttons. Selector: `[fsEmptyActions]`. Meant for `div`.
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
 ## ProgressCircle
+
+A ring that shows how far work has come.
 
 What is between the tags stands in the middle instead of the value text. Selector: `fs-progress-circle`.
 
@@ -4345,6 +4395,8 @@ export class ProgressCircleExample {}
 | content | content |  | The content. |
 
 ## Indicator
+
+A count or a dot on the corner of an icon or a picture.
 
 What is between the tags is what the mark sits on. Selector: `fs-indicator`.
 
@@ -4617,6 +4669,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## Avatar
 
+A picture of a person, or their initials.
+
 Content between the tags stands in for the initials, an icon for instance. Selector: `fs-avatar`.
 
 ```ts
@@ -4841,6 +4895,8 @@ import { Prose } from 'flowact/angular';
 export class ProseExample {}
 ```
 
+It has no inputs of its own.
+
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
 ## Code
@@ -4862,6 +4918,8 @@ import { Code, Text } from 'flowact/angular';
 })
 export class CodeExample {}
 ```
+
+It has no inputs of its own.
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
@@ -4885,6 +4943,8 @@ import { Kbd, KbdGroup } from 'flowact/angular';
 })
 export class KbdExample {}
 ```
+
+It has no inputs of its own.
 
 ### KbdGroup
 
@@ -5205,6 +5265,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## Tag
 
+A word that can be picked or taken away.
+
 `icon` is SVG path data or trusted markup as text, or a template. Selector: `fs-tag`.
 
 ```ts
@@ -5251,6 +5313,8 @@ interface TagMessages {
 
 ## Image
 
+A picture that keeps its place while it loads.
+
 `placeholder` is a template that shows while the picture loads and `fallback` one for when it fails, instead of a plain box and of the `alt` text. Selector: `fs-image`.
 
 ```ts
@@ -5291,6 +5355,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Carousel
+
+Slides to go through, one or several at a time.
 
 `children` draws one slide from its item. Selector: `fs-carousel`.
 
@@ -5362,6 +5428,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## CodeBlock
+
+Shows code, with line numbers, marked lines, and a button that copies it.
 
 Content goes beside the button that copies: buttons of the app. Selector: `fs-code-block`.
 
@@ -5474,6 +5542,8 @@ type ScrollAlign = 'auto' | 'start' | 'center' | 'end';
 ```
 
 ## Message
+
+What one side said in a talk, with a name and a time.
 
 `turn` starts a turn: a MessageScroller puts it near the top. `busy` while its text still comes in, so it is read out once and whole. Selector: `[fsMessage]`. Meant for `article`.
 
@@ -5640,6 +5710,8 @@ It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest a
 
 ## MessageScroller
 
+Holds a talk, and stays at its last line while more comes in.
+
 Fills its parent, so give that one a height. Selector: `fs-message-scroller`.
 
 ```ts
@@ -5681,6 +5753,8 @@ interface MessageScrollerMessages {
 ```
 
 ## PromptInput
+
+A box to write a message in, with a send button.
 
 Content goes in the row of the send button: controls of the app. `aria` reaches the text field, with any other native attribute in it. Selector: `fs-prompt-input`.
 
@@ -5799,6 +5873,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ## Attachment
 
+A file in a talk, while it is sent and after.
+
 Content goes before the button that removes it: buttons of the app. Selector: `fs-attachment`.
 
 ```ts
@@ -5860,7 +5936,9 @@ interface AttachmentMessages {
 
 ## Trace
 
-A list of TraceStep. Selector: `[fsTrace]`. Meant for `ol`.
+The steps an assistant took, each open or folded.
+
+It is a list of `TraceStep`. Selector: `[fsTrace]`. Meant for `ol`.
 
 ```ts
 import { Component } from '@angular/core';
@@ -5878,6 +5956,8 @@ import { Trace, TraceDetail, TraceStep } from 'flowact/angular';
 })
 export class TraceExample {}
 ```
+
+It has no inputs of its own.
 
 ### TraceStep
 
@@ -5911,6 +5991,8 @@ type TraceState = 'pending' | 'running' | 'done' | 'error';
 ```
 
 ## Questionnaire
+
+Questions from an assistant, one at a time or all at once.
 
 `aria` reaches the form, with any other native attribute in it. Selector: `fs-questionnaire`.
 
@@ -6020,6 +6102,8 @@ import { Shimmer } from 'flowact/angular';
 })
 export class ShimmerExample {}
 ```
+
+It has no inputs of its own.
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
@@ -6133,6 +6217,8 @@ type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
 ```
 
 ## Container
+
+Keeps the content of a page at a width that reads well.
 
 Also the box the responsive values of `Stack` and `Columns` measure. Selector: `[fsContainer]`. Meant for `div`.
 
@@ -6387,6 +6473,8 @@ import { Button, VisuallyHidden } from 'flowact/angular';
 })
 export class VisuallyHiddenExample {}
 ```
+
+It has no inputs of its own.
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 

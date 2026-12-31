@@ -17,7 +17,7 @@ import { dirname, extname, join, relative, sep } from 'node:path';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
 import { findUrls, loadAllowlist, serve, walk } from '../../../tools/check-external-urls.mjs';
-import { base } from '../site.config.mjs';
+import { base, href, origin } from '../site.config.mjs';
 import { pages, textPath } from '../tools/llms.mjs';
 import { examples, LANGUAGES } from '../tools/parts.mjs';
 import { OPENS } from '../tools/reference.mjs';
@@ -119,6 +119,24 @@ test('llms.txt lists every page once, and each is there as markdown with its cod
   assert.deepEqual(wrong, []);
   // A guide's example is in a file of its own, and must be there as code.
   assert.match(read('start.md'), /```tsx\n[\s\S]*from 'flowact\/react\/gantt'/);
+});
+
+test('every page has a description of its own, its canonical address, and a place in the sitemap', () => {
+  const wrong = [];
+  const seen = new Map();
+  const sitemap = readFileSync(join(dist, 'sitemap-0.xml'), 'utf8');
+  for (const page of pages(dist)) {
+    const html = readFileSync(join(dist, page, 'index.html'), 'utf8');
+    const description = /<meta name="description" content="([^"]+)"/.exec(html)?.[1];
+    if (!description || seen.has(description)) wrong.push(`${page} has the description of ${seen.get(description) ?? 'no page'}: ${description}`);
+    seen.set(description, page);
+    const address = `${origin}${href(page)}`;
+    if (/<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] !== address) wrong.push(`${page} has another canonical address`);
+    if (!sitemap.includes(`<loc>${address}</loc>`)) wrong.push(`${page} is not in the sitemap`);
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(existsSync(join(dist, 'img/og.jpg')));
+  assert.ok(readFileSync(join(dist, 'robots.txt'), 'utf8').includes(`${origin}${href('/sitemap-index.xml')}`));
 });
 
 test('no page shows a package name that only this repository has, in the source of a live example either', () => {
@@ -267,6 +285,24 @@ test('search finds the page a reader means, and a component once', { skip, timeo
   assert.equal((await find('gantt'))[0], 'flowact/gantt');
   assert.deepEqual((await find('DatePicker')).filter((title) => title.startsWith('DatePicker')), ['DatePicker (React)']);
   await page.close();
+});
+
+test('Button is two presses away, from the home page on a phone and from the list of pages', { skip, timeout: 60_000 }, async () => {
+  const tab = await browser.newPage({ viewport: { width: 320, height: 700 } });
+  // The host of the site answers a folder with its index page. The server here does not.
+  await tab.route('**/*/', (route) => route.continue({ url: `${route.request().url()}index.html` }));
+  await tab.goto(`${address}/`);
+  await tab.getByRole('main').getByRole('link', { name: 'React', exact: true }).click();
+  await tab.getByRole('main').getByRole('link', { name: 'Button', exact: true }).click();
+  await tab.getByRole('heading', { level: 1, name: 'Button (React)' }).waitFor();
+
+  await tab.setViewportSize({ width: 1360, height: 850 });
+  await tab.goto(`${address}/start/`);
+  const list = tab.locator('nav.sidebar');
+  await list.getByText('Vue', { exact: true }).click();
+  await list.getByRole('link', { name: 'Button', exact: true }).click();
+  await tab.getByRole('heading', { level: 1, name: 'Button (Vue)' }).waitFor();
+  await tab.close();
 });
 
 // The claim of the accessibility guide a reader checks first: a table is one stop in the page's tab order, and the

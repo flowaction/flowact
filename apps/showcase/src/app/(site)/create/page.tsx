@@ -1,6 +1,6 @@
 import { Maker } from '../../../parts/maker.tsx';
 
-export const metadata = { title: 'Make a look' };
+export const metadata = { title: 'Make a look', description: 'Pick a brand color, corners, density, and a font, see the whole kit wear them, and take the preset with you.', alternates: { canonical: '/create' } };
 export default function Page() {
   return (
     <div className="page">

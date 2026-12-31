@@ -137,6 +137,20 @@ Drag the end of the survey, and the wiring moves with it. The same drag on a lar
   <img src="docs/screenshots/showcase-drag-light.png" width="100%" alt="Moving picture. A pointer drags the end of the Order history bar three days later. Outlines show where four linked tasks will go, and on release the tasks and the launch date move there.">
 </picture>
 
+### With a coding agent
+
+The package brings its own documentation: the guide to each part, every prop, and an example of each component in the four frameworks, all of the version you installed. A small server hands them to a coding agent over the Model Context Protocol. It runs on your machine, reads only the package, and makes no network request.
+
+```json
+{ "mcpServers": { "flowact": { "command": "npx", "args": ["flowact", "mcp"] } } }
+```
+
+It has three tools: `search_docs`, `get_props`, and `get_example`. The same pages are Markdown files in `node_modules/flowact/docs`.
+
+### From a starter
+
+[`examples`](examples) has a small app for [React](examples/react), [Vue](examples/vue), [Svelte](examples/svelte), and [Angular](examples/angular): a Gantt and a Grid over one store, a dialog that adds a task, undo, and dark mode. Copy the folder, then run `npm install` and `npm run dev`.
+
 ## Views
 
 ![A working week in the Scheduler, a mind map, a grouped grid with totals, and a Sankey chart, each in its own preset](docs/screenshots/showcase-views.png)
@@ -194,7 +208,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 0.2.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
+Version 0.2.1. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

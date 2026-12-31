@@ -4,6 +4,8 @@ The Vue components of the basic UI kit. The list further down has an example and
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/vue`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 ```vue
 <script setup lang="ts">
 import { Button, Dialog, Select } from 'flowact/vue';
@@ -51,6 +53,8 @@ Below is every Vue component with an example and its props, generated from the t
 
 ## Button
 
+Runs an action when it is pressed, such as save or delete.
+
 `press` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `@click`.
 
 ```vue
@@ -81,6 +85,8 @@ const save = () => console.log('saved');
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## IconButton
+
+An action shown as an icon alone, with a name that a screen reader reads.
 
 ```vue
 <script setup lang="ts">
@@ -571,6 +577,8 @@ interface SplitButtonMessages {
 
 ## CopyButton
 
+Copies a text, and says that it did.
+
 `copy` says whether the browser let it.
 
 ```vue
@@ -606,6 +614,8 @@ interface CopyButtonMessages {
 ```
 
 ## Form
+
+Checks its fields, says what is wrong, and sends them once.
 
 `@submit` may return a promise: the form is busy until it settles, and errors it returns go to their fields.
 
@@ -674,6 +684,8 @@ type FormValues = Record<string, unknown>;
 ```
 
 ## Field
+
+A label, a hint, and an error around one control.
 
 `label` and `description` are props, or slots of the same names for more than text.
 
@@ -776,6 +788,8 @@ import { Input, Label } from 'flowact/vue';
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Input
+
+One line of text to type.
 
 Listeners and native attributes fall through to the one element each of these draws.
 
@@ -889,6 +903,8 @@ interface InputClearMessages {
 
 ## PasswordInput
 
+A password field, with a button that shows what was typed.
+
 ```vue
 <script setup lang="ts">
 import { PasswordInput } from 'flowact/vue';
@@ -930,6 +946,8 @@ interface PasswordInputMessages {
 
 ## NativeSelect
 
+One choice from the list of the browser itself, which works best on a phone.
+
 Native attributes go to the select, the class to the box around it.
 
 ```vue
@@ -964,6 +982,8 @@ const status = ref('todo');
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Select
+
+One or several choices from a short list.
 
 ```vue
 <script setup lang="ts">
@@ -1037,6 +1057,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Combobox
+
+One or several choices from a long list, found by typing.
 
 ```vue
 <script setup lang="ts">
@@ -1129,6 +1151,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Checkbox
+
+Turns one choice on or off, alone or in a group.
 
 The default slot is a label with more than text, a link for instance.
 
@@ -1388,7 +1412,7 @@ interface PickerPreset<V> {
 
 ## Calendar
 
-The same calendar, open on the page.
+A month that stays on the page, to pick a day or, with `range`, a start and an end.
 
 ```vue
 <script setup lang="ts">
@@ -1635,6 +1659,8 @@ interface MonthMessages {
 
 ## NumberInput
 
+A number, typed or stepped, in the format of the reader.
+
 The class goes to the box, every other native attribute to the text input.
 
 ```vue
@@ -1793,6 +1819,8 @@ type IconSource = string | Component;
 
 ## OtpInput
 
+A code of a few digits, with a box for each.
+
 `id` and `aria-*` go to the input over the boxes, the rest to the element around them.
 
 ```vue
@@ -1830,6 +1858,8 @@ const check = (code: string) => console.log(code);
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## TagsInput
+
+Several short words in one field.
 
 The class goes to the box, every other native attribute to the text input.
 
@@ -2127,6 +2157,8 @@ interface ColorPickerMessages {
 ```
 
 ## FileUpload
+
+Takes files, dropped or chosen, within the limits you set.
 
 `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's.
 
@@ -2614,6 +2646,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## Tabs
 
+Shows one part of a page at a time, by its tab.
+
 The row of tabs from `items`, and a `TabPanel` for each in the default slot.
 
 ```vue
@@ -2830,6 +2864,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## Stepper
 
+Shows the steps of a task, and which one a person is at.
+
 The row of steps from `items`, and a `StepPanel` for each in the default slot.
 
 ```vue
@@ -2909,6 +2945,8 @@ interface StepperMessages {
 ```
 
 ## TreeView
+
+Rows inside rows, to open and to pick, such as folders and files.
 
 `v-model` holds the selected values, `v-model:checked` the checked ones and `v-model:expanded` the open branches.
 
@@ -3016,6 +3054,8 @@ interface SkipLinkMessages {
 ```
 
 ## Sidebar
+
+The navigation of an app beside its content.
 
 ```vue
 <script setup lang="ts">
@@ -3210,6 +3250,8 @@ interface SidebarMessages {
 ```
 
 ## NavigationMenu
+
+The links of a site, some with a panel under them.
 
 The `panel` slot is what the panel of an item with `panel` shows.
 
@@ -3673,6 +3715,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## Alert
 
+A message that stays on the page, such as a warning or an error.
+
 `live` reads it out when it appears: `assertive` for an error, `polite` for the rest. Draws `div`, or what `as` names: another element or a router's link.
 
 ```vue
@@ -3928,6 +3972,10 @@ import { Button, Empty, EmptyActions, EmptyDescription, EmptyIcon, EmptyTitle } 
 </template>
 ```
 
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'div'` | The element it draws, or a component in its place. |
+
 ### EmptyIcon
 
 The picture. Draws `div`, or what `as` names: another element or a router's link.
@@ -3947,6 +3995,8 @@ The buttons. Draws `div`, or what `as` names: another element or a router's link
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## ProgressCircle
+
+A ring that shows how far work has come.
 
 The default slot stands in the middle instead of the value text.
 
@@ -3975,6 +4025,8 @@ import { ProgressCircle } from 'flowact/vue';
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Indicator
+
+A count or a dot on the corner of an icon or a picture.
 
 The default slot is what the mark sits on.
 
@@ -4231,6 +4283,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## Avatar
 
+A picture of a person, or their initials.
+
 The default slot stands in for the initials, an icon for instance.
 
 ```vue
@@ -4431,6 +4485,10 @@ import { Prose } from 'flowact/vue';
 </template>
 ```
 
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'div'` | The element it draws, or a component in its place. |
+
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Code
@@ -4448,6 +4506,10 @@ import { Code, Text } from 'flowact/vue';
   </Text>
 </template>
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'code'` | The element it draws, or a component in its place. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
@@ -4467,6 +4529,10 @@ import { Kbd, KbdGroup } from 'flowact/vue';
   </KbdGroup>
 </template>
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'kbd'` | The element it draws, or a component in its place. |
 
 ### KbdGroup
 
@@ -4768,6 +4834,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## Tag
 
+A word that can be picked or taken away.
+
 `v-model:selected` holds the state of a `selectable` tag.
 
 ```vue
@@ -4812,6 +4880,8 @@ interface TagMessages {
 
 ## Image
 
+A picture that keeps its place while it loads.
+
 The `placeholder` slot shows while the picture loads and the `fallback` slot when it fails, instead of a plain box and of the `alt` text.
 
 ```vue
@@ -4838,6 +4908,8 @@ import { Image } from 'flowact/vue';
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Carousel
+
+Slides to go through, one or several at a time.
 
 The default slot draws one slide from its `item` and `index`.
 
@@ -4903,6 +4975,8 @@ interface CarouselMessages {
 ```
 
 ## CodeBlock
+
+Shows code, with line numbers, marked lines, and a button that copies it.
 
 The slot `actions` holds buttons of the app beside the one that copies.
 
@@ -5014,6 +5088,8 @@ type ScrollAlign = 'auto' | 'start' | 'center' | 'end';
 ```
 
 ## Message
+
+What one side said in a talk, with a name and a time.
 
 `turn` starts a turn: a MessageScroller puts it near the top. `busy` while its text still comes in, so it is read out once and whole. Draws `article`, or what `as` names: another element or a router's link.
 
@@ -5168,6 +5244,8 @@ Attributes and listeners of the element, such as `id`, `class`, `data-*` and `ar
 
 ## MessageScroller
 
+Holds a talk, and stays at its last line while more comes in.
+
 Fills its parent, so give that one a height.
 
 ```vue
@@ -5205,6 +5283,8 @@ interface MessageScrollerMessages {
 ```
 
 ## PromptInput
+
+A box to write a message in, with a send button.
 
 The default slot holds controls of the app, in the row of the send button. The class goes to the box, the rest to the text field.
 
@@ -5317,6 +5397,8 @@ interface PromptFileChange {
 
 ## Attachment
 
+A file in a talk, while it is sent and after.
+
 The default slot holds buttons of the app, before the one that removes it.
 
 ```vue
@@ -5374,7 +5456,9 @@ interface AttachmentMessages {
 
 ## Trace
 
-A list of TraceStep. Draws `ol`, or what `as` names: another element or a router's link.
+The steps an assistant took, each open or folded.
+
+It is a list of `TraceStep`. Draws `ol`, or what `as` names: another element or a router's link.
 
 ```vue
 <script setup lang="ts">
@@ -5388,6 +5472,10 @@ import { Trace, TraceStep } from 'flowact/vue';
   </Trace>
 </template>
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'ol'` | The element it draws, or a component in its place. |
 
 ### TraceStep
 
@@ -5418,6 +5506,8 @@ type TraceState = 'pending' | 'running' | 'done' | 'error';
 ```
 
 ## Questionnaire
+
+Questions from an assistant, one at a time or all at once.
 
 ```vue
 <script setup lang="ts">
@@ -5516,6 +5606,10 @@ import { Shimmer } from 'flowact/vue';
   <Shimmer>Thinking it over</Shimmer>
 </template>
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'span'` | The element it draws, or a component in its place. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
@@ -5617,6 +5711,8 @@ type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
 ```
 
 ## Container
+
+Keeps the content of a page at a width that reads well.
 
 Also the box the responsive values of `Stack` and `Columns` measure. Draws `div`, or what `as` names: another element or a router's link.
 
@@ -5846,6 +5942,10 @@ import { Button, VisuallyHidden } from 'flowact/vue';
   </Button>
 </template>
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `string \| Component` | `'span'` | The element it draws, or a component in its place. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 

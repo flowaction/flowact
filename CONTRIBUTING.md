@@ -70,6 +70,8 @@ The library installs as one package, `flowact`. This repository keeps its parts 
 
 `apps/demo` holds one page per component. `pnpm --filter @flowact/demo exec vite` serves it.
 
+`examples` holds a starter for each framework. They install the published package, so they are not part of the workspace; `pnpm check:one` builds and uses them with the packed one. `tools/mcp` holds the server that `npx flowact mcp` runs and what writes its documentation from the READMEs and `api/`.
+
 Out of scope: cell formulas, translated text, maps, animation effects, and anything that needs a server or belongs to one project management service. Those stay in the app.
 
 ## Pictures
@@ -110,7 +112,7 @@ flowact is licensed under the [Apache License 2.0](LICENSE). By submitting a con
 
 A release is one package, `flowact`, in one tarball. Every package under `packages/` stays private and shares one version.
 
-To release, set the same version in every package, replace `(unreleased)` in the `CHANGELOG.md` heading with the date, and merge to `main`. Then publish from a clean `main`:
+To release, run `node tools/set-version.mjs <version>`, take what ships out of `docs/roadmap.md`, and merge to `main`. Then publish from a clean `main`:
 
 ```sh
 pnpm check
@@ -120,7 +122,7 @@ pnpm one:pack
 npm publish ./pkgs/flowact-<version>.tgz --access public
 ```
 
-When npm lists the version, tag the commit it was built from and push the tag: `git tag v<version> && git push origin v<version>`. A tag cannot be moved or deleted, and it publishes nothing.
+When npm lists the version, tag the commit it was built from and push the tag: `git tag v<version> && git push origin v<version>`. A tag cannot be moved or deleted, and it publishes nothing. Then set the new version of `flowact` in `examples/*/package.json`.
 
 GitHub Actions can publish instead (`.github/workflows/release.yml`). One-time setup:
 

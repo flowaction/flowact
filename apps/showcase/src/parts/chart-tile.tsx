@@ -33,7 +33,7 @@ export function ChartTile({ name, ask, kind, columns, turn, level: Title = 'h3' 
   const { Draw, rows } = CHARTS[name];
   const data = useMemo(() => (turn && rows ? others(rows) : undefined), [turn, rows]);
   return (
-    <article ref={tile} className="tile" style={{ gridColumn: `span ${columns}` }}>
+    <article ref={tile} id={name} className="tile" style={{ gridColumn: `span ${columns}` }}>
       <header>
         <div><Title>{ask}</Title><p>{kind}</p></div>
         <Dialog title={kind} description={ask} size="lg" trigger={<Button variant="ghost" size="sm" aria-label={`Code of ${kind}`}>Code</Button>}>

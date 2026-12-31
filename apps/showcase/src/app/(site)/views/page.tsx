@@ -1,7 +1,7 @@
 import { Ways } from '../../../parts/ways.tsx';
 import { WAY_NAMES } from '../../../ways.ts';
 
-export const metadata = { title: 'Gantt & grid' };
+export const metadata = { title: 'Gantt & grid', description: 'One list of tasks as a Gantt chart, a grid, a board, a calendar, and more. Change a task in one view, and it is changed in all of them.', alternates: { canonical: '/views' } };
 export default function Page() {
   return (
     <div className="page">

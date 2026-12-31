@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PRODUCT } from './name.ts';
-import { SAID, SETS, type SetId } from './sets.ts';
+import { SETS, type SetId } from './sets.ts';
 
 export interface Part { readonly name: string; readonly text: string; readonly set: SetId }
 export interface Prop { readonly name: string; readonly type: string; readonly first: string; readonly text: string }
@@ -30,7 +30,7 @@ export function partsOf(): Part[] {
     const first = section.slice(0, section.indexOf('```')).split('\n').find((line) => /^[A-Z]/.test(line)) ?? '';
     const set = sets.get(name);
     if (!set) throw new Error(`${name} is in no set. Give its group in the README a set in sets.ts`);
-    return [{ name, text: SAID[name] ?? plain(first).split(/(?<=\.)\s/)[0]!, set }];
+    return [{ name, text: plain(first).split(/(?<=\.)\s/)[0]!, set }];
   });
 }
 
