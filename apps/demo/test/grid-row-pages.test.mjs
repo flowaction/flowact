@@ -2,7 +2,7 @@
 // and a server asked for the rows of the page shown.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cell, frames, ids, open, skip, WRAPPERS } from './grid-rows.mjs';
+import { cell, frames, ids, open, sameGrid, skip, WRAPPERS } from './grid-rows.mjs';
 
 const turn = async (tab, page, size = 20) => {
   await tab.evaluate((page) => window.set({ page }), { page, size });
@@ -18,6 +18,7 @@ for (const wrapper of WRAPPERS)
     await turn(tab, 5);
     assert.equal(await tab.evaluate(() => window.grid.getRows().rows.length), 15);
     assert.equal((await ids(tab))[0], 'r80');
+    assert.equal(await sameGrid(tab), true);
     // The header is row 1; 95 records and the summary row follow.
     assert.equal(await row(tab, 'r80').getAttribute('aria-rowindex'), '82');
     assert.equal(await tab.getAttribute('.fs-grid', 'aria-rowcount'), '97');

@@ -39,15 +39,15 @@ if (params.get('wrapper') === 'react') {
   }
   Component({
     selector: 'detail-page',
-    inputs: ['given'],
+    inputs: ['given', 'openDetails'],
     imports: [Grid, GridDetail],
-    template: `<fs-grid [source]="given.source" [columns]="given.columns" [label]="given.label" [openDetails]="open" (openDetailsChange)="open = $event">
+    template: `<fs-grid [source]="given.source" [columns]="given.columns" [label]="given.label" [openDetails]="openDetails" (openDetailsChange)="given.onOpenDetailsChange($event)">
       <ng-template fsGridDetail let-record><div class="detail"><h3>{{ record.name }}</h3><input aria-label="Note" /><div class="tall"><div></div></div></div></ng-template>
     </fs-grid>`,
   })(DetailPage);
   const { onPageChange, ...inputs } = options;
   // An input `set` changes later has to be bound from the start.
-  const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options } : { pinnedRows: undefined, page: undefined, ...inputs });
+  const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options, openDetails: undefined } : { pinnedRows: undefined, page: undefined, ...inputs });
   if (onPageChange) app.instance.pageChange.subscribe(onPageChange);
   set = (next) => app.set(next);
   engine = () => (detail ? app.instance.grid : app.instance)?.engine;
@@ -76,4 +76,4 @@ if (params.get('wrapper') === 'react') {
 }
 
 Object.defineProperty(window, 'grid', { get: engine });
-Object.assign(window, { store, set, ...extra });
+Object.assign(window, { store, set, ...extra, first: engine() });

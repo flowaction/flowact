@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { testFont } from '../../../packages/export/test/test-font.ts';
-import { cell, frames, ids, open, skip, WRAPPERS } from './grid-rows.mjs';
+import { cell, frames, ids, open, sameGrid, skip, WRAPPERS } from './grid-rows.mjs';
 
 const FONT = [...testFont({ widths: Object.fromEntries(Array.from({ length: 95 }, (_, i) => [String.fromCodePoint(32 + i), 560])) })];
 const PINS = { top: ['r150', 'r3'], bottom: ['r7'], totals: 'top' };
@@ -26,6 +26,7 @@ for (const wrapper of WRAPPERS)
     assert.match(seen[1], /^r150/);
     assert.match(seen[2], /^r3Row 3/);
     assert.match(seen[3], /^r7Row 7/);
+    assert.equal(await sameGrid(tab), true);
     // The header row, the summary row, then the rows.
     assert.deepEqual([await index(tab, 'r150'), await index(tab, 'r3'), await index(tab, 'r7')], ['3', '4', '202']);
     assert.equal(await tab.getAttribute('.fs-grid', 'aria-rowcount'), '202');

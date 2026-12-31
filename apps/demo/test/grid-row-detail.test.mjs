@@ -2,7 +2,7 @@
 // among 10,000 rows the text and the scroll of a detail whose row left the window, in the four wrappers too.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cell, frames, open, skip, WRAPPERS } from './grid-rows.mjs';
+import { cell, frames, open, sameGrid, skip, WRAPPERS } from './grid-rows.mjs';
 
 const button = (tab, id) => cell(tab, id).locator('xpath=..').locator('.fs-grid-open');
 const settle = async (tab) => {
@@ -33,8 +33,13 @@ for (const wrapper of WRAPPERS)
     await settle(tab);
     assert.equal(await detail.locator('h3').textContent(), 'Renamed');
     assert.equal(await detail.locator('input').inputValue(), 'typed');
+    await tab.evaluate(() => window.set({ openDetails: ['r3', 'r5'] }));
+    await settle(tab);
+    assert.deepEqual([await detail.count(), await sameGrid(tab)], [2, true]);
+    await tab.evaluate(() => window.set({ openDetails: ['r3'] }));
     await button(tab, 'r3').click();
     await settle(tab);
+    assert.deepEqual(await tab.evaluate(() => window.opened), [['r3'], []]);
     assert.equal(await detail.count(), 0);
     assert.equal(await tab.getAttribute('.fs-grid', 'aria-rowcount'), '10001');
     assert.deepEqual(tab.errors, []);

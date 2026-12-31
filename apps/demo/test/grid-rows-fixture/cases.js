@@ -111,7 +111,8 @@ export const cases = {
   /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
   detail(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));
-    return { store, detail: true, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows' } };
+    const opened = [];
+    return { store, detail: true, opened, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', onOpenDetailsChange: (ids) => opened.push(ids) } };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {

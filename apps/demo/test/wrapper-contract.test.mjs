@@ -775,12 +775,16 @@ const COMPONENTS = {
 
 const EDITOR_TABLES = ['TIME_EDITOR', 'TIME_RANGE_EDITOR', 'DURATION_EDITOR', 'RECURRENCE_EDITOR', 'WORK_CALENDAR_EDITOR'];
 
+/** Grid keys whose checks through the four wrappers stand beside the feature: grid-row-pins, grid-row-pages, and grid-row-detail. */
+const GRID_ROWS = { setter: ['openDetails', 'page', 'pinnedRows'], callback: ['onOpenDetailsChange', 'onPageChange'] };
+
 test('every setter and callback key of each wrapper options.ts table has a contract check', () => {
   for (const fw of WRAPPERS) {
     const table = kinds(fw);
     for (const [component, spec] of Object.entries(COMPONENTS)) {
-      assert.deepEqual(Object.keys(spec.setters).sort(), table[spec.table].setter, `${fw} ${component} setter keys`);
-      assert.deepEqual(Object.keys(spec.events?.fired ?? {}).sort(), table[spec.table].callback, `${fw} ${component} callback keys`);
+      const rows = component === 'Grid' ? GRID_ROWS : { setter: [], callback: [] };
+      assert.deepEqual([...Object.keys(spec.setters), ...rows.setter].sort(), table[spec.table].setter, `${fw} ${component} setter keys`);
+      assert.deepEqual([...Object.keys(spec.events?.fired ?? {}), ...rows.callback].sort(), table[spec.table].callback, `${fw} ${component} callback keys`);
     }
     assert.deepEqual(Object.keys(PIVOT_PANEL.setters).sort(), table.PIVOT_PANEL.setter, `${fw} PivotPanel setter keys`);
     assert.deepEqual(Object.keys(PIVOT_PANEL.fired).sort(), table.PIVOT_PANEL.callback, `${fw} PivotPanel callback keys`);

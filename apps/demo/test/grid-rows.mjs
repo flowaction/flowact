@@ -44,6 +44,8 @@ export const ids = (tab, col = 'id') =>
       .map((r) => r.querySelector(`[role=gridcell][aria-colindex="${at}"]`)?.textContent ?? '');
   }, col);
 
+/** Whether the page still has the grid it started with: a changed prop reached its setter and made no new one. */
+export const sameGrid = (tab) => tab.evaluate(() => window.first !== undefined && window.grid === window.first);
 export const said = (tab) => tab.evaluate(() => [...document.querySelectorAll('[role=status]')].map((e) => e.textContent).join(' ').trim());
 /** The body cell that reads `text` and nothing else. */
 export const cell = (tab, text) => tab.locator('[role=gridcell]').filter({ hasText: new RegExp(`^${text}$`) }).first();
