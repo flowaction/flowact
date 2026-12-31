@@ -50,6 +50,7 @@ const gantt = createGantt(container, {
   fields: {                               // TaskFieldMap (the same mapping as autoSchedule, time fields allowed) plus view-only fields. baseline can also be a time field
     start: 'start', end: 'end', duration: 'duration', kind: 'type', parent: 'parent',
     predecessors: 'preds', constraint: 'constraint', calendar: 'calendar',
+    secondConstraint: 'limit',            // optional. A second dated constraint held together with constraint, such as finish no later than. The task detail editor edits it
     name: 'text', progress: 'progress',   // progress is 0..1. name, progress, kind, parent, constraint, calendar take a key or a RecordField accessor
     baselineStart: 'plannedStart', baselineEnd: 'plannedEnd',
     deadline: 'dueAt',                    // time field allowed. A date-only value means the end of that day
@@ -60,7 +61,7 @@ const gantt = createGantt(container, {
   },
   calendar,                               // required. The work calendar of every task without its own. Non-working shading also uses this calendar
   calendars,                              // per-task calendars (optional)
-  resources: { records, name, calendar, capacity }, // assignment targets (optional). Read once at creation. Turns on the load panel below the timeline
+  resources: { records, name, calendar, capacity }, // assignment targets (optional). capacity gives a number or intervals with units of their own. Read once at creation. Turns on the load panel below the timeline
   inheritCalendar: true,                  // a task without a calendar is drawn with its ancestor summary's calendar (default false)
   columns,                                // ColumnDef for the left grid. `headerBands` raises the chart head by that much
   treeColumn: 'name', label: 'Tasks', rowHeight: 32, gridWidth: 400,
@@ -68,17 +69,22 @@ const gantt = createGantt(container, {
   columnState: saved, onColumnStateChange: (state) => save(state), // restores left grid column state and reports changes (grid column state section)
   selection: ['t1', 't2'],                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
+  linkSelection: true, onLinkSelectionChange: ({ ids }) => show(ids), // lets the user choose and delete links (default false, see Editing). ids are `<successor id>:<index in its predecessors>`. getLinkSelection and setLinkSelection read and set them
+  collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
+  onMenu: ({ record, part, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10. The app draws the menu
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'row' for a grid row, 'item' for a bar
   zoom: 'day',                            // a name in zoomLevels. The default list ZOOM_LEVELS is hour, day, week, month, quarter, year
   zoomLevels: ZOOM_LEVELS,                // ZoomLevel list from flowact/timeline, finest first. Default ZOOM_LEVELS (quarter is removed for calendars without quarters)
   weekStart: 1,                           // weekday where week cells and task grid date grid rows start. 0 is Sunday, default 1 (Monday)
   dateGrid,                               // optional. dateGrid from flowact/time-editor. Adds a date grid button to task grid date and time editors (Task grid time editing section)
   segmentedInput,                         // optional. segmentedInput from flowact/time-editor. The suite's own date sections in the task grid and in taskEditor
+  rowShading: true,                       // shades the row of a task by the task's own calendar (default false, every row by calendar)
+  timeRange: { from, to },                // a fixed start and end of the time axis, each optional. Default: the range of the data
   hideNonWorking: true,                   // hides bottom-row cells with no working minutes in calendar at width 0. Dates and schedule are unchanged. A bar whose time is all hidden gets a milestone-width mark at the collapsed x
   workDay: { hoursPerDay: 8, daysPerWeek: 5 }, // the day the accessible names count work lengths with. This is the default
   decimalDuration: 'd',                   // writes durations as 1.5d instead of 1d 4h ('h' gives 12h). Display only (Decimal duration section)
-  critical: true, slack: true,            // critical path highlight, free slack display
+  critical: true, slack: true,            // critical path highlight, free slack display. critical: { slack: 480 } or 'longest-path' chooses what counts (Reading the plan section)
   constraints: true,                      // constraint date marks, conflict bar marks (default false)
   conflictChoices: true,                  // a dialog asking to remove or move when a drop is refused for breaking a constraint (needs scheduler, default false. Editing section)
   project: { start },                     // reference point for the critical path. Default is the earliest start
@@ -105,6 +111,8 @@ gantt.setZoom('week', clientX);           // keeps the time at clientX in place.
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
 gantt.getZoom();                          // current zoom level name
 gantt.setCollapsed(id, true); gantt.isCollapsed(id);
+gantt.getCollapsed(); gantt.setCollapsed(rows); // every collapsed row as plain data, and back
+gantt.collapseAll(); gantt.expandAll();
 gantt.focusBar(id);                       // scrolls the bar into view and focuses it
 gantt.xOf(t); gantt.timeAt(x);            // timeline content coordinate and time
 gantt.scrollToTime(t);                    // scrolls that time to the timeline's start edge. Past the scale it clamps to the end
@@ -287,9 +295,11 @@ gantt.setStatusDate(nextStatusDate); // moves the line. null removes it
 
 - A band along the bottom of a bar shows the work done. A finished task's band ends at its actual end, cut at a slant, so it is told from one under way by shape. One under way reaches its length less `remaining`, or the status date when no work left is given. With neither, only a short mark stands at the actual start, since nothing says how far it is.
 - The status date is a vertical line. The Gantt only draws it: give the same value to `autoSchedule` when the schedule has to respect it.
+- `statusDates` gives each project a status date of its own, a `Map` by `fields.projectKey` ([Several projects](#several-projects)). Its line and its progress line are drawn over the rows of that project only, and the outputs draw them the same way. The schedule behind `critical`, `slack`, `constraints`, `getSchedule()` and `recalculate()` holds each project to its date, as `autoSchedule` does with the same `statusDates`: work not reported as done does not lie before it. A project left out takes `statusDate`. `setStatusDate(at, projectKey)` moves one, and `update({ statusDates })` replaces them all. Without `statusDates` nothing of this applies.
 - A finished task does not move by drag or key, and one under way moves only its end. The reason is shown and announced.
 - The accessible name of a bar says when the task started and finished, or the work left. A summary's own actual dates are not read; its children carry them.
 - The colors are `--fs-gantt-actual` and `--fs-gantt-status`, and `--fs-gantt-status-width` is the width of the line. The outputs draw both.
+- `progressLine: true` also draws the progress line. It runs down the status date, and in the row of each task it goes out to where the work has reached: back to the left for a task that is behind, on to the right for one that is ahead (mirrored right to left). It reads `fields.progress`, or the actual dates of a task with no progress. A task that is due to start and has not is behind from its start. A finished task that was due, a task not due yet, a summary, and an inactive task leave the line straight. The color is `--fs-gantt-progress-line`, and every output draws the same line.
 
 ## What-if
 
@@ -474,6 +484,7 @@ if (now?.ok) {
 }
 ```
 
+- `critical: true` counts the tasks with no slack. `{ slack: 480 }` also counts those with up to that many work minutes, and `'longest-path'` counts the chains of links that set the end of each project, so a task late against its own constraint is not on it. `criticalLinks` and the marks follow the same choice.
 - There is one result per store version, so a column whose `value` calls it for every cell still costs one pass. The first call after a change runs it there and then. Null when no task has a date, and `{ ok: false, cycles }` when the links run in a circle.
 - The app builds the slack column. One column in `columns` is used by the screen, by the Excel sheet of `ganttSheet` and by the output and print of `ganttScene`, so the value is the same in all of them. It is a number column, so filtering and sorting work as on any other grid column.
 - The first paint is over before `createGantt` answers, so the app has no Gantt yet and such a column is blank. Call it once after you have it and the Gantt draws the grid again on every later pass.
@@ -570,13 +581,28 @@ const scene = ganttScene(gantt, { fonts: [readFont(fontBytes)] });   // Scene
 const pdf = await toPdf(paginate(scene, { orientation: 'landscape' }));
 ```
 
+For a drawing on large paper, `pageFrame` puts a title block, page numbers, and a legend on every page, and `scale: { pages }` fits the plan to a number of pages. The same pages go to `printPages` of `flowact/dom`.
+
+```ts
+import { pageFrame } from 'flowact/export';
+
+const pages = paginate(scene, {
+  size: 'A1',                             // A4 to A0, Letter, Tabloid, ANSI C to E, or { width, height } in px
+  orientation: 'landscape',
+  scale: { pages: 2 },
+  frame: pageFrame({ title: [{ label: 'Project', value: 'North bridge' }, { label: 'Revision', value: 'C' }], legend: true }),
+});
+```
+
+- `legend: true` explains the marks this Gantt draws (`Scene.legend`): tasks, summaries, milestones, critical tasks, progress, baselines, lines, and so on. The names come from `messages.legend(part)`. Give a list of `LegendEntry` instead to choose them.
+
 - `ganttScene(gantt, options)` builds a draw list (`flowact/export` `Scene`) from the Gantt's current state. It is a separate export, so it is not in a bundle that uses only `createGantt`. PNG and print pass the same scene to `flowact/dom` helpers.
-- Range. Rows are all derived rows of the inner task grid (collapse applied, rows outside the scroll included), and `rows: { from, to }` is a range of those row numbers. Time is the project range, changed with `time: { from, to }` (Minute). The project range runs from the earliest start to the latest end of tasks with bars, widened to the bottom zoom tick cell boundaries. On a side where a dependency line bend (10 px plus half the line width), half a milestone diamond, or a one-sided date bar mark extends past that boundary, the bottom tick cell is widened further by that width, skipping cells of width 0 hidden by `hideNonWorking`, up to 8 cells. Zoom is `getZoom()`. Giving a zoom level name in `zoom` uses that level. `visible: true` takes only the rows and time scrolled into view. All timeline layers (shading, lines, bars, dependency lines, markers) follow these rows and times. The timeline part is clipped to the time range and row range box, like the screen pane. So markers outside the range (for example, a marker before the project range) are left out, and in a scene with `time`, dependency line pieces that go outside the range are also left out.
+- Range. Rows are all derived rows of the inner task grid (collapse applied, rows outside the scroll included), and `rows: { from, to }` is a range of those row numbers. Time is the project range, changed with `time: { from, to }` (Minute), or fixed by the Gantt's `timeRange`. The project range runs from the earliest start to the latest end of tasks with bars, widened to the bottom zoom tick cell boundaries. On a side where a dependency line bend (10 px plus half the line width), half a milestone diamond, or a one-sided date bar mark extends past that boundary, the bottom tick cell is widened further by that width, skipping cells of width 0 hidden by `hideNonWorking`, up to 8 cells. Zoom is `getZoom()`. Giving a zoom level name in `zoom` uses that level. `visible: true` takes only the rows and time scrolled into view. All timeline layers (shading, lines, bars, dependency lines, markers) follow these rows and times. The timeline part is clipped to the time range and row range box, like the screen pane. So markers outside the range (for example, a marker before the project range) are left out, and in a scene with `time`, dependency line pieces that go outside the range are also left out.
 - What it includes. The task grid (`flowact/grid` `gridScene`, without the filter row. The new task input row and branch loading rows use the screen tree cell text `messages.newTask` and `messages.branchLoading` in the `--fs-gantt-new` color), a 6 px splitter strip between grid and timeline (the screen splitter width and the `--fs-grid-line` color), time axis header cells and text (text outside a cell is clipped without an ellipsis. A cell reaching past an end of the timeline is cut to it, as on screen, so its text starts inside the timeline, and text that does not fit such a cut cell is not drawn), and then, in screen layer order (bottom to top), these. Non-working shading (bottom tick cells with no working minutes in `calendar`, the same function as the screen `nonWorkingRuns`), vertical tick lines and horizontal row lines, baseline bars (alternative schedule bars during `setAlternative`), slack (with `slack: true`, after the critical computation finishes), task bars (progress, critical, overdue marks, and the background-color border and dashed line of a `constraints` conflict), summary bars (the progress fill covers the whole box), milestone diamonds, one-sided date bars (progress and overdue marks in a box inside the 3 px date-side border), split tasks (a 2 px line through the middle of the full bar and segment bars, with progress per segment by working minute ratio), summary row rollups, group row duration bars, deadline ticks, the box of an unloaded predecessor or its mark at the row's leading edge, `constraints` marks and heads, dependency lines (`routeLinks`, the same path function as the screen, routed once over the whole chart and cut per page, so the vertical stretches have the same x on screen and on every page; milestones are left and entered at the diamond tips; with end arrows and the critical color), the today line, and markers (line, 12% opacity range and end line, name tag just below the axis). Bars are `figure` groups named with the screen accessible name (`messages.bar`, without the selection mark), segment bars with `messages.segment`, and markers with `label` and `description`. Shading, lines, baselines, slack, deadlines, dependency lines, and the today line are `artifact` groups. What it leaves out. Selection, focus, edit previews, badges, handles, and consumer layers (add `layers` directly to the returned `Scene.items`).
 - The load panel. With `resources`, it sits under the rows: every resource's name and its buckets over the time drawn, filled as on screen, the over-allocated ones with the status pattern. Pages cut between resources. `visible: true` takes the resources scrolled into view, and `load: false` leaves the panel out.
 - A bar's own content. The `bar` option (`(ctx) => SceneItem[]`) draws over the bar's fill and progress in place of the screen's `barContent`. `ctx` is `BarContentContext` with `box` (scene coordinates) added, and what it draws is cut to that box. A milestone's box is the square its diamond is turned from. Measure text with `layoutText` of `flowact/export`. SVG, PDF, PNG and print use the same scene, so it reaches all of them.
 - Pages. The task grid repeats at the start side of every page (`repeat.start`), the time axis header repeats at the top of every page (`repeat.top`), and pages are cut at row boundaries and bottom tick cell boundaries. Bars and dependency lines that cross a page boundary go into both pages, clipped to the page box, and continue on the next page from the cut.
-- Colors. `theme: 'screen'` (default) uses the Gantt root's computed `--fs-gantt-bar`, `--fs-gantt-bar-line`, `--fs-gantt-summary`, `--fs-gantt-milestone`, `--fs-gantt-critical`, `--fs-gantt-critical-bg`, `--fs-gantt-deadline`, `--fs-gantt-constraint`, `--fs-gantt-inactive`, `--fs-gantt-group`, `--fs-gantt-rollup`, `--fs-gantt-progress`, `--fs-gantt-shade`, `--fs-gantt-baseline`, `--fs-gantt-alternative`, `--fs-gantt-slack`, `--fs-gantt-link`, `--fs-gantt-today`, `--fs-gantt-marker`, `--fs-gantt-marker-fg`, `--fs-gantt-new` and the grid variables. `'default'` uses the stylesheet defaults. The task grid takes the same `theme`. The gradient of one-sided date bars is drawn at 50% opacity of the bar color, and the 12% `color-mix()` of marker ranges at 12% opacity of the marker color.
+- Colors. `theme: 'screen'` (default) uses the Gantt root's computed `--fs-gantt-bar`, `--fs-gantt-bar-line`, `--fs-gantt-summary`, `--fs-gantt-milestone`, `--fs-gantt-critical`, `--fs-gantt-critical-bg`, `--fs-gantt-deadline`, `--fs-gantt-constraint`, `--fs-gantt-inactive`, `--fs-gantt-group`, `--fs-gantt-rollup`, `--fs-gantt-progress`, `--fs-gantt-shade`, `--fs-gantt-baseline`, `--fs-gantt-alternative`, `--fs-gantt-slack`, `--fs-gantt-link`, `--fs-gantt-today`, `--fs-gantt-status`, `--fs-gantt-progress-line`, `--fs-gantt-marker`, `--fs-gantt-marker-fg`, `--fs-gantt-new` and the grid variables. `'default'` uses the stylesheet defaults. The task grid takes the same `theme`. The gradient of one-sided date bars is drawn at 50% opacity of the bar color, and the 12% `color-mix()` of marker ranges at 12% opacity of the marker color.
 - RTL. Like the screen, the grid is on the right and time flows to the left. The PDF writer draws RTL scenes in bidirectional order.
 - Limits. Branch rows whose children failed to load are also drawn with the loading text. The screen shows `messages.branchFailed`, but the failed state is not in the Gantt state the scene reads. The italic of both row texts is left out. The width of the task grid part is the full width of the visible columns, not the width of the screen's left pane. So a grid whose column widths sum to more than about 690 px throws `RangeError` on the `paginate` default of A4 portrait, because the repeated header uses the whole page width. In that case use landscape (`orientation: 'landscape'`) or `scale` (a number or `'fit-width'`). Colors changed through a marker `className` are not Gantt root variables, so they are not read, and the marker color is used. The marker name tag width is measured with the scene font. Marker name tags are drawn once, above the first row of the scene. The screen keeps tags under the scale during vertical scroll, but on pages split by rows only the page that holds the first row has tags.
 
@@ -652,6 +678,7 @@ const columns = [
 - A Gantt selection is always a list of ids. The task grid is given no `selectAll: 'query'`, so no query selection arises; one arriving from elsewhere names no ids and is reported as an empty list.
 - The picked tasks show on both the grid rows and the bars. They are picked with a pointer or with a keyboard (gestures section). A `readOnly` Gantt still selects.
 - Given `onOpen`, a double click and Ctrl/Cmd+Enter each report `{ id, record, part, event }` once. `part` is `'row'` for a grid row and `'item'` for a bar, a segment or a rollup mark. A task with no dates opens from its row too. Inside a text box, a button or an open cell editor nothing opens.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key each report `{ id, record, part, x, y, event }` once, with the `part` of `onOpen` and the place in client pixels, so the app draws a menu of its own there. `event.preventDefault()` keeps the built-in menu shut. From the keyboard the place is under the focused bar or cell. A long press that moves is a drag and reports nothing. Whether it is set is read when the Gantt is created.
 - Calling `event.preventDefault()` in the handler stops what the Gantt itself does with that gesture (splitting and joining on a double click on a bar, the task grid's cell editor and branch toggle). Without that call those actions run as usual.
 - The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#what-a-view-reports-about-selecting-and-opening) and every view uses the same ones. `OpenInfo.part` can gain values in a minor version, so a `switch` on it needs a `default` branch. `OpenInfo.start` is filled only by views that draw one record as several boxes.
 
@@ -667,9 +694,18 @@ gantt.openEditor('task-1'); // also reaches a task with no dates and no bar
 ```
 
 - Opening. F2 on a bar, a double click (two taps on a finger) on one, or `openEditor(id)`. With `fields.segments` a double click splits the task, so F2 is the way in. The double click calls `onOpen` first, and `preventDefault()` keeps the dialog shut. A locked task opens none, and F2 says why.
-- Fields. Name, dates, length, progress, constraint, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
+- Fields. Name, dates, length, progress, constraint, the second constraint when `fields.secondConstraint` maps it, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
 - Saving. The same path as a drag, so one transaction and one undo step cover the task and everything the scheduler moved with it. Only what was typed is written, and an emptied field is removed from the record. A refusal keeps the dialog open and shows the reason. The dialog does not clear a date; the grid's date cell does.
 - Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message.
+
+## Collapsed rows
+
+`getCollapsed()` answers `{ ids, groups }`: the collapsed records and, with `groupBy`, the keys of the collapsed group rows. It is plain data, so save it as JSON and give it back as `collapsed` or to `setCollapsed(rows)`, and the same rows show. `collapseAll()` and `expandAll()` cover every branch and group.
+
+- `onCollapsedChange` reports what the user collapses or expands, with the whole state. The methods do not call it.
+- `collapsed` lists what is closed. A branch it leaves out is open, a new one too. Ids the store does not hold are kept, so data that arrives later finds its row collapsed.
+- With branch loading, a branch the state leaves open loads its children, and so do the open branches among them. `expandAll()` loads nothing: a branch whose children have not arrived stays collapsed.
+- A `flowact/react` or `flowact/svelte` component takes `collapsed` and `onCollapsedChange` as props. `flowact/vue` and `flowact/angular` take `collapsed` and emit `collapsedChange`. A new value goes through `setCollapsed`.
 
 ## Locking edits
 
@@ -700,6 +736,7 @@ Gathering records from several services onto one screen mixes in read-only sourc
 | Stretch or shrink the start | Drag the left 6px of a bar (under a coarse pointer, the smaller of 24px and 1/3 of the bar length) | In move mode, Alt+ArrowLeft, ArrowRight. The end stays. The view follows the start and announces the start and duration |
 | Progress | Drag the triangle handle below the bar (when there is a `progress` field). The handle sits above both resize zones, so it can be grabbed even near 0%. Under a coarse pointer it is a 24x24px square and appears on the selected bar only | P for progress mode. ArrowLeft and ArrowRight step 10%, and with Shift 1%. Stops at 0% and 100% |
 | Create a link | Drag a circle that appears at either end when hovering a bar onto another bar (when `predecessors` is a key or a `RecordField`. If it is a function, links are only drawn). Under a coarse pointer the circle is 24px and appears on the selected bar only | L on the predecessor bar for link mode. ArrowUp and ArrowDown choose the successor bar and focus follows. ArrowLeft and ArrowRight cycle the type through FS, SS, FF, SF. A dashed line joins the two chosen ends |
+| Delete a link (`linkSelection: true`) | Click a line to choose it, or tap it. Ctrl or Cmd with a click adds one. The round button on the chosen line deletes it, and a click elsewhere lets it go | K on a bar steps through its links, Shift+K back. Delete or Backspace deletes the chosen links in one undo step, Escape lets them go |
 | Change row order or parent | Drag a grid row. The upper half of a row is before, the lower half after. For a summary row, the upper quarter is before and the rest is first child | In a grid cell, Alt+ArrowUp, ArrowDown (among siblings), Alt+ArrowLeft (out of the parent, after the parent), Alt+ArrowRight (last child of the summary above) |
 | Give dates to an undated task | Drag its grid row onto the timeline | Edit the grid start cell. A task with neither duration nor end also receives the same length as the drag |
 | Save | Release the pointer | Enter |

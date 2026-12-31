@@ -38,7 +38,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
   latest.current = props;
   const portals = usePortals();
   /** What the Gantt shows now, so a render applies only the props that changed. */
-  const applied = useRef({ zoom: props.zoom, columnState: props.columnState, selection: props.selection, markers: props.markers, statusDate: props.statusDate, layers: props.layers, alternative: props.alternative, baselines: props.baselines, calendar: props.calendar, calendars: props.calendars });
+  const applied = useRef({ zoom: props.zoom, columnState: props.columnState, selection: props.selection, collapsed: props.collapsed, markers: props.markers, statusDate: props.statusDate, layers: props.layers, alternative: props.alternative, baselines: props.baselines, calendar: props.calendar, calendars: props.calendars });
   /** The `update` and `live` props as the Gantt last read them, so a render that changed none asks it for nothing. */
   const live = useRef([...UPDATE.map((k) => props[k]), ...LIVE.map((k) => props[k])] as readonly unknown[]);
   const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
@@ -64,9 +64,12 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
       onColumnStateChange: (s) => latest.current.onColumnStateChange?.(s),
       onZoomChange: (z) => latest.current.onZoomChange?.(z),
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
+      onLinkSelectionChange: (c) => latest.current.onLinkSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
-    applied.current = { zoom: options.zoom, columnState: options.columnState, selection: options.selection, markers: options.markers, statusDate: options.statusDate, layers: options.layers, alternative: options.alternative, baselines: options.baselines, calendar: options.calendar, calendars: options.calendars };
+    applied.current = { zoom: options.zoom, columnState: options.columnState, selection: options.selection, collapsed: options.collapsed, markers: options.markers, statusDate: options.statusDate, layers: options.layers, alternative: options.alternative, baselines: options.baselines, calendar: options.calendar, calendars: options.calendars };
     engine.current = gantt;
     return () => {
       engine.current = null;
@@ -84,6 +87,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
     if (props.zoom !== a.zoom && props.zoom !== undefined) gantt.setZoom(props.zoom);
     if (props.columnState !== a.columnState && props.columnState) gantt.setColumnState(props.columnState);
     if (props.selection !== a.selection && props.selection) gantt.setSelection(props.selection);
+    if (props.collapsed !== a.collapsed && props.collapsed) gantt.setCollapsed(props.collapsed);
     if (props.markers !== a.markers) gantt.setMarkers(props.markers ?? []);
     if (props.statusDate !== a.statusDate) gantt.setStatusDate(props.statusDate ?? null);
     if (props.layers !== a.layers) gantt.setLayers(props.layers ?? []);
@@ -91,7 +95,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
     if (props.baselines !== a.baselines) gantt.setBaselines(props.baselines);
     // By value in the Gantt, so a new WorkCalendar on every render redraws nothing.
     if (props.calendar !== a.calendar || props.calendars !== a.calendars) gantt.setCalendars({ calendar: props.calendar, ...(props.calendars && { calendars: props.calendars }) });
-    applied.current = { zoom: props.zoom, columnState: props.columnState, selection: props.selection, markers: props.markers, statusDate: props.statusDate, layers: props.layers, alternative: props.alternative, baselines: props.baselines, calendar: props.calendar, calendars: props.calendars };
+    applied.current = { zoom: props.zoom, columnState: props.columnState, selection: props.selection, collapsed: props.collapsed, markers: props.markers, statusDate: props.statusDate, layers: props.layers, alternative: props.alternative, baselines: props.baselines, calendar: props.calendar, calendars: props.calendars };
     // One draw for a render that toggled an option or passed a new inline function; none for any other render.
     const next = [...UPDATE.map((k) => props[k]), ...LIVE.map((k) => props[k])] as readonly unknown[];
     // Only the changed keys: `unloaded` handed over at all, the same function too, counts the schedule again.

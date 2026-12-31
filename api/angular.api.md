@@ -68,6 +68,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
     selection?: readonly Id[] | undefined;
+    collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
     rowHeight?: number | undefined;
     zoom?: string | undefined;
@@ -76,10 +77,15 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     dateGrid?: GanttOptions<R, U>['dateGrid'];
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
     hideNonWorking?: boolean | undefined;
+    progressLine?: boolean | undefined;
+    statusDates?: GanttOptions<R>['statusDates'] | undefined;
+    linkSelection?: boolean | undefined;
+    rowShading?: boolean | undefined;
+    timeRange?: GanttOptions<R>['timeRange'] | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
     workDay?: GanttOptions<R, U>['workDay'];
     gridWidth?: number | undefined;
-    critical?: boolean | undefined;
+    critical?: GanttOptions<R, U>['critical'];
     slack?: boolean | undefined;
     constraints?: boolean | undefined;
     unloaded?: GanttOptions<R, U>['unloaded'];
@@ -111,7 +117,10 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     cells?: QueryList<GridCell<R>>;
     bar?: GanttBar<R>;
     tooltip?: GanttTooltip<R>;

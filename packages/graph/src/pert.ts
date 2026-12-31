@@ -239,6 +239,7 @@ export function pert<R>(store: Store<R>, fields: PertFields<R>, options: PertOpt
       const end = times.end(r);
       const parent = readField<R, Id>(r, fields.parent);
       const constraint = readField<R, Constraint>(r, fields.constraint);
+      const secondConstraint = readField<R, Constraint>(r, fields.secondConstraint);
       const key = readField<R, string>(r, fields.calendar);
       const kind = kindOf(r);
       // Only a task has a length to measure, so only a task carries the unit it is measured in.
@@ -249,6 +250,7 @@ export function pert<R>(store: Store<R>, fields: PertFields<R>, options: PertOpt
         id,
         ...(parent !== undefined && { parent }),
         ...(constraint !== undefined && { constraint }),
+        ...(secondConstraint !== undefined && { secondConstraint }),
         ...(key !== undefined && { calendar: key }),
         ...(start !== undefined && { start }),
         ...(end !== undefined && { end }),

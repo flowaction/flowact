@@ -41,6 +41,7 @@ export interface AutoScheduleOptions<U = unknown> {
     readonly conflicts?: 'flexible' | 'strict';
     readonly gaps?: 'preserve' | 'compress';
     readonly statusDate?: Minute;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly outOfSequence?: 'retain' | 'override';
     readonly onConflict?: 'refuse' | 'accept';
     readonly zone?: string;
@@ -55,7 +56,7 @@ export interface AutoScheduler<R> {
     calendarOf(record: R): WorkCalendar;
     planLevel(request: LevelRequest<R>): LevelPlan;
     level(request: LevelRequest<R>): LevelResult;
-    setStatusDate(at: Minute | null): void;
+    setStatusDate(at: Minute | null, projectKey?: string | number): void;
     dispose(): void;
 }
 
@@ -80,6 +81,15 @@ export type CalendarResult = {
     readonly refusal: Refusal;
 };
 
+export type CalendarRule = {
+    readonly cycle: readonly DayHours[];
+    readonly start: Minute;
+} | {
+    readonly calendar: CalendarSpec;
+    readonly zone: string;
+    readonly to: string;
+};
+
 export interface CalendarSpec {
     readonly week: readonly DayHours[];
     readonly exceptions?: Iterable<readonly [
@@ -96,6 +106,14 @@ export interface CalendarSpec {
         readonly week: readonly DayHours[];
         readonly name?: string;
     }>;
+}
+
+export type Capacity = number | readonly CapacityInterval[];
+
+export interface CapacityInterval {
+    readonly start?: Minute;
+    readonly end?: Minute;
+    readonly units: number;
 }
 
 export type Cause<LinkId> = {
@@ -137,6 +155,10 @@ export type Constraint = {
     readonly type: DatedConstraintType;
     readonly date: Minute;
 };
+
+export type CriticalMeasure = {
+    readonly slack: number;
+} | 'longest-path';
 
 export interface Cycle<Id, LinkId> {
     readonly tasks: readonly Id[];
@@ -295,7 +317,7 @@ export type Refusal = {
 export interface ResourceSource<U> {
     readonly records: RowSource<U>;
     calendar?(resource: U): string | undefined;
-    capacity?(resource: U): number | undefined;
+    capacity?(resource: U): Capacity | undefined;
 }
 
 export interface ScheduleCalendars {
@@ -317,8 +339,10 @@ export interface ScheduleInput<Id, LinkId> {
     readonly conflicts?: 'flexible' | 'strict';
     readonly gaps?: 'preserve' | 'compress';
     readonly statusDate?: Minute;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly outOfSequence?: 'retain' | 'override';
     readonly criticalPath?: boolean;
+    readonly critical?: CriticalMeasure;
 }
 
 export interface ScheduleLink<Id, LinkId> {
@@ -441,6 +465,8 @@ export type TaskFieldMap<R> = {
     readonly kind?: FieldOf<R, TaskKind | undefined> | RecordField<R, TaskKind>;
     readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
     readonly constraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+    readonly secondConstraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+    readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
     readonly calendar?: FieldOf<R, string | undefined> | RecordField<R, string>;
     readonly durationUnit?: FieldOf<R, TaskDurationUnit | undefined> | RecordField<R, TaskDurationUnit>;
     readonly assignments?: FieldOf<R, readonly Assignment[] | undefined> | AssignmentField<R>;
@@ -520,7 +546,12 @@ export declare const elapsedCalendar: WorkCalendar;
 
 export declare function epochDayOf(t: Minute): number;
 
-export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: number, need: number, range: Span): readonly Span[];
+export declare function expandCalendar(rule: CalendarRule, period: {
+    readonly start: Minute;
+    readonly end: Minute;
+}): CalendarSpec;
+
+export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity, need: number, range: Span): readonly Span[];
 
 export declare function fromWorkMinutes(minutes: number, unit: DurationUnit, minutesPerDay?: number): number;
 
@@ -545,7 +576,7 @@ export declare function moveSegment(cal: WorkCalendar, list: readonly Segment[],
 
 export declare function overAllocated(load: number, available: number): boolean;
 
-export declare function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: number): Span | undefined;
+export declare function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity): Span | undefined;
 
 export declare function placeSegments(cal: WorkCalendar, start: Minute, segments: readonly WorkSegment[]): Segment[];
 
@@ -558,7 +589,7 @@ export declare function resizeSegment(cal: WorkCalendar, list: readonly Segment[
 export declare function resourceLoad(items: readonly LoadItem[], periods: readonly {
     readonly start: Minute;
     readonly end: Minute;
-}[], calendar: WorkCalendar, capacity?: number): readonly {
+}[], calendar: WorkCalendar, capacity?: Capacity): readonly {
     readonly load: number;
     readonly available: number;
 }[];

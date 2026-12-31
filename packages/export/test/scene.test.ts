@@ -131,7 +131,7 @@ for (const [label, direction, options] of cases) {
         }
       }
       const margin = options.margin ?? 48;
-      const k = options.scale === 'fit-width' ? (page.width - 2 * margin) / scene.width : (options.scale ?? 1);
+      const k = options.scale === 'fit-width' ? (page.width - 2 * margin) / scene.width : ((options.scale as number | undefined) ?? 1);
       const body = clips.at(-1)!;
       assert.ok(Math.abs(body.y - (margin + k * TOP)) < 1e-9, `body on page ${p} starts below the top header`);
       const bodyStart = direction === 'ltr' ? body.x : page.width - body.x - body.width;
@@ -300,7 +300,7 @@ test('a scene smaller than a page is one page, and bad options are RangeErrors',
   assert.throws(() => paginate(small, { scale: 'fit-width', margin: 400 }), RangeError);
   assert.throws(() => paginate(small, { size: { width: -1, height: 100 } }), RangeError);
   assert.throws(() => paginate({ ...small, repeat: { top: 2000, start: 0 } }), RangeError);
-  assert.throws(() => paginate(small, { size: 'A3' as 'A4' }), RangeError);
+  assert.throws(() => paginate(small, { size: 'A9' as 'A4' }), RangeError);
   assert.throws(() => paginate(small, { size: 'toString' as 'A4' }), RangeError);
   assert.throws(() => paginate(small, { orientation: 'sideways' as 'portrait' }), RangeError);
 });

@@ -131,7 +131,8 @@ With Gantt `zone` set to the same project zone, the displayed wall clock equals 
 | `calendars` | One `WorkCalendar` per `Calendar`, keyed by id. Values inherit from the base calendar |
 | `calendar` | The calendar of `Project` `CalendarUID`. If missing, the first calendar with `IsBaseCalendar` true. If that is also missing, the first calendar. With no `Calendar` at all, a calendar of 24 hours every day |
 | `resources.calendar(r)` | The resource `CalendarUID` if it is in `calendars`. Otherwise (`-1`, missing, unknown id) `undefined` |
-| `resources.capacity(r)` | `MaxUnits` as is (1 is 100%). `undefined` if missing, not a number, or negative (scheduling default 1) |
+| `resources.capacity(r)` | The intervals of `AvailabilityPeriods` when they have a start or an end: `AvailableUnits` from `AvailableFrom` to `AvailableTo`, where 1984-01-01 and 2049-12-31 are open sides and 23:59 is the end of its day. Otherwise `MaxUnits` as is (1 is 100%). `undefined` if missing, not a number, or negative (scheduling default 1) |
+| `setMspdiCapacity(r, capacity)` | A copy of the resource record with that capacity, for a store edit: a number goes to `MaxUnits`, intervals to `AvailabilityPeriods` with their most units in `MaxUnits`. `RangeError` for intervals that overlap |
 
 | Element | Read |
 |---|---|

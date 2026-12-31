@@ -46,6 +46,7 @@ export interface BarInfo {
     readonly alternativeEnd?: Minute;
     readonly late: boolean;
     readonly constraint?: Constraint;
+    readonly secondConstraint?: Constraint;
     readonly conflict?: boolean;
     readonly selected: boolean;
     readonly rollup?: readonly RollupInfo[];
@@ -77,6 +78,11 @@ export type CalendarColumn<R> = ColumnDef<R> & {
     setCalendars(next: ScheduleCalendars): void;
 };
 
+export interface CollapsedRows {
+    readonly ids: readonly Id[];
+    readonly groups?: readonly string[];
+}
+
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
 export type DurationColumn<R> = ColumnDef<R> & {
@@ -104,7 +110,11 @@ export interface Gantt {
     zoomOut(clientX?: number): void;
     getZoom(): string;
     setCollapsed(id: Id, collapsed: boolean): void;
+    setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
+    getCollapsed(): CollapsedRows;
+    collapseAll(): void;
+    expandAll(): void;
     focusBar(id: Id): boolean;
     openEditor(id: Id): boolean;
     xOf(t: Minute): number;
@@ -114,7 +124,9 @@ export interface Gantt {
     setColumnState(state: ColumnState): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
-    setStatusDate(at: Minute | null): void;
+    getLinkSelection(): readonly string[];
+    setLinkSelection(ids: readonly string[]): void;
+    setStatusDate(at: Minute | null, projectKey?: string | number): void;
     setMarkers(markers: readonly GanttMarker[]): void;
     setLayers(layers: readonly GanttLayer[]): void;
     setAlternative(tasks: ReadonlyMap<Id, {
@@ -141,7 +153,6 @@ export type GanttFields<R> = TaskFieldMap<R> & {
     readonly baselineEnd?: DateField<R> | TimeField<R>;
     readonly baselines?: FieldOf<R, readonly TaskBaseline[] | undefined> | RecordField<R, readonly TaskBaseline[]> | ((record: R, zone: string) => readonly TaskBaseline[] | undefined);
     readonly deadline?: DateField<R> | TimeField<R>;
-    readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
     readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
     readonly hasUnloadedChildren?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
 };
@@ -201,10 +212,14 @@ export interface GanttMessages {
     saved(bar: BarInfo, affected: number): string;
     finishMoved?(before: string, after: string): string;
     linked(source: string, target: string, type: GanttLink['type']): string;
+    linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+    unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
+    readonly unlink?: string;
+    legend?(part: LegendPart): string;
     cancelled(name: string): string;
     linkMode?(source: string): string;
     linkAt?(source: string, target: string, type: GanttLink['type']): string;
-    statusDate?(at: Minute): string;
+    statusDate?(at: Minute, project?: string | number): string;
     progressMode?(bar: BarInfo, progress: number): string;
     progressAt?(progress: number): string;
     progressSaved?(name: string, progress: number): string;
@@ -253,6 +268,8 @@ export interface GanttMessages {
     readonly constraintField?: string;
     readonly noConstraint?: string;
     readonly constraintDate?: string;
+    readonly secondConstraintField?: string;
+    readonly secondConstraintDate?: string;
     constraintName?(type: Constraint['type']): string;
     editSaved?(name: string, affected: number): string;
 }
@@ -272,7 +289,12 @@ export interface GanttOptions<R, U = unknown> {
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly linkSelection?: boolean;
+    readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+    readonly collapsed?: CollapsedRows;
+    readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly editor?: TaskEditorFactory<R>;
     readonly label?: string;
     readonly rowHeight?: number;
@@ -284,7 +306,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
     readonly hideNonWorking?: boolean;
     readonly gridWidth?: number;
-    readonly critical?: boolean;
+    readonly critical?: boolean | CriticalMeasure;
     readonly barColor?: (record: R) => string | undefined;
     readonly barContent?: BarContentFactory<R>;
     readonly tooltip?: TooltipFactory<GanttTooltipContext<R>>;
@@ -295,6 +317,13 @@ export interface GanttOptions<R, U = unknown> {
     readonly project?: ProjectAnchor;
     readonly today?: Minute | null;
     readonly statusDate?: Minute | null;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
+    readonly progressLine?: boolean;
+    readonly rowShading?: boolean;
+    readonly timeRange?: {
+        readonly from?: Minute;
+        readonly to?: Minute;
+    };
     readonly markers?: readonly GanttMarker[];
     readonly layers?: readonly GanttLayer[];
     readonly alternative?: ReadonlyMap<Id, {
@@ -359,8 +388,10 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 }
 
 export type GanttUpdate = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
+
+export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
 
 export interface LinkInfo {
     readonly name: string;

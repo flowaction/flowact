@@ -243,6 +243,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -267,6 +270,21 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
+    };
+    rowShading: {
+        type: BooleanConstructor;
+    };
+    linkSelection: {
+        type: BooleanConstructor;
+    };
+    timeRange: {
+        type: PropType<Options["timeRange"]>;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -277,7 +295,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -377,7 +395,10 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     columnStateChange: (_: ColumnState) => true;
     zoomChange: (_: string) => true;
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
+    linkSelectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -410,6 +431,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -434,6 +458,21 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
+    };
+    rowShading: {
+        type: BooleanConstructor;
+    };
+    linkSelection: {
+        type: BooleanConstructor;
+    };
+    timeRange: {
+        type: PropType<Options["timeRange"]>;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -444,7 +483,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -537,17 +576,22 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
+    onLinkSelectionChange?: (_: SelectionChange) => any;
 }>, {
+    slack: boolean;
     hideNonWorking: boolean;
     headerFilters: boolean;
-    critical: boolean;
-    slack: boolean;
+    progressLine: boolean;
     constraints: boolean;
     conflictChoices: boolean;
+    rowShading: boolean;
+    linkSelection: boolean;
     inheritCalendar: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 

@@ -2,6 +2,20 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/gantt`](packages/gantt/README.md#selecting-and-opening): `onMenu` tells the app the task and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
+- [`flowact/export`](packages/export/README.md#pages-for-drawings): Pages for drawings. `pageFrame` puts a title block, page numbers, and a legend on every page, `scale: { pages: 2 }` fits a scene to a number of pages, and `size` takes A3 to A0, Tabloid, and ANSI C to E. PDF and print draw the same pages.
+- [`flowact/gantt`](packages/gantt/README.md#editing): With `linkSelection` the user chooses dependency lines with a pointer, a finger, or K, and deletes them with Delete or the button on the line. `onLinkSelectionChange` reports the chosen ids.
+- [`flowact/gantt`](packages/gantt/README.md#api): `timeRange` fixes the start and the end of the time axis, and `rowShading` shades the row of a task by the task's own calendar. Both hold in every output.
+- [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date): `progressLine` draws the progress line at the status date, back for the tasks that are behind and on for the ones that are ahead, on screen and in every output.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules), [`flowact/gantt`](packages/gantt/README.md#api): A task can have two dated constraints, such as start no earlier than one day and finish no later than another. `fields.secondConstraint` maps the second, and the task detail editor edits it.
+- [`flowact/scheduling`](packages/scheduling/README.md#cycles-and-other-time-zones): `expandCalendar` makes a calendar from a cycle longer than a week or from office hours in another time zone.
+- [`flowact/scheduling`](packages/scheduling/README.md#load-calculation): The capacity of a resource can change over time. `capacity` gives a number or intervals with units of their own, and the load, free time, overlap refusal, and leveling follow it in the Gantt and the Scheduler. [`flowact/mspdi`](packages/mspdi/README.md#working-calendar) reads `AvailabilityPeriods` and writes them with `setMspdiCapacity`.
+- [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
+- [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
+
 ## 0.3.0 (2026-12-31)
 
 - [`flowact/grid`](packages/grid/README.md#row-order): `rowOrder` lets a person put rows in order by drag, Alt with an arrow key, or a menu, one row or all selected ones, and under another parent in a tree. The order is kept in a field you name.

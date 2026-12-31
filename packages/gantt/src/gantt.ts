@@ -4,9 +4,9 @@
  * the grid (`getRows`, then `onRowsChange`), and collapse changes from `onQueryChange`, so both panes always show
  * the same row at the same index.
  */
-import { historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
+import { deriveRows, historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
 import { createGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type Grid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
-import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
+import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type CriticalMeasure, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
 import {
   addUnits,
   dragStep,
@@ -49,9 +49,9 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, formatDecimalDuration, formatDuration, formatMinute, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
-import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -118,6 +118,8 @@ export interface BarInfo {
   readonly late: boolean;
   /** With `GanttOptions.constraints`, the task's constraint (`fields.constraint`). */
   readonly constraint?: Constraint;
+  /** And its second one (`fields.secondConstraint`). */
+  readonly secondConstraint?: Constraint;
   /** With `GanttOptions.constraints`, the full scheduling pass reports a conflict on the task (`ScheduleResult.conflicts`). */
   readonly conflict?: boolean;
   readonly selected: boolean;
@@ -257,6 +259,14 @@ export interface GanttLayer {
   render(ctx: GanttLayerContext): void;
 }
 
+/** The rows a user folded, as plain data an app can save. */
+export interface CollapsedRows {
+  /** The collapsed records, those hidden under another collapsed one included. */
+  readonly ids: readonly Id[];
+  /** The keys of the collapsed group rows, with `groupBy`. */
+  readonly groups?: readonly string[];
+}
+
 export interface GanttOptions<R, U = unknown> {
   readonly store: Store<R>;
   readonly fields: GanttFields<R>;
@@ -293,12 +303,36 @@ export interface GanttOptions<R, U = unknown> {
   /** Fires after every user change to the selection, on the grid rows and on the bars; never from `setSelection`. */
   readonly onSelectionChange?: (change: SelectionChange) => void;
   /**
+   * Lets the user choose dependency lines and delete them: a click, a tap, or K on a focused bar chooses one, Ctrl or
+   * Cmd with a click adds one, and Delete or the button on the line removes what is chosen. Default false. Deleting
+   * needs `predecessors` as a key or a `RecordField`, and a successor that is not read only.
+   */
+  readonly linkSelection?: boolean;
+  /**
+   * After the chosen links changed by a gesture, or by an edit that took one away or gave it another id. `ids` are
+   * link ids, `<successor id>:<index in its predecessors>`.
+   */
+  readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+  /**
+   * The rows collapsed at creation, as `getCollapsed` gave them. Every other branch is open, and one whose children
+   * the store does not hold yet (`connection`) loads them. Changed with `setCollapsed`.
+   */
+  readonly collapsed?: CollapsedRows;
+  /** Fires after the user collapses or expands a row, with every collapsed row; never from a method of the Gantt. */
+  readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
+  /**
    * The user asked to open a task: a double click or Ctrl/Cmd+Enter on a bar (`part` `item`) or on its grid row
    * (`part` `row`), once per gesture, a task with no dates included. `preventDefault()` in the handler stops what the
    * Gantt itself does with that gesture (the split on a double click, the cell editor, a branch toggle); without the
    * handler nothing changes. Read when the Gantt is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on a task, with the `part` of `onOpen`: a right click, a long press lifted in place, or
+   * Shift+F10 or the menu key on the focused bar or grid cell. The app draws its own at `x`, `y` (client pixels).
+   * `preventDefault()` on `event` stops the built-in menu. Whether it is set is read when the Gantt is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /**
    * Fills the task detail dialog, which F2 on a bar, a double click on one (where it does not split a task) and
    * `openEditor` open. Without it those gestures do what they did before, so the dialog is opt-in and its code stays
@@ -341,8 +375,12 @@ export interface GanttOptions<R, U = unknown> {
   readonly hideNonWorking?: boolean;
   /** Initial left pane width, px. Default: the columns' widths, 400 at most. */
   readonly gridWidth?: number;
-  /** Highlights critical tasks and links. */
-  readonly critical?: boolean;
+  /**
+   * Highlights critical tasks and links. `true` counts the tasks with no slack, `{ slack: 480 }` those with that many
+   * work minutes or less, and `'longest-path'` the chains of links that set the project's end, whatever slack a
+   * constraint leaves them.
+   */
+  readonly critical?: boolean | CriticalMeasure;
   /**
    * A bar's color, as a group gives a scheduler event one: an item color name (`--fs-item-<color>`) or any CSS color,
    * undefined for the theme's. It is the bar's line color and the body is a tint of it, and it reaches the bar's
@@ -405,6 +443,29 @@ export interface GanttOptions<R, U = unknown> {
    * writes nothing. Null, the default, draws none. Changed with `setStatusDate`.
    */
   readonly statusDate?: Minute | null;
+  /**
+   * The status date of each project (`fields.projectKey`), as `AutoScheduleOptions.statusDates`. Each is drawn over the
+   * rows of its project only, and the progress line, the work each bar has done and the schedule behind `critical`,
+   * `slack` and `constraints` read it. A project left out takes `statusDate`. Changed with `setStatusDate(at, projectKey)`.
+   */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
+  /**
+   * Draws a line down `statusDate` that goes out, in the row of each task, to where its work has reached: back in time
+   * for a task that is behind and on for one that is ahead. Reads `fields.progress`, or the actual dates without it.
+   * Default false; draws nothing where there is no status date.
+   */
+  readonly progressLine?: boolean;
+  /**
+   * Shades the row of a task by the task's own calendar (`fields.calendar`, or an ancestor's with `inheritCalendar`)
+   * instead of the Gantt's `calendar`. Default false, which shades every row by `calendar`.
+   */
+  readonly rowShading?: boolean;
+  /**
+   * A fixed start and end of the time axis, in minutes, instead of the range the data gives. Each moves out to the
+   * edge of its bottom-row cell. A side left out keeps following the data. What lies outside is cut off, on screen and
+   * in the output, and no edit widens the axis past a fixed side.
+   */
+  readonly timeRange?: { readonly from?: Minute; readonly to?: Minute };
   /** Drawn in the same layer as the today marker. The scale covers their times. */
   readonly markers?: readonly GanttMarker[];
   /** Drawn by the caller into elements between the built-in layers. */
@@ -531,7 +592,7 @@ export interface GanttPreviewer<R> {
 export type GanttUpdate = {
   // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
   // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface Gantt {
@@ -547,7 +608,15 @@ export interface Gantt {
   zoomOut(clientX?: number): void;
   getZoom(): string;
   setCollapsed(id: Id, collapsed: boolean): void;
+  /** Shows exactly these rows collapsed, from `getCollapsed` or saved data. Ids the Gantt does not hold are kept. */
+  setCollapsed(rows: CollapsedRows): void;
   isCollapsed(id: Id): boolean;
+  /** Every collapsed row, as plain data for `collapsed` or `setCollapsed`. */
+  getCollapsed(): CollapsedRows;
+  /** Collapses every branch and group. */
+  collapseAll(): void;
+  /** Expands every branch and group. A branch whose children the store does not hold stays collapsed and loads nothing. */
+  expandAll(): void;
   /** Scrolls the task's bar into view and focuses it. False when the task has no visible row or no dates. */
   focusBar(id: Id): boolean;
   /**
@@ -571,8 +640,15 @@ export interface Gantt {
    * and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
-  /** Replaces the status date line (`statusDate`), or clears it with null; the next frame draws it. Writes nothing. */
-  setStatusDate(at: Minute | null): void;
+  /** The ids of the chosen links (`linkSelection`). */
+  getLinkSelection(): readonly string[];
+  /** Chooses these links; an id no link has is left out. Does not fire `onLinkSelectionChange`. */
+  setLinkSelection(ids: readonly string[]): void;
+  /**
+   * Replaces the status date line (`statusDate`), or with `projectKey` the one of that project (`statusDates`), or
+   * clears it with null; the next frame draws it. Writes nothing.
+   */
+  setStatusDate(at: Minute | null, projectKey?: string | number): void;
   /** Replaces the markers; the next frame draws them. */
   setMarkers(markers: readonly GanttMarker[]): void;
   /** Replaces the layers; an element is kept by list position, and one past the new list's end is removed. */
@@ -683,6 +759,8 @@ const STYLE = `
 .fs-gantt-rows>*{position:absolute;box-sizing:border-box}
 .fs-gantt-off{text-decoration:line-through}
 .fs-gantt-new,.fs-gantt-more{color:var(--fs-gantt-new,var(--fs-muted-fg,#475569));font-style:italic}
+.fs-gantt-fixed .fs-gantt-body{overflow:clip}
+.fs-gantt-rowbase{left:0;width:100%;background:var(--fs-grid-bg,var(--fs-bg,#fff))}
 .fs-gantt-shade{top:0;height:100%;background:var(--fs-gantt-shade,var(--fs-time-nonworking,#f4f4f5));background-image:var(--fs-time-nonworking-pattern,none)}
 .fs-gantt-vline{top:0;height:100%;border-left:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
 .fs-gantt[dir=rtl] .fs-gantt-vline{margin-left:-1px}
@@ -756,6 +834,16 @@ const STYLE = `
 .fs-gantt-links>svg>g>path{fill:none;stroke:var(--fs-gantt-link,var(--fs-time-dependency,#475569));stroke-width:1.5}
 .fs-gantt-critical .fs-gantt-bar:not([data-critical]),.fs-gantt-critical .fs-gantt-bar:not([data-critical])~.fs-gantt-segment,.fs-gantt-critical .fs-gantt-links>svg>g>path:not([data-critical]){opacity:var(--fs-time-noncritical-opacity,1)}
 .fs-gantt-links>svg>g>path[data-critical]{stroke:var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))}
+.fs-gantt .fs-gantt-links>svg>g>path[data-selected]{stroke:var(--fs-grid-focus,var(--fs-selection-line,#2563eb));stroke-width:3;opacity:1}
+.fs-gantt-linkhits{overflow:hidden}
+.fs-gantt-linkhits path{fill:none;stroke:transparent;stroke-width:10;pointer-events:stroke;cursor:pointer}
+@media (pointer:coarse){.fs-gantt-linkhits path{stroke-width:${COARSE_PX}}}
+.fs-gantt-unlink{pointer-events:auto;width:${COARSE_PX}px;height:${COARSE_PX}px;margin:-${COARSE_PX / 2}px 0 0 -${COARSE_PX / 2}px;padding:0;border-radius:50%;border:1px solid var(--fs-grid-focus,var(--fs-selection-line,#2563eb));background:var(--fs-grid-bg,var(--fs-bg,#fff));color:var(--fs-grid-fg,var(--fs-fg,#1f2328));cursor:pointer}
+.fs-gantt-unlink::before,.fs-gantt-unlink::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:2px;margin:-1px 0 0 -5px;background:currentColor;rotate:45deg}
+.fs-gantt-unlink::after{rotate:-45deg}
+@media (forced-colors:active){.fs-gantt .fs-gantt-links>svg>g>path[data-selected]{stroke:Highlight}.fs-gantt-unlink::before,.fs-gantt-unlink::after{background:ButtonText;forced-color-adjust:none}}
+.fs-gantt-progress-line{fill:none;stroke:var(--fs-gantt-progress-line,var(--fs-time-status,#7c3aed));stroke-width:2;stroke-linejoin:round}
+@media (forced-colors:active){.fs-gantt-progress-line{stroke:CanvasText}}
 .fs-gantt-today-band{top:0;height:100%;background:var(--fs-time-today-band,transparent)}
 .fs-gantt-today{top:0;height:100%;width:var(--fs-time-today-width,2px);margin-left:calc(var(--fs-time-today-width,2px) / -2);background:var(--fs-gantt-today,var(--fs-time-today,#ea580c))}
 .fs-gantt-marker{top:0;height:100%;margin-left:-1px;border-inline-start:${MARKER_START_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
@@ -820,6 +908,15 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt-bucket[data-over]{background:var(--fs-status-pattern,none),var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626))}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
+/** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
+function longestMiddle(points: readonly number[]): { x: number; y: number } {
+  let [best, at] = [-1, 0];
+  for (let k = 0; k + 3 < points.length; k += 2) {
+    const length = Math.abs(points[k + 2]! - points[k]!) + Math.abs(points[k + 3]! - points[k + 1]!);
+    if (length > best) [best, at] = [length, k];
+  }
+  return { x: (points[at]! + points[at + 2]!) / 2, y: (points[at + 1]! + points[at + 3]!) / 2 };
+}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let instances = 0;
 
@@ -1061,6 +1158,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let markers = options.markers ?? [];
   /** Where the work was last reported, drawn as a line and never written. */
   let statusDate: Minute | null = options.statusDate ?? null;
+  /** The status date record `id` is measured against, with its project where the date is the project's own. */
+  const statusFor = (id: Id | undefined): { readonly at: Minute | null; readonly project?: string | number } => {
+    const project = id === undefined || !options.statusDates?.size ? undefined : projectOf(store, reader, id);
+    const own = project === undefined ? undefined : options.statusDates!.get(project);
+    return own === undefined ? { at: statusDate } : { at: own, project: project! };
+  };
+  const statusIn = (from: number, to: number): StatusRun[] =>
+    options.statusDates?.size ? statusRuns(from, to, (i) => statusFor(idAt(i))) : statusDate === null ? [] : [{ from, to, at: statusDate }];
+  /** What the scheduling pass reads of the status dates: nothing without the ones per project. */
+  const statusInput = (): Pick<CriticalOptions, 'statusDate' | 'statusDates'> =>
+    options.statusDates?.size ? { statusDates: options.statusDates, ...(statusDate !== null && { statusDate }) } : {};
   let layers = options.layers ?? [];
   let alternative = options.alternative ?? null;
   const defaultDuration = options.defaultDuration ?? 480;
@@ -1202,12 +1310,25 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     m.append(p);
     return m;
   };
-  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'));
+  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrow(`${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
   // Two groups, plain first: SVG paints in document order, so a plain link crossing a critical one no longer hides it.
   const plainLinks = doc.createElementNS(SVG_NS, 'g');
   const criticalLinks = doc.createElementNS(SVG_NS, 'g');
+  // Out of the groups, whose paths are links.
+  const progressPath = doc.createElementNS(SVG_NS, 'path');
+  progressPath.setAttribute('class', 'fs-gantt-progress-line');
   svg.append(defs, plainLinks, criticalLinks);
   layer.links.append(svg);
+  // Under the bars, so a bar a line crosses keeps every press on it.
+  const hitSvg = doc.createElementNS(SVG_NS, 'svg');
+  hitSvg.setAttribute('class', 'fs-gantt-linkhits');
+  hitSvg.setAttribute('aria-hidden', 'true');
+  const unlinkButton = doc.createElement('button');
+  unlinkButton.type = 'button';
+  unlinkButton.className = 'fs-gantt-unlink';
+  // Delete does the same from the bar that holds the focus.
+  unlinkButton.tabIndex = -1;
+  unlinkButton.setAttribute('aria-label', msg.unlink);
   const descBox = doc.createElement('div');
   descBox.className = 'fs-gantt-desc';
   right.append(scaleEl, body, descBox);
@@ -1300,8 +1421,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (!held.has(id)) held.set(id, new Pending(parent));
       return [id];
     });
-  let collapsed: ReadonlySet<Id> = new Set(branching ? store.ids().filter((id) => flagged(store.get(id))) : []);
-  let collapsedGroups: ReadonlySet<string> = new Set();
+  let collapsed: ReadonlySet<Id> = new Set(options.collapsed?.ids ?? (branching ? store.ids().filter((id) => flagged(store.get(id))) : []));
+  let collapsedGroups: ReadonlySet<string> = new Set(options.collapsed?.groups);
+  /** The branches a `CollapsedRows` opened: their children keep its answer when they arrive, not the folded start. */
+  const reopened = new Set<Id>();
+  const collapsedRows = (): CollapsedRows => ({ ids: [...collapsed], ...(groupBy && { groups: [...collapsedGroups] }) });
   const groupBy = options.groupBy?.length ? options.groupBy : undefined;
   // A `Pending` row sits under its branch, in its group.
   const gridParent = branching ? (r: R) => (r instanceof Pending ? r.parent : parentOf!(r)) : parentOf;
@@ -1345,6 +1469,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     });
     win.show(0, Infinity);
   };
+  const reopen = (id: Id): void => {
+    if (!flagged(store.get(id))) return;
+    reopened.add(id);
+    expand(id);
+  };
   // A date cell notes the days off of the calendar the task schedules on, its own and its resources', as a drag snaps to.
   const onTaskCalendar = (editor: EditorFactory<R>): EditorFactory<R> => (ctx) => editor({ ...ctx, time: { ...ctx.time, calendar: reader.calendarOf(ctx.record) } });
   // A grid start cell is the keyboard way to give a task its dates, so a grid gesture takes the drop's
@@ -1358,7 +1487,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         // A record that turns up flagged starts collapsed.
         const fold = branching ? tx.changes.filter((c) => flagged(c.after) && !flagged(c.before) && !branches.has(c.id)) : [];
         if (!fold.length) return listener();
-        collapsed = new Set([...collapsed, ...fold.map((c) => c.id)]);
+        const open = fold.filter((c) => !collapsed.has(c.id) && reopened.has(parentOf!(c.after as R) as Id));
+        collapsed = new Set([...collapsed, ...fold.filter((c) => !open.includes(c)).map((c) => c.id)]);
+        for (const c of open) reopen(c.id);
         grid.setQuery(baseQuery());
       }),
     transact(write) {
@@ -1526,10 +1657,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       collapsed = next;
       collapsedGroups = q.collapsedGroups ?? new Set();
       paint();
+      options.onCollapsedChange?.(collapsedRows());
     },
   });
   const gridEl = gridBox.querySelector<HTMLElement>('.fs-grid')!;
   selected = new Set(grid.getSelection().rows ?? []);
+  if (branching && options.collapsed) for (const id of store.ids()) if (!collapsed.has(id)) reopen(id);
   let rows: DerivedRows = grid.getRows();
   const rowAxis = createScrollAxis(fixedAxis(rows.rows.length, rh), ROW_OVERSCAN_PX);
   const rowOf = (id: Id): number => rows.indexOf(id);
@@ -1564,6 +1697,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   fillLoad(loads, store, reader, spans, inactive);
   let links: GanttLink[] = readLinks(store, reader);
+  /** The chosen links by id (`linkSelection`). */
+  let chosen = new Map<string, GanttLink>();
   /** Predecessors with no record, read with the links. The app is asked afresh each time, so a later answer shows. */
   let waiting = unloadedPredecessors(store, reader);
   const waitsFor = (id: Id): readonly UnloadedInfo[] | undefined =>
@@ -1639,7 +1774,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     scheduleAt = store.version;
     // Links are read here and not taken from the drawn ones: the grid hears of a store change first, so a column's
     // `getSchedule` runs this before the Gantt knows its links moved, and the drawn ones follow a frame later.
-    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }) });
+    const measure = typeof options.critical === 'boolean' ? undefined : options.critical;
+    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...(measure && { critical: measure }), ...statusInput() });
     critical = schedule?.ok ? { tasks: schedule.tasks, links: schedule.criticalLinks, conflicts: new Set(schedule.conflicts.map((c) => c.task)) } : null;
   };
   const computeCritical = (): void => {
@@ -1681,7 +1817,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * children carry what happened. Nothing without an actual field, so a Gantt that maps none reads no record.
    */
   const actualOf = (r: R): Actual | undefined => (actuals && reader.kind(r) !== 'summary' ? reader.times.actual(r) : undefined);
-  const constraintOf = (r: R): Constraint | undefined => (options.constraints ? reader.read<Constraint>(r, fields.constraint) : undefined);
+  /** The constraint fields the store maps. */
+  const constraintFields = [fields.constraint, fields.secondConstraint].filter((f) => f !== undefined);
   /** Deadline, baseline, actual and shown constraint times of a record, which the scale covers so they can be scrolled to. */
   const markTimes = (r: R): (Minute | undefined)[] => [
     fields.deadline === undefined ? undefined : reader.times.minute(fields.deadline, r, true),
@@ -1691,7 +1828,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const at = baselineOf(r, b);
       return [at?.start, at?.end];
     }),
-    dateOf(constraintOf(r)),
+    ...(options.constraints ? constraintFields.map((f) => dateOf(reader.read<Constraint>(r, f))) : []),
   ];
   /** The earliest and latest deadline, baseline, or marker time, read when the store or the markers change, not on every drag step. */
   let markRange = { lo: Infinity, hi: -Infinity };
@@ -1721,9 +1858,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       lo = Math.min(lo, m.at);
       hi = Math.max(hi, m.at, m.end ?? m.at);
     }
-    if (statusDate !== null) {
-      lo = Math.min(lo, statusDate);
-      hi = Math.max(hi, statusDate);
+    for (const at of [statusDate, ...(options.statusDates?.values() ?? [])]) {
+      if (at === null) continue;
+      lo = Math.min(lo, at);
+      hi = Math.max(hi, at);
     }
     for (const a of alternative?.values() ?? []) {
       lo = Math.min(lo, a.start);
@@ -1753,9 +1891,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       hi = Math.max(hi, session.at.end);
     }
     if (!(lo <= hi)) lo = hi = today ?? nowMinute(zone);
-    const start = addUnits(bottom, unitStart(bottom, lo as Minute, weekStart, calendarSystem), -2, calendarSystem);
+    const first = addUnits(bottom, unitStart(bottom, lo as Minute, weekStart, calendarSystem), -2, calendarSystem);
     const endCell = unitStart(bottom, hi as Minute, weekStart, calendarSystem);
-    const end = addUnits(bottom, endCell === hi ? endCell : addUnits(bottom, endCell, 1, calendarSystem), 2, calendarSystem);
+    const last = addUnits(bottom, endCell === hi ? endCell : addUnits(bottom, endCell, 1, calendarSystem), 2, calendarSystem);
+    const { start, end } = fixedRange({ start: first, end: last }, options.timeRange, bottom, weekStart, calendarSystem);
+    root.classList.toggle('fs-gantt-fixed', start !== first || end !== last);
     scale = timeScale({ start, end, zoom, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }), ...(rtl && { direction: 'rtl' as const }) });
     headH = Math.max(gridHead * rh, zoom.rows.length * SCALE_ROW_PX);
     xCap.resize(scaleWidth(scale), right.clientWidth);
@@ -1877,6 +2017,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   lineBox.style.backgroundImage = `linear-gradient(to bottom, transparent ${rh - 1}px, var(--fs-grid-line,var(--fs-border,#e4e4e7)) ${rh - 1}px)`;
   lineBox.style.backgroundSize = `100% ${rh}px`;
   const shades = pool(shadeBox, div('fs-gantt-shade'));
+  /** With `rowShading`, over the shades of every row: a row on a calendar of its own, blank and then shaded by it. */
+  const rowBox = rowLayer('shading');
+  const rowBases = pool(rowBox, div('fs-gantt-rowbase'));
+  const rowShades = pool(rowBox, div('fs-gantt-shade'));
   /** The whole day of `today`, over the shades: a preset's `time.today: 'band'` tints it, any other leaves it clear. */
   const todayBand = div('fs-gantt-today-band')();
   todayBand.hidden = true;
@@ -1999,6 +2143,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const makePath = (): SVGPathElement => doc.createElementNS(SVG_NS, 'path');
   const paths = pool(plainLinks, makePath);
   const critPaths = pool(criticalLinks, makePath);
+  const hitPaths = pool(hitSvg, makePath);
   const names = pool(namesBody, () => {
     const el = div('fs-gantt-name')();
     el.dir = 'auto';
@@ -2115,7 +2260,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const barInfo = (id: Id, span: TaskSpan): BarInfo => {
     const r = store.get(id) as R;
     const cal = reader.calendarOf(r);
-    const crit = options.critical === true && (critical?.tasks.get(id)?.critical ?? false);
+    const crit = !!options.critical && (critical?.tasks.get(id)?.critical ?? false);
     const work = span.segments?.reduce((sum, s) => sum + cal.workBetween(s.start, s.end), 0);
     const hidden =
       span.kind === 'milestone' || span.single || !scale.hidden?.length
@@ -2135,7 +2280,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const alt = alternative?.get(id);
     const act = actualOf(r);
     const off = inactive.has(id);
-    const constraint = off ? undefined : constraintOf(r);
+    const [constraint, secondConstraint] = off || !options.constraints ? [] : [fields.constraint, fields.secondConstraint].map((f) => reader.read<Constraint>(r, f));
     const progress =
       span.kind === 'summary'
         ? rolledOf(id)
@@ -2166,6 +2311,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       ...(alt && { alternativeStart: alt.start, alternativeEnd: alt.end }),
       late: deadline !== undefined && span.end > deadline,
       ...(constraint && { constraint }),
+      ...(secondConstraint && { secondConstraint }),
       ...(options.constraints && critical?.conflicts.has(id) && { conflict: true }),
       selected: selected.has(id),
       ...(rollups.has(id) && { rollup: rollups.get(id)!.flatMap((k) => (spans.has(k) ? [{ name: nameOf(k), kind: spans.get(k)!.kind, start: spans.get(k)!.start, end: spans.get(k)!.end }] : [])) }),
@@ -2325,7 +2471,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // allows for the rounding of both widths.
     const wide = cut.map((el) => el.scrollWidth > el.clientWidth + 1);
     cut.forEach((el, i) => ((el.firstElementChild as HTMLElement).hidden = wide[i]!));
-    for (const box of [shadeBox, lineBox, markBox]) {
+    for (const box of [shadeBox, rowBox, lineBox, markBox]) {
       setStyle(box, 'top', bodyY(top));
       setStyle(box, 'height', height);
     }
@@ -2338,28 +2484,53 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       setStyle(el, 'width', run.width);
     }
     shades.end();
+    if (options.rowShading) {
+      const runs = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
+      for (let i = range.start; i < range.end; i++) {
+        const r = idAt(i) === undefined ? undefined : store.get(idAt(i)!);
+        const own = r === undefined ? calendar : reader.calendarOf(r as R);
+        if (own === calendar) continue;
+        const base = rowBases.take(String(i));
+        setStyle(base, 'top', i * rh - top);
+        setStyle(base, 'height', rh);
+        if (!runs.has(own)) runs.set(own, nonWorkingRuns(scale, own, L, Rx));
+        for (const run of runs.get(own)!) {
+          const el = rowShades.take(`${i}:${run.start}`);
+          setStyle(el, 'top', i * rh - top);
+          setStyle(el, 'height', rh);
+          setStyle(el, 'left', bodyX(run.x));
+          setStyle(el, 'width', run.width);
+        }
+      }
+    }
+    rowBases.end();
+    rowShades.end();
     const day = today === null ? null : dayBox(scale, today);
     todayBand.hidden = day === null || !barVisible(day.x, day.width, L, Rx);
     if (day && !todayBand.hidden) {
       const cut = bodySpan(day.x, day.width);
       setStyle(todayBand, 'left', cut.left);
       setStyle(todayBand, 'width', cut.width);
-      // The pool adds shades at the end of the layer; the band stays over them.
-      if (todayBand.nextSibling || !todayBand.parentElement) shadeBox.append(todayBand);
+      // The pools add shades at the end of the layer; the band stays over them.
+      if (todayBand.nextSibling || !todayBand.parentElement) rowBox.append(todayBand);
     }
     if (today !== null) {
       const x = xOf(scale, today);
       if (barVisible(x, 0, L, Rx)) setStyle(marks.take('today'), 'left', bodyX(x));
     }
     marks.end();
-    if (statusDate !== null) {
-      const x = xOf(scale, statusDate);
-      if (barVisible(x, 0, L, Rx)) {
-        const el = statusEls.take('status');
-        setStyle(el, 'left', bodyX(x));
-        const text = msg.statusDate(statusDate);
-        if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
-      }
+    const statuses = statusIn(range.start, range.end);
+    for (const run of statuses) {
+      const x = xOf(scale, run.at);
+      if (!barVisible(x, 0, L, Rx)) continue;
+      const el = statusEls.take(`status:${run.from}`);
+      setStyle(el, 'left', bodyX(x));
+      // One date for every row runs down the whole pane, past the last row; a project's stops with its rows.
+      const own = Boolean(options.statusDates?.size);
+      el.style.top = own ? `${(run.from - range.start) * rh}px` : '';
+      el.style.height = own ? `${(run.to - run.from) * rh}px` : '';
+      const text = msg.statusDate(run.at, run.project);
+      if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
     }
     statusEls.end();
     markers.forEach((m, k) => {
@@ -2433,16 +2604,19 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (options.constraints) {
       for (let i = range.start; i < range.end; i++) {
         const id = idAt(i);
-        const c = id === undefined || inactive.has(id) ? undefined : constraintOf(store.get(id)!);
-        if (!c || !('date' in c)) continue;
-        const x = xOf(scale, c.date);
-        if (!barVisible(x, 0, L, Rx)) continue;
-        const el = constraintEls.take(String(id));
-        setAttr(el, 'data-id', String(id));
-        setAttr(el, 'data-side', constraintSide(c)!);
-        setStyle(el, 'left', bodyX(x));
-        setStyle(el, 'top', bodyY(i * rh + 2));
-        setStyle(el, 'height', rh - 4);
+        if (id === undefined || inactive.has(id)) continue;
+        constraintFields.forEach((f, k) => {
+          const c = reader.read<Constraint>(store.get(id)!, f);
+          if (!c || !('date' in c)) return;
+          const x = xOf(scale, c.date);
+          if (!barVisible(x, 0, L, Rx)) return;
+          const el = constraintEls.take(`${k}:${String(id)}`);
+          setAttr(el, 'data-id', String(id));
+          setAttr(el, 'data-side', constraintSide(c)!);
+          setStyle(el, 'left', bodyX(x));
+          setStyle(el, 'top', bodyY(i * rh + 2));
+          setStyle(el, 'height', rh - 4);
+        });
       }
     }
     constraintEls.end();
@@ -2540,7 +2714,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         const span = spans.get(b.id);
         if (!act || !span) continue;
         const cal = reader.calendarOf(r!);
-        const reach = actualReach(act, span, cal, statusDate);
+        const reach = actualReach(act, span, cal, statusFor(b.id).at);
         const box = spanX(scale, act.start, Math.max(act.start, reach.to) as Minute);
         // Nothing says how far it has got: a mark at the start, not a band that would read as the whole bar done.
         const width = reach.known ? box.width : ACTUAL_MARK;
@@ -2578,20 +2752,53 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setStyle(svg, 'left', bodyX(L));
     setStyle(svg, 'top', bodyY(top));
     if (!routes) buildRoutes();
+    const choose = !!options.linkSelection;
+    if (choose) {
+      hitSvg.setAttribute('width', String(Rx - L));
+      hitSvg.setAttribute('height', String(height));
+      setStyle(hitSvg, 'left', bodyX(L));
+      setStyle(hitSvg, 'top', bodyY(top));
+      if (!hitSvg.parentElement) layer.slacks.append(hitSvg);
+    } else hitSvg.remove();
+    let unlinkAt: { x: number; y: number } | undefined;
     const shownLinks = routes ? linkIndex.query(range).map((link) => ({ link, points: routes!.get(link) })) : linksInView(linkIndex, range, itemOf, scale, rowAxis.axis);
     for (const { link, points } of shownLinks) {
       if (!points) continue;
-      const crit = options.critical === true && (critical?.links.has(link.id) ?? false);
+      const crit = !!options.critical && (critical?.links.has(link.id) ?? false);
       const p = (crit ? critPaths : paths).take(link.id);
       let d = '';
       for (let k = 0; k < points.length; k += 2) d += `${k ? 'L' : 'M'}${points[k]! - L},${points[k + 1]! - top}`;
       setAttr(p, 'd', d);
       setAttr(p, 'data-id', link.id);
       setAttr(p, 'data-critical', crit ? '' : null);
-      setAttr(p, 'marker-end', `url(#${uid}-arrow${crit ? '-c' : ''})`);
+      const picked = chosen.has(link.id);
+      setAttr(p, 'data-selected', picked ? '' : null);
+      setAttr(p, 'marker-end', `url(#${uid}-arrow${picked ? '-s' : crit ? '-c' : ''})`);
+      if (!choose) continue;
+      const hit = hitPaths.take(link.id);
+      setAttr(hit, 'd', d);
+      setAttr(hit, 'data-id', link.id);
+      if (picked && !unlinkAt && linkable && editable(link.target)) unlinkAt = longestMiddle(points);
     }
     paths.end();
     critPaths.end();
+    hitPaths.end();
+    if (unlinkAt && !session) {
+      setStyle(unlinkButton, 'left', bodyX(unlinkAt.x));
+      setStyle(unlinkButton, 'top', bodyY(unlinkAt.y));
+      if (!unlinkButton.parentElement) layer.links.append(unlinkButton);
+    } else unlinkButton.remove();
+    if (options.progressLine && statuses.length) {
+      const lines = statuses.map((run) =>
+        progressLine(scale, run.at, run.from, run.to, rh, (i) => {
+          const id = idAt(i);
+          const span = id === undefined ? undefined : spans.get(id);
+          return span && { point: { ...barInfo(id!, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(id!) as R) };
+        }),
+      );
+      setAttr(progressPath, 'd', lines.flatMap((line) => line.map(([x, y], k) => `${k ? 'L' : 'M'}${x - L},${y - top}`)).join(''));
+      if (!progressPath.parentElement) svg.append(progressPath);
+    } else progressPath.remove();
     if (layers.length) {
       const tasks = shown.map(({ id, y }): GanttLayerTask => {
         const s = spans.get(id)!;
@@ -2605,6 +2812,45 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     paintLoad();
     paintEdit();
     tip?.sync();
+  };
+
+  const reportLinks = (): void => options.onLinkSelectionChange?.({ ids: [...chosen.keys()] });
+  /** Keeps the chosen links chosen after the store changed: an edit can take one away, or move it in its list. */
+  function followChosen(): void {
+    if (!chosen.size) return;
+    const next = new Map<string, GanttLink>();
+    for (const { source, target, type } of chosen.values()) {
+      const l = predecessors.get(target)?.find((p) => p.source === source && p.type === type);
+      if (l) next.set(l.id, l);
+    }
+    const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
+    chosen = next;
+    if (!same) reportLinks();
+  }
+  /** Chooses `next` for a gesture and says the last one. */
+  const chooseLinks = (next: Map<string, GanttLink>): void => {
+    chosen = next;
+    paint();
+    reportLinks();
+    const l = [...next.values()].at(-1);
+    if (l) announce(msg.linkSelected(nameOf(l.source), nameOf(l.target), l.type));
+  };
+  /** Deletes the chosen links in one undo step, or says which successor is read only and deletes none. */
+  const removeChosen = (): void => {
+    // Ids of links are places in a list, so a store change since the last frame is read first.
+    if (frame) flushNow();
+    const picked = [...chosen.values()];
+    if (!picked.length || !linkable || !editable()) return;
+    const locked = picked.find((l) => !editable(l.target));
+    if (locked) return void sayLocked(locked.target);
+    const f = fields.predecessors as Exclude<typeof fields.predecessors, undefined | ((r: R) => unknown)>;
+    const write: Write = (d) => {
+      for (const id of new Set(picked.map((l) => l.target))) {
+        d.update(id, (r) => writeField<R, readonly Predecessor[]>(r, f, (reader.times.predecessors(r) ?? []).filter((_, i) => !chosen.has(`${String(id)}:${i}`))));
+      }
+    };
+    const [{ source, target, type }] = picked as [GanttLink];
+    save(target, write, () => msg.unlinked(picked.length, nameOf(source), nameOf(target), type), write);
   };
 
   let frame = 0;
@@ -2630,6 +2876,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       links = readLinks(store, reader);
       waiting = unloadedPredecessors(store, reader);
       indexEnds();
+      followChosen();
     }
     if (s) reindexItems();
     if (l) reindexLinks();
@@ -2681,11 +2928,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   // A changed constraint moves no stored date, only the schedule the critical marks and conflicts come from.
   // Compared by value: an accessor may build a new object on every read.
-  const scheduled = (): boolean => fields.constraint !== undefined && Boolean(options.critical || options.slack || options.constraints);
-  const reconstrained = (c: Change<R>): boolean => {
-    const [a, b] = [c.before!, c.after!].map((r) => reader.read<Constraint>(r, fields.constraint));
-    return a?.type !== b?.type || dateOf(a) !== dateOf(b);
-  };
+  const scheduled = (): boolean => (constraintFields.length > 0 || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints);
+  /** Whether the pass reads another project or other actual dates from the record, which it does with `statusDates`. */
+  const restated = (c: Change<R>): boolean =>
+    Boolean(options.statusDates?.size) && (ownProject(c.before!, reader) !== ownProject(c.after!, reader) || JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
+  const reconstrained = (c: Change<R>): boolean =>
+    restated(c) ||
+    constraintFields.some((f) => {
+      const [a, b] = [c.before!, c.after!].map((r) => reader.read<Constraint>(r, f));
+      return a?.type !== b?.type || dateOf(a) !== dateOf(b);
+    });
   // Compared by value, as the read is a boolean; the spans pass also runs the deferred engine pass.
   const reactivated = (c: Change<R>): boolean => fields.active !== undefined && reader.times.active(c.before!) !== reader.times.active(c.after!);
   const marksMoved = (c: Change<R>): boolean => {
@@ -2709,15 +2961,29 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     later();
   });
 
-  const setCollapsed = (id: Id, value: boolean): void => {
-    if (collapsed.has(id) === value) return;
-    if (!value && branching) expand(id);
-    const next = new Set(collapsed);
-    if (value) next.add(id);
-    else next.delete(id);
-    collapsed = next;
+  const foldTo = (ids: ReadonlySet<Id>, groups: ReadonlySet<string> = collapsedGroups): void => {
+    collapsed = ids;
+    collapsedGroups = groups;
     grid.setQuery(baseQuery());
     paint();
+  };
+  const setCollapsed = (rows: Id | CollapsedRows, value?: boolean): void => {
+    if (typeof rows === 'object') {
+      const ids = new Set(rows.ids);
+      const groups = new Set(rows.groups);
+      const same = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => a.size === b.size && [...a].every((v) => b.has(v));
+      // By value: a wrapper hands back what `onCollapsedChange` reported.
+      if (same(ids, collapsed) && same(groups, collapsedGroups)) return;
+      foldTo(ids, groups);
+      if (branching) for (const id of store.ids()) if (!ids.has(id)) reopen(id);
+      return;
+    }
+    if (collapsed.has(rows) === value) return;
+    if (!value && branching) expand(rows);
+    const next = new Set(collapsed);
+    if (value) next.add(rows);
+    else next.delete(rows);
+    foldTo(next);
   };
 
   const onRightScroll = (): void => {
@@ -3452,6 +3718,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (s.shown && !s.shown.result.ok && s.shown.key === key) return refuseOrAsk(id, s.shown.result.refusal, write, text);
     save(id, write, text, write);
   };
+  /** Whether a task from `start` to `end` on calendar `cal` breaks dated constraint `c`. */
+  const breaks = (c: Constraint | undefined, cal: WorkCalendar, start: Minute, end: Minute): boolean => {
+    if (!c || !('date' in c)) return false;
+    const at = cal.workBetween(c.date, c.type === 'MSO' || c.type[0] === 'S' ? start : end);
+    return c.type.endsWith('NET') ? at < 0 : c.type.endsWith('NLT') ? at > 0 : at !== 0;
+  };
   /**
    * What `write` makes the tasks it edits break of their own dated constraints: a start or end dragged or typed past its
    * own SNET, SNLT, FNET, FNLT, MSO or MFO, which the engine would put back at the bound without a word. A conflict like
@@ -3461,8 +3733,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * hold them to it.
    */
   const ownBreaks = (write: Write): Refusal | undefined => {
-    const field = fields.constraint;
-    if (!options.scheduler || (field === undefined && options.unloaded === undefined)) return undefined;
+    if (!options.scheduler || (constraintFields.length === 0 && options.unloaded === undefined)) return undefined;
     const { times } = reader;
     const edited = new Map<Id, R>();
     const get = (id: Id): R | undefined => edited.get(id) ?? store.get(id);
@@ -3482,11 +3753,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const cal = reader.calendarOf(r);
       // A duration is the length unless the edit wrote the end, as autoSchedule reads it.
       const finish = kind === 'milestone' ? start! : duration !== undefined && end === times.end(before) ? cal.add(start!, duration) : end!;
-      const c = field === undefined ? undefined : reader.read<Constraint>(r, field);
-      if (c && 'date' in c) {
-        const at = cal.workBetween(c.date, c.type === 'MSO' || c.type[0] === 'S' ? start! : finish);
-        if (c.type.endsWith('NET') ? at < 0 : c.type.endsWith('NLT') ? at > 0 : at !== 0) conflicts.push({ task, violated: { kind: 'constraint' }, by: { kind: 'current' } });
-      }
+      if (constraintFields.some((f) => breaks(reader.read<Constraint>(r, f), cal, start!, finish))) conflicts.push({ task, violated: { kind: 'constraint' }, by: { kind: 'current' } });
       // A predecessor the store does not hold that the app holds to its dates: the scheduler never sees the link, so
       // the drop is weighed here the way the engine weighs a link it can see.
       if (options.unloaded)
@@ -3518,19 +3785,22 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** The `conflictChoices` question of `refuseOrAsk`, for a refusal already shown. `saved` runs once a choice is saved. */
   const ask = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     const { scheduler } = options;
-    const field = fields.constraint;
-    if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || field === undefined || asking) return;
-    const held = new Map<Id, { readonly type: DatedConstraintType; readonly date: Minute }>();
-    for (const c of refusal.conflicts) {
-      const r = c.violated.kind === 'constraint' ? store.get(c.task) : undefined;
-      const k = r === undefined ? undefined : reader.read<Constraint>(r, field);
-      if (k && 'date' in k) held.set(c.task, k);
+    if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || constraintFields.length === 0 || asking) return;
+    type Held = { readonly task: Id; readonly field: (typeof constraintFields)[number]; readonly c: { readonly type: DatedConstraintType; readonly date: Minute } };
+    let held: Held[] = [];
+    for (const task of new Set(refusal.conflicts.flatMap((c) => (c.violated.kind === 'constraint' ? [c.task] : [])))) {
+      const r = store.get(task);
+      if (r === undefined) continue;
+      for (const field of constraintFields) {
+        const c = reader.read<Constraint>(r, field);
+        if (c && 'date' in c) held.push({ task, field, c });
+      }
     }
-    if (!held.size) return;
+    if (!held.length) return;
     const version = store.version;
-    const plus = (to: (id: Id) => Constraint | undefined): Write => (d) => {
+    const plus = (to: (h: Held) => Constraint | undefined): Write => (d) => {
       write(d);
-      for (const t of held.keys()) d.update(t, (r) => writeField(r, field, to(t)));
+      for (const h of held) d.update(h.task, (r) => writeField(r, h.field, to(h)));
     };
     const passes = async (w: Write): Promise<Preview | null> => {
       try {
@@ -3541,15 +3811,26 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     };
     const remove = plus(() => undefined);
     void (async () => {
-      const removed = await passes(remove);
-      const to = new Map<Id, Minute>();
-      for (const [t, c] of held) {
-        const at = removed?.ok ? removed.tasks.get(t) : undefined;
-        to.set(t, (c.type === 'MSO' || c.type[0] === 'S' ? at?.start : at?.end) ?? c.date);
+      let removed = await passes(remove);
+      // Of a task held twice, only the constraint the edit breaks is asked about, and the other stays.
+      const free = removed?.ok ? removed.tasks : undefined;
+      const kept = held.filter((h) => {
+        if (!held.some((x) => x.task === h.task && x !== h)) return true;
+        const at = free?.get(h.task);
+        return !at || breaks(h.c, reader.calendarOf(store.get(h.task)!), at.start, at.end);
+      });
+      if (kept.length && kept.length < held.length) {
+        held = kept;
+        removed = await passes(remove);
       }
-      const move = plus((t) => ({ ...held.get(t)!, date: to.get(t)! }));
+      const to = new Map<Held, Minute>();
+      for (const h of held) {
+        const at = removed?.ok ? removed.tasks.get(h.task) : undefined;
+        to.set(h, (h.c.type === 'MSO' || h.c.type[0] === 'S' ? at?.start : at?.end) ?? h.c.date);
+      }
+      const move = plus((h) => ({ ...h.c, date: to.get(h)! }));
       // A move that keeps every date is the refused edit again.
-      const moves = [...held].some(([t, c]) => to.get(t) !== c.date);
+      const moves = held.some((h) => to.get(h) !== h.c.date);
       const ok = [removed?.ok === true, moves && (await passes(move))?.ok === true];
       if (destroyed || session || asking || store.version !== version || !ok.includes(true)) return;
       const dialog = doc.createElement('dialog');
@@ -3563,7 +3844,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const desc = doc.createElement('p');
       desc.className = 'fs-card-desc';
       desc.id = `${uid}-ask-text`;
-      desc.textContent = [...held].map(([t, c]) => msg.conflictText(nameOf(t), c, to.get(t)!)).join(' ');
+      desc.textContent = held.map((h) => msg.conflictText(nameOf(h.task), h.c, to.get(h)!)).join(' ');
       dialog.setAttribute('aria-labelledby', title.id);
       dialog.setAttribute('aria-describedby', desc.id);
       const button = (label: string, choice?: Write, enabled = true): HTMLButtonElement => {
@@ -3588,7 +3869,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const cancel = button(msg.conflictCancel);
       const foot = doc.createElement('div');
       foot.className = 'fs-dialog-foot';
-      foot.append(button(msg.conflictRemove(held.size), remove, ok[0]), button(msg.conflictMove(held.size), move, ok[1]), cancel);
+      foot.append(button(msg.conflictRemove(held.length), remove, ok[0]), button(msg.conflictMove(held.length), move, ok[1]), cancel);
       dialog.append(title, desc, foot);
       // Closing returns the focus to where it was (the bar after a keyboard move).
       dialog.addEventListener('close', () => {
@@ -4084,13 +4365,31 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       else select(only(id));
     }
   });
-  body.addEventListener('click', () => {
+  // A press on the button leaves the focus on the bar, where Delete and Escape work.
+  unlinkButton.addEventListener('pointerdown', (e) => e.stopPropagation());
+  unlinkButton.addEventListener('mousedown', (e) => e.preventDefault());
+  unlinkButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeChosen();
+  });
+  body.addEventListener('click', (e) => {
+    // A press on a bar is captured by the body, so any click but one on a line lets the chosen links go.
+    const link = hitSvg.contains(e.target as Node) ? links.find((l) => l.id === (e.target as Element).getAttribute('data-id')) : undefined;
+    if (link && !session) {
+      const next = new Map(e.ctrlKey || e.metaKey ? chosen : []);
+      if (!next.delete(link.id)) next.set(link.id, link);
+      // A bar at one end takes the focus, for the keys; none is scrolled to.
+      (bars.peek(String(link.target)) ?? bars.peek(String(link.source)))?.focus({ preventScroll: true });
+      return chooseLinks(next);
+    }
+    if (chosen.size) chooseLinks(new Map());
     const id = tapped;
     tapped = undefined;
     if (id !== undefined && !session && store.get(id) !== undefined) select(only(id));
   });
-  if (options.onOpen) {
-    const onOpen = options.onOpen;
+  let offMenu: (() => void) | undefined;
+  if (options.onOpen || options.onMenu) {
+    const { onOpen, onMenu } = options;
     /** A gesture inside one of these opens nothing: it is typing, or a control of its own. */
     const INSIDE = 'input,select,textarea,button,.fs-grid-editor';
     /**
@@ -4108,13 +4407,18 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const id = el ? idOf.get(el) : undefined;
       return id === undefined ? null : { id, part: 'item' };
     };
+    const infoOf = (hit: { id: Id; part: OpenPart } | null): Omit<OpenInfo<R>, 'event'> | null => {
+      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
+      return hit === null || record === undefined ? null : { ...hit, record };
+    };
     /** Reports the open, and keeps the gesture from the Gantt's own handlers for it once the app took it. */
     const open = (hit: { id: Id; part: OpenPart } | null, e: Event): void => {
-      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
-      if (hit === null || record === undefined) return;
-      onOpen({ id: hit.id, record, part: hit.part, event: e });
+      const info = onOpen ? infoOf(hit) : null;
+      if (!info) return;
+      onOpen!({ ...info, event: e });
       if (e.defaultPrevented) e.stopPropagation();
     };
+    offMenu = onMenu && watchMenu<R>(root, (t) => infoOf(openHit(t, null)), onMenu);
     // Capture on the root, so one listener answers both panes once and runs before the split, the cell editor and
     // the branch toggle the same gesture would otherwise do.
     root.addEventListener('dblclick', (e) => open(openHit(e.target as Element, { x: e.clientX, y: e.clientY }), e), true);
@@ -4401,6 +4705,22 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     focusPart(id, key === 'j' ? gap : piece);
     return true;
   };
+  /** K and Shift+K step through the links of task `id`, Delete removes the chosen ones, and Escape lets them go. */
+  const linkKey = (id: Id, e: KeyboardEvent): boolean => {
+    if (e.key.toLowerCase() === 'k') {
+      const ring = [...(predecessors.get(id) ?? []), ...(successors.get(id) ?? [])];
+      if (!ring.length) return false;
+      const at = ring.findIndex((l) => chosen.has(l.id));
+      const l = ring[at < 0 ? (e.shiftKey ? ring.length - 1 : 0) : (at + (e.shiftKey ? ring.length - 1 : 1)) % ring.length]!;
+      chooseLinks(new Map([[l.id, l]]));
+      return true;
+    }
+    if (!chosen.size || e.shiftKey) return false;
+    if (e.key === 'Escape') chooseLinks(new Map());
+    else if (e.key === 'Delete' || e.key === 'Backspace') removeChosen();
+    else return false;
+    return true;
+  };
   // Capture phase, so a keyboard edit takes the arrow keys before bar navigation does.
   layer.bars.addEventListener(
     'keydown',
@@ -4413,6 +4733,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         return;
       }
       const id = focusId;
+      if (options.linkSelection && !session && id !== undefined && !e.altKey && !e.ctrlKey && !e.metaKey && linkKey(id, e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const span = id === undefined ? undefined : spans.get(id);
       if (session || id === undefined || !span || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const piece = segmentIndex(e.target as Element);
@@ -4494,7 +4819,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
 
   const gantt: Gantt = {
     update(next) {
-      const { critical, slack, constraints, project, hideNonWorking, readOnly } = options;
+      const { critical, slack, constraints, project, hideNonWorking, timeRange, statusDates, readOnly } = options;
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
@@ -4502,7 +4827,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       today = options.today === undefined ? clock : options.today;
       markClasses();
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
-      if (options.critical !== critical || options.slack !== slack || options.constraints !== constraints || options.project !== project) dirty.schedule = true;
+      // The measure by value: a wrapper may hand a new `{ slack }` on every render.
+      if (JSON.stringify(options.critical) !== JSON.stringify(critical) || options.slack !== slack || options.constraints !== constraints || options.project !== project) dirty.schedule = true;
+      // By value too: a wrapper may hand a new map on every render.
+      if (JSON.stringify([...(options.statusDates ?? [])]) !== JSON.stringify([...(statusDates ?? [])])) dirty.marks = dirty.schedule = true;
       // `unloaded` passed at all, by identity or not: what changed is what the function answers, which only the app
       // knows. So the key is the way to say the answers moved, and the marks, the schedule and the cells of a
       // predecessor column, which name the unloaded tasks from the same answers, are all taken again.
@@ -4512,13 +4840,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
       // The scale folds the non-working time away or back, so it changes width: the time at the middle of the
       // timeline stays where it is, as a zoom does. The marks hold the constraint dates.
-      if (options.hideNonWorking !== hideNonWorking) {
+      const cut = JSON.stringify(options.timeRange) !== JSON.stringify(timeRange);
+      if (options.hideNonWorking !== hideNonWorking || cut) {
         const vx = right.clientWidth / 2;
         const t = minuteAt(scale, viewX() + vx);
         buildScale();
         scrollToX(xOf(scale, t) - vx);
       }
       if (options.hideNonWorking !== hideNonWorking || options.constraints !== constraints) dirty.marks = true;
+      if (!options.linkSelection) chosen = new Map();
       // A whole-view lock coming on ends the edit under way, so no gesture, long press or conflict choice writes
       // after it, as making the Gantt again used to stop them. A rule that now locks the edited task ends that edit
       // alone. Both by what the rule answers, not by its identity, so a new inline function every render ends nothing.
@@ -4547,6 +4877,13 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     getZoom: () => levels[zoomAt]!.name,
     setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
+    getCollapsed: collapsedRows,
+    collapseAll() {
+      const { collapsed: _c, collapsedGroups: _g, ...open } = baseQuery();
+      const all = deriveRows(gridSource, open).rows;
+      foldTo(new Set(all.flatMap((r) => (r.kind === 'record' && r.hasChildren ? [r.id] : []))), new Set(all.flatMap((r) => (r.kind === 'group' ? [r.key] : []))));
+    },
+    expandAll: () => foldTo(new Set(branching ? [...collapsed].filter((id) => flagged(store.get(id)) && branches.get(id) !== 'loaded') : []), new Set()),
     focusBar,
     openEditor,
     xOf: (t) => xOf(scale, t),
@@ -4574,9 +4911,23 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       selected = new Set(grid.getSelection().rows ?? []);
       paint();
     },
-    setStatusDate(at) {
-      if (at === statusDate) return;
-      statusDate = at;
+    getLinkSelection: () => [...chosen.keys()],
+    setLinkSelection(ids) {
+      if (frame) flushNow();
+      chosen = new Map(links.filter((l) => options.linkSelection && ids.includes(l.id)).map((l) => [l.id, l]));
+      paint();
+    },
+    setStatusDate(at, projectKey) {
+      if (at === (projectKey === undefined ? statusDate : (options.statusDates?.get(projectKey) ?? null))) return;
+      if (projectKey === undefined) statusDate = at;
+      else {
+        const dates = new Map(options.statusDates);
+        if (at === null) dates.delete(projectKey);
+        else dates.set(projectKey, at);
+        options = { ...options, statusDates: dates };
+      }
+      // The pass reads the dates only where a project has its own.
+      if (projectKey !== undefined || options.statusDates?.size) dirty.schedule = true;
       // The scale covers the line, as it covers a marker, so the same flag that follows `setMarkers` rebuilds it.
       dirty.marks = true;
       later();
@@ -4635,7 +4986,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     recalculate() {
       if (!editable() || destroyed) return 0;
       cancelEdit();
-      const result = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }) });
+      const result = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...statusInput() });
       if (result && !result.ok) {
         refuse(result.cycles[0]?.tasks[0] ?? store.ids()[0]!, { kind: 'cycle', cycles: result.cycles });
         return 0;
@@ -4658,6 +5009,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      offMenu?.();
       editing?.close();
       if (frame) cancelAnimationFrame(frame);
       dropHolding();
@@ -4679,7 +5031,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, statusDate] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

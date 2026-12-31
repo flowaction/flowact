@@ -125,7 +125,11 @@ const COMPONENTS = [
   // +3,271 B: the grid's grouping and data options, as in the grid above. `groupable` is off in a Gantt, whose own
   // `groupBy` groups it, and the pane still carries the code.
   // +8,619 B: the grid's rows, pages and column options above, which its task grid carries.
-  ['createGantt', 'gantt', 84_308, 139_318],
+  // +4,116 B: the collapsed state as data, critical by a measure, capacity over time, a second constraint and its marks
+  // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
+  // the menu gestures. A Gantt with none of these options still carries them.
+  // +606 B: a status date per project, over its own rows and in the scheduling pass.
+  ['createGantt', 'gantt', 84_308, 131_897],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -163,7 +167,8 @@ const COMPONENTS = [
   // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
-  ['createScheduler', 'scheduler', 57_511, 84_538],
+  // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
+  ['createScheduler', 'scheduler', 57_511, 84_584],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -221,7 +226,8 @@ const COMPONENTS = [
   // same `drop` as any other place, with its own refusal, the drop box over the list, and the editor's button.
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimelineView', 'timeline-view', 24_717, 57_744],
+  // +195 B: the same capacity over time.
+  ['createTimelineView', 'timeline-view', 24_717, 57_781],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of

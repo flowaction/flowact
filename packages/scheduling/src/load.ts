@@ -1,6 +1,6 @@
 import type { FieldOf, Id, Store } from '@flowact/data';
 import { elapsedCalendar, type WorkCalendar } from './calendar.ts';
-import { assignmentField, type Assignment, type AssignmentField, type ResourceSource } from './resources.ts';
+import { assignmentField, type Assignment, type AssignmentField, type Capacity, type ResourceSource } from './resources.ts';
 import type { Segment } from './segments.ts';
 import type { Minute } from './time.ts';
 
@@ -13,18 +13,27 @@ export interface LoadItem {
   readonly calendar: WorkCalendar;
 }
 
+/** `[start, end)` cut where `capacity` changes, each part with the units it has. */
+function capacityRuns(capacity: Capacity, start: Minute, end: Minute): readonly (Span & { readonly units: number })[] {
+  if (typeof capacity === 'number') return [{ start, end, units: capacity }];
+  const cuts = new Set<Minute>([start, end]);
+  for (const c of capacity) for (const t of [c.start, c.end]) if (t !== undefined && t > start && t < end) cuts.add(t);
+  const at = [...cuts].sort((a, b) => a - b);
+  return at.slice(1).map((to, i) => ({ start: at[i]!, end: to, units: capacity.find((c) => (c.start ?? -Infinity) <= at[i]! && (c.end ?? Infinity) > at[i]!)?.units ?? 0 }));
+}
+
 /**
  * One resource's booked and available work minutes per period. `periods` are in start order and do not overlap. Load is
  * each item's units times its working minutes inside the period; available is `capacity` times the resource
- * `calendar`'s working minutes in the period. `overAllocated` says which periods book more than the resource has.
+ * `calendar`'s working minutes in the period, each stretch of a capacity that changes counted with its own units. `overAllocated` says which periods book more than the resource has.
  */
 export function resourceLoad(
   items: readonly LoadItem[],
   periods: readonly { readonly start: Minute; readonly end: Minute }[],
   calendar: WorkCalendar,
-  capacity = 1,
+  capacity: Capacity = 1,
 ): readonly { readonly load: number; readonly available: number }[] {
-  const out = periods.map((p) => ({ load: 0, available: capacity * calendar.workBetween(p.start, p.end) }));
+  const out = periods.map((p) => ({ load: 0, available: capacityRuns(capacity, p.start, p.end).reduce((sum, c) => sum + (c.units === 0 ? 0 : c.units * calendar.workBetween(c.start, c.end)), 0) }));
   for (const item of items) {
     // The first period that ends after the item starts.
     let lo = 0;
@@ -220,6 +229,10 @@ function booked(items: readonly LoadItem[], added: readonly LoadItem[], calendar
   return out;
 }
 
+/** `list` cut where `capacity` changes, each part with the units left of it: negative when more is booked. */
+const withRoom = (list: readonly Booked[], capacity: Capacity): readonly (Booked & { readonly room: number })[] =>
+  list.flatMap((b) => capacityRuns(capacity, b.start, b.end).map((c) => ({ ...b, start: c.start, end: c.end, room: c.units - b.units })));
+
 /** Appends `run` to `runs`, joined to the last run when it starts where that one ends. */
 function join(runs: Span[], run: Span): void {
   const last = runs.at(-1);
@@ -231,9 +244,9 @@ function join(runs: Span[], run: Span): void {
  * The longest spans in `range` where the resource `calendar` works and `capacity` less the units `items` book at that
  * instant leaves at least `need`, in start order.
  */
-export function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: number, need: number, range: Span): readonly Span[] {
+export function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity, need: number, range: Span): readonly Span[] {
   const out: Span[] = [];
-  for (const b of booked(items, [], calendar, range)) if (capacity - b.units >= need - EPSILON) join(out, b);
+  for (const b of withRoom(booked(items, [], calendar, range), capacity)) if (b.room >= need - EPSILON) join(out, b);
   return out;
 }
 
@@ -241,12 +254,12 @@ export function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, cap
  * The first span where `added` books the resource and, with `items`, more units than `capacity` at once, in the
  * resource `calendar`'s working time. Undefined when there is none.
  */
-export function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: number): Span | undefined {
+export function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity): Span | undefined {
   if (added.length === 0) return undefined;
   const range = { start: Math.min(...added.map((a) => a.start)) as Minute, end: Math.max(...added.map((a) => a.end)) as Minute };
   const out: Span[] = [];
-  for (const b of booked(items, added, calendar, range)) {
-    if (b.added > EPSILON && b.units > capacity + EPSILON) join(out, b);
+  for (const b of withRoom(booked(items, added, calendar, range), capacity)) {
+    if (b.added > EPSILON && b.room < -EPSILON) join(out, b);
     else if (out.length > 0) break;
   }
   return out[0];

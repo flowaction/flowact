@@ -29,7 +29,7 @@
     host.style.height = '100%';
     void remake;
     const gantt = untrack(() => {
-      return createGantt(host, {
+      return createGantt<R, U>(host, {
         ...defined(props, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(props.bar && { barContent: snippetBar(props.bar, context) }),
@@ -38,7 +38,10 @@
         onColumnStateChange: (s) => props.onColumnStateChange?.(s),
         onZoomChange: (z) => props.onZoomChange?.(z),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
+        onCollapsedChange: (c) => props.onCollapsedChange?.(c),
+        onLinkSelectionChange: (c) => props.onLinkSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });
     });
     current = gantt;
@@ -54,6 +57,7 @@
     watch(() => props.zoom, (z) => z !== undefined && gantt.setZoom(z));
     watch(() => props.columnState, (s) => s && gantt.setColumnState(s));
     watch(() => props.selection, (s) => s && gantt.setSelection(s));
+    watch(() => props.collapsed, (c) => c && gantt.setCollapsed(c));
     watch(() => props.markers, (m) => gantt.setMarkers(m ?? []));
     watch(() => props.statusDate, (at) => gantt.setStatusDate(at ?? null));
     watch(() => props.layers, (l) => gantt.setLayers(l ?? []));

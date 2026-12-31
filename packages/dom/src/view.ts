@@ -37,6 +37,17 @@ export interface OpenInfo<R> {
 }
 
 /**
+ * The payload of `onMenu`: the record a menu was asked for, and where to draw it. `event` is a `contextmenu` for a right
+ * click, a `touchend` for a long press, or a `keydown` for Shift+F10; `preventDefault()` on it keeps the browser's menu,
+ * or the view's own, from opening.
+ */
+export interface MenuInfo<R> extends OpenInfo<R> {
+  /** The place in client pixels: under the pointer, or at the lower inline start corner of the focused record for a key. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
  * Whether a view may edit a record. `true` locks every record, a function locks the records it answers true for.
  * Default `false`. A locked record draws no resize, link or progress handle, and no gesture of any kind, pointer,
  * touch or keyboard, moves it, resizes it, deletes it, links it or edits it in place; a keyboard attempt says why

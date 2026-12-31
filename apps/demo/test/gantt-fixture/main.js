@@ -53,6 +53,7 @@ const statusDate = params.has('status') ? Date.parse(params.get('status')) / 60_
 const fields = {
   ...(params.has('endonly') ? { ...s.fields, duration: undefined } : s.fields),
   ...(editor !== null && { progress: 'progress' }),
+  ...(params.has('second') && { secondConstraint: 'limit' }),
   ...(actuals && { actualStart: 'actualStart', actualEnd: 'actualEnd', remaining: 'remaining' }),
 };
 /** The page's own editor: one name box, to show that `editor` replaces the body of the dialog and not the dialog. */

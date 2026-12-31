@@ -67,6 +67,6 @@ document.getElementById('zoom-out')!.addEventListener('click', () => {
   sync();
 });
 
-const demo: GanttDemo = { zoom: (name) => (gantt.setZoom(name), sync()), columnState: (s) => gantt.setColumnState(s), selection: (ids) => gantt.setSelection(ids), markers: (m) => gantt.setMarkers(m), statusDate: (at) => gantt.setStatusDate(at), layers: (l) => gantt.setLayers(l), alternative: (a) => gantt.setAlternative(a), baselines: (b) => gantt.setBaselines(b), calendars: (c) => gantt.setCalendars(c), unmount: () => gantt.destroy() };
+const demo: GanttDemo = { collapsed: (rows) => gantt.setCollapsed(rows), zoom: (name) => (gantt.setZoom(name), sync()), columnState: (s) => gantt.setColumnState(s), selection: (ids) => gantt.setSelection(ids), markers: (m) => gantt.setMarkers(m), statusDate: (at) => gantt.setStatusDate(at), layers: (l) => gantt.setLayers(l), alternative: (a) => gantt.setAlternative(a), baselines: (b) => gantt.setBaselines(b), calendars: (c) => gantt.setCalendars(c), unmount: () => gantt.destroy() };
 levelButtons(demo.alternative);
 Object.assign(window, { gantt, store, scheduler, previews, columnStates, zooms, selections, opens, demo, createGantt, ganttOptions: options, ganttSheet, toXlsx, barContentLog, tooltipLog });
