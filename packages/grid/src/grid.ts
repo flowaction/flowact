@@ -2775,7 +2775,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const { win, branches } = range ?? {};
     const len = d.rows.length;
     tops = !win ? topRows(d.rows, pt, len - pb) : (branches?.tops ?? { total: win.length, counted: win.counted, at: (k) => Math.min(k, win.length), of: (i) => i });
-    if (tops.counted && (page - 1) * size >= tops.total) paging = { page: (page = Math.max(1, Math.ceil(tops.total / size))), size };
+    // A full load on its way: the page asked for waits for its records.
+    const empty = !win && !tops.total && connection?.complete === false;
+    if (tops.counted && !empty && (page - 1) * size >= tops.total) paging = { page: (page = Math.max(1, Math.ceil(tops.total / size))), size };
     const from = tops.at((page - 1) * size);
     // Before the server has said how many rows there are, a page past those received holds one row that loads.
     const to = Math.max(tops.at(page * size), tops.counted ? 0 : from + 1);

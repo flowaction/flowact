@@ -117,3 +117,15 @@ test('Alt with the arrows moves selected rows of two parents, and into a shut pa
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a saved page waits for the records of a full load', { skip }, async () => {
+  const tab = await build(0, (store) => {
+    const connection = window.lib.connect(store, { load: () => new Promise((r) => (window.arrive = r)), save: async () => ({}) }, { getId: (r) => r.id });
+    return { connection, page: { page: 3, size: 5 } };
+  });
+  await tab.evaluate(() => window.arrive(Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, name: 'n' }))));
+  await frames(tab);
+  assert.deepEqual([await order(tab), await tab.evaluate(() => window.g.getPage())], [['r10', 'r11', 'r12', 'r13', 'r14'], { page: 3, size: 5, pages: 4, total: 20 }]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
