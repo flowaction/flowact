@@ -365,14 +365,20 @@ test('the header stays inside the window at every width', { skip }, async () => 
   await page.close();
 });
 
-test('a block at the width of a phone, its code with its records, and the search', { skip }, async () => {
+test('a block at the width of a phone, its code inside the page with its records, and the search', { skip }, async () => {
   const { page, wrong } = await open('/blocks/schedule');
   const block = page.locator('#task-detail');
-  await block.getByRole('button', { name: 'Phone' }).click();
+  await block.getByRole('button', { name: 'Mobile' }).click();
   assert.ok((await block.locator('.block-live').boundingBox()).width < 391);
   await block.getByRole('button', { name: 'Code' }).click();
   await block.getByText("from 'flowact/gantt'").first().waitFor();
   assert.equal(await block.locator('.take').count(), 2);
+  // Long lines scroll inside the code, or are none: the code is as wide as the block it belongs to.
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const wide = await block.evaluate((one) => ({ block: one.clientWidth, code: Math.max(...[...one.querySelectorAll('.take, .take pre')].map((each) => each.getBoundingClientRect().width)), page: document.documentElement.scrollWidth - innerWidth }));
+    assert.ok(wide.code <= wide.block && wide.page <= 0, `${width}: ${JSON.stringify(wide)}`);
+  }
   await page.goto(`${address}/blocks`);
   await page.getByRole('searchbox', { name: 'Find a block' }).fill('delete');
   await page.getByRole('link', { name: 'Delete confirmation' }).click();

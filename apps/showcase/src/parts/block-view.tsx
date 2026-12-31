@@ -7,7 +7,7 @@ import { Code } from './code.tsx';
 import { useNear } from './set-scene.tsx';
 
 const LIVE: Readonly<Record<string, ComponentType>> = Object.fromEntries(BLOCKS.map(([id]) => [id, lazy(() => import(`../blocks/${id}.tsx`))]));
-const SHOW = [{ value: 'wide', label: 'Preview' }, { value: 'phone', label: 'Phone' }, { value: 'code', label: 'Code' }];
+const SHOW = [{ value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Mobile' }, { value: 'code', label: 'Code' }];
 
 /** One block at work at the top of the list, so the first thing to see is the real thing. */
 export function BlockLead({ id }: { id: string }) {
@@ -18,7 +18,7 @@ export function BlockLead({ id }: { id: string }) {
 
 export function BlockView({ id, block: { title, text, data } }: { id: string; block: Block }) {
   const [room, near] = useNear();
-  const [show, setShow] = useState('wide');
+  const [show, setShow] = useState('desktop');
   const Live = LIVE[id]!;
   return (
     <article id={id} className="block" aria-labelledby={`${id}-title`}>
