@@ -55,9 +55,10 @@ after(async () => {
 async function open(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
   const wrong = [];
-  page.on('pageerror', (error) => wrong.push(error.message));
   // WebKit names a page fetched ahead and cut off by the next one an error.
-  page.on('console', (message) => message.type() === 'error' && !message.text().endsWith('due to access control checks.') && wrong.push(message.text()));
+  const say = (text) => text.endsWith('due to access control checks.') || wrong.push(text);
+  page.on('pageerror', (error) => say(error.message));
+  page.on('console', (message) => message.type() === 'error' && say(message.text()));
   page.on('request', (request) => /^(data|blob):/.test(request.url()) || request.url().startsWith(address) || wrong.push(`asks ${request.url()}`));
   // What a script changed before React took the page over: it names the element if the two ever disagree.
   await page.addInitScript(() => {
@@ -120,9 +121,9 @@ test('the scene of every set draws, and nothing sticks out of its place', { skip
 });
 
 /** Runs `check` over the list, six at a time, or one for each core where there are fewer. */
-const each = async (list, check) => {
+const each = async (list, check, at = 6) => {
   const rest = [...list];
-  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(at, availableParallelism()) }, async () => {
     while (rest.length) await check(rest.shift());
   }));
 };
@@ -313,7 +314,8 @@ test('the blocks do what their buttons say', { skip }, async () => {
   };
   // Firefox has one mouse for all its pages, so a use that rests or drags it goes alone.
   const rests = ([, , use]) => /\.hover\(|\.dragTo\(|mouse\./.test(String(use));
-  await each(USES.filter((one) => !rests(one)), check);
+  // All pages of a Firefox share one mouse, and two presses at once wait for each other.
+  await each(USES.filter((one) => !rests(one)), check, process.env.FLOWACT_BROWSER === 'firefox' ? 1 : 6);
   for (const one of USES.filter(rests)) await check(one);
   assert.deepEqual(off, []);
 });

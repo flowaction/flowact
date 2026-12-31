@@ -51,7 +51,8 @@ async function open(framework, name, pages) {
   page.on('pageerror', (error) => error.message.startsWith('ResizeObserver loop') || page.wrong.push(error.message.split('\n')[0]));
   page.on('console', (one) => one.type() === 'error' && page.wrong.push(one.text().split('\n')[0]));
   // Random ids are the same in each framework, and time moves only when the test says so.
-  await page.addInitScript(() => { let n = 0; Math.random = () => 0.137; crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`; });
+  // Nothing prints: the print window of Firefox stops all its pages.
+  await page.addInitScript(() => { let n = 0; window.print = () => {}; Math.random = () => 0.137; crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`; });
   await page.clock.install({ time: new Date('2027-01-19T10:00:00Z') });
   await page.goto(`http://127.0.0.1:${server.address().port}/${framework}.html?name=${name}`);
   await page.waitForFunction(() => document.querySelector('#root')?.childElementCount);
@@ -121,29 +122,20 @@ async function compare(framework, name) {
 for (const framework of frameworks) {
   test(`every block works in ${framework} as it does in React`, { skip }, async () => {
     const off = [];
-    const again = [];
-    const run = async (some, at, late) => {
-      const left = [...some];
+    // Firefox gets slower with every page it has opened, so it starts anew for every 25 blocks.
+    const [size, at] = process.env.FLOWACT_BROWSER === 'firefox' ? [25, 4] : [names.length, 8];
+    for (let from = 0; from < names.length; from += size) {
+      if (from) {
+        await browser.close();
+        browser = await launch();
+      }
+      const left = names.slice(from, from + size);
       await Promise.all(Array.from({ length: at }, async () => {
         for (let name; (name = left.pop());) {
           const wrong = await Promise.race([compare(framework, name), sleep(LIMIT).then(() => 'no end in sight')]).catch((error) => error.message.split('\n')[0]);
-          if (wrong && late && /Timeout|no end in sight/.test(wrong)) again.push(name);
-          else if (wrong) off.push(`${name}: ${wrong}`);
+          if (wrong) off.push(`${name}: ${wrong}`);
         }
       }));
-    };
-    const fresh = async () => {
-      await Promise.race([browser.close(), sleep(5000)]);
-      browser = await launch();
-    };
-    for (let from = 0; from < names.length; from += 50) {
-      if (from) await fresh();
-      await run(names.slice(from, from + 50), 8, true);
-    }
-    // A browser that stops answering says nothing about a block, so those get a new one, with less to do.
-    if (again.length) {
-      await fresh();
-      await run(again, 2, false);
     }
     assert.deepEqual(off.sort(), []);
   });
