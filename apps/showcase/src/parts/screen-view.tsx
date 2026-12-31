@@ -6,7 +6,7 @@ import { codeOf, SCREENS, type ScreenName } from '../screens.ts';
 import { Code } from './code.tsx';
 import { Frame } from './frame.tsx';
 
-const WIDTHS = [{ value: 'full', label: 'Desktop' }, { value: '820', label: 'Tablet' }, { value: '390', label: 'Phone' }];
+const WIDTHS = [{ value: 'full', label: 'Desktop' }, { value: '820', label: 'Tablet' }, { value: '390', label: 'Mobile' }];
 const SHOW = [{ value: 'screen', label: 'Screen' }, { value: 'code', label: 'Code' }];
 const AS_MADE: Look['display'] = {};
 

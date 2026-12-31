@@ -192,8 +192,8 @@ li:hover > .shot { border-color: var(--fs-primary); }
 .block-live p { max-width: none; }
 /* About the height of a block, so the page moves little when one above the reader comes in. */
 .block-live > .wait { height: 330px; }
-.block-room[data-show='phone'] .block-live { width: 390px; max-width: 100%; margin-inline: auto; padding: 16px; }
-.block-code { display: grid; gap: 16px; }
+.block-room[data-show='mobile'] .block-live { width: 390px; max-width: 100%; margin-inline: auto; padding: 16px; }
+.block-code { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .set > .block { margin-top: 0; }
 @media (max-width: 900px) { .cell.cell { grid-column: 1 / -1 !important; } .ask.ask { flex-wrap: wrap; } .ask.ask nav { flex-basis: 100%; } }
 /* An example keeps to its place, whatever it is: a sidebar, a skip link, or a page of rows. */
