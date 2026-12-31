@@ -64,7 +64,7 @@ export interface MonthPickerProps {
 type MonthState = Omit<DateState, 'messages'> & Pick<MonthPickerProps, 'isMonthDisabled' | 'placeholder' | 'messages'>;
 
 const CSS =
-  '.fs-month-picker{position:relative;display:inline-block;box-sizing:border-box;width:220px;max-width:100%}.fs-month-field{position:relative;padding-inline-end:4px}.fs-month-field.is-disabled{opacity:.5}.fs-month-field.is-readonly{background:var(--fs-muted);--_shadow:0 0 #0000}' +
+  '.fs-month-picker{position:relative;display:inline-block;box-sizing:border-box;width:max-content;min-width:min(220px,100%);max-width:100%}.fs-month-field{position:relative;padding-inline-end:4px}.fs-month-field.is-disabled{opacity:.5}.fs-month-field.is-readonly{background:var(--fs-muted);--_shadow:0 0 #0000}' +
   // The press area covers the box, under the clear button.
   '.fs-month-value{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:none;cursor:pointer}.fs-month-value.is-placeholder{color:var(--fs-muted-fg)}.fs-month-value:is(:disabled,[aria-readonly="true"]){cursor:default}' +
   '.fs-month-value::after{content:"";position:absolute;inset:0}.fs-month-field > .fs-btn{z-index:1;--_fg:var(--fs-muted-fg)}.fs-month-field > .fs-btn:hover{--_fg:var(--fs-fg)}.fs-month-field > .fs-icon:last-child{margin-inline:4px}.fs-month-field > .fs-btn[hidden]{display:none}' +

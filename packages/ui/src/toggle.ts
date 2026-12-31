@@ -51,9 +51,9 @@ export interface ToggleGroupProps<Icon = string> {
 
 const OWN_CSS =
   '.fs-toggle[aria-pressed="true"]{--_shadow:inset 0 0 0 1px color-mix(in oklab,var(--fs-selected-fg) 55%,transparent)}.fs-toggle[aria-disabled="true"]{opacity:.5;cursor:not-allowed}.fs-toggle[aria-disabled="true"]::before{display:none}' +
-  '.fs-toggles{display:inline-flex;flex-wrap:wrap;max-width:100%}.fs-toggles[data-orientation="vertical"]{flex-direction:column;align-items:stretch}.fs-group.fs-toggles{flex-wrap:nowrap}' +
+  '.fs-toggles{display:inline-flex;flex-wrap:wrap;max-width:100%}.fs-toggles[data-orientation="vertical"]{flex-direction:column;align-items:stretch}' +
   [1, 2, 3, 4].map((n) => `.fs-toggles[data-spacing="${n}"]{gap:${n * 4}px}`).join('') +
-  '.fs-group > .fs-toggle[aria-pressed="true"]{z-index:1}.fs-seg[data-size="sm"]{height:var(--fs-control-sm)}.fs-seg[data-size="lg"]{height:var(--fs-control-lg)}.fs-seg.fs-toggles{flex-wrap:nowrap}.fs-seg[data-orientation="vertical"]{height:auto}.fs-seg[data-orientation="vertical"] > .fs-seg-item{height:calc(var(--fs-control-md) - 2 * var(--fs-seg-pad))}' +
+  '.fs-group > .fs-toggle[aria-pressed="true"]{z-index:1}.fs-seg.fs-toggles{--_h:var(--fs-control-md);height:auto}.fs-toolbar .fs-seg.fs-toggles{--_h:var(--fs-control-sm)}.fs-seg.fs-toggles[data-size="sm"]{--_h:var(--fs-control-sm)}.fs-seg.fs-toggles[data-size="lg"]{--_h:var(--fs-control-lg)}.fs-seg.fs-toggles > .fs-seg-item{height:calc(var(--_h) - 2 * var(--fs-seg-pad) - 2px)}.fs-seg[data-orientation="vertical"]{height:auto}.fs-seg[data-orientation="vertical"] > .fs-seg-item{height:calc(var(--fs-control-md) - 2 * var(--fs-seg-pad))}' +
   '.fs-seg-item.fs-toggle[aria-pressed="true"]{font-weight:600}';
 
 /** The attached group shares its rules with `ButtonGroup`. */

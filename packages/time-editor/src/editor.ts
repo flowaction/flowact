@@ -177,7 +177,7 @@ function same(a: Value | null, b: Value | null): boolean {
  */
 const STYLE =
   '.fs-time-editor,.fs-time-range,.fs-recurrence{font-family:var(--fs-font);font-variant-numeric:var(--fs-numeric);letter-spacing:var(--fs-letter-spacing)}' +
-  '.fs-time-editor,.fs-time-range{display:inline-grid;justify-items:start;gap:4px;max-width:100%;vertical-align:middle}' +
+  '.fs-time-editor,.fs-time-range{display:inline-grid;grid-template-columns:minmax(0,auto);justify-items:start;gap:4px;max-width:100%;vertical-align:middle}' +
   // A host hides a help line with `hidden` (Grid, in favor of its own message): over the help class's display.
   ':is(.fs-time-editor,.fs-time-range) [hidden]{display:none}' +
   '.fs-time-field{width:auto;max-width:100%;gap:6px}' +
@@ -195,8 +195,8 @@ const STYLE =
   // A range: start cell, arrow and end cell, each as wide as its value; the arrow and end move to a new line when narrow.
   '.fs-time-range-field{flex-wrap:wrap;height:auto;min-height:var(--fs-control-md);padding-block:2px}' +
   '.fs-time-ends{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;flex:1 1 0%;min-width:0}' +
-  '.fs-time-end,.fs-time-range .fs-time-editor{display:inline-flex;align-items:center;gap:6px}' +
-  '.fs-time-ends input{flex:none;height:calc(var(--fs-control-md) - 8px)}' +
+  '.fs-time-end,.fs-time-range .fs-time-editor{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}' +
+  '.fs-time-ends input{flex:0 1 auto;height:calc(var(--fs-control-md) - 8px)}' +
   '.fs-time-arrow{color:var(--fs-muted-fg)}' +
   '.fs-time-help{display:grid;gap:2px}.fs-time-help:not(:has(:not(:empty))){display:none}.fs-time-help>.is-same{display:none}' +
   ':is(.fs-time-editor,.fs-time-help,.fs-recurrence)>.fs-help:empty,.fs-recurrence .fs-help:empty{display:none}' +

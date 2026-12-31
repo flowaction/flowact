@@ -1,6 +1,6 @@
 /* Page chrome of the basic UI kit pages. No kit rule is here: the kit brings its own from @flowact/ui-css. */
-.ui-basics { display: grid; gap: 16px; justify-items: start; padding: 16px; }
-.ui-basics > section { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ui-basics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; padding: 16px; }
+.ui-basics > section { max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ui-stack { display: grid; gap: 8px; justify-items: start; }
 /* Narrower than the longest option, so a popup cannot take its width from the trigger alone. */
 #narrow { width: 120px; }
@@ -16,7 +16,7 @@
 .ui-views #gantt, .ui-views #grid { height: 240px; }
 .ui-views #grid { margin-top: 16px; }
 /* The fields pages: two columns of fields, each as wide as a form usually is. */
-.ui-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; align-items: start; padding: 16px; }
+.ui-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 24px; align-items: start; padding: 16px; }
 .ui-fields > section { display: grid; gap: 16px; }
 .ui-row { display: flex; gap: 8px; align-items: center; }
 /* A component under its name, as the Select and Combobox pages lay them out. */
