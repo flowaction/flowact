@@ -1,6 +1,7 @@
 name: CI
 
-# Runs the checks that need no browser, on Ubuntu, for a pull request to main or by hand. The browser suite is browser.yml.
+# For a pull request to main or by hand: the checks that need no browser, on Ubuntu, and the two sites in Chrome, on
+# macOS, where their tests are written. The browser suite of the kit is browser.yml.
 on:
   workflow_dispatch:
   pull_request:
@@ -29,3 +30,19 @@ jobs:
         with:
           browsers: 'false'
       - run: pnpm check:fast
+
+  sites:
+    name: ${{ matrix.app }} in Chrome
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [showcase, site]
+    env:
+      FLOWACT_TIMING: report
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup
+      - working-directory: apps/${{ matrix.app }}
+        run: pnpm test
