@@ -74,7 +74,8 @@ export const INPUT_CSS =
   `.fs-field:is([readonly],:has(> [readonly])){background:var(--fs-muted);--_shadow:0 0 #0000}` +
   '.fs-input{outline:none;appearance:none;min-width:0}.fs-input::placeholder{color:var(--fs-muted-fg);opacity:1}' +
   '.fs-input[type="file"]{padding-inline-start:4px;line-height:calc(var(--fs-control-md) - 2px)}.fs-input::file-selector-button{height:calc(100% - 8px);margin:0;margin-inline-end:8px;padding:0 10px;border:0;border-radius:var(--fs-radius-item);background:var(--fs-muted);color:var(--fs-fg);font:inherit;font-weight:500;line-height:1;cursor:pointer}' +
-  '.fs-textarea{display:block;height:auto;padding-block:8px;line-height:1.5;resize:vertical}.fs-textarea[data-resize="none"]{resize:none}' +
+  // Two classes: a part that comes later brings .fs-field again, and its height would win over one class.
+  '.fs-field.fs-textarea{display:block;height:auto;padding-block:8px;line-height:1.5;resize:vertical}.fs-textarea[data-resize="none"]{resize:none}' +
   // Rows are set through CSSOM by `fitRows`.
   '.fs-textarea[data-auto]{box-sizing:border-box;min-height:calc(var(--_min,3) * 1lh + 18px);max-height:calc(var(--_max,12) * 1lh + 18px)}' +
   // iOS zooms the page into a focused field whose text is below 16px.

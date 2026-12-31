@@ -119,6 +119,10 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .block > header p { margin: 2px 0 0; color: var(--fs-muted-fg); }
 .block-room { border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); background: var(--fs-surface-2); overflow: hidden; }
 .block-live { box-sizing: border-box; container-type: inline-size; padding: clamp(16px, 3vw, 32px); background: var(--fs-bg); color: var(--fs-fg); font-family: var(--fs-font); font-size: 14px; }
+/* The line length of the site is not for the text of a block: a person who copies it gets none. */
+.block-live p { max-width: none; }
+/* About the height of a block, so the page moves little when one above the reader comes in. */
+.block-live > .wait { height: 330px; }
 .block-room[data-show='phone'] .block-live { width: 390px; max-width: 100%; margin-inline: auto; padding: 16px; }
 .block-code { display: grid; gap: 16px; }
 .set > .block { margin-top: 0; }
