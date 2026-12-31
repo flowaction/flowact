@@ -3380,7 +3380,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       lay.cols.map((c) => c.id),
       from,
       to,
-      SELECT_COLUMN,
+      TOOLS,
     );
 
   /** Display cell of the active range's anchor, else the focused cell. */

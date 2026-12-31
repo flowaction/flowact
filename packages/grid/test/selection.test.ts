@@ -55,9 +55,9 @@ const positions = (rows: readonly Id[], cols: readonly string[]): Positions => {
 test('rangeBetween walks from the anchor to the far corner, skipping group rows and the skipped column', () => {
   const rows = [record(1), group('g'), record(2), record(3)];
   assert.deepEqual(recordsBetween(rows, 3, 0), [3, 2, 1]);
-  assert.deepEqual(rangeBetween(rows, ['sel', 'a', 'b', 'c'], { row: 3, col: 3 }, { row: 0, col: 0 }, 'sel'), { rows: [3, 2, 1], cols: ['c', 'b', 'a'] });
+  assert.deepEqual(rangeBetween(rows, ['sel', 'a', 'b', 'c'], { row: 3, col: 3 }, { row: 0, col: 0 }, new Set(['sel'])), { rows: [3, 2, 1], cols: ['c', 'b', 'a'] });
   assert.equal(rangeBetween(rows, ['sel', 'a'], { row: 1, col: 0 }, { row: 1, col: 1 }), null, 'a group row alone is no range');
-  assert.equal(rangeBetween(rows, ['sel', 'a'], { row: 0, col: 0 }, { row: 2, col: 0 }, 'sel'), null, 'the checkbox column alone is no range');
+  assert.equal(rangeBetween(rows, ['sel', 'a'], { row: 0, col: 0 }, { row: 2, col: 0 }, new Set(['sel'])), null, 'the checkbox column alone is no range');
 });
 
 test('a range made in one order names the same records and columns after random sorts, filters, and column moves', () => {
