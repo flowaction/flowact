@@ -23,16 +23,18 @@ const packages = join(repo, 'packages');
 /** Words after which a README is split at its headings. Set so that a page stays readable in one sitting. */
 const BUDGET = 3500;
 
-// The sidebar groups the brief fixed. Every package README must sit in one of them, so a new package cannot be
-// added to the suite and quietly stay out of the reference.
+// The sidebar: what a reader looks for first, under the name they know it by. A package name is for the import line.
+// Every package README must sit in one of these groups, so a new package cannot be added to the suite and quietly
+// stay out of the reference.
 const GROUPS = [
-  ['Schedule views', ['gantt', 'scheduler', 'kanban', 'timeline-view', 'graph', 'timeline']],
-  ['Data views', ['grid', 'chart', 'dom', 'virtual']],
-  ['Basic UI', ['ui', 'ui-css', 'ui-react', 'ui-vue', 'ui-svelte', 'ui-angular']],
-  ['Calculation and formats', ['time', 'recurrence', 'data', 'scheduling', 'icalendar', 'mspdi', 'export', 'time-editor']],
-  ['Theme', ['theme']],
-  ['Frameworks', ['react', 'vue', 'svelte', 'angular']],
+  ['Views', { gantt: 'Gantt', scheduler: 'Scheduler', kanban: 'Kanban', 'timeline-view': 'Timeline', grid: 'Grid', chart: 'Charts', graph: 'Diagrams', 'time-editor': 'Time editors' }],
+  ['Theme and shared rules', { theme: 'Presets and tokens', ui: 'What every component follows', 'ui-css': 'Control styles' }],
+  ['Data and calculation', { data: 'Store and server data', scheduling: 'Scheduling engine', time: 'Dates and times', recurrence: 'Recurrence', timeline: 'Time axis', dom: 'Virtual list', virtual: 'Virtual window' }],
+  ['Import and export', { export: 'CSV, XLSX, PDF, and PNG', icalendar: 'iCalendar', mspdi: 'Project XML (MSPDI)' }],
 ];
+/** Each framework is a group of its own: its components, and the views as components of it. */
+const FRAMEWORKS = ['react', 'vue', 'svelte', 'angular'];
+const LABELS = Object.assign({}, ...GROUPS.map(([, names]) => names), ...FRAMEWORKS.map((name) => ({ [name]: `Views in ${title(name)}`, [`ui-${name}`]: title(name) })));
 
 // A picture becomes a tag of its own, so it can be loaded late: a reference page carries up to six screenshots.
 const PICTURE = /!\[([^\]]*)\]\(https:\/\/raw\.githubusercontent\.com\/flowaction\/flowact\/main\/([^)\s]+)\)/g;
@@ -149,8 +151,32 @@ const href = (path) => `/reference/${path.replace(/\/index$/, '')}/`;
 /** Frontmatter needs the title quoted, and a title of its own cannot carry a quote. */
 const quote = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
+function title(word) {
+  return `${word[0].toUpperCase()}${word.slice(1)}`;
+}
+
 /** `ui-react` is React. */
-const framework = (name) => `${name[3].toUpperCase()}${name.slice(4)}`;
+const framework = (name) => title(name.slice(3));
+
+/**
+ * What a search result says about a page, as plain text: as many whole sentences of its first paragraph as fit. A page
+ * without one gives its first list item, and a page of tables or parts the names in them.
+ */
+function lead(lines, parts = [], most = 155) {
+  const blocks = lines.join('\n').replace(/^```[\s\S]*?^```/gm, '').split(/\n\s*\n/).map((one) => one.trim());
+  const rows = blocks.find((one) => one.startsWith('|'))?.split('\n').slice(2).filter((row) => row.startsWith('|')).map((row) => row.split(/(?<!\\)\|/)[1].trim()) ?? [];
+  const names = [...blocks.flatMap((one) => /^#+ (.*)/.exec(one)?.[1] ?? []), ...parts, ...rows];
+  const prose = blocks.find((one) => /^[^|#<!-]/.test(one) && !one.startsWith('Install [') && !one.startsWith('[Source]'))
+    ?? blocks.find((one) => one.startsWith('- '))?.split(/\n *- /)[0].slice(2)
+    ?? (names.length ? `${names.join(', ')}.` : 'An example in code.');
+  const text = prose.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/ ?\(?https?:[^\s)]+\)?|<[A-Z]\w*>|`|\*\*/g, '').replace(/\s+/g, ' ');
+  let out = '';
+  for (const sentence of text.split(/(?<=[.!?:]) (?=[A-Z`])/)) {
+    if (out && out.length + sentence.length >= most) break;
+    out += `${out && ' '}${sentence}`;
+  }
+  return out.length <= most ? out : `${out.slice(0, most - 3).replace(/[\s.,;:(]*\s\S*$/, '')}...`;
+}
 
 /** The running example of a component, above the code it runs. tools/parts.mjs builds the page in the frame. */
 function running(name, title, lines, at) {
@@ -170,8 +196,8 @@ const link = (target, text) => `[${text}](${target})`;
 export function generate({ out, images, base = '/', repository }) {
   const at = (path) => `${base.replace(/\/$/, '')}${path}`;
   const names = readdirSync(packages).filter((n) => !n.startsWith('.')).sort();
-  const ungrouped = names.filter((n) => !GROUPS.some(([, list]) => list.includes(n)));
-  if (ungrouped.length) throw new Error(`packages in no reference group: ${ungrouped.join(', ')}. Add them to GROUPS in apps/site/tools/reference.mjs`);
+  const ungrouped = names.filter((n) => !LABELS[n]);
+  if (ungrouped.length) throw new Error(`packages in no reference group: ${ungrouped.join(', ')}. Name them in GROUPS in apps/site/tools/reference.mjs`);
 
   rmSync(out, { recursive: true, force: true });
   const pictures = new Set();
@@ -209,15 +235,17 @@ export function generate({ out, images, base = '/', repository }) {
       // Where the package itself is. A reader who wants the code should not have to
       // guess the folder from the name.
       const source = repository ? ['', link(`${repository}/tree/main/packages/${name}`, 'Source')] : [];
-      written.push({ name, page, file, component: listed.has(slug(page.title)), lines: [...page.lines, ...contents, ...source] });
+      const component = listed.has(slug(page.title));
+      const about = component ? `${page.title} for ${framework(name)}. ` : page === pages[0] ? (FRAMEWORKS.includes(name) ? `${LABELS[name]}. ` : '') : `${LABELS[name]}: ${page.title.replaceAll('`', '')}. `;
+      written.push({ name, page, file, component, description: `${about}${lead(page.lines, page.children?.map((c) => c.title))}`.trim(), lines: [...page.lines, ...contents, ...source] });
     }
   }
   // Four packages have a page called Button. Search holds the React one, or the first that has the component, and
   // every one of them leads to the others.
-  for (const { name, page, file, component, lines } of written) {
+  for (const { name, page, file, component, description, lines } of written) {
     const same = component ? written.filter((other) => other.component && other.page.title === page.title) : [];
     const others = same.filter((other) => other.name !== name).map((other) => link(at(href(other.page.path)), framework(other.name)));
-    const front = [`title: ${quote(component ? `${page.title} (${framework(name)})` : page.title)}`, ...(component && same.find((one) => one.name === 'ui-react' || !same.some((two) => two.name === 'ui-react')).name !== name ? ['pagefind: false'] : [])];
+    const front = [`title: ${quote(component ? `${page.title} (${framework(name)})` : page.title)}`, `description: ${quote(description)}`, ...(component && same.find((one) => one.name === 'ui-react' || !same.some((two) => two.name === 'ui-react')).name !== name ? ['pagefind: false'] : [])];
     const also = others.length ? [`The same component for ${others.join(', ')}.`, ''] : [];
     writeFileSync(file, `---\n${front.join('\n')}\n---\n\n${trim([...also, ...(component ? running(name, page.title, lines, at) : lines)])}\n`);
   }
@@ -232,12 +260,21 @@ export function generate({ out, images, base = '/', repository }) {
   const item = (page) => (page.children?.length ? { label: page.label, collapsed: true, items: [{ label: 'Overview', link: href(page.path) }, ...page.children.map(item)] } : { label: page.label, link: href(page.path) });
   const entry = (name) => {
     const [first, ...rest] = byName.get(name);
-    if (!rest.length) return { label: name, link: href(first.path) };
-    // A hundred components in one list is no way to find one, so they sit under the categories of their README.
+    const label = LABELS[name];
+    if (!rest.length) return { label, link: href(first.path) };
+    // A hundred components in one list is no way to find one, so they sit under the categories of their README. The
+    // categories stay open: one press on a framework shows every component it has.
     const inGroup = new Set(first.categories?.flatMap((c) => c.pages));
-    const groups = (first.categories ?? []).map((c) => ({ label: c.label, collapsed: true, items: c.pages.map(item) }));
-    return { label: name, collapsed: true, items: [{ label: 'Overview', link: href(first.path) }, ...first.children.filter((c) => !inGroup.has(c)).map(item), ...groups] };
+    const groups = (first.categories ?? []).map((c) => ({ label: c.label, items: c.pages.map(item) }));
+    return { label, collapsed: true, items: [{ label: 'Overview', link: href(first.path) }, ...first.children.filter((c) => !inGroup.has(c)).map(item), ...groups] };
   };
-  const sidebar = GROUPS.map(([label, list]) => ({ label, collapsed: true, items: list.map(entry) }));
+  const kit = (name) => {
+    const { items: [overview, ...items], ...group } = entry(`ui-${name}`);
+    return { ...group, items: [overview, entry(name), ...items] };
+  };
+  const sidebar = [
+    { label: 'Components', items: FRAMEWORKS.map(kit) },
+    ...GROUPS.map(([label, names]) => ({ label, collapsed: true, items: Object.keys(names).map(entry) })),
+  ];
   return { sidebar, pages: [...byName.values()].flat().length, pictures: pictures.size };
 }
