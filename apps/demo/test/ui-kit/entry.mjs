@@ -171,8 +171,7 @@ export const SCENARIOS = {
     await inside.press('Escape');
     await inside.waitFor({ state: 'hidden' });
   },
-  async 'mention: a pick can be undone'(page, { browserName }) {
-    if (browserName === 'webkit') return 'undo by key is not delivered to a headless WebKit';
+  async 'mention: a pick can be undone'(page) {
     const hash = box(page, 'Hash');
     await hash.focus();
     await hash.pressSequentially('#bo');
