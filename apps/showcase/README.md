@@ -4,6 +4,7 @@ The site that shows flowact at work: a plan to drag, whole screens, the basic co
 
 - `pnpm --filter @flowact/showcase dev` starts it, and `build` makes it. It reads the packages as TypeScript, so no package build comes first.
 - `pnpm --filter @flowact/showcase test` builds it and opens it in Chrome.
+- `node apps/showcase/tools/thumbs.mjs <address>` takes the small pictures in `public/thumbs` from a running site. Name a block or a component to take only that one. Restart the site afterwards: it reads the list of files when it starts.
 - The example screens and the component groups are the ones of `apps/demo`. A fix there shows here.
 - Every page is static, and no page asks another host for anything.
 
