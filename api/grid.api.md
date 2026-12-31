@@ -60,6 +60,8 @@ export interface ColumnDef<R> {
     readonly align?: 'start' | 'center' | 'end';
     readonly type?: ColumnType;
     readonly sortable?: boolean;
+    readonly compare?: (a: Scalar, b: Scalar) => number;
+    readonly groupable?: boolean | readonly BucketUnit[];
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
@@ -73,7 +75,12 @@ export interface ColumnDef<R> {
     readonly editor?: string;
     readonly options?: readonly Scalar[];
     readonly validate?: (value: Scalar, record: R) => string | null | PromiseLike<string | null>;
-    readonly aggregate?: AggregateFn;
+    readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
+}
+
+export interface ColumnGroup {
+    readonly col: string;
+    readonly unit?: BucketUnit;
 }
 
 export interface ColumnSetting {
@@ -88,6 +95,7 @@ export interface ColumnState {
     readonly sort: readonly SortItem[];
     readonly filters: Readonly<Record<string, ColumnFilter>>;
     readonly where?: FilterNode;
+    readonly group?: readonly ColumnGroup[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -96,7 +104,7 @@ export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, ke
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
-export declare const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages;
+export declare const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages>;
 
 export declare const DETAIL_COLUMN = "fs-detail";
 
@@ -170,11 +178,13 @@ export interface Grid<R> {
     setQuery(query: RowQuery<R>): void;
     focusCell(row: number, col: number): void;
     getColumnState(): ColumnState;
+    getView(): GridView;
     setColumnState(state: ColumnState): void;
     pinColumn(id: string, pin: Pin | null): void;
     getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
     getPivotRefusal(): 'partial-data' | 'too-large' | null;
     getPivotSeries(): PivotSeries;
+    getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
 }
 
@@ -256,6 +266,7 @@ export interface GridMessages {
     readonly moveIn?: string;
     rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
     readonly moveSorted?: string;
+    readonly moveGrouped?: string;
     readonly moveRefused?: string;
     readonly detailColumn?: string;
     toggleDetail?(open: boolean, name: string): string;
@@ -265,6 +276,10 @@ export interface GridMessages {
     readonly sortAscending: string;
     readonly sortDescending: string;
     readonly unsort: string;
+    readonly groupByColumn?: string;
+    groupByUnit?(unit: BucketUnit): string;
+    readonly ungroup?: string;
+    rowsGrouped?(headers: readonly string[]): string;
     readonly pinLeft: string;
     readonly pinRight: string;
     readonly unpin: string;
@@ -298,6 +313,7 @@ export interface GridMessages {
     readonly pivotUnreadable: string;
     pivotRowHeader(headers: readonly string[]): string;
     readonly pivotCountUnique: string;
+    pivotShare?(show: PivotShow): string;
     pivotTooLarge(maxCells: string): string;
     readonly pivotPartialData: string;
     pivotFailed(error: unknown): string;
@@ -320,6 +336,7 @@ export interface GridOptions<R> {
     readonly rowClass?: (row: Row, record: R | undefined) => string | undefined;
     readonly search?: GridSearch;
     readonly columnState?: ColumnState;
+    readonly view?: GridView;
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly onFocusChange?: (focus: GridFocus) => void;
     readonly rowSelection?: boolean;
@@ -377,6 +394,7 @@ export type GridPivotLevel = string | {
 export interface GridPivotValue {
     readonly column: string;
     readonly fn: AggregateFn | 'countUnique';
+    readonly show?: PivotShow;
 }
 
 export interface GridQuerySelection {
@@ -427,6 +445,17 @@ export interface GridSource<R> extends RowSource<R> {
     editable?(id: Id): boolean;
 }
 
+export interface GridView {
+    readonly version: 1;
+    readonly state: ColumnState;
+    readonly collapsedGroups?: readonly string[];
+    readonly expandedGroups?: readonly string[];
+    readonly collapsed?: readonly Id[];
+    readonly expanded?: readonly Id[];
+    readonly pivot?: GridPivot;
+    readonly openDetails?: readonly Id[];
+}
+
 export declare const MOVE_COLUMN = "fs-move";
 
 export interface PasteResult {
@@ -464,6 +493,9 @@ export interface PivotPanelMessages {
     unit(unit: BucketUnit): string;
     readonly summarizeBy: string;
     aggregate(fn: AggregateFn | 'countUnique'): string;
+    readonly showAs?: string;
+    share?(show: PivotShow | 'value'): string;
+    shownAs?(item: string, share: string): string;
     dateLevel(item: string, unit: string): string;
     rangesLevel(item: string): string;
     value(item: string, fn: string): string;
@@ -504,6 +536,8 @@ export interface PivotSeries {
         value(point: PivotPoint): number | null;
     }[];
 }
+
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
 export interface RowDetailContext<R> {
     readonly id: Id;

@@ -192,6 +192,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     pivot?: GridOptions<R>['pivot'];
     pivotEngine?: GridOptions<R>['pivotEngine'];
     loadComputed?: GridOptions<R>['loadComputed'];
+    view?: GridOptions<R>['view'];
     columns: readonly ColumnDef<R>[];
     query?: RowQuery<R> | undefined;
     rowHeight?: number | undefined;

@@ -22,7 +22,7 @@ for (const wrapper of WRAPPERS)
       const at = (y) => document.elementFromPoint(box.left + 20, y).closest('[role=row]').textContent;
       return [box.top + 48, box.top + 80, box.top + 112, box.bottom - 16].map((y) => at(y));
     });
-    assert.match(seen[0], /sum 19900/);
+    assert.match(seen[0], /sum 19900.*100$/);
     assert.match(seen[1], /^r150/);
     assert.match(seen[2], /^r3Row 3/);
     assert.match(seen[3], /^r7Row 7/);

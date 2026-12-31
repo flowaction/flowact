@@ -222,7 +222,7 @@ test('a group row holds its name and each total in its own column, as the summar
       return c && ([c, { id, width: 140, pin: null, hidden: false }] as const);
     },
     treeId: undefined,
-    derived: deriveRows(src, { groupBy, aggregates: all.filter((c) => c.agg).map((c) => ({ key: c.id, fn: c.agg!.fn, value: c.agg!.value })) }),
+    derived: deriveRows(src, { groupBy, aggregates: all.filter((c) => c.agg).map((c) => ({ key: c.id, fn: c.agg!.fn!, value: c.agg!.value })) }),
     get: src.get,
     groupBy,
     messages: DEFAULT_MESSAGES,
@@ -263,7 +263,7 @@ test('a duration column exports minutes/1440 with the duration format; CSV keeps
       return c && ([c, { id, width: 140, pin: null, hidden: false }] as const);
     },
     treeId: undefined,
-    derived: deriveRows(src, { aggregates: all.map((c) => ({ key: c.id, fn: c.agg!.fn, value: c.agg!.value })) }),
+    derived: deriveRows(src, { aggregates: all.map((c) => ({ key: c.id, fn: c.agg!.fn!, value: c.agg!.value })) }),
     get: src.get,
     groupBy: undefined,
     messages: DEFAULT_MESSAGES,

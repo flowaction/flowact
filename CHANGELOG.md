@@ -8,6 +8,14 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#pinned-rows): `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
 - [`flowact/grid`](packages/grid/README.md#group-headers-that-stay): `stickyGroups` keeps the headers of a group and of the groups around it in view while the group scrolls.
 - [`flowact/grid`](packages/grid/README.md#row-details): `rowDetail` draws an area of your own under a row. It opens with a button or a key, takes the height of its content, and keeps what was typed in it while its row is scrolled away.
+- [`flowact/data`](packages/data/README.md#saving-in-batches): `connect({ hold: true })` keeps edits until `flush()` sends them as one save or `discard()` puts back the server's values.
+- [`flowact/data`](packages/data/README.md#groups-and-trees-the-server-makes): A server can group and nest the rows it pages. It declares so in `QuerySupport.group` and `tree`, and `RowRequest.parent` names the branch. Adapters without them are asked what they always were.
+- [`flowact/grid`](packages/grid/README.md#column-state): A column takes `compare`, the order its values sort and group in, and `aggregate` takes a function of the records.
+- [`flowact/grid`](packages/grid/README.md#grouping-by-the-user): Users group rows from the column menu of a column with `groupable`, by its values or by a calendar unit. The levels are plain data in `ColumnState.group`.
+- [`flowact/grid`](packages/grid/README.md#one-view-as-data): `getView()` returns groups, open rows, sort, filters, and pivot as one JSON value, and the `view` option restores it.
+- [`flowact/grid`](packages/grid/README.md#range-mode): With a server that pages its rows, groups and trees come from the server, each branch when it is opened.
+- [`flowact/grid`](packages/grid/README.md#pivot): A pivot value takes `show`, a percent of the total, of its row, or of its column. The pivot panel has it as Show as.
+- [`flowact/grid`](packages/grid/README.md#pivot): `getPivotFilter(row, col)` gives the condition of the records behind a pivot cell, for the filter of another grid or a server.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.

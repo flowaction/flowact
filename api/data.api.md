@@ -117,6 +117,7 @@ export type ComputeResult = BucketResult | PivotResult;
 export interface ConnectOptions<R> {
     readonly getId: (record: R) => Id;
     readonly owns?: (record: R) => boolean;
+    readonly hold?: boolean;
     readonly onReject?: (error: unknown, reverted: readonly Transaction<R>[]) => void;
 }
 
@@ -128,9 +129,11 @@ export interface Connection<R> {
     subscribe(listener: () => void): () => void;
     readonly pending: number;
     idle(): Promise<void>;
+    flush(): Promise<void>;
+    discard(): void;
     dispose(): void;
     refresh(): void;
-    rows?(query: ServerQuery): RowWindow;
+    rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
     period?(range: WallRange, zone: string, overlaps: (record: R, range: WallRange) => boolean): Promise<void>;
 }
 
@@ -194,10 +197,21 @@ export interface FullProvider<R> extends Saving<R> {
     loadComputed?(request: ComputeRequest): Promise<ComputeResult | null>;
 }
 
+export interface GroupItem extends BucketOptions {
+    readonly col: string;
+    readonly unit?: BucketUnit;
+}
+
 export interface GroupLevel<R> {
     readonly value: (record: R) => Scalar;
     readonly order?: readonly Scalar[];
     readonly label?: (value: Scalar) => string;
+    readonly compare?: (a: Scalar, b: Scalar) => number;
+}
+
+export interface GroupSupport {
+    readonly keys: Readonly<Record<string, readonly ('value' | BucketUnit)[]>>;
+    readonly depth: number;
 }
 
 export interface HistoryKeyEvent {
@@ -248,7 +262,7 @@ export type PivotFieldLevel = {
 
 export type PivotLevel<R> = ({
     readonly kind: 'value';
-} & Omit<GroupLevel<R>, 'label'>) | {
+} & Omit<GroupLevel<R>, 'label' | 'compare'>) | {
     readonly kind: 'date';
     readonly time: (record: R) => WallTime | null | undefined;
     readonly by: BucketBy | (BucketOptions & {
@@ -301,6 +315,8 @@ export interface QuerySupport {
     readonly filter: Readonly<Record<string, readonly FilterSupport[]>>;
     readonly where?: WhereSupport;
     readonly search?: boolean;
+    readonly group?: GroupSupport;
+    readonly tree?: boolean;
 }
 
 export interface RangeProvider<R> extends Saving<R> {
@@ -352,8 +368,22 @@ export type Row = {
     readonly context: boolean;
 };
 
+export interface RowBranch {
+    readonly parent: readonly Scalar[];
+    readonly count?: number;
+}
+
+export interface RowGroup {
+    readonly value: Scalar;
+    readonly count: number;
+    readonly rows?: number;
+    readonly aggregates?: Aggregates;
+}
+
 export interface RowPage<R> {
     readonly records: readonly R[];
+    readonly groups?: readonly RowGroup[];
+    readonly children?: readonly number[];
     readonly end: boolean;
     readonly cursor?: unknown;
     readonly total?: number;
@@ -367,11 +397,14 @@ export interface RowQuery<R> {
     readonly parent?: (record: R) => Id | null | undefined;
     readonly collapsedGroups?: ReadonlySet<string>;
     readonly collapsed?: ReadonlySet<Id>;
-    readonly aggregates?: readonly Aggregate<R>[];
+    readonly expandedGroups?: ReadonlySet<string>;
+    readonly expanded?: ReadonlySet<Id>;
+    readonly aggregates?: readonly BucketAggregate<R>[];
 }
 
 export interface RowRequest {
     readonly query: ServerQuery;
+    readonly parent?: readonly Scalar[];
     readonly start: number;
     readonly count: number;
     readonly cursor?: unknown;
@@ -390,6 +423,9 @@ export interface RowWindow {
     readonly totals: Aggregates | undefined;
     readonly totalsStale: boolean;
     id(index: number): Id | undefined;
+    group(index: number): RowGroup | undefined;
+    children(index: number): number;
+    indexOf(key: Id): number;
     error(index: number): unknown;
     show(start: number, end: number): void;
     retry(): void;
@@ -423,6 +459,8 @@ export interface ServerQuery {
     readonly zone: string;
     readonly where?: FilterNode;
     readonly search?: string;
+    readonly group?: readonly GroupItem[];
+    readonly tree?: true;
 }
 
 export interface SortItem {
@@ -433,6 +471,7 @@ export interface SortItem {
 export interface SortKey<R> {
     readonly value: (record: R) => Scalar;
     readonly dir: 'asc' | 'desc';
+    readonly compare?: (a: Scalar, b: Scalar) => number;
 }
 
 export interface Store<R> {

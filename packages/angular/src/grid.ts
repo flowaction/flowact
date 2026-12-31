@@ -254,6 +254,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() pivotEngine?: GridOptions<R>['pivotEngine'];
   /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
   @Input() loadComputed?: GridOptions<R>['loadComputed'];
+  /** A view saved from `getView`. See `GridOptions.view`. A change recreates the grid. */
+  @Input() view?: GridOptions<R>['view'];
   @Input({ required: true }) columns!: readonly ColumnDef<R>[];
   @Input() query?: RowQuery<R> | undefined;
   @Input() rowHeight?: number | undefined;

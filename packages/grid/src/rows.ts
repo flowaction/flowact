@@ -22,6 +22,12 @@ export interface PlacedRows {
   readonly bottom: number;
 }
 
+/** A group row, and the index after the last row of its group. */
+export interface GroupSpan {
+  readonly row: number;
+  readonly end: number;
+}
+
 /** Per display row the innermost group row it stands in (a group row: itself), the group around each group, and the index after the last row of each group. -1 outside every group. */
 export function groupSpans(rows: readonly Row[]): { readonly own: Int32Array; readonly outer: Int32Array; readonly end: Int32Array } {
   const own = new Int32Array(rows.length).fill(-1);

@@ -34,6 +34,13 @@ test('a field added to Rows or Columns lands before the index: a date column as 
   assert.equal(movePivot(BASE, defs, fields('cost'), 'rows', 99)?.index, 1, 'an index past the end is the end');
 });
 
+test('a value keeps what it is a share of when it moves, and its field can be added again plain', () => {
+  const share = { column: 'cost', fn: 'sum', show: 'percent-of-row' } as const;
+  const pivot: GridPivot = { rows: [], columns: [], values: [share, { column: 'owner', fn: 'count' }] };
+  assert.deepEqual(movePivot(pivot, defs, { zone: 'values', index: 0 }, 'values', 2)?.pivot.values, [{ column: 'owner', fn: 'count' }, share]);
+  assert.deepEqual(movePivot(pivot, defs, fields('cost'), 'values', 0)?.pivot.values?.[0], { column: 'cost', fn: 'sum' });
+});
+
 test('a field sits once across Rows and Columns: adding it again to either is refused', () => {
   assert.equal(movePivot(BASE, defs, fields('owner'), 'rows', 0), null);
   assert.equal(movePivot(BASE, defs, fields('owner'), 'columns', 0), null);

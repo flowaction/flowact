@@ -62,3 +62,19 @@ test('a press on the copy goes to the group row and its arrow shuts the group; f
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a group the server makes keeps its header too, and the next one pushes it', { skip }, async () => {
+  const tab = await open('server');
+  const header = (y) => tab.evaluate((y) => {
+    const box = document.querySelector('.fs-grid').getBoundingClientRect();
+    return document.elementFromPoint(box.left + 60, box.top + 32 + y).closest('[role=row]').textContent.match(/East|West/)[0];
+  }, y);
+  for (const name of ['West', 'East']) await tab.locator('.fs-grid-body>[role=row]', { hasText: name }).first().locator('.fs-grid-toggle').click();
+  await frames(tab);
+  await scroll(tab, 100 * 32 + 10);
+  assert.equal(await header(10), 'East');
+  await scroll(tab, 301 * 32 - 20);
+  assert.deepEqual([await header(6), await header(30)], ['East', 'West']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

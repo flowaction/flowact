@@ -72,6 +72,10 @@ test('Alt with the arrows and the handle menu move a row, and a sorted grid says
   await cell(tab, 'a').click();
   await tab.keyboard.press('Alt+ArrowDown');
   assert.match(await said(tab), /cannot be moved while the grid is sorted/);
+  await tab.evaluate(() => window.grid.setColumnState({ ...window.grid.getColumnState(), sort: [], group: [{ col: 'name' }] }));
+  await cell(tab, 'a').click();
+  await tab.keyboard.press('Alt+ArrowDown');
+  assert.match(await said(tab), /cannot be moved while the grid is grouped/);
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });

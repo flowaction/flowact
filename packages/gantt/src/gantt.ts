@@ -1470,7 +1470,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   }
   const grid: Grid<R> = createGrid(gridBox, {
     source: gridSource,
-    columns: decimal || virtual || fields.active !== undefined ? options.columns.map((c) => struck(gridColumn(c))) : options.columns,
+    // `groupBy` alone groups a Gantt, since its group rows draw spans: a state that groups, or a menu item that would, is off.
+    columns: options.columns.map((c) => ({ ...(decimal || virtual || fields.active !== undefined ? struck(gridColumn(c)) : c), groupable: false })),
     query: baseQuery(),
     rowHeight: rh,
     // The timeline pane draws the same rows beside the grid's, so the two slide them by the one cap's offset and

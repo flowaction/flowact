@@ -128,6 +128,8 @@ export const Grid = defineComponent({
     pivotEngine: { type: Function as PropType<GridOptions<AnyRecord>['pivotEngine']> },
     /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
     loadComputed: { type: Function as PropType<GridOptions<AnyRecord>['loadComputed']> },
+    /** A view saved from `getView`. See `GridOptions.view`. A change recreates the grid. */
+    view: { type: Object as PropType<GridOptions<AnyRecord>['view']> },
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
     query: { type: Object as PropType<RowQuery<AnyRecord>> },
     rowHeight: { type: Number },

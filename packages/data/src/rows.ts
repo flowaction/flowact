@@ -16,6 +16,8 @@ export interface RowSource<R> {
 export interface SortKey<R> {
   readonly value: (record: R) => Scalar;
   readonly dir: 'asc' | 'desc';
+  /** Order of two values, ascending, in place of the built-in one. Never given an empty value: those sort last both ways. */
+  readonly compare?: (a: Scalar, b: Scalar) => number;
 }
 
 export interface GroupLevel<R> {
@@ -24,6 +26,8 @@ export interface GroupLevel<R> {
   readonly order?: readonly Scalar[];
   /** Text of a group value where a group row shows it. `String(value)` when absent. */
   readonly label?: (value: Scalar) => string;
+  /** Order of the values `order` does not list, as `SortKey.compare`. */
+  readonly compare?: (a: Scalar, b: Scalar) => number;
 }
 
 export type AggregateFn = 'sum' | 'avg' | 'min' | 'max' | 'count';
@@ -46,7 +50,12 @@ export interface RowQuery<R> {
   readonly parent?: (record: R) => Id | null | undefined;
   readonly collapsedGroups?: ReadonlySet<string>;
   readonly collapsed?: ReadonlySet<Id>;
-  readonly aggregates?: readonly Aggregate<R>[];
+  /** The only groups open, by key, in place of `collapsedGroups`: for groups that start closed. */
+  readonly expandedGroups?: ReadonlySet<string>;
+  /** The only records open, in place of `collapsed`. */
+  readonly expanded?: ReadonlySet<Id>;
+  /** `BucketAggregate`: `Aggregate`, a count of distinct values, or a function of a group's matching records. */
+  readonly aggregates?: readonly BucketAggregate<R>[];
 }
 
 export type Aggregates = Readonly<Record<string, number | null>>;
@@ -96,6 +105,10 @@ export function compareScalar(a: Scalar, b: Scalar): number {
   if (typeof a === typeof b) return a < b ? -1 : 1;
   return typeof a < typeof b ? -1 : 1;
 }
+
+/** `compare` for values that are not empty, else `compareScalar`. */
+const orderBy = (compare: ((a: Scalar, b: Scalar) => number) | undefined): typeof compareScalar =>
+  compare ? (a, b) => (a === null || b === null ? compareScalar(a, b) : compare(a, b)) : compareScalar;
 
 /** `emptySum` is a `sum` over no values: null for row groups, 0 for buckets so bucket sums add up to the total. */
 export function aggregate<R>(defs: readonly BucketAggregate<R>[], records: Iterable<R>, emptySum: 0 | null = null): Aggregates {
@@ -198,8 +211,9 @@ export function deriveRows<R>(source: RowSource<R>, query: RowQuery<R> = {}): De
           if (x !== y) return x === null ? 1 : -1; // empty last in both directions
           continue;
         }
-        const c = compareScalar(x, y);
-        if (c !== 0) return (sort[i] as SortKey<R>).dir === 'asc' ? c : -c;
+        const key = sort[i] as SortKey<R>;
+        const c = (key.compare ?? compareScalar)(x, y);
+        if (c) return key.dir === 'asc' ? c : -c;
       }
     }
     return (order.get(a) as number) - (order.get(b) as number);
@@ -236,7 +250,7 @@ export function deriveRows<R>(source: RowSource<R>, query: RowQuery<R> = {}): De
 
   const emitTree = (id: Id, group: string | null, level: number): void => {
     const kids = children.get(id) ?? [];
-    const expanded = !collapsed.has(id);
+    const expanded = query.expanded ? query.expanded.has(id) : !collapsed.has(id);
     index.set(id, rows.length);
     rows.push({ kind: 'record', id, group, level, hasChildren: kids.length > 0, expanded, context: !matches.has(id) });
     if (expanded) for (const k of kids) emitTree(k, group, level + 1);
@@ -257,13 +271,13 @@ export function deriveRows<R>(source: RowSource<R>, query: RowQuery<R> = {}): De
       else buckets.set(v, [id]);
     }
     const fixed = new Set(level.order ?? []);
-    const values = [...(level.order ?? []), ...[...buckets.keys()].filter((v) => !fixed.has(v)).sort(compareScalar)];
+    const values = [...(level.order ?? []), ...[...buckets.keys()].filter((v) => !fixed.has(v)).sort(orderBy(level.compare))];
     for (const value of values) {
       const members = buckets.get(value) as Id[];
       const keyPath = [...path, value];
       const key = JSON.stringify(keyPath);
       const matched = matchedUnder(members);
-      const isCollapsed = collapsedGroups.has(key);
+      const isCollapsed = query.expandedGroups ? !query.expandedGroups.has(key) : collapsedGroups.has(key);
       rows.push({ kind: 'group', key, depth, value, count: matched.length, collapsed: isCollapsed, aggregates: aggregate(aggs, matched) });
       if (!isCollapsed) emitGroups(members, depth + 1, keyPath);
     }

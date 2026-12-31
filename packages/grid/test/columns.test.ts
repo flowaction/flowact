@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { timing } from '../../../tools/timing-gate.mjs';
 import { deriveRows, type Scalar } from '@flowact/data';
+import { aggText } from '../src/sheet.ts';
 import { MAX_WIDTH, cycleSort, filterOf, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
 
 interface Rec {
@@ -294,4 +295,27 @@ test('a total whose format needs the record it is not given is written as the ty
   assert.equal(span.agg!.show(3 * 1440), '72h', 'not the minutes the total is counted in');
   const dollars = resolveColumn<Rec>({ id: 'm', header: 'M', type: 'number', aggregate: 'sum', value: (r) => r.n, format: (v) => `$${v}` }, 'UTC', undefined, de);
   assert.deepEqual([dollars.agg!.show(1470), dollars.agg!.screen!(1470)], ['$1470', '$1470']);
+});
+
+test('compare orders a sort and the groups, empty values stay last both ways; an aggregate may be a function', () => {
+  const RANKS = ['Low', 'Medium', 'High'];
+  const compare = (a: Scalar, b: Scalar): number => {
+    assert.ok(a !== null && b !== null, 'never given an empty value');
+    return RANKS.indexOf(a as string) - RANKS.indexOf(b as string);
+  };
+  const values = ['High', null, 'Low', 'Medium', 'Low'];
+  const recs = values.map((s, id) => ({ id, n: id, s }));
+  const cols: ColumnDef<(typeof recs)[number]>[] = [
+    { id: 's', header: 'S', value: (r) => r.s, compare },
+    { id: 'n', header: 'N', value: (r) => r.n, type: 'number', aggregate: (rs) => rs.length * 10 },
+  ];
+  const source = { ids: () => recs.map((r) => r.id), get: (id: string | number) => recs[id as number] };
+  const rows = (dir: 'asc' | 'desc') => deriveRows(source, queryOf(cols, { ...normalizeState(cols), sort: [{ col: 's', dir }] }, {}));
+  assert.deepEqual(rows('asc').rows.map((r) => r.kind === 'record' && r.id), [2, 4, 3, 0, 1]);
+  assert.deepEqual(rows('desc').rows.map((r) => r.kind === 'record' && r.id), [0, 3, 2, 4, 1]);
+  assert.deepEqual(rows('asc').totals, { n: 50 });
+  const grouped = deriveRows(source, { ...queryOf(cols, normalizeState(cols), {}), groupBy: [{ value: (r) => r.s, compare }] }).rows;
+  assert.deepEqual(grouped.flatMap((r) => (r.kind === 'group' ? [[r.value, r.aggregates.n]] : [])), [['Low', 20], ['Medium', 10], ['High', 10], [null, 10]]);
+  const n = resolveColumn(cols[1]!, 'UTC');
+  assert.equal(aggText(n, 50, (fn) => fn), '50');
 });
