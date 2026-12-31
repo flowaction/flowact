@@ -14,8 +14,10 @@ export type { MissingGlyph, TextLayout, TextLine, TextOptions, TextRun } from '.
 export { layoutText } from './text.ts';
 export { textDirection } from './bidi.ts';
 export { cssStripes } from './scene.ts';
-export type { Scene, SceneBands, SceneClip, SceneGroup, SceneImage, SceneItem, SceneLine, SceneOptions, ScenePath, SceneRect, SceneRepeat, SceneRole, SceneText, SceneTextRun } from './scene.ts';
-export type { PageOptions, PageSize } from './page.ts';
+export type { LegendEntry, Scene, SceneBands, SceneClip, SceneGroup, SceneImage, SceneItem, SceneLine, SceneOptions, ScenePath, SceneRect, SceneRepeat, SceneRole, SceneText, SceneTextRun } from './scene.ts';
+export type { PageFrameOptions } from './frame.ts';
+export { pageFrame } from './frame.ts';
+export type { PageFrame, PageOptions, PageSize } from './page.ts';
 export { paginate } from './page.ts';
 export type { XmlToken } from './xml.ts';
 export { decodeXml, XmlScanner } from './xml.ts';

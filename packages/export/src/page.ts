@@ -1,6 +1,7 @@
 import { pathCommands, type Scene, type SceneGroup, type SceneItem } from './scene.ts';
+import type { MissingGlyph } from './text.ts';
 
-export type PageSize = 'A4' | 'Letter' | { readonly width: number; readonly height: number };
+export type PageSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0' | 'Letter' | 'Tabloid' | 'ANSI C' | 'ANSI D' | 'ANSI E' | { readonly width: number; readonly height: number };
 
 export interface PageOptions {
   /** Portrait sheet in CSS px. Default `'A4'`. */
@@ -9,12 +10,38 @@ export interface PageOptions {
   readonly orientation?: 'portrait' | 'landscape';
   /** Px on every side. Default 48 (0.5 in). */
   readonly margin?: number;
-  /** Scene px to page px, or `'fit-width'` to fit the scene width in the content box. Default 1. */
-  readonly scale?: number | 'fit-width';
+  /**
+   * Scene px to page px, `'fit-width'` to fit the scene width in the content box, or `{ pages }` for the largest scale
+   * that needs no more than that many pages. Default 1.
+   */
+  readonly scale?: number | 'fit-width' | { readonly pages: number };
+  /** Drawn under the drawing on every page, inside the margins: `pageFrame` makes one with a title block. */
+  readonly frame?: PageFrame;
+}
+
+/** What every page draws under its part of the scene, in page px from the start of the box it is given. */
+export interface PageFrame {
+  /** The height the frame takes at `width`. The drawing gets what is left. */
+  height(scene: Scene, width: number): number;
+  /** The items of page `page` of `pages`, counted from 1, with (0, 0) at the top left of the frame. */
+  draw(scene: Scene, width: number, page: number, pages: number): { readonly items: readonly SceneItem[]; readonly missing?: readonly MissingGlyph[] };
 }
 
 const MM = 96 / 25.4;
-const SHEETS = { A4: { width: 210 * MM, height: 297 * MM }, Letter: { width: 816, height: 1056 } } as const;
+const SHEETS = {
+  A4: { width: 210 * MM, height: 297 * MM },
+  A3: { width: 297 * MM, height: 420 * MM },
+  A2: { width: 420 * MM, height: 594 * MM },
+  A1: { width: 594 * MM, height: 841 * MM },
+  A0: { width: 841 * MM, height: 1189 * MM },
+  Letter: { width: 816, height: 1056 },
+  Tabloid: { width: 1056, height: 1632 },
+  'ANSI C': { width: 1632, height: 2112 },
+  'ANSI D': { width: 2112, height: 3264 },
+  'ANSI E': { width: 3264, height: 4224 },
+} as const;
+/** Page px between the drawing and the frame under it. */
+const FRAME_GAP = 12;
 /** Bounds slack for a path arrow head, which the writer draws past the last point. Over-including is harmless: the page clip cuts it. */
 const ARROW = 10;
 
@@ -58,8 +85,39 @@ function strips(start: number, end: number, room: number, marks: readonly number
   return out;
 }
 
+/** The strips of a scene with this much room beside and under its repeated headers. */
+function cuts(scene: Scene, roomX: number, roomY: number): { readonly columns: [number, number][]; readonly rows: [number, number][] } {
+  // Columns run in u, the distance from the start edge, so an RTL scene pages from right to left.
+  const W = scene.width;
+  const marks = scene.direction === 'rtl' ? scene.bands.columns.map((x) => W - x) : scene.bands.columns;
+  return { columns: strips(scene.repeat.start, W, roomX, marks), rows: strips(scene.repeat.top, scene.height, roomY, scene.bands.rows) };
+}
+
+/** The largest scale at which the scene takes at most `pages` pages with a content box of `boxW` x `boxH`. */
+function fitPages(scene: Scene, pages: number, boxW: number, boxH: number): number {
+  if (!(Number.isInteger(pages) && pages >= 1)) throw new RangeError(`pages must be a positive integer: ${pages}`);
+  const fits = (k: number): boolean => {
+    const [roomX, roomY] = [boxW / k - scene.repeat.start, boxH / k - scene.repeat.top];
+    if (!(roomX > 0 && roomY > 0)) return false;
+    const { columns, rows } = cuts(scene, roomX, roomY);
+    return columns.length * rows.length <= pages;
+  };
+  // The whole scene on one page always fits, but for a rounding error in the last digit.
+  let low = Math.min(boxW / scene.width, boxH / scene.height) * (1 - 1e-12);
+  if (!(low > 0 && Number.isFinite(low))) throw new RangeError(`a scene of ${scene.width} x ${scene.height} px cannot be fitted`);
+  let high = low * 2;
+  while (fits(high) && high < 1e6) [low, high] = [high, high * 2];
+  // Limit: cuts at rows and ticks make the page count jump, so a narrow larger scale that also fits can be passed over.
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
 export function pageLayout(scene: Scene, options: PageOptions = {}): PageLayout {
-  const { size = 'A4', orientation = 'portrait', margin = 48, scale = 1 } = options;
+  const { size = 'A4', orientation = 'portrait', margin = 48, scale = 1, frame } = options;
   if (typeof size === 'string' && !Object.hasOwn(SHEETS, size)) throw new RangeError(`unknown page size: ${size}`);
   if (orientation !== 'portrait' && orientation !== 'landscape') throw new RangeError(`unknown orientation: ${orientation}`);
   const sheet = typeof size === 'string' ? SHEETS[size] : size;
@@ -68,19 +126,21 @@ export function pageLayout(scene: Scene, options: PageOptions = {}): PageLayout 
   }
   const [width, height] = orientation === 'landscape' ? [sheet.height, sheet.width] : [sheet.width, sheet.height];
   if (!(margin >= 0 && margin * 2 < Math.min(width, height))) throw new RangeError(`margin ${margin} leaves no content box on a ${width} x ${height} page`);
-  const k = scale === 'fit-width' ? (width - 2 * margin) / scene.width : scale;
+  const framed = frame ? frame.height(scene, width - 2 * margin) + FRAME_GAP : 0;
+  // The content box, the frame at the bottom taken off.
+  const [boxW, boxH] = [width - 2 * margin, height - 2 * margin - framed];
+  if (!(boxH > 0)) throw new RangeError(`the frame is ${framed} px high and leaves no room on a ${width} x ${height} page`);
+  const k = scale === 'fit-width' ? boxW / scene.width : typeof scale === 'object' ? fitPages(scene, scale.pages, boxW, boxH) : scale;
   if (!(k > 0 && Number.isFinite(k))) throw new RangeError(`scale must be positive and finite: ${k}`);
   const { top, start } = scene.repeat;
   // Fit-width room is the scene width by definition. Dividing the content width by k can land 1 ulp short.
-  const roomX = (scale === 'fit-width' ? scene.width : (width - 2 * margin) / k) - start;
-  const roomY = (height - 2 * margin) / k - top;
+  const roomX = (scale === 'fit-width' ? scene.width : boxW / k) - start;
+  const roomY = boxH / k - top;
   if (!(roomX > 0 && roomY > 0)) throw new RangeError(`repeated headers (${start} x ${top} px) leave no room on the page at scale ${k}`);
 
-  // Columns run in u, the distance from the start edge, so an RTL scene pages from right to left.
   const rtl = scene.direction === 'rtl';
   const W = scene.width;
-  const columns = strips(start, W, roomX, rtl ? scene.bands.columns.map((x) => W - x) : scene.bands.columns);
-  const rows = strips(top, scene.height, roomY, scene.bands.rows);
+  const { columns, rows } = cuts(scene, roomX, roomY);
   const region = (u0: number, u1: number, y0: number, y1: number, offU: number, offY: number): Region[] => {
     if (!(u1 > u0 && y1 > y0)) return [];
     const y = margin + offY;
@@ -233,7 +293,8 @@ function regionIndex(regions: readonly Region[]): (box: Box) => number[] {
 /**
  * Cuts a scene into pages. Each page is a scene of the page size whose items are one clip per region
  * (repeated headers, then the body strip), holding the overlapping scene items moved and scaled into
- * page px. Pages run down the row strips first, then across the column strips from the start edge.
+ * page px, and what `frame` draws under them. Pages run down the row strips first, then across the column strips from
+ * the start edge.
  */
 export function paginate(scene: Scene, options: PageOptions = {}): Scene[] {
   const { width, height, scale: k, pages } = pageLayout(scene, options);
@@ -261,19 +322,33 @@ export function paginate(scene: Scene, options: PageOptions = {}): Scene[] {
   };
   const placed = place(scene.items, new Set(regions.keys()));
   let r = 0;
-  return pages.map((page) => ({
-    ...scene,
-    width,
-    height,
-    items: page.map((region) => ({
-      kind: 'clip' as const,
-      x: region.x,
-      y: region.y,
-      width: k * (region.from.x1 - region.from.x0),
-      height: k * (region.from.y1 - region.from.y0),
-      items: placed.get(r++) ?? [],
-    })),
-    bands: { rows: [], columns: [] },
-    repeat: { top: 0, start: 0 },
-  }));
+  const { frame, margin = 48 } = options;
+  const frameW = width - 2 * margin;
+  const frameY = frame ? height - margin - frame.height(scene, frameW) : 0;
+  return pages.map((page, i) => {
+    const drawn = frame?.draw(scene, frameW, i + 1, pages.length);
+    // The frame is in page px, so it moves to its place and keeps its size.
+    const at: Region = { from: { x0: 0, y0: 0, x1: frameW, y1: height }, x: margin, y: frameY };
+    const lay = (items: readonly SceneItem[]): SceneItem[] => items.map((item) => move(item, at, 1, item.kind === 'clip' || item.kind === 'group' ? lay(item.items) : []));
+    const known = new Set(scene.missing.map((m) => m.codePoint));
+    return {
+      ...scene,
+      width,
+      height,
+      items: [
+        ...page.map((region) => ({
+          kind: 'clip' as const,
+          x: region.x,
+          y: region.y,
+          width: k * (region.from.x1 - region.from.x0),
+          height: k * (region.from.y1 - region.from.y0),
+          items: placed.get(r++) ?? [],
+        })),
+        ...lay(drawn?.items ?? []),
+      ],
+      bands: { rows: [], columns: [] },
+      repeat: { top: 0, start: 0 },
+      ...(drawn?.missing?.length && { missing: [...scene.missing, ...drawn.missing.filter((m) => !known.has(m.codePoint) && known.add(m.codePoint))] }),
+    };
+  });
 }
