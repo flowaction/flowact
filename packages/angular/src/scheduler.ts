@@ -40,7 +40,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
-import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
 
 /** What an `fsSchedulerEvent` template gets: the event's record as the implicit `let-record`, and the content context by name. */

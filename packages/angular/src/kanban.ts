@@ -28,7 +28,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
-import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsKanbanCard` template gets: the card's record as the implicit `let-record`, and by name. */

@@ -8,7 +8,7 @@ import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { createChanged, mountTemplate } from './grid.ts';
+import { createChanged, mountTemplate } from './templates.ts';
 import { defined, GRAPH, keysOf } from './options.ts';
 
 /** What an `fsGraphNode` template gets: the node's record as the implicit `let-record`, and by name. */

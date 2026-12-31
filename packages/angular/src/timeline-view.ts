@@ -9,7 +9,7 @@ import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createTimelineView, type ItemContentContext, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, TemplateRef, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { createChanged, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, mountTemplate, liveChanged } from './templates.ts';
 import { defined, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 
 /** What an `fsTimelineViewItem` template gets: the item's record as the implicit `let-record`, and the content context by name. */
