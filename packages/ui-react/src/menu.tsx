@@ -45,8 +45,10 @@ function Row({ item, renderItem, end }: { item: MenuItemContent; renderItem: Slo
   );
 }
 
+// Kept in the row, hidden while off: in a menu that starts open the browser may draw a row before it knows the row is on,
+// and React then throws the server's markup away.
 const checked = (
-  <MenuItemIndicator>
+  <MenuItemIndicator keepMounted>
     <span ref={mountCheck} />
   </MenuItemIndicator>
 );

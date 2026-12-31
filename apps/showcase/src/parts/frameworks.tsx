@@ -1,6 +1,7 @@
-'use client';
-import { CopyButton, TabPanel, Tabs } from '@flowact/ui-react';
+import type { BundledLanguage } from 'shiki';
 import { PRODUCT } from '../name.ts';
+import { paint } from '../paint.ts';
+import { CodeTabs } from './code-tabs.tsx';
 
 const CODE = {
   React: `import { DatePicker, Field, Gantt } from '${PRODUCT}/react';
@@ -27,24 +28,28 @@ import { DatePicker, Field, Gantt } from '${PRODUCT}/vue';
   <DatePicker bind:value={due} />
 </Field>
 <Gantt store={store} fields={fields} calendar={calendar} columns={columns} />`,
-  Angular: `import { DatePicker, Field, Gantt } from '${PRODUCT}/angular';
+  Angular: `import { Component } from '@angular/core';
+import { DatePicker, Field, Gantt } from '${PRODUCT}/angular';
 
-<fs-field label="Due date">
-  <fs-date-picker [value]="due" (valueChange)="due = $event" />
-</fs-field>
-<fs-gantt [store]="store" [fields]="fields" [calendar]="calendar" [columns]="columns" />`,
+@Component({
+  selector: 'app-plan',
+  imports: [DatePicker, Field, Gantt],
+  template: \`
+    <fs-field label="Due date">
+      <fs-date-picker [value]="due" (valueChange)="due = $event" />
+    </fs-field>
+    <fs-gantt [store]="store" [fields]="fields" [calendar]="calendar" [columns]="columns" />
+  \`,
+})
+export class Plan { /* due, store, fields, calendar, columns */ }`,
   'No framework': `import { createGantt } from '${PRODUCT}/gantt';
 
 createGantt(document.querySelector('#gantt'), { store, fields, calendar, columns });`,
 };
 
-/** One piece of code in several frameworks. */
-export const CodeTabs = ({ code }: { code: Readonly<Record<string, string>> }) => (
-  <Tabs className="frameworks" label="Framework" defaultValue="React" items={Object.keys(code).map((name) => ({ value: name, label: name }))}>
-    {Object.entries(code).map(([name, text]) => (
-      <TabPanel key={name} value={name}><div className="take"><CopyButton value={text} showLabel /><pre tabIndex={0}><code>{text}</code></pre></div></TabPanel>
-    ))}
-  </Tabs>
-);
+const LANGUAGE: Readonly<Record<string, BundledLanguage>> = { React: 'tsx', Vue: 'vue', Svelte: 'svelte', Angular: 'angular-ts', 'No framework': 'ts' };
 
-export const Frameworks = () => <CodeTabs code={CODE} />;
+/** One piece of code in several frameworks. */
+export const Frameworks = async ({ code = CODE }: { code?: Readonly<Record<string, string>> }) => (
+  <CodeTabs code={Object.fromEntries(await Promise.all(Object.entries(code).map(async ([name, text]) => [name, await paint(text, LANGUAGE[name]!)])))} />
+);
