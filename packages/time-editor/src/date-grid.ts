@@ -91,6 +91,12 @@ export interface DateGridContext {
   readonly watchLimits?: ((changed: () => void) => void) | undefined;
   /** Whether each row starts with its week number. Default: it does. */
   readonly weekNumbers?: boolean | undefined;
+  /**
+   * What a pick takes in a grid of one date. With `'week'` any day of a row takes the numbered week holding it, whose
+   * first day is the value, so `weekStart` has to be the `firstDay` of `weekNumbering`. The limits are asked about that
+   * first day. Default: `'day'`.
+   */
+  readonly unit?: 'day' | 'week' | undefined;
 }
 
 /**
@@ -220,11 +226,12 @@ export function weekRows(weekStart = 1, numbering: WeekNumbering = ISO_WEEKS) {
   return {
     /** The first day of the row holding `day`. */
     row: (day: number) => back(day, weekStart),
-    /** The numbered week holding `day`: its first day and its number, in the year holding its `8 - minimalDays`th day. */
+    /** The numbered week holding `day`: its first day and its number in `year`, the one holding its `8 - minimalDays`th day. */
     week(day: number) {
       const start = back(day, firstDay);
       const counted = start + 7 - minimalDays;
-      return { start, number: Math.floor((counted - dayOf(new Date(counted * DAY).getUTCFullYear(), 0, 1)) / 7) + 1 };
+      const year = new Date(counted * DAY).getUTCFullYear();
+      return { start, number: Math.floor((counted - dayOf(year, 0, 1)) / 7) + 1, year };
     },
   };
 }
@@ -338,6 +345,9 @@ function buildGrid(spec: GridSpec, host: GridHost) {
   const sameMonth = (a: number, b: number) => monthOf(a) === monthOf(b);
   const { addMonths, addYears } = cells;
   const weeks = weekRows(weekStart, weekNumbering);
+  const byWeek = spec.unit === 'week' && !end;
+  /** The day a pick of `day` writes, and the one the limits are asked about. */
+  const taken = (day: number) => (byWeek ? clamp(weeks.week(day).start) : day);
   /**
    * The day ArrowRight moves by: the next day, or in a right-to-left grid, whose rows run from the right, the day
    * before. Read at the key press, since a page can change its direction while the grid stands.
@@ -410,9 +420,9 @@ function buildGrid(spec: GridSpec, host: GridHost) {
     if (lists) caption.append(...lists.map((l) => l.parentElement!));
     head.append(...(i === 0 ? [prev] : []), title, ...(lists ? [caption] : []), ...(i === months - 1 ? [next] : []));
     const table = el('table', { role: 'grid', 'aria-labelledby': title.id, class: 'fs-cal-grid' });
-    if (end) {
+    if (end || byWeek) {
       table.setAttribute('aria-multiselectable', 'true');
-      table.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+      if (end) table.setAttribute('aria-keyshortcuts', 'Shift+Enter');
       table.classList.add('fs-date-grid-weeks');
     }
     const thead = el('thead');
@@ -453,6 +463,7 @@ function buildGrid(spec: GridSpec, host: GridHost) {
   /** The first and last selected day: the start picked while the end is to pick, else the start to the end. */
   const span = () => {
     const first = anchor ?? selected();
+    if (byWeek) return first === undefined ? undefined : { first: taken(first), last: weeks.week(first).start + 6, ends: true };
     const last = end && anchor === undefined ? dayIn(end) : undefined;
     return first === undefined ? undefined : { first, last: last ?? first, ends: !!end && last !== undefined };
   };
@@ -465,7 +476,7 @@ function buildGrid(spec: GridSpec, host: GridHost) {
   const refusal = (limit: ReturnType<typeof dayLimits>, first: number, last: number) => {
     const low = anchor !== undefined && first < anchor ? limit.reach(anchor, first) : -Infinity;
     const high = anchor !== undefined && last > anchor ? limit.reach(anchor, last) : Infinity;
-    return (day: number) => day < low || day > high || limit.blocked(day);
+    return (day: number) => day < low || day > high || limit.blocked(taken(day));
   };
   /**
    * What a draw reads besides the months: an update that changes none of it leaves the grid as it stands. `unavailable`
@@ -563,7 +574,7 @@ function buildGrid(spec: GridSpec, host: GridHost) {
                 markNotes.append(el('span', { id: markNote }, mk.label));
               }
             }
-            const notes = [end && n === sel?.first && from.id, sel?.ends && n === sel.last && to.id, off && offNote.id, markNote, pending(mk) && loadingNote.id].filter(Boolean);
+            const notes = [end && n === sel?.first && from.id, end && sel?.ends && n === sel.last && to.id, off && offNote.id, markNote, pending(mk) && loadingNote.id].filter(Boolean);
             if (notes.length) cell.setAttribute('aria-describedby', notes.join(' '));
           }
           row.append(cell);
@@ -611,12 +622,14 @@ function buildGrid(spec: GridSpec, host: GridHost) {
   }
   /**
    * Paints the days a second pick would take, between the day already marked and the day under the pointer or the
-   * focus. A hint, not a selection: it writes no ARIA and no status, and it moves class names rather than redraw.
+   * focus, or the week a pick there would take. A hint, not a selection: it writes no ARIA and no status, and it moves class names rather than redraw.
    */
   function hint(to: number | undefined) {
+    const start = byWeek && to !== undefined ? weeks.week(to).start : anchor;
+    const last = byWeek && start !== undefined ? start + 6 : to;
     for (const cell of grids.querySelectorAll<HTMLElement>('td[data-day]')) {
       const day = Number(cell.dataset.day);
-      cell.classList.toggle('is-ahead', anchor !== undefined && to !== undefined && day >= Math.min(anchor, to) && day <= Math.max(anchor, to));
+      cell.classList.toggle('is-ahead', start !== undefined && last !== undefined && day >= Math.min(start, last) && day <= Math.max(start, last));
     }
   }
 
@@ -639,8 +652,9 @@ function buildGrid(spec: GridSpec, host: GridHost) {
     anchor = undefined;
     host.picked(day, () => {
       if (!end) {
-        write(input, day);
-        status.textContent = msgs.picked(fullDate.format(day * DAY));
+        const start = taken(day);
+        write(input, start);
+        status.textContent = byWeek ? msgs.pickedRange(fullDate.format(start * DAY), fullDate.format(clamp(weeks.week(day).start + 6) * DAY)) : msgs.picked(fullDate.format(day * DAY));
         fire(input);
         return;
       }
@@ -702,6 +716,7 @@ function buildGrid(spec: GridSpec, host: GridHost) {
     if (cell) pick(Number(cell.dataset.day));
     const week = (e.target as HTMLElement).closest<HTMLElement>('th[data-week]');
     if (week && end) pickWeek(Number(week.dataset.week));
+    else if (week && byWeek) pick(clamp(Number(week.dataset.week)));
   });
   /** Shows the months from `by` months later, keeping the Tab stop when it stays in view. */
   const page = (by: number) => {
@@ -827,7 +842,7 @@ export const dateGrid: DateGrid = (context) => {
 /** What `createInlineDateGrid` takes. Only `input` and `label` have no default. */
 export interface InlineDateGridOptions
   extends DateGridLimits,
-    Partial<Pick<DateGridContext, 'calendar' | 'locale' | 'calendarSystem' | 'weekStart' | 'weekNumbering' | 'weekNumbers' | 'decorate' | 'zone' | 'id' | 'icons'>> {
+    Partial<Pick<DateGridContext, 'calendar' | 'locale' | 'calendarSystem' | 'weekStart' | 'weekNumbering' | 'weekNumbers' | 'unit' | 'decorate' | 'zone' | 'id' | 'icons'>> {
   /**
    * The value store, a date or date-and-time input, whose `valueAsNumber` a pick writes before firing `input` and
    * `change` so that they bubble. The grid never moves focus to it, so an app that shows the grid alone hides it and

@@ -9,6 +9,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduler`](packages/scheduler/README.md): `narrow` names the view to show while the scheduler is narrower than a width, and the view from before comes back with the room. The event editor fits a 320 px screen.
 - [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height.
 - [`flowact/dom`](packages/dom/README.md): `rowHeight` of `createVirtualList` can be a function, for rows of different heights.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/time-editor`](packages/time-editor/README.md): The date grid takes `unit: 'week'`, and `weekRows` gives the week of a day.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.

@@ -18,6 +18,8 @@ export interface MonthMessages {
   previousYear: string;
   nextYear: string;
   year: string;
+  /** The name of a quarter in a picker of quarters. The year is written as the locale counts it. */
+  quarter: (quarter: number, year: string) => string;
   /** Shown, and keeps the form from being sent, while the value is a month that cannot be picked. */
   unavailable: string;
 }
@@ -29,14 +31,23 @@ export const MONTH_MESSAGES: MonthMessages = {
   previousYear: 'Previous year',
   nextYear: 'Next year',
   year: 'Year',
+  quarter: (quarter, year) => `Q${quarter} ${year}`,
   unavailable: 'This month is not available',
 };
+/** What a picker of quarters says in other words. */
+const QUARTER_MESSAGES: Partial<MonthMessages> = { month: 'Quarter', placeholder: 'Choose a quarter', unavailable: 'This quarter is not available' };
 
 /**
  * Values are `YYYY-MM`, null for none: a month of the Gregorian calendar, which is the one shown. The years are counted
  * as `locale` counts them, so `th-TH` shows 2569 for 2026.
  */
 export interface MonthPickerProps {
+  /**
+   * With `'quarter'` it picks a quarter of the calendar year. The value is the first month of the quarter, and any other
+   * month of it is read as that one. `min` and `max` let in the quarters that hold them, and `isMonthDisabled` is asked
+   * about the first month. Default: `'month'`.
+   */
+  unit?: 'month' | 'quarter';
   /** Leave it out to let the component keep the value. */
   value?: string | null;
   defaultValue?: string | null;
@@ -73,6 +84,7 @@ const CSS =
   '.fs-month-head > .fs-field{width:auto;padding-inline:var(--fs-field-pad);font-weight:600}' +
   '.fs-month-head > .fs-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}' +
   '.fs-month-grid{display:grid;gap:4px}.fs-month-grid > div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.fs-month{padding:0 4px;cursor:pointer}' +
+  '.fs-month-grid.is-quarters > div{grid-template-columns:repeat(2,minmax(0,1fr))}.is-quarters .fs-month{flex-direction:column;gap:0;height:auto;padding-block:8px}.fs-quarter-months{font-size:12px;font-weight:400;opacity:.8}' +
   '.fs-month[aria-current="date"]{box-shadow:inset 0 0 0 1px var(--fs-border-strong)}.fs-month[aria-selected="true"]{--_bg:var(--fs-primary);--_fg:var(--fs-on-primary)}.fs-month[aria-disabled="true"]{opacity:.4;cursor:not-allowed}.fs-month:focus-visible{box-shadow:var(--fs-focus-ring)}' +
   '@media (forced-colors:active){.fs-month[aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
 const adopt = /* @__PURE__ */ adoptWith(INPUT_CSS, CSS);
@@ -81,6 +93,11 @@ const checked = (text: string | null | undefined): string | null => (text && /^(
 /** Months since the year 0. */
 const indexOf = (iso: string): number => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5)) - 1;
 const isoOf = (month: number): string => `${String(Math.floor(month / 12)).padStart(4, '0')}-${String((month % 12) + 1).padStart(2, '0')}`;
+/** A month, and in a picker of quarters the first one of its quarter. */
+const monthText = (text: string | null | undefined, { unit }: { unit?: DateState['unit'] }): string | null => {
+  const iso = checked(text);
+  return iso !== null && unit === 'quarter' ? isoOf(Math.floor(indexOf(iso) / 3) * 3) : iso;
+};
 /** The calendars that count years their own way over the same twelve months. */
 const SAME_MONTHS = ['buddhist', 'japanese', 'roc'];
 const FIRST = 12;
@@ -103,14 +120,20 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     return made;
   };
   const state = () => kept.state as MonthState;
-  const words = () => ({ ...MONTH_MESSAGES, ...Object.fromEntries(Object.entries(state().messages ?? {}).filter(([, text]) => text !== undefined)) }) as MonthMessages;
+  const byQuarter = () => state().unit === 'quarter';
+  const words = () => ({ ...MONTH_MESSAGES, ...(byQuarter() && QUARTER_MESSAGES), ...Object.fromEntries(Object.entries(state().messages ?? {}).filter(([, text]) => text !== undefined)) }) as MonthMessages;
   const format = (fields: Intl.DateTimeFormatOptions) => {
     const own = new Intl.DateTimeFormat(state().locale).resolvedOptions().calendar;
     const text = new Intl.DateTimeFormat(state().locale, { calendar: SAME_MONTHS.includes(own) ? own : 'gregory', timeZone: 'UTC', ...fields });
     return (month: number) => text.format(new Date(0).setUTCFullYear(Math.floor(month / 12), month % 12, 1));
   };
+  /** The month or the quarter with its year. */
+  const named = () => {
+    const [full, year] = [format({ month: 'long', year: 'numeric' }), format({ year: 'numeric' })];
+    return byQuarter() ? (month: number) => words().quarter(Math.floor((month % 12) / 3) + 1, year(month)) : full;
+  };
   const blocked = (iso: string) => {
-    const [min, max] = [checked(state().min), checked(state().max)];
+    const [min, max] = [monthText(state().min, state()), monthText(state().max, state())];
     return (min !== null && iso < min) || (max !== null && iso > max) || state().isMonthDisabled?.(iso) === true;
   };
   const today = () => new Date().getFullYear() * 12 + new Date().getMonth();
@@ -142,7 +165,7 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
   input.focus = () => trigger.focus();
   input.addEventListener('focus', () => trigger.focus());
 
-  const kept = store(root, given, () => dress(), () => ({ start: checked(input.value), end: null }), undefined, checked, 'YYYY-MM');
+  const kept = store(root, given, () => dress(), () => ({ start: monthText(input.value, kept.state), end: null }), undefined, monthText, 'YYYY-MM');
   input.value = kept.current.start ?? '';
   kept.adopt([input]);
 
@@ -158,14 +181,19 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     dress();
   };
 
+  /** Cells in a row. */
+  const across = () => (byQuarter() ? 2 : 3);
   /** Draws the year of `month`, the one Tab stop on it, and takes focus there when `move`. */
   function draw(month: number, move: boolean) {
     at = Math.max(FIRST, Math.min(LAST, month));
+    const step = byQuarter() ? 3 : 1;
+    at -= at % step;
     const shown = Math.floor(at / 12);
+    const text = words();
     const short = format({ month: 'short' });
-    const full = format({ month: 'long', year: 'numeric' });
+    const full = named();
     const number = format({ year: 'numeric' });
-    const [min, max] = [checked(state().min), checked(state().max)];
+    const [min, max] = [monthText(state().min, state()), monthText(state().max, state())];
     const first = Math.min(shown, min === null ? shown - 50 : Number(min.slice(0, 4)));
     const last = Math.max(shown, max === null ? shown + 50 : Number(max.slice(0, 4)));
     year.replaceChildren(
@@ -177,26 +205,32 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     const ends = (arrow: HTMLElement, at: boolean) => (at ? arrow.setAttribute('aria-disabled', 'true') : arrow.removeAttribute('aria-disabled'));
     ends(previous, shown <= 1 || (min !== null && isoOf((shown - 1) * 12 + 11) < min));
     ends(next, shown >= 9999 || (max !== null && isoOf((shown + 1) * 12) > max));
-    const cells = Array.from({ length: 12 }, (_, n) => {
-      const one = shown * 12 + n;
+    const cells = Array.from({ length: 12 / step }, (_, n) => {
+      const one = shown * 12 + n * step;
       const iso = isoOf(one);
       const cell = el('div', 'fs-btn fs-month', { role: 'gridcell', 'data-variant': 'ghost', 'data-month': iso, 'aria-label': full(one), 'aria-selected': String(iso === kept.current.start) });
-      cell.textContent = short(one);
+      cell.textContent = step > 1 ? full(one) : short(one);
+      if (step > 1) {
+        // The months are a help for the eye and for the ear, not part of the name.
+        const months = `${short(one)} - ${short(one + 2)}`;
+        cell.append(Object.assign(el('span', 'fs-quarter-months'), { textContent: months }));
+        cell.setAttribute('aria-description', months);
+      }
       cell.tabIndex = one === at ? 0 : -1;
       // The popover takes focus to it as it opens.
       cell.autofocus = one === at;
-      if (one === today()) cell.setAttribute('aria-current', 'date');
+      if (one === today() - (today() % step)) cell.setAttribute('aria-current', 'date');
       if (blocked(iso)) cell.setAttribute('aria-disabled', 'true');
       return cell;
     });
     grid.replaceChildren(
-      ...[0, 3, 6, 9].map((from) => {
+      ...[0, 1, 2, 3].slice(0, cells.length / across()).map((n) => {
         const row = el('div', '', { role: 'row' });
-        row.append(...cells.slice(from, from + 3));
+        row.append(...cells.slice(n * across(), (n + 1) * across()));
         return row;
       }),
     );
-    if (move) cells[at % 12]!.focus();
+    if (move) cells[(at % 12) / step]!.focus();
   }
 
   let required = false;
@@ -207,7 +241,7 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     const value = kept.current.start;
     const [off, fixed] = [now.disabled === true, now.readOnly === true];
     const label = nameOf(root, kept.state, text.month);
-    trigger.textContent = value === null ? (now.placeholder ?? text.placeholder) : format({ month: 'long', year: 'numeric' })(indexOf(value));
+    trigger.textContent = value === null ? (now.placeholder ?? text.placeholder) : named()(indexOf(value));
     trigger.classList.toggle('is-placeholder', value === null);
     trigger.disabled = off;
     // The one button light dismiss leaves alone, so a press on it closes what it opened.
@@ -226,6 +260,7 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     if (now.size === 'sm' || now.size === 'lg') field.dataset['size'] = now.size;
     else delete field.dataset['size'];
     clear.hidden = value === null || off || fixed || now.clearable === false;
+    grid.classList.toggle('is-quarters', byQuarter());
     clear.setAttribute('aria-label', text.clear(label));
     popup.setAttribute('aria-label', text.pickMonth(label));
     grid.setAttribute('aria-label', text.pickMonth(label));
@@ -270,7 +305,7 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
     const opening = (e as ToggleEvent).newState === 'open';
     trigger.setAttribute('aria-expanded', String(opening));
     if (!opening) return;
-    const [min, max] = [checked(state().min), checked(state().max)];
+    const [min, max] = [monthText(state().min, state()), monthText(state().max, state())];
     const near = kept.current.start === null ? today() : indexOf(kept.current.start);
     draw(Math.min(Math.max(near, min === null ? FIRST : indexOf(min)), max === null ? LAST : indexOf(max)), false);
     place();
@@ -281,7 +316,9 @@ export function mountMonthPicker(root: HTMLElement, given: DateState): DateHandl
   popup.addEventListener('keydown', (e) => {
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-month]');
     const ahead = view.getComputedStyle(root).direction === 'rtl' ? -1 : 1;
-    const moves: Record<string, number> = { ArrowLeft: -ahead, ArrowRight: ahead, ArrowUp: -3, ArrowDown: 3, PageUp: -12, PageDown: 12, Home: -(at % 12), End: 11 - (at % 12) };
+    const step = byQuarter() ? 3 : 1;
+    const row = step * across();
+    const moves: Record<string, number> = { ArrowLeft: -ahead * step, ArrowRight: ahead * step, ArrowUp: -row, ArrowDown: row, PageUp: -12, PageDown: 12, Home: -(at % 12), End: 11 - (at % 12) };
     if (e.key === 'Escape') close();
     else if (cell && moves[e.key] !== undefined) draw(at + moves[e.key]!, true);
     else if (cell && (e.key === 'Enter' || e.key === ' ')) cell.click();

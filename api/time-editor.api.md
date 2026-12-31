@@ -27,6 +27,7 @@ export interface DateGridContext {
     readonly limits?: (() => DateGridLimits) | undefined;
     readonly watchLimits?: ((changed: () => void) => void) | undefined;
     readonly weekNumbers?: boolean | undefined;
+    readonly unit?: 'day' | 'week' | undefined;
 }
 
 export interface DateGridLimits {
@@ -86,7 +87,7 @@ export interface InlineDateGrid {
     destroy(): void;
 }
 
-export interface InlineDateGridOptions extends DateGridLimits, Partial<Pick<DateGridContext, 'calendar' | 'locale' | 'calendarSystem' | 'weekStart' | 'weekNumbering' | 'weekNumbers' | 'decorate' | 'zone' | 'id' | 'icons'>> {
+export interface InlineDateGridOptions extends DateGridLimits, Partial<Pick<DateGridContext, 'calendar' | 'locale' | 'calendarSystem' | 'weekStart' | 'weekNumbering' | 'weekNumbers' | 'unit' | 'decorate' | 'zone' | 'id' | 'icons'>> {
     readonly input: HTMLInputElement;
     readonly label: string;
     readonly end?: HTMLInputElement | undefined;
@@ -388,4 +389,13 @@ export declare function parseElapsed(text: string, how?: ElapsedText): number | 
 export declare function parseLag(text: string, how: LagText): Lag | null | undefined;
 
 export declare const segmentedInput: SegmentedInput;
+
+export declare function weekRows(weekStart?: number, numbering?: WeekNumbering): {
+    row: (day: number) => number;
+    week(day: number): {
+        start: number;
+        number: number;
+        year: number;
+    };
+};
 ```

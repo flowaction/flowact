@@ -1092,6 +1092,7 @@ export declare class MessageTime {
 }
 
 export declare class MonthPicker extends Sized<MonthMessages> {
+    readonly unit: import("@angular/core").InputSignal<"month" | "quarter" | undefined>;
     readonly isMonthDisabled: import("@angular/core").InputSignal<((month: string) => boolean) | undefined>;
     readonly placeholder: import("@angular/core").InputSignal<string | undefined>;
     protected mount(root: HTMLElement, state: DateState): DateHandle;

@@ -691,6 +691,7 @@ export declare const DATE_MESSAGES: DateMessages;
 
 export declare const DATE_PROPS: readonly [
     "range",
+    "unit",
     "value",
     "defaultValue",
     "onChange",
@@ -759,11 +760,13 @@ export declare const DataListValuePart: Part<object>;
 
 export type DateBinding = {
     range?: false;
+    unit?: 'day' | 'week';
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
 } | {
     range: true;
+    unit?: undefined;
     value?: DateRange | null;
     defaultValue?: DateRange | null;
     onChange?: (value: DateRange | null) => void;
@@ -777,6 +780,7 @@ export interface DateHandle {
 
 export type DateMessages = Pick<TimeEditorMessages, 'incomplete' | 'emptySegment' | 'start' | 'end' | 'endBeforeStart' | 'rangeDays' | 'clear' | 'pickDate' | 'pickRange' | 'pickEnd' | 'picked' | 'pickedRange' | 'previousMonth' | 'nextMonth' | 'showMonth' | 'showYear' | 'weekNumber' | 'week' | 'shortcuts'> & {
     date: string;
+    weekOf: (week: number, year: number) => string;
     unavailable: string;
 };
 
@@ -819,6 +823,7 @@ export interface DateRange {
 
 export interface DateState extends DatePickerOptions {
     range?: boolean;
+    unit?: 'day' | 'week' | 'month' | 'quarter' | undefined;
     value?: DateValue | undefined;
     defaultValue?: DateValue | undefined;
     onChange?: ((value: DateValue) => void) | undefined;
@@ -1472,10 +1477,12 @@ export interface MonthMessages {
     previousYear: string;
     nextYear: string;
     year: string;
+    quarter: (quarter: number, year: string) => string;
     unavailable: string;
 }
 
 export interface MonthPickerProps {
+    unit?: 'month' | 'quarter';
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
