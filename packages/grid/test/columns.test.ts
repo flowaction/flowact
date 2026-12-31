@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { timing } from '../../../tools/timing-gate.mjs';
 import { deriveRows, type Scalar } from '@flowact/data';
 import { aggText } from '../src/sheet.ts';
-import { MAX_WIDTH, cycleSort, filterOf, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
+import { MAX_WIDTH, cycleSort, filterOf, flexed, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
 
 interface Rec {
   readonly id: number;
@@ -318,4 +318,13 @@ test('compare orders a sort and the groups, empty values stay last both ways; an
   assert.deepEqual(grouped.flatMap((r) => (r.kind === 'group' ? [[r.value, r.aggregates.n]] : [])), [['Low', 20], ['Medium', 10], ['High', 10], [null, 10]]);
   const n = resolveColumn(cols[1]!, 'UTC');
   assert.equal(aggText(n, 50, (fn) => fn), '50');
+});
+
+test('flex shares the free width in whole pixels, until a user sets a width', () => {
+  const defs: ColumnDef<object>[] = [{ id: 'a', header: 'A', width: 100, flex: 2 }, { id: 'b', header: 'B', width: 100 }, { id: 'c', header: 'C', width: 100, flex: 1 }];
+  assert.deepEqual(flexed(defs, [100, 100, 100], 400), [167, 100, 133]);
+  assert.deepEqual(flexed(defs, [100, 100, 100], 250), [100, 100, 100]);
+  // The initial width set by hand is a width set by hand.
+  const s = setWidth(normalizeState(defs, undefined), defs[0]!, 100);
+  assert.deepEqual(flexed(defs, s.columns.map((c) => c.width), 400), [101, 100, 199]);
 });

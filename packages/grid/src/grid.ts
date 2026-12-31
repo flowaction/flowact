@@ -28,7 +28,7 @@ import {
   type ScrollCap,
 } from '@flowact/virtual';
 import { openBranches, type Branches } from './branches.ts';
-import { bandDepth, bandsOf, cellText, createFinder, cycleSort, filterOf, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, searchWords, setFilter, setHidden, setPin, setWidth, whereRefusal, type CellText, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Finder, type Pin } from './columns.ts';
+import { bandDepth, bandsOf, cellText, createFinder, cycleSort, filterOf, flexed, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, searchWords, putWidth, setFilter, setHidden, setPin, setWidth, whereRefusal, type CellText, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Finder, type Pin } from './columns.ts';
 import { IDLE, transition, type EditEvent, type EditState } from './edit.ts';
 import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './editors.ts';
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
@@ -488,12 +488,12 @@ export interface Layout<R> {
   readonly index: ReadonlyMap<string, number>;
 }
 
-function layoutOf<R>(defs: readonly Column<R>[], settings: readonly ColumnSetting[], treeId: string | undefined): Layout<R> {
+function layoutOf<R>(defs: readonly Column<R>[], settings: readonly ColumnSetting[], treeId: string | undefined, view = 0): Layout<R> {
   const byId = new Map(defs.map((d) => [d.id, d]));
   // A pivot's state also names columns its view lacks (their pins and sort wait for the view that shows them).
   const shown = settings.filter((c) => !c.hidden && byId.has(c.id));
   const cols = shown.map((c) => byId.get(c.id) as Column<R>);
-  const widths = shown.map((c) => c.width);
+  const widths = flexed(cols, shown.map((c) => c.width), view);
   const left = shown.filter((c) => c.pin === 'left').length;
   const right = cols.length - shown.filter((c) => c.pin === 'right').length;
   const stick = widths.map(() => 0);
@@ -676,6 +676,10 @@ const STYLE = `
 .fs-grid[data-moving],.fs-grid[data-moving] .fs-grid-grip{cursor:grabbing}
 /* A row's detail: its own row under the record's, as wide as what the reader sees, whatever the columns scroll to. */
 .fs-grid-detail{position:absolute;inset-inline-start:0;width:var(--fs-grid-w)}
+.fs-grid-cell[data-merge-next]{border-bottom-color:transparent}
+/* Unseen, not gone: a reader still finds the value in every cell. */
+.fs-grid-cell[data-merge-under]:not(:focus,[data-found],[data-editing]){color:transparent}
+.fs-grid-cell[data-merge-under]:not(:focus,[data-found],[data-editing])>:not(.fs-grid-fill){opacity:0}
 .fs-grid-dcell{position:sticky;inset-inline-start:0;box-sizing:border-box;width:var(--fs-grid-vw);border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7));outline-offset:-2px}
 .fs-grid-dcell:focus-visible{outline:2px solid var(--fs-grid-focus,var(--fs-ring,#2563eb))}
 .fs-grid-open{display:flex;align-items:center;justify-content:center;height:100%;margin-inline:-8px;cursor:pointer}
@@ -1032,9 +1036,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const treeId = (): string | undefined => options.treeColumn ?? defs.find((c) => !TOOLS.has(c.id))?.id;
   /** A pivot lays out its view's columns as defined; other grids lay out `defs` under the column state. */
   const layoutNow = (): Layout<R> => {
-    if (!pivot) return layoutOf(defs, state.columns, treeId());
+    if (!pivot) return layoutOf(defs, state.columns, treeId(), viewWidth);
     return layoutOf((pview?.columns ?? []) as unknown as readonly Column<R>[], pview ? state.columns : [], PIVOT_ROWS);
   };
+  let viewWidth = -1;
   let lay = layoutNow();
   let pins: PinnedRows = options.pinnedRows ?? {};
   /** How many of `derived.rows` stand pinned at its start and at its end. */
@@ -1062,7 +1067,6 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   let dragged = false;
   /** Bumped whenever every mounted row must redraw: data, columns, or the column window changed. */
   let stamp = 0;
-  let viewWidth = -1;
   let destroyed = false;
   /** The derive query, kept for the header checkbox's set of filtered records. */
   let derivedQuery: RowQuery<R> = query;
@@ -1520,6 +1524,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const selectable = (id: Id): boolean => source.selectable?.(id) !== false;
   const writable = (id: Id): boolean => source.editable?.(id) !== false;
   const editable = (def: Column<R> | undefined): def is Column<R> => def !== undefined && def.set !== undefined && source.transact !== undefined && !TOOLS.has(def.id);
+  /** Whether this one cell takes an edit: its column, its record and the column's own word on the record. */
+  const opens = (def: Column<R> | undefined, id: Id): def is Column<R> => editable(def) && writable(id) && (!def.editable || def.editable(source.get(id) as R));
   /** Display cell of the edit session, -1 parts when not shown. */
   const editAt = (): CellFocus => (edit.kind === 'idle' ? { row: -1, col: -1 } : { row: derived.indexOf(edit.cell.row), col: lay.index.get(edit.cell.col) ?? -1 });
   const defOf = (id: string): Column<R> | undefined => defs.find((c) => c.id === id);
@@ -2006,7 +2012,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       // A cell no editor opens on says so, as long as a cell beside it does take one: in a grid where nothing is
       // edited the state is the whole table's and saying it cell by cell tells a reader nothing. Written before the
       // branches that go on to the next cell, so no recycled cell keeps the mark of the cell it was.
-      if (someEditable() && !TOOLS.has(col.id) && (locked || !editable(col))) c.setAttribute('aria-readonly', 'true');
+      if (someEditable() && !TOOLS.has(col.id) && !opens(col, row.id)) c.setAttribute('aria-readonly', 'true');
       else c.removeAttribute('aria-readonly');
       if (col.id === SELECT_COLUMN) {
         drawCheck(c, msgs.selectRow, picked(row.id));
@@ -2172,6 +2178,34 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     for (const s of stuckRows.slice(stuck.length)) s.el.hidden = true;
   };
 
+  /** Whether the cell of row `i` is one with the cell over it: the same value in the next row, with nothing drawn between. */
+  const joins = (i: number, d: number): boolean => {
+    const [a, b] = [derived.rows[i - 1], derived.rows[i]];
+    if (a?.kind !== 'record' || b?.kind !== 'record' || isPinned(i) || isPinned(i - 1) || detailSize(i - 1) > 0) return false;
+    const value = (lay.cols[d] as Column<R>).value;
+    const v = value(source.get(b.id) as R);
+    return v !== null && v !== '' && sameValue(value(source.get(a.id) as R), v);
+  };
+  /**
+   * Marks the cells of `merge` columns: no line between equal ones, and the text in the first alone. Of a run that
+   * starts above the view the text stands in the first row that shows whole, so it follows every scroll.
+   */
+  const drawMerged = (): void => {
+    const cols = pivot ? [] : lay.cols.flatMap((c, d) => (c.merge && !(isTree() && d === lay.tree) ? [d] : []));
+    if (!cols.length) return;
+    const y = rowPos() + pinnedTop() + stuck.length * rh;
+    const top = rowAt(y);
+    const cut = rowTop(top) < y;
+    for (const [i, s] of mounted)
+      for (const d of cols) {
+        const c = s.cells.get(d);
+        if (!c) continue;
+        const next = joins(i + 1, d);
+        c.toggleAttribute('data-merge-next', next);
+        c.toggleAttribute('data-merge-under', i === top ? cut && next : joins(i, d) && !(i === top + 1 && cut));
+      }
+  };
+
   /** Mounted rows and drawn details in display order. */
   const withDetails = (rows: readonly number[]): Element[] =>
     [
@@ -2230,6 +2264,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     else placeInOrder([...order, pinBottom]);
     for (const at of [want.slice(0, pt), want.slice(want.length - pb)]) placeInOrder(at.map((i) => (mounted.get(i) as Slot).el));
     drawStuck();
+    drawMerged();
   };
 
   /** Reads scroll position and viewport size into the axes and re-renders when either window moved. */
@@ -2239,7 +2274,11 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const rows0 = rowAxis.range();
     const cols0 = colAxis.range();
     const width = grid.clientWidth;
-    if (width !== viewWidth) grid.style.setProperty('--fs-grid-vw', `${(viewWidth = width)}px`);
+    if (width !== viewWidth) {
+      grid.style.setProperty('--fs-grid-vw', `${(viewWidth = width)}px`);
+      // The layout reads the width again and comes back here.
+      if (width > 0 && !pivot && lay.cols.some((c) => c.flex)) return relayout();
+    }
     const vh = rowViewport();
     // A hidden grid measures 0 for its scrollport and its scroll position. Reading either would put the cap at the
     // top and throw away the place the browser restores when the grid is shown again.
@@ -2260,13 +2299,17 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     repositionRows();
     colAxis.setScroll(scrollX());
     if (rowAxis.range() !== rows0) render();
-    else drawStuck();
+    else {
+      drawStuck();
+      drawMerged();
+    }
     if (colAxis.range() === cols0) return;
     drawHeaders();
     for (const [i, s] of mounted) {
       const row = derived.rows[i];
       if (row?.kind === 'record') drawRecord(s, row, i, i === focus.row, true);
     }
+    drawMerged();
   };
 
   const cellAt = (f: CellFocus): HTMLElement | undefined => {
@@ -3400,7 +3443,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   type Pasted = CellWrite & { readonly record: R; readonly text?: string };
   /** Writes every cell in one source transaction, which a Store keeps as one undo step. Returns the cells written. */
   const write = (all: readonly CellWrite[]): number => {
-    const cells = source.editable ? all.filter((c) => writable(c.id)) : all;
+    const cells = all.filter((c) => opens(c.def, c.id));
     if (!cells.length || !source.transact) return 0;
     source.transact((draft) => {
       for (const { id, def, value } of cells) {
@@ -3442,8 +3485,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const deny = (c: Pasted, why: string): void => void refused.push({ row: c.id, col: c.def.id, text: c.text ?? text(c.value), message: why });
     const mineStill = (c: Pasted): boolean => held.get(key(c)) === mine;
     for (const c of cells) {
-      // A row the source keeps out of editing is skipped before the check, as `write` skips it after one: it is neither written nor refused.
-      if (source.editable && !writable(c.id)) continue;
+      // A cell the source or its column keeps out of editing is skipped before the check, as `write` skips it after one: it is neither written nor refused.
+      if (!opens(c.def, c.id)) continue;
       held.set(key(c), mine);
       if (!c.def.validate) {
         keep.push(c);
@@ -3532,7 +3575,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       if (record === undefined) continue;
       for (const c of block.cols) {
         const def = defOf(c);
-        if (!editable(def)) continue;
+        if (!opens(def, id)) continue;
         const value = valueOf(def, '', record, true);
         if (value instanceof Error) refused.push({ row: id, col: c, text: '', message: value.message });
         else cells.push({ id, def, value, record, text: '' });
@@ -3900,7 +3943,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     }
     const row = derived.rows[focus.row];
     const def = lay.cols[focus.col];
-    if (row?.kind !== 'record' || !editable(def) || !writable(row.id)) return false;
+    if (row?.kind !== 'record' || !opens(def, row.id)) return false;
     const name = editorName(def);
     const factory = editors[name];
     if (!factory) throw new Error(`No cell editor named "${name}"`);
@@ -4270,7 +4313,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** Keys of the keyboard resize mode. Returns false (and leaves the mode) for any other key. */
   const resizeKey = (e: KeyboardEvent, r: { readonly id: string; readonly from: number }): boolean => {
     const def = defOf(r.id);
-    const width = state.columns.find((c) => c.id === r.id)?.width;
+    const width = lay.widths[lay.index.get(r.id) ?? -1];
     if (!def || width === undefined) return false;
     if (MODIFIERS.has(e.key)) return true;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -4279,7 +4322,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       return true;
     }
     resizing = null;
-    if (e.key === 'Escape') commit(setWidth(state, def, r.from));
+    if (e.key === 'Escape') commit(putWidth(state, def.id, r.from));
     drawHeaders();
     if (e.key !== 'Enter' && e.key !== 'Escape') return false;
     e.preventDefault();
@@ -4433,7 +4476,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     } else if ((e.key === ' ' || e.key === 'Enter') && row && (row.kind === 'group' || (row.hasChildren && focus.col === lay.tree))) {
       e.preventDefault();
       toggle(focus.row);
-    } else if (e.key === ' ' && !e.shiftKey && row?.kind === 'record' && editable(lay.cols[focus.col]) && editorName(lay.cols[focus.col] as ColumnDef<R>) === 'checkbox') {
+    } else if (e.key === ' ' && !e.shiftKey && row?.kind === 'record' && opens(lay.cols[focus.col], row.id) && editorName(lay.cols[focus.col] as ColumnDef<R>) === 'checkbox') {
       e.preventDefault();
       toggleCheck();
     } else if (e.key === ' ' && rowSel && row?.kind === 'record') {
@@ -4754,11 +4797,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const startResize = (e: PointerEvent, d: number): void => {
     const def = lay.cols[d] as ColumnDef<R>;
     const from = lay.widths[d] as number;
+    const kept = state.columns.find((c) => c.id === def.id)?.width ?? from;
     const x0 = e.clientX;
     // Document listeners, not pointer capture: each width step rebuilds the header cell that holds the grip.
     track(e, {
       move: (ev) => commit(setWidth(state, def, from + (ev.clientX - x0) * sx)),
-      cancel: () => commit(setWidth(state, def, from)),
+      cancel: () => commit(putWidth(state, def.id, kept)),
     });
   };
 

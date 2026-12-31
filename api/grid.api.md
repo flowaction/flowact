@@ -56,6 +56,7 @@ export interface ColumnDef<R> {
     };
     readonly width?: number;
     readonly minWidth?: number;
+    readonly flex?: number;
     readonly pin?: Pin;
     readonly align?: 'start' | 'center' | 'end';
     readonly type?: ColumnType;
@@ -71,6 +72,8 @@ export interface ColumnDef<R> {
     readonly format?: (value: Scalar, record: R) => string;
     readonly cellClass?: (value: Scalar, record: R) => string | undefined;
     readonly set?: (record: R, value: Scalar) => R;
+    readonly editable?: (record: R) => boolean;
+    readonly merge?: boolean;
     readonly parse?: (text: string, record: R) => Scalar | Error;
     readonly editor?: string;
     readonly options?: readonly Scalar[];

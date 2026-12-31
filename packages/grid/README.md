@@ -624,11 +624,11 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 
 ## Group headers that stay
 
-`stickyGroups: true` keeps the header of a group at the top of the rows while its records scroll under it. With several levels in `query.groupBy` the headers of the outer groups stay above it, one row each, and the next group pushes them away.
+`stickyGroups: true` keeps the header of a group at the top of the rows while its records scroll under it. With several levels the headers of the outer groups stay above it, one row each, and the next group pushes them away.
 
 - The header that stays is a copy for the eye. The group row keeps its own place, so `aria-rowindex`, the keyboard, and a screen reader see no second row. A press on the copy goes to the group row, and a press on its arrow opens or shuts the group.
 - A focused row never stands under the headers that stay.
-- A tree parent (`query.parent`) does not stay, and neither does anything in range mode or in a pivot.
+- It works for the groups of `query.groupBy`, those a user makes, and those a server makes in range mode. A tree parent (`query.parent`) does not stay, and a pivot has no such headers.
 
 ## Row details
 
@@ -663,6 +663,20 @@ In React `rowDetail` is a render function, `rowDetail={(record) => <Note record=
 - A screen reader reads a detail as a row of its own, so an open one counts in `aria-rowcount` and `aria-rowindex`.
 - `getSheet`, `gridScene`, and copy leave details out. A pinned row and a pivot have none.
 
+## Merged cells
+
+`merge: true` on a column shows equal values in rows next to each other as one cell, with the text once.
+
+```ts
+{ id: 'region', header: 'Region', value: (r) => r.region, merge: true }
+```
+
+- Only the drawing changes. Every record keeps its own cell, so the keyboard, a selection, an edit, a paste, and a screen reader find each value, and an edit writes one record. The active cell shows its own text.
+- The text stands in the first row of the run. When that row is above the view, it stands in the first row that shows whole.
+- A run ends at a group row, an open detail, and a pinned row. Empty cells do not join.
+- Copy, `getSheet`, and `gridScene` write the value in every row.
+- The branch column of a tree does not merge, nor does a pivot.
+
 ## Column state
 
 A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.
@@ -692,6 +706,7 @@ type ColumnFilter =
 ```
 
 - The type of a `columns` entry is `ColumnSetting`.
+- `flex` on a column definition gives the column a share of the width the visible columns leave free: next to `flex: 1`, `flex: 2` takes twice as much. The share comes on top of `width`, which stays the least the column takes, and follows the size of the grid. It ends when a user sets the column's width. `ColumnState` keeps `width` alone, never the share.
 - It holds only data, no functions. Save it with `JSON.stringify` and restore it as is. On restore, the grid drops unknown column ids, duplicates, invalid widths and directions, and filters with no effect, and appends new columns with their definition defaults. A saved copy is not trusted. Non-array `columns` or `sort`, null entries, and filter fields of the wrong shape are dropped without throwing. Width is at least `minWidth` and at most `MAX_WIDTH` (4000px).
 - `filters` uses only own properties built with `Object.fromEntries`. A column id of `__proto__` or `constructor` does not touch the prototype, and inherited keys are not read as filters. A set filter converts its values to a `Set` for each query.
 - The set filter list and the set value list of `createFilterPanel` show a value as the cell shows it, and list the values in the order of their labels; only a column that shows its values in the locale's text (a number, a date, a time) keeps the order of the value, which that text does not hold (`16.11.2026` comes before `19.10.2026` as text). The text is the locale text where there is one, else the column's `format`, else the value as it is. A column that shows labels therefore shows the same labels in its editor and in both filters. The choices of a column with `options` are named without a record, so a `format` that reads one and throws, or that names nothing, leaves the value as it is.
@@ -725,7 +740,7 @@ localStorage.setItem('orders', JSON.stringify(grid.getView()));
 createGrid(el, { ...options, view: JSON.parse(localStorage.getItem('orders')) });
 ```
 
-- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. A search and a selection are not in it.
+- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. With `rowDetail` it holds the open details. A search and a selection are not in it.
 - `view` takes the place of `columnState`, `pivot`, and the folded rows of `query`. It is read when the grid is created, so the wrappers create the grid again when it changes.
 - A saved view is not trusted. The state is read by the rules above, and a pivot that no longer fits the columns is dropped. A view with a pivot needs `pivotEngine`, as the option does.
 
@@ -976,6 +991,12 @@ const grid = createGrid(container, {
   ],
   editors: { color: (ctx) => myColorEditor(ctx) },  // adds to EDITORS or replaces the same name
 });
+```
+
+`editable: (record) => boolean` on a column locks single cells: where it gives false no editor opens, and paste, fill, and clearing pass the cell by. `source.editable(id)` does the same for a whole record. A locked cell has `aria-readonly`.
+
+```ts
+{ id: 'price', header: 'Price', value: (r) => r.price, set, editable: (r) => !r.invoiced }
 ```
 
 ```ts

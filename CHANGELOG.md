@@ -8,6 +8,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#pinned-rows): `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
 - [`flowact/grid`](packages/grid/README.md#group-headers-that-stay): `stickyGroups` keeps the headers of a group and of the groups around it in view while the group scrolls.
 - [`flowact/grid`](packages/grid/README.md#row-details): `rowDetail` draws an area of your own under a row. It opens with a button or a key, takes the height of its content, and keeps what was typed in it while its row is scrolled away.
+- [`flowact/grid`](packages/grid/README.md#merged-cells): `merge` on a column shows equal neighboring values as one cell, and every record keeps its own value.
+- [`flowact/grid`](packages/grid/README.md#column-state): `flex` on a column shares the free width of the grid, and `editable(record)` locks single cells.
 - [`flowact/data`](packages/data/README.md#saving-in-batches): `connect({ hold: true })` keeps edits until `flush()` sends them as one save or `discard()` puts back the server's values.
 - [`flowact/data`](packages/data/README.md#groups-and-trees-the-server-makes): A server can group and nest the rows it pages. It declares so in `QuerySupport.group` and `tree`, and `RowRequest.parent` names the branch. Adapters without them are asked what they always were.
 - [`flowact/grid`](packages/grid/README.md#column-state): A column takes `compare`, the order its values sort and group in, and `aggregate` takes a function of the records.

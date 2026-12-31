@@ -56,6 +56,11 @@ export interface ColumnDef<R> {
   readonly width?: number;
   /** px, default 40. */
   readonly minWidth?: number;
+  /**
+   * This column's share of the width the visible columns leave free: with 1 and 2 the second takes twice as much. It is
+   * added to `width`, follows the grid's size, and ends when a user sets the column's width. No part of the column state.
+   */
+  readonly flex?: number;
   /** The initial side; the column state owns it afterwards. */
   readonly pin?: Pin;
   readonly align?: 'start' | 'center' | 'end';
@@ -113,6 +118,17 @@ export interface ColumnDef<R> {
   readonly cellClass?: (value: Scalar, record: R) => string | undefined;
   /** Makes the column writable by paste and fill: returns the record with `value` in this column. */
   readonly set?: (record: R, value: Scalar) => R;
+  /**
+   * False keeps this column's cell of the record as it is: no editor, and paste, fill, and clearing pass it by. Read
+   * on every draw. `GridSource.editable` does the same for a whole record.
+   */
+  readonly editable?: (record: R) => boolean;
+  /**
+   * Shows equal values in rows next to each other as one cell, with the text once. A group row, an open detail, and a
+   * pinned row end a run, and empty cells do not join. Only the drawing changes: every record keeps its own cell to
+   * select, edit, paste, and copy, and an export writes each value. The branch column of a tree does not merge.
+   */
+  readonly merge?: boolean;
   /**
    * Converts pasted or typed text to a value; return an Error to reject the cell. Default: one of the column's
    * `options` by label or value, else by `type` a number, a YYYY-MM-DD date, or the text itself, a number and a date
@@ -649,9 +665,33 @@ const replace = (state: ColumnState, id: string, patch: Partial<ColumnSetting>):
   columns: state.columns.map((c) => (c.id === id ? { ...c, ...patch } : c)),
 });
 
+/** Whether a column at `width` still shares spare width: nobody has set another one. */
+const flexes = <R>(def: ColumnDef<R>, width: number): boolean => (def.flex ?? 0) > 0 && width === clampWidth(def, initialWidth(def));
+
+/** The user's width. One pixel off the initial one on a `flex` column, which would else take its share again. */
 export function setWidth<R>(state: ColumnState, def: ColumnDef<R>, width: number): ColumnState {
   const w = clampWidth(def, Math.round(width));
-  return state.columns.find((c) => c.id === def.id)?.width === w ? state : replace(state, def.id, { width: w });
+  return putWidth(state, def.id, flexes(def, w) ? w + 1 : w);
+}
+
+export function putWidth(state: ColumnState, id: string, width: number): ColumnState {
+  return state.columns.find((c) => c.id === id)?.width === width ? state : replace(state, id, { width });
+}
+
+/** The shown columns' widths, with what they leave free of `view` px shared out by `flex` in whole pixels. */
+export function flexed<R>(cols: readonly ColumnDef<R>[], widths: readonly number[], view: number): readonly number[] {
+  let spare = view - widths.reduce((a, b) => a + b, 0);
+  const share = cols.map((c, d) => (flexes(c, widths[d] as number) ? (c.flex as number) : 0));
+  let left = share.reduce((a, b) => a + b, 0);
+  if (spare <= 0 || !left) return widths;
+  return widths.map((w, d) => {
+    const s = share[d] as number;
+    if (!s) return w;
+    const add = Math.round((spare * s) / left);
+    spare -= add;
+    left -= s;
+    return w + add;
+  });
 }
 
 export function setHidden(state: ColumnState, id: string, hidden: boolean): ColumnState {

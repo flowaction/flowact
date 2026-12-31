@@ -54,6 +54,25 @@ export const cases = {
     const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
     return { store, options: { source: store, connection, support, stickyGroups: true, label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
   },
+  /** Runs of ten equal teams in 100 rows, the first two of them without one. */
+  merge() {
+    const store = make(Array.from({ length: 100 }, (_, i) => ({ id: `r${i}`, team: i < 2 ? null : `Team ${Math.floor(i / 10)}`, n: 1 })));
+    return { store, options: { source: store, columns: [id, { ...text('team', 'Team'), merge: true }, text('n', 'N')], label: 'Rows', cellSelection: true } };
+  },
+  /** A name column that takes spare width twice as fast as a note, and a note that a closed record does not take. */
+  cells() {
+    const store = make(['a', 'b', 'c'].map((id) => ({ id, name: `Row ${id}`, note: id, done: false, closed: id === 'b' })));
+    const editable = (r) => !r.closed;
+    return {
+      store,
+      options: {
+        source: store,
+        columns: [id, { ...text('name', 'Name'), flex: 2 }, { ...text('note', 'Note'), flex: 1, editable }, { ...text('done', 'Done'), editor: 'checkbox', editable }],
+        label: 'Rows',
+        cellSelection: true,
+      },
+    };
+  },
   /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
   detail(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));
