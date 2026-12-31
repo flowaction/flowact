@@ -711,6 +711,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
     };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
+    };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
         required: true;
@@ -759,6 +762,21 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
+    };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
+    };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
     };
     zone: {
         type: StringConstructor;
@@ -806,6 +824,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    pageChange: (_: GridPageInfo) => true;
+    openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
     queryChange: (_: RowQuery<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -827,6 +847,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
     };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
@@ -877,6 +900,21 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
+    };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -919,6 +957,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onPageChange?: (_: GridPageInfo) => any;
+    onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
@@ -926,6 +966,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     headerFilters: boolean;
     rowSelection: boolean;
     checkboxSelection: boolean;
+    stickyGroups: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1164,16 +1205,16 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         readonly from: readonly import("@flowact/kanban").CardPlace[];
         readonly to: import("@flowact/kanban").CardPlace;
     }) => any;
+    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
+        readonly to: import("@flowact/kanban").CardPlace;
+        readonly refusal: import("@flowact/kanban").MoveRefusal;
+    }) => any;
     onSelectionChange?: (_: import("@flowact/dom").SelectionChange) => any;
     onFocusChange?: (_: {
         readonly id: Id | null;
     }) => any;
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
-    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
-        readonly to: import("@flowact/kanban").CardPlace;
-        readonly refusal: import("@flowact/kanban").MoveRefusal;
-    }) => any;
     onCollapseChange?: (_: {
         readonly kind: import("@flowact/kanban").CollapseKind;
         readonly id: import("@flowact/data").Scalar;

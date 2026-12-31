@@ -1,11 +1,11 @@
 /**
  * Angular wrapper over the framework-free grid. Input changes go through the grid's setters, so the
  * grid, its scroll position, and its focus survive them. An `<ng-template fsGridCell="<column id>">`
- * child renders that column's cells, and components in `editors` render cell editors. Both are views
+ * child renders that column's cells, an `<ng-template fsGridDetail>` child draws the detail area of a record, and components in `editors` render cell editors. Both are views
  * attached to the application, so injection from above the grid reaches them. Grid events are
  * outputs; the grid instance is `engine`.
  */
-import type { Connection, DerivedRows, FilterNode, QuerySupport, RowQuery, Scalar } from '@flowact/data';
+import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import { activeIn, type OpenInfo } from '@flowact/dom';
 import {
   createGrid,
@@ -23,6 +23,7 @@ import {
   type GridOptions,
   type GridSearch,
   type GridPivot,
+  type GridPageInfo,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -33,11 +34,13 @@ import {
   type PivotPanel as PivotPanelEngine,
   type PivotPanelMessages,
   type PivotPanelOptions,
+  type RowDetailContext,
 } from '@flowact/grid';
 import {
   ApplicationRef,
   Component,
   type ComponentRef,
+  ContentChild,
   ContentChildren,
   Directive,
   ElementRef,
@@ -94,6 +97,17 @@ export interface GridCellContext<R> {
 export class GridCell<R = unknown> {
   @Input({ alias: 'fsGridCell', required: true }) column!: string;
   readonly template: TemplateRef<GridCellContext<R>> = inject(TemplateRef);
+}
+
+/** What an `fsGridDetail` template gets: the record as the implicit `let-record`, and the detail context by name. */
+export interface GridDetailContext<R> extends RowDetailContext<R> {
+  readonly $implicit: R;
+}
+
+/** `<ng-template fsGridDetail let-record>`: draws the detail area of a record. See `GridOptions.rowDetail`. Read when the grid is created. */
+@Directive({ selector: 'ng-template[fsGridDetail]' })
+export class GridDetail<R = unknown> {
+  readonly template: TemplateRef<GridDetailContext<R>> = inject(TemplateRef);
 }
 
 export interface GridEditor {
@@ -241,6 +255,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() pivotEngine?: GridOptions<R>['pivotEngine'];
   /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
   @Input() loadComputed?: GridOptions<R>['loadComputed'];
+  /** A view saved from `getView`. See `GridOptions.view`. A change recreates the grid. */
+  @Input() view?: GridOptions<R>['view'];
   @Input({ required: true }) columns!: readonly ColumnDef<R>[];
   @Input() query?: RowQuery<R> | undefined;
   @Input() rowHeight?: number | undefined;
@@ -261,6 +277,16 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() cellSelection?: boolean | undefined;
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridSelection | GridQuerySelection | undefined;
+  /** The page of rows shown. See `GridOptions.page`. */
+  @Input() page?: GridOptions<R>['page'];
+  /** The records whose detail is open. See `GridOptions.openDetails`. */
+  @Input() openDetails?: GridOptions<R>['openDetails'];
+  /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
+  @Input() stickyGroups?: GridOptions<R>['stickyGroups'];
+  /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
+  @Input() pinnedRows?: GridOptions<R>['pinnedRows'];
+  /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
+  @Input() rowOrder?: GridOptions<R>['rowOrder'];
   /** The zone `time` columns show, filter, and write times in. See `GridOptions.zone`. A change recreates the grid. */
   @Input() zone?: string | undefined;
   @Input() calendar?: GridOptions<R>['calendar'];
@@ -287,10 +313,15 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   /** `onPaste`. Not `paste`: a `(paste)` binding on the host also gets the DOM paste event that bubbles out of the grid. */
   @Output() readonly pasted = new EventEmitter<PasteResult>();
+  /** The user opened or shut a detail: every record whose detail is open now. */
+  @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
+  /** The page shown or the number of pages changed. */
+  @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
   @Output() readonly queryChange = new EventEmitter<RowQuery<R>>();
 
   @ContentChildren(GridCell) cells?: QueryList<GridCell<R>>;
+  @ContentChild(GridDetail) detail?: GridDetail<R>;
 
   /** The grid instance, from view init until destroy. */
   engine: GridEngine<R> | null = null;
@@ -319,6 +350,9 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     if (changes['query']) grid.setQuery(this.query ?? {});
     if (changes['columnState'] && this.columnState) grid.setColumnState(this.columnState);
     if (changes['selection'] && this.selection) grid.setSelection(this.selection);
+    if (changes['page']) grid.setPage(this.page ?? null);
+    if (changes['openDetails']) grid.setOpenDetails(this.openDetails ?? []);
+    if (changes['pinnedRows']) grid.setPinnedRows(this.pinnedRows ?? {});
   }
 
   ngOnDestroy(): void {
@@ -327,15 +361,24 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   private create(): void {
+    const detail = this.detail?.template;
     this.engine = createGrid(this.host, {
       ...defined(this, OPTIONS),
       columns: this.columnsOf(),
+      ...(detail && {
+        rowDetail: (el: HTMLElement, at: RowDetailContext<R>) => {
+          const view = mountTemplate(this.appRef, detail, el, { ...at, $implicit: at.record });
+          return { update: (next: RowDetailContext<R>) => view.update({ ...next, $implicit: next.record }), unmount: view.destroy };
+        },
+      }),
       editors: Object.fromEntries(Object.keys(this.editors ?? {}).map((name) => [name, angularEditor<R>(this.appRef, this.injector, () => this.editors?.[name])])),
       onFocusChange: (f) => this.focusChange.emit(f),
       onColumnStateChange: (s) => this.columnStateChange.emit(s),
       onSelectionChange: (s) => this.selectionChange.emit(s),
       onOpen: (o) => this.open.emit(o),
       onPaste: (r) => this.pasted.emit(r),
+      onPageChange: (v) => this.pageChange.emit(v),
+      onOpenDetailsChange: (v) => this.openDetailsChange.emit(v),
       onRowsChange: (r) => this.rowsChange.emit(r),
       onQueryChange: (q) => this.queryChange.emit(q),
     });

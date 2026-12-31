@@ -1,5 +1,6 @@
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
+import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
 
@@ -108,12 +109,41 @@ export interface GridMessages {
   found?(found: GridFound | null, header: string, text: string): string;
   /** Announced when `setSearch` refuses: a pivot, or a range-mode server that does not take `ServerQuery.search`. */
   readonly cannotSearch?: string;
+  /** Header of the column of handles that `rowOrder` adds. */
+  readonly moveColumn?: string;
+  /** Name of a row's handle and of the menu it opens. `name` is the text of the record's tree column. */
+  moveRow?(name: string): string;
+  /** The menu's moves: past the row above or below, out of the parent, into the row above. */
+  readonly moveUp?: string;
+  readonly moveDown?: string;
+  readonly moveOut?: string;
+  readonly moveIn?: string;
+  /** Announced after a move of `rows` rows. `target` names the row they went before, after or into. */
+  rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
+  /** Announced when a move is refused because a column or the query sorts the rows. */
+  readonly moveSorted?: string;
+  /** Announced when a move is refused because the user grouped the rows. */
+  readonly moveGrouped?: string;
+  /** Announced when a move is refused for the place: a locked row, another group, a row's own child, or `canDrop`. */
+  readonly moveRefused?: string;
+  /** Header of the column of buttons that `rowDetail` adds. */
+  readonly detailColumn?: string;
+  /** Name of the button that shows (`open`) or hides a record's detail. `name` is the text of the record's tree column. */
+  toggleDetail?(open: boolean, name: string): string;
+  /** Name of the detail area itself. */
+  detailOf?(name: string): string;
   /** Header name while several sort keys apply. */
   sortPriority(header: string, priority: number): string;
   columnMenu(header: string): string;
   readonly sortAscending: string;
   readonly sortDescending: string;
   readonly unsort: string;
+  /** Column menu items that group by the column: by its value, and by a calendar unit of its dates. */
+  readonly groupByColumn?: string;
+  groupByUnit?(unit: BucketUnit): string;
+  readonly ungroup?: string;
+  /** Announced when the user groups or ungroups: the headers of the levels, the outermost first, none when nothing is grouped. */
+  rowsGrouped?(headers: readonly string[]): string;
   readonly pinLeft: string;
   readonly pinRight: string;
   readonly unpin: string;
@@ -160,6 +190,8 @@ export interface GridMessages {
   pivotRowHeader(headers: readonly string[]): string;
   /** Name of the countUnique aggregate in a pivot value header, after the column header. */
   readonly pivotCountUnique: string;
+  /** What a value header adds when the value shows as a share (`GridPivotValue.show`). */
+  pivotShare?(show: PivotShow): string;
   /** Shown in place of a pivot with more than `maxCells` cells, the number in the grid's locale. */
   pivotTooLarge(maxCells: string): string;
   /** Shown in place of a pivot the server does not compute while the store lacks records: in range mode, or before a full load arrives. */
@@ -174,6 +206,8 @@ const OPS: Record<TextOp, string> = { contains: 'contains', equals: 'equals', st
 const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 /** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
 const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
+
+const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column' };
 
 export const DEFAULT_MESSAGES: Required<GridMessages> = {
   selectColumn: 'Select',
@@ -226,8 +260,25 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rowsFound: (rows) => `${counted(rows, 'row')} found`,
   found: (found, header, text) => (found ? `Match ${found.at} of ${found.count}, ${header}, ${text || 'empty'}` : 'No matches'),
   cannotSearch: 'This grid cannot search',
+  moveColumn: 'Move',
+  moveRow: (name) => `Move ${name}`,
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveOut: 'Move out one level',
+  moveIn: 'Move into the row above',
+  rowsMoved: (rows, place, target) => `${counted(rows, 'row')} moved ${place} ${target}`,
+  moveSorted: 'Rows cannot be moved while the grid is sorted. Clear the sort first.',
+  moveGrouped: 'Rows cannot be moved while the grid is grouped. Ungroup the rows first.',
+  moveRefused: 'The row cannot be moved there',
+  detailColumn: 'Details',
+  toggleDetail: (open, name) => `${open ? 'Show' : 'Hide'} details of ${name}`,
+  detailOf: (name) => `Details of ${name}`,
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
   columnMenu: (header) => `${header} column menu`,
+  groupByColumn: 'Group by this column',
+  groupByUnit: (unit) => `Group by ${unit}`,
+  ungroup: 'Ungroup',
+  rowsGrouped: (headers) => (headers.length ? `Grouped by ${headers.join(', ')}` : 'Not grouped'),
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
   unsort: 'Unsort',
@@ -264,6 +315,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   pivotUnreadable: '(unreadable)',
   pivotRowHeader: (headers) => headers.join(' / '),
   pivotCountUnique: 'distinct',
+  pivotShare: (show) => SHARES[show],
   pivotTooLarge: (maxCells) => `Pivot has more than ${maxCells} cells. Narrow the filter or choose a larger date unit.`,
   pivotPartialData: 'Pivot needs every record, and only some are loaded. The server does not compute this pivot.',
   pivotFailed: (error) => `Pivot did not load: ${error instanceof Error ? error.message : String(error)}`,
@@ -298,6 +350,10 @@ export interface PivotPanelMessages {
   /** Label of a value's aggregate choice. */
   readonly summarizeBy: string;
   aggregate(fn: AggregateFn | 'countUnique'): string;
+  /** Label of the choice of what a value is a share of, and its options: the aggregate itself, or a share. */
+  readonly showAs?: string;
+  share?(show: PivotShow | 'value'): string;
+  shownAs?(item: string, share: string): string;
   /** An item's text in Rows or Columns: a date level by its unit, or by the column's `ranges`. */
   dateLevel(item: string, unit: string): string;
   rangesLevel(item: string): string;
@@ -318,7 +374,7 @@ const ZONES: Readonly<Record<PivotPanelZone, string>> = { fields: 'Fields', rows
 const UNITS: Readonly<Record<BucketUnit, string>> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 const AGGREGATES: Readonly<Record<AggregateFn | 'countUnique', string>> = { sum: 'Sum', avg: 'Average', min: 'Min', max: 'Max', count: 'Count', countUnique: 'Distinct count' };
 
-export const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages = {
+export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
   panel: 'Pivot settings',
   zone: (zone) => ZONES[zone],
   toolbar: (zone) => `${zone} actions`,
@@ -333,6 +389,9 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages = {
   unit: (unit) => UNITS[unit],
   summarizeBy: 'Summarize by',
   aggregate: (fn) => AGGREGATES[fn],
+  showAs: 'Show as',
+  share: (show) => (show === 'value' ? 'Value' : SHARES[show]),
+  shownAs: (item, share) => `${item} shown as ${share}.`,
   dateLevel: (item, unit) => `${item} by ${unit}`,
   rangesLevel: (item) => `${item} by range`,
   value: (item, fn) => `${item} ${fn}`,

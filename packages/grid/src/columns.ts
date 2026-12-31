@@ -4,9 +4,10 @@
  * grid can tell a layout change from a row change by identity.
  */
 import type { ColumnFilter, FilterNode, SortItem } from '@flowact/data';
-import type { Aggregate, AggregateFn, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
+import type { AggregateFn, BucketAggregate, BucketUnit, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
+import { groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
 export type Pin = 'left' | 'right';
@@ -55,6 +56,11 @@ export interface ColumnDef<R> {
   readonly width?: number;
   /** px, default 40. */
   readonly minWidth?: number;
+  /**
+   * This column's share of the width the visible columns leave free: with 1 and 2 the second takes twice as much. It is
+   * added to `width`, follows the grid's size, and ends when a user sets the column's width. No part of the column state.
+   */
+  readonly flex?: number;
   /** The initial side; the column state owns it afterwards. */
   readonly pin?: Pin;
   readonly align?: 'start' | 'center' | 'end';
@@ -62,6 +68,18 @@ export interface ColumnDef<R> {
   readonly type?: ColumnType;
   /** Default true. */
   readonly sortable?: boolean;
+  /**
+   * Orders two values of the column, ascending, where their own order says nothing, such as Low, Medium, High. Sorting
+   * and grouping by the column use it. Never given an empty value: those come last both ways. A server cannot be sent
+   * a function, so in range mode the column does not sort and says why.
+   */
+  readonly compare?: (a: Scalar, b: Scalar) => number;
+  /**
+   * Adds "Group by this column" and "Ungroup" to the column menu. A date column groups by month, or by each of the
+   * listed units, one menu item a unit. Default: no menu item, and only the app groups by the column, through
+   * `ColumnState.group`. False keeps the state from grouping by it too.
+   */
+  readonly groupable?: boolean | readonly BucketUnit[];
   /** Default true. */
   readonly filterable?: boolean;
   /** Default true. False keeps the column's text out of the grid's search, which reads the other visible columns. */
@@ -101,6 +119,17 @@ export interface ColumnDef<R> {
   /** Makes the column writable by paste and fill: returns the record with `value` in this column. */
   readonly set?: (record: R, value: Scalar) => R;
   /**
+   * False keeps this column's cell of the record as it is: no editor, and paste, fill, and clearing pass it by. Read
+   * on every draw. `GridSource.editable` does the same for a whole record.
+   */
+  readonly editable?: (record: R) => boolean;
+  /**
+   * Shows equal values in rows next to each other as one cell, with the text once. A group row, an open detail, and a
+   * pinned row end a run, and empty cells do not join. Only the drawing changes: every record keeps its own cell to
+   * select, edit, paste, and copy, and an export writes each value. The branch column of a tree does not merge.
+   */
+  readonly merge?: boolean;
+  /**
    * Converts pasted or typed text to a value; return an Error to reject the cell. Default: one of the column's
    * `options` by label or value, else by `type` a number, a YYYY-MM-DD date, or the text itself, a number and a date
    * also in the form the grid's `locale` writes.
@@ -125,13 +154,19 @@ export interface ColumnDef<R> {
    * Shows this aggregate of the column in each group row and in a summary row pinned under the body, over the records
    * that pass the filters. deriveRows computes it under the column id. 'sum', 'avg', 'min' and 'max' take the number
    * values; 'count' counts non-empty values of any type. A `time` column takes 'min', 'max' or 'count' of its times.
+   * A function gets the records of the group, in source order, and its number shows with no function name, as a value of
+   * the column: minutes in a `duration` column, wall-clock ms in a `time` column. Null shows nothing. It is never sent to
+   * a server, whose own totals show in its place.
    */
-  readonly aggregate?: AggregateFn;
+  readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
 }
 
 /** A column's aggregate as the grid derives and shows it. */
 export interface ColumnAggregate<R> {
-  readonly fn: AggregateFn;
+  /** Absent for a function of the app's. */
+  readonly fn?: AggregateFn;
+  /** The app's function, in place of `fn` over `value`. */
+  readonly of?: (records: readonly R[]) => number | null;
   readonly value: (record: R) => number | null;
   /** The aggregate as cell text. */
   readonly show: (n: number) => string;
@@ -248,7 +283,7 @@ export const timeOf = (text: string): TimeValue | null | undefined => {
 const showTime = (v: Scalar): string => (v === null ? '' : String(v).replace('T', ' '));
 
 /** An average shows two decimals at most. */
-const rounded = (fn: AggregateFn) => (fn === 'avg' ? (n: number) => Math.round(n * 100) / 100 : (n: number) => n);
+const rounded = (fn: AggregateFn | undefined) => (fn === 'avg' ? (n: number) => Math.round(n * 100) / 100 : (n: number) => n);
 const plain = (v: Scalar): string => (v === null ? '' : String(v));
 /** An ISO date or date-time value in the locale; other text as it is. */
 const timeScreen = (loc: LocalText) => (v: Scalar): string => {
@@ -282,7 +317,9 @@ const totalText =
  * `timeMessages.units`, gives a `duration` column screen text in those letters, and its paste reads them too.
  */
 export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, msgs: Pick<GridMessages, 'notDateTime' | 'notDuration'> = DEFAULT_MESSAGES, loc?: LocalText, units?: DurationUnits): Column<R> {
-  const { time: field, duration, workDay, aggregate: fn, ...rest } = def as ColumnDef<R> & Column<R>;
+  const { time: field, duration, workDay, aggregate, ...rest } = def as ColumnDef<R> & Column<R>;
+  const fn = typeof aggregate === 'function' ? undefined : aggregate;
+  const name = typeof aggregate === 'function' ? { of: aggregate } : { ...(fn && { fn }) };
   const dates = def.dateFormat ? localText(loc?.options ?? {}, def.dateFormat) : loc;
   if (duration) {
     if (duration.basis === 'work' && !workDay) throw new Error(`Column "${def.id}" holds work durations: it needs workDay`);
@@ -293,7 +330,7 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
     const screen = units && !def.format ? (n: number): string => formatDuration(n, basis, units) : undefined;
     const total = totalText(def, fn, (n) => n);
     return {
-      ...(fn && { agg: { fn, value: fn === 'count' ? (r: R) => (value(r) === null ? null : 0) : value, show: fn === 'count' ? String : total(show), ...(screen && fn !== 'count' && { screen }) } }),
+      ...(aggregate && { agg: { ...name, value: fn === 'count' ? (r: R) => (value(r) === null ? null : 0) : value, show: fn === 'count' ? String : total(show), ...(screen && fn !== 'count' && { screen }) } }),
       type: 'number',
       editor: 'duration',
       format: (v) => (typeof v === 'number' ? show(v) : ''),
@@ -316,14 +353,14 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
     const read = def.value;
     if (!read) throw new Error(`Column "${def.id}" needs value, time or duration`);
     const screen = def.format ? undefined : def.type === 'number' ? loc && numberScreen(loc) : def.type === 'date' ? dates && timeScreen(dates) : undefined;
-    if (!fn) return (screen ? { ...def, screen } : def) as Column<R>;
+    if (!aggregate) return (screen ? { ...def, screen } : def) as Column<R>;
     const value = (r: R): number | null => {
       const v = read(r);
       return fn === 'count' ? (v === null || v === '' ? null : 0) : typeof v === 'number' ? v : null;
     };
     const round = rounded(fn);
     const total = totalText(def, fn, round);
-    return { ...rest, value: read, ...(screen && { screen }), agg: { fn, value, show: total((n) => String(round(n))), ...(loc && { screen: total((n) => loc.number(round(n))) }) } };
+    return { ...rest, value: read, ...(screen && { screen }), agg: { ...name, value, show: total((n) => String(round(n))), ...(loc && { screen: total((n) => loc.number(round(n))) }) } };
   }
   if (fn === 'sum' || fn === 'avg') throw new Error(`Column "${def.id}" holds times: its aggregate is min, max or count`);
   // Store records are immutable, so a record object reads the same until it is replaced.
@@ -349,7 +386,7 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
   // The aggregate of a time column is a wall time; its cells hold the ISO text, which is what its `format` takes.
   const total = totalText(def, fn, (n) => timeText({ wall: n as TimeValue['wall'], dateOnly }));
   return {
-    ...(fn && { agg: { fn, value: (r: R) => read(r).time?.wall ?? null, show: fn === 'count' ? String : total((n) => showTime(timeText({ wall: n as TimeValue['wall'], dateOnly }))), ...(aggScreen && { screen: total(aggScreen) }) } }),
+    ...(aggregate && { agg: { ...name, value: (r: R) => read(r).time?.wall ?? null, show: fn === 'count' ? String : total((n) => showTime(timeText({ wall: n as TimeValue['wall'], dateOnly }))), ...(aggScreen && { screen: total(aggScreen) }) } }),
     ...(dates && !def.format && { screen: timeScreen(dates) }),
     type: 'date',
     editor: field.dateOnly ? 'date' : 'datetime',
@@ -395,6 +432,12 @@ export interface ColumnSetting {
   readonly hidden: boolean;
 }
 
+/** One level rows are grouped by: a column's value, or with `unit` the calendar cell of a date column's date. */
+export interface ColumnGroup {
+  readonly col: string;
+  readonly unit?: BucketUnit;
+}
+
 export interface ColumnState {
   /** Every column, hidden ones included. Left-pinned first, then unpinned, then right-pinned; display order within each side. */
   readonly columns: readonly ColumnSetting[];
@@ -407,7 +450,18 @@ export interface ColumnState {
    * A tree that names a column the grid does not have, or one it cannot filter, is dropped whole.
    */
   readonly where?: FilterNode;
+  /**
+   * Group levels, the outermost first, in place of `RowQuery.groupBy`. Absent when the user groups by nothing. Which
+   * groups are folded is part of the query, and `Grid.getView` holds both. A pivot keeps it and does not group.
+   */
+  readonly group?: readonly ColumnGroup[];
 }
+
+const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);
+const isDateColumn = <R>(def: ColumnDef<R>): boolean => def.time !== undefined || def.type === 'date';
+/** What the column menu offers to group the column by: whole values (undefined), or calendar units. */
+export const groupings = <R>(def: ColumnDef<R>): readonly (BucketUnit | undefined)[] =>
+  !def.groupable ? [] : !isDateColumn(def) ? [undefined] : def.groupable === true ? ['month'] : def.groupable;
 
 const SIDE: Readonly<Record<string, number>> = { left: 0, null: 1, right: 2 };
 const sideOf = (c: ColumnSetting): number => SIDE[String(c.pin)] as number;
@@ -577,8 +631,16 @@ export function normalizeState<R>(defs: readonly ColumnDef<R>[], state?: ColumnS
     if (parsed && isActive(parsed)) filters.push([id, parsed]);
   }
   const where = raw.where === undefined ? undefined : parseWhere(raw.where, filterable, 1);
+  const group: ColumnGroup[] = [];
+  for (const item of list(raw.group)) {
+    const { col, unit } = entry(item);
+    const def = typeof col === 'string' ? byId.get(col) : undefined;
+    if (!def || def.groupable === false || group.some((g) => g.col === col)) continue;
+    if (unit !== undefined && !(UNITS.has(unit) && isDateColumn(def))) continue;
+    group.push({ col: def.id, ...(unit !== undefined && { unit: unit as BucketUnit }) });
+  }
   // fromEntries defines own properties, so a column id such as `__proto__` never reaches the prototype.
-  return { columns, sort, filters: Object.fromEntries(filters), ...(where && { where }) };
+  return { columns, sort, filters: Object.fromEntries(filters), ...(where && { where }), ...(group.length && { group }) };
 }
 
 /** The column's filter, read from own keys only, so a column id such as `constructor` has none. */
@@ -603,9 +665,33 @@ const replace = (state: ColumnState, id: string, patch: Partial<ColumnSetting>):
   columns: state.columns.map((c) => (c.id === id ? { ...c, ...patch } : c)),
 });
 
+/** Whether a column at `width` still shares spare width: nobody has set another one. */
+const flexes = <R>(def: ColumnDef<R>, width: number): boolean => (def.flex ?? 0) > 0 && width === clampWidth(def, initialWidth(def));
+
+/** The user's width. One pixel off the initial one on a `flex` column, which would else take its share again. */
 export function setWidth<R>(state: ColumnState, def: ColumnDef<R>, width: number): ColumnState {
   const w = clampWidth(def, Math.round(width));
-  return state.columns.find((c) => c.id === def.id)?.width === w ? state : replace(state, def.id, { width: w });
+  return putWidth(state, def.id, flexes(def, w) ? w + 1 : w);
+}
+
+export function putWidth(state: ColumnState, id: string, width: number): ColumnState {
+  return state.columns.find((c) => c.id === id)?.width === width ? state : replace(state, id, { width });
+}
+
+/** The shown columns' widths, with what they leave free of `view` px shared out by `flex` in whole pixels. */
+export function flexed<R>(cols: readonly ColumnDef<R>[], widths: readonly number[], view: number): readonly number[] {
+  let spare = view - widths.reduce((a, b) => a + b, 0);
+  const share = cols.map((c, d) => (flexes(c, widths[d] as number) ? (c.flex as number) : 0));
+  let left = share.reduce((a, b) => a + b, 0);
+  if (spare <= 0 || !left) return widths;
+  return widths.map((w, d) => {
+    const s = share[d] as number;
+    if (!s) return w;
+    const add = Math.round((spare * s) / left);
+    spare -= add;
+    left -= s;
+    return w + add;
+  });
 }
 
 export function setHidden(state: ColumnState, id: string, hidden: boolean): ColumnState {
@@ -815,7 +901,8 @@ function whereTest<R>(node: FilterNode, column: (key: string) => Column<R> | und
 
 /**
  * The query the grid derives rows with: column filters AND the state's `where` AND the query's own filter; a non-empty
- * sort model replaces the query's sort. `zone` is the grid's: `time` columns read in it. Default: the runtime's zone.
+ * sort model replaces the query's sort, and `state.group` its `groupBy`, with weeks from Monday and Gregorian months.
+ * `zone` is the grid's: `time` columns read in it. Default: the runtime's zone.
  */
 export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): RowQuery<R> {
   const byId = new Map(defs.map((d) => [d.id, resolveColumn(d, zone)]));
@@ -827,14 +914,16 @@ export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, qu
   if (where) tests.push(where);
   const sort = state.sort.flatMap((s): SortKey<R>[] => {
     const def = byId.get(s.col);
-    return def ? [{ value: def.sortValue ?? def.value, dir: s.dir }] : [];
+    if (!def) return [];
+    return [def.compare ? { value: def.value, dir: s.dir, compare: def.compare } : { value: def.sortValue ?? def.value, dir: s.dir }];
   });
   const own = query.filter;
-  const aggregates = [...byId.values()].flatMap((c): Aggregate<R>[] => (c.agg ? [{ key: c.id, fn: c.agg.fn, value: c.agg.value }] : []));
+  const aggregates = [...byId.values()].flatMap((c): BucketAggregate<R>[] => (c.agg?.of ? [{ key: c.id, fn: c.agg.of }] : c.agg?.fn ? [{ key: c.id, fn: c.agg.fn, value: c.agg.value }] : []));
   return {
     ...query,
     ...(aggregates.length ? { aggregates: [...(query.aggregates ?? []), ...aggregates] } : {}),
     ...(sort.length ? { sort } : {}),
+    ...(state.group?.length ? { groupBy: groupLevels([...byId.values()], state.group, { msgs: DEFAULT_MESSAGES, text: {} }) } : {}),
     ...(tests.length ? { filter: (r: R) => (own ? own(r) : true) && tests.every((t) => t(r)) } : {}),
   };
 }

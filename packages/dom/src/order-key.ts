@@ -9,6 +9,8 @@
  * fraction never ends in `0`, which keeps every key's successor and predecessor reachable.
  */
 
+import type { RecordField } from '@flowact/data';
+
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const ZERO = '0';
 const MAX = 'z';
@@ -135,4 +137,41 @@ export function evenKeys(n: number): string[] {
     k = increment(k) as string;
   }
   return keys;
+}
+
+/**
+ * How a view orders rank values and makes new ones. The default is order keys (see `keyBetween`); a service whose
+ * rank has another notation, such as a decimal string, supplies its own so moves write that notation back.
+ */
+export interface RankOrder {
+  /** Whether a move can place new ranks next to this one. A move next to a record whose rank fails re-keys the list. */
+  valid(rank: string): boolean;
+  /** Sort order over any two rank strings: negative, zero (a tie, kept in source order), or positive. */
+  compare(a: string, b: string): number;
+  /** `n` ascending valid ranks strictly between two valid ranks; null `a` is before everything, null `b` after. */
+  between(a: string | null, b: string | null, n: number): string[];
+  /** `n` ascending valid ranks, short and evenly spaced, for re-keying a list. */
+  even(n: number): string[];
+}
+
+/** A rank accessor that may carry its own `RankOrder`. */
+export interface RankField<R> extends RecordField<R, string> {
+  readonly order?: RankOrder;
+}
+
+export const ORDER_KEYS: RankOrder = { valid: isOrderKey, compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0), between: keysBetween, even: evenKeys };
+
+/** Repeated inserts at one spot lengthen keys by about one digit per 5 inserts; past this the move re-keys its list. */
+const MAX_KEY_LENGTH = 64;
+
+/**
+ * `n` ranks between two neighbors, `undefined` where there is none and null for one with no rank. Null when they do
+ * not fit there: a neighbor's rank is missing, malformed or out of order, or a new one would pass 64 characters. The
+ * caller then gives its whole list `even` ranks.
+ */
+export function ranksBetween(order: RankOrder, left: string | null | undefined, right: string | null | undefined, n: number): string[] | null {
+  const usable = (r: string | null | undefined): boolean => r === undefined || (r !== null && order.valid(r));
+  if (!usable(left) || !usable(right) || (left && right && order.compare(left, right) >= 0)) return null;
+  const keys = order.between(left ?? null, right ?? null, n);
+  return keys.every((k) => k.length <= MAX_KEY_LENGTH) ? keys : null;
 }

@@ -515,8 +515,8 @@ export declare const Carousel: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:page"?: (_page: number) => any;
 }>, {
     drag: boolean;
-    orientation: "vertical" | "horizontal";
     interval: number;
+    orientation: "vertical" | "horizontal";
     align: "start" | "end" | "center";
     page: number;
     step: number | "auto";

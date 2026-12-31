@@ -3,29 +3,7 @@
  * WIP limits per column and per lane, and move plans that a store applies as one transaction.
  */
 import type { FieldOf, Id, RecordField, RowSource, Scalar, SortKey, Store, Transaction } from '@flowact/data';
-import { evenKeys, isOrderKey, keysBetween } from './key.ts';
-
-/**
- * How a board orders rank values and makes new ones. The default is order keys (see `keyBetween`); a service whose
- * rank has another notation, such as a decimal string, supplies its own so moves write that notation back.
- */
-export interface RankOrder {
-  /** Whether a move can place new ranks next to this one. A move next to a card whose rank fails re-keys the cell. */
-  valid(rank: string): boolean;
-  /** Sort order over any two rank strings: negative, zero (a tie, kept in source order), or positive. */
-  compare(a: string, b: string): number;
-  /** `n` ascending valid ranks strictly between two valid ranks; null `a` is before everything, null `b` after. */
-  between(a: string | null, b: string | null, n: number): string[];
-  /** `n` ascending valid ranks, short and evenly spaced, for re-keying a cell. */
-  even(n: number): string[];
-}
-
-/** A rank accessor that may carry its own `RankOrder`. */
-export interface RankField<R> extends RecordField<R, string> {
-  readonly order?: RankOrder;
-}
-
-const ORDER_KEYS: RankOrder = { valid: isOrderKey, compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0), between: keysBetween, even: evenKeys };
+import { ORDER_KEYS, ranksBetween, type RankField, type RankOrder } from '@flowact/dom';
 
 /** A field read, and turned into a patch: a key patches itself, an accessor the top-level keys its write changed. */
 export interface Access<R, V> {
@@ -196,9 +174,6 @@ interface Entry {
   /** Values of the `sort` keys. */
   readonly keys: readonly Scalar[];
 }
-
-/** Repeated inserts at one spot lengthen keys by about one digit per 5 inserts; past this the move re-keys its cell. */
-const MAX_KEY_LENGTH = 64;
 
 // NaN after every value and before null, as `@flowact/data` orders group members; NaN compares unequal to every number.
 const typeRank = (v: Scalar): number => (v === null ? 4 : Number.isNaN(v) ? 3 : typeof v === 'boolean' ? 0 : typeof v === 'number' ? 1 : 2);
@@ -384,11 +359,8 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
       if (cellIn === 0 && moved.every((id, i) => seen[index + i]?.id === id)) return { ok: true, patches: [], warnings: breaches, version };
       const left = rest[pos - 1];
       const right = rest[pos];
-      const usable = (e: Entry | undefined) => e === undefined || (e.rank !== null && ranks.valid(e.rank));
-      const fits = usable(left) && usable(right) && (!left || !right || ranks.compare(left.rank as string, right.rank as string) < 0);
-
-      const keys = fits ? ranks.between(left?.rank ?? null, right?.rank ?? null, moved.length) : [];
-      if (fits && keys.every((k) => k.length <= MAX_KEY_LENGTH)) return { ok: true, patches: moved.map((id, i) => place(id, keys[i] as string)), warnings: breaches, version };
+      const keys = ranksBetween(ranks, left && left.rank, right && right.rank, moved.length);
+      if (keys) return { ok: true, patches: moved.map((id, i) => place(id, keys[i] as string)), warnings: breaches, version };
       const order = [...rest.slice(0, pos), ...moved.map((id): Entry => ({ id, rank: null, order: -1, visible: true, keys: [] })), ...rest.slice(pos)];
       return { ok: true, patches: rekey(order, (id, rank) => (movedSet.has(id) ? place(id, rank) : null)), warnings: breaches, version };
     },

@@ -258,7 +258,7 @@ export declare class Carousel<T> {
     readonly itemLabel: import("@angular/core").InputSignal<((item: T, index: number) => string) | undefined>;
     readonly page: import("@angular/core").InputSignal<number | undefined>;
     readonly defaultPage: import("@angular/core").InputSignal<number | undefined>;
-    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 4 | 5 | 6> | undefined>;
+    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 6 | 5 | 4> | undefined>;
     readonly step: import("@angular/core").InputSignal<number | "auto">;
     readonly align: import("@angular/core").InputSignal<"start" | "end" | "center">;
     readonly gap: import("@angular/core").InputSignal<Gap | undefined>;
@@ -2068,7 +2068,7 @@ export declare class Text {
     readonly size: import("@angular/core").InputSignal<"xs" | "sm" | "md" | "lg" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | "muted" | undefined>;
     readonly weight: import("@angular/core").InputSignal<"bold" | "medium" | undefined>;
-    readonly clamp: import("@angular/core").InputSignal<1 | 2 | 3 | 4 | 5 | 6 | undefined>;
+    readonly clamp: import("@angular/core").InputSignal<1 | 2 | 3 | 6 | 5 | 4 | undefined>;
     constructor();
 }
 

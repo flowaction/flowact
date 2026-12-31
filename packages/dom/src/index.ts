@@ -5,6 +5,8 @@ export { edgeScroll } from './auto-scroll.ts';
 export { announce, placeInOrder } from './a11y.ts';
 export { activeIn, rootOf } from './focus.ts';
 export { holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX } from './long-press.ts';
+export type { RankField, RankOrder } from './order-key.ts';
+export { evenKeys, isOrderKey, keyBetween, keysBetween, ORDER_KEYS, ranksBetween } from './order-key.ts';
 export { reportFault } from './report.ts';
 export type { PngOptions } from './output.ts';
 export { paintedColor, printPages, sceneColor, screenTextWidth, toPng, toSvgElement } from './output.ts';
