@@ -342,7 +342,8 @@ test('the header stays inside the window at every width', { skip }, async () => 
   const { page } = await open('/blocks');
   for (const width of [320, 390, 600, 768, 880, 900, 1024]) {
     await page.setViewportSize({ width, height: 900 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.head a').getBoundingClientRect().left >= 0), `at ${width} px`);
+    // WebKit lays the page out a moment after its window changes.
+    await page.waitForFunction((now) => innerWidth === now && document.documentElement.scrollWidth <= now && document.querySelector('.head a').getBoundingClientRect().left >= 0, width, { timeout: 5000 }).catch(() => assert.fail(`at ${width} px`));
   }
   await page.close();
 });
