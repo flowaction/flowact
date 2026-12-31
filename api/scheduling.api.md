@@ -99,6 +99,14 @@ export interface CalendarSpec {
     }>;
 }
 
+export type Capacity = number | readonly CapacityInterval[];
+
+export interface CapacityInterval {
+    readonly start?: Minute;
+    readonly end?: Minute;
+    readonly units: number;
+}
+
 export type Cause<LinkId> = {
     readonly kind: 'link';
     readonly link: LinkId;
@@ -300,7 +308,7 @@ export type Refusal = {
 export interface ResourceSource<U> {
     readonly records: RowSource<U>;
     calendar?(resource: U): string | undefined;
-    capacity?(resource: U): number | undefined;
+    capacity?(resource: U): Capacity | undefined;
 }
 
 export interface ScheduleCalendars {
@@ -528,7 +536,7 @@ export declare const elapsedCalendar: WorkCalendar;
 
 export declare function epochDayOf(t: Minute): number;
 
-export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: number, need: number, range: Span): readonly Span[];
+export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity, need: number, range: Span): readonly Span[];
 
 export declare function fromWorkMinutes(minutes: number, unit: DurationUnit, minutesPerDay?: number): number;
 
@@ -553,7 +561,7 @@ export declare function moveSegment(cal: WorkCalendar, list: readonly Segment[],
 
 export declare function overAllocated(load: number, available: number): boolean;
 
-export declare function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: number): Span | undefined;
+export declare function overlapOf(items: readonly LoadItem[], added: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity): Span | undefined;
 
 export declare function placeSegments(cal: WorkCalendar, start: Minute, segments: readonly WorkSegment[]): Segment[];
 
@@ -566,7 +574,7 @@ export declare function resizeSegment(cal: WorkCalendar, list: readonly Segment[
 export declare function resourceLoad(items: readonly LoadItem[], periods: readonly {
     readonly start: Minute;
     readonly end: Minute;
-}[], calendar: WorkCalendar, capacity?: number): readonly {
+}[], calendar: WorkCalendar, capacity?: Capacity): readonly {
     readonly load: number;
     readonly available: number;
 }[];

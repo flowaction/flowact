@@ -1,6 +1,6 @@
 import type { Change, Draft, FieldOf, Id, RecordField, Store } from '@flowact/data';
 import { elapsedCalendar, type WorkCalendar } from './calendar.ts';
-import { assignmentField, taskCalendars, type Assignment, type AssignmentField, type ResourceSource } from './resources.ts';
+import { assignmentField, taskCalendars, type Assignment, type AssignmentField, type Capacity, type ResourceSource } from './resources.ts';
 import { planLeveling, type LevelPlan, type LevelRefusal, type LevelRequest, type LevelResult, type LevelSource, type LevelTrial } from './level.ts';
 import { Engine, type Conflict, type Constraint, type Cycle, type LagUnit, type LinkType, type ProjectAnchor, type ScheduleInput, type ScheduleLink, type ScheduleTask, type TaskDurationUnit } from './schedule.ts';
 import type { TimeField } from '@flowact/time';
@@ -1140,7 +1140,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     if (!assigned || !resources) return refuse({ kind: 'unsupported', need: 'resources' });
     if (!('start' in options.project)) return refuse({ kind: 'unsupported', need: 'forward' });
     if (options.gaps === 'compress') return refuse({ kind: 'unsupported', need: 'gaps-preserve' });
-    const pool = new Map<Id, { calendar: WorkCalendar; capacity: number }>();
+    const pool = new Map<Id, { calendar: WorkCalendar; capacity: Capacity }>();
     for (const id of resources.records.ids()) {
       const u = resources.records.get(id)!;
       const key = resources.calendar?.(u);

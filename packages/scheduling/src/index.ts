@@ -26,7 +26,7 @@ export { joinSegments, keySegments, moveSegment, placeSegments, resizeSegment, s
 export type { AutoScheduleOptions, AutoScheduler, CalendarChange, CalendarResult, DateField, Predecessor, Preview, Refusal, ScheduleCalendars, TaskFieldMap, TaskKind } from './auto-schedule.ts';
 export type { FixedValue } from './effort.ts';
 export { autoSchedule, isUnscheduled, readField, ScheduleRefusal, writeField } from './auto-schedule.ts';
-export type { Assignment, AssignmentBase, AssignmentField, AssignmentPhase, DatesAssignment, LengthAssignment, ResourceSource, TaskAssignment, TaskCalendars } from './resources.ts';
+export type { Assignment, AssignmentBase, AssignmentField, AssignmentPhase, Capacity, CapacityInterval, DatesAssignment, LengthAssignment, ResourceSource, TaskAssignment, TaskCalendars } from './resources.ts';
 export { assignmentField, taskCalendars } from './resources.ts';
 export type { LevelPlan, LevelRefusal, LevelRequest, LevelResult } from './level.ts';
 export type { LoadItem, OverlapOptions } from './load.ts';

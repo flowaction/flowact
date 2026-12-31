@@ -2,7 +2,7 @@ import type { Id } from '@flowact/data';
 import type { Preview, Predecessor, Refusal, TaskKind } from './auto-schedule.ts';
 import type { WorkCalendar } from './calendar.ts';
 import { loadItems, overAllocated, resourceLoad, type LoadItem } from './load.ts';
-import type { Assignment } from './resources.ts';
+import type { Assignment, Capacity } from './resources.ts';
 import type { Constraint } from './schedule.ts';
 import type { Segment } from './segments.ts';
 import type { Minute } from './time.ts';
@@ -93,7 +93,7 @@ export interface LevelSource<R> {
   /** Total slack per scheduled task, or the cycle refusal. */
   slack(): ReadonlyMap<Id, number> | Refusal;
   /** The resources that exist, with their calendar and capacity. */
-  readonly resources: ReadonlyMap<Id, { readonly calendar: WorkCalendar; readonly capacity: number }>;
+  readonly resources: ReadonlyMap<Id, { readonly calendar: WorkCalendar; readonly capacity: Capacity }>;
   /** Tries `id` at `start` on top of the moves kept so far, as `preview` of them all would. */
   move(id: Id, start: Minute): LevelTrial;
   /** Keeps `id` at `start` without trying it. */

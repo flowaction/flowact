@@ -55,13 +55,26 @@ export interface AssignmentField<R> {
   readonly max?: number;
 }
 
+/** Units a resource has from `start` to `end`. A side left out is open: always before, or from then on. */
+export interface CapacityInterval {
+  readonly start?: Minute;
+  readonly end?: Minute;
+  readonly units: number;
+}
+
+/**
+ * The units a resource can give at once: one number, or intervals that each have their own. Outside every interval it
+ * has none, and where two overlap the first in the list holds.
+ */
+export type Capacity = number | readonly CapacityInterval[];
+
 /** The resources. A resource's id is its id in `records`. */
 export interface ResourceSource<U> {
   readonly records: RowSource<U>;
   /** A key in `calendars`. None means the resource does not limit when its tasks are scheduled. */
   calendar?(resource: U): string | undefined;
-  /** Units the resource can give at once. Default 1. */
-  capacity?(resource: U): number | undefined;
+  /** Units the resource can give at once, which can change over time. Default 1. */
+  capacity?(resource: U): Capacity | undefined;
 }
 
 /**

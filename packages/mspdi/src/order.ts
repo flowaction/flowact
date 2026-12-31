@@ -52,6 +52,14 @@ RemainingWork ResponsePending Start Stop Resume StartVariance Summary SV Units U
 BookingType ActualWorkProtected ActualOvertimeWorkProtected CreationDate AssnOwner AssnOwnerGuid BudgetCost BudgetWork
 ExtendedAttribute Baseline TimephasedData`;
 
+const RESOURCE = `UID ID Name Type IsNull Initials Phonetics NTAccount MaterialLabel Code Group WorkGroup EmailAddress Hyperlink
+HyperlinkAddress HyperlinkSubAddress MaxUnits PeakUnits OverAllocated AvailableFrom AvailableTo Start Finish CanLevel AccrueAt Work
+RegularWork OvertimeWork ActualWork RemainingWork ActualOvertimeWork RemainingOvertimeWork PercentWorkComplete StandardRate
+StandardRateFormat Cost OvertimeRate OvertimeRateFormat OvertimeCost CostPerUse ActualCost ActualOvertimeCost RemainingCost
+RemainingOvertimeCost WorkVariance CostVariance SV CV ACWP CalendarUID Notes BCWS BCWP IsGeneric IsInactive IsEnterprise BookingType
+ActualWorkProtected ActualOvertimeWorkProtected ActiveDirectoryGUID CreationDate ExtendedAttribute Baseline OutlineCode
+IsCostResource AssnOwner AssnOwnerGuid IsBudget AvailabilityPeriods Rates TimephasedData`;
+
 const rank = (names: string) => new Map(names.split(/\s+/).map((n, i) => [n, i]));
 
 /** Schema position of each child element name, by parent element name. */
@@ -61,6 +69,7 @@ export const ORDER: ReadonlyMap<string, ReadonlyMap<string, number>> = new Map([
   ['PredecessorLink', rank(PREDECESSOR_LINK)],
   ['Baseline', rank(BASELINE)],
   ['Assignment', rank(ASSIGNMENT)],
+  ['Resource', rank(RESOURCE)],
   ['Calendar', rank(CALENDAR)],
   ['WeekDay', rank(WEEK_DAY)],
   ['Exception', rank(EXCEPTION)],

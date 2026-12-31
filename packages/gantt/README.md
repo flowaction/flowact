@@ -60,7 +60,7 @@ const gantt = createGantt(container, {
   },
   calendar,                               // required. The work calendar of every task without its own. Non-working shading also uses this calendar
   calendars,                              // per-task calendars (optional)
-  resources: { records, name, calendar, capacity }, // assignment targets (optional). Read once at creation. Turns on the load panel below the timeline
+  resources: { records, name, calendar, capacity }, // assignment targets (optional). capacity gives a number or intervals with units of their own. Read once at creation. Turns on the load panel below the timeline
   inheritCalendar: true,                  // a task without a calendar is drawn with its ancestor summary's calendar (default false)
   columns,                                // ColumnDef for the left grid. `headerBands` raises the chart head by that much
   treeColumn: 'name', label: 'Tasks', rowHeight: 32, gridWidth: 400,
