@@ -151,6 +151,9 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .mini .mini-line { fill: none; stroke-width: 1; stroke: color-mix(in oklab, var(--fs-fg) 16%, var(--fs-bg)); }
 .mini .mini-line.is-a { stroke: var(--fs-primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .shot { display: block; aspect-ratio: 8 / 5; border: 1px solid var(--fs-border); border-radius: 8px; background: var(--fs-surface-2); overflow: hidden; }
+.shot-note { color: var(--fs-muted-fg); font-size: 0.8125rem; }
+.variant { margin-top: 48px; scroll-margin-top: calc(var(--head) + 24px); }
+.variant > p { margin-top: 4px; color: var(--fs-muted-fg); }
 li:hover > .shot { border-color: var(--fs-primary); }
 .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 :root[data-fs-mode='dark'] .on-light, :root:not([data-fs-mode='dark']) .on-dark { display: none; }

@@ -1,5 +1,5 @@
 // Generated from packages/ui/src/parts.ts. Edit that file, not this one.
-import { ButtonLinkPart, ButtonGroupPart, ButtonGroupTextPart, LinkPart, IconPart, SpinnerPart, SeparatorPart, KbdPart, KbdGroupPart, VisuallyHiddenPart, HeadingPart, TextPart, CodePart, ProsePart, StackPart, ColumnsPart, ColumnPart, ContainerPart, AspectRatioPart, BadgePart, CardPart, CardHeaderPart, CardTitlePart, CardDescriptionPart, CardActionPart, CardContentPart, CardFooterPart, CardMediaPart, CardLinkPart, EmptyPart, EmptyIconPart, EmptyTitlePart, EmptyDescriptionPart, EmptyActionsPart, AlertPart, AlertTitlePart, AlertDescriptionPart, AlertActionsPart, SkeletonPart, TableScrollPart, TablePart, TableCaptionPart, TableHeaderPart, TableBodyPart, TableFooterPart, TableRowPart, TableHeadPart, TableCellPart, BreadcrumbPart, BreadcrumbListPart, BreadcrumbItemPart, FieldGroupPart, InputGroupAddonPart, ItemListPart, ItemPart, ItemMediaPart, ItemContentPart, ItemTitlePart, ItemDescriptionPart, ItemActionsPart, ItemHeaderPart, ItemFooterPart, ItemLinkPart, DataListPart, DataListItemPart, DataListLabelPart, DataListValuePart, StatPart, StatLabelPart, StatValuePart, StatUnitPart, StatChangePart, StatDescriptionPart, EventTimelinePart, EventTimelineItemPart, EventTimelineMarkerPart, EventTimelineContentPart, EventTimelineTitlePart, EventTimelineTimePart, EventTimelineDescriptionPart, EventTimelineAsidePart, MessagePart, MessageAvatarPart, MessageContentPart, MessageHeaderPart, MessageNamePart, MessageTimePart, MessageFooterPart, MessageStatusPart, MessageActionsPart, MessageGroupPart, BubblePart, BubbleGroupPart, BubbleReactionsPart, MarkerPart, ShimmerPart, TypingIndicatorPart, AttachmentGroupPart, TracePart, type PartProps } from '@flowact/ui';
+import { ButtonLinkPart, ButtonGroupPart, ButtonGroupTextPart, LinkPart, IconPart, SpinnerPart, SeparatorPart, KbdPart, KbdGroupPart, VisuallyHiddenPart, HeadingPart, TextPart, CodePart, ProsePart, StackPart, ColumnsPart, ColumnPart, ContainerPart, AspectRatioPart, BadgePart, CardPart, CardHeaderPart, CardTitlePart, CardDescriptionPart, CardActionPart, CardContentPart, CardFooterPart, CardMediaPart, CardLinkPart, EmptyPart, EmptyIconPart, EmptyTitlePart, EmptyDescriptionPart, EmptyActionsPart, AlertPart, AlertTitlePart, AlertDescriptionPart, AlertActionsPart, BannerPart, BannerActionsPart, SkeletonPart, TableScrollPart, TablePart, TableCaptionPart, TableHeaderPart, TableBodyPart, TableFooterPart, TableRowPart, TableHeadPart, TableCellPart, BreadcrumbPart, BreadcrumbListPart, BreadcrumbItemPart, FieldGroupPart, InputGroupAddonPart, ItemListPart, ItemPart, ItemMediaPart, ItemContentPart, ItemTitlePart, ItemDescriptionPart, ItemActionsPart, ItemHeaderPart, ItemFooterPart, ItemLinkPart, DataListPart, DataListItemPart, DataListLabelPart, DataListValuePart, StatPart, StatLabelPart, StatValuePart, StatUnitPart, StatChangePart, StatDescriptionPart, EventTimelinePart, EventTimelineItemPart, EventTimelineMarkerPart, EventTimelineContentPart, EventTimelineTitlePart, EventTimelineTimePart, EventTimelineDescriptionPart, EventTimelineAsidePart, MessagePart, MessageAvatarPart, MessageContentPart, MessageHeaderPart, MessageNamePart, MessageTimePart, MessageFooterPart, MessageStatusPart, MessageActionsPart, MessageGroupPart, BubblePart, BubbleGroupPart, BubbleReactionsPart, MarkerPart, ShimmerPart, TypingIndicatorPart, AttachmentGroupPart, TracePart, type PartProps } from '@flowact/ui';
 import { Directive, input } from '@angular/core';
 import { drawPart, flag, given } from './part.ts';
 
@@ -316,6 +316,24 @@ export class AlertDescription {
 export class AlertActions {
   constructor() {
     drawPart<PartProps<typeof AlertActionsPart>>(AlertActionsPart, () => ({}));
+  }
+}
+
+@Directive({ selector: '[fsBanner]' })
+export class Banner {
+  readonly tone = input<PartProps<typeof BannerPart>['tone']>();
+  readonly sticky = input<boolean | undefined, boolean | '' | undefined>(undefined, { transform: (value) => (value === undefined ? undefined : flag(value)) });
+  readonly live = input<PartProps<typeof BannerPart>['live']>();
+
+  constructor() {
+    drawPart<PartProps<typeof BannerPart>>(BannerPart, () => given({ tone: this.tone(), sticky: this.sticky(), live: this.live() }));
+  }
+}
+
+@Directive({ selector: '[fsBannerActions]' })
+export class BannerActions {
+  constructor() {
+    drawPart<PartProps<typeof BannerActionsPart>>(BannerActionsPart, () => ({}));
   }
 }
 

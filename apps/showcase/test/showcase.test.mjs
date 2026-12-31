@@ -14,6 +14,7 @@ import { partsOf } from '../src/index-of-parts.ts';
 import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
 import { BLOCK_GROUPS, BLOCKS } from '../src/blocks.ts';
 import { KINDS } from '../src/kinds.ts';
+import { ALSO, VARIANTS } from '../src/variants.ts';
 import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
@@ -94,7 +95,7 @@ test('every page leads to the docs, GitHub and npm, and an address with no page 
 
 test('every component stands in one set, and every screen in one group', () => {
   const parts = partsOf();
-  assert.ok(parts.length >= 109);
+  assert.ok(parts.length >= 114);
   assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
   assert.deepEqual(SETS.filter(({ id }) => !parts.some((part) => part.set === id)), []);
   assert.deepEqual(SCREEN_GROUPS.flatMap(({ names }) => names).sort(), Object.keys(SCREENS).sort());
@@ -131,7 +132,7 @@ test('every block is one file, in one group and one category, and has its pictur
   for (const { id, blocks } of BLOCK_GROUPS) assert.deepEqual(KINDS.filter((kind) => kind.in === id).flatMap((kind) => kind.blocks).sort(), Object.keys(blocks).sort(), id);
   const pictures = (names) => names.flatMap((name) => [`${name}.webp`, `${name}-dark.webp`]).sort();
   assert.deepEqual(readdirSync(`${here}public/thumbs/blocks`).sort(), pictures(ids), 'run tools/thumbs.mjs');
-  assert.deepEqual(readdirSync(`${here}public/thumbs/parts`).sort(), pictures(partsOf().map(({ name }) => name)), 'run tools/thumbs.mjs');
+  assert.deepEqual(readdirSync(`${here}public/thumbs/parts`).sort(), pictures([...partsOf().map(({ name }) => name), ...VARIANTS.map(({ id }) => id)]), 'run tools/thumbs.mjs');
 });
 
 test('every block draws at both widths, light and dark, with nothing sticking out and nothing serious from axe', { skip }, async () => {
@@ -316,7 +317,7 @@ test('the blocks do what their buttons say', { skip }, async () => {
 
 test('the lists of blocks and components show every picture, in both looks and at both widths', { skip }, async () => {
   const axe = readFileSync(createRequire(new URL('../../../tools/package.json', import.meta.url)).resolve('axe-core/axe.min.js'), 'utf8');
-  for (const width of [1440, 390]) for (const [path, count] of [['/blocks', KINDS.length], ['/blocks?show=all', BLOCKS.length], ['/components', partsOf().length]]) {
+  for (const width of [1440, 390]) for (const [path, count] of [['/blocks', KINDS.length], ['/blocks?show=all', BLOCKS.length], ['/components', partsOf().length + VARIANTS.length]]) {
     const { page, wrong } = await open(path, { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     const cards = page.locator(path.endsWith('blocks') ? '.kinds > li' : '.shots > li');
     await cards.nth(count - 1).waitFor();
@@ -336,6 +337,22 @@ test('the lists of blocks and components show every picture, in both looks and a
     assert.deepEqual(wrong, [], path);
     await page.close();
   }
+});
+
+test('a component is found by the other names it has, and what it does behind a prop has its own place', { skip }, async () => {
+  const parts = partsOf().map(({ name }) => name);
+  assert.deepEqual([...Object.keys(ALSO), ...VARIANTS.map(({ of }) => of)].filter((name) => !parts.includes(name)), []);
+  const { page, wrong } = await open('/components');
+  const search = page.getByRole('searchbox', { name: 'Find a component' });
+  for (const [word, name] of [['modal', 'Dialog'], ['toast', 'Toaster'], ['segmented control', 'ToggleGroup'], ['multi select', 'MultiSelect'], ['date range', 'DateRangePicker']]) {
+    await search.fill(word);
+    await page.locator('.shots').getByRole('link', { name, exact: true }).waitFor();
+  }
+  await page.locator('.shots').getByRole('link', { name: 'DateRangePicker', exact: true }).click();
+  await page.waitForURL('**/components/DatePicker#DateRangePicker');
+  await page.locator('#DateRangePicker .fs-date-picker').waitFor();
+  assert.deepEqual(wrong, []);
+  await page.close();
 });
 
 test('the header stays inside the window at every width', { skip }, async () => {

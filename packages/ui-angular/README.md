@@ -70,11 +70,11 @@ The controls work with `formControlName`, `[formControl]`, `[(ngModel)]` and the
 Below is every Angular component with an example and its props, generated from the types and their doc comments.
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
-- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
+- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
 - Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Trigger](#trigger)
 - Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
-- Feedback: [Alert](#alert), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
-- Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
+- Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
+- Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
 - Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
@@ -2082,6 +2082,189 @@ interface TagsInputMessages {
 type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
+## MaskedInput
+
+A text field that writes the fixed characters of a format by itself, such as a phone number, a plate, or a date. It adds the format to an `fsInput`. Selector: `input[fsMaskedInput]`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { Input, MaskedInput } from 'flowact/angular';
+
+@Component({
+  selector: 'app-masked-input-example',
+  imports: [Input, MaskedInput],
+  template: `
+    <input fsInput fsMaskedInput="0000-00-00" aria-label="Date" placeholder="YYYY-MM-DD" [(value)]="date" />
+  `,
+})
+export class MaskedInputExample {
+  protected readonly date = signal('2027-01-12');
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `fsMaskedInput` | `string` | required | `0` takes a digit, `a` a letter and `*` either. The field writes any other character, and one after a backslash. |
+
+A value that does not fill the format is wrong in a form. `unmaskText(text, mask)` gives what was typed without the fixed characters, and `maskText(text, mask)` puts them back. The other props are those of [Input](#input). It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
+
+## Mention
+
+A text area that offers names after an `@`, and puts the chosen one in the text. Selector: `fs-mention`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { Mention } from 'flowact/angular';
+
+@Component({
+  selector: 'app-mention-example',
+  imports: [Mention],
+  template: `
+    <fs-mention [aria]="{ 'aria-label': 'Note' }" [items]="people" placeholder="Type @ to name a person" [(value)]="note" />
+  `,
+})
+export class MentionExample {
+  protected readonly people = [
+    { value: 'ana', label: 'Ana Silva' },
+    { value: 'kenji', label: 'Kenji Arai' },
+  ];
+  protected readonly note = signal('');
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly Item[]` | required | Who or what can be mentioned. The label is what goes into the text. |
+| `trigger` | `string` | `'@'` | Opens the list, at the start of a word. `@` unless said. |
+| `loading` | `boolean` | `false` | Shows that `items` are still on their way. |
+| `search` | `(query: string) => void` |  | Runs with what is typed after the trigger. With it the list shows `items` as they are: the app searches. |
+| `(mention)` | `Item` |  | The item that went into the text. |
+| `[(value)]` | `string` |  | The text, when the app owns it. |
+| `defaultValue` | `string` |  | The text it starts with. A form reset comes back to it. |
+| `autoResize` | `boolean` | `false` | Grows and shrinks with its text, between `minRows` and `maxRows`. |
+| `minRows` | `number` | `3` | 3 unless said. |
+| `maxRows` | `number` | `12` | 12 unless said. A longer text scrolls inside. |
+| `resize` | `'none' \| 'vertical'` | `'vertical'` | The drag handle. `vertical` unless said, and `none` with `autoResize`. |
+| `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
+| `readOnly` | `boolean` | `false` | Keeps the focus and the submitted value, and refuses changes. |
+| `required` | `boolean` | `false` | An empty value stops the form from being sent. |
+| `invalid` | `boolean` | `false` | Marks the control as wrong. A form directive sets it, and then it shows once the control was touched. |
+| `messages` | `Partial<MentionMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `aria` | `Attrs` |  | `id`, ARIA and other native attributes for the control: Angular cannot hand on what is written on the host. |
+
+The value is plain text. To know who was named, keep what `(mention)` gives, and drop those whose name is no longer in the text.
+
+Types in these tables:
+
+```ts
+interface Item {
+  readonly value: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+  /** SVG path data on a 24 x 24 box, or SVG markup. Markup goes in as it is, so it has to come from the app itself. */
+  readonly icon?: string;
+  /** A second line in the open list. The closed control shows the label alone. */
+  readonly description?: string;
+  /** More words a search finds the item by. */
+  readonly keywords?: readonly string[];
+}
+
+interface MentionMessages {
+  /** The name of the list. */
+  list: string;
+  none: string;
+  loading: string;
+  /** Read out as the list changes. */
+  count: (count: number) => string;
+}
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
+## TreeSelect
+
+A field that opens a tree to choose from, such as a place, a folder, or a category. Selector: `fs-tree-select`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { TreeSelect } from 'flowact/angular';
+
+@Component({
+  selector: 'app-tree-select-example',
+  imports: [TreeSelect],
+  template: `
+    <fs-tree-select [aria]="{ 'aria-label': 'Place' }" [items]="places" leavesOnly [(value)]="place" />
+  `,
+})
+export class TreeSelectExample {
+  protected readonly places = [
+    { value: 'europe', label: 'Europe', children: [{ value: 'lisbon', label: 'Lisbon' }, { value: 'oslo', label: 'Oslo' }] },
+    { value: 'asia', label: 'Asia', children: [{ value: 'osaka', label: 'Osaka' }] },
+  ];
+  protected readonly place = signal<readonly string[]>(['lisbon']);
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly TreeViewItem[]` | required | The rows, as data. |
+| `multiple` | `boolean` | `false` | Gives every item a checkbox. `checkStrategy` says what the value lists. |
+| `[(value)]` | `readonly string[]` |  | The chosen values, one at most unless `multiple`. |
+| `defaultValue` | `readonly string[]` |  | The values it starts with. A form reset comes back to them. |
+| `leavesOnly` | `boolean` | `false` | Without `multiple`, a branch only opens and cannot be chosen. |
+| `checkStrategy` | `'leaf' \| 'trunk' \| 'branch' \| 'independent'` | `'leaf'` | What the value lists with `multiple`: the leaves, the outermost whole branches, every whole branch and leaf, or each item for itself. |
+| `labelFor` | `(value: string) => string \| undefined` |  | Names a value that is not among `items`, such as one whose branch is not loaded yet. Without it the value itself shows. |
+| `defaultExpanded` | `readonly string[]` |  | The branches that start open. Those around the value unless said. |
+| `loadChildren` | `(value: string, options: { signal: AbortSignal }) => void \| Promise<unknown>` |  | Runs when a branch with an empty list opens. Put its children into `items`, then let the promise end. |
+| `lines` | `boolean` | `false` | Draws a line down each open branch. |
+| `clearable` | `boolean` | `false` | A button that empties it. |
+| `placeholder` | `string` |  | Shows while there is no value. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height and text size. Controls of one size line up. |
+| `name` | `string` |  | Each value is sent under it. |
+| `form` | `string` |  | The id of a form elsewhere on the page. |
+| `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
+| `readOnly` | `boolean` | `false` | Keeps the focus and the submitted value, and refuses changes. |
+| `required` | `boolean` | `false` | An empty value stops the form from being sent. |
+| `invalid` | `boolean` | `false` | Marks the control as wrong. A form directive sets it, and then it shows once the control was touched. |
+| `messages` | `Partial<TreeSelectMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `aria` | `Attrs` |  | `id`, ARIA and other native attributes for the control: Angular cannot hand on what is written on the host. |
+
+Types in these tables:
+
+```ts
+interface TreeViewItem<Icon = string> {
+  /** Unique in the whole tree. */
+  readonly value: string;
+  readonly label: string;
+  readonly icon?: Icon;
+  readonly disabled?: boolean;
+  /** Makes the item a link. */
+  readonly href?: string;
+  /** Left out for a leaf. An empty list is a branch, whose children `loadChildren` brings. */
+  readonly children?: readonly TreeViewItem<Icon>[];
+}
+
+interface TreeSelectMessages extends TreeViewMessages {
+  placeholder: string;
+  /** Names the tree that opens. */
+  options: string;
+  clear: string;
+}
+
+interface TreeViewMessages {
+  /** Said only where the screen reader does not say it by itself. */
+  expanded: string;
+  collapsed: string;
+  loading: (label: string) => string;
+  /** Said when the children did not come. */
+  loadFailed: (label: string) => string;
+  /** Shown beside the label of such a branch. */
+  failed: string;
+}
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
 ## ColorPicker
 
 A field that opens a panel to pick or type a color. Selector: `fs-color-picker`.
@@ -3866,6 +4049,39 @@ The buttons. Selector: `[fsAlertActions]`. Meant for `div`.
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
 
+## Banner
+
+One message for the whole page or app, from edge to edge. For a message inside the page, take an [Alert](#alert). Selector: `[fsBanner]`. Meant for `div`.
+
+```ts
+import { Component } from '@angular/core';
+import { Banner, BannerActions, ButtonLink } from 'flowact/angular';
+
+@Component({
+  selector: 'app-banner-example',
+  imports: [Banner, BannerActions, ButtonLink],
+  template: `
+    <div fsBanner tone="info">
+      The office is closed on Friday.
+      <div fsBannerActions><a fsButtonLink size="xs" href="#hours">Opening hours</a></div>
+    </div>
+  `,
+})
+export class BannerExample {}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  | What the color means. Gray unless said. |
+| `sticky` | `boolean` | `false` | Stays at the top while the page scrolls. |
+| `live` | `'polite' \| 'assertive'` |  | Reads it out when it appears. Leave it out for a banner that is there from the start. |
+
+### BannerActions
+
+The buttons or links after the text. Selector: `[fsBannerActions]`. Meant for `div`.
+
+It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
+
 ## Toaster
 
 Where toasts show. Place it once, near the root of the app. Selector: `fs-toaster`.
@@ -4757,6 +4973,64 @@ Buttons at the end. Selector: `[fsItemActions]`. Meant for `div`.
 A row of its own below the rest. Selector: `[fsItemFooter]`. Meant for `div`.
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
+
+## SortableList
+
+A list whose rows a person puts in order. A handle takes a drag, a press to pick up and drop, or the keys: Space, the arrows, Escape. Selector: `fs-sortable-list`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { SortableList } from 'flowact/angular';
+
+@Component({
+  selector: 'app-sortable-list-example',
+  imports: [SortableList],
+  template: `
+    <fs-sortable-list label="Steps" [(items)]="steps" />
+  `,
+})
+export class SortableListExample {
+  protected readonly steps = signal([
+    { value: 'measure', label: 'Measure the rooms' },
+    { value: 'order', label: 'Order the frames' },
+    { value: 'fit', label: 'Fit the windows' },
+  ]);
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `[(items)]` | `readonly T[]` | required | The rows in their order. `T` is a `SortableItem` with whatever else the app keeps in it. |
+| `label` | `string` | required | The accessible name. |
+| `disabled` | `boolean` | `false` | No row can move. |
+| `messages` | `Partial<SortableListMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+
+An order the app does not take goes back. An `<ng-template let-item let-index="index">` inside it draws a row.
+
+Types in these tables:
+
+```ts
+interface SortableItem {
+  /** Unique in the list. */
+  readonly value: string;
+  /** Names the row to a screen reader, and is its text unless the app draws the row. */
+  readonly label: string;
+  /** Has no handle that works. Other rows still move past it. */
+  readonly disabled?: boolean;
+}
+
+interface SortableListMessages {
+  /** The name of a handle. */
+  move: (label: string) => string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** Read out while a row moves. Positions count from 1. */
+  lifted: (label: string, position: number, count: number) => string;
+  moved: (label: string, position: number, count: number) => string;
+  dropped: (label: string, position: number, count: number) => string;
+  canceled: (label: string) => string;
+}
+```
 
 ## DataList
 

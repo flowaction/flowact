@@ -73,6 +73,10 @@ const CONTROLS = {
   time: { read: dates('time'), set: '10:30', empty: '', from: 'set', act: (root) => part(root, 0).press('ArrowUp'), want: '11:30' },
   moment: { read: dates('datetime-local'), set: '2026-03-04T10:30', empty: '', from: 'set', act: (root) => part(root, 0).press('ArrowUp'), want: '2026-04-04T10:30' },
   month: { read: (root) => root.locator('input').first().inputValue(), set: '2026-03', empty: '', from: 'set', act: async (root) => (await root.getByRole('combobox').click(), await root.getByText('Apr', { exact: true }).click()), want: '2026-04' },
+  shape: { read: own, set: '12-3', empty: '', act: (root) => type(root, '5'), want: '5' },
+  say: { read: (root) => root.locator('textarea').inputValue(), set: 'hello', empty: '', act: (root) => type(root.locator('textarea')), want: 'k' },
+  place: { read: text, set: 'Beta', empty: '', act: async (root, page) => (await root.getByRole('combobox').click(), await page.getByRole('treeitem', { name: 'Beta' }).click()), want: ['b'] },
+  places: { read: text, set: 'Beta', empty: '', act: async (root, page) => (await root.getByRole('combobox').click(), await page.getByRole('treeitem', { name: 'Beta' }).locator('.fs-check').click(), await page.keyboard.press('Escape')), want: ['b'] },
 };
 const NAMES = Object.keys(CONTROLS);
 
@@ -123,7 +127,7 @@ describe('Angular forms:', { skip }, () => {
       await becomes(async () => (await held(page)).value[name], null, 'the form is empty after its reset');
       await becomes(() => CONTROLS[name].read(of(page, name)), CONTROLS[name].empty, 'the control is empty after the reset');
       const last = await held(page);
-      assert.deepEqual([last.dirty[name], last.touched[name], last.told[name]], [false, false, name === 'text' || name === 'area' ? last.told[name] : 1]);
+      assert.deepEqual([last.dirty[name], last.touched[name], last.told[name]], [false, false, ['text', 'area', 'shape', 'say'].includes(name) ? last.told[name] : 1]);
     });
 
   run('what the form writes is shown, and no control reports it', async (page) => {

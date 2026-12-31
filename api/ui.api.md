@@ -171,6 +171,14 @@ export declare const BadgePart: Part<{
     size?: "sm" | "md";
 }>;
 
+export declare const BannerActionsPart: Part<object>;
+
+export declare const BannerPart: Part<{
+    tone?: Tone;
+    sticky?: boolean;
+    live?: "polite" | "assertive";
+}>;
+
 export declare const BreadcrumbItemPart: Part<object>;
 
 export declare const BreadcrumbListPart: Part<object>;
@@ -1263,6 +1271,12 @@ export type Loose<T> = {
 
 export declare const MARKER_CSS: string;
 
+export declare const MENTION_CLASS = "fs-mention";
+
+export declare const MENTION_CSS: string;
+
+export declare const MENTION_MESSAGES: MentionMessages;
+
 export declare const MENUBAR_STYLE: readonly string[];
 
 export declare const MENU_CLASS: {
@@ -1296,6 +1310,36 @@ export declare const MarkerPart: Part<{
     tone?: "primary" | "danger";
     live?: "polite" | "assertive";
 }>;
+
+export interface MaskedInputProps extends InputProps {
+    mask: string;
+}
+
+export interface MentionEvents {
+    onSearch?: ((query: string) => void) | undefined;
+    onMention?: ((item: Item) => void) | undefined;
+}
+
+export interface MentionHandle {
+    update(state: MentionState): void;
+    destroy(): void;
+}
+
+export interface MentionMessages {
+    list: string;
+    none: string;
+    loading: string;
+    count: (count: number) => string;
+}
+
+export interface MentionProps extends TextareaProps {
+    items: readonly Item[];
+    trigger?: string;
+    loading?: boolean;
+    messages?: Partial<MentionMessages>;
+}
+
+export type MentionState = Pick<MentionProps, 'items' | 'trigger' | 'loading' | 'messages'> & MentionEvents;
 
 export interface MenuActionEntry extends MenuItemContent {
     type?: 'item';
@@ -2060,6 +2104,18 @@ export declare const SLIDER_CSS: string;
 
 export declare const SLIDER_MESSAGES: SliderMessages;
 
+export declare const SORTABLE_LIST_CLASS: {
+    readonly root: "fs-sortable-box";
+    readonly list: "fs-sortable";
+    readonly row: "fs-sortable-row";
+    readonly handle: "fs-btn fs-sortable-handle";
+    readonly body: "fs-sortable-body";
+};
+
+export declare const SORTABLE_LIST_CSS: string;
+
+export declare const SORTABLE_LIST_MESSAGES: SortableListMessages;
+
 export declare const SPLIT_BUTTON_MESSAGES: SplitButtonMessages;
 
 export declare const SPLIT_CLASS: {
@@ -2304,6 +2360,37 @@ export interface SliderProps {
 
 export type SliderValue = number | readonly number[];
 
+export interface SortableHandle {
+    update(state: SortableListState): void;
+    destroy(): void;
+}
+
+export interface SortableItem {
+    readonly value: string;
+    readonly label: string;
+    readonly disabled?: boolean;
+}
+
+export interface SortableListMessages {
+    move: (label: string) => string;
+    hint: string;
+    lifted: (label: string, position: number, count: number) => string;
+    moved: (label: string, position: number, count: number) => string;
+    dropped: (label: string, position: number, count: number) => string;
+    canceled: (label: string) => string;
+}
+
+export interface SortableListProps<T extends SortableItem = SortableItem> {
+    items: readonly T[];
+    label: string;
+    disabled?: boolean;
+    messages?: Partial<SortableListMessages>;
+}
+
+export type SortableListState = Omit<SortableListProps, 'label'> & {
+    onChange: (items: SortableItem[]) => void;
+};
+
 export declare const SpinnerPart: Part<{
     size?: "sm" | "md" | "lg";
     label?: string;
@@ -2481,6 +2568,17 @@ export declare const TOOLBAR_STYLE: readonly string[];
 export declare const TRACE_CSS: string;
 
 export declare const TRACE_MESSAGES: TraceMessages;
+
+export declare const TREE_SELECT_CLASS: {
+    readonly root: "fs-tree-select";
+    readonly field: "fs-field fs-input-group fs-tree-select-field";
+    readonly input: "fs-input";
+    readonly popup: "fs-tree-select-pop";
+};
+
+export declare const TREE_SELECT_CSS: string;
+
+export declare const TREE_SELECT_MESSAGES: Pick<TreeSelectMessages, 'placeholder' | 'options' | 'clear'>;
 
 export declare const TREE_VIEW_MESSAGES: TreeViewMessages;
 
@@ -2777,6 +2875,46 @@ export interface TraceStepProps {
     onOpenChange?: (open: boolean) => void;
     autoOpen?: boolean;
     messages?: Partial<TraceMessages>;
+}
+
+export interface TreeSelectHandle {
+    readonly id: string;
+    update(): void;
+    destroy(): void;
+}
+
+export interface TreeSelectMessages extends TreeViewMessages {
+    placeholder: string;
+    options: string;
+    clear: string;
+}
+
+export interface TreeSelectProps<Icon = string> extends Pick<TreeViewProps<Icon>, 'items' | 'checkStrategy' | 'defaultExpanded' | 'loadChildren' | 'lines'> {
+    value?: readonly string[];
+    defaultValue?: readonly string[];
+    multiple?: boolean;
+    leavesOnly?: boolean;
+    labelFor?: (value: string) => string | undefined;
+    clearable?: boolean;
+    placeholder?: string;
+    size?: FieldSize;
+    name?: string;
+    form?: string;
+    required?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    invalid?: boolean;
+    messages?: Partial<TreeSelectMessages>;
+}
+
+export interface TreeSelectState {
+    readonly values: readonly string[];
+    readonly text: string;
+    readonly open: boolean;
+    readonly name?: string | undefined;
+    readonly form?: string | undefined;
+    readonly required?: boolean | undefined;
+    readonly readOnly?: boolean | undefined;
 }
 
 export interface TreeViewItem<Icon = string> {
@@ -3100,6 +3238,20 @@ export declare const listRows: (entries: readonly ListEntry[]) => ListRow[];
 
 export declare function listenShortcut(keys: () => string | false | undefined, matches: (event: KeyboardEvent, shortcut: string) => boolean, run: () => void): () => void;
 
+export declare const maskAttrs: (mask: string) => {
+    inputMode: "numeric" | undefined;
+    pattern: string;
+};
+
+export declare const maskText: (text: string, mask: string) => string;
+
+export declare function mentionAt(text: string, trigger: string): {
+    at: number;
+    query: string;
+} | undefined;
+
+export declare const mentionsFor: (items: readonly Item[], query: string) => readonly Item[];
+
 export declare const menuKey: (item: MenuActionEntry | MenuCheckboxEntry) => string;
 
 export declare const menubarTrigger: Attrs;
@@ -3153,6 +3305,10 @@ export declare const mountGrip: Mount;
 
 export declare function mountImage(root: HTMLElement): () => void;
 
+export declare function mountMask(input: HTMLInputElement, read: () => string): () => void;
+
+export declare function mountMention(root: HTMLElement, first: MentionState): MentionHandle;
+
 export declare const mountMenu: (el: Element | null | undefined) => void;
 
 export declare function mountMessageScroller(root: HTMLElement, api: ScrollApi, say: Say, read: () => Pick<MessageScrollerProps, 'follow' | 'onReachStart' | 'messages'>): Mounted;
@@ -3197,6 +3353,8 @@ export declare function mountSidebar(shell: HTMLElement, host: SidebarHost, matc
 
 export declare const mountSkipLink: (el: Element | null | undefined) => void;
 
+export declare function mountSortable(box: HTMLElement, first: SortableListState): SortableHandle;
+
 export declare const mountSplit: (el: Element | null | undefined) => void;
 
 export declare function mountSvg(source: string): Mount;
@@ -3219,9 +3377,16 @@ export declare function mountTreeForm(root: HTMLElement, read: () => {
     disabled: boolean;
 }, reset: () => void): () => void;
 
+export declare function mountTreeSelect(root: HTMLElement, read: () => TreeSelectState, on: {
+    open: (open: boolean) => void;
+    reset: () => void;
+}): TreeSelectHandle;
+
 export declare const mountUpload: (el: Element | null | undefined) => void;
 
 export declare function mountVirtual<T>(root: HTMLElement, first: VirtualScrollerProps<T>, draw: (rows: readonly number[]) => void): VirtualHandle<T>;
+
+export declare function moveItem<T>(list: readonly T[], from: number, to: number): T[];
 
 export declare function navigate(event: Event, value: string, onNavigate: ((value: string, event: Event) => void) | undefined): void;
 
@@ -3378,6 +3543,8 @@ export declare const sliderEntries: (input: HTMLInputElement) => string[] | unde
 
 export declare function sliderMarks(props: Pick<SliderProps, 'marks' | 'min' | 'max'>): DrawnMark[];
 
+export declare const sortableHandleAttrs: (item: SortableItem, messages: Partial<SortableListMessages> | undefined) => Attrs;
+
 export declare function splitControl(rest: Readonly<Record<string, unknown>>): {
     control: Attrs;
     root: Record<string, unknown>;
@@ -3486,10 +3653,31 @@ export declare const treeAnnouncement: (messages: Partial<TreeViewMessages> | un
 
 export declare const treeClass: (lines: boolean | undefined) => string;
 
+export declare function treeItemOf<Icon>(items: readonly TreeViewItem<Icon>[], value: string, above?: readonly string[]): {
+    item: TreeViewItem<Icon>;
+    above: readonly string[];
+} | undefined;
+
+export declare const treeSelectAttrs: (open: boolean, invalid: boolean | undefined) => Attrs;
+
+export declare const treeSelectExpanded: (items: readonly TreeViewItem<unknown>[], values: readonly string[], more: readonly string[] | undefined) => string[];
+
+export declare const treeSelectTakes: (props: {
+    items: readonly TreeViewItem<unknown>[];
+    leavesOnly?: boolean | undefined;
+}, value: string) => boolean;
+
+export declare const treeSelectText: (props: {
+    items: readonly TreeViewItem<unknown>[];
+    labelFor?: TreeSelectProps["labelFor"] | undefined;
+}, values: readonly string[]) => string;
+
 export declare function triggerIcons(icon: AccordionProps['icon'], position: AccordionProps['iconPosition']): readonly {
     readonly name: 'chevron' | 'plus' | 'minus';
     readonly class: string;
 }[];
+
+export declare const unmaskText: (text: string, mask: string) => string;
 
 export declare function uploadButton<Own extends object>(own: Own, browse: string): Own & Attrs;
 

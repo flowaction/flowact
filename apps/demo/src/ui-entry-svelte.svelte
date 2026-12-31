@@ -1,0 +1,70 @@
+<!-- UI kit entry, Svelte: the sections of ui-entry-react.tsx. -->
+<script lang="ts">
+  import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, MaskedInput, Mention, SortableList, TreeSelect, type SelectItem } from '@flowact/ui-svelte';
+  import { change } from './ui-basics-setup.ts';
+  import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS } from './ui-entry-setup.ts';
+  import { sent } from './ui-inputs-setup.ts';
+
+  let phone = $state('0212345678');
+  let note = $state('');
+  let found = $state.raw<readonly SelectItem[]>([]);
+  let busy = $state(false);
+  let rooms = $state.raw(ROOMS);
+  let place = $state.raw<readonly string[]>(['lyon']);
+  let places = $state.raw<readonly string[]>([]);
+  const search = (query: string) => (change('search', query), (busy = true), findPeople(query, (next) => ((found = next), (busy = false))));
+</script>
+
+<main class="ui-inputs">
+  <section id="banner">
+    <h2>Banner</h2>
+    <Banner>The office is closed on Friday. <Link href="#hours">Opening hours</Link></Banner>
+    <Banner tone="primary" live="polite">Version 2 is out.<BannerActions><Button size="xs" variant="outline">Update</Button><Button size="xs" variant="ghost">Later</Button></BannerActions></Banner>
+    {#each ['success', 'warning', 'danger', 'info'] as const as tone (tone)}<Banner {tone}>A {tone} banner</Banner>{/each}
+  </section>
+  <section id="mask">
+    <h2>MaskedInput</h2>
+    <MaskedInput aria-label="Phone" mask="00-0000-0000" bind:value={phone} onChange={(next) => change('phone', next)} />
+    <MaskedInput aria-label="Plate" mask="aa-000" placeholder="AB-123" size="sm" onChange={(next) => change('plate', next)} />
+    <MaskedInput aria-label="Fixed mask" mask="(000) 000" defaultValue="555123" readOnly />
+  </section>
+  <section id="mention">
+    <h2>Mention</h2>
+    <Mention aria-label="Note" items={PEOPLE} bind:value={note} onChange={(next) => change('note', next)} onMention={(item) => change('mention', item.value)} autoResize />
+    <Mention aria-label="Searched" items={found} loading={busy} onSearch={search} />
+    <Mention aria-label="Hash" items={PEOPLE} trigger="#" messages={MENTION_WORDS} />
+    <Mention aria-label="Mention off" items={PEOPLE} disabled defaultValue="@" />
+    <Dialog title="Write">
+      {#snippet trigger(props)}<Button {...props}>Open the dialog</Button>{/snippet}
+      <Mention aria-label="In a dialog" items={PEOPLE} />
+    </Dialog>
+  </section>
+  <section id="sort">
+    <h2>SortableList</h2>
+    <SortableList label="Rooms" bind:items={rooms} onChange={(next) => change('rooms', order(next))}>
+      {#snippet children(room)}{room.label} <small>{room.size} m²</small>{/snippet}
+    </SortableList>
+    <SortableList label="Fixed first" bind:items={() => FIXED, () => {}} onChange={(next) => change('fixed', order(next))} />
+    <SortableList label="Order off" items={FIXED} disabled />
+  </section>
+  <section id="tree">
+    <h2>TreeSelect</h2>
+    <TreeSelect aria-label="Place" items={PLACES} bind:value={place} onChange={(next) => change('place', next.join('+'))} clearable />
+    <TreeSelect aria-label="Places" items={PLACES} multiple bind:value={places} onChange={(next) => change('places', next.join('+'))} placeholder="Anywhere" />
+    <TreeSelect aria-label="Leaf only" items={PLACES} leavesOnly onChange={(next) => change('leaf', next.join('+'))} size="sm" />
+    <TreeSelect aria-label="Unknown" items={PLACES} defaultValue={['mars']} labelFor={(value) => (value === 'mars' ? 'Mars' : undefined)} readOnly />
+    <TreeSelect aria-label="Tree off" items={PLACES} defaultValue={['moon']} disabled />
+  </section>
+  <section id="form">
+    <Form onSubmit={sent} aria-label="Everything">
+      <Field label="Date" name="date" required><MaskedInput mask="0000-00-00" /></Field>
+      <Field label="Message" name="message"><Mention items={PEOPLE} defaultValue="hello" /></Field>
+      <Field label="Where" name="where" required><TreeSelect items={PLACES} multiple /></Field>
+      <Field label="Home" name="home"><TreeSelect items={PLACES} defaultValue={['moon']} /></Field>
+      <Field label="Off in a field" name="off" disabled><TreeSelect items={PLACES} defaultValue={['moon']} /></Field>
+      <Field label="Last" name="last"><Input /></Field>
+      <Button type="submit" variant="primary">Send</Button>
+      <Button type="reset">Reset</Button>
+    </Form>
+  </section>
+</main>

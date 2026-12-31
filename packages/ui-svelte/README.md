@@ -36,11 +36,11 @@ Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#qu
 Below is every Svelte component with an example and its props, generated from the types and their doc comments.
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
-- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
+- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
 - Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard)
 - Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
-- Feedback: [Alert](#alert), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
-- Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
+- Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
+- Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
 - Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden)
@@ -1845,6 +1845,177 @@ interface TagsInputMessages {
 }
 ```
 
+## MaskedInput
+
+A text field that writes the fixed characters of a format by itself, such as a phone number, a plate, or a date.
+
+```svelte
+<script lang="ts">
+  import { MaskedInput } from 'flowact/svelte';
+
+  let date = $state('2027-01-12');
+</script>
+
+<MaskedInput aria-label="Date" mask="0000-00-00" placeholder="YYYY-MM-DD" bind:value={date} />
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `mask` | `string` | required | `0` takes a digit, `a` a letter and `*` either. The field writes any other character, and one after a backslash. |
+| `value` | `string` |  | The text as it shows, with the fixed characters, when the app owns it. |
+| `defaultValue` | `string` |  | The text it starts with. A form reset comes back to it. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height and text size. Controls of one size line up. |
+| `disabled` | `boolean` |  | Takes no input. A form leaves its value out. |
+| `readOnly` | `boolean` |  | Keeps the focus and the submitted value, and refuses changes. |
+| `required` | `boolean` |  | An empty value stops the form from being sent. |
+| `invalid` | `boolean` | `false` | Outside a Field, marks the control as wrong. Inside one, the Field decides. |
+| `onChange` | `(value: string) => void` |  | Runs with the new value. |
+
+A value that does not fill the format is wrong in a form. `unmaskText(text, mask)` gives what was typed without the fixed characters, and `maskText(text, mask)` puts them back. Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+## Mention
+
+A text area that offers names after an `@`, and puts the chosen one in the text.
+
+```svelte
+<script lang="ts">
+  import { Mention } from 'flowact/svelte';
+
+  const people = [
+    { value: 'ana', label: 'Ana Silva' },
+    { value: 'kenji', label: 'Kenji Arai' },
+  ];
+  let note = $state('');
+</script>
+
+<Mention aria-label="Note" items={people} placeholder="Type @ to name a person" bind:value={note} />
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly Item[]` | required | Who or what can be mentioned. The label is what goes into the text. |
+| `trigger` | `string` | `'@'` | Opens the list, at the start of a word. `@` unless said. |
+| `loading` | `boolean` | `false` | Shows that `items` are still on their way. |
+| `onSearch` | `(query: string) => void` |  | Runs with what is typed after the trigger. With it the list shows `items` as they are: the app searches. |
+| `onMention` | `(item: Item) => void` |  | Runs with the item that went into the text. |
+| `value` | `string` |  | The text, when the app owns it. |
+| `defaultValue` | `string` |  | The text it starts with. A form reset comes back to it. |
+| `autoResize` | `boolean` | `false` | Grows and shrinks with its text, between `minRows` and `maxRows`. |
+| `minRows` | `number` | `3` | 3 unless said. |
+| `maxRows` | `number` | `12` | 12 unless said. A longer text scrolls inside. |
+| `resize` | `'none' \| 'vertical'` | `'vertical'` | The drag handle. `vertical` unless said, and `none` with `autoResize`. |
+| `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
+| `readOnly` | `boolean` | `false` | Keeps the focus and the submitted value, and refuses changes. |
+| `required` | `boolean` | `false` | An empty value stops the form from being sent. |
+| `invalid` | `boolean` | `false` | Outside a Field, marks the control as wrong. Inside one, the Field decides. |
+| `messages` | `Partial<MentionMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `onChange` | `(value: string) => void` |  | Runs with the new value. |
+
+The value is plain text. To know who was named, keep what `onMention` gives, and drop those whose name is no longer in the text. Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface Item {
+  readonly value: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+  /** SVG path data on a 24 x 24 box, or SVG markup. Markup goes in as it is, so it has to come from the app itself. */
+  readonly icon?: string;
+  /** A second line in the open list. The closed control shows the label alone. */
+  readonly description?: string;
+  /** More words a search finds the item by. */
+  readonly keywords?: readonly string[];
+}
+
+interface MentionMessages {
+  /** The name of the list. */
+  list: string;
+  none: string;
+  loading: string;
+  /** Read out as the list changes. */
+  count: (count: number) => string;
+}
+```
+
+## TreeSelect
+
+A field that opens a tree to choose from, such as a place, a folder, or a category.
+
+```svelte
+<script lang="ts">
+  import { TreeSelect } from 'flowact/svelte';
+
+  const places = [
+    { value: 'europe', label: 'Europe', children: [{ value: 'lisbon', label: 'Lisbon' }, { value: 'oslo', label: 'Oslo' }] },
+    { value: 'asia', label: 'Asia', children: [{ value: 'osaka', label: 'Osaka' }] },
+  ];
+  let place = $state<readonly string[]>(['lisbon']);
+</script>
+
+<TreeSelect aria-label="Place" items={places} leavesOnly bind:value={place} />
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly TreeViewItem<IconSource>[]` | required | The rows, as data. |
+| `multiple` | `boolean` | `false` | Gives every item a checkbox. `checkStrategy` says what the value lists. |
+| `value` | `readonly string[]` |  | The chosen values, one at most unless `multiple`. |
+| `defaultValue` | `readonly string[]` |  | The values it starts with. A form reset comes back to them. |
+| `leavesOnly` | `boolean` | `false` | Without `multiple`, a branch only opens and cannot be chosen. |
+| `checkStrategy` | `'leaf' \| 'trunk' \| 'branch' \| 'independent'` | `'leaf'` | What the value lists with `multiple`: the leaves, the outermost whole branches, every whole branch and leaf, or each item for itself. |
+| `labelFor` | `(value: string) => string \| undefined` |  | Names a value that is not among `items`, such as one whose branch is not loaded yet. Without it the value itself shows. |
+| `defaultExpanded` | `readonly string[]` |  | The branches that start open. Those around the value unless said. |
+| `loadChildren` | `(value: string, options: { signal: AbortSignal }) => void \| Promise<unknown>` |  | Runs when a branch with an empty list opens. Put its children into `items`, then let the promise end. |
+| `lines` | `boolean` | `false` | Draws a line down each open branch. |
+| `clearable` | `boolean` | `false` | A button that empties it. |
+| `placeholder` | `string` |  | Shows while there is no value. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height and text size. Controls of one size line up. |
+| `name` | `string` |  | Each value is sent under it. |
+| `form` | `string` |  | The id of a form elsewhere on the page. |
+| `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
+| `readOnly` | `boolean` | `false` | Keeps the focus and the submitted value, and refuses changes. |
+| `required` | `boolean` | `false` | An empty value stops the form from being sent. |
+| `invalid` | `boolean` | `false` | Outside a Field, marks the control as wrong. Inside one, the Field decides. |
+| `messages` | `Partial<TreeSelectMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `onChange` | `(value: string[]) => void` |  | Runs with the new value. |
+
+Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface TreeViewItem<Icon = string> {
+  /** Unique in the whole tree. */
+  readonly value: string;
+  readonly label: string;
+  readonly icon?: Icon;
+  readonly disabled?: boolean;
+  /** Makes the item a link. */
+  readonly href?: string;
+  /** Left out for a leaf. An empty list is a branch, whose children `loadChildren` brings. */
+  readonly children?: readonly TreeViewItem<Icon>[];
+}
+
+interface TreeSelectMessages extends TreeViewMessages {
+  placeholder: string;
+  /** Names the tree that opens. */
+  options: string;
+  clear: string;
+}
+
+interface TreeViewMessages {
+  /** Said only where the screen reader does not say it by itself. */
+  expanded: string;
+  collapsed: string;
+  loading: (label: string) => string;
+  /** Said when the children did not come. */
+  loadFailed: (label: string) => string;
+  /** Shown beside the label of such a branch. */
+  failed: string;
+}
+```
+
 ## ColorPicker
 
 A field that opens a panel to pick or type a color.
@@ -3558,6 +3729,38 @@ The buttons. Draws `div`, or the element `as` names.
 
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
+## Banner
+
+One message for the whole page or app, from edge to edge. For a message inside the page, take an [Alert](#alert). Draws `div`, or the element `as` names.
+
+```svelte
+<script lang="ts">
+  import { Banner, BannerActions, ButtonLink } from 'flowact/svelte';
+</script>
+
+<Banner tone="info">
+  The office is closed on Friday.
+  <BannerActions><ButtonLink size="xs" href="#hours">Opening hours</ButtonLink></BannerActions>
+</Banner>
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  | What the color means. Gray unless said. |
+| `sticky` | `boolean` | `false` | Stays at the top while the page scrolls. |
+| `live` | `'polite' \| 'assertive'` |  | Reads it out when it appears. Leave it out for a banner that is there from the start. |
+| `children` | `Snippet` |  | The content. |
+
+### BannerActions
+
+The buttons or links after the text. Draws `div`, or the element `as` names.
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `children` | `Snippet` |  | The content. |
+
+Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
 ## Toaster
 
 Where toasts show. Place it once, near the root of the app.
@@ -4459,6 +4662,60 @@ A row of its own below the rest. Draws `div`, or the element `as` names.
 | `children` | `Snippet` |  | The content. |
 
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+## SortableList
+
+A list whose rows a person puts in order. A handle takes a drag, a press to pick up and drop, or the keys: Space, the arrows, Escape.
+
+```svelte
+<script lang="ts">
+  import { SortableList } from 'flowact/svelte';
+
+  let steps = $state([
+    { value: 'measure', label: 'Measure the rooms' },
+    { value: 'order', label: 'Order the frames' },
+    { value: 'fit', label: 'Fit the windows' },
+  ]);
+</script>
+
+<SortableList label="Steps" bind:items={steps} />
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly T[]` | required | The rows in their order. `T` is a `SortableItem` with whatever else the app keeps in it. |
+| `label` | `string` | required | The accessible name. |
+| `children` | `Snippet<[item: T, index: number]>` |  | Draws the inside of a row. The label unless said. |
+| `disabled` | `boolean` | `false` | No row can move. |
+| `messages` | `Partial<SortableListMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `onChange` | `(items: T[]) => void` |  | Runs with the rows in their new order. |
+
+An order the app does not take goes back. Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface SortableItem {
+  /** Unique in the list. */
+  readonly value: string;
+  /** Names the row to a screen reader, and is its text unless the app draws the row. */
+  readonly label: string;
+  /** Has no handle that works. Other rows still move past it. */
+  readonly disabled?: boolean;
+}
+
+interface SortableListMessages {
+  /** The name of a handle. */
+  move: (label: string) => string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** Read out while a row moves. Positions count from 1. */
+  lifted: (label: string, position: number, count: number) => string;
+  moved: (label: string, position: number, count: number) => string;
+  dropped: (label: string, position: number, count: number) => string;
+  canceled: (label: string) => string;
+}
+```
 
 ## DataList
 

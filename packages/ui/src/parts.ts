@@ -109,6 +109,13 @@ const ALERT_CSS = /* @__PURE__ */ (() =>
   '@media (max-width:480px){.fs-alert > .fs-alert-actions{grid-column:1 / -1;grid-row:auto;margin-block-start:4px}}' +
   (['success', 'warning', 'danger', 'info'] as const).map((t) => `.fs-alert[data-tone="${t}"]{--_t:var(--fs-${t});background:var(--fs-${t}-subtle)}.fs-alert[data-tone="${t}"] .fs-alert-desc{color:inherit}`).join(''))();
 
+const BANNER_CSS = /* @__PURE__ */ (() =>
+  '.fs-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;box-sizing:border-box;width:100%;min-height:var(--fs-control-lg);padding:6px 16px;border-block-end:1px solid var(--fs-border);background:var(--fs-muted);color:var(--fs-fg);font-size:13px;line-height:1.45}.fs-banner[data-sticky]{position:sticky;inset-block-start:0;z-index:2}' +
+  '.fs-banner-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fs-banner .fs-link{color:inherit;text-decoration:underline}' +
+  '.fs-banner[data-tone="primary"]{border-color:transparent;background:var(--fs-primary);color:var(--fs-on-primary)}.fs-banner[data-tone="primary"] .fs-btn[data-variant="ghost"]{--_fg:currentColor}' +
+  // A preset's subtle color may let the page through, and a sticky banner has the page under it.
+  (['success', 'warning', 'danger', 'info'] as const).map((t) => `.fs-banner[data-tone="${t}"]{background:linear-gradient(var(--fs-${t}-subtle),var(--fs-${t}-subtle)) var(--fs-bg)}`).join(''))();
+
 const SKELETON_CSS =
   '.fs-skeleton{display:block;min-height:14px;border-radius:var(--fs-radius-item);background:var(--fs-muted);color:transparent;animation:fs-skeleton 1.6s ease-in-out infinite}.fs-skeleton > *{visibility:hidden}.fs-skeleton[data-shape="circle"]{width:36px;height:36px;border-radius:50%}.fs-skeleton[data-still]{animation:none}@keyframes fs-skeleton{50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.fs-skeleton{animation:none}}@media (forced-colors:active){.fs-skeleton{border:1px solid GrayText}}';
 
@@ -244,6 +251,14 @@ export const AlertPart = /* @__PURE__ */ part<{ tone?: Exclude<Tone, 'primary'>;
 export const AlertTitlePart = /* @__PURE__ */ part()('div', 'fs-alert-title', { css: [ALERT_CSS] });
 export const AlertDescriptionPart = /* @__PURE__ */ part()('div', 'fs-alert-desc', { css: [ALERT_CSS] });
 export const AlertActionsPart = /* @__PURE__ */ part()('div', 'fs-alert-actions', { css: [ALERT_CSS] });
+/** A line across the page. `sticky` keeps it in view, and `live` reads it out when it appears. */
+export const BannerPart = /* @__PURE__ */ part<{ tone?: Tone; sticky?: boolean; live?: 'polite' | 'assertive' }>()('div', 'fs-banner', {
+  data: ['tone', 'sticky'],
+  own: ['live'],
+  css: [BANNER_CSS],
+  attrs: (props) => ({ role: props.live === 'assertive' ? 'alert' : props.live === 'polite' ? 'status' : undefined }),
+});
+export const BannerActionsPart = /* @__PURE__ */ part()('div', 'fs-banner-actions', { css: [BANNER_CSS] });
 export const SkeletonPart = /* @__PURE__ */ part<{ shape?: 'text' | 'circle'; still?: boolean }>()('div', 'fs-skeleton', { data: ['shape', 'still'], css: [SKELETON_CSS], attrs: () => ({ 'aria-hidden': 'true' }) });
 
 // Table

@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import Link from 'next/link';
 import { partOf, partsOf } from '../../../../index-of-parts.ts';
 import { Frameworks } from '../../../../parts/frameworks.tsx';
-import { DOCS } from '../../../../name.ts';
+import { DOCS, PRODUCT } from '../../../../name.ts';
 import { Example } from '../../../../parts/example.tsx';
+import { codeOf, VARIANTS } from '../../../../variants.ts';
 
 type Props = { params: Promise<{ name: string }> };
 export const dynamicParams = false;
@@ -24,6 +26,14 @@ export default async function Page({ params }: Props) {
       {text.map((one) => <p key={one} className="lead">{one}</p>)}
       <div className="screens-run part-run"><Example name={name} /></div>
       <Frameworks code={code} />
+      {VARIANTS.filter((one) => one.of === name).map((one) => (
+        <section key={one.id} id={one.id} className="variant" aria-labelledby={`${one.id}-title`}>
+          <h2 id={`${one.id}-title`}>{one.id.replace(/(?<=[a-z])(?=[A-Z])/g, ' ').toLowerCase().replace(/^./, (first) => first.toUpperCase())}</h2>
+          <p>{one.text}</p>
+          <div className="screens-run part-run"><Example name={one.id} /></div>
+          <Frameworks code={{ React: readFileSync(`${process.cwd()}/src/variants/${one.id}.tsx`, 'utf8').replace('@flowact/ui-react', `${PRODUCT}/react`), ...codeOf(one, PRODUCT) }} />
+        </section>
+      ))}
       {tables.map(({ name: piece, props }) => (
         <section className="props" key={piece}>
           <h2>{piece === name ? 'Props' : <>Props of <code>{piece}</code></>}</h2>

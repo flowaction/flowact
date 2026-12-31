@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: Five new components. `Banner` holds one message for the whole page. `MaskedInput` writes the fixed characters of a format, such as a phone number. `Mention` offers names after an `@`. `SortableList` lets a person put rows in order by drag, press, or keys. `TreeSelect` is a field that opens a tree.
 - [`flowact/ui`](packages/ui/README.md): A Textarea keeps its rows when a field of another part, such as a date picker, is on the page. Before, it could be one row high.
 
 ## 0.1.3 (2026-12-31)

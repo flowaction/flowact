@@ -65,6 +65,10 @@ const BY_HAND = {
   pop: [(page) => button(page, 'Open bubble').click(), true],
   split: [(page) => page.getByRole('group').filter({ has: button(page, 'Save') }).last().getByRole('button').last().click(), true],
   answers: [(page) => page.getByRole('group', { name: 'First' }).getByRole('radio', { name: 'Beta' }).click(), { q1: { choices: ['b'], text: '' } }],
+  shape: [(page) => box(page, 'Shape').pressSequentially('123'), '12-3'],
+  say: [(page) => box(page, 'Say').fill('typed'), 'typed'],
+  place: [async (page) => (await page.getByRole('combobox', { name: 'Place' }).click(), await page.getByRole('tree', { name: 'Options' }).getByRole('treeitem', { name: 'Beta' }).click()), ['b']],
+  rows: [async (page) => (await button(page, 'Move Row one').focus(), await page.keyboard.press('Space'), await page.keyboard.press('ArrowDown'), await page.keyboard.press('Space')), 'ba'],
   step: [(page) => page.locator('.fs-quiz').getByRole('button', { name: 'Skip' }).click(), 'q2'],
 };
 
@@ -103,6 +107,10 @@ describe('Svelte bind:', { skip }, () => {
     await becomes(() => page.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected'), 'true');
     await becomes(() => button(page, 'Fold').getAttribute('aria-expanded'), 'true');
     await becomes(async () => (await page.getByRole('combobox', { name: 'One' }).innerText()).trim(), 'Beta');
+    await becomes(() => box(page, 'Shape').inputValue(), '12-3');
+    await becomes(() => box(page, 'Say').inputValue(), 'said');
+    await becomes(() => page.getByRole('combobox', { name: 'Place' }).inputValue(), 'Beta');
+    await becomes(() => page.getByRole('list', { name: 'Rows' }).getByRole('listitem').first().innerText().then((said) => said.trim()), 'Row two');
   });
 
   run('a binding that refuses keeps the old text', async (page) => {
