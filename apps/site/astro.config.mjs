@@ -21,7 +21,8 @@ export default defineConfig({
         { icon: 'npm', label: 'npm', href: `https://www.npmjs.com/package/${packageName}` },
       ],
       // Search reads a Pagefind index built into the site. No request leaves the reader's browser.
-      pagefind: true,
+      // A page that is about a word stands above a long one that repeats it.
+      pagefind: { ranking: { termSaturation: 2, termFrequency: 0.1 } },
       lastUpdated: false,
       expressiveCode: {
         styleOverrides: { borderRadius: 'var(--fs-radius)', borderColor: 'var(--fs-border)', frames: { shadowColor: 'transparent' } },

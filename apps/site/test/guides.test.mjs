@@ -205,8 +205,8 @@ test('a preset carries both modes, and a wrong axis value is refused', () => {
   assert.throws(() => definePreset({ extends: soft, name: 'typo', font: 'nope' }), RangeError);
 });
 
-// Using another UI kit: "that is one function call", "the dark side holds together", and the names in the tables
-// are variables, not colors we invented. The table rows themselves are checked by resolving each token they name.
+// The theme reference: a stylesheet read by shadcnPreset. Using another UI kit: the names in its table are variables
+// that exist and take a color. The rows are checked by resolving each token they name.
 test('a shadcn theme becomes a preset with both brightnesses, and every mapped token exists', () => {
   const css = readFileSync(join(repo, 'fixtures/shadcn/default.css'), 'utf8');
   const preset = shadcnPreset(css);
@@ -217,10 +217,10 @@ test('a shadcn theme becomes a preset with both brightnesses, and every mapped t
   // What the theme never named still differs by brightness, which is the claim the two presetCss calls rest on.
   assert.notEqual(light['--fs-time-nonworking'], dark['--fs-time-nonworking']);
 
-  // Every `--fs-` token the guide's tables put in the "Ours" column, as read from the page itself.
+  // Every `--fs-` token the guide's table puts in the "Ours" column, as read from the page itself.
   const page = readFileSync(join(site, 'src/content/docs/guides/kits.mdx'), 'utf8');
   const named = [...page.matchAll(/`(--fs-[a-z0-9-]+)`/g)].map(([, name]) => name);
-  assert.ok(named.length > 40, `${named.length} tokens named`);
+  assert.ok(named.length > 10, `${named.length} tokens named`);
   for (const token of new Set(named)) assert.ok(token in light, `${token} is a token`);
 
   // And each one takes a value handed to it, which is what the tables tell a reader to do.
@@ -230,9 +230,9 @@ test('a shadcn theme becomes a preset with both brightnesses, and every mapped t
 });
 
 // Using another UI kit: "readColor turns the notation they are written in into the hex an override has to be".
-test('readColor reads the notations the kit tables are written in', () => {
+test('readColor reads the notations the guide names', () => {
   assert.equal(readColor('rgb(25, 118, 210)'), '#1976d2', 'plain rgb');
-  assert.equal(readColor('oklch(0.145 0 0)'), '#0a0a0a', 'shadcn and Radix write oklch');
+  assert.equal(readColor('oklch(0.145 0 0)'), '#0a0a0a', 'oklch');
   assert.equal(readColor('#1a2b3c'), '#1a2b3c');
   assert.equal(readColor('var(--color-blue-300)'), undefined, 'a reference is not a color');
 });

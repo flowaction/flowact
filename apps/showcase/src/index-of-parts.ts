@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { PRODUCT } from './name.ts';
+import { SAID, SETS, type SetId } from './sets.ts';
 
-export interface Part { readonly name: string; readonly text: string }
+export interface Part { readonly name: string; readonly text: string; readonly set: SetId }
 export interface Prop { readonly name: string; readonly type: string; readonly first: string; readonly text: string }
 const FRAMEWORKS = [['React', 'ui-react'], ['Vue', 'ui-vue'], ['Svelte', 'ui-svelte'], ['Angular', 'ui-angular']] as const;
 
@@ -12,12 +13,24 @@ function sectionsOf(pack: string): Map<string, string> {
 }
 const plain = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/`/g, '');
 
+/** The set of each component, from the list at the head of the README. */
+function setsOf(): Map<string, SetId> {
+  const text = readFileSync(`${process.cwd()}/../../packages/ui-react/README.md`, 'utf8');
+  return new Map([...text.matchAll(/^- ([A-Z][a-z ]+): (\[\w+\]\(#.*)$/gm)].flatMap(([, title, list]) => {
+    const set = SETS.find(({ from }) => (from as readonly string[]).includes(title!));
+    return [...list!.matchAll(/\[(\w+)\]/g)].flatMap(([, name]): [string, SetId][] => (set ? [[name!, /Date|Time|Month|Calendar/.test(name!) && set.id === 'fields' ? 'dates' : set.id]] : []));
+  }));
+}
+
 /** Every component the React package documents, with the first sentence about it. */
 export function partsOf(): Part[] {
+  const sets = setsOf();
   return [...sectionsOf('ui-react')].flatMap(([name, section]): Part[] => {
     if (!/^[A-Z][A-Za-z]+$/.test(name) || !section.includes('```tsx')) return [];
     const first = section.slice(0, section.indexOf('```')).split('\n').find((line) => /^[A-Z]/.test(line)) ?? '';
-    return [{ name, text: plain(first).split(/(?<=\.)\s/)[0]! }];
+    const set = sets.get(name);
+    if (!set) throw new Error(`${name} is in no set. Give its group in the README a set in sets.ts`);
+    return [{ name, text: SAID[name] ?? plain(first).split(/(?<=\.)\s/)[0]!, set }];
   });
 }
 
