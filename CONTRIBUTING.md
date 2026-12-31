@@ -112,7 +112,7 @@ flowact is licensed under the [Apache License 2.0](LICENSE). By submitting a con
 
 A release is one package, `flowact`, in one tarball. Every package under `packages/` stays private and shares one version.
 
-To release, set the same version in every package, replace `(unreleased)` in the `CHANGELOG.md` heading with the date, and merge to `main`. Then publish from a clean `main`:
+To release, run `node tools/set-version.mjs <version>`, take what ships out of `docs/roadmap.md`, and merge to `main`. Then publish from a clean `main`:
 
 ```sh
 pnpm check
