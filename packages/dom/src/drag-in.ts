@@ -11,7 +11,7 @@ import type { DropPlace } from './view.ts';
 export interface DragItem {
   /** Handed back to the view's `dropIn` as it is. */
   readonly data: unknown;
-  /** Wall-clock minutes the record will last. Without it the view uses its own default length. */
+  /** Wall-clock minutes the record will last, work minutes in the Gantt. Without it the view uses its own default length. */
   readonly duration?: number;
   /** What a refusal calls it while there is no record to name. */
   readonly label?: string;

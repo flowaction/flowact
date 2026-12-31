@@ -78,7 +78,7 @@ export interface DropPlace {
   readonly column?: Scalar;
   /**
    * The tree parent the record would hang under, `null` for the top level. Only the Gantt fills it, and only for a
-   * row drag or Alt+Arrow, the two gestures that change a parent; a bar drag over the timeline leaves it out. A view
+   * row drag, Alt+Arrow, or a drop from outside, the gestures that change a parent; a bar drag over the timeline leaves it out. A view
    * with no tree leaves it out. Moving a task under another project's parent is the usual thing to refuse here.
    */
   readonly parent?: Id | null;

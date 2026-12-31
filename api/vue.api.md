@@ -360,6 +360,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     scheduler: {
         type: PropType<GanttPreviewer<AnyRecord>>;
     };
@@ -547,6 +550,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     scheduler: {
         type: PropType<GanttPreviewer<AnyRecord>>;

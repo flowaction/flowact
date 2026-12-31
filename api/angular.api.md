@@ -107,6 +107,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     timeEditorMessages?: GanttOptions<R, U>['timeEditorMessages'];
     readOnly?: GanttOptions<R, U>['readOnly'];
     canDrop?: GanttOptions<R, U>['canDrop'];
+    dropIn?: GanttOptions<R, U>['dropIn'];
     barColor?: GanttOptions<R, U>['barColor'];
     scheduler?: GanttOptions<R, U>['scheduler'];
     summaryDates?: GanttOptions<R, U>['summaryDates'];

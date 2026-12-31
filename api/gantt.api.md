@@ -117,6 +117,7 @@ export interface Gantt {
     expandAll(): void;
     focusBar(id: Id): boolean;
     openEditor(id: Id): boolean;
+    dropIn(item: DragItem): boolean;
     xOf(t: Minute): number;
     timeAt(x: number): number;
     scrollToTime(t: Minute): void;
@@ -144,6 +145,13 @@ export interface GanttBaseline {
     readonly key?: Id;
     readonly name?: string;
     readonly color?: string;
+}
+
+export interface GanttDropIn extends DropIn {
+    readonly row: {
+        readonly id: Id;
+        readonly place: RowPlace;
+    } | null;
 }
 
 export type GanttFields<R> = TaskFieldMap<R> & {
@@ -342,6 +350,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly timeEditorMessages?: GridOptions<R>['timeMessages'];
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
+    readonly dropIn?: (drop: GanttDropIn) => R | null;
     readonly scheduler?: GanttPreviewer<R>;
     readonly summaryDates?: 'stored' | 'rollup';
     readonly defaultDuration?: number;

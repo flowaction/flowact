@@ -95,14 +95,14 @@ interface DropQuery<R> { record: R; to: DropPlace }             // what canDrop 
 ```
 
 - `true` locks the whole view; a function locks the records it answers true for. A locked record draws no handles, and no pointer, finger or keyboard gesture moves it, resizes it, deletes it, links it or opens an in-place editor on it. A keyboard attempt is read out by the view's live region. Selecting, opening and copying still work. The view asks once per shown record while it draws, so the cost follows what is on screen, not what is stored.
-- `DropPlace` is filled in only on the axes the view lays records out on, so every member is optional. `start` and `end` are the wall-clock minutes the record would take, filled in by Gantt, Scheduler and Timeline view. `lane` is what would hold the record (the Scheduler resource, the Timeline view lane, the Kanban lane), with `null` for the view's unnamed lane. `column` is Kanban's alone. `parent` is the tree parent the record would hang under, `null` for the top level, filled in by the Gantt alone and only by the two gestures that change a parent (a row drag and Alt+Arrow). So one test such as `to.lane === 'ann'` or `to.parent === 'p2'` means the same thing whichever view asks.
+- `DropPlace` is filled in only on the axes the view lays records out on, so every member is optional. `start` and `end` are the wall-clock minutes the record would take, filled in by Gantt, Scheduler and Timeline view. `lane` is what would hold the record (the Scheduler resource, the Timeline view lane, the Kanban lane), with `null` for the view's unnamed lane. `column` is Kanban's alone. `parent` is the tree parent the record would hang under, `null` for the top level, filled in by the Gantt alone and only by the gestures that change a parent (a row drag, Alt+Arrow, and a drop from outside). So one test such as `to.lane === 'ann'` or `to.parent === 'p2'` means the same thing whichever view asks.
 - One gesture fills in only the axes it writes, so an app reads what it was given (`'parent' in to`). A time rule and a parent rule live in one function, told apart by that.
 - When `canDrop` answers false, the place is shown as blocked while the drag runs (not by colour alone: the border shape and the cursor change too), releasing there writes nothing, and a keyboard step reads why. The view asks **only when the place changes**, not on every pointer move.
 - The app holds the rule. Permissions, status flows and qualifications have no meaning in the view, only the answer of the function.
 
 ## Dragging in from outside
 
-An element of the app, such as a card of work with no dates, can be dragged into a Scheduler or a Timeline view. The app makes the element a source and gives the view `dropIn`, which makes the record.
+An element of the app, such as a card of work with no dates, can be dragged into a Scheduler, a Timeline view, or a Gantt. The app makes the element a source and gives the view `dropIn`, which makes the record.
 
 ```ts
 import { dragSource } from 'flowact/dom';
@@ -116,11 +116,11 @@ createScheduler(el, { store, fields, dropIn: ({ data, to, allDay }) => ({ id: ne
 
 - `dragSource(element, item)` follows pointer events, so a mouse, a pen, and a finger all work. A mouse drags at once. A finger holds for half a second first, so a list of sources still scrolls. Escape gives up. `item` can be a function, read as each drag starts; null from it starts none.
 - A copy of the element follows the pointer, and the element has `data-dragging` while it is dragged, for a style of the app's own.
-- `duration` is in wall-clock minutes. Without it the view uses its own default length. `label` is what a refusal calls the item. `onDrop` is called once a view has written the record.
-- `dropIn({ data, to, allDay })` returns the record, or null for something that cannot go there. The view writes the times and the lane into it and stores it, in one undo step. It is asked for each place the drag comes over, so it stores nothing itself.
+- `duration` is in wall-clock minutes, and in work minutes for a Gantt. Without it the view uses its own default length. `label` is what a refusal calls the item. `onDrop` is called once a view has written the record.
+- `dropIn({ data, to, allDay })` returns the record, or null for something that cannot go there. The view writes the times and the lane, or in a Gantt the start, the parent and the place among the rows, into it and stores it, in one undo step. It is asked for each place the drag comes over, so it stores nothing itself.
 - A record the view's store already holds, returned as it is, moves instead of being added.
 - `canDrop` and `readOnly` of the view judge the place as they do for its own records. A refused place is drawn dashed with the reason, and a drop there writes nothing.
-- The view's `dropIn(item)` method opens its editor on the same record, and Save writes it. Call it from a click, which the Enter key also sends on a button, so nobody has to drag.
+- The view's `dropIn(item)` method opens its editor on the same record, and Save writes it. A Gantt without an `editor` writes it at once. Call it from a click, which the Enter key also sends on a button, so nobody has to drag.
 
 A view takes part by calling `dropZone({ root, over, leave, drop })`.
 

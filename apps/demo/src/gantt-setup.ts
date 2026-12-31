@@ -3,8 +3,9 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, wbsColumn, type CollapsedRows, type GanttBaseline, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
+import { dragInOption } from './drag-in-demo.ts';
 import { menuOption } from './menu-demo.ts';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
@@ -50,6 +51,8 @@ const create = (values: Partial<Row>): Row | null => {
   return values.name === 'Refused' ? null : ({ id: `new${created.length}`, kind: 'task', ...values } as Row);
 };
 Object.assign(globalThis, { created });
+const asked: unknown[] = [];
+Object.assign(globalThis, { asked });
 const named = (c: ColumnDef<Row>): ColumnDef<Row> => (creating && c.id === 'name' ? { ...c, value: (r) => r.name ?? null, set: (r, v) => (typeof v === 'string' && v !== '' ? { ...r, name: v } : r) } : c);
 /** `?messages=custom` edits Start through the time editor, so its texts show; `?create` does too, in the page's format. */
 const startTime = (customMessages && format !== 'iso') || creating ? (typeof fields.start === 'string' ? keyField<Row>('start', minutes) : fields.start) : undefined;
@@ -416,6 +419,11 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(params.has('links') && { linkSelection: true }),
   ...menuOption,
   ...(creating && { create }),
+  // `?dragin`: every place the page was asked about is in `asked`; `?noparent` refuses a parent, `?lock=` a job.
+  ...dragInOption(({ id, title }) => ({ id, name: title, kind: 'task' }) as Row, asked),
+  ...(params.has('noparent') && { canDrop: ({ to }) => !to.parent }),
+  ...(params.has('lock') && { readOnly: (r) => r.id === params.get('lock') }),
+  ...(params.has('editor') && { editor: taskEditor }),
   ...(connection && { connection }),
   ...(params.has('readonly') && { readOnly: true }),
   ...(customMessages && { messages: GANTT, gridMessages: GRID, timeEditorMessages: TIME }),

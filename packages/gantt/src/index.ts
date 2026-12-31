@@ -1,4 +1,4 @@
-export type { BarContent, BarContentContext, BarContentFactory, BarInfo, CollapsedRows, Gantt, GanttLayer, GanttLayerContext, GanttLayerName, GanttLayerTask, GanttMarker, GanttOptions, GanttPreviewer, GanttTooltipContext, GanttUpdate, LinkInfo, LoadInfo, RollupInfo, SegmentInfo, UnloadedInfo } from './gantt.ts';
+export type { BarContent, BarContentContext, BarContentFactory, BarInfo, CollapsedRows, Gantt, GanttDropIn, GanttLayer, GanttLayerContext, GanttLayerName, GanttLayerTask, GanttMarker, GanttOptions, GanttPreviewer, GanttTooltipContext, GanttUpdate, LinkInfo, LoadInfo, RollupInfo, SegmentInfo, UnloadedInfo } from './gantt.ts';
 export type { EditRefusal, RowPlace } from './edit.ts';
 export { createGantt } from './gantt.ts';
 export type { GanttMessages, LegendPart } from './messages.ts';

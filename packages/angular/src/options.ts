@@ -264,6 +264,7 @@ export const GANTT = {
   timeEditorMessages: 'recreate',
   readOnly: 'update',
   canDrop: 'live',
+  dropIn: 'live',
   scheduler: 'recreate',
   summaryDates: 'recreate',
   defaultDuration: 'recreate',
