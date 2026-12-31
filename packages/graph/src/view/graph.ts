@@ -8,8 +8,8 @@
  * its element removed, so every view created is destroyed exactly once. Zoom scales one stage element holding both
  * layers; the canvas around it has the zoomed size, so scrolling is panning and the overscan stays in screen px.
  */
-import type { Id, Store } from '@flowact/data';
-import { activeIn, announce as sayIn, reportFault, rootOf, watchMenu, type MenuInfo, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
+import type { Id, RowSource, Store } from '@flowact/data';
+import { activeIn, announce as sayIn, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type MenuInfo, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
@@ -30,8 +30,19 @@ export interface NodeView<R> {
 /** Creates the view of one node element. The element is already in the DOM. */
 export type NodeFactory<R> = (el: HTMLElement) => NodeView<R>;
 
+/**
+ * What part of the graph the scrollport shows, as plain data an app can save. `x` and `y` are the layout point at its
+ * top inline start corner, in the coordinates of position values, so they hold at any zoom and in either direction.
+ */
+export interface GraphView {
+  /** 1 is CSS px. */
+  readonly zoom: number;
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface GraphOptions<R> {
-  /** Every record is a node. */
+  /** Every record is a node, less those `filter` leaves out. */
   readonly store: Store<R>;
   readonly fields: GraphFields<R>;
   readonly node: NodeFactory<R>;
@@ -118,6 +129,24 @@ export interface GraphOptions<R> {
    * change.
    */
   readonly selection?: readonly Id[];
+  /**
+   * Lets the user draw a box over nodes to select them: a Shift drag that starts off the nodes, or a finger held there
+   * before it moves. With Ctrl/Cmd, and always by finger, the box adds to the selection. A press off the nodes and
+   * Escape then clear the selection, and Ctrl/Cmd+A selects every node shown. Default false.
+   */
+  readonly boxSelection?: boolean;
+  /**
+   * Records it answers false for are not shown: no node, no table row, and no edge with such an end. They stay in the
+   * store and in the selection. A shown child of a hidden parent is drawn as a root. `setFilter` replaces it later.
+   */
+  readonly filter?: (record: R) => boolean;
+  /** The view to start at, in place of the one `fit` gives. Applied once there are nodes and the graph has a size. */
+  readonly view?: GraphView;
+  /**
+   * The shown part changed: a zoom, a scroll, a fit, or a relayout; not for `setView`, nor while the graph is created.
+   * A scroll calls it once a frame.
+   */
+  readonly onViewChange?: (view: GraphView) => void;
   /** Fires after every user change to the selection, by pointer or by key; never from `setSelection`. */
   readonly onSelectionChange?: (change: SelectionChange) => void;
   /**
@@ -189,8 +218,27 @@ export interface GraphMarks {
 }
 
 export interface Graph<R> {
-  /** Zooms so the whole graph is in the scrollport, at most to zoom 1, and scrolls to its start. */
-  fit(): void;
+  /**
+   * Zooms so the whole graph is in the scrollport, at most to zoom 1, and scrolls to its start. Given `ids`, it does so
+   * for those nodes and centers them; ids that are not shown are left out, and with none left nothing changes.
+   */
+  fit(ids?: readonly Id[]): void;
+  /** What the graph shows now, or the view that waits for nodes or a size to be applied. */
+  getView(): GraphView;
+  /**
+   * Shows `view`, within the zoom range and as far as the graph scrolls. Does not fire `onViewChange`, and the view it
+   * last reported changes nothing. A number that is not finite is a RangeError.
+   */
+  setView(view: GraphView): void;
+  /** Replaces `filter`; undefined shows every record. The same function again does nothing. */
+  setFilter(filter: ((record: R) => boolean) | undefined): void;
+  /**
+   * Brings the node into view at the zoom there is: centered, or left where it is when all of it shows. False when the
+   * node is not shown (unknown, filtered out, or in a collapsed group).
+   */
+  scrollToNode(id: Id): boolean;
+  /** `scrollToNode`, and gives the node keyboard focus. */
+  focusNode(id: Id): boolean;
   /** The selected nodes, in the order they were picked: what the last `onSelectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -241,6 +289,7 @@ const STYLE = `
 .fs-graph-pert-dates>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fs-graph-pert-dates>.fs-icon{width:12px;height:12px}
 .fs-graph-edge{position:absolute;box-sizing:border-box}
+.fs-graph-box{position:absolute;z-index:2;box-sizing:border-box;border:1px solid var(--fs-graph-selected,var(--fs-selection-line,#2563eb));background:color-mix(in srgb,var(--fs-graph-selected,var(--fs-selection-line,#2563eb)) 12%,transparent);pointer-events:none}
 .fs-graph-handle{position:absolute;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));border:2px solid var(--fs-graph-focus,var(--fs-ring,#0c66e4));cursor:crosshair;touch-action:none}
 .fs-graph-node[data-target]{outline:2px dashed var(--fs-graph-focus,var(--fs-ring,#0c66e4))}
 .fs-graph-node[data-moving]{z-index:1;box-shadow:var(--fs-elev-popover,0 2px 8px rgb(0 0 0/.25))}
@@ -275,6 +324,8 @@ const STYLE = `
 `;
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
+/** The least zoom a fit of a large graph goes to. */
+const FIT_ZOOM = 0.001;
 /** What one `+` or `-` press multiplies or divides the zoom by. */
 const ZOOM_STEP = 1.25;
 /** What one arrow key moves a node by in a move, or resizes it by in a resize, zoom 1 CSS px. */
@@ -290,6 +341,9 @@ const MIN_SIDE = 20;
 /** The gap between the focused node and a node added under it, zoom 1 CSS px. */
 const ADD_GAP = 24;
 let serial = 0;
+
+/** Whether box `b` meets `area`, as `nodesIn` asks. */
+const meets = (b: NodeBox, area: Rect): boolean => b.x < area.x + area.width && b.x + b.width >= area.x && b.y < area.y + area.height && b.y + b.height >= area.y;
 
 /**
  * Whether `a` and `b` hold the same values: arrays and plain objects key by key, a missing key as undefined, anything
@@ -357,6 +411,16 @@ interface Move {
   /** A drag's last pointer point, client px. */
   client: Point;
   dragging: boolean;
+  /** The other selected nodes that move along, each with the box it had; empty for a resize. */
+  others: ReadonlyMap<Id, NodeBox>;
+}
+
+/** A selection box being drawn, from the layout point `from` to the one under the pointer. */
+interface Box {
+  readonly from: Point;
+  client: Point;
+  /** Adds to the selection instead of replacing it. */
+  readonly add: boolean;
 }
 
 interface Drawn<R> {
@@ -462,6 +526,17 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    */
   let editing: { readonly dialog: HTMLDialogElement; readonly title: string; readonly alive: () => boolean; readonly back: () => void; readonly destroy?: () => void } | null = null;
   let move: Move | null = null;
+  let box: Box | null = null;
+  const boxEl = doc.createElement('div');
+  boxEl.className = 'fs-graph-box';
+  let filter = options.filter;
+  /** Whether `filter` shows node `id`. An id the store does not hold (`undrawn`) has no record to ask about. */
+  const passes = (id: Id): boolean => {
+    const r = store.get(id);
+    return !filter || r === undefined || filter(r);
+  };
+  const shownRecords: RowSource<R> = { ids: () => (filter ? store.ids().filter(passes) : store.ids()), get: (id) => store.get(id) };
+  const undrawn = (): readonly Id[] => (options.undrawn?.() ?? []).filter(passes);
   /** The app owns the selection: a gesture is reported, not applied, until it calls `setSelection`. */
   const controlled = options.selection !== undefined;
   /** `ids` as this graph holds them: without repeats and ids it has no record for. */
@@ -559,7 +634,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         if (!l) map.set(n, (l = { in: [], out: [] }));
         return l;
       };
-      const hidden = new Set(options.undrawn?.());
+      const hidden = new Set(undrawn());
       const isNode = (n: Id): boolean => scene.order.has(n) || hidden.has(n);
       for (const e of [...scene.edges.values(), ...scene.outside.filter((e) => isNode(e.source) && isNode(e.target))]) {
         at(e.source).out.push(e);
@@ -609,7 +684,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const fillTable = (): void => {
     if (!details.open) return void table.replaceChildren();
     const ids = [...scene.order.keys()].sort(byReading);
-    ids.push(...(options.undrawn?.() ?? []));
+    ids.push(...undrawn());
     const texts = ids.map((id) => options.nodeText?.(id));
     const withValues = texts.some((t) => t?.values !== undefined);
     const caption = doc.createElement('caption');
@@ -633,8 +708,9 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
 
   /** Node `id`'s box: where a move draws it, else the layout's. */
   const boxOf = (id: Id): NodeBox => {
-    const b = scene.layout.nodes.get(id)!;
-    return move?.id === id ? move.at : b;
+    if (move?.id === id) return move.at;
+    const b = move?.others.get(id);
+    return b ? { ...b, x: b.x + move!.at.x - move!.from.x, y: b.y + move!.at.y - move!.from.y } : scene.layout.nodes.get(id)!;
   };
   const place = (el: HTMLElement, id: Id): void => {
     const b = boxOf(id);
@@ -662,7 +738,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     // The focused node, or both ends of the focused edge, stay mounted wherever they are.
     const held = focus === null ? [] : 'node' in focus ? [focus.node] : [scene.edges.get(focus.edge)?.source, scene.edges.get(focus.edge)?.target];
     if (connect) held.push(connect.from, connect.to);
-    if (move) held.push(move.id);
+    if (move) {
+      held.push(move.id);
+      for (const id of move.others.keys()) if (meets(boxOf(id), over)) held.push(id);
+    }
     for (const id of held) if (id !== undefined && scene.order.has(id) && !ids.includes(id)) ids.push(id);
     const keep = new Set(ids);
     for (const [id, d] of drawn) {
@@ -694,6 +773,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       }
       if (marks?.node) setMarks(d.el, marks.node(id));
       d.el.toggleAttribute('data-selected', chosen.has(id));
+      d.el.toggleAttribute('data-moving', steering() !== null && (move!.id === id || move!.others.has(id)));
       tell(id);
       if (scene.groups.has(id)) d.el.setAttribute('aria-expanded', String(!collapsed.has(id)));
       else d.el.removeAttribute('aria-expanded');
@@ -757,8 +837,20 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     }
     const edges = new Set(edgesIn(scene, area));
     // A node drawn away from its box has its edges drawn wherever it goes, as a positioned node's edges are (sceneOf).
-    const moving = move && move.at !== move.from ? [...scene.edges.values()].filter((e) => e.source === move!.id || e.target === move!.id) : [];
-    for (const e of moving) edges.add(e.id);
+    const moving = new Map<EdgeId, readonly Point[]>();
+    if (move && move.at !== move.from) {
+      const { id: lead, others } = move;
+      const goes = (id: Id): boolean => id === lead || others.has(id);
+      for (const e of scene.edges.values()) {
+        if (!goes(e.source) && !goes(e.target)) continue;
+        const { points } = segment(boxOf(e.source), boxOf(e.target), e.source === e.target);
+        moving.set(e.id, points);
+        // Of many nodes moved at once, only the edges in view, as of nodes at rest.
+        const [xs, ys] = [points.map((q) => q.x), points.map((q) => q.y)];
+        const [x, y] = [Math.min(...xs), Math.min(...ys)];
+        if (!others.size || meets({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, area)) edges.add(e.id);
+      }
+    }
     for (const [id, p] of paths) {
       if (edges.has(id)) continue;
       p.remove();
@@ -781,8 +873,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       }
       const { x, y } = scene.origin;
       const e = scene.edges.get(id)!;
-      const [a, b] = [boxOf(e.source), boxOf(e.target)];
-      const points = (moving.includes(e) ? segment(a, b, e.source === e.target) : scene.layout.edges.get(id)!).points;
+      const points = moving.get(id) ?? scene.layout.edges.get(id)!.points;
       p.setAttribute('d', points.map((q, i) => `${i ? 'L' : 'M'}${q.x + x} ${q.y + y}`).join(''));
       const k = e.kind;
       const head = `${points.at(-1)!.x} ${points.at(-1)!.y} ${look(e)}`;
@@ -833,7 +924,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     return names?.length ? names.join(' ') : undefined;
   };
   const build = (): void => {
-    scene = sceneOf(store, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look);
+    scene = sceneOf(shownRecords, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look);
     adjacency = null;
     handle.remove();
     if (connect && !(scene.order.has(connect.from) && (connect.to === undefined || scene.order.has(connect.to)))) {
@@ -878,6 +969,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (connect) drawPreview();
     if (focus && 'node' in focus && scene.order.has(focus.node)) describe(focus.node);
     if (details.open) fillTable();
+    settleView();
+    tellView();
   };
 
   /** Whether the edge focus `f` still names an edge with the same ends; a list id can move to another edge. */
@@ -900,7 +993,62 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     root.scrollTop += (was.y - now.y) * zoom;
     // The scroll stops at the canvas edges, so the point under a dragging pointer is read again, not assumed kept.
     scrolled();
+    tellView();
     sayIn(live, msgs.zoom(percent.format(zoom)));
+  };
+  /** The view last told to the app, or applied for it; null while the graph is created, which tells nothing. */
+  let told: GraphView | null = null;
+  /** A view given before there were nodes or a size to scroll. */
+  let wanted: GraphView | null = null;
+  const viewNow = (): GraphView => {
+    const { x, y } = view();
+    // `rtl` reads the start as -0.
+    return { zoom, x: x + 0, y: y + 0 };
+  };
+  const tellView = (): void => {
+    if (!told || wanted) return;
+    const now = viewNow();
+    if (same(now, told)) return;
+    told = now;
+    options.onViewChange?.(now);
+  };
+  /** Zooms to `z` with the layout point (`x`, `y`) at the scrollport's start corner, as far as the canvas scrolls. */
+  const moveView = (z: number, x: number, y: number): void => {
+    zoom = z;
+    sizeCanvas();
+    // To a hundredth of a px, or a view read back would land a sliver short of where it was read.
+    const px = (n: number): number => Math.round(n * zoom * 100) / 100;
+    root.scrollLeft = px(x + scene.origin.x) * (rtl ? -1 : 1);
+    root.scrollTop = px(y + scene.origin.y);
+    scrolled();
+  };
+  const settleView = (): void => {
+    if (!wanted || !scene.layout.nodes.size || !root.clientWidth || !root.clientHeight) return;
+    const v = wanted;
+    wanted = null;
+    moveView(Math.min(MAX_ZOOM, Math.max(FIT_ZOOM, v.zoom)), v.x, v.y);
+    if (told) told = viewNow();
+  };
+  const applyView = (v: GraphView): void => {
+    if (![v.zoom, v.x, v.y].every(Number.isFinite)) throw new RangeError('view: zoom, x and y are finite numbers');
+    const next = { zoom: v.zoom, x: v.x, y: v.y };
+    // An app that keeps the view hands back what it was told. By then a pan can be further on, which stays.
+    if (!wanted && same(next, told)) return;
+    wanted = next;
+    // The view is the app's from here, so the `fit` option leaves it alone.
+    fitted = '';
+    settleView();
+  };
+  /** Brings node `id` into view, centered unless all of it shows. */
+  const reveal = (id: Id): boolean => {
+    const b = scene.layout.nodes.get(id);
+    if (!b) return false;
+    const v = view();
+    if (b.x < v.x || b.y < v.y || b.x + b.width > v.x + v.width || b.y + b.height > v.y + v.height) {
+      moveView(zoom, b.x + (b.width - v.width) / 2, b.y + (b.height - v.height) / 2);
+      tellView();
+    }
+    return true;
   };
   const clamp = (z: number): number => Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, zoom), z));
   /** The point of `el`'s center as a scrollport offset. */
@@ -979,17 +1127,22 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const [a, b] = [from === null ? -1 : order.indexOf(from), order.indexOf(to)];
     return a < 0 || b < 0 ? [to] : order.slice(Math.min(a, b), Math.max(a, b) + 1);
   };
+  /** Selects `next` for a gesture, with `at` as the anchor, as `pick` says. */
+  const take = (next: readonly Id[], at: Id | null): readonly Id[] => {
+    if (sameSelection(next)) return selected;
+    if (!controlled) show(next, at);
+    options.onSelectionChange?.({ ids: next });
+    return next;
+  };
+  /** Announces a selection made of `ids` at once. */
+  const sayPicked = (ids: readonly Id[]): void => sayIn(live, msgs.selection(ids.length > 0, ids.length));
   /**
    * What a gesture picked: `replace` only `id`, `toggle` adds it or drops it, `range` the run from the anchor to `id`
    * in reading order. A controlled graph reports it and draws nothing new; the same nodes again do neither. Returns
    * the selection the app now has.
    */
   const pick = (id: Id, mode: 'replace' | 'toggle' | 'range'): readonly Id[] => {
-    const next = mode === 'toggle' ? (chosen.has(id) ? selected.filter((x) => x !== id) : [...selected, id]) : mode === 'range' ? between(anchor, id) : [id];
-    if (sameSelection(next)) return selected;
-    if (!controlled) show(next, mode === 'range' ? anchor : id);
-    options.onSelectionChange?.({ ids: next });
-    return next;
+    return take(mode === 'toggle' ? (chosen.has(id) ? selected.filter((x) => x !== id) : [...selected, id]) : mode === 'range' ? between(anchor, id) : [id], mode === 'range' ? anchor : id);
   };
   /** Reports an open of node `id`; true when the handler took the gesture with `preventDefault()`. */
   const opened = (id: Id, e: Event): boolean => {
@@ -1345,24 +1498,27 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** The one place a move ends, as `endConnect` is for a connect; the node goes back to its layout box until a write. */
   const endMove = (): void => {
-    const { id, pointer } = move!;
-    release(pointer);
+    release(move!.pointer);
     move = null;
-    drawn.get(id)?.el.removeAttribute('data-moving');
     draw();
   };
+  /** The other nodes a move of `id` takes along: the rest of the selection it is in, less those not shown or locked. */
+  const along = (id: Id): Map<Id, NodeBox> =>
+    new Map((chosen.has(id) ? selected : []).filter((x) => x !== id && scene.order.has(x) && movable(x)).map((x) => [x, scene.layout.nodes.get(x)!]));
+  /** What a move of node `id` calls what it moves. */
+  const movedName = (id: Id, others: number): string => (others ? msgs.nodes(count.format(others + 1)) : nameOf(id));
   const startMove = (id: Id, pointer: number | undefined, client: Point = { x: 0, y: 0 }, resize = false): void => {
     const b = scene.layout.nodes.get(id)!;
-    move = { id, resize, from: b, at: b, pointer, press: client, grip: { x: 0, y: 0 }, client, dragging: false };
+    move = { id, resize, from: b, at: b, pointer, press: client, grip: { x: 0, y: 0 }, client, dragging: false, others: resize || pointer !== undefined ? new Map() : along(id) };
     mark('refused', undefined);
     if (pointer !== undefined) return;
-    drawn.get(id)!.el.setAttribute('data-moving', '');
+    draw();
     announceMove();
   };
   const announceMove = (): void => {
-    const { id, at, resize } = move!;
+    const { id, at, resize, others } = move!;
     const f = (n: number): string => coord.format(Math.round(n));
-    sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : msgs.moving(nameOf(id), f(at.x), f(at.y)));
+    sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : msgs.moving(movedName(id, others.size), f(at.x), f(at.y)));
   };
   /**
    * Ends the move: writes the position field alone, or for a resize the size field alone, rounded to whole px, when it
@@ -1370,7 +1526,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    * drag says nothing.
    */
   const finishMove = (): void => {
-    const { id, from, at, pointer, dragging, resize } = move!;
+    const { id, from, at, pointer, dragging, resize, others } = move!;
     endMove();
     const [a, b] = resize ? (['width', 'height'] as const) : (['x', 'y'] as const);
     const v = { [a]: Math.round(at[a]), [b]: Math.round(at[b]) } as unknown as Point & Size;
@@ -1378,9 +1534,17 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (pointer === undefined || dragging) sayIn(live, resize ? msgs.resizeCancelled : msgs.moveCancelled);
       return;
     }
-    const name = nameOf(id);
+    // One another write removed during the gesture is not moved.
+    const rest = [...others].filter(([x]) => store.has(x));
+    const name = movedName(id, rest.length);
     try {
-      store.transact((d) => d.update(id, (r) => (resize ? withSize(r, fields.size!, v) : withPoint(r, position!, v))), { origin: 'user' });
+      store.transact(
+        (d) => {
+          d.update(id, (r) => (resize ? withSize(r, fields.size!, v) : withPoint(r, position!, v)));
+          for (const [x, b] of rest) d.update(x, (r) => withPoint(r, position!, { x: Math.round(b.x + at.x - from.x), y: Math.round(b.y + at.y - from.y) }));
+        },
+        { origin: 'user' },
+      );
       sayIn(live, (resize ? msgs.resized : msgs.moved)(name, coord.format(v[a]), coord.format(v[b])));
     } catch {
       sayIn(live, msgs.refused(undefined, name));
@@ -1566,25 +1730,40 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     return true;
   };
 
+  /** Escape clears the selection, given `boxSelection`; with none it is left to what the graph is in, such as a dialog. */
+  const clearKey = (e: KeyboardEvent): boolean => {
+    if (e.key !== 'Escape' || !options.boxSelection || !selected.length) return false;
+    sayPicked(take([], null));
+    return true;
+  };
+
   const key = (e: KeyboardEvent): void => {
     // The deepest target, so a control inside a node template, or inside its shadow root, is left alone: a field's
     // typing and arrows, a button's Enter and Space. The graph's own toggle is a div, which no key reaches.
     const inner = e.composedPath()[0] as HTMLElement;
     const target = e.target as HTMLElement;
     if (editing?.dialog.contains(target)) return;
+    if (box) {
+      if (e.key === 'Escape') endBox();
+      return e.preventDefault();
+    }
     if (inner.isContentEditable || inner.closest(CONTROL)) return;
     // Ctrl/Cmd+Enter opens and Ctrl/Cmd+Space picks a group node: the modifier guard below leaves both out, and
     // neither acts while a connect or a move runs, as the other keys of a node do not.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !connect && !move) {
       if (openKey(e, target)) return;
       if (selectKey(e, target)) return void e.preventDefault();
+      if (options.boxSelection && e.key.toLowerCase() === 'a' && !e.shiftKey) {
+        e.preventDefault();
+        return sayPicked(take([...scene.order.keys()].sort(byReading), anchor));
+      }
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const factor = e.key === '+' || e.key === '=' ? ZOOM_STEP : e.key === '-' ? 1 / ZOOM_STEP : 0;
     if (!factor) {
       // A pending press (`move` not steering) takes navigation keys only: a gesture or dialog a key started would run
       // alongside the drag the press can still become.
-      if (connect ? connectKey(e) : steering() ? moveKey(e) : move ? navigate(e, target) : moveFrom(e, target) || nodeKey(e, target) || editKey(e, target) || selectKey(e, target) || navigate(e, target)) e.preventDefault();
+      if (connect ? connectKey(e) : steering() ? moveKey(e) : move ? navigate(e, target) : moveFrom(e, target) || nodeKey(e, target) || editKey(e, target) || selectKey(e, target) || navigate(e, target) || clearKey(e)) e.preventDefault();
       return;
     }
     e.preventDefault();
@@ -1681,7 +1860,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         g.grip = { x: p.x - g.from.x, y: p.y - g.from.y };
         root.setPointerCapture(m.pointerId);
         handle.remove();
-        drawn.get(g.id)!.el.setAttribute('data-moving', '');
+        g.others = along(g.id);
       }
       edgeFrame ||= doc.defaultView!.requestAnimationFrame(edgeScroll);
       return follow();
@@ -1699,7 +1878,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    * scrolled; a pointer move arms it again, so a drag held still away from the edges costs no frames.
    */
   const edgeScroll = (): void => {
-    const at = move?.dragging ? move.client : connect?.client;
+    const at = move?.dragging ? move.client : (connect ?? box)?.client;
     if (!at) return void (edgeFrame = 0);
     const b = root.getBoundingClientRect();
     const speed = (d: number): number => (d < EDGE ? Math.ceil((EDGE - Math.max(0, d)) / 3) : 0);
@@ -1727,10 +1906,31 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (move?.dragging) follow();
     else draw();
     if (connect?.client) aim();
+    if (box) drawBox();
+  };
+  const boxRect = ({ from, client }: Box): Rect => {
+    const to = under(client);
+    return { x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), width: Math.abs(from.x - to.x), height: Math.abs(from.y - to.y) };
+  };
+  const drawBox = (): void => {
+    const b = boxRect(box!);
+    Object.assign(boxEl.style, { [side]: `${(b.x + scene.origin.x) * zoom}px`, top: `${(b.y + scene.origin.y) * zoom}px`, width: `${b.width * zoom}px`, height: `${b.height * zoom}px` });
+    if (!boxEl.parentNode) canvas.append(boxEl);
+  };
+  const endBox = (): void => {
+    box = null;
+    boxEl.remove();
+  };
+  /** Selects the nodes the box `b` meets; a container, which lies under what it holds, only when all of it is inside. */
+  const pickBox = (b: Box): void => {
+    const r = boxRect(b);
+    const inside = (n: NodeBox): boolean => n.x >= r.x && n.y >= r.y && n.x + n.width <= r.x + r.width && n.y + n.height <= r.y + r.height;
+    const ids = nodesIn(scene, r).filter((id) => !scene.containers.has(id) || inside(scene.layout.nodes.get(id)!)).sort(byReading);
+    sayPicked(take(b.add ? [...new Set([...selected, ...ids])] : ids, ids.at(-1) ?? anchor));
   };
   /** A scroll of the page or of a box around the root moves the canvas under a drag's pointer as the root's own does. */
   const pageScrolled = (e: Event): void => {
-    if ((move?.dragging || connect?.client) && e.target !== root && (e.target as Node).contains(root)) scrolled();
+    if ((move?.dragging || connect?.client || box) && e.target !== root && (e.target as Node).contains(root)) scrolled();
   };
   /**
    * Whether a move comes with the primary button up, so the page never received its release, such as one in another
@@ -1792,7 +1992,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** A pointer move or connect selects no node text, whose native autoscroll would add to `edgeScroll`'s. */
   const noSelect = (e: Event): void => {
-    if (move?.pointer !== undefined || connect?.pointer !== undefined) e.preventDefault();
+    if (move?.pointer !== undefined || connect?.pointer !== undefined || box) e.preventDefault();
   };
   /** ctrl+wheel, and a trackpad pinch, which the browser reports as one, zoom around the pointer. */
   const wheel = (e: WheelEvent): void => {
@@ -1810,10 +2010,16 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   let onToggle = [false, false];
   /** Ends the running pan off the nodes, given its pointer; `repress` ends one whose release the page never received. */
   let unpan: ((e: PointerEvent) => void) | undefined;
-  /** A primary-button drag off the nodes pans; one from the handle connects; one on a node moves it, given a position field. */
+  /** Runs out when a finger has been held off the nodes long enough to draw a box. */
+  let holding: ReturnType<typeof setTimeout> | undefined;
+  /** A primary-button drag off the nodes pans, or with Shift and `boxSelection` draws a box; one from the handle connects; one on a node moves it, given a position field. */
   const press = (e: PointerEvent): void => {
     onToggle = [onToggle[1]!, (e.target as Element).matches('.fs-graph-toggle')];
     if (move && !steering()) move = null;
+    tapped = undefined;
+    // A second finger is a pinch or a scroll, not a hold.
+    clearTimeout(holding);
+    if (box) return;
     if (e.button !== 0 || !canvas.contains(e.target as Node)) return;
     // A press on the focused edge opens its editor, which is how a pointer or touch user deletes it or changes its kind.
     if (e.target === edgeEl && options.edgeEditor && edges?.writable) {
@@ -1851,16 +2057,42 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         // Shift takes the run from the anchor and Ctrl/Cmd adds or drops it, as the task grid does; the press can
         // still become a drag. A finger settles the pick on the tap's click, as the Gantt's bars do, so a swipe that
         // starts on a node pans and leaves the selection where it was: a swipe sends no click, a tap does.
-        if (e.pointerType === 'touch') tapped = id;
+        // So does a press on one of several selected nodes, which can become a drag of them all.
+        const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey;
+        if (e.pointerType === 'touch' || (plain && chosen.has(id) && selected.length > 1 && movable(id))) tapped = id;
         else pick(id, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'replace');
         if (!control && movable(id)) startMove(id, e.pointerId, { x: e.clientX, y: e.clientY });
       }
       return;
     }
     let { clientX: x, clientY: y } = e;
+    /** How far the pointer went from the press, screen px. */
+    let travel = 0;
+    /** This press drew a box, so what is left of it after Escape is no pan. */
+    let boxed = false;
+    const startBox = (add: boolean): void => {
+      boxed = true;
+      box = { from: under({ x: e.clientX, y: e.clientY }), client: { x, y }, add };
+    };
+    const touch = e.pointerType === 'touch';
+    if (options.boxSelection && touch) {
+      holding = setTimeout(() => {
+        if (travel > LONG_PRESS_TOLERANCE_PX || unpan !== up) return;
+        startBox(true);
+        drawBox();
+      }, LONG_PRESS_MS);
+      holdPan(root, e.pointerId, () => boxed, e.target);
+    } else if (options.boxSelection && e.shiftKey) startBox(e.ctrlKey || e.metaKey);
     const pan = (m: PointerEvent): void => {
       if (m.pointerId !== e.pointerId) return;
       if (released(m)) return up(m);
+      travel = Math.max(travel, Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY));
+      if (box) {
+        box.client = { x: m.clientX, y: m.clientY };
+        edgeFrame ||= doc.defaultView!.requestAnimationFrame(edgeScroll);
+        if (travel >= DRAG_PX) drawBox();
+      }
+      if (boxed) return;
       root.scrollBy(x - m.clientX, y - m.clientY);
       x = m.clientX;
       y = m.clientY;
@@ -1868,7 +2100,14 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const up = (u: PointerEvent): void => {
       if (u.pointerId !== e.pointerId) return;
       unpan = undefined;
+      clearTimeout(holding);
       release(e.pointerId);
+      const drew = box;
+      endBox();
+      if (u.type === 'pointerup' && options.boxSelection) {
+        if (drew && travel >= DRAG_PX) pickBox(drew);
+        else if (!boxed && travel < DRAG_PX && selected.length) sayPicked(take([], null));
+      }
       root.removeEventListener('pointermove', pan);
       root.removeEventListener('pointerup', up);
       root.removeEventListener('pointercancel', up);
@@ -1899,8 +2138,15 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     openPalette(undefined, under({ x: e.clientX, y: e.clientY }));
   };
 
-  const fitView = (): void => {
-    const { width, height } = scene.layout;
+  const fitView = (ids?: readonly Id[]): void => {
+    const boxes = ids?.flatMap((id) => scene.layout.nodes.get(id) ?? []);
+    if (boxes && !boxes.length) return;
+    // The gap an added node keeps from another is also what chosen nodes keep from the scrollport's edges.
+    const pad = boxes ? 2 * ADD_GAP : 0;
+    const from = (k: 'x' | 'y'): number => (boxes ? boxes.reduce((n, b) => Math.min(n, b[k]), Infinity) : -scene.origin[k]);
+    const [left, top] = [from('x'), from('y')];
+    const width = boxes ? boxes.reduce((n, b) => Math.max(n, b.x + b.width), -Infinity) - left : scene.layout.width;
+    const height = boxes ? boxes.reduce((n, b) => Math.max(n, b.y + b.height), -Infinity) - top : scene.layout.height;
     // A hidden or detached root has no size to fit into, nor computed styles to read.
     if (!root.clientWidth || !root.clientHeight) return;
     // The room is the scrollport less the root's padding and the canvas margins a host may set, which the scroll range
@@ -1909,9 +2155,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const sum = (...v: string[]): number => v.reduce((n, x) => n + parseFloat(x), 0);
     const w = root.clientWidth - 1 - sum(r.paddingLeft, r.paddingRight, c.marginLeft, c.marginRight);
     const h = root.clientHeight - 1 - sum(r.paddingTop, r.paddingBottom, c.marginTop, c.marginBottom);
-    if (w <= 0 || h <= 0) return;
-    zoomTo(Math.max(0.001, Math.min(1, w / width, h / height)), 0, 0);
-    root.scrollTo(0, 0);
+    if (w <= pad || h <= pad) return;
+    wanted = null;
+    const z = Math.max(FIT_ZOOM, Math.min(1, (w - pad) / width, (h - pad) / height));
+    if (boxes) moveView(z, left + (width - root.clientWidth / z) / 2, top + (height - root.clientHeight / z) / 2);
+    else moveView(z, left, top);
+    tellView();
+    sayIn(live, msgs.zoom(percent.format(zoom)));
   };
   /** What the view shows now: the zoom and the scroll, which is what a fit sets and what a user changes. */
   const shown = (): string => `${zoom} ${root.scrollLeft} ${root.scrollTop}`;
@@ -1955,7 +2205,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     }),
   );
   const listeners: [string, EventListener, AddEventListenerOptions?][] = [
-    ['scroll', scrolled, { passive: true }],
+    ['scroll', () => (scrolled(), tellView()), { passive: true }],
     ['keydown', key as EventListener],
     ['wheel', wheel as EventListener, { passive: false }],
     ['pointerdown', press as EventListener],
@@ -1965,6 +2215,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (id !== undefined && store.get(id) !== undefined) pick(id, 'replace');
     }) as EventListener],
     ['dblclick', dblclick as EventListener],
+    // A finger held to draw a box is not asking for the browser's menu.
+    ['contextmenu', (e) => void (box && e.preventDefault())],
     ['focusin', focusin as EventListener],
     ['focusout', focusout as EventListener],
     ['pointerover', over as EventListener],
@@ -1985,16 +2237,32 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   doc.addEventListener('pointerdown', repress, true);
   doc.addEventListener('scroll', pageScrolled, { capture: true, passive: true });
   const resize = new ResizeObserver(() => {
+    settleView();
     autoFit();
     draw();
   });
   details.addEventListener('toggle', fillTable);
   build();
+  if (options.view) applyView(options.view);
   autoFit();
+  told = viewNow();
   resize.observe(root);
 
   const graph: Graph<R> = {
     fit: fitView,
+    getView: () => wanted ?? viewNow(),
+    setView: applyView,
+    setFilter(next) {
+      if (next === filter) return;
+      filter = next;
+      build();
+    },
+    scrollToNode: reveal,
+    focusNode(id) {
+      if (!reveal(id)) return false;
+      focusNode(id);
+      return true;
+    },
     getSelection: () => [...selected],
     setSelection(ids) {
       const next = heldIds(ids);
@@ -2005,6 +2273,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       editing?.destroy?.();
       editing = null;
       queued = false;
+      clearTimeout(holding);
       doc.defaultView!.cancelAnimationFrame(edgeFrame);
       for (const stop of stops) stop();
       resize.disconnect();
@@ -2019,6 +2288,6 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       details.remove();
     },
   };
-  STATE.set(graph as Graph<unknown>, () => [scene, collapsed, rtl, msgs, options as GraphOptions<unknown>, nameOf, linksOf, endOf, before, root]);
+  STATE.set(graph as Graph<unknown>, () => [scene, collapsed, rtl, msgs, { ...options, undrawn } as GraphOptions<unknown>, nameOf, linksOf, endOf, before, root]);
   return graph;
 }

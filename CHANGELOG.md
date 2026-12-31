@@ -23,6 +23,9 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
+- [`flowact/graph`](packages/graph/README.md#the-view-as-data): The view is data an app can save. `view` and `setView` show a zoom and a place, `getView` reads them, and `onViewChange` reports what changes them. `fit(ids)` fits chosen nodes, and `scrollToNode` and `focusNode` bring one into view.
+- [`flowact/graph`](packages/graph/README.md#selecting-several-nodes): `boxSelection` lets a person select nodes by drawing a box with a mouse or a finger, or with Ctrl/Cmd+A. A move of a selected node now moves every selected node, as one undo step.
+- [`flowact/graph`](packages/graph/README.md#showing-some-of-the-nodes): `filter` and `setFilter` show only the nodes a rule keeps, and the links between them.
 
 ## 0.3.0 (2026-12-31)
 
