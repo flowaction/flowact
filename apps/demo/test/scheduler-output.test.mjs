@@ -105,7 +105,7 @@ async function draw(s) {
         ...(s.blocked && { blocked: ({ from, to }) => Array.from({ length: Math.ceil((to - from) / 86_400_000) + 1 }, (_, i) => Math.floor(from / 86_400_000 + i) * 86_400_000).map((d) => ({ from: d + 14 * 3_600_000, to: d + 16 * 3_600_000 })) }),
         ...(s.view === 'period' && { period: (d) => ({ from: d - 86_400_000, to: d + 2 * 86_400_000 }) }),
         groups: { field: { read: (r) => [r.group] }, list: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B', color: '#15803d' }], hidden: ['b'] },
-        resources: { records: createStore({ getId: (p) => p.id, records: ['Ann', 'Bo', ...Array.from({ length: s.people ?? 0 }, (_, i) => `P${i}`)].map((name, i) => ({ id: `p${i + 1}`, name })) }), assignments: 'assignees', name: (p) => p.name, ...(s.fillDays && { fillDays: true }), ...(s.shade && { calendars: new Map([['office', new WorkCalendar({ week: [[], ...Array(5).fill([[540, 1020]]), []] })]]), calendar: (p) => (p.id === 'p1' ? 'office' : undefined) }) },
+        resources: { records: createStore({ getId: (p) => p.id, records: ['Ann', 'Bo', ...Array.from({ length: s.people ?? 0 }, (_, i) => `P${i}`)].map((name, i) => ({ id: `p${i + 1}`, name })) }), assignments: 'assignees', name: (p) => p.name, ...(s.fillDays && { fillDays: true }), ...(s.nest && { parent: (p) => (p.id === 'p2' ? 'p1' : null) }), ...(s.shade && { calendars: new Map([['office', new WorkCalendar({ week: [[], ...Array(5).fill([[540, 1020]]), []] })]]), calendar: (p) => (p.id === 'p1' ? 'office' : undefined) }) },
         ...(s.grid && { gridView: schedulerGridView() }),
         ...(s.filter && { filter: (r) => r.id !== 'review' }),
       });
@@ -390,6 +390,12 @@ test('fillDays: the scene draws the week over whole days as the screen does, an 
     const figures = matchScene(await draw({ view: 'resource-week', fillDays: true, dir }), `fillDays ${dir}`);
     const width = (name) => figures.find((f) => f.name.startsWith(name)).box[2];
     assert.ok(Math.abs(width('Late') - 2 * width('Review')) <= 1, `${dir}: ${width('Late')} and ${width('Review')}`);
+  }
+});
+
+test('resource groups: the scene draws rows of their own heights where the screen does', { skip }, async () => {
+  for (const view of LANE_VIEWS) {
+    assert.ok(matchScene(await draw({ view, nest: true, crowd: 2 }), `${view} nested`).length > 0);
   }
 });
 

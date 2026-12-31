@@ -173,6 +173,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     selection?: readonly Id[] | undefined;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     node?: GraphNode<R>;
     engine: GraphEngine<R> | null;
     private readonly host;
@@ -326,6 +327,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapseChange: EventEmitter<KanbanEvents['collapseChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;
     engine: KanbanEngine<R> | null;
     private readonly host;
@@ -456,10 +458,12 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     minEventWidth?: number | undefined;
     scrollHour?: number | undefined;
     hours?: SchedulerOptions<R, U>['hours'];
+    narrow?: SchedulerOptions<R, U>['narrow'];
     calendar?: SchedulerOptions<R, U>['calendar'];
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
@@ -486,6 +490,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly dateChange: EventEmitter<SchedulerEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;
     tooltip?: SchedulerTooltip<R>;
     engine: SchedulerEngine | null;
@@ -585,6 +590,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     itemColor?: TimelineViewOptions<R, L, P>['itemColor'];
     readOnly?: TimelineViewOptions<R, L, P>['readOnly'];
     canDrop?: TimelineViewOptions<R, L, P>['canDrop'];
+    dropIn?: TimelineViewOptions<R, L, P>['dropIn'];
     filter?: TimelineViewOptions<R, L, P>['filter'];
     undated?: boolean | undefined;
     connection?: TimelineViewOptions<R, L, P>['connection'];
@@ -603,6 +609,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     readonly dateChange: EventEmitter<TimelineEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     item?: TimelineViewItem<R>;
     tooltip?: TimelineViewTooltip<R>;
     engine: TimelineEngine | null;

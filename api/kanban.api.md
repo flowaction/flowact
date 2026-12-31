@@ -256,6 +256,7 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
     readonly label?: string;
     readonly selection?: readonly Id[];
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
     readonly messages?: Partial<KanbanMessages>;

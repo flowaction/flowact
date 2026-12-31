@@ -11,7 +11,7 @@ The list is used by the Scheduler agenda and resource timeline and by the React 
 ```ts
 const list = createVirtualList(container, {
   count: 10_000,
-  rowHeight: 32,                     // fixed row height (px)
+  rowHeight: 32,                     // row height (px), or (index) => px for rows of their own heights
   item: (index) => records[index],
   row: (el) => ({                    // RowFactory. el is already in the DOM
     update(item, index) { el.textContent = item.title; }, // on first draw, and on every reuse and refresh
@@ -100,6 +100,30 @@ interface DropQuery<R> { record: R; to: DropPlace }             // what canDrop 
 - When `canDrop` answers false, the place is shown as blocked while the drag runs (not by colour alone: the border shape and the cursor change too), releasing there writes nothing, and a keyboard step reads why. The view asks **only when the place changes**, not on every pointer move.
 - The app holds the rule. Permissions, status flows and qualifications have no meaning in the view, only the answer of the function.
 
+## Dragging in from outside
+
+An element of the app, such as a card of work with no dates, can be dragged into a Scheduler or a Timeline view. The app makes the element a source and gives the view `dropIn`, which makes the record.
+
+```ts
+import { dragSource } from 'flowact/dom';
+
+const item = { data: job, duration: 90, label: job.title, onDrop: () => removeFromList(job) };
+const stop = dragSource(card, item); // stop() takes the listeners off
+card.addEventListener('click', () => scheduler.dropIn(item)); // the way without a drag
+
+createScheduler(el, { store, fields, dropIn: ({ data, to, allDay }) => ({ id: newId(), title: data.title }) });
+```
+
+- `dragSource(element, item)` follows pointer events, so a mouse, a pen, and a finger all work. A mouse drags at once. A finger holds for half a second first, so a list of sources still scrolls. Escape gives up. `item` can be a function, read as each drag starts; null from it starts none.
+- A copy of the element follows the pointer, and the element has `data-dragging` while it is dragged, for a style of the app's own.
+- `duration` is in wall-clock minutes. Without it the view uses its own default length. `label` is what a refusal calls the item. `onDrop` is called once a view has written the record.
+- `dropIn({ data, to, allDay })` returns the record, or null for something that cannot go there. The view writes the times and the lane into it and stores it, in one undo step. It is asked for each place the drag comes over, so it stores nothing itself.
+- A record the view's store already holds, returned as it is, moves instead of being added.
+- `canDrop` and `readOnly` of the view judge the place as they do for its own records. A refused place is drawn dashed with the reason, and a drop there writes nothing.
+- The view's `dropIn(item)` method opens its editor on the same record, and Save writes it. Call it from a click, which the Enter key also sends on a button, so nobody has to drag.
+
+A view takes part by calling `dropZone({ root, over, leave, drop })`.
+
 ## PNG and print
 
 Renders an `flowact/export` scene to an element, to PNG, and to print in the browser. All three draw the scene SVG that `toSvg` writes, so the screen, the PNG, and the paper match the SVG.
@@ -125,7 +149,7 @@ Full signatures are in [`api/dom.api.md`](https://github.com/flowaction/flowact/
 
 ## Known limitations
 
-- All rows have the same height. Rows of different heights need a custom renderer with `measuredAxis` from `flowact/virtual`.
+- Row heights are given, not measured from the rows' content. `setCount` reads a `rowHeight` function again.
 - Printing uses installed fonts. If you pass the bytes of a font that is not installed, the browser fallback font stretches or shrinks a single-font line to the scene width (`textLength`), and a multi-font LTR line is drawn glyph by glyph at scene positions.
 - WebKit does not stretch to `textLength` for an RTL line with two or more fonts or for a single-font line in a font with kerning, so the end of that line can differ from the scene. A multi-font LTR line has an `x` per glyph, so it is at scene positions.
 - In an environment where `beforeprint` comes but `afterprint` does not (`print()` in headless Chrome), the print elements stay until the next `beforeprint` (a user print), the Promise does not settle, and calls in between get `InvalidStateError`. They are not visible in screen media. After a real `print()`, headless Chrome also rejects `page.pdf()` with "Page is already being printed". The next `beforeprint` removes them and resolves, so that print captures the app screen. There is no timeout (a real dialog can stay open for any length of time).

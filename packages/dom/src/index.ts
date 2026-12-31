@@ -14,5 +14,7 @@ export { adoptStyle } from './style.ts';
 export type { Tooltip, TooltipAnchor, TooltipFactory, TooltipHost, TooltipTarget, TooltipView } from './tooltip.ts';
 export { createTooltip, placeTooltip } from './tooltip.ts';
 export { THEME_CHANGE, onThemeChange, readDensity } from './theme.ts';
+export type { DragItem, DropIn, DropZone } from './drag-in.ts';
+export { dragSource, dropZone } from './drag-in.ts';
 export { watchMenu } from './menu.ts';
 export type { DropPlace, DropQuery, MenuInfo, OpenInfo, OpenPart, ReadOnly, SelectionChange } from './view.ts';

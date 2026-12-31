@@ -28,10 +28,11 @@
     host.style.height = '100%';
     void remake;
     const graph = untrack(() =>
-      createGraph(host, {
+      createGraph<R>(host, {
         ...defined(props, OPTIONS),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
         node: snippetNodes(() => props.node, context),
       }),
     );

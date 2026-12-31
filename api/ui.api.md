@@ -691,6 +691,7 @@ export declare const DATE_MESSAGES: DateMessages;
 
 export declare const DATE_PROPS: readonly [
     "range",
+    "unit",
     "value",
     "defaultValue",
     "onChange",
@@ -759,11 +760,13 @@ export declare const DataListValuePart: Part<object>;
 
 export type DateBinding = {
     range?: false;
+    unit?: 'day' | 'week';
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
 } | {
     range: true;
+    unit?: undefined;
     value?: DateRange | null;
     defaultValue?: DateRange | null;
     onChange?: (value: DateRange | null) => void;
@@ -777,6 +780,7 @@ export interface DateHandle {
 
 export type DateMessages = Pick<TimeEditorMessages, 'incomplete' | 'emptySegment' | 'start' | 'end' | 'endBeforeStart' | 'rangeDays' | 'clear' | 'pickDate' | 'pickRange' | 'pickEnd' | 'picked' | 'pickedRange' | 'previousMonth' | 'nextMonth' | 'showMonth' | 'showYear' | 'weekNumber' | 'week' | 'shortcuts'> & {
     date: string;
+    weekOf: (week: number, year: number) => string;
     unavailable: string;
 };
 
@@ -819,6 +823,7 @@ export interface DateRange {
 
 export interface DateState extends DatePickerOptions {
     range?: boolean;
+    unit?: 'day' | 'week' | 'month' | 'quarter' | undefined;
     value?: DateValue | undefined;
     defaultValue?: DateValue | undefined;
     onChange?: ((value: DateValue) => void) | undefined;
@@ -1472,10 +1477,12 @@ export interface MonthMessages {
     previousYear: string;
     nextYear: string;
     year: string;
+    quarter: (quarter: number, year: string) => string;
     unavailable: string;
 }
 
 export interface MonthPickerProps {
+    unit?: 'month' | 'quarter';
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
@@ -2574,11 +2581,15 @@ export declare const TREE_SELECT_CLASS: {
     readonly field: "fs-field fs-input-group fs-tree-select-field";
     readonly input: "fs-input";
     readonly popup: "fs-tree-select-pop";
+    readonly search: "fs-tree-select-search";
+    readonly box: "fs-tree-select-box";
+    readonly group: "fs-field fs-input-group";
+    readonly status: "fs-tree-select-status";
 };
 
 export declare const TREE_SELECT_CSS: string;
 
-export declare const TREE_SELECT_MESSAGES: Pick<TreeSelectMessages, 'placeholder' | 'options' | 'clear'>;
+export declare const TREE_SELECT_MESSAGES: Omit<TreeSelectMessages, keyof TreeViewMessages>;
 
 export declare const TREE_VIEW_MESSAGES: TreeViewMessages;
 
@@ -2877,6 +2888,12 @@ export interface TraceStepProps {
     messages?: Partial<TraceMessages>;
 }
 
+export interface TreeSearch<Icon> {
+    readonly items: readonly TreeViewItem<Icon>[];
+    readonly expanded: string[];
+    readonly count: number;
+}
+
 export interface TreeSelectHandle {
     readonly id: string;
     update(): void;
@@ -2887,12 +2904,16 @@ export interface TreeSelectMessages extends TreeViewMessages {
     placeholder: string;
     options: string;
     clear: string;
+    search: string;
+    results: (count: number) => string;
+    empty: string;
 }
 
 export interface TreeSelectProps<Icon = string> extends Pick<TreeViewProps<Icon>, 'items' | 'checkStrategy' | 'defaultExpanded' | 'loadChildren' | 'lines'> {
     value?: readonly string[];
     defaultValue?: readonly string[];
     multiple?: boolean;
+    searchable?: boolean;
     leavesOnly?: boolean;
     labelFor?: (value: string) => string | undefined;
     clearable?: boolean;
@@ -3377,6 +3398,8 @@ export declare function mountTreeForm(root: HTMLElement, read: () => {
     disabled: boolean;
 }, reset: () => void): () => void;
 
+export declare function mountTreeSearch(root: Element | null): void;
+
 export declare function mountTreeSelect(root: HTMLElement, read: () => TreeSelectState, on: {
     open: (open: boolean) => void;
     reset: () => void;
@@ -3658,9 +3681,15 @@ export declare function treeItemOf<Icon>(items: readonly TreeViewItem<Icon>[], v
     above: readonly string[];
 } | undefined;
 
-export declare const treeSelectAttrs: (open: boolean, invalid: boolean | undefined) => Attrs;
+export declare function treeSearch<Icon>(items: readonly TreeViewItem<Icon>[], query: string): TreeSearch<Icon>;
+
+export declare const treeSearchStatus: (query: string, count: number, messages: Partial<TreeSelectMessages> | undefined) => string;
+
+export declare const treeSelectAttrs: (open: boolean, invalid: boolean | undefined, searchable?: boolean) => Attrs;
 
 export declare const treeSelectExpanded: (items: readonly TreeViewItem<unknown>[], values: readonly string[], more: readonly string[] | undefined) => string[];
+
+export declare function treeSelectMerge(items: readonly TreeViewItem<unknown>[], shown: readonly TreeViewItem<unknown>[], values: readonly string[], next: readonly string[], strategy: TreeSelectProps['checkStrategy']): string[];
 
 export declare const treeSelectTakes: (props: {
     items: readonly TreeViewItem<unknown>[];

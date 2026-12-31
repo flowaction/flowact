@@ -23,6 +23,7 @@ export type { TimePicker } from './picker.ts';
 export {
   createInlineDateGrid,
   dateGrid,
+  weekRows,
   type DateGrid,
   type DateGridContext,
   type DateGridLimits,

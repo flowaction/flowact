@@ -7,6 +7,7 @@ import { createApplication } from '@angular/platform-browser';
 import { Graph, GraphNode } from '@flowact/angular';
 import type { Graph as GraphEngine } from '@flowact/graph';
 import { log, nodeText, onOpen, onSelectionChange, opens, options, pertView, selections, store, type GraphDemo, type Node } from './graph-setup.ts';
+import { menuHandler } from './menu-demo.ts';
 
 const PARENT = new InjectionToken<string>('parent-value');
 
@@ -31,7 +32,7 @@ performance.mark('fs:render-start');
   imports: [Graph, GraphNode, NodeView],
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
-    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" (selectionChange)="report($event)" (open)="opened($event)">
+    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" (selectionChange)="report($event)" (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsGraphNode let-record><fs-node [text]="text(record)" /></ng-template>
     </fs-graph>
   `,
@@ -43,6 +44,7 @@ class App {
   readonly selection = signal(options.selection);
   readonly report = onSelectionChange;
   readonly opened = options.onOpen ? onOpen : (): void => {};
+  readonly onMenu = menuHandler;
   readonly locale = signal(options.locale);
   readonly messages = signal(options.messages);
   @ViewChild(Graph) view?: Graph<Node>;

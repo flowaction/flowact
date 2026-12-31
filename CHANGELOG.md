@@ -4,6 +4,14 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/graph`](packages/graph/README.md): `onMenu` tells the app the record and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): an element of the app can be dragged in from outside with `dragSource`, by mouse, pen, or finger. `dropIn` makes the record, and a `dropIn(item)` method opens the editor on it for a person who does not drag.
+- [`flowact/scheduler`](packages/scheduler/README.md): `narrow` names the view to show while the scheduler is narrower than a width, and the view from before comes back with the room. The event editor fits a 320 px screen.
+- [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height.
+- [`flowact/dom`](packages/dom/README.md): `rowHeight` of `createVirtualList` can be a function, for rows of different heights.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/time-editor`](packages/time-editor/README.md): The date grid takes `unit: 'week'`, and `weekRows` gives the week of a day.
+- [`flowact/ui`](packages/ui/README.md): `searchable` puts a search box into a TreeSelect. Typing narrows the tree, and what the search hides keeps its state.
 - [`flowact/gantt`](packages/gantt/README.md#selecting-and-opening): `onMenu` tells the app the task and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
 - [`flowact/export`](packages/export/README.md#pages-for-drawings): Pages for drawings. `pageFrame` puts a title block, page numbers, and a legend on every page, `scale: { pages: 2 }` fits a scene to a number of pages, and `size` takes A3 to A0, Tabloid, and ANSI C to E. PDF and print draw the same pages.
 - [`flowact/gantt`](packages/gantt/README.md#editing): With `linkSelection` the user chooses dependency lines with a pointer, a finger, or K, and deletes them with Delete or the button on the line. `onLinkSelectionChange` reports the chosen ids.

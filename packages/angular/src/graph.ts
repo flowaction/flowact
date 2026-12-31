@@ -5,7 +5,7 @@
  * `open` are outputs; the view instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate } from './grid.ts';
@@ -62,6 +62,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   @ContentChild(GraphNode) node?: GraphNode<R>;
 
@@ -94,6 +95,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       ...defined(this, OPTIONS),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       node: (el) => {
         let view: ReturnType<typeof mountTemplate<GraphNodeContext<R>>> | undefined;
         return {

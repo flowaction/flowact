@@ -7,7 +7,7 @@
  * `dateChange`, with `selectionChange` and `open`, are outputs; the scheduler instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import {
   createScheduler,
   type EventContentContext,
@@ -105,10 +105,12 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() minEventWidth?: number | undefined;
   @Input() scrollHour?: number | undefined;
   @Input() hours?: SchedulerOptions<R, U>['hours'];
+  @Input() narrow?: SchedulerOptions<R, U>['narrow'];
   @Input() calendar?: SchedulerOptions<R, U>['calendar'];
   @Input() blocked?: SchedulerOptions<R, U>['blocked'];
   @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];
   @Input() canDrop?: SchedulerOptions<R, U>['canDrop'];
+  @Input() dropIn?: SchedulerOptions<R, U>['dropIn'];
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;
@@ -149,6 +151,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Output() readonly dateChange: EventEmitter<SchedulerEngine['date']> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   /** Read when the scheduler is created. */
   @ContentChild(SchedulerEvent) event?: SchedulerEvent<R>;
@@ -218,6 +221,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
       onDateChange: (d) => this.dateChange.emit(d),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });
   }
 }

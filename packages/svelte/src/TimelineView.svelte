@@ -28,7 +28,7 @@
     host.style.height = '100%';
     void remake;
     const view = untrack(() => {
-      return createTimelineView(host, {
+      return createTimelineView<R, L, P>(host, {
         ...defined(props, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(props.item && { itemContent: snippetContent(props.item, context) }),
@@ -37,6 +37,7 @@
         onDateChange: (d) => props.onDateChange?.(d),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });
     });
     current = view;

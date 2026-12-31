@@ -168,7 +168,7 @@ const COMPONENTS = [
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
-  ['createScheduler', 'scheduler', 57_511, 84_584],
+  ['createScheduler', 'scheduler', 57_511, 88_017],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -186,7 +186,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 40_855],
+  ['createKanban', 'kanban', 28_882, 41_342],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -227,7 +227,7 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
-  ['createTimelineView', 'timeline-view', 24_717, 57_781],
+  ['createTimelineView', 'timeline-view', 24_717, 59_059],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
@@ -242,7 +242,7 @@ const COMPONENTS = [
   // of: the lock at every gesture start and at both ends of an edge, and the layout's parent paths joined into the
   // scene as read-only edges. A graph with none of these options still carries them.
   // +38 B more: the live region goes through the one `announce` (WCAG 4.1.3).
-  ['createGraph', 'graph', 22_569, 36_545],
+  ['createGraph', 'graph', 22_569, 37_219],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.

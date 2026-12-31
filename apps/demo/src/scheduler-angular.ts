@@ -12,6 +12,7 @@ import type { WallTime } from '@flowact/recurrence';
 import type { Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
 import { LUNCH } from './scheduler-scenario.ts';
 import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, onOpen, onSelectionChange, opens, options, otherOptions, regrouped, selections, shoutedResources, titleHas, unhidden, store, tooltipText, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
+import { menuHandler } from './menu-demo.ts';
 
 const APP = new InjectionToken<string>('app-value');
 
@@ -60,7 +61,7 @@ performance.mark('fs:render-start');
   template: `
     <fs-scheduler [store]="o.store" [fields]="o.fields" [writer]="o.writer" [title]="o.title" [create]="o.create" [now]="o.now" [hiddenWeekdays]="o.hiddenWeekdays" [period]="o.period" [groups]="groups()" [member]="o.member" [gridView]="o.gridView" [views]="views()" [hours]="hours()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                   [label]="o.label" [messages]="messages()" [timeEditorMessages]="timeEditorMessages()" [editor]="editor" [editorFactory]="editorFactory" [resources]="resources()"
-                  [view]="view()" [date]="date()" [calendar]="calendar()" [toolbar]="toolbar()" [selection]="selection()" [filter]="filter()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" (viewChange)="onView($event)" (dateChange)="onDate($event)">
+                  [view]="view()" [date]="date()" [calendar]="calendar()" [toolbar]="toolbar()" [selection]="selection()" [filter]="filter()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" [dropIn]="o.dropIn" [narrow]="o.narrow" (menu)="onMenu($event)" (viewChange)="onView($event)" (dateChange)="onDate($event)">
       @if (content) {
         <ng-template fsSchedulerEvent let-record><fs-event-content [record]="record" /></ng-template>
       }
@@ -95,6 +96,7 @@ class App {
   readonly tick = signal(0);
   readonly onSelectionChange = onSelectionChange;
   readonly onOpen = onOpen;
+  readonly onMenu = menuHandler;
   @ViewChild(Scheduler) scheduler?: Scheduler<Row>;
   tip(record: Row, occurrence: SchedulerTooltipContext<Row>['occurrence'], surface: SchedulerTooltipContext<Row>['surface'], anchor: HTMLElement): string {
     return tooltipText({ record, occurrence, surface, anchor });

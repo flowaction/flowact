@@ -44,6 +44,7 @@
         onDateChange: (d) => props.onDateChange?.(d),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });
     });
     current = scheduler;

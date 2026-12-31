@@ -52,6 +52,8 @@
     <h2>TreeSelect</h2>
     <TreeSelect aria-label="Place" items={PLACES} bind:value={place} onChange={(next) => change('place', next.join('+'))} clearable />
     <TreeSelect aria-label="Places" items={PLACES} multiple bind:value={places} onChange={(next) => change('places', next.join('+'))} placeholder="Anywhere" />
+    <TreeSelect aria-label="Find a place" items={PLACES} searchable onChange={(next) => change('found', next.join('+'))} />
+    <TreeSelect aria-label="Find places" items={PLACES} searchable multiple checkStrategy="trunk" defaultValue={['moon']} onChange={(next) => change('founds', next.join('+'))} />
     <TreeSelect aria-label="Leaf only" items={PLACES} leavesOnly onChange={(next) => change('leaf', next.join('+'))} size="sm" />
     <TreeSelect aria-label="Unknown" items={PLACES} defaultValue={['mars']} labelFor={(value) => (value === 'mars' ? 'Mars' : undefined)} readOnly />
     <TreeSelect aria-label="Tree off" items={PLACES} defaultValue={['moon']} disabled />

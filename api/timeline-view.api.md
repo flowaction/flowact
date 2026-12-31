@@ -85,6 +85,7 @@ export interface TimelineView {
     setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    dropIn(item: DragItem): boolean;
     today(): void;
     next(): void;
     previous(): void;
@@ -173,8 +174,10 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
+    readonly dropIn?: (drop: DropIn) => R | null;
     readonly onPresetChange?: (preset: TimelinePreset) => void;
     readonly onDateChange?: (date: WallTime) => void;
 }

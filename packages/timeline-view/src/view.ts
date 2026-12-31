@@ -1,7 +1,7 @@
 import { deriveBuckets, type Connection, type Id, type RowSource, type Store } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
@@ -242,6 +242,12 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
   /**
+   * The user asked for a menu on a record, with the `part` and `start` of `onOpen`: a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * the focused one. The app draws its own at `x`, `y` (client pixels). `preventDefault()` on `event` stops the built-in menu.
+   * Whether it is set is read when the view is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
+  /**
    * Which records may not be edited: `true` for the whole view, or a rule asked about each record. A locked item
    * draws no resize handle and takes no move or resize, by pointer, touch or keyboard, reading `messages.readOnly`
    * instead; it is still selected, opened and read out as any other, and is not marked disabled.
@@ -253,6 +259,15 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
    * wall-clock minutes the item would take.
    */
   readonly canDrop?: (drop: DropQuery<R>) => boolean;
+  /**
+   * Takes an element of the app dragged in from outside, one `dragSource` of `@flowact/dom` watches. Returns the record
+   * for `data` at the place `to`, or null for something that cannot go there. Store nothing in it: it is asked for each
+   * place the drag comes over, and the view writes the times and the lane into the last answer and stores that one, in
+   * one undo step. A record the store already holds, returned as it is, moves instead. `canDrop`, `readOnly` and
+   * `refuseOverlap` are asked as for any drop. Without a `duration` of its own the item lasts `defaultDuration`, a day
+   * when that is a function.
+   */
+  readonly dropIn?: (drop: DropIn) => R | null;
   /** The user picked another preset with a preset button or `+`, `=`, `-`. The setters and methods do not fire it. */
   readonly onPresetChange?: (preset: TimelinePreset) => void;
   /** The user moved the date with Today, previous, next, or a preset change that moved it. The setters and methods do not fire it. */
@@ -311,6 +326,13 @@ export interface TimelineView {
    * not hold and repeats. Does not fire `onSelectionChange`, and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
+  /**
+   * Takes `item` as a drop from outside does, without a drag: opens the editor on the record `dropIn` returns, on today
+   * when the range shows it, else at the range start, and Save writes it. An app calls it from the click or the Enter
+   * key of the element it drags. False, and nothing happens, without `dropIn`, while an editor is open, or when the
+   * record is refused.
+   */
+  dropIn(item: DragItem): boolean;
   today(): void;
   next(): void;
   previous(): void;
@@ -1838,8 +1860,8 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
    * `TimelineLoad.refuseOverlap`. Returns what to say: `none` when there was nothing to write, `refused` when nothing
    * was written and why, `moved` with the new times. The caller says it; the editor also shows a refusal in its dialog.
    */
-  function drop(item: Item<R>, target: Target, undated = false): DropResult {
-    const record = store.get(item.id);
+  function drop(item: Item<R>, target: Target, undated = false, arrival?: Arrival): DropResult {
+    const record = arrival ? item.record : store.get(item.id);
     if (record === undefined) return NOTHING;
     const title = options.title(record) || msgs.untitled;
     let next: R | undefined | AmbiguousTimeError;
@@ -1866,11 +1888,11 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       next = laneWrite(record, item, target, undated);
       to = laneViews[target.lane]!.name;
     }
-    if (refusesDrop(item.id, target)) return refusal(msgs.cannotDrop(title));
+    if (arrival ? target.kind === 'lane' && !allows(record, target) : refusesDrop(item.id, target)) return refusal(msgs.cannotDrop(title));
     if (cannot !== undefined) return refusal(cannot);
     if (next instanceof AmbiguousTimeError) return refusal(msgs.ambiguousTime(next.zone));
     if (next === undefined) return refusal(msgs.notMoved(title, to));
-    if (next === record) return NOTHING;
+    if (next === record && (!arrival || arrival.id !== undefined)) return NOTHING;
     const clash = overlapIn(item.id, next);
     if (clash) return refusal(msgs.overlap(title, laneViews[clash.lane]!.name, fmt.when({ ...clash.run, shape: 'bar', dateOnly: false })));
     const written = next;
@@ -1879,7 +1901,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // The moved box keeps the Tab stop in its new lane; set before the write, whose redraw reads it.
     if (target.kind === 'lane') stopKey = itemNav(item.id, target.lane);
     try {
-      store.transact((d) => d.update(item.id, () => written));
+      store.transact((d) => (arrival && arrival.id === undefined ? d.add(written) : d.update(item.id, () => written)));
     } catch (err) {
       // A hook such as an auto scheduler or `refuseOverlap` refused the edit: nothing was written.
       stopKey = held;
@@ -1889,9 +1911,81 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     }
     const overAfter = load ? overCounts() : [];
     const changed = overAfter.flatMap((n, i) => (n === overBefore[i] ? [] : [msgs.overCount(laneViews[i]!.name, n)]));
+    arrival?.done?.();
     const said = target.kind === 'undated' ? msgs.unscheduled(title) : msgs.moved(title, fmt.when(times(written) ?? item.times), to);
     return { kind: 'moved', said: [said, ...changed].join('. ') };
   }
+
+  /** What a record dropped in from outside brings: the id it is stored under, if it is, and what to call once it is written. */
+  interface Arrival {
+    readonly id: Id | undefined;
+    readonly done: (() => void) | undefined;
+  }
+  const placeOf = (t: LaneTarget): DropPlace => ({ start: t.span.start, end: t.span.end, lane: laneViews[t.lane]?.key ?? null });
+  const allows = (record: R, t: LaneTarget): boolean => options.canDrop?.({ record, to: placeOf(t) }) !== false;
+
+  /** The record `item` becomes at minute `at` of `lane`, asked of the app and of the rules a drop follows, or why it cannot go there. */
+  function arrive(item: DragItem, at: Minute, lane: number): { readonly item: Item<R>; readonly target: LaneTarget; readonly arrival: Arrival; readonly refused?: string } | { readonly refused: string } {
+    const own = item.duration ?? (typeof defaultDuration === 'number' ? defaultDuration : 1440);
+    const times = undatedTimes(options.fields, at, snap, own, aligned() ? calendar : undefined);
+    const target: LaneTarget = { kind: 'lane', lane, span: { start: times.start, end: times.end } };
+    const record = options.readOnly === true ? null : (options.dropIn?.({ data: item.data, to: placeOf(target), allDay: times.dateOnly }) ?? null);
+    if (record === null) return { refused: msgs.cannotDrop(item.label ?? msgs.untitled) };
+    const title = options.title(record) || msgs.untitled;
+    if (typeof options.readOnly === 'function' && options.readOnly(record)) return { refused: msgs.readOnly(title) };
+    const id = store.ids().find((k) => store.get(k) === record);
+    return { item: { id: id ?? '', record, lane, times }, target, arrival: { id, done: item.onDrop }, ...(!allows(record, target) && { refused: msgs.cannotDrop(title) }) };
+  }
+  /** What a dragged item would become from viewport `x`, `y`; null off the lanes' time cells. */
+  const landing = (item: DragItem, x: number, y: number): ReturnType<typeof arrive> & { readonly key: string } | null => {
+    const cell = rootOf(root).elementFromPoint(x, y)?.closest<HTMLElement>('.fs-tl-lane[data-lane]');
+    if (!cell || !grid.contains(cell) || gesture.kind !== 'none' || editing) return null;
+    const lane = Number(cell.dataset.lane);
+    const at = unitStart(snap, Math.floor(minuteAt(scale, scaleX(x))) as Minute);
+    // Asked only when the place changes, as a drag asks on every pointer move.
+    const key = `${lane}:${at}`;
+    if (arriving?.from !== item || arriving.at.key !== key) arriving = { from: item, at: { ...arrive(item, at, lane), key } };
+    return arriving.at;
+  };
+  let arriving: { readonly from: DragItem; readonly at: ReturnType<typeof arrive> & { readonly key: string } } | null = null;
+  /** Draws where `item` would land from viewport `x`, `y`, or why it cannot. */
+  function hover(item: DragItem, x: number, y: number): void {
+    const at = landing(item, x, y);
+    ghost.remove();
+    if (!at) return;
+    const [lane, minute] = at.key.split(':').map(Number) as [number, number];
+    const times = 'item' in at ? at.item.times : { start: minute as Minute, end: (minute + (item.duration ?? 1440)) as Minute };
+    const { x: left, width } = itemBox(times, place);
+    ghost.style.cssText = `left:${left}px;top:${size.padding / 2}px;width:${width}px`;
+    ghost.textContent = at.refused ?? ('item' in at ? fmt.when(at.item.times) : '');
+    ghost.toggleAttribute('data-refused', at.refused !== undefined);
+    grid.querySelector(`.fs-tl-lane[data-lane="${lane}"]`)?.append(ghost);
+  }
+  /** The item over the view and where it is, for the edge scroll. */
+  let hovering: { readonly item: DragItem; readonly x: number; readonly y: number } | null = null;
+  const hoverScroll = options.dropIn && edgeScroll(grid, () => hovering && hover(hovering.item, hovering.x, hovering.y), () => head.offsetHeight);
+  const offDrop =
+    options.dropIn &&
+    dropZone({
+      root,
+      over(item, x, y) {
+        hovering = { item, x, y };
+        hover(item, x, y);
+        hoverScroll!.move(x, y);
+      },
+      leave() {
+        hovering = arriving = null;
+        hoverScroll!.stop();
+        if (gesture.kind === 'none') ghost.remove();
+      },
+      drop(item, x, y) {
+        const at = landing(item, x, y);
+        arriving = null;
+        if (!at) return;
+        if (at.refused !== undefined || !('item' in at)) say(at.refused ?? '');
+        else said(drop(at.item, at.target, true, at.arrival));
+      },
+    });
 
   /** `record` taken out of every lane it reads, as the list of records with no dates shows none; undefined when the lane field refused. */
   function clearLanes(next: R, record: R): R | undefined {
@@ -2251,10 +2345,11 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
    * the dates of a record that has none are done with presses and typing, without a drag. Save writes through the same
    * path as a drop: one transaction, the same `canDrop`, overlap and store refusals, which keep the dialog open and
    * show why. Escape or Cancel closes it without a write. A locked record opens none.
-   * `undated` is a record with no dates, whose `item` carries the times a drop would give it.
+   * `undated` is a record with no dates, whose `item` carries the times a drop would give it. One with `arrival` was
+   * dropped in from outside, so the store may not hold it yet.
    */
-  function openEditor(item: Item<R>, undated: boolean): void {
-    const record = store.get(item.id);
+  function openEditor(item: Item<R>, undated: boolean, arrival?: Arrival): void {
+    const record = arrival ? item.record : store.get(item.id);
     if (editing || gesture.kind !== 'none' || record === undefined) return;
     const name = options.title(record) || msgs.untitled;
     if (!editable(item.id)) return void say(msgs.readOnly(name));
@@ -2333,7 +2428,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       const length = item.times.end - item.times.start;
       const start = single === 'end' ? ((minute(readBound(value.end, true)) - length) as Minute) : minute(value.start.wall);
       const span = { start, end: single ? ((start + length) as Minute) : minute(readBound(value.end, true)) };
-      const dropped = drop(item, { kind: 'lane', lane: laneBox ? Number(laneBox.value) : item.lane, span }, undated);
+      const dropped = drop(item, { kind: 'lane', lane: laneBox ? Number(laneBox.value) : item.lane, span }, undated, arrival);
       if (dropped.kind === 'refused') {
         error.textContent = dropped.said;
         return;
@@ -2555,29 +2650,32 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     if (key !== undefined) openUndated(key);
   });
 
+  /**
+   * The record a gesture opens, the part it hit and the start of that box: an item in a lane, an entry of the
+   * undated list, which has no start, or an entry of an open "+K" list. Null anywhere else.
+   */
+  const openHit = (t: Element): Omit<OpenInfo<R>, 'event'> | null => {
+    const info = (id: Id, part: OpenPart, start?: Minute): Omit<OpenInfo<R>, 'event'> | null => {
+      const record = store.get(id);
+      return record === undefined ? null : { id, record, part, ...(start !== undefined && { start }) };
+    };
+    const box = t.closest<HTMLElement>('.fs-tl-item');
+    const item = box ? itemOf.get(box) : undefined;
+    if (item) return info(item.id, 'item', item.times.start);
+    const entry = t.closest<HTMLElement>('.fs-tl-pop .fs-item');
+    const listed = entry ? entryOf.get(entry) : undefined;
+    if (listed) return info(listed.id, 'more', listed.start);
+    const chip = t.closest<HTMLElement>('.fs-tl-ud');
+    const key = chip ? keyOf.get(chip) : undefined;
+    return key === undefined ? null : info(key, 'undated');
+  };
+  const offMenu = options.onMenu && watchMenu<R>(root, openHit, options.onMenu);
   if (options.onOpen) {
     const onOpen = options.onOpen;
-    /**
-     * The record a gesture opens, the part it hit and the start of that box: an item in a lane, an entry of the
-     * undated list, which has no start, or an entry of an open "+K" list. Null anywhere else.
-     */
-    const openHit = (t: Element | null): { id: Id; part: OpenPart; start?: Minute } | null => {
-      if (!t) return null;
-      const box = t.closest<HTMLElement>('.fs-tl-item');
-      const item = box ? itemOf.get(box) : undefined;
-      if (item) return { id: item.id, part: 'item', start: item.times.start };
-      const entry = t.closest<HTMLElement>('.fs-tl-pop .fs-item');
-      const listed = entry ? entryOf.get(entry) : undefined;
-      if (listed) return { id: listed.id, part: 'more', start: listed.start };
-      const chip = t.closest<HTMLElement>('.fs-tl-ud');
-      const key = chip ? keyOf.get(chip) : undefined;
-      return key === undefined ? null : { id: key, part: 'undated' };
-    };
     /** Reports the open, and keeps the gesture from the view's own handlers for it once the app took it. */
     const open = (hit: ReturnType<typeof openHit>, e: Event): void => {
-      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
-      if (hit === null || record === undefined) return;
-      onOpen({ id: hit.id, record, part: hit.part, ...(hit.start !== undefined && { start: hit.start }), event: e });
+      if (hit === null) return;
+      onOpen({ ...hit, event: e });
       if (e.defaultPrevented) e.stopPropagation();
     };
     // Capture on the root, so one listener answers the lanes, the undated list and the "+K" popover, and runs before
@@ -2717,6 +2815,18 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       selected = new Set(next);
       paintSelected();
     },
+    dropIn(item) {
+      if (!options.dropIn || editing || gesture.kind !== 'none') return false;
+      const at = arrive(item, undatedAt(), 0);
+      // The first lane is only where the editor starts: `canDrop` is asked about the one Save writes.
+      if (!('item' in at)) {
+        say(at.refused);
+        return false;
+      }
+      const own = ownLanes(at.item.record);
+      openEditor({ ...at.item, lane: own.length === 1 ? own[0]! : 0 }, true, at.arrival);
+      return true;
+    },
     today: () => go(nowAt()),
     next: () => go(shiftDate(preset, date, 1, calendarSystem)),
     previous: () => go(shiftDate(preset, date, -1, calendarSystem)),
@@ -2728,6 +2838,9 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       contentOf.clear();
       for (const off of unsubscribe) off();
       tip?.destroy();
+      offMenu?.();
+      offDrop?.();
+      hoverScroll?.stop();
       resize.disconnect();
       listResize.disconnect();
       offTheme();

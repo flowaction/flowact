@@ -1372,11 +1372,12 @@ const due = ref<string | null>('2027-01-15');
 | `name` | `string` |  | Name in a form. An empty value sends nothing. A range sends its start under it. |
 | `endName` | `string` |  | The name a range sends its end under. Default: `name`, which then comes twice, the start first. |
 | `locale` | `string` |  | BCP 47 locale of the texts, the order of the parts and the calendar. Default: the browser's. |
-| `weekStart` | `number` | `1` | First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1. |
-| `weekNumbers` | `boolean` | `false` | Shows ISO week numbers. |
+| `weekStart` | `number` | `1` | First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1, and with `unit="week"` the locale's. |
+| `weekNumbers` | `boolean` | `false` | Shows ISO week numbers. With `unit="week"` they are always there, and numbered as the locale does. |
 | `months` | `number` |  | Months side by side, for a range only. Default: 2 in a DatePicker, 1 in a Calendar. |
 | `messages` | `Partial<DateMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 | `range` | `boolean` | `false` | Takes a start and an end instead of one value. |
+| `unit` | `'day' \| 'week'` | `'day'` | Without `range`: with `'week'` a pick takes the whole week, as `locale` starts and numbers it. The value is the first day of that week, and any other day of it is read as that one. `min` and `max` let in the weeks that hold them, and `isDateDisabled` is asked about the first day. |
 | `v-model` | `DateValue` |  | `YYYY-MM-DD`, or with `range` a `{ start, end }` of them; null for none. Left out, the component keeps it. |
 | `defaultValue` | `DateValue` |  | The value it starts with and a form reset goes back to, when the component holds it. |
 | `presets` | `readonly PickerPreset<DateValue>[]` |  | Dates to pick with one press, beside the calendar. |
@@ -1393,6 +1394,8 @@ type DateMessages = Pick<
 > & {
   /** Names a picker nothing else names. */
   date: string;
+  /** Shown in a DatePicker of weeks, after the first day of the week. */
+  weekOf: (week: number, year: number) => string;
   /** Shown, and keeps the form from being sent, while the entered date is one that cannot be picked. */
   unavailable: string;
 };
@@ -1439,11 +1442,12 @@ const day = ref<string | null>('2027-01-15');
 | `name` | `string` |  | Name in a form. An empty value sends nothing. A range sends its start under it. |
 | `endName` | `string` |  | The name a range sends its end under. Default: `name`, which then comes twice, the start first. |
 | `locale` | `string` |  | BCP 47 locale of the texts, the order of the parts and the calendar. Default: the browser's. |
-| `weekStart` | `number` | `1` | First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1. |
-| `weekNumbers` | `boolean` | `false` | Shows ISO week numbers. |
+| `weekStart` | `number` | `1` | First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1, and with `unit="week"` the locale's. |
+| `weekNumbers` | `boolean` | `false` | Shows ISO week numbers. With `unit="week"` they are always there, and numbered as the locale does. |
 | `months` | `number` |  | Months side by side, for a range only. Default: 2 in a DatePicker, 1 in a Calendar. |
 | `messages` | `Partial<DateMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 | `range` | `boolean` | `false` | Takes a start and an end instead of one value. |
+| `unit` | `'day' \| 'week'` | `'day'` | Without `range`: with `'week'` a pick takes the whole week, as `locale` starts and numbers it. The value is the first day of that week, and any other day of it is read as that one. `min` and `max` let in the weeks that hold them, and `isDateDisabled` is asked about the first day. |
 | `v-model` | `DateValue` |  | `YYYY-MM-DD`, or with `range` a `{ start, end }` of them; null for none. Left out, the component keeps it. |
 | `defaultValue` | `DateValue` |  | The value it starts with and a form reset goes back to, when the component holds it. |
 
@@ -1459,6 +1463,8 @@ type DateMessages = Pick<
 > & {
   /** Names a picker nothing else names. */
   date: string;
+  /** Shown in a DatePicker of weeks, after the first day of the week. */
+  weekOf: (week: number, year: number) => string;
   /** Shown, and keeps the form from being sent, while the entered date is one that cannot be picked. */
   unavailable: string;
 };
@@ -1622,6 +1628,7 @@ const month = ref<string | null>('2027-01');
 
 | prop | type | default | what it does |
 |---|---|---|---|
+| `unit` | `'month' \| 'quarter'` | `'month'` | With `'quarter'` it picks a quarter of the calendar year. The value is the first month of the quarter, and any other month of it is read as that one. `min` and `max` let in the quarters that hold them, and `isMonthDisabled` is asked about the first month. |
 | `v-model` | `string \| null` |  | Null for none. Left out, the component keeps it. |
 | `defaultValue` | `string \| null` |  | The value it starts with and a form reset goes back to, when the component holds it. |
 | `min` | `string` |  | The first and the last month that can be picked. |
@@ -1652,6 +1659,8 @@ interface MonthMessages {
   previousYear: string;
   nextYear: string;
   year: string;
+  /** The name of a quarter in a picker of quarters. The year is written as the locale counts it. */
+  quarter: (quarter: number, year: string) => string;
   /** Shown, and keeps the form from being sent, while the value is a month that cannot be picked. */
   unavailable: string;
 }
@@ -2039,6 +2048,7 @@ const place = ref<readonly string[]>(['lisbon']);
 | `multiple` | `boolean` | `false` | Gives every item a checkbox. `checkStrategy` says what the value lists. |
 | `v-model` | `readonly string[]` |  | The chosen values, one at most unless `multiple`. |
 | `defaultValue` | `readonly string[]` |  | The values it starts with. A form reset comes back to them. |
+| `searchable` | `boolean` | `false` | Puts a search box over the tree. Typing leaves the items whose label holds the text, with the branches above them open. An item it does not show keeps its state, and the checkbox of a branch then stands for the items shown. |
 | `leavesOnly` | `boolean` | `false` | Without `multiple`, a branch only opens and cannot be chosen. |
 | `checkStrategy` | `'leaf' \| 'trunk' \| 'branch' \| 'independent'` | `'leaf'` | What the value lists with `multiple`: the leaves, the outermost whole branches, every whole branch and leaf, or each item for itself. |
 | `labelFor` | `(value: string) => string \| undefined` |  | Names a value that is not among `items`, such as one whose branch is not loaded yet. Without it the value itself shows. |
@@ -2057,6 +2067,8 @@ const place = ref<readonly string[]>(['lisbon']);
 | `messages` | `Partial<TreeSelectMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out.
 
 Types in these tables:
 
@@ -2078,6 +2090,12 @@ interface TreeSelectMessages extends TreeViewMessages {
   /** Names the tree that opens. */
   options: string;
   clear: string;
+  /** Names the search box. */
+  search: string;
+  /** Read out, not shown: how many items a search leaves. */
+  results: (count: number) => string;
+  /** Shown and read out when a search leaves none. */
+  empty: string;
 }
 
 interface TreeViewMessages {

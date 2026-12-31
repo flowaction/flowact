@@ -61,6 +61,8 @@ export class DateTimePicker extends Timed<DateTimeMessages> {
 /** A month of a year. Values are `YYYY-MM`. */
 @Component({ selector: 'fs-month-picker', template: '', host: { class: 'fs-month-picker' } })
 export class MonthPicker extends Sized<MonthMessages> {
+  /** With `'quarter'` it picks a quarter and the value is its first month. */
+  readonly unit = input<'month' | 'quarter'>();
   readonly isMonthDisabled = input<(month: string) => boolean>();
   readonly placeholder = input<string>();
 
@@ -69,6 +71,6 @@ export class MonthPicker extends Sized<MonthMessages> {
   }
 
   protected override more(): DateState {
-    return { ...super.more(), ...(given({ isMonthDisabled: this.isMonthDisabled(), placeholder: this.placeholder() }) as DateState) };
+    return { ...super.more(), ...(given({ unit: this.unit(), isMonthDisabled: this.isMonthDisabled(), placeholder: this.placeholder() }) as DateState) };
   }
 }
