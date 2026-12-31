@@ -19,6 +19,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#range-mode): With a server that pages its rows, groups and trees come from the server, each branch when it is opened.
 - [`flowact/grid`](packages/grid/README.md#pivot): A pivot value takes `show`, a percent of the total, of its row, or of its column. The pivot panel has it as Show as.
 - [`flowact/grid`](packages/grid/README.md#pivot): `getPivotFilter(row, col)` gives the condition of the records behind a pivot cell, for the filter of another grid or a server.
+- [`flowact/data`](packages/data/README.md): `refresh()` asks again for a query that had no rows, so records added since show. A save that is refused after an earlier one was taken no longer puts back a value the server sent before that earlier save.
 
 ## 0.2.1 (2026-12-31)
 

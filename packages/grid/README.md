@@ -373,7 +373,7 @@ panel.destroy();
 - Announcements. The panel's live region (`role="status"`) reads the result. `Name added, 1 of 2.`, `Name removed.`, and `Match any.` come from the `FilterPanelMessages` table, and `messages` replaces some of it. The defaults are `DEFAULT_FILTER_PANEL_MESSAGES` for the panel's own text and the grid's `DEFAULT_MESSAGES` for the value editors.
 - Redrawing. A value edit changes that node and nothing else, so focus is not lost while typing. A column change rebuilds only that condition's value area. `setWhere` does nothing when given a tree equal in content to the one on screen (`sameValue`, since reading it into the grid's column state makes new objects), so a wrapper that holds that value in state and passes it back as a prop does not redraw the panel. `setColumns` leaves the tree alone, so a new `columns` array on every render does not take away a condition whose value is still being filled in.
 - Wrappers. React `FilterPanel`, Vue `FilterPanel` (a `whereChange` event), Svelte `FilterPanel`, Angular `fs-filter-panel` (`[(where)]`). `columns` and `where` are setters, so the panel and its focus stay, while `support`, `messages`, and `icons` recreate the panel on change, so do not pass a new object for them on every render.
-- Bundle size (minified, gzip). `createGrid` alone is 76,515 B. Importing `createFilterPanel` as well makes it 79,440 B (+2,925 B).
+- Bundle size (minified, gzip). `createGrid` alone is 76,759 B. Importing `createFilterPanel` as well makes it 79,675 B (+2,916 B).
 
 ## Search and find
 
@@ -686,8 +686,8 @@ A page counts the outermost rows: records, the groups of the first level, or the
 | Every page | Sort, filters, groups, totals and the summary row, `findNext`, which turns to the page of the match, the header checkbox and the selected rows, `getSheet`, and `gridScene` |
 | The page shown | `getRows`, the keyboard, cell ranges and Ctrl/Cmd+A in a grid with `cellSelection`, copy, paste, fill, dragging a row, Shift for a range of rows, and `gridScene` with `rows` or `visible` |
 
-- A new sort, filter, search, or grouping by the user goes back to page 1. When the page shown no longer exists, the last one shows.
-- A new page starts at its top, with the first row as the active one. An open cell edit is written first.
+- A new sort, filter, search, or grouping by the user goes back to page 1. When the page shown no longer exists, the last one shows. A page asked for before a full load arrived waits for its records.
+- A new page starts at its top, with the first row as the active one. An open cell edit is written first, and one whose `validate` is still running when it has answered; a value it refuses is dropped, and the live region says so.
 - Pinned rows and the summary row stand on every page and are not counted.
 - `aria-rowcount` counts the rows of all pages, and `aria-rowindex` gives a row's place among them.
 - Alt with an arrow key takes a row past the end of its page, and the grid turns to it.
