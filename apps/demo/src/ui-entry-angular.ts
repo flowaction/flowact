@@ -3,7 +3,7 @@ import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, Masked
 import { Component, provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, type Room } from './ui-entry-setup.ts';
+import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 @Component({
@@ -25,6 +25,7 @@ import { sent } from './ui-inputs-setup.ts';
     <section id="mention">
       <h2>Mention</h2>
       <fs-mention [aria]="{ 'aria-label': 'Note' }" [items]="PEOPLE" [value]="text()" (valueChange)="set('note', text, $event)" (mention)="note('mention', $event.value)" autoResize />
+      <fs-mention [aria]="{ 'aria-label': 'Team' }" [items]="TEAM" [value]="text()" (valueChange)="set('note', text, $event)" (mention)="note('mention', $event.value)" />
       <fs-mention [aria]="{ 'aria-label': 'Searched' }" [items]="found()" [loading]="busy()" [search]="search" />
       <fs-mention [aria]="{ 'aria-label': 'Hash' }" [items]="PEOPLE" trigger="#" [messages]="MENTION_WORDS" />
       <fs-mention [aria]="{ 'aria-label': 'Mention off' }" [items]="PEOPLE" disabled defaultValue="@" />
@@ -61,6 +62,7 @@ import { sent } from './ui-inputs-setup.ts';
 })
 class PageComponent {
   readonly PEOPLE = PEOPLE;
+  readonly TEAM = TEAM;
   readonly PLACES = PLACES;
   readonly FIXED = FIXED;
   readonly MENTION_WORDS = MENTION_WORDS;

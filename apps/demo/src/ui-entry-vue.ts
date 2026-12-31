@@ -2,7 +2,7 @@
 import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, MaskedInput, Mention, SortableList, TreeSelect, type FormValues, type SelectItem, type SortableItem } from '@flowact/ui-vue';
 import { createApp, defineComponent, h, shallowRef } from 'vue';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, type Room } from './ui-entry-setup.ts';
+import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 const Page = defineComponent({
@@ -32,6 +32,7 @@ const Page = defineComponent({
         h('section', { id: 'mention' }, [
           h('h2', 'Mention'),
           h(Mention, { 'aria-label': 'Note', items: PEOPLE, modelValue: note.value, 'onUpdate:modelValue': (next: string) => (change('note', next), (note.value = next)), onMention: (item: SelectItem) => change('mention', item.value), autoResize: true }),
+          h(Mention, { 'aria-label': 'Team', items: TEAM, modelValue: note.value, 'onUpdate:modelValue': (next: string) => (change('note', next), (note.value = next)), onMention: (item: SelectItem) => change('mention', item.value) }),
           h(Mention, { 'aria-label': 'Searched', items: found.value, loading: busy.value, onSearch: search }),
           h(Mention, { 'aria-label': 'Hash', items: PEOPLE, trigger: '#', messages: MENTION_WORDS }),
           h(Mention, { 'aria-label': 'Mention off', items: PEOPLE, disabled: true, defaultValue: '@' }),

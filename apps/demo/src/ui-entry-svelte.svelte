@@ -2,7 +2,7 @@
 <script lang="ts">
   import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, MaskedInput, Mention, SortableList, TreeSelect, type SelectItem } from '@flowact/ui-svelte';
   import { change } from './ui-basics-setup.ts';
-  import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS } from './ui-entry-setup.ts';
+  import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
   import { sent } from './ui-inputs-setup.ts';
 
   let phone = $state('0212345678');
@@ -31,6 +31,7 @@
   <section id="mention">
     <h2>Mention</h2>
     <Mention aria-label="Note" items={PEOPLE} bind:value={note} onChange={(next) => change('note', next)} onMention={(item) => change('mention', item.value)} autoResize />
+    <Mention aria-label="Team" items={TEAM} bind:value={note} onChange={(next) => change('note', next)} onMention={(item) => change('mention', item.value)} />
     <Mention aria-label="Searched" items={found} loading={busy} onSearch={search} />
     <Mention aria-label="Hash" items={PEOPLE} trigger="#" messages={MENTION_WORDS} />
     <Mention aria-label="Mention off" items={PEOPLE} disabled defaultValue="@" />

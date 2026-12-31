@@ -8,6 +8,12 @@ export const PEOPLE: readonly Item[] = [
   { value: 'cem', label: 'Cem Away', disabled: true },
   { value: 'chloe', label: 'Chloe Martin' },
 ];
+/** Names that are written with an input method. */
+export const TEAM: readonly Item[] = [
+  { value: 'minjun', label: '김민준' },
+  { value: 'sato', label: '佐藤さくら', keywords: ['さとう'] },
+  { value: 'bo', label: 'Bo Lind' },
+];
 export const MENTION_WORDS = { list: 'Personnes', none: 'Personne', count: (count: number): string => `${count} noms` } as const;
 /** A search somewhere else: the answer comes later. */
 export const findPeople = (query: string, done: (items: readonly Item[]) => void): void => void setTimeout(() => done(PEOPLE.filter((one) => one.label.toLowerCase().startsWith(query.toLowerCase()))), 60);

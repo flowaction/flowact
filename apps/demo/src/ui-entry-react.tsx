@@ -3,7 +3,7 @@ import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, Masked
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS } from './ui-entry-setup.ts';
+import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 function Page() {
@@ -31,6 +31,7 @@ function Page() {
       <section id="mention">
         <h2>Mention</h2>
         <Mention aria-label="Note" items={PEOPLE} value={note} onChange={(next) => (change('note', next), setNote(next))} onMention={(item) => change('mention', item.value)} autoResize />
+        <Mention aria-label="Team" items={TEAM} value={note} onChange={(next) => (change('note', next), setNote(next))} onMention={(item) => change('mention', item.value)} />
         <Mention aria-label="Searched" items={found} loading={busy} onSearch={(query) => (change('search', query), setBusy(true), findPeople(query, (next) => (setFound(next), setBusy(false))))} />
         <Mention aria-label="Hash" items={PEOPLE} trigger="#" messages={MENTION_WORDS} />
         <Mention aria-label="Mention off" items={PEOPLE} disabled defaultValue="@" />
