@@ -1,5 +1,5 @@
 import type { DerivedRows, Id, Store } from '@flowact/data';
-import type { Grid } from '@flowact/grid';
+import type { PlainGrid } from '@flowact/grid';
 import type { Minute, ScheduledTask } from '@flowact/scheduling';
 import type { DateTextOptions } from '@flowact/time';
 import type { TimeScale, TimeUnit, ZoomLevel } from '@flowact/timeline';
@@ -15,7 +15,7 @@ import type { GanttFields, GanttLink, StatusRun, TaskReader, TaskSpan } from './
  * `createGantt` the bytes of each key.
  */
 export type GanttState<R> = readonly [
-  grid: Grid<R>,
+  grid: PlainGrid<R>,
   rows: DerivedRows,
   store: Store<R>,
   fields: GanttFields<R>,

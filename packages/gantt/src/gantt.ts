@@ -5,7 +5,7 @@
  * the same row at the same index.
  */
 import { deriveRows, historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
-import { createGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type Grid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
+import { createPlainGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type PlainGrid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
 import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type CriticalMeasure, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
 import {
   addUnits,
@@ -1599,7 +1599,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       },
     };
   }
-  const grid: Grid<R> = createGrid(gridBox, {
+  const grid: PlainGrid<R> = createPlainGrid(gridBox, {
     source: gridSource,
     // `groupBy` alone groups a Gantt, since its group rows draw spans: a state that groups, or a menu item that would, is off.
     columns: options.columns.map((c) => ({ ...(decimal || virtual || fields.active !== undefined ? struck(gridColumn(c)) : c), groupable: false })),
