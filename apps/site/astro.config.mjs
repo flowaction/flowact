@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
-import { base, packageName, repository } from './site.config.mjs';
+import { base, packageName, repository, showcase } from './site.config.mjs';
 
 // tools/content.mjs writes it from the package READMEs before every build.
 const reference = JSON.parse(readFileSync(new URL('.generated/sidebar.json', import.meta.url), 'utf8'));
@@ -15,7 +15,7 @@ export default defineConfig({
       title: 'flowact',
       logo: { light: '../../docs/brand/flowact-light.svg', dark: '../../docs/brand/flowact-dark.svg', replacesTitle: true, alt: 'flowact' },
       description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
-      customCss: ['./.generated/tokens.css', './src/styles/site.css'],
+      customCss: ['@fontsource-variable/outfit/wght.css', './.generated/tokens.css', './src/styles/site.css'],
       social: [
         { icon: 'github', label: 'Source', href: repository },
         { icon: 'npm', label: 'npm', href: `https://www.npmjs.com/package/${packageName}` },
@@ -29,6 +29,7 @@ export default defineConfig({
       sidebar: [
         { label: 'Get started', link: '/start/' },
         { label: 'Live demo', link: '/demo/' },
+        { label: 'Showcase', link: showcase },
         {
           label: 'Guides',
           // In the order a reader meets them: what a date means, where the data comes from, what goes around the views, how it looks, who can

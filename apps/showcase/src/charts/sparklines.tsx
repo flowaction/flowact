@@ -17,7 +17,7 @@ export default function Sparklines() {
           <tr key={row.name}>
             <th scope="row">{row.name}</th>
             <td><strong>{row.now}</strong></td>
-            <td ref={(cell) => void (cell && !cell.firstChild && sparkline(cell, row.days, { width: 150, height: 30, ...row.options }))} />
+            <td ref={(cell) => void (cell && !cell.firstChild && sparkline(cell, row.days, { width: 190, height: 34, ...row.options }))} />
             <td>{row.change}</td>
           </tr>
         ))}

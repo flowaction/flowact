@@ -359,7 +359,7 @@ The same menu at the pointer, on a right click, a long press, or Shift+F10 on an
 
 ```vue
 <script setup lang="ts">
-import { Card, ContextMenu, type MenuEntry } from 'flowact/vue';
+import { Card, CardContent, ContextMenu, type MenuEntry } from 'flowact/vue';
 
 const items: readonly MenuEntry[] = [{ label: 'Copy' }, { label: 'Paste' }];
 const choose = (value: string) => console.log(value);
@@ -368,7 +368,7 @@ const choose = (value: string) => console.log(value);
 <template>
   <ContextMenu :items="items" @select="choose">
     <template #trigger="props">
-      <Card v-bind="props" :tabindex="0">Right click here</Card>
+      <Card v-bind="props" :tabindex="0"><CardContent>Right click here</CardContent></Card>
     </template>
   </ContextMenu>
 </template>
@@ -2640,9 +2640,7 @@ import { Link, Text } from 'flowact/vue';
 
 <template>
   <Text>
-    Read the 
-    <Link href="/guide">guide</Link>
-     first.
+    Read the <Link href="/guide">guide</Link> first.
   </Text>
 </template>
 ```
@@ -3434,7 +3432,7 @@ const bold = () => console.log('bold');
     </ToolbarGroup>
     <ToolbarSeparator />
     <ToolbarLink href="/help">Help</ToolbarLink>
-    <ToolbarInput label="Find" />
+    <ToolbarInput label="Find" placeholder="Find" />
   </Toolbar>
 </template>
 ```
@@ -4240,9 +4238,7 @@ import { Code, Text } from 'flowact/vue';
 
 <template>
   <Text>
-    Run 
-    <Code>npm test</Code>
-     first.
+    Run <Code>npm test</Code> first.
   </Text>
 </template>
 ```
@@ -4586,7 +4582,7 @@ The default slot draws one slide from its `item` and `index`.
 
 ```vue
 <script setup lang="ts">
-import { Card, Carousel } from 'flowact/vue';
+import { Card, CardContent, Carousel } from 'flowact/vue';
 
 const places = ['Dunes', 'Forest', 'Glacier'];
 </script>
@@ -4594,7 +4590,7 @@ const places = ['Dunes', 'Forest', 'Glacier'];
 <template>
   <Carousel label="Places" :items="places">
     <template #default="{ item }">
-      <Card>{{ item }}</Card>
+      <Card><CardContent>{{ item }}</CardContent></Card>
     </template>
   </Carousel>
 </template>

@@ -52,6 +52,11 @@
   outline-offset: var(--fs-focus-offset);
 }
 
+/* Headings in the letters of the logo, as on the showcase. */
+:is(h1, h2, h3) {
+  font-family: 'Outfit Variable', var(--fs-font);
+}
+
 /* Plain and square: the product's corner size, no gradient, no drop shadow under text. */
 .site-panel {
   border: var(--fs-border-width) solid var(--fs-border);

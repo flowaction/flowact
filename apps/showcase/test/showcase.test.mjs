@@ -1,5 +1,5 @@
 // The showcase in Chrome, on the built site: every page and every framed screen opens without an error and without a
-// request to another host, the headline follows the plan, one look reaches the site and its frames, and axe finds nothing
+// request to another host, the launch date follows the plan, one look reaches the site and its frames, and axe finds nothing
 // serious. Takes the machine-wide browser lock.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
+import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
 import { PART_GROUPS, SCREENS } from '../src/screens.ts';
 
 const skip = browserSkip();
@@ -73,6 +74,37 @@ test('every framed page draws, with no error and nothing asked of another host',
   }
 });
 
+test('every page leads to the docs, GitHub and npm, and an address with no page leads back', { skip }, async () => {
+  for (const path of [...PAGES, '/no-such-page']) {
+    const { page } = await open(path);
+    for (const [name, href] of [['Docs', DOCS], ['GitHub', REPOSITORY], ['npm', NPM]]) assert.equal(await page.locator('.head').getByRole('link', { name, exact: true }).getAttribute('href'), href, `${path}: ${name}`);
+    await page.close();
+  }
+  const { page } = await open('/no-such-page');
+  await page.getByRole('link', { name: 'Find a component' }).click();
+  await page.waitForURL('**/components');
+  await page.close();
+});
+
+test('an example stands in the middle or takes the width, and nothing sticks out of its place', { skip }, async () => {
+  for (const width of [1440, 390]) {
+    const { page } = await open('/components', { viewport: { width, height: 900 } });
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 500) (scrollTo(0, y), await new Promise((next) => setTimeout(next, 60)));
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('.example > div')].every((one) => one.childElementCount));
+    const off = await page.evaluate(() => [...document.querySelectorAll('.example')].flatMap((example) => {
+      const room = example.getBoundingClientRect();
+      const shown = [...example.firstElementChild.children].filter((one) => getComputedStyle(one).position !== 'fixed').map((one) => one.getBoundingClientRect()).filter(({ width }) => width > 2);
+      const start = Math.min(...shown.map(({ left }) => left)) - room.left;
+      const end = room.right - Math.max(...shown.map(({ right }) => right));
+      return example.scrollWidth > example.clientWidth || Math.abs(start - end) > 12 ? [`${example.dataset.of}: ${Math.round(start)} px before it, ${Math.round(end)} px after it`] : [];
+    }));
+    assert.deepEqual(off, [], `at ${width} px`);
+    await page.close();
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`the pages at ${width} px: no error, no sideways scroll, nothing serious from axe`, { skip }, async () => {
     for (const path of PAGES) {
@@ -91,9 +123,9 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('dragging a task moves the launch in the headline, and undo brings it back', { skip }, async () => {
+test('dragging a task moves the launch date, and undo brings it back', { skip }, async () => {
   const { page } = await open('/');
-  const said = () => page.locator('h1').innerText();
+  const said = () => page.locator('.hero-date').innerText();
   await page.keyboard.press('Shift'); // ends the show, so the plan is the visitor's
   const first = await said();
   const bar = page.locator('.fs-gantt-bar[data-id="p3"]');
@@ -103,17 +135,17 @@ test('dragging a task moves the launch in the headline, and undo brings it back'
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 8 });
   await page.mouse.up();
-  await page.waitForFunction((text) => document.querySelector('h1').innerText !== text, first);
-  assert.match(await said(), /^The launch moved to \w+, (February|March) \d+\.$/);
+  await page.waitForFunction((text) => document.querySelector('.hero-date').innerText !== text, first);
+  assert.match(await said(), /^Launch moved to \w+, (February|March) \d+$/);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await page.waitForFunction((text) => document.querySelector('h1').innerText === text, first);
+  await page.waitForFunction((text) => document.querySelector('.hero-date').innerText === text, first);
   await page.close();
 });
 
 test('the first page shows by itself that the plan moves, and leaves nothing behind', { skip }, async () => {
   const { page, wrong } = await open('/');
-  await page.getByRole('heading', { level: 1, name: 'The launch moved to Monday, March 1.' }).waitFor();
-  await page.getByRole('heading', { level: 1, name: 'The launch is on Monday, February 22.' }).waitFor();
+  await page.getByText('Launch moved to Monday, March 1').waitFor();
+  await page.getByText('Launch on Monday, February 22').waitFor();
   await page.locator('.show-hand').waitFor({ state: 'detached' });
   assert.ok(await page.getByRole('button', { name: 'Undo' }).isDisabled());
   assert.deepEqual(wrong, []);
@@ -121,7 +153,7 @@ test('the first page shows by itself that the plan moves, and leaves nothing beh
   const still = await open('/', { reducedMotion: 'reduce' });
   await still.page.waitForTimeout(2600);
   assert.equal(await still.page.locator('.show-hand').count(), 0);
-  assert.match(await still.page.locator('h1').innerText(), /February 22/);
+  assert.match(await still.page.locator('.hero-date').innerText(), /February 22/);
   await still.page.close();
 });
 

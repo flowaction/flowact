@@ -2,6 +2,13 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.1.2 (unreleased)
+
+- [`flowact/ui`](packages/ui/README.md): In `flowact/ui.css`, the description of a Card stands under its title again, not beside it.
+- [`flowact/ui`](packages/ui/README.md): A Card that has only content keeps the same space above it as below it.
+- [`flowact/ui`](packages/ui/README.md): A Button in a table head lines up with the text of its column.
+- [`flowact/ui`](packages/ui/README.md): An `svg` without a size in an icon button is 16 pixels wide. Before, it filled the button.
+
 ## 0.1.1 (2026-12-30)
 
 - [`flowact/timeline-view`](packages/timeline-view/README.md): Each row in the list of records without dates is 24 pixels high at the default density, up from 22, so it meets the target size of WCAG 2.2 (2.5.8).

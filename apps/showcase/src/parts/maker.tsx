@@ -11,7 +11,7 @@ import { PRODUCT } from '../name.ts';
 import { SCREENS, type ScreenName } from '../screens.ts';
 import { Frame } from './frame.tsx';
 
-const START: Making = { base: 'default', picked: { gray: 'steel' }, seed: '#1d3557' };
+const START: Making = { base: 'default', picked: { gray: 'steel' }, seed: '#1740c8' };
 const GROUPS = [['preset', 'Shape and color'], ['chart', 'Charts'], ['time', 'Plans'], ['display', 'Reader']] as const;
 const words = (value: string) => (value[0]!.toUpperCase() + value.slice(1)).replace(/-/g, ' ');
 const BASES = PRESETS.map((one) => ({ value: one.name, label: words(one.name) }));

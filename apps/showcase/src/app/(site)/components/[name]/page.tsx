@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { partOf, partsOf } from '../../../../index-of-parts.ts';
 import { CodeTabs } from '../../../../parts/frameworks.tsx';
+import { DOCS } from '../../../../name.ts';
 import { Example } from '../../../../parts/example.tsx';
 
 type Props = { params: Promise<{ name: string }> };
@@ -18,7 +19,7 @@ export default async function Page({ params }: Props) {
   const { text, tables, code } = partOf(name);
   return (
     <div className="page">
-      <p className="back"><Link href="/components">All components</Link> <Link href={`/components/${next}`}>Next: {next}</Link></p>
+      <p className="back"><Link href="/components">All components</Link> <Link href={`/components/${next}`}>Next: {next}</Link> <a href={`${DOCS}/reference/ui-react/${name.toLowerCase()}/`}>{name} docs</a></p>
       <h1>{name}</h1>
       {text.map((one) => <p key={one} className="lead">{one}</p>)}
       <div className="screens-run part-run"><Example name={name} /></div>

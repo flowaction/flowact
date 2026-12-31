@@ -6,6 +6,8 @@ Made by [myflowaction](https://github.com/flowaction) under Apache 2.0. No paid 
 
 [![npm](https://img.shields.io/npm/v/flowact?color=1740C8)](https://www.npmjs.com/package/flowact) [![CI](https://github.com/flowaction/flowact/actions/workflows/ci.yml/badge.svg)](https://github.com/flowaction/flowact/actions/workflows/ci.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-1740C8)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-1740C8)](CONTRIBUTING.md)
 
+**[Showcase](https://flowact.vercel.app) · [Docs](https://flowact-docs.vercel.app)**
+
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
 
 <picture>

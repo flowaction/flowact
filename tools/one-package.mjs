@@ -190,7 +190,7 @@ export function assemble({ out, packages, version }) {
 		license: 'Apache-2.0',
 		// npm refuses a provenance statement unless this names the repository the release ran in, letter for letter.
 		repository: { type: 'git', url: `git+${REPO}.git` },
-		homepage: `${REPO}#readme`,
+		homepage: 'https://flowact.vercel.app',
 		bugs: `${REPO}/issues`,
 		keywords: ['ui', 'components', 'gantt', 'data-grid', 'scheduler', 'calendar', 'kanban', 'timeline', 'charts', 'diagram', 'react', 'vue', 'svelte', 'angular', 'typescript'],
 		// Every inner package declares sideEffects: false; the stylesheets are the exception a bundler must keep.

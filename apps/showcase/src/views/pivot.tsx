@@ -13,5 +13,5 @@ const query = { filter: isTask };
 const messages = { aggregate: () => '' };
 
 export default function PlanPivot() {
-  return <Grid<Task> source={store} columns={columns} query={query} pivot={pivot} pivotEngine={gridPivot} rowHeight={38} messages={messages} zone="UTC" locale="en-US" label="Days by team and project" />;
+  return <Grid<Task> source={store} columns={columns} query={query} pivot={pivot} pivotEngine={gridPivot} rowHeight={52} messages={messages} zone="UTC" locale="en-US" label="Days by team and project" />;
 }
