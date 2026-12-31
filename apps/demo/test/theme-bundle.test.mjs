@@ -242,7 +242,10 @@ const COMPONENTS = [
   // of: the lock at every gesture start and at both ends of an edge, and the layout's parent paths joined into the
   // scene as read-only edges. A graph with none of these options still carries them.
   // +38 B more: the live region goes through the one `announce` (WCAG 4.1.3).
-  ['createGraph', 'graph', 22_569, 37_219],
+  // +1,786 B: the view as data (`view`, `getView`, `setView`, `onViewChange`, `fit(ids)`, `scrollToNode`, `focusNode`),
+  // `filter`, the selection box by mouse, finger and key, and a move that takes the whole selection. A graph with none
+  // of these options still carries them.
+  ['createGraph', 'graph', 22_569, 39_005],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.

@@ -759,6 +759,16 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.graph.getSelection().length),
         expect: 3,
       },
+      filter: {
+        change: (tab) => tab.evaluate(() => window.demo.set({ filter: (r) => r.id <= 5 })),
+        shows: (tab) => tab.evaluate(() => [window.graph.scrollToNode(5), window.graph.scrollToNode(6)]),
+        expect: [true, false],
+      },
+      view: {
+        change: (tab) => tab.evaluate(() => window.demo.set({ view: { zoom: 2, x: 10, y: 0 } })),
+        shows: (tab) => tab.evaluate(() => window.graph.getView()),
+        expect: { zoom: 2, x: 10, y: 0 },
+      },
     },
     recreate: { keys: 'label', change: (tab) => tab.evaluate(() => window.demo.label('Renamed network')) },
     events: {
@@ -770,9 +780,11 @@ const COMPONENTS = {
         await frames(tab);
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
+        await tab.evaluate(() => window.graph.fit());
+        await frames(tab);
       },
-      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
-      fired: { onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
+      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]), window.views.map((v) => ["view", v]))',
+      fired: { onSelectionChange: 'selection', onViewChange: 'view', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: graphTemplates,
