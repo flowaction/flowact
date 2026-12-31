@@ -70,7 +70,7 @@ export { maskText, unmaskText } from '@flowact/ui';
 export { MaskedInput } from './masked-input.ts';
 export { Mention } from './mention.ts';
 export type { ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
-export { FloatingPanel } from './dialog.ts';
+export { FloatingPanel } from './floating-panel.ts';
 export { TableOfContents } from './table-of-contents.ts';
 export { Tour } from './tour.ts';
 export { SortableList } from './sortable-list.ts';

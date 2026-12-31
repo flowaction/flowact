@@ -1,28 +1,25 @@
 import {
   ALERT_DIALOG_MESSAGES,
   closeAttrs,
-  createFloating,
   DIALOG_CLASS,
   mountClose,
   mountDialog,
   type AlertDialogMessages,
   type Attrs,
   type CloseMessages,
-  type FloatingPanelMessages,
-  type FloatingPlace,
   type OverlaySize,
   type SheetSide,
 } from '@flowact/ui';
-import { booleanAttribute, Component, computed, Directive, input, output, type Signal, viewChild } from '@angular/core';
+import { booleanAttribute, Component, computed, Directive, input, type Signal, viewChild } from '@angular/core';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@ui-sdk/angular/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/angular/dialog';
 import { FsAttrs } from './attrs.ts';
 import { Button } from './button.ts';
-import { maybeNumber } from './form-control.ts';
 import { FsMount } from './mount.ts';
 import { FocusOverlay, maybe } from './overlay.ts';
 
-const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultOpen()" [modal]="modal()" [closeOnOutsidePress]="closeOnOutsidePress()" [controller]="$any(controller)" (beforeOpenChange)="why($event)" (openChange)="openChange.emit($event)">
+/** What a Dialog, a Sheet and a FloatingPanel draw. */
+export const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultOpen()" [modal]="modal()" [closeOnOutsidePress]="closeOnOutsidePress()" [controller]="$any(controller)" (beforeOpenChange)="why($event)" (openChange)="openChange.emit($event)">
     <div *uiDialogContent="$any({ initialFocus: initialFocus(), finalFocus: finalFocus() })" [class]="look()" [fsAttrs]="aria()" [attr.data-size]="size() === 'md' ? null : size()" [attr.data-side]="side()">
       <div [class]="css.head">
         <h2 uiDialogTitle [class]="css.title" [class.fs-sr]="hideTitle()">{{ title() }}</h2>
@@ -35,12 +32,12 @@ const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultO
       }
     </div>
   </ng-container>`;
-const IMPORTS = [DialogRoot, DialogContent, DialogTitle, DialogDescription, DialogClose, FsMount, FsAttrs];
+export const IMPORTS = [DialogRoot, DialogContent, DialogTitle, DialogDescription, DialogClose, FsMount, FsAttrs];
 // A plain `title="…"` also stays on the element, where the browser shows it as a tooltip over the whole window.
-const HOST = { '[attr.title]': 'null', '[style.display]': `'contents'` };
+export const HOST = { '[attr.title]': 'null', '[style.display]': `'contents'` };
 
 @Directive()
-abstract class Window extends FocusOverlay {
+export abstract class Window extends FocusOverlay {
   readonly title = input.required<string>();
   readonly hideTitle = input(false, { transform: booleanAttribute });
   readonly description = input<string>();
@@ -87,36 +84,6 @@ export class Sheet extends Window {
   readonly root: Signal<unknown> = viewChild(DialogRoot);
   protected look(): string {
     return DIALOG_CLASS.sheet;
-  }
-}
-
-/** A window that leaves the page usable, moved by its head and sized by its corner. */
-@Component({ selector: 'fs-floating-panel', imports: IMPORTS, template: TEMPLATE, host: HOST })
-export class FloatingPanel extends Window {
-  readonly defaultPlace = input<Partial<FloatingPlace>>();
-  /** Runs once a move or a resize ends, for an app that keeps the place. */
-  readonly placeChange = output<FloatingPlace>();
-  readonly resizable = input(true, { transform: booleanAttribute });
-  readonly minWidth = input(undefined, { transform: maybeNumber });
-  readonly minHeight = input(undefined, { transform: maybeNumber });
-  override readonly modal = input(false, { transform: booleanAttribute });
-  override readonly closeOnOutsidePress = input<boolean | undefined, unknown>(false, { transform: maybe });
-  override readonly messages = input<Partial<FloatingPanelMessages>>();
-  /** @internal */
-  readonly root: Signal<unknown> = viewChild(DialogRoot);
-  protected override readonly tools: ((el: HTMLElement) => () => void) | undefined = createFloating(() => ({
-    defaultPlace: this.defaultPlace(),
-    onPlaceChange: (place) => this.placeChange.emit(place),
-    resizable: this.resizable(),
-    minWidth: this.minWidth(),
-    minHeight: this.minHeight(),
-    messages: this.messages(),
-  })).mount;
-  protected look(): string {
-    return DIALOG_CLASS.dialog;
-  }
-  protected side(): null {
-    return null;
   }
 }
 

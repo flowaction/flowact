@@ -1,0 +1,36 @@
+import { createFloating, DIALOG_CLASS, type FloatingPanelMessages, type FloatingPlace } from '@flowact/ui';
+import { booleanAttribute, Component, input, output, type Signal, viewChild } from '@angular/core';
+import { Dialog as DialogRoot } from '@ui-sdk/angular/dialog';
+import { HOST, IMPORTS, TEMPLATE, Window } from './dialog.ts';
+import { maybeNumber } from './form-control.ts';
+import { maybe } from './overlay.ts';
+
+/** A window that leaves the page usable, moved by its head and sized by its corner. */
+@Component({ selector: 'fs-floating-panel', imports: IMPORTS, template: TEMPLATE, host: HOST })
+export class FloatingPanel extends Window {
+  readonly defaultPlace = input<Partial<FloatingPlace>>();
+  /** Runs once a move or a resize ends, for an app that keeps the place. */
+  readonly placeChange = output<FloatingPlace>();
+  readonly resizable = input(true, { transform: booleanAttribute });
+  readonly minWidth = input(undefined, { transform: maybeNumber });
+  readonly minHeight = input(undefined, { transform: maybeNumber });
+  override readonly modal = input(false, { transform: booleanAttribute });
+  override readonly closeOnOutsidePress = input<boolean | undefined, unknown>(false, { transform: maybe });
+  override readonly messages = input<Partial<FloatingPanelMessages>>();
+  /** @internal */
+  readonly root: Signal<unknown> = viewChild(DialogRoot);
+  protected override readonly tools: ((el: HTMLElement) => () => void) | undefined = createFloating(() => ({
+    defaultPlace: this.defaultPlace(),
+    onPlaceChange: (place) => this.placeChange.emit(place),
+    resizable: this.resizable(),
+    minWidth: this.minWidth(),
+    minHeight: this.minHeight(),
+    messages: this.messages(),
+  })).mount;
+  protected look(): string {
+    return DIALOG_CLASS.dialog;
+  }
+  protected side(): null {
+    return null;
+  }
+}
