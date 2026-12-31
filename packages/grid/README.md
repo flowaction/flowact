@@ -566,6 +566,30 @@ createGrid(el, { headerWrap: true, columns: [{ id: 'name', header: 'Name of the 
 - The Gantt's own table does not take it. The scale header on the right is not rebuilt when a column width changes, so the two sides would stop lining up.
 - Exports and output do not use the header height.
 
+## Row order
+
+`rowOrder` lets the user put rows in an order of their own, kept in a field of the record.
+
+```ts
+createGrid(container, {
+  source: store,                   // needs transact
+  columns,
+  query: { parent: (r) => r.parent },
+  rowOrder: {
+    field: 'rank',                 // a string field that holds the row's place
+    parent: 'parent',              // optional: a move may also give a row another tree parent
+    canDrop: ({ record, to }) => to.parent !== 'archive',  // optional: asked for a new parent, null for the top level
+  },
+});
+```
+
+- The grid adds a left-pinned column of handles (`MOVE_COLUMN`). A drag moves the row, or every selected row when the pressed one is selected, and children go with their parent. A line shows where the rows land, and a frame shows the row they go into. Escape cancels.
+- A press on a handle, or Enter on its cell, opens a menu with the same moves, for a user who does not drag.
+- Alt+Up and Alt+Down move the row past its neighbor. With `parent`, Alt+Left moves it out one level and Alt+Right into the row above. In a right-to-left grid Left and Right swap.
+- A move writes the moved records alone, in one transaction, so one undo puts it back. The value is an order key, the same kind the Kanban uses (`keyBetween` in `flowact/kanban`). Records without a key stand last, in the order of the source, and the first move beside them gives every row of that parent a key. A service with another notation passes `field: { read, write, order }` (`RankField`).
+- While a column or `query.sort` sorts the rows, nothing moves and the live region says why (`messages.moveSorted`). A locked record (`editable` of the source), a place in another group, a row's own child, and a parent `canDrop` refuses are refused too (`messages.moveRefused`).
+- In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
+
 ## Column state
 
 ```ts

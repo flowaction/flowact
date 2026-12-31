@@ -153,6 +153,7 @@ export const GRID = {
   cellSelection: 'recreate',
   selectAll: 'recreate',
   selection: 'setter',
+  rowOrder: 'recreate',
   onSelectionChange: 'callback',
   onOpen: 'callback',
   onPaste: 'callback',

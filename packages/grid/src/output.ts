@@ -60,8 +60,8 @@ const SORT_SIZE = 11;
 const WRAP_LEADING = 1.4;
 /** The grid's own cap on a row's height. */
 const MAX_ROW = 100_000;
-/** `SELECT_COLUMN`, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
-const SELECT = 'fs-select';
+/** The columns the grid adds, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
+const TOOL = /^fs-(?:select|move)$/;
 
 /** A column's `align` as a text anchor. */
 const anchor = (align: 'start' | 'center' | 'end' | undefined): SceneText['anchor'] => (align === 'center' ? 'middle' : (align ?? 'start'));
@@ -160,7 +160,7 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
   }
 
   // Columns: the visible ones but the selection column, and with `visible` only the unpinned ones scrolled into view.
-  let shown = lay.cols.flatMap((c, d) => (c.id === SELECT ? [] : [d]));
+  let shown = lay.cols.flatMap((c, d) => (TOOL.test(c.id) ? [] : [d]));
   if (options.visible) {
     if (!root.clientWidth || !root.clientHeight) throw new RangeError('gridScene visible needs the grid shown on screen, with a size');
     const from = Math.abs(root.scrollLeft);

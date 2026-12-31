@@ -208,6 +208,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     cellSelection?: boolean | undefined;
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridSelection | GridQuerySelection | undefined;
+    rowOrder?: GridOptions<R>['rowOrder'];
     zone?: string | undefined;
     calendar?: GridOptions<R>['calendar'];
     locale?: string | undefined;

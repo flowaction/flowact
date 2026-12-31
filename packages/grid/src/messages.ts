@@ -108,6 +108,21 @@ export interface GridMessages {
   found?(found: GridFound | null, header: string, text: string): string;
   /** Announced when `setSearch` refuses: a pivot, or a range-mode server that does not take `ServerQuery.search`. */
   readonly cannotSearch?: string;
+  /** Header of the column of handles that `rowOrder` adds. */
+  readonly moveColumn?: string;
+  /** Name of a row's handle and of the menu it opens. `name` is the text of the record's tree column. */
+  moveRow?(name: string): string;
+  /** The menu's moves: past the row above or below, out of the parent, into the row above. */
+  readonly moveUp?: string;
+  readonly moveDown?: string;
+  readonly moveOut?: string;
+  readonly moveIn?: string;
+  /** Announced after a move of `rows` rows. `target` names the row they went before, after or into. */
+  rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
+  /** Announced when a move is refused because a column or the query sorts the rows. */
+  readonly moveSorted?: string;
+  /** Announced when a move is refused for the place: a locked row, another group, a row's own child, or `canDrop`. */
+  readonly moveRefused?: string;
   /** Header name while several sort keys apply. */
   sortPriority(header: string, priority: number): string;
   columnMenu(header: string): string;
@@ -226,6 +241,15 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rowsFound: (rows) => `${counted(rows, 'row')} found`,
   found: (found, header, text) => (found ? `Match ${found.at} of ${found.count}, ${header}, ${text || 'empty'}` : 'No matches'),
   cannotSearch: 'This grid cannot search',
+  moveColumn: 'Move',
+  moveRow: (name) => `Move ${name}`,
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveOut: 'Move out one level',
+  moveIn: 'Move into the row above',
+  rowsMoved: (rows, place, target) => `${counted(rows, 'row')} moved ${place} ${target}`,
+  moveSorted: 'Rows cannot be moved while the grid is sorted. Clear the sort first.',
+  moveRefused: 'The row cannot be moved there',
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
   columnMenu: (header) => `${header} column menu`,
   sortAscending: 'Sort ascending',

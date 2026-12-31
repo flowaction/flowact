@@ -25,6 +25,8 @@ export declare const LONG_PRESS_MS = 500;
 
 export declare const LONG_PRESS_TOLERANCE_PX = 15;
 
+export declare const ORDER_KEYS: RankOrder;
+
 export interface OpenInfo<R> {
     readonly id: Id;
     readonly record: R;
@@ -37,6 +39,17 @@ export type OpenPart = 'item' | 'row' | 'undated' | 'more' | 'card' | 'node';
 
 export interface PngOptions {
     readonly scale?: number;
+}
+
+export interface RankField<R> extends RecordField<R, string> {
+    readonly order?: RankOrder;
+}
+
+export interface RankOrder {
+    valid(rank: string): boolean;
+    compare(a: string, b: string): number;
+    between(a: string | null, b: string | null, n: number): string[];
+    even(n: number): string[];
 }
 
 export type ReadOnly<R> = boolean | ((record: R) => boolean);
@@ -123,7 +136,15 @@ export declare function createVirtualList<T>(container: HTMLElement, options: Vi
 
 export declare function edgeScroll(el: HTMLElement, onScroll: () => void, inset?: () => number): EdgeScroll;
 
+export declare function evenKeys(n: number): string[];
+
 export declare function holdPan(el: HTMLElement, pointer: number, dragging: () => boolean, also?: EventTarget | null): void;
+
+export declare function isOrderKey(key: unknown): key is string;
+
+export declare function keyBetween(a: string | null, b: string | null): string;
+
+export declare function keysBetween(a: string | null, b: string | null, n: number): string[];
 
 export declare function onThemeChange(el: Element, fn: () => void): () => void;
 
@@ -137,6 +158,8 @@ export declare function placeTooltip(anchor: TooltipAnchor, w: number, h: number
 };
 
 export declare function printPages(pages: readonly Scene[]): Promise<void>;
+
+export declare function ranksBetween(order: RankOrder, left: string | null | undefined, right: string | null | undefined, n: number): string[] | null;
 
 export declare function readDensity(el: Element): number;
 

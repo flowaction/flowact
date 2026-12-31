@@ -261,6 +261,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() cellSelection?: boolean | undefined;
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridSelection | GridQuerySelection | undefined;
+  /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
+  @Input() rowOrder?: GridOptions<R>['rowOrder'];
   /** The zone `time` columns show, filter, and write times in. See `GridOptions.zone`. A change recreates the grid. */
   @Input() zone?: string | undefined;
   @Input() calendar?: GridOptions<R>['calendar'];

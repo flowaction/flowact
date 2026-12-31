@@ -5,6 +5,8 @@ Public surface of the package's `.` export, generated from its declarations with
 ```ts
 export { type ColumnFilter, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
 
+export { type RankField, type RankOrder } from '@flowact/dom';
+
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
 export interface CellContext<R> {
@@ -241,6 +243,15 @@ export interface GridMessages {
     rowsFound?(rows: number): string;
     found?(found: GridFound | null, header: string, text: string): string;
     readonly cannotSearch?: string;
+    readonly moveColumn?: string;
+    moveRow?(name: string): string;
+    readonly moveUp?: string;
+    readonly moveDown?: string;
+    readonly moveOut?: string;
+    readonly moveIn?: string;
+    rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
+    readonly moveSorted?: string;
+    readonly moveRefused?: string;
     sortPriority(header: string, priority: number): string;
     columnMenu(header: string): string;
     readonly sortAscending: string;
@@ -305,6 +316,7 @@ export interface GridOptions<R> {
     readonly onFocusChange?: (focus: GridFocus) => void;
     readonly rowSelection?: boolean;
     readonly checkboxSelection?: boolean;
+    readonly rowOrder?: RowOrder<R>;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
     readonly selection?: GridSelection | GridQuerySelection;
@@ -402,6 +414,8 @@ export interface GridSource<R> extends RowSource<R> {
     editable?(id: Id): boolean;
 }
 
+export declare const MOVE_COLUMN = "fs-move";
+
 export interface PasteResult {
     readonly written: number;
     readonly errors: readonly CellError[];
@@ -473,6 +487,12 @@ export interface PivotSeries {
 }
 
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
+
+export interface RowOrder<R> {
+    readonly field: FieldOf<R, string> | RankField<R>;
+    readonly parent?: FieldOf<R, Id | null> | RecordField<R, Id | null>;
+    readonly canDrop?: (drop: DropQuery<R>) => boolean;
+}
 
 export declare const SELECT_COLUMN = "fs-select";
 

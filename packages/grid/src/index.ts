@@ -3,7 +3,9 @@ export type { CellContext, CellView, ColumnDef, ColumnSetting, ColumnState, Colu
 export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './editors.ts';
 export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowHeights } from './grid.ts';
-export { SELECT_COLUMN, createGrid } from './grid.ts';
+export { MOVE_COLUMN, SELECT_COLUMN, createGrid } from './grid.ts';
+export type { RowOrder } from './order.ts';
+export type { RankField, RankOrder } from '@flowact/dom';
 export type { FilterPanelMessages, GridFound, GridMessages, PivotPanelMessages, PivotPanelZone } from './messages.ts';
 export { DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES } from './messages.ts';
 export type { GridPivot, GridPivotEngine, GridPivotLevel, GridPivotValue, PivotPoint, PivotSeries } from './pivot.ts';

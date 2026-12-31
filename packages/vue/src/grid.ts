@@ -146,6 +146,8 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
+    rowOrder: { type: Object as PropType<GridOptions<AnyRecord>['rowOrder']> },
     /** The zone `time` columns show, filter, and write times in. See `GridOptions.zone`. A change recreates the grid. */
     zone: { type: String },
     calendar: { type: Object as PropType<GridOptions<AnyRecord>['calendar']> },

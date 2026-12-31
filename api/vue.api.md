@@ -760,6 +760,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -876,6 +879,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
+    };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
     };
     zone: {
         type: StringConstructor;
@@ -1164,16 +1170,16 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         readonly from: readonly import("@flowact/kanban").CardPlace[];
         readonly to: import("@flowact/kanban").CardPlace;
     }) => any;
+    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
+        readonly to: import("@flowact/kanban").CardPlace;
+        readonly refusal: import("@flowact/kanban").MoveRefusal;
+    }) => any;
     onSelectionChange?: (_: import("@flowact/dom").SelectionChange) => any;
     onFocusChange?: (_: {
         readonly id: Id | null;
     }) => any;
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
-    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
-        readonly to: import("@flowact/kanban").CardPlace;
-        readonly refusal: import("@flowact/kanban").MoveRefusal;
-    }) => any;
     onCollapseChange?: (_: {
         readonly kind: import("@flowact/kanban").CollapseKind;
         readonly id: import("@flowact/data").Scalar;
