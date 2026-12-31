@@ -1,6 +1,6 @@
 import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type Attrs, type VirtualController, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, afterRenderEffect, Component, computed, contentChild, DestroyRef, inject, input, output, signal, TemplateRef, untracked } from '@angular/core';
+import { afterRenderEffect, Component, computed, contentChild, DestroyRef, inject, input, output, signal, TemplateRef, untracked } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { drawAttrs, given } from './part.ts';
 
@@ -46,11 +46,11 @@ export class VirtualScroller<T> {
       onEndReached: () => this.endReached.emit(),
       onRangeChange: (range) => this.rangeChange.emit(range),
     });
-    afterNextRender(() => (handle = mountVirtual(element, untracked(state), (rows) => this.rows.set(rows))));
+    // The mount asks for rows too. It runs here, after `shown` is read, so those rows are placed once they are drawn.
     afterRenderEffect(() => {
       this.shown();
       const next = state();
-      untracked(() => handle?.update(next));
+      untracked(() => (handle ? handle.update(next) : (handle = mountVirtual(element, next, (rows) => this.rows.set(rows)))));
     });
     inject(DestroyRef).onDestroy(() => handle?.destroy());
   }
