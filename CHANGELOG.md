@@ -4,6 +4,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/scheduling`](packages/scheduling/README.md#rules), [`flowact/gantt`](packages/gantt/README.md#api): A task can have two dated constraints, such as start no earlier than one day and finish no later than another. `fields.secondConstraint` maps the second.
+- [`flowact/scheduling`](packages/scheduling/README.md#cycles-and-other-time-zones): `expandCalendar` makes a calendar from a cycle longer than a week or from office hours in another time zone.
 - [`flowact/scheduling`](packages/scheduling/README.md#load-calculation): The capacity of a resource can change over time. `capacity` gives a number or intervals with units of their own, and the load, free time, overlap refusal, and leveling follow it in the Gantt and the Scheduler. [`flowact/mspdi`](packages/mspdi/README.md#working-calendar) reads `AvailabilityPeriods` and writes them with `setMspdiCapacity`.
 - [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`.

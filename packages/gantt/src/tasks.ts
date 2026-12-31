@@ -540,6 +540,7 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
     const end = times.end(r);
     const parent = read<Id>(r, fields.parent);
     const constraint = read<Constraint>(r, fields.constraint);
+    const secondConstraint = read<Constraint>(r, fields.secondConstraint);
     const calendar = reader.calendarKey(r);
     const kind = reader.kind(r);
     const key = fields.projectKey;
@@ -550,6 +551,7 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
       ...(parent !== undefined && { parent }),
       ...(projectKey !== undefined && { projectKey }),
       ...(constraint !== undefined && { constraint }),
+      ...(secondConstraint !== undefined && { secondConstraint }),
       ...(calendar !== undefined && { calendar }),
       ...(start !== undefined && { start }),
       ...(end !== undefined && { end }),

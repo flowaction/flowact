@@ -29,6 +29,11 @@ interface TaskFields<Id> {
   readonly calendar?: string;
   /** Ignored on summary tasks. Without one, a task is ASAP when planning from the start and ALAP when planning from the end. */
   readonly constraint?: Constraint;
+  /**
+   * A second dated constraint, held together with `constraint`, such as start no earlier than one day and finish no
+   * later than another. ASAP and ALAP here do nothing.
+   */
+  readonly secondConstraint?: Constraint;
   /** Pins the start. The engine never moves the task and reports the bounds it breaks as conflicts. */
   readonly fixedStart?: Minute;
   /**
@@ -275,8 +280,9 @@ interface Graph {
   readonly sk: Snap[];
   readonly ek: Snap[];
   readonly lo: number[];
-  /** Whether the task's dated constraint reads a start (SNET, SNLT, MSO) rather than an end. Only a milestone reads it. */
-  readonly conS: boolean[];
+  /** Whether the dated constraint behind `lo` or `hi` reads a start (SNET, SNLT, MSO) rather than an end. Only a milestone reads it. */
+  readonly loS: boolean[];
+  readonly hiS: boolean[];
   /** Whether the stored start in `keep` names the start of the work at that position, not the end of the work before it. */
   readonly keepS: boolean[];
   readonly hi: number[];
@@ -517,7 +523,7 @@ function hubLimits(g: Graph, p: Placement, s: number, placed: Placement | null):
  * and what a task has done sit there too.
  */
 const farBound = (g: Graph, i: number, forward: boolean): readonly [bound: number, cause: number, atStart: boolean] =>
-  forward ? [g.hi[i]!, CONSTRAINT, g.conS[i]!] : g.from[i]! > g.lo[i]! ? [g.from[i]!, g.fromC[i]!, true] : [g.lo[i]!, CONSTRAINT, g.conS[i]!];
+  forward ? [g.hi[i]!, CONSTRAINT, g.hiS[i]!] : g.from[i]! > g.lo[i]! ? [g.from[i]!, g.fromC[i]!, true] : [g.lo[i]!, CONSTRAINT, g.loS[i]!];
 
 /**
  * Earliest start position for leaf `v`: links, its constraint's lower bound, and the start anchor. Sets `boundCause`
@@ -528,7 +534,7 @@ function lower(g: Graph, p: Placement, v: number, anchor: number): number {
   let cause = boundCause;
   let atStart = boundStart;
   if (g.lo[v]! > best) (best = g.lo[v]!), (cause = CONSTRAINT);
-  if (g.conS[v] && g.lo[v]! > atStart) atStart = g.lo[v]!;
+  if (g.loS[v] && g.lo[v]! > atStart) atStart = g.lo[v]!;
   const a = earliest(g.cal[v]!, g.dur[v]!, false, anchor);
   // What has happened sits where it happened: the project anchor does not reach a task with actual dates.
   if (g.as[v] === null) {
@@ -639,6 +645,20 @@ function statusOf<Id>(input: ScheduleInput<Id, unknown>, live: readonly Schedule
   return (key !== undefined ? input.statusDates!.get(key) : undefined) ?? input.statusDate;
 }
 
+/** Narrows the bounds of leaf `i`, whose length is `d`, to dated constraint `c`. ASAP and ALAP bound nothing. */
+function constrain<Id>(g: Graph, i: number, t: ScheduleTask<Id>, c: Constraint, d: number): void {
+  if (c.type === 'ASAP' || c.type === 'ALAP') return;
+  const bounds = CONSTRAINT_BOUNDS[c.type];
+  if (!bounds) throw new ScheduleError(`task ${String(t.id)}: unknown constraint ${String(c.type)}`);
+  const [l, h] = bounds(g.cal[i]!, d, asMinute((c as { readonly date: Minute }).date));
+  const start = c.type === 'SNET' || c.type === 'SNLT' || c.type === 'MSO';
+  // At the same bound, one that reads a start places a milestone there, as a link does.
+  if (l > g.lo[i]!) (g.lo[i] = l), (g.loS[i] = start);
+  else if (l === g.lo[i]! && start) g.loS[i] = true;
+  if (h < g.hi[i]!) (g.hi[i] = h), (g.hiS[i] = start);
+  else if (h === g.hi[i]! && start) g.hiS[i] = true;
+}
+
 /** Snaps, constraint bounds, pin and kept start of task `i`, from its calendar and duration already in `g`. */
 function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolean, preserve: boolean, status: Minute | undefined, override: boolean): void {
   let d = (g.col[i] = g.dur[i]!);
@@ -646,7 +666,7 @@ function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolea
   g.sk[i] = d > 0 ? S : milestoneSnap;
   g.ek[i] = d > 0 ? E : milestoneSnap;
   g.lo[i] = -Infinity;
-  g.conS[i] = false;
+  g.loS[i] = g.hiS[i] = false;
   g.hi[i] = Infinity;
   g.mode[i] = OTHER;
   g.fixed[i] = null;
@@ -687,24 +707,19 @@ function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolea
       g.fromC[i] = now > base ? STATUS : ACTUAL;
       g.linked[i] = !override;
     }
-    const c = t.kind === 'summary' ? undefined : t.constraint;
     g.mode[i] = g.fixed[i] === null ? ASAP : OTHER;
     // Only the constraints on the end reach the work a task has left.
-    if (c && (c.type === 'FNET' || c.type === 'FNLT' || c.type === 'MFO')) [g.lo[i], g.hi[i]] = CONSTRAINT_BOUNDS[c.type](cal, d, asMinute(c.date));
+    if (t.kind !== 'summary') for (const c of [t.constraint, t.secondConstraint]) if (c && (c.type === 'FNET' || c.type === 'FNLT' || c.type === 'MFO')) constrain(g, i, t, c, d);
     return;
   }
   if (status !== undefined) g.from[i] = earliest(cal, d, false, status);
-  const type = (t.kind === 'summary' ? undefined : t.constraint?.type) ?? (forward ? 'ASAP' : 'ALAP');
-  if (type === 'ASAP') g.mode[i] = ASAP;
-  else if (type === 'ALAP') g.mode[i] = ALAP;
-  else {
-    const bounds = CONSTRAINT_BOUNDS[type];
-    if (!bounds) throw new ScheduleError(`task ${String(t.id)}: unknown constraint ${String(type)}`);
-    const [l, h] = bounds(cal, d, asMinute((t.constraint as { date: number }).date));
-    g.lo[i] = l;
-    g.hi[i] = h;
-    g.conS[i] = type === 'SNET' || type === 'SNLT' || type === 'MSO';
+  const type = t.kind === 'summary' ? undefined : t.constraint?.type;
+  g.mode[i] = type === 'ASAP' ? ASAP : type === 'ALAP' ? ALAP : OTHER;
+  if (t.kind !== 'summary') {
+    if (t.constraint) constrain(g, i, t, t.constraint, d);
+    if (t.secondConstraint) constrain(g, i, t, t.secondConstraint, d);
   }
+  if (type === undefined && g.lo[i] === -Infinity && g.hi[i] === Infinity) g.mode[i] = forward ? ASAP : ALAP;
   if (t.fixedStart !== undefined) g.fixed[i] = earliest(cal, d, false, t.fixedStart);
   else if (preserve && t.start !== undefined) {
     g.keep[i] = g.sk[i] === S ? minPos(cal, S, t.start) : maxPos(cal, E, t.start);
@@ -809,7 +824,8 @@ function compile<Id, LinkId>(input: ScheduleInput<Id, LinkId>, forward: boolean,
     sk: new Array<Snap>(n),
     ek: new Array<Snap>(n),
     lo: new Array<number>(n),
-    conS: new Array<boolean>(n),
+    loS: new Array<boolean>(n),
+    hiS: new Array<boolean>(n),
     keepS: new Array<boolean>(n),
     hi: new Array<number>(n),
     mode: new Array<number>(n),
@@ -1114,8 +1130,8 @@ export class Engine<Id, LinkId> {
 
     const { g, live } = s;
     const olds = edited.map(([i]) => {
-      const was = [g.cal[i]!, g.dur[i]!, g.sk[i]!, g.ek[i]!, g.lo[i]!, g.hi[i]!, g.conS[i]!, g.mode[i]!, g.fixed[i] ?? null, g.keep[i] ?? null, g.keepS[i]!, live[i]!, g.as[i] ?? null, g.ae[i] ?? null, g.col[i]!, g.from[i]!, g.fromC[i]!, g.linked[i]!] as const;
-      this.later(() => ([g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.conS[i], g.mode[i], g.fixed[i], g.keep[i], g.keepS[i], live[i], g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i]] = was));
+      const was = [g.cal[i]!, g.dur[i]!, g.sk[i]!, g.ek[i]!, g.lo[i]!, g.hi[i]!, g.loS[i]!, g.mode[i]!, g.fixed[i] ?? null, g.keep[i] ?? null, g.keepS[i]!, live[i]!, g.as[i] ?? null, g.ae[i] ?? null, g.col[i]!, g.from[i]!, g.fromC[i]!, g.linked[i]!, g.hiS[i]!] as const;
+      this.later(() => ([g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.loS[i], g.mode[i], g.fixed[i], g.keep[i], g.keepS[i], live[i], g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i], g.hiS[i]] = was));
       return was;
     });
     for (const [i, t] of edited) {
@@ -1220,9 +1236,9 @@ export class Engine<Id, LinkId> {
    */
   private moves(i: number, was: readonly unknown[]): boolean {
     const { g, first } = this.s;
-    const now = [g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.conS[i], g.mode[i], g.fixed[i]];
+    const now = [g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.loS[i], g.mode[i], g.fixed[i]];
     if (now.some((v, k) => v !== was[k])) return true;
-    if ([g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i]].some((v, k) => v !== was[k + 12])) return true;
+    if ([g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i], g.hiS[i]].some((v, k) => v !== was[k + 12])) return true;
     const q = first.q[i]!;
     // The same stored start on the other side of the same work position moves nothing but what a milestone shows.
     if (g.keep[i] === was[9]) return g.keepS[i] !== was[10];

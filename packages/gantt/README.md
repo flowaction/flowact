@@ -50,6 +50,7 @@ const gantt = createGantt(container, {
   fields: {                               // TaskFieldMap (the same mapping as autoSchedule, time fields allowed) plus view-only fields. baseline can also be a time field
     start: 'start', end: 'end', duration: 'duration', kind: 'type', parent: 'parent',
     predecessors: 'preds', constraint: 'constraint', calendar: 'calendar',
+    secondConstraint: 'limit',            // optional. A second dated constraint held together with constraint, such as finish no later than. The task detail editor leaves it as it is
     name: 'text', progress: 'progress',   // progress is 0..1. name, progress, kind, parent, constraint, calendar take a key or a RecordField accessor
     baselineStart: 'plannedStart', baselineEnd: 'plannedEnd',
     deadline: 'dueAt',                    // time field allowed. A date-only value means the end of that day

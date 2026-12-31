@@ -46,6 +46,7 @@ export interface BarInfo {
     readonly alternativeEnd?: Minute;
     readonly late: boolean;
     readonly constraint?: Constraint;
+    readonly secondConstraint?: Constraint;
     readonly conflict?: boolean;
     readonly selected: boolean;
     readonly rollup?: readonly RollupInfo[];

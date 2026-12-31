@@ -118,6 +118,8 @@ export interface BarInfo {
   readonly late: boolean;
   /** With `GanttOptions.constraints`, the task's constraint (`fields.constraint`). */
   readonly constraint?: Constraint;
+  /** And its second one (`fields.secondConstraint`). */
+  readonly secondConstraint?: Constraint;
   /** With `GanttOptions.constraints`, the full scheduling pass reports a conflict on the task (`ScheduleResult.conflicts`). */
   readonly conflict?: boolean;
   readonly selected: boolean;
@@ -1720,7 +1722,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * children carry what happened. Nothing without an actual field, so a Gantt that maps none reads no record.
    */
   const actualOf = (r: R): Actual | undefined => (actuals && reader.kind(r) !== 'summary' ? reader.times.actual(r) : undefined);
-  const constraintOf = (r: R): Constraint | undefined => (options.constraints ? reader.read<Constraint>(r, fields.constraint) : undefined);
+  /** The constraint fields the store maps. */
+  const constraintFields = [fields.constraint, fields.secondConstraint].filter((f) => f !== undefined);
   /** Deadline, baseline, actual and shown constraint times of a record, which the scale covers so they can be scrolled to. */
   const markTimes = (r: R): (Minute | undefined)[] => [
     fields.deadline === undefined ? undefined : reader.times.minute(fields.deadline, r, true),
@@ -1730,7 +1733,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const at = baselineOf(r, b);
       return [at?.start, at?.end];
     }),
-    dateOf(constraintOf(r)),
+    ...(options.constraints ? constraintFields.map((f) => dateOf(reader.read<Constraint>(r, f))) : []),
   ];
   /** The earliest and latest deadline, baseline, or marker time, read when the store or the markers change, not on every drag step. */
   let markRange = { lo: Infinity, hi: -Infinity };
@@ -2174,7 +2177,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const alt = alternative?.get(id);
     const act = actualOf(r);
     const off = inactive.has(id);
-    const constraint = off ? undefined : constraintOf(r);
+    const [constraint, secondConstraint] = off || !options.constraints ? [] : [fields.constraint, fields.secondConstraint].map((f) => reader.read<Constraint>(r, f));
     const progress =
       span.kind === 'summary'
         ? rolledOf(id)
@@ -2205,6 +2208,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       ...(alt && { alternativeStart: alt.start, alternativeEnd: alt.end }),
       late: deadline !== undefined && span.end > deadline,
       ...(constraint && { constraint }),
+      ...(secondConstraint && { secondConstraint }),
       ...(options.constraints && critical?.conflicts.has(id) && { conflict: true }),
       selected: selected.has(id),
       ...(rollups.has(id) && { rollup: rollups.get(id)!.flatMap((k) => (spans.has(k) ? [{ name: nameOf(k), kind: spans.get(k)!.kind, start: spans.get(k)!.start, end: spans.get(k)!.end }] : [])) }),
@@ -2472,16 +2476,19 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (options.constraints) {
       for (let i = range.start; i < range.end; i++) {
         const id = idAt(i);
-        const c = id === undefined || inactive.has(id) ? undefined : constraintOf(store.get(id)!);
-        if (!c || !('date' in c)) continue;
-        const x = xOf(scale, c.date);
-        if (!barVisible(x, 0, L, Rx)) continue;
-        const el = constraintEls.take(String(id));
-        setAttr(el, 'data-id', String(id));
-        setAttr(el, 'data-side', constraintSide(c)!);
-        setStyle(el, 'left', bodyX(x));
-        setStyle(el, 'top', bodyY(i * rh + 2));
-        setStyle(el, 'height', rh - 4);
+        if (id === undefined || inactive.has(id)) continue;
+        constraintFields.forEach((f, k) => {
+          const c = reader.read<Constraint>(store.get(id)!, f);
+          if (!c || !('date' in c)) return;
+          const x = xOf(scale, c.date);
+          if (!barVisible(x, 0, L, Rx)) return;
+          const el = constraintEls.take(`${k}:${String(id)}`);
+          setAttr(el, 'data-id', String(id));
+          setAttr(el, 'data-side', constraintSide(c)!);
+          setStyle(el, 'left', bodyX(x));
+          setStyle(el, 'top', bodyY(i * rh + 2));
+          setStyle(el, 'height', rh - 4);
+        });
       }
     }
     constraintEls.end();
@@ -2720,11 +2727,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   // A changed constraint moves no stored date, only the schedule the critical marks and conflicts come from.
   // Compared by value: an accessor may build a new object on every read.
-  const scheduled = (): boolean => fields.constraint !== undefined && Boolean(options.critical || options.slack || options.constraints);
-  const reconstrained = (c: Change<R>): boolean => {
-    const [a, b] = [c.before!, c.after!].map((r) => reader.read<Constraint>(r, fields.constraint));
-    return a?.type !== b?.type || dateOf(a) !== dateOf(b);
-  };
+  const scheduled = (): boolean => constraintFields.length > 0 && Boolean(options.critical || options.slack || options.constraints);
+  const reconstrained = (c: Change<R>): boolean =>
+    constraintFields.some((f) => {
+      const [a, b] = [c.before!, c.after!].map((r) => reader.read<Constraint>(r, f));
+      return a?.type !== b?.type || dateOf(a) !== dateOf(b);
+    });
   // Compared by value, as the read is a boolean; the spans pass also runs the deferred engine pass.
   const reactivated = (c: Change<R>): boolean => fields.active !== undefined && reader.times.active(c.before!) !== reader.times.active(c.after!);
   const marksMoved = (c: Change<R>): boolean => {
@@ -3505,6 +3513,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (s.shown && !s.shown.result.ok && s.shown.key === key) return refuseOrAsk(id, s.shown.result.refusal, write, text);
     save(id, write, text, write);
   };
+  /** Whether a task from `start` to `end` on calendar `cal` breaks dated constraint `c`. */
+  const breaks = (c: Constraint | undefined, cal: WorkCalendar, start: Minute, end: Minute): boolean => {
+    if (!c || !('date' in c)) return false;
+    const at = cal.workBetween(c.date, c.type === 'MSO' || c.type[0] === 'S' ? start : end);
+    return c.type.endsWith('NET') ? at < 0 : c.type.endsWith('NLT') ? at > 0 : at !== 0;
+  };
   /**
    * What `write` makes the tasks it edits break of their own dated constraints: a start or end dragged or typed past its
    * own SNET, SNLT, FNET, FNLT, MSO or MFO, which the engine would put back at the bound without a word. A conflict like
@@ -3514,8 +3528,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * hold them to it.
    */
   const ownBreaks = (write: Write): Refusal | undefined => {
-    const field = fields.constraint;
-    if (!options.scheduler || (field === undefined && options.unloaded === undefined)) return undefined;
+    if (!options.scheduler || (constraintFields.length === 0 && options.unloaded === undefined)) return undefined;
     const { times } = reader;
     const edited = new Map<Id, R>();
     const get = (id: Id): R | undefined => edited.get(id) ?? store.get(id);
@@ -3535,11 +3548,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const cal = reader.calendarOf(r);
       // A duration is the length unless the edit wrote the end, as autoSchedule reads it.
       const finish = kind === 'milestone' ? start! : duration !== undefined && end === times.end(before) ? cal.add(start!, duration) : end!;
-      const c = field === undefined ? undefined : reader.read<Constraint>(r, field);
-      if (c && 'date' in c) {
-        const at = cal.workBetween(c.date, c.type === 'MSO' || c.type[0] === 'S' ? start! : finish);
-        if (c.type.endsWith('NET') ? at < 0 : c.type.endsWith('NLT') ? at > 0 : at !== 0) conflicts.push({ task, violated: { kind: 'constraint' }, by: { kind: 'current' } });
-      }
+      if (constraintFields.some((f) => breaks(reader.read<Constraint>(r, f), cal, start!, finish))) conflicts.push({ task, violated: { kind: 'constraint' }, by: { kind: 'current' } });
       // A predecessor the store does not hold that the app holds to its dates: the scheduler never sees the link, so
       // the drop is weighed here the way the engine weighs a link it can see.
       if (options.unloaded)
@@ -3571,19 +3580,22 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** The `conflictChoices` question of `refuseOrAsk`, for a refusal already shown. `saved` runs once a choice is saved. */
   const ask = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     const { scheduler } = options;
-    const field = fields.constraint;
-    if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || field === undefined || asking) return;
-    const held = new Map<Id, { readonly type: DatedConstraintType; readonly date: Minute }>();
-    for (const c of refusal.conflicts) {
-      const r = c.violated.kind === 'constraint' ? store.get(c.task) : undefined;
-      const k = r === undefined ? undefined : reader.read<Constraint>(r, field);
-      if (k && 'date' in k) held.set(c.task, k);
+    if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || constraintFields.length === 0 || asking) return;
+    type Held = { readonly task: Id; readonly field: (typeof constraintFields)[number]; readonly c: { readonly type: DatedConstraintType; readonly date: Minute } };
+    let held: Held[] = [];
+    for (const task of new Set(refusal.conflicts.flatMap((c) => (c.violated.kind === 'constraint' ? [c.task] : [])))) {
+      const r = store.get(task);
+      if (r === undefined) continue;
+      for (const field of constraintFields) {
+        const c = reader.read<Constraint>(r, field);
+        if (c && 'date' in c) held.push({ task, field, c });
+      }
     }
-    if (!held.size) return;
+    if (!held.length) return;
     const version = store.version;
-    const plus = (to: (id: Id) => Constraint | undefined): Write => (d) => {
+    const plus = (to: (h: Held) => Constraint | undefined): Write => (d) => {
       write(d);
-      for (const t of held.keys()) d.update(t, (r) => writeField(r, field, to(t)));
+      for (const h of held) d.update(h.task, (r) => writeField(r, h.field, to(h)));
     };
     const passes = async (w: Write): Promise<Preview | null> => {
       try {
@@ -3594,15 +3606,26 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     };
     const remove = plus(() => undefined);
     void (async () => {
-      const removed = await passes(remove);
-      const to = new Map<Id, Minute>();
-      for (const [t, c] of held) {
-        const at = removed?.ok ? removed.tasks.get(t) : undefined;
-        to.set(t, (c.type === 'MSO' || c.type[0] === 'S' ? at?.start : at?.end) ?? c.date);
+      let removed = await passes(remove);
+      // Of a task held twice, only the constraint the edit breaks is asked about, and the other stays.
+      const free = removed?.ok ? removed.tasks : undefined;
+      const kept = held.filter((h) => {
+        if (!held.some((x) => x.task === h.task && x !== h)) return true;
+        const at = free?.get(h.task);
+        return !at || breaks(h.c, reader.calendarOf(store.get(h.task)!), at.start, at.end);
+      });
+      if (kept.length && kept.length < held.length) {
+        held = kept;
+        removed = await passes(remove);
       }
-      const move = plus((t) => ({ ...held.get(t)!, date: to.get(t)! }));
+      const to = new Map<Held, Minute>();
+      for (const h of held) {
+        const at = removed?.ok ? removed.tasks.get(h.task) : undefined;
+        to.set(h, (h.c.type === 'MSO' || h.c.type[0] === 'S' ? at?.start : at?.end) ?? h.c.date);
+      }
+      const move = plus((h) => ({ ...h.c, date: to.get(h)! }));
       // A move that keeps every date is the refused edit again.
-      const moves = [...held].some(([t, c]) => to.get(t) !== c.date);
+      const moves = held.some((h) => to.get(h) !== h.c.date);
       const ok = [removed?.ok === true, moves && (await passes(move))?.ok === true];
       if (destroyed || session || asking || store.version !== version || !ok.includes(true)) return;
       const dialog = doc.createElement('dialog');
@@ -3616,7 +3639,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const desc = doc.createElement('p');
       desc.className = 'fs-card-desc';
       desc.id = `${uid}-ask-text`;
-      desc.textContent = [...held].map(([t, c]) => msg.conflictText(nameOf(t), c, to.get(t)!)).join(' ');
+      desc.textContent = held.map((h) => msg.conflictText(nameOf(h.task), h.c, to.get(h)!)).join(' ');
       dialog.setAttribute('aria-labelledby', title.id);
       dialog.setAttribute('aria-describedby', desc.id);
       const button = (label: string, choice?: Write, enabled = true): HTMLButtonElement => {
@@ -3641,7 +3664,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const cancel = button(msg.conflictCancel);
       const foot = doc.createElement('div');
       foot.className = 'fs-dialog-foot';
-      foot.append(button(msg.conflictRemove(held.size), remove, ok[0]), button(msg.conflictMove(held.size), move, ok[1]), cancel);
+      foot.append(button(msg.conflictRemove(held.length), remove, ok[0]), button(msg.conflictMove(held.length), move, ok[1]), cancel);
       dialog.append(title, desc, foot);
       // Closing returns the focus to where it was (the bar after a keyboard move).
       dialog.addEventListener('close', () => {

@@ -20,6 +20,8 @@ export type {
   ScheduleTask,
   TaskDurationUnit,
 } from './schedule.ts';
+export type { CalendarRule } from './expand.ts';
+export { expandCalendar } from './expand.ts';
 export { schedule, ScheduleError } from './schedule.ts';
 export type { Segment, SegmentField, SegmentSpan, SegmentValue, SegmentWrite, WorkSegment } from './segments.ts';
 export { joinSegments, keySegments, moveSegment, placeSegments, resizeSegment, shiftSegments, splitSegment, workSegments } from './segments.ts';

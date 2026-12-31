@@ -163,8 +163,10 @@ const actualText = (b: BarInfo, duration: (work: number) => string): string =>
       ? `, started ${dateText(b, b.actualStart)}, finished ${dateText(b, b.actualEnd, true)}`
       : `, started ${dateText(b, b.actualStart)}${b.remaining === undefined ? '' : `, ${duration(b.remaining)} remaining`}`;
 const CONSTRAINT_WORDS = { ASAP: 'as soon as possible', ALAP: 'as late as possible', SNET: 'start no earlier than', SNLT: 'start no later than', FNET: 'finish no earlier than', FNLT: 'finish no later than', MSO: 'must start on', MFO: 'must finish on' } as const;
-const constraintText = (b: BarInfo, c = b.constraint): string =>
-  `${c && c.type !== 'ASAP' ? `, ${CONSTRAINT_WORDS[c.type]}${'date' in c ? ` ${dateText(b, c.date, c.type[0] === 'F' || c.type === 'MFO')}` : ''}` : ''}${b.conflict ? ', schedule conflict' : ''}`;
+const constraintText = (b: BarInfo): string =>
+  `${[b.constraint, b.secondConstraint]
+    .map((c) => (c && c.type !== 'ASAP' ? `, ${CONSTRAINT_WORDS[c.type]}${'date' in c ? ` ${dateText(b, c.date, c.type[0] === 'F' || c.type === 'MFO')}` : ''}` : ''))
+    .join('')}${b.conflict ? ', schedule conflict' : ''}`;
 const planText = (word: string, b: BarInfo, start: Minute | undefined, end: Minute | undefined): string =>
   start === undefined || end === undefined ? '' : `, ${word} ${b.kind === 'milestone' ? dateText(b, start) : `${dateText(b, start)} to ${dateText(b, end, true)}`}`;
 /**

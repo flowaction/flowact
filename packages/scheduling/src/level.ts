@@ -86,7 +86,8 @@ export interface LevelSource<R> {
   segments(r: R): readonly Segment[] | undefined;
   /** Has an actual date: leveling books its load and never moves it. */
   started(r: R): boolean;
-  constraint(r: R): Constraint | undefined;
+  /** Its constraint and its second one. */
+  constraints(r: R): readonly (Constraint | undefined)[];
   predecessors(r: R): readonly Predecessor[] | undefined;
   assignments(r: R): readonly Assignment[];
   calendarOf(r: R): WorkCalendar;
@@ -153,7 +154,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     source.segments(r) === undefined &&
     !source.started(r) &&
     at.start >= from &&
-    MOVABLE.has(source.constraint(r)?.type) &&
+    source.constraints(r).every((c) => MOVABLE.has(c?.type)) &&
     [...loadOf(r, at).values()].some((items) => items.some((x) => x.start < to && x.end > from));
 
   /** Per target resource, the load booked so far and the availability in each period. */
@@ -221,7 +222,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     let q = quiet.get(id);
     if (q === undefined) {
       quiet.set(id, false);
-      q = (successors.get(id) ?? []).every((s) => source.kind(source.get(s)) === 'summary' && source.constraint(source.get(s)) === undefined && isQuiet(s));
+      q = (successors.get(id) ?? []).every((s) => source.kind(source.get(s)) === 'summary' && source.constraints(source.get(s)).every((c) => c === undefined) && isQuiet(s));
       quiet.set(id, q);
     }
     return q;

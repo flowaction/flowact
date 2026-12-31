@@ -61,6 +61,8 @@ export type TaskFieldMap<R> = {
   readonly kind?: FieldOf<R, TaskKind | undefined> | RecordField<R, TaskKind>;
   readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
   readonly constraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+  /** A second dated constraint held together with `constraint` (`ScheduleTask.secondConstraint`). */
+  readonly secondConstraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
   /**
    * Which project the record belongs to (`ScheduleTask.projectKey`), as a key or read from the record: its status date
    * in `statusDates`, and the project a Gantt measures its critical path and slack in. A record with no value takes its
@@ -355,7 +357,7 @@ type Found = ReadonlyMap<Id, { readonly conflict: Conflict<Id, string>; readonly
  * and no duration is scheduled from its dates, and no pass writes it a duration.
  */
 export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldMap<R>, options: AutoScheduleOptions<U>): AutoScheduler<R> {
-  const watched = [fields.kind, fields.parent, fields.constraint, fields.durationUnit].filter((f) => f !== undefined);
+  const watched = [fields.kind, fields.parent, fields.constraint, fields.secondConstraint, fields.durationUnit].filter((f) => f !== undefined);
   const read = readField as <V>(r: R, f: keyof R | RecordField<R, V | undefined> | undefined) => V | undefined;
   // Merged calendars join this Map as tasks ask for them; the engine reads it at each computation.
   const assigned = fields.assignments === undefined ? undefined : assignmentField(fields.assignments);
@@ -695,6 +697,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const kind = read<TaskKind>(r, fields.kind) ?? 'task';
     const parent = read<Id>(r, fields.parent);
     const constraint = read<Constraint>(r, fields.constraint);
+    const secondConstraint = read<Constraint>(r, fields.secondConstraint);
     const projectKey = settings.statusDates && projectKeyOf(r);
     const { key: calendar, empty } = keyOf(r);
     const actual = times.actual(r);
@@ -704,6 +707,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
       ...(parent !== undefined && { parent }),
       ...(projectKey !== undefined && { projectKey }),
       ...(constraint !== undefined && { constraint }),
+      ...(secondConstraint !== undefined && { secondConstraint }),
       ...(calendar !== undefined && { calendar }),
       ...(start !== undefined && { start }),
       ...(end !== undefined && { end }),
@@ -1164,7 +1168,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
       },
       segments: (r) => times.segments(r)?.kept,
       started: (r) => times.actual(r) !== undefined,
-      constraint: (r) => read<Constraint>(r, fields.constraint),
+      constraints: (r) => [read<Constraint>(r, fields.constraint), read<Constraint>(r, fields.secondConstraint)],
       predecessors: (r) => times.predecessors(r),
       assignments: (r) => assigned.read(r),
       calendarOf,

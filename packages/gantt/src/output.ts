@@ -342,20 +342,24 @@ function deadlines(frame: Frame): SceneItem[] {
           return t === undefined ? undefined : { kind: 'rect', x: x0 + xOf(scale, t) - 1, y: y + 2, width: 2, height: rh - 4, fill };
         });
   if (!options.constraints) return out;
-  return out.concat(
-    perRow(frame, (_, r, y) => {
-      const c = reader.read<Constraint>(r, fields.constraint);
-      if (!c || !('date' in c)) return undefined;
-      const side = constraintSide(c);
-      const x = x0 + xOf(scale, c.date);
-      const [top, h] = [y + 2, rh - 4];
-      const line: SceneItem = { kind: 'rect', x: x - 1, y: top, width: 2, height: h, fill: ink };
-      if (side === 'fixed') return group('artifact', [line, { kind: 'rect', x: x - 4, y: top, width: 8, height: 2, fill: ink }, { kind: 'rect', x: x - 4, y: top + h - 2, width: 8, height: 2, fill: ink }]);
-      // The head points toward later times for `after`, earlier for `before`; later is leftward right to left.
-      const k = (side === 'after') !== rtl ? 1 : -1;
-      return group('artifact', [line, { kind: 'path', d: `M ${x + k} ${top} L ${x + 6 * k} ${top + 4} L ${x + k} ${top + 8} Z`, fill: ink }]);
-    }),
-  );
+  for (const field of [fields.constraint, fields.secondConstraint]) {
+    if (field === undefined) continue;
+    out.push(
+      ...perRow(frame, (_, r, y) => {
+        const c = reader.read<Constraint>(r, field);
+        if (!c || !('date' in c)) return undefined;
+        const side = constraintSide(c);
+        const x = x0 + xOf(scale, c.date);
+        const [top, h] = [y + 2, rh - 4];
+        const line: SceneItem = { kind: 'rect', x: x - 1, y: top, width: 2, height: h, fill: ink };
+        if (side === 'fixed') return group('artifact', [line, { kind: 'rect', x: x - 4, y: top, width: 8, height: 2, fill: ink }, { kind: 'rect', x: x - 4, y: top + h - 2, width: 8, height: 2, fill: ink }]);
+        // The head points toward later times for `after`, earlier for `before`; later is leftward right to left.
+        const k = (side === 'after') !== rtl ? 1 : -1;
+        return group('artifact', [line, { kind: 'path', d: `M ${x + k} ${top} L ${x + 6 * k} ${top + 4} L ${x + k} ${top + 8} Z`, fill: ink }]);
+      }),
+    );
+  }
+  return out;
 }
 
 /** The dashed box of each unloaded predecessor with dates, or one mark at the row's leading edge, as on screen. */

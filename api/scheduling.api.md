@@ -81,6 +81,15 @@ export type CalendarResult = {
     readonly refusal: Refusal;
 };
 
+export type CalendarRule = {
+    readonly cycle: readonly DayHours[];
+    readonly start: Minute;
+} | {
+    readonly calendar: CalendarSpec;
+    readonly zone: string;
+    readonly to: string;
+};
+
 export interface CalendarSpec {
     readonly week: readonly DayHours[];
     readonly exceptions?: Iterable<readonly [
@@ -456,6 +465,7 @@ export type TaskFieldMap<R> = {
     readonly kind?: FieldOf<R, TaskKind | undefined> | RecordField<R, TaskKind>;
     readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
     readonly constraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+    readonly secondConstraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
     readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
     readonly calendar?: FieldOf<R, string | undefined> | RecordField<R, string>;
     readonly durationUnit?: FieldOf<R, TaskDurationUnit | undefined> | RecordField<R, TaskDurationUnit>;
@@ -535,6 +545,11 @@ export declare function civilFromMinute(t: Minute): Required<CivilTime>;
 export declare const elapsedCalendar: WorkCalendar;
 
 export declare function epochDayOf(t: Minute): number;
+
+export declare function expandCalendar(rule: CalendarRule, period: {
+    readonly start: Minute;
+    readonly end: Minute;
+}): CalendarSpec;
 
 export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity, need: number, range: Span): readonly Span[];
 
