@@ -9,11 +9,11 @@ const STATES = ['All', 'On time', 'At risk', 'Late'].map((value) => ({ value, la
 const TODAY = 0.6;
 
 export default function PortfolioPlan() {
-  const [state, setState] = useState('All');
-  const shown = PROJECTS.filter((one) => state === 'All' || one.state === state);
+  const [status, setStatus] = useState('All');
+  const shown = PROJECTS.filter((one) => status === 'All' || one.state === status);
   return (
     <Stack gap={3}>
-      <Stack direction="row" gap={3} align="center" justify="between" wrap><Text size="sm" tone="muted" role="status">{shown.length} of {PROJECTS.length} projects</Text><ToggleGroup label="State" size="sm" items={STATES} value={[state]} onChange={([next]) => next && setState(next)} variant="segmented" emptiable={false} /></Stack>
+      <Stack direction="row" gap={3} align="center" justify="between" wrap><Text size="sm" tone="muted" role="status">{shown.length} of {PROJECTS.length} projects</Text><ToggleGroup label="State" size="sm" items={STATES} value={[status]} onChange={([next]) => next && setStatus(next)} variant="segmented" emptiable={false} /></Stack>
       <TableScroll label="Projects"><Table style={{ minInlineSize: 680 }}>
         <TableHeader><TableRow><TableHead style={{ inlineSize: 170 }}>Project</TableHead><TableHead><div style={{ display: 'grid', gridTemplateColumns: `repeat(${MONTHS.length}, 1fr)` }}>{MONTHS.map((month) => <span key={month}>{month}</span>)}</div></TableHead><TableHead style={{ inlineSize: 90 }}>State</TableHead></TableRow></TableHeader>
         <TableBody>{shown.map(({ name, lead, from, to, done, state: how }) => (

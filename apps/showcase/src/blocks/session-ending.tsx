@@ -9,7 +9,7 @@ export default function SessionEnding() {
   const open = left !== undefined && left > 0;
   useEffect(() => {
     if (!open) return;
-    const timer = setTimeout(() => setLeft(left - 1), 1000);
+    const timer = setTimeout(() => setLeft((now) => now! - 1), 1000);
     return () => clearTimeout(timer);
   }, [open, left]);
   if (left === 0) return <Empty style={{ marginInline: 'auto' }}><EmptyTitle>You are signed out</EmptyTitle><EmptyDescription>What you wrote is still here.</EmptyDescription><EmptyActions><Button variant="primary" onPress={() => setLeft(undefined)}>Sign in again</Button></EmptyActions></Empty>;

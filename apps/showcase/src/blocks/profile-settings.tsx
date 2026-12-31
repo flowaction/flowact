@@ -23,7 +23,7 @@ export default function ProfileSettings() {
         <Switch label="Show my address to the others" checked={me.mail} onChange={(mail) => setMe({ ...me, mail })} />
         <Stack direction="row" gap={2} align="center" justify="end"><Text role="status" size="sm" tone="muted" style={{ marginInlineEnd: 'auto' }}>{changed ? 'Not saved' : 'Saved'}</Text><Button variant="ghost" disabled={!changed} onPress={() => setMe(saved)}>Undo</Button><Button type="submit" variant="primary" disabled={!changed}>Save</Button></Stack>
       </Stack></Form></Column>
-      <Column span={{ base: 1, md: 2 }}><Stack gap={2}><Text size="sm" tone="muted">What the others see</Text><Card><CardContent><Stack gap={3} align="center"><Avatar name={me.name || '?'} size="lg" decorative {...(src && { src })} /><Stack gap={0} align="center"><Text weight="medium">{me.name}</Text><Text size="sm" tone="muted">{me.role}</Text></Stack><Text style={{ textAlign: 'center', overflowWrap: 'anywhere' }}>{me.about}</Text>{me.mail && <Text size="sm" tone="muted">hana@example.com</Text>}</Stack></CardContent></Card></Stack></Column>
+      <Column span={{ base: 1, md: 2 }}><Stack gap={2}><Text size="sm" tone="muted">What the others see</Text><Card><CardContent><Stack gap={3} align="center"><Avatar name={me.name || '?'} size="lg" decorative {...(src && { src: src })} /><Stack gap={0} align="center"><Text weight="medium">{me.name}</Text><Text size="sm" tone="muted">{me.role}</Text></Stack><Text style={{ textAlign: 'center', overflowWrap: 'anywhere' }}>{me.about}</Text>{me.mail && <Text size="sm" tone="muted">hana@example.com</Text>}</Stack></CardContent></Card></Stack></Column>
     </Columns>
   );
 }

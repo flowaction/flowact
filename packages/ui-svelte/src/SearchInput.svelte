@@ -12,7 +12,7 @@
   onDestroy(search.stop);
 </script>
 
-<InputGroup {...size && { size }} class={extra}>
+<InputGroup {...size ? { size } : {}} class={extra}>
   <InputGroupAddon>{#if loading}<Spinner size="sm" label={messages?.loading ?? SEARCH_MESSAGES.loading} />{:else}<span class="fs-icon fs-icon-slot" {@attach mountSearch}></span>{/if}</InputGroupAddon>
   <Input
     title={messages?.search ?? SEARCH_MESSAGES.search}

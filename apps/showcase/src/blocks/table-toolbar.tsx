@@ -8,14 +8,14 @@ const FORMATS = [{ value: 'Excel', label: 'Excel file' }, { value: 'CSV', label:
 
 export default function TableToolbar() {
   const [word, setWord] = useState('');
-  const [state, setState] = useState<string | null>(null);
-  const found = ORDERS.filter((one) => (!state || one.state === state) && `${one.id} ${one.customer}`.toLowerCase().includes(word.trim().toLowerCase()));
-  const clear = () => (setWord(''), setState(null));
+  const [status, setStatus] = useState<string | null>(null);
+  const found = ORDERS.filter((one) => (!status || one.state === status) && `${one.id} ${one.customer}`.toLowerCase().includes(word.trim().toLowerCase()));
+  const clear = () => (setWord(''), setStatus(null));
   return (
     <Stack gap={3}>
       <Stack direction="row" gap={2} align="center" wrap>
         <div style={{ inlineSize: 240 }}><SearchInput aria-label="Search orders" placeholder="Order or customer" value={word} onChange={setWord} /></div>
-        <Select aria-label="State" items={STATES} placeholder="Every state" clearable value={state} onChange={setState} />
+        <Select aria-label="State" items={STATES} placeholder="Every state" clearable value={status} onChange={setStatus} />
         <Text tone="muted" size="sm" role="status" style={{ marginInlineEnd: 'auto' }}>{found.length} of {ORDERS.length}</Text>
         <DropdownMenu align="end" items={FORMATS} onSelect={(as) => void toast(`${found.length} orders go to ${as}`)} trigger={<Button>Export</Button>} />
       </Stack>

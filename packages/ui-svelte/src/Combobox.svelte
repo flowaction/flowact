@@ -39,7 +39,7 @@
 </script>
 
 {#snippet option(item: Item)}
-  <ComboboxItem class={CLASS.option} value={item.value} label={item.label} {...item.keywords && { keywords: [...item.keywords] }} disabled={item.disabled ?? false}>
+  <ComboboxItem class={CLASS.option} value={item.value} label={item.label} {...item.keywords ? { keywords: [...item.keywords] } : {}} disabled={item.disabled ?? false}>
     {#if item.icon}<span class="fs-item-icon" {@attach mountSvg(item.icon)}></span>{/if}
     <span class={CLASS.optionLabel}><ComboboxItemText />{#if item.description}<span class="fs-item-desc">{item.description}</span>{/if}</span>
     <span class={CLASS.optionEnd}><ComboboxItemIndicator><span {@attach mountCheck}></span></ComboboxItemIndicator></span>

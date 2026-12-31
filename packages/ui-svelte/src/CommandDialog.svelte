@@ -23,6 +23,6 @@
   };
 </script>
 
-<Dialog open={shows} onOpenChange={change} title={rest.label} hideTitle closeButton={false} initialFocus="[role=combobox]" {...trigger && { trigger }}>
+<Dialog open={shows} onOpenChange={change} title={rest.label} hideTitle closeButton={false} initialFocus="[role=combobox]" {...trigger ? { trigger } : {}}>
   <Command {...rest} bind:query={() => query as string, (next) => (query = next)} bind:pages={() => pages as string[], (next) => (pages = next)} onSelect={run} />
 </Dialog>

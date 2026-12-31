@@ -71,5 +71,5 @@
     {/each}
   </NavigationMenuList>
   {#if indicator && !narrow}<NavigationMenuIndicator class={CLASS.indicator} />{/if}
-  {#if !narrow}<NavigationMenuViewport class={CLASS.viewport} sideOffset={8} {...align && { align }} {@attach adopt} />{/if}
+  {#if !narrow}<NavigationMenuViewport class={CLASS.viewport} sideOffset={8} {...align ? { align } : {}} {@attach adopt} />{/if}
 </NavigationMenu>

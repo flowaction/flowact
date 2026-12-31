@@ -8,24 +8,21 @@ const TODAY = minute(1, 19, 8);
 
 export default function UndoHistory() {
   const [{ store, scheduler }] = useState(makePlan);
-  const [steps, setSteps] = useState<readonly string[]>([]);
-  const [at, setAt] = useState(0);
-  const atNow = useRef(0);
-  atNow.current = at;
+  const [past, setPast] = useState<{ readonly steps: readonly string[]; readonly at: number }>({ steps: [], at: 0 });
+  const { steps, at } = past;
   const moving = useRef(false);
   // The store tells what changed; the list keeps a name for each step.
   useEffect(() => store.subscribe((change) => {
     if (moving.current) return;
     const name = change.changes[0]?.after?.name ?? 'The plan';
-    setSteps((all) => [...all.slice(0, atNow.current), `${name} changed`]);
-    setAt(atNow.current + 1);
+    setPast((now) => ({ steps: [...now.steps.slice(0, now.at), `${name} changed`], at: now.at + 1 }));
   }), [store]);
   const go = async (to: number) => {
     moving.current = true;
     for (let i = at; i > to; i--) await store.undo();
     for (let i = at; i < to; i++) await store.redo();
     moving.current = false;
-    setAt(to);
+    setPast({ steps, at: to });
   };
   const longer = (id: string) => store.transact((draft) => draft.update(id, { duration: store.get(id)!.duration! + DAY }));
   return (

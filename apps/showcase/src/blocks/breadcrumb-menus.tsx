@@ -7,7 +7,8 @@ const SITES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>
 const asItems = (list: readonly string[], now: string, onChange: (to: string) => void) => [{ type: 'radio' as const, value: now, onChange, options: list.map((value) => ({ value, label: value })) }];
 
 export default function BreadcrumbMenus() {
-  const [[site, project, page], setPath] = useState(['Lisbon', 'Greenhouse retrofit', 'Plan']);
+  const [path, setPath] = useState(['Lisbon', 'Greenhouse retrofit', 'Plan']);
+  const [site, project, page] = path;
   const goSite = (to: string) => { const first = Object.keys(SITES[to]!)[0]!; setPath([to, first, SITES[to]![first]![0]!]); };
   const goProject = (to: string) => setPath([site!, to, SITES[site!]![to]!.includes(page!) ? page! : 'Plan']);
   const steps = [{ now: site!, all: Object.keys(SITES), go: goSite, what: 'site' }, { now: project!, all: Object.keys(SITES[site!]!), go: goProject, what: 'project' }, { now: page!, all: SITES[site!]![project!]!, go: (to: string) => setPath([site!, project!, to]), what: 'page' }];

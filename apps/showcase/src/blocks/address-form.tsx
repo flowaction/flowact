@@ -9,7 +9,7 @@ const CODES = { PT: { label: 'Postal code', form: /^\d{4}-\d{3}$/, like: '1200-0
 
 export default function AddressForm() {
   const [country, setCountry] = useState<keyof typeof CODES>('PT');
-  const [state, setState] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
   const { label, form, like } = CODES[country];
@@ -23,7 +23,7 @@ export default function AddressForm() {
           <Column><Field label={label} required description={`Like ${like}`} error={wrong ? `Write it like ${like}` : undefined}><Input autoComplete="postal-code" value={code} onChange={(next) => (setCode(next), setWrong(false))} /></Field></Column>
           <Column><Field label="City" name="city" required><Input autoComplete="address-level2" /></Field></Column>
         </Columns>
-        {country === 'US' && <Field label="State" required><Select items={STATES} placeholder="Choose one" value={state} onChange={setState} /></Field>}
+        {country === 'US' && <Field label="State" required><Select items={STATES} placeholder="Choose one" value={status} onChange={setStatus} /></Field>}
         <Stack direction="row" justify="end"><Button type="submit" variant="primary">Save the address</Button></Stack>
       </Stack>
     </Form>

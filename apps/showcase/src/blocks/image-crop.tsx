@@ -5,13 +5,15 @@ import { useRef, useState } from 'react';
 const SHAPES = [{ value: 'round', label: 'Person' }, { value: 'wide', label: 'Header' }];
 const PICTURE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#a9d3e8"/><circle cx="310" cy="70" r="34" fill="#ffe08a"/><path d="M0 220 120 120 230 220 300 160 400 230V300H0Z" fill="#5f9a74"/><path d="M130 250V170l60-44 60 44v80Z" fill="#fff"/><path d="M175 250v-50h30v50" fill="#7b5a3c"/></svg>')}")`;
 
+const START = { x: 48, y: 65, zoom: 1.6 };
+
 export default function ImageCrop() {
   const [shape, setShape] = useState('round');
-  const [at, setAt] = useState({ x: 48, y: 65, zoom: 1.6 });
-  const [kept, setKept] = useState(at);
+  const [at, setAt] = useState(START);
+  const [kept, setKept] = useState(START);
   const from = useRef<{ x: number; y: number }>(undefined);
   const ratio = shape === 'round' ? '1' : '3 / 1';
-  const picture = ({ x, y, zoom }: typeof at) => ({ backgroundImage: PICTURE, backgroundSize: `${zoom * (shape === 'round' ? 134 : 100)}%`, backgroundPosition: `${x}% ${y}%`, backgroundRepeat: 'no-repeat' });
+  const picture = ({ x, y, zoom }: typeof START) => ({ backgroundImage: PICTURE, backgroundSize: `${zoom * (shape === 'round' ? 134 : 100)}%`, backgroundPosition: `${x}% ${y}%`, backgroundRepeat: 'no-repeat' });
   const hold = (is: number) => Math.min(100, Math.max(0, is));
   return (
     <Columns columns={{ base: 1, sm: 2 }} gap={5}>

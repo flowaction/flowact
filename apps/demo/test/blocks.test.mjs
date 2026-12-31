@@ -1,0 +1,119 @@
+// The blocks of the showcase, written in React and made for the other frameworks by apps/showcase/tools/blocks. Each one
+// is drawn beside the React one, and both are used in the same way: every button, box, tab and field in turn, with what
+// a screen reader is told compared after each step. BLOCK_NAMES picks blocks, BLOCKS picks frameworks.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
+import { serve } from '../../../tools/check-external-urls.mjs';
+
+const skip = browserSkip();
+const demo = fileURLToPath(new URL('..', import.meta.url));
+const dist = process.env.BLOCKS_DIST ?? `${demo}.blocks`;
+const names = process.env.BLOCK_NAMES?.split(',') ?? readdirSync(new URL('../../showcase/src/blocks/', import.meta.url)).filter((one) => one.endsWith('.tsx')).map((one) => one.slice(0, -4));
+const frameworks = (process.env.BLOCKS ?? 'vue,svelte,angular').split(',').filter((one) => one !== 'react');
+const STEPS = Number(process.env.BLOCK_STEPS ?? 14);
+let server;
+let browser;
+let free;
+
+before(async () => {
+  if (skip) return;
+  if (!process.env.BLOCKS_DIST) execFileSync('pnpm', ['exec', 'vite', 'build', '-c', 'blocks.config.ts', '--outDir', dist, '--logLevel', 'error'], { cwd: demo, stdio: 'inherit' });
+  free = await suiteLock();
+  server = await serve(dist);
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+  await free?.();
+});
+
+/** What is on the screen, as a screen reader hears it, with ids and the order of attributes left out. */
+const heard = async (page) => (await page.locator('body').ariaSnapshot()).replace(/ \[cursor=pointer\]/g, '');
+const USED = ':is(button, [role=button], [role=tab], [role=checkbox], [role=switch], [role=radio], [role=combobox], [role=menuitem], [role=option], input, textarea, select):not(:disabled, [aria-disabled=true], [type=hidden], [type=file], [aria-hidden=true])';
+
+async function open(framework, name) {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce', timezoneId: 'UTC', locale: 'en-US' });
+  page.wrong = [];
+  page.on('pageerror', (error) => page.wrong.push(error.message.split('\n')[0]));
+  page.on('console', (one) => one.type() === 'error' && page.wrong.push(one.text().split('\n')[0]));
+  // Random ids are the same in each framework, and time moves only when the test says so.
+  await page.addInitScript(() => { let n = 0; Math.random = () => 0.137; crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`; });
+  await page.clock.install({ time: new Date('2027-01-19T10:00:00Z') });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${framework}.html?name=${name}`);
+  await page.waitForFunction(() => document.querySelector('#root')?.childElementCount);
+  await page.clock.runFor(600);
+  return page;
+}
+
+/** Uses the next thing that has not been used yet, and says what it was. */
+async function step(page, used) {
+  const targets = page.locator(USED);
+  const all = await targets.evaluateAll((list) => list.map((one, i) => {
+    const box = one.getBoundingClientRect();
+    const shown = one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && box.width > 1 && !one.closest('[inert], .fs-toast');
+    return shown && { i, what: `${one.role || one.getAttribute('role') || one.localName}/${one.type ?? ''}/${one.ariaLabel || (one.matches('textarea') ? '' : one.textContent.replace(/[\s\u2066-\u2069]/g, '').slice(0, 40)) || one.name || ''}`, writes: one.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button])') && !one.readOnly };
+  }).filter(Boolean));
+  const next = all.find(({ what }) => !used.has(what));
+  if (!next) return undefined;
+  used.add(next.what);
+  const one = targets.nth(next.i);
+  if (next.writes) { await one.focus({ timeout: 3000 }); await page.keyboard.press('ControlOrMeta+A'); await page.keyboard.type('7'); } else await one.click({ timeout: 3000, force: true });
+  await page.clock.runFor(700);
+  return next.what;
+}
+
+const differs = (a, b) => {
+  const [left, right] = [a.split('\n'), b.split('\n')];
+  const i = left.findIndex((line, at) => line !== right[at]);
+  return `React: ${left[i]?.trim()} | here: ${right[i]?.trim()}`;
+};
+
+/** The first thing that is not as in React, or undefined. */
+async function compare(framework, name) {
+  const [react, other] = await Promise.all([open('react', name), open(framework, name)]);
+  try {
+    const box = (page) => page.evaluate(() => [...document.querySelectorAll('#root button, #root h3, #root input, #root table, #root .fs-card')].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height].map(Math.round); }));
+    const [a, b] = await Promise.all([box(react), box(other)]);
+    const moved = a.findIndex((one, i) => !b[i] || one.some((side, k) => Math.abs(side - b[i][k]) > 2));
+    const used = [new Set(), new Set()];
+    let last = 'at first';
+    for (let i = 0; i <= STEPS; i++) {
+      let [one, two] = await Promise.all([heard(react), heard(other)]);
+      // A framework draws a moment after the change, each at its own pace.
+      for (let wait = 0; one !== two && wait < 5; wait++) {
+        await Promise.all([react, other].map((page) => page.clock.runFor(100)));
+        await react.waitForTimeout(60);
+        [one, two] = await Promise.all([heard(react), heard(other)]);
+      }
+      if (one !== two) return `${last}: ${differs(one, two)}`;
+      const said = await Promise.all([step(react, used[0]), step(other, used[1])]);
+      if (said[0] !== said[1]) return `after ${last}, next is ${said.join(' and ')}`;
+      if (!said[0]) break;
+      last = `after ${said[0]}`;
+    }
+    if (moved >= 0) return `the box ${moved} of ${a.length} stands at ${a[moved]} in React and at ${b[moved]} here`;
+    if (other.wrong.length && !react.wrong.length) return other.wrong[0];
+    return undefined;
+  } finally {
+    await Promise.all([react.close(), other.close()]);
+  }
+}
+
+for (const framework of frameworks) {
+  test(`every block works in ${framework} as it does in React`, { skip }, async () => {
+    const left = [...names];
+    const off = [];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let name; (name = left.pop());) {
+        const wrong = await compare(framework, name).catch((error) => error.message.split('\n')[0]);
+        if (wrong) off.push(`${name}: ${wrong}`);
+      }
+    }));
+    assert.deepEqual(off.sort(), []);
+  });
+}
