@@ -4,7 +4,7 @@
  * `conflictChoices`, `hideNonWorking`, `readOnly`, `today` and `project` go through its `update`, and `barColor` and
  * `create` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at
  * most; a change of an input with none of those, `columns` included, recreates the Gantt. An `<ng-template fsGridCell="<column id>">` child
- * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `collapsedChange` and `open` are
+ * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange` and `open` are
  * outputs; the Gantt instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
@@ -94,6 +94,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() segmentedInput?: GanttOptions<R, U>['segmentedInput'];
   @Input() hideNonWorking?: boolean | undefined;
   @Input() progressLine?: boolean | undefined;
+  @Input() linkSelection?: boolean | undefined;
   @Input() rowShading?: boolean | undefined;
   @Input() timeRange?: GanttOptions<R>['timeRange'] | undefined;
   @Input() decimalDuration?: GanttOptions<R, U>['decimalDuration'];
@@ -137,6 +138,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Output() readonly columnStateChange = new EventEmitter<ColumnState>();
   @Output() readonly zoomChange = new EventEmitter<string>();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly linkSelectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
 
@@ -208,6 +210,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
       onZoomChange: (z) => this.zoomChange.emit(z),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onCollapsedChange: (c) => this.collapsedChange.emit(c),
+      onLinkSelectionChange: (c) => this.linkSelectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
     });
   }

@@ -276,6 +276,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: {
         type: BooleanConstructor;
     };
+    linkSelection: {
+        type: BooleanConstructor;
+    };
     timeRange: {
         type: PropType<Options["timeRange"]>;
     };
@@ -390,6 +393,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomChange: (_: string) => true;
     selectionChange: (_: SelectionChange) => true;
     collapsedChange: (_: CollapsedRows) => true;
+    linkSelectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
@@ -454,6 +458,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: BooleanConstructor;
     };
     rowShading: {
+        type: BooleanConstructor;
+    };
+    linkSelection: {
         type: BooleanConstructor;
     };
     timeRange: {
@@ -567,6 +574,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
+    onLinkSelectionChange?: (_: SelectionChange) => any;
 }>, {
     slack: boolean;
     hideNonWorking: boolean;
@@ -575,6 +583,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     conflictChoices: boolean;
     progressLine: boolean;
     rowShading: boolean;
+    linkSelection: boolean;
     inheritCalendar: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 

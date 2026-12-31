@@ -124,6 +124,8 @@ export interface Gantt {
     setColumnState(state: ColumnState): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    getLinkSelection(): readonly string[];
+    setLinkSelection(ids: readonly string[]): void;
     setStatusDate(at: Minute | null): void;
     setMarkers(markers: readonly GanttMarker[]): void;
     setLayers(layers: readonly GanttLayer[]): void;
@@ -210,6 +212,9 @@ export interface GanttMessages {
     saved(bar: BarInfo, affected: number): string;
     finishMoved?(before: string, after: string): string;
     linked(source: string, target: string, type: GanttLink['type']): string;
+    linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+    unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
+    readonly unlink?: string;
     cancelled(name: string): string;
     linkMode?(source: string): string;
     linkAt?(source: string, target: string, type: GanttLink['type']): string;
@@ -281,6 +286,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly linkSelection?: boolean;
+    readonly onLinkSelectionChange?: (change: SelectionChange) => void;
     readonly collapsed?: CollapsedRows;
     readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
@@ -376,7 +383,7 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 }
 
 export type GanttUpdate = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface LinkInfo {

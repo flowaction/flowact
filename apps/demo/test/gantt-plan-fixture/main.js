@@ -39,6 +39,7 @@ window.make = (options = {}) => {
     gridWidth: 200,
     columns: [{ id: 'name', header: 'Task', value: (r) => r.name, width: 200 }],
     onCollapsedChange: log('collapsed'),
+    onLinkSelectionChange: log('links'),
     ...options,
   });
   return window.gantt;

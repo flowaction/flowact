@@ -99,3 +99,61 @@ test('a row is shaded by its own calendar, and a fixed axis cuts what lies outsi
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+const calls = (tab) => tab.evaluate(() => window.calls.filter((c) => c.name === 'links').map((c) => c.value.ids));
+const preds = (tab) => tab.evaluate(() => ['B', 'C'].map((id) => window.store.get(id).preds.length));
+/** The middle of the longest run of a link in client px. */
+const onLink = (tab, id) =>
+  tab.evaluate((id) => {
+    const p = document.querySelector(`.fs-gantt-linkhits path[data-id="${id}"]`);
+    const n = p.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+    let best = [0, 0, -1];
+    for (let k = 0; k + 3 < n.length; k += 2) {
+      const len = Math.abs(n[k + 2] - n[k]) + Math.abs(n[k + 3] - n[k + 1]);
+      if (len > best[2]) best = [(n[k] + n[k + 2]) / 2, (n[k + 1] + n[k + 3]) / 2, len];
+    }
+    const m = p.getScreenCTM();
+    return { x: m.a * best[0] + m.e, y: m.d * best[1] + m.f };
+  }, id);
+
+test('a link is chosen and deleted by pointer and by keyboard, one undo step each', { skip }, async () => {
+  const tab = await open();
+  await tab.evaluate(() => void window.make({ linkSelection: true }));
+  const { x, y } = await onLink(tab, 'C:0');
+  await tab.mouse.click(x, y);
+  assert.deepEqual(await calls(tab), [['C:0']]);
+  assert.deepEqual(await tab.evaluate(() => window.gantt.getLinkSelection()), ['C:0']);
+  assert.equal(await tab.locator('.fs-gantt-links path[data-selected]').count(), 1);
+  await tab.keyboard.press('Delete');
+  assert.deepEqual([await preds(tab), await calls(tab)], [[1, 0], [['C:0'], []]]);
+  await tab.evaluate(() => window.store.undo());
+  assert.deepEqual(await preds(tab), [1, 1]);
+  // From the keyboard: K steps through the links of the bar, Escape lets go.
+  await tab.evaluate(() => void window.gantt.focusBar('B'));
+  await tab.keyboard.press('k');
+  await tab.keyboard.press('k');
+  await tab.keyboard.press('Escape');
+  await tab.keyboard.press('k');
+  assert.deepEqual((await calls(tab)).slice(2), [['B:0'], ['C:0'], [], ['B:0']]);
+  await tab.keyboard.press('Delete');
+  assert.deepEqual(await preds(tab), [0, 1]);
+  // Read only keeps the choice and refuses the deletion.
+  await tab.evaluate(() => (window.store.undo(), void window.gantt.update({ readOnly: true })));
+  await tab.keyboard.press('k');
+  await tab.keyboard.press('Delete');
+  assert.deepEqual(await preds(tab), [1, 1]);
+  assert.equal(await tab.locator('.fs-gantt-unlink').count(), 0);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test('a finger chooses a link and deletes it with the button on it', { skip }, async () => {
+  const tab = await open({ hasTouch: true });
+  await tab.evaluate(() => void window.make({ linkSelection: true }));
+  const { x, y } = await onLink(tab, 'B:0');
+  await tab.touchscreen.tap(x, y);
+  await tab.locator('.fs-gantt-unlink').tap();
+  assert.deepEqual([await preds(tab), await calls(tab)], [[0, 1], [['B:0'], []]]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

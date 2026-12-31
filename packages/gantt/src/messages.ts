@@ -30,6 +30,12 @@ export interface GanttMessages {
    */
   finishMoved?(before: string, after: string): string;
   linked(source: string, target: string, type: GanttLink['type']): string;
+  /** The link just chosen (`GanttOptions.linkSelection`). Optional like `moved`. */
+  linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+  /** `count` links deleted, the first from `source` to `target`. Optional like `moved`. */
+  unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
+  /** The button on a chosen link that deletes it. Optional like `moved`. */
+  readonly unlink?: string;
   cancelled(name: string): string;
   /** A keyboard link from the task named `source` started. Optional like `moved`. */
   linkMode?(source: string): string;
@@ -224,6 +230,9 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   saved: (b, n) => `Saved ${b.name}, ${datesText(b)}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
   finishMoved: (before, after) => `project finish from ${before} to ${after}`,
   linked: (a, b, t) => `Linked ${a} to ${b}, ${LINK_WORDS[t]}`,
+  linkSelected: (a, b, t) => `Link ${a} to ${b}, ${LINK_WORDS[t]}. Delete removes it, Escape lets it go.`,
+  unlinked: (n, a, b, t) => (n > 1 ? `Deleted ${n} links` : `Deleted link ${a} to ${b}, ${LINK_WORDS[t]}`),
+  unlink: 'Delete link',
   cancelled: (name) => `Cancelled, ${name} unchanged`,
   readOnly: (name) => `${name} is read only`,
   cannotDrop: (name) => `${name} cannot go here`,

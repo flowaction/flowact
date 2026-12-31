@@ -78,6 +78,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
     hideNonWorking?: boolean | undefined;
     progressLine?: boolean | undefined;
+    linkSelection?: boolean | undefined;
     rowShading?: boolean | undefined;
     timeRange?: GanttOptions<R>['timeRange'] | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
@@ -115,6 +116,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<SelectionChange>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     cells?: QueryList<GridCell<R>>;

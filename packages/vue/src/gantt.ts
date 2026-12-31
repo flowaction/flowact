@@ -5,7 +5,7 @@
  * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
  * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
  * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
- * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `collapsedChange` and `open` are emitted; the Gantt instance is exposed
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange` and `open` are emitted; the Gantt instance is exposed
  * as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
@@ -50,6 +50,7 @@ export const Gantt = defineComponent({
     hideNonWorking: { type: Boolean },
     progressLine: { type: Boolean },
     rowShading: { type: Boolean },
+    linkSelection: { type: Boolean },
     timeRange: { type: Object as PropType<Options['timeRange']> },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
@@ -95,6 +96,7 @@ export const Gantt = defineComponent({
     zoomChange: (_: string) => true,
     selectionChange: (_: SelectionChange) => true,
     collapsedChange: (_: CollapsedRows) => true,
+    linkSelectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
@@ -123,6 +125,7 @@ export const Gantt = defineComponent({
         onZoomChange: (z) => emit('zoomChange', z),
         onSelectionChange: (c) => emit('selectionChange', c),
         onCollapsedChange: (c) => emit('collapsedChange', c),
+        onLinkSelectionChange: (c) => emit('linkSelectionChange', c),
         onOpen: (o) => emit('open', o),
       });
     };

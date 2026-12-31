@@ -303,6 +303,17 @@ export interface GanttOptions<R, U = unknown> {
   /** Fires after every user change to the selection, on the grid rows and on the bars; never from `setSelection`. */
   readonly onSelectionChange?: (change: SelectionChange) => void;
   /**
+   * Lets the user choose dependency lines and delete them: a click, a tap, or K on a focused bar chooses one, Ctrl or
+   * Cmd with a click adds one, and Delete or the button on the line removes what is chosen. Default false. Deleting
+   * needs `predecessors` as a key or a `RecordField`, and a successor that is not read only.
+   */
+  readonly linkSelection?: boolean;
+  /**
+   * After the chosen links changed by a gesture, or by an edit that took one away or gave it another id. `ids` are
+   * link ids, `<successor id>:<index in its predecessors>`.
+   */
+  readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+  /**
    * The rows collapsed at creation, as `getCollapsed` gave them. Every other branch is open, and one whose children
    * the store does not hold yet (`connection`) loads them. Changed with `setCollapsed`.
    */
@@ -569,7 +580,7 @@ export interface GanttPreviewer<R> {
 export type GanttUpdate = {
   // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
   // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface Gantt {
@@ -617,6 +628,10 @@ export interface Gantt {
    * and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
+  /** The ids of the chosen links (`linkSelection`). */
+  getLinkSelection(): readonly string[];
+  /** Chooses these links; an id no link has is left out. Does not fire `onLinkSelectionChange`. */
+  setLinkSelection(ids: readonly string[]): void;
   /** Replaces the status date line (`statusDate`), or clears it with null; the next frame draws it. Writes nothing. */
   setStatusDate(at: Minute | null): void;
   /** Replaces the markers; the next frame draws them. */
@@ -804,6 +819,14 @@ const STYLE = `
 .fs-gantt-links>svg>g>path{fill:none;stroke:var(--fs-gantt-link,var(--fs-time-dependency,#475569));stroke-width:1.5}
 .fs-gantt-critical .fs-gantt-bar:not([data-critical]),.fs-gantt-critical .fs-gantt-bar:not([data-critical])~.fs-gantt-segment,.fs-gantt-critical .fs-gantt-links>svg>g>path:not([data-critical]){opacity:var(--fs-time-noncritical-opacity,1)}
 .fs-gantt-links>svg>g>path[data-critical]{stroke:var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))}
+.fs-gantt .fs-gantt-links>svg>g>path[data-selected]{stroke:var(--fs-grid-focus,var(--fs-selection-line,#2563eb));stroke-width:3;opacity:1}
+.fs-gantt-linkhits{overflow:hidden}
+.fs-gantt-linkhits path{fill:none;stroke:transparent;stroke-width:10;pointer-events:stroke;cursor:pointer}
+@media (pointer:coarse){.fs-gantt-linkhits path{stroke-width:${COARSE_PX}}}
+.fs-gantt-unlink{pointer-events:auto;width:${COARSE_PX}px;height:${COARSE_PX}px;margin:-${COARSE_PX / 2}px 0 0 -${COARSE_PX / 2}px;padding:0;border-radius:50%;border:1px solid var(--fs-grid-focus,var(--fs-selection-line,#2563eb));background:var(--fs-grid-bg,var(--fs-bg,#fff));color:var(--fs-grid-fg,var(--fs-fg,#1f2328));cursor:pointer}
+.fs-gantt-unlink::before,.fs-gantt-unlink::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:2px;margin:-1px 0 0 -5px;background:currentColor;rotate:45deg}
+.fs-gantt-unlink::after{rotate:-45deg}
+@media (forced-colors:active){.fs-gantt .fs-gantt-links>svg>g>path[data-selected]{stroke:Highlight}.fs-gantt-unlink::before,.fs-gantt-unlink::after{background:ButtonText;forced-color-adjust:none}}
 .fs-gantt-progress-line{fill:none;stroke:var(--fs-gantt-progress-line,var(--fs-time-status,#7c3aed));stroke-width:2;stroke-linejoin:round}
 @media (forced-colors:active){.fs-gantt-progress-line{stroke:CanvasText}}
 .fs-gantt-today-band{top:0;height:100%;background:var(--fs-time-today-band,transparent)}
@@ -870,6 +893,15 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt-bucket[data-over]{background:var(--fs-status-pattern,none),var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626))}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
+/** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
+function longestMiddle(points: readonly number[]): { x: number; y: number } {
+  let [best, at] = [-1, 0];
+  for (let k = 0; k + 3 < points.length; k += 2) {
+    const length = Math.abs(points[k + 2]! - points[k]!) + Math.abs(points[k + 3]! - points[k + 1]!);
+    if (length > best) [best, at] = [length, k];
+  }
+  return { x: (points[at]! + points[at + 2]!) / 2, y: (points[at + 1]! + points[at + 3]!) / 2 };
+}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let instances = 0;
 
@@ -1252,7 +1284,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     m.append(p);
     return m;
   };
-  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'));
+  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrow(`${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
   // Two groups, plain first: SVG paints in document order, so a plain link crossing a critical one no longer hides it.
   const plainLinks = doc.createElementNS(SVG_NS, 'g');
   const criticalLinks = doc.createElementNS(SVG_NS, 'g');
@@ -1261,6 +1293,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   progressPath.setAttribute('class', 'fs-gantt-progress-line');
   svg.append(defs, plainLinks, criticalLinks);
   layer.links.append(svg);
+  // Under the bars, so a bar a line crosses keeps every press on it.
+  const hitSvg = doc.createElementNS(SVG_NS, 'svg');
+  hitSvg.setAttribute('class', 'fs-gantt-linkhits');
+  hitSvg.setAttribute('aria-hidden', 'true');
+  const unlinkButton = doc.createElement('button');
+  unlinkButton.type = 'button';
+  unlinkButton.className = 'fs-gantt-unlink';
+  // Delete does the same from the bar that holds the focus.
+  unlinkButton.tabIndex = -1;
+  unlinkButton.setAttribute('aria-label', msg.unlink);
   const descBox = doc.createElement('div');
   descBox.className = 'fs-gantt-desc';
   right.append(scaleEl, body, descBox);
@@ -1628,6 +1670,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   fillLoad(loads, store, reader, spans, inactive);
   let links: GanttLink[] = readLinks(store, reader);
+  /** The chosen links by id (`linkSelection`). */
+  let chosen = new Map<string, GanttLink>();
   /** Predecessors with no record, read with the links. The app is asked afresh each time, so a later answer shows. */
   let waiting = unloadedPredecessors(store, reader);
   const waitsFor = (id: Id): readonly UnloadedInfo[] | undefined =>
@@ -2071,6 +2115,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const makePath = (): SVGPathElement => doc.createElementNS(SVG_NS, 'path');
   const paths = pool(plainLinks, makePath);
   const critPaths = pool(criticalLinks, makePath);
+  const hitPaths = pool(hitSvg, makePath);
   const names = pool(namesBody, () => {
     const el = div('fs-gantt-name')();
     el.dir = 'auto';
@@ -2675,6 +2720,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setStyle(svg, 'left', bodyX(L));
     setStyle(svg, 'top', bodyY(top));
     if (!routes) buildRoutes();
+    const choose = !!options.linkSelection;
+    if (choose) {
+      hitSvg.setAttribute('width', String(Rx - L));
+      hitSvg.setAttribute('height', String(height));
+      setStyle(hitSvg, 'left', bodyX(L));
+      setStyle(hitSvg, 'top', bodyY(top));
+      if (!hitSvg.parentElement) layer.slacks.append(hitSvg);
+    } else hitSvg.remove();
+    let unlinkAt: { x: number; y: number } | undefined;
     const shownLinks = routes ? linkIndex.query(range).map((link) => ({ link, points: routes!.get(link) })) : linksInView(linkIndex, range, itemOf, scale, rowAxis.axis);
     for (const { link, points } of shownLinks) {
       if (!points) continue;
@@ -2685,10 +2739,23 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       setAttr(p, 'd', d);
       setAttr(p, 'data-id', link.id);
       setAttr(p, 'data-critical', crit ? '' : null);
-      setAttr(p, 'marker-end', `url(#${uid}-arrow${crit ? '-c' : ''})`);
+      const picked = chosen.has(link.id);
+      setAttr(p, 'data-selected', picked ? '' : null);
+      setAttr(p, 'marker-end', `url(#${uid}-arrow${picked ? '-s' : crit ? '-c' : ''})`);
+      if (!choose) continue;
+      const hit = hitPaths.take(link.id);
+      setAttr(hit, 'd', d);
+      setAttr(hit, 'data-id', link.id);
+      if (picked && !unlinkAt && linkable && editable(link.target)) unlinkAt = longestMiddle(points);
     }
     paths.end();
     critPaths.end();
+    hitPaths.end();
+    if (unlinkAt && !session) {
+      setStyle(unlinkButton, 'left', bodyX(unlinkAt.x));
+      setStyle(unlinkButton, 'top', bodyY(unlinkAt.y));
+      if (!unlinkButton.parentElement) layer.links.append(unlinkButton);
+    } else unlinkButton.remove();
     if (options.progressLine && statusDate !== null) {
       const line = progressLine(scale, statusDate, range.start, range.end, rh, (i) => {
         const id = idAt(i);
@@ -2711,6 +2778,45 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     paintLoad();
     paintEdit();
     tip?.sync();
+  };
+
+  const reportLinks = (): void => options.onLinkSelectionChange?.({ ids: [...chosen.keys()] });
+  /** Keeps the chosen links chosen after the store changed: an edit can take one away, or move it in its list. */
+  function followChosen(): void {
+    if (!chosen.size) return;
+    const next = new Map<string, GanttLink>();
+    for (const { source, target, type } of chosen.values()) {
+      const l = predecessors.get(target)?.find((p) => p.source === source && p.type === type);
+      if (l) next.set(l.id, l);
+    }
+    const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
+    chosen = next;
+    if (!same) reportLinks();
+  }
+  /** Chooses `next` for a gesture and says the last one. */
+  const chooseLinks = (next: Map<string, GanttLink>): void => {
+    chosen = next;
+    paint();
+    reportLinks();
+    const l = [...next.values()].at(-1);
+    if (l) announce(msg.linkSelected(nameOf(l.source), nameOf(l.target), l.type));
+  };
+  /** Deletes the chosen links in one undo step, or says which successor is read only and deletes none. */
+  const removeChosen = (): void => {
+    // Ids of links are places in a list, so a store change since the last frame is read first.
+    if (frame) flushNow();
+    const picked = [...chosen.values()];
+    if (!picked.length || !linkable || !editable()) return;
+    const locked = picked.find((l) => !editable(l.target));
+    if (locked) return void sayLocked(locked.target);
+    const f = fields.predecessors as Exclude<typeof fields.predecessors, undefined | ((r: R) => unknown)>;
+    const write: Write = (d) => {
+      for (const id of new Set(picked.map((l) => l.target))) {
+        d.update(id, (r) => writeField<R, readonly Predecessor[]>(r, f, (reader.times.predecessors(r) ?? []).filter((_, i) => !chosen.has(`${String(id)}:${i}`))));
+      }
+    };
+    const [{ source, target, type }] = picked as [GanttLink];
+    save(target, write, () => msg.unlinked(picked.length, nameOf(source), nameOf(target), type), write);
   };
 
   let frame = 0;
@@ -2736,6 +2842,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       links = readLinks(store, reader);
       waiting = unloadedPredecessors(store, reader);
       indexEnds();
+      followChosen();
     }
     if (s) reindexItems();
     if (l) reindexLinks();
@@ -4220,7 +4327,24 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       else select(only(id));
     }
   });
-  body.addEventListener('click', () => {
+  // A press on the button leaves the focus on the bar, where Delete and Escape work.
+  unlinkButton.addEventListener('pointerdown', (e) => e.stopPropagation());
+  unlinkButton.addEventListener('mousedown', (e) => e.preventDefault());
+  unlinkButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeChosen();
+  });
+  body.addEventListener('click', (e) => {
+    // A press on a bar is captured by the body, so any click but one on a line lets the chosen links go.
+    const link = hitSvg.contains(e.target as Node) ? links.find((l) => l.id === (e.target as Element).getAttribute('data-id')) : undefined;
+    if (link && !session) {
+      const next = new Map(e.ctrlKey || e.metaKey ? chosen : []);
+      if (!next.delete(link.id)) next.set(link.id, link);
+      // A bar at one end takes the focus, for the keys; none is scrolled to.
+      (bars.peek(String(link.target)) ?? bars.peek(String(link.source)))?.focus({ preventScroll: true });
+      return chooseLinks(next);
+    }
+    if (chosen.size) chooseLinks(new Map());
     const id = tapped;
     tapped = undefined;
     if (id !== undefined && !session && store.get(id) !== undefined) select(only(id));
@@ -4537,6 +4661,22 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     focusPart(id, key === 'j' ? gap : piece);
     return true;
   };
+  /** K and Shift+K step through the links of task `id`, Delete removes the chosen ones, and Escape lets them go. */
+  const linkKey = (id: Id, e: KeyboardEvent): boolean => {
+    if (e.key.toLowerCase() === 'k') {
+      const ring = [...(predecessors.get(id) ?? []), ...(successors.get(id) ?? [])];
+      if (!ring.length) return false;
+      const at = ring.findIndex((l) => chosen.has(l.id));
+      const l = ring[at < 0 ? (e.shiftKey ? ring.length - 1 : 0) : (at + (e.shiftKey ? ring.length - 1 : 1)) % ring.length]!;
+      chooseLinks(new Map([[l.id, l]]));
+      return true;
+    }
+    if (!chosen.size || e.shiftKey) return false;
+    if (e.key === 'Escape') chooseLinks(new Map());
+    else if (e.key === 'Delete' || e.key === 'Backspace') removeChosen();
+    else return false;
+    return true;
+  };
   // Capture phase, so a keyboard edit takes the arrow keys before bar navigation does.
   layer.bars.addEventListener(
     'keydown',
@@ -4549,6 +4689,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         return;
       }
       const id = focusId;
+      if (options.linkSelection && !session && id !== undefined && !e.altKey && !e.ctrlKey && !e.metaKey && linkKey(id, e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const span = id === undefined ? undefined : spans.get(id);
       if (session || id === undefined || !span || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const piece = segmentIndex(e.target as Element);
@@ -4657,6 +4802,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         scrollToX(xOf(scale, t) - vx);
       }
       if (options.hideNonWorking !== hideNonWorking || options.constraints !== constraints) dirty.marks = true;
+      if (!options.linkSelection) chosen = new Map();
       // A whole-view lock coming on ends the edit under way, so no gesture, long press or conflict choice writes
       // after it, as making the Gantt again used to stop them. A rule that now locks the edited task ends that edit
       // alone. Both by what the rule answers, not by its identity, so a new inline function every render ends nothing.
@@ -4717,6 +4863,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (sameSelection(next.rows)) return;
       grid.setSelection(next);
       selected = new Set(grid.getSelection().rows ?? []);
+      paint();
+    },
+    getLinkSelection: () => [...chosen.keys()],
+    setLinkSelection(ids) {
+      if (frame) flushNow();
+      chosen = new Map(links.filter((l) => options.linkSelection && ids.includes(l.id)).map((l) => [l.id, l]));
       paint();
     },
     setStatusDate(at) {

@@ -39,6 +39,7 @@
         onZoomChange: (z) => props.onZoomChange?.(z),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onCollapsedChange: (c) => props.onCollapsedChange?.(c),
+        onLinkSelectionChange: (c) => props.onLinkSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
       });
     });
