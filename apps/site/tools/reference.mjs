@@ -147,6 +147,9 @@ const href = (path) => `/reference/${path.replace(/\/index$/, '')}/`;
 /** Frontmatter needs the title quoted, and a title of its own cannot carry a quote. */
 const quote = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
+/** `ui-react` is React. */
+const framework = (name) => `${name[3].toUpperCase()}${name.slice(4)}`;
+
 /** A link to another page of the site. */
 const link = (target, text) => `[${text}](${target})`;
 
@@ -163,6 +166,8 @@ export function generate({ out, images, base = '/', repository }) {
   rmSync(out, { recursive: true, force: true });
   const pictures = new Set();
   const byName = new Map();
+  /** Every page as it goes to disk, written once all are known, since a component names its page in the other frameworks. */
+  const written = [];
   for (const name of names) {
     const { markdown: readme, categories } = catalogue(readFileSync(join(packages, name, 'README.md'), 'utf8'));
     const markdown = readme
@@ -194,10 +199,17 @@ export function generate({ out, images, base = '/', repository }) {
       // Where the package itself is. A reader who wants the code should not have to
       // guess the folder from the name.
       const source = repository ? ['', link(`${repository}/tree/main/packages/${name}`, 'Source')] : [];
-      // Four packages have a page called Button, and a search result shows its title alone.
-      const title = listed.has(slug(page.title)) ? `${page.title} (${name[3].toUpperCase()}${name.slice(4)})` : page.title;
-      writeFileSync(file, `---\ntitle: ${quote(title)}\n---\n\n${trim([...page.lines, ...contents, ...source])}\n`);
+      written.push({ name, page, file, component: listed.has(slug(page.title)), lines: [...page.lines, ...contents, ...source] });
     }
+  }
+  // Four packages have a page called Button. Search holds the React one, or the first that has the component, and
+  // every one of them leads to the others.
+  for (const { name, page, file, component, lines } of written) {
+    const same = component ? written.filter((other) => other.component && other.page.title === page.title) : [];
+    const others = same.filter((other) => other.name !== name).map((other) => link(at(href(other.page.path)), framework(other.name)));
+    const front = [`title: ${quote(component ? `${page.title} (${framework(name)})` : page.title)}`, ...(component && same.find((one) => one.name === 'ui-react' || !same.some((two) => two.name === 'ui-react')).name !== name ? ['pagefind: false'] : [])];
+    const also = others.length ? [`The same component for ${others.join(', ')}.`, ''] : [];
+    writeFileSync(file, `---\n${front.join('\n')}\n---\n\n${trim([...also, ...lines])}\n`);
   }
 
   rmSync(images, { recursive: true, force: true });
