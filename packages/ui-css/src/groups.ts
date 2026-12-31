@@ -71,7 +71,7 @@ export const FIELD_CSS: string = `.fs-form-item{display:grid;gap:6px;width:264px
 .fs-field select{cursor:pointer;margin-inline-end:calc(-1 * (var(--fs-icon-size) + 8px));padding-inline-end:calc(var(--fs-icon-size) + 8px)}
 .fs-field select option{background:var(--fs-bg);color:var(--fs-fg)}
 .fs-field input::placeholder{color:var(--fs-muted-fg);opacity:1}
-.fs-field > .fs-btn[data-size="xs"]:last-child{margin-inline-end:-4px}
+.fs-field > .fs-btn[data-size="xs"]:is(:last-child,:has(+ textarea[aria-hidden])){margin-inline-end:-4px}
 .fs-field:is(:focus-within,.is-focus){border-color:var(--fs-field-focus-border);--_focus:var(--fs-field-focus)}
 .fs-field.is-invalid{border-color:var(--fs-danger);--_focus:0 0 #0000;--_shadow:var(--fs-field-invalid)}
 .fs-field.is-disabled{opacity:0.5;cursor:not-allowed}
