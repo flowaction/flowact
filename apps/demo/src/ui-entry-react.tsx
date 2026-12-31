@@ -3,7 +3,7 @@ import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, Masked
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
+import { FAR, findPeople, FIXED, loadFar, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 function Page() {
@@ -13,6 +13,7 @@ function Page() {
   const [busy, setBusy] = useState(false);
   const [rooms, setRooms] = useState(ROOMS);
   const [place, setPlace] = useState<readonly string[]>(['lyon']);
+  const [far, setFar] = useState(FAR);
   const [places, setPlaces] = useState<readonly string[]>([]);
   return (
     <main className="ui-inputs">
@@ -49,6 +50,7 @@ function Page() {
         <TreeSelect aria-label="Places" items={PLACES} multiple value={places} onChange={(next) => (change('places', next.join('+')), setPlaces(next))} placeholder="Anywhere" />
         <TreeSelect aria-label="Find a place" items={PLACES} searchable onChange={(next) => change('found', next.join('+'))} />
         <TreeSelect aria-label="Find places" items={PLACES} searchable multiple checkStrategy="trunk" defaultValue={['moon']} onChange={(next) => change('founds', next.join('+'))} />
+        <TreeSelect aria-label="Find far" items={far} loadChildren={loadFar(setFar)} searchable multiple onChange={(next) => change('far', next.join('+'))} />
         <TreeSelect aria-label="Leaf only" items={PLACES} leavesOnly onChange={(next) => change('leaf', next.join('+'))} size="sm" />
         <TreeSelect aria-label="Unknown" items={PLACES} defaultValue={['mars']} labelFor={(value) => (value === 'mars' ? 'Mars' : undefined)} readOnly />
         <TreeSelect aria-label="Tree off" items={PLACES} defaultValue={['moon']} disabled />

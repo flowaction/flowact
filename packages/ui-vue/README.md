@@ -2068,7 +2068,7 @@ const place = ref<readonly string[]>(['lisbon']);
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
-With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out.
+With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out. With `loadChildren` the search covers the children that have come: a branch found by its own name brings its children when it opens.
 
 Types in these tables:
 

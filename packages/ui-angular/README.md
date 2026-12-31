@@ -2271,7 +2271,7 @@ export class TreeSelectExample {
 | `messages` | `Partial<TreeSelectMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 | `aria` | `Attrs` |  | `id`, ARIA and other native attributes for the control: Angular cannot hand on what is written on the host. |
 
-With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out.
+With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out. With `loadChildren` the search covers the children that have come: a branch found by its own name brings its children when it opens.
 
 Types in these tables:
 

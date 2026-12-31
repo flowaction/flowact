@@ -2,7 +2,7 @@
 import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, MaskedInput, Mention, SortableList, TreeSelect, type FormValues, type SelectItem, type SortableItem } from '@flowact/ui-vue';
 import { createApp, defineComponent, h, shallowRef } from 'vue';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
+import { FAR, findPeople, FIXED, loadFar, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 const Page = defineComponent({
@@ -13,6 +13,7 @@ const Page = defineComponent({
     const busy = shallowRef(false);
     const rooms = shallowRef(ROOMS);
     const place = shallowRef<readonly string[]>(['lyon']);
+    const far = shallowRef(FAR);
     const places = shallowRef<readonly string[]>([]);
     const search = (query: string) => (change('search', query), (busy.value = true), findPeople(query, (next) => ((found.value = next), (busy.value = false))));
     return () =>
@@ -50,6 +51,7 @@ const Page = defineComponent({
           h(TreeSelect, { 'aria-label': 'Places', items: PLACES, multiple: true, modelValue: places.value, 'onUpdate:modelValue': (next: string[]) => (change('places', next.join('+')), (places.value = next)), placeholder: 'Anywhere' }),
           h(TreeSelect, { 'aria-label': 'Find a place', items: PLACES, searchable: true, 'onUpdate:modelValue': (next: string[]) => change('found', next.join('+')) }),
           h(TreeSelect, { 'aria-label': 'Find places', items: PLACES, searchable: true, multiple: true, checkStrategy: 'trunk', defaultValue: ['moon'], 'onUpdate:modelValue': (next: string[]) => change('founds', next.join('+')) }),
+          h(TreeSelect, { 'aria-label': 'Find far', items: far.value, loadChildren: loadFar((next) => (far.value = next)), searchable: true, multiple: true, 'onUpdate:modelValue': (next: string[]) => change('far', next.join('+')) }),
           h(TreeSelect, { 'aria-label': 'Leaf only', items: PLACES, leavesOnly: true, 'onUpdate:modelValue': (next: string[]) => change('leaf', next.join('+')), size: 'sm' }),
           h(TreeSelect, { 'aria-label': 'Unknown', items: PLACES, defaultValue: ['mars'], labelFor: (value: string) => (value === 'mars' ? 'Mars' : undefined), readOnly: true }),
           h(TreeSelect, { 'aria-label': 'Tree off', items: PLACES, defaultValue: ['moon'], disabled: true }),
