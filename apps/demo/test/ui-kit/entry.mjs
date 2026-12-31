@@ -153,7 +153,7 @@ export const SCENARIOS = {
     await hash.focus();
     await hash.pressSequentially('#b');
     await soon(() => names(page, 'Personnes'), ['Bo Lind']);
-    assert.equal(await page.locator('#mention [role=status]').nth(2).textContent(), '1 noms');
+    assert.equal(await page.locator('#mention [role=status]').nth(3).textContent(), '1 noms');
     await box(page, 'Note').focus();
     await shut(page, 'Personnes');
   },
@@ -170,6 +170,53 @@ export const SCENARIOS = {
     assert.ok(await inside.isVisible());
     await inside.press('Escape');
     await inside.waitFor({ state: 'hidden' });
+  },
+  async 'mention: the list follows text that an input method is still composing'(page, { browserName }) {
+    if (browserName !== 'chromium') return 'composed input is driven through the Chrome DevTools Protocol';
+    const cdp = await page.context().newCDPSession(page);
+    const compose = (text, selectionStart = text.length) => cdp.send('Input.imeSetComposition', { text, selectionStart, selectionEnd: text.length });
+    const enter = () => cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Process', code: 'Enter', windowsVirtualKeyCode: 229 });
+    const note = box(page, 'Team');
+    await note.focus();
+    await note.pressSequentially('@');
+    await list(page).waitFor();
+    // Korean: letters join into syllables, and the last one is composed until something else is typed.
+    for (const text of ['ㄱ', '기', '김']) {
+      await compose(text);
+      await shows(page, note, `@${text}`);
+      await soon(() => names(page), ['김민준'], text);
+    }
+    await enter();
+    await settle(page);
+    assert.equal(await note.inputValue(), '@김', 'Enter belongs to the input method');
+    assert.ok(await list(page).isVisible());
+    await cdp.send('Input.insertText', { text: '김' });
+    await note.press('Enter');
+    await shows(page, note, '@김민준 ');
+    await shut(page);
+    assert.deepEqual(await told(page, 'mention'), ['minjun']);
+    // Japanese: the reading finds the name, and so does what it is converted to. The part in conversion is selected.
+    await note.pressSequentially('@');
+    await compose('さと');
+    await soon(() => names(page), ['佐藤さくら']);
+    await compose('佐藤', 0);
+    await settle(page);
+    assert.ok(await list(page).isVisible(), 'the list stays while a part is converted');
+    await enter();
+    await settle(page);
+    assert.equal(await note.inputValue(), '@김민준 @佐藤');
+    await cdp.send('Input.insertText', { text: '佐藤' });
+    await soon(() => names(page), ['佐藤さくら']);
+    await note.press('Enter');
+    await shows(page, note, '@김민준 @佐藤さくら ');
+    // A press on a name ends the composition, and the name still stands there once.
+    await note.pressSequentially('@');
+    await compose('김');
+    await list(page).getByRole('option', { name: '김민준' }).click();
+    await shows(page, note, '@김민준 @佐藤さくら @김민준 ');
+    await shut(page);
+    assert.deepEqual(await told(page, 'mention'), ['minjun', 'sato', 'minjun']);
+    assert.equal(await lastTold(page, 'note'), '@김민준 @佐藤さくら @김민준 ');
   },
   async 'mention: a pick can be undone'(page) {
     const hash = box(page, 'Hash');

@@ -55,7 +55,8 @@ const adopt = adoptWith(MENTION_CSS);
 /** Limit: the first ones are drawn. Whoever has more types another letter. */
 const MOST = 50;
 const GAP = 4;
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Without accents and case. NFKD also splits Hangul, so the first letter of a syllable already finds the name. */
+const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The items a query finds, by label or by another word of theirs. */
 export const mentionsFor = (items: readonly Item[], query: string): readonly Item[] => {
@@ -119,6 +120,7 @@ export function mountMention(root: HTMLElement, first: MentionState): MentionHan
   /** The trigger the list was closed at, until less than `keep` characters stand behind it. */
   let shut: { at: number; keep: number } | undefined;
   let searched: string | undefined;
+  let composing = false;
 
   const say = () => ({ ...MENTION_MESSAGES, ...state.messages });
   const trigger = () => state.trigger ?? '@';
@@ -216,6 +218,8 @@ export function mountMention(root: HTMLElement, first: MentionState): MentionHan
   }
 
   function look() {
+    // An input method selects the part it is converting.
+    if (composing && area.selectionStart !== area.selectionEnd) return;
     if (area.readOnly || area.matches(':disabled') || area.selectionStart !== area.selectionEnd) return close();
     const next = mentionAt(area.value.slice(0, area.selectionStart), trigger());
     if (!next) return close();
@@ -268,7 +272,10 @@ export function mountMention(root: HTMLElement, first: MentionState): MentionHan
     e.preventDefault();
     e.stopImmediatePropagation();
   };
-  const onInput = (e: Event) => void ((e as InputEvent).isComposing || look());
+  const onCompose = (e: Event) => {
+    composing = e.type === 'compositionstart';
+    if (!composing) look();
+  };
   const onSelect = () => void (doc.activeElement === area || area.matches(':focus') ? isOpen() && look() : undefined);
   const rowAt = (e: Event) => [...list.children].indexOf((e.target as Element).closest('.fs-item') as Element);
   // Focus stays in the text.
@@ -281,8 +288,9 @@ export function mountMention(root: HTMLElement, first: MentionState): MentionHan
   const follow = (e?: Event) => void (isOpen() && !(e?.target instanceof Node && list.contains(e.target)) && place());
 
   area.addEventListener('keydown', onKey, true);
-  area.addEventListener('input', onInput);
-  area.addEventListener('compositionend', look);
+  area.addEventListener('input', look);
+  area.addEventListener('compositionstart', onCompose);
+  area.addEventListener('compositionend', onCompose);
   area.addEventListener('blur', close);
   doc.addEventListener('selectionchange', onSelect);
   area.addEventListener('selectionchange', onSelect);
@@ -300,8 +308,9 @@ export function mountMention(root: HTMLElement, first: MentionState): MentionHan
     },
     destroy() {
       area.removeEventListener('keydown', onKey, true);
-      area.removeEventListener('input', onInput);
-      area.removeEventListener('compositionend', look);
+      area.removeEventListener('input', look);
+      area.removeEventListener('compositionstart', onCompose);
+      area.removeEventListener('compositionend', onCompose);
       area.removeEventListener('blur', close);
       doc.removeEventListener('selectionchange', onSelect);
       area.removeEventListener('selectionchange', onSelect);

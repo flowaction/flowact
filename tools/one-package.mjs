@@ -13,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { publishable } from './check-pack.mjs';
+import { writeDocs } from './mcp/docs.mjs';
 import { BOM, buildBom } from './sbom.mjs';
 import { markChanged, vendor } from './vendor.mjs';
 
@@ -178,6 +179,11 @@ export function assemble({ out, packages, version }) {
 	exportsMap['./ui.css'] = { types: './e/ui.css.d.ts', default: './e/ui.css' };
 	exportsMap['./package.json'] = './package.json';
 
+	// `npx flowact mcp` gives a coding agent the documentation in docs/.
+	writeDocs({ out, packages, root, named: (text) => publicNames(text, packages) });
+	mkdirSync(join(out, 'bin'));
+	cpSync(join(root, 'tools/mcp/server.mjs'), join(out, 'bin/flowact.js'));
+
 	// No "." key: this package has no one thing to import, and Node's "No exports main defined" names
 	// the package and the mistake. A root export that resolved to some arbitrary part would not.
 	const peers = frameworkPeers(packages);
@@ -196,6 +202,7 @@ export function assemble({ out, packages, version }) {
 		// Every inner package declares sideEffects: false; the stylesheets are the exception a bundler must keep.
 		sideEffects: ['**/*.css'],
 		exports: Object.fromEntries(Object.entries(exportsMap).sort(([a], [b]) => (a < b ? -1 : 1))),
+		bin: { [PACKAGE]: 'bin/flowact.js' },
 		// A vendored package's own `#` imports resolve against the manifest they came from; hoisted here.
 		...(Object.keys(ui.imports).length ? { imports: ui.imports } : {}),
 		// Only the frameworks the inner packages declare, at the range they declare, each optional: an app

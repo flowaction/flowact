@@ -4,6 +4,8 @@ A thin wrapper that exposes the framework-free engines (`flowact/dom` virtual li
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 | [TreeGrid](https://github.com/flowaction/flowact/blob/main/docs/gallery.md#grid) | [Gantt](https://github.com/flowaction/flowact/blob/main/docs/gallery.md#gantt) | [Scheduler](https://github.com/flowaction/flowact/blob/main/docs/gallery.md#scheduler) |
 | --- | --- | --- |
 | ![TreeGrid, frost light](https://raw.githubusercontent.com/flowaction/flowact/main/docs/screenshots/components/grid-frost-light.png) | ![Gantt, midnight dark](https://raw.githubusercontent.com/flowaction/flowact/main/docs/screenshots/components/gantt-with-resource-load-midnight-dark.png) | ![Scheduler, sunset light](https://raw.githubusercontent.com/flowaction/flowact/main/docs/screenshots/components/scheduler-week-sunset-light.png) |

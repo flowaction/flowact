@@ -4,6 +4,8 @@ The Svelte components of the basic UI kit. The list further down has an example 
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/svelte`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 ```svelte
 <script lang="ts">
   import { Button, Dialog, Select } from 'flowact/svelte';

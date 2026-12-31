@@ -70,9 +70,10 @@ test('the gate is not vacuous: each thing it looks for is reported when it is wr
 		packed: { files: ['package.json', 'README.md', 'LICENSE', 'NOTICE', 'e/react.d.ts', 'e/react.js'] },
 		notice: [],
 		bom: [],
+		starters: [{ name: 'react', errors: [] }],
 		sheet: { components: [{ name: 'Button', drawn: true, opened: true, missing: [], problems: [], buttons: { plain: { background: 'blue' }, app: { background: 'rgb(1, 2, 3)', spacing: '3px' }, 'app and preset': { background: 'purple', spacing: '3px' } } }] },
 		next: { error: null, first: 'inline-flex 36px blue', hydrated: 'inline-flex 36px blue', pressed: true, sent: true, errors: [] },
-		apps: [{ name: 'react', examples: { names: Array(100).fill('Button'), without: [], errors: null }, peers: [], staticUrls: [], runtimeUrls: [], errors: [], rows: 31, buttons: 1, selects: 1, dialogs: 1, display: 'inline-flex', rootImport: 'ERR_PACKAGE_PATH_NOT_EXPORTED', frameworks: { react: ['node_modules/react/package.json'], 'react-dom': ['node_modules/react-dom/package.json'] } }],
+		apps: [{ name: 'react', mcp: true, examples: { names: Array(100).fill('Button'), without: [], errors: null }, peers: [], staticUrls: [], runtimeUrls: [], errors: [], rows: 31, buttons: 1, selects: 1, dialogs: 1, display: 'inline-flex', rootImport: 'ERR_PACKAGE_PATH_NOT_EXPORTED', frameworks: { react: ['node_modules/react/package.json'], 'react-dom': ['node_modules/react-dom/package.json'] } }],
 	};
 	assert.deepEqual(problems(ok), []);
 	const broken = (change) => problems({ ...ok, ...change(structuredClone(ok)) });
@@ -99,6 +100,8 @@ test('the gate is not vacuous: each thing it looks for is reported when it is wr
 	assert.match(broken((r) => { r.apps[0].examples.without = ['New']; return r; })[0], /New has no README example/);
 	assert.match(broken((r) => { r.apps[0].examples.names = []; return r; })[0], /only 0 components/);
 	assert.match(broken((r) => { r.apps[0].examples.errors = 'NG3004'; return r; })[0], /does not compile: NG3004/);
+	assert.match(broken((r) => { r.apps[0].mcp = false; return r; })[0], /did not give the example/);
+	assert.match(broken((r) => { r.starters[0].errors = ['boom']; return r; })[0], /examples\/react: boom/);
 	const sheet = (change) => broken((r) => { Object.assign(r.sheet.components[0], change); return r; })[0];
 	assert.match(sheet({ drawn: false }), /was not drawn/);
 	assert.match(sheet({ opened: false }), /did not open/);
@@ -132,4 +135,18 @@ test('the packed NOTICE has to name every package that was copied, and hold its 
 	assert.match(check({ NOTICE: '- @x/a 1.0.0, MIT, in v/a/' })[0], /lacks the license text of @x\/a/);
 	assert.match(check({ 'v/a/LICENSE': null })[0], /has no LICENSE/);
 	assert.match(noticeProblems({ files: ['NOTICE'], vendoredPackages: [] }, () => '')[0], /no vendored package/);
+});
+
+test('the starters pin every version, share their plan, and use the versions this repository is tested with', () => {
+	const read = (file) => readFileSync(new URL(`../examples/${file}`, import.meta.url), 'utf8');
+	const demo = JSON.parse(readFileSync(new URL('../apps/demo/package.json', import.meta.url), 'utf8'));
+	for (const { name } of APPS) {
+		const { dependencies, devDependencies } = JSON.parse(read(`${name}/package.json`));
+		for (const [dep, version] of Object.entries({ ...dependencies, ...devDependencies })) {
+			assert.match(version, /^\d+\.\d+\.\d+$/, `${name}: ${dep}`);
+			const pinned = demo.dependencies[dep] ?? demo.devDependencies[dep];
+			if (pinned) assert.equal(version, pinned, `${name}: ${dep}`);
+		}
+		assert.equal(read(`${name}/src/plan.ts`), read('react/src/plan.ts'), `${name}: src/plan.ts is the same file in each`);
+	}
 });

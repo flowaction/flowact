@@ -7,6 +7,7 @@ evidence/
 .env*
 .DS_Store
 dist/
+.angular/
 packages/scheduling/bench/.ab/
 
 # The docs site builds its content: the reference pages from the package READMEs, the theme tokens from the theme
