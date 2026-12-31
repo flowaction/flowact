@@ -18,8 +18,9 @@ const OPEN = {
     'conflict-dialog': press((box) => box.getByRole('button', { name: 'Solve it' })), 'person-hover': over('a'), 'delete-confirm': press((box) => box.getByRole('button', { name: 'Delete' }).last()),
   },
   parts: {
-    ...names('Dialog AlertDialog Sheet Popover Drawer DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker MultiSelect', press()),
+    ...names('Dialog AlertDialog Sheet Popover Drawer DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker MultiSelect TreeSelect', press()),
     ...names('DatePicker DateRangePicker TimePicker DateTimePicker SplitButton', press((box) => box.locator('button:visible').last())),
+    Mention: async (box) => { await box.locator('textarea').click(); await box.page().keyboard.type('Ask @'); },
     NavigationMenu: press((box) => box.getByText('Products')), SkipLink: (box) => box.locator('a').focus(), Menubar: press((box) => box.getByRole('menuitem').first()),
     Tooltip: over('button'), HoverCard: over('a'), ContextMenu: (box) => box.locator('.fs-card').click({ button: 'right' }),
   },

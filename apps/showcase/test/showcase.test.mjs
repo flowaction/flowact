@@ -95,7 +95,7 @@ test('every page leads to the docs, GitHub and npm, and an address with no page 
 
 test('every component stands in one set, and every screen in one group', () => {
   const parts = partsOf();
-  assert.ok(parts.length >= 109);
+  assert.ok(parts.length >= 114);
   assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
   assert.deepEqual(SETS.filter(({ id }) => !parts.some((part) => part.set === id)), []);
   assert.deepEqual(SCREEN_GROUPS.flatMap(({ names }) => names).sort(), Object.keys(SCREENS).sort());
