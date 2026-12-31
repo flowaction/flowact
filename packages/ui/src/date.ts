@@ -511,7 +511,7 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
     const at = (iso: string | null) => (iso === null ? null : ({ wall: kind.value(iso), dateOnly: kind.type === 'date' } as TimeEditorOptions['value']));
     const options = {
       label: nameOf(root, state, kind.word(state)),
-      segmentedInput,
+      segmentedInput: kind === DATE && byWeek(state) ? (context: Parameters<typeof segmentedInput>[0]) => segmentedInput({ ...context, dayStep: 7 }) : segmentedInput,
       readOnly: state.readOnly === true,
       locale: state.locale,
       messages: messagesFor(() => kept.state, kind.messages),
@@ -566,8 +566,8 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
     check();
   };
   const onKey = (e: KeyboardEvent) => {
-    // Enter may send the form with the text as it stands.
-    if (e.key === 'Enter' && week) kept.settle();
+    // Enter may send the form with the text as it stands, and an arrow goes on from the first day of the week.
+    if (week && ['Enter', 'ArrowUp', 'ArrowDown'].includes(e.key)) kept.settle();
     if (e.key !== 'Tab' && (e.target as HTMLElement).closest('.fs-segments')) typing = true;
   };
   // WebKit does not focus a button that was clicked, and a popover that closes gives focus back to whatever had it.

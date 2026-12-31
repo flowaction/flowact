@@ -9,7 +9,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduler`](packages/scheduler/README.md): `narrow` names the view to show while the scheduler is narrower than a width, and the view from before comes back with the room. The event editor fits a 320 px screen.
 - [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height.
 - [`flowact/dom`](packages/dom/README.md): `rowHeight` of `createVirtualList` can be a function, for rows of different heights.
-- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. The up and down arrows on the day go by a week. `unit="quarter"` makes a MonthPicker pick a quarter.
 - [`flowact/time-editor`](packages/time-editor/README.md): The date grid takes `unit: 'week'`, and `weekRows` gives the week of a day.
 - [`flowact/ui`](packages/ui/README.md): `searchable` puts a search box into a TreeSelect. Typing narrows the tree, and what the search hides keeps its state.
 - [`flowact/gantt`](packages/gantt/README.md#selecting-and-opening): `onMenu` tells the app the task and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.

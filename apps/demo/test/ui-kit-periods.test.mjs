@@ -71,6 +71,20 @@ const SCENARIOS = {
     await settle(page);
     assert.equal(await part.inputValue(), '07');
   },
+  async 'the up and down arrows on the day go by a week, over the end of a year'(page) {
+    const part = field(page, 'US week').getByRole('spinbutton', { name: /^day/ });
+    await part.focus();
+    await press(page, 'ArrowUp');
+    assert.equal(await part.inputValue(), '03');
+    assert.equal((await sent(page)).us, '2027-01-03');
+    assert.equal(await label(page, 'US week'), 'Week 2, 2027');
+    await press(page, 'ArrowDown', 'ArrowDown');
+    assert.deepEqual(await said(page, 'us'), ['2027-01-03', '2026-12-27', '2026-12-20']);
+    await page.keyboard.type('16');
+    await part.focus();
+    await press(page, 'ArrowUp');
+    assert.equal(await part.inputValue(), '20', 'from the first day of the week typed');
+  },
   async 'a MonthPicker of quarters'(page) {
     const box = page.getByRole('combobox', { name: 'Quarter', exact: true });
     assert.equal(await box.textContent(), 'Q4 2026');
