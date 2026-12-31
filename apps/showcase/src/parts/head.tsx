@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { DOCS, NPM, PRODUCT, REPOSITORY } from '../name.ts';
+import { COMPANY, DOCS, NPM, REPOSITORY } from '../name.ts';
 import { restoreLook, setLook, useLook } from '../look.ts';
-import { GitHub, Mark, Moon, Npm, Sun } from './marks.tsx';
+import { GitHub, Logo, Moon, Npm, Sun } from './marks.tsx';
 
 const PAGES = [['/views', 'Views'], ['/screens', 'Screens'], ['/charts', 'Charts'], ['/components', 'Components'], ['/themes', 'Themes']] as const;
 
@@ -14,9 +14,23 @@ export function Head() {
   const dark = display.mode !== 'light' && display.mode !== undefined;
   const turn = dark ? 'Use light colors' : 'Use dark colors';
   useEffect(restoreLook, []);
+  // On a phone the header leaves while the page is read down, and comes back with the first scroll up.
+  useEffect(() => {
+    let last = scrollY;
+    const follow = () => {
+      if (Math.abs(scrollY - last) < 6) return;
+      document.documentElement.toggleAttribute('data-reading', scrollY > last && scrollY > 120);
+      last = scrollY;
+    };
+    addEventListener('scroll', follow, { passive: true });
+    return () => {
+      removeEventListener('scroll', follow);
+      document.documentElement.removeAttribute('data-reading');
+    };
+  }, [path]);
   return (
     <header className="head">
-      <Link className="head-home" href="/" aria-label={`${PRODUCT}, home`}><Mark /></Link>
+      <Link className="head-home" href="/" aria-label={`${COMPANY}, home`}><Logo /></Link>
       <nav aria-label="Main">
         {PAGES.map(([href, text]) => <Link key={href} href={href} aria-current={path.startsWith(href) || (href === '/themes' && path === '/create') ? 'page' : undefined}>{text}</Link>)}
       </nav>

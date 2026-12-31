@@ -3,7 +3,7 @@
 // serious. Takes the machine-wide browser lock.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { after, before, test } from 'node:test';
@@ -14,6 +14,7 @@ import { PART_GROUPS, SCREENS } from '../src/screens.ts';
 const skip = browserSkip();
 const here = new URL('..', import.meta.url).pathname;
 const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/themes', '/open', '/scale', '/create'];
+const PRESET_NAMES = readdirSync(`${here}../../packages/theme/src/presets`).map((file) => file.slice(0, -3)).filter((name) => name !== 'index');
 const LIVE = [...Object.keys(SCREENS).map((name) => `/live/${name}`), ...PART_GROUPS.map(([name]) => `/live/parts/${name}`)];
 let server;
 let browser;
@@ -300,4 +301,61 @@ test('the maker: a choice, its address opened by another person, and a code that
   await broken.page.getByText('That preset code does not read').first().waitFor();
   assert.deepEqual(broken.wrong, []);
   await broken.page.close();
+});
+
+test('the header stays with the reader: always on a desk, on the way up on a phone', { skip }, async () => {
+  const desk = await open('/');
+  await desk.page.getByRole('link', { name: 'myflowaction, home' }).waitFor();
+  await desk.page.mouse.wheel(0, 1500);
+  await desk.page.waitForFunction(() => scrollY > 1000);
+  await desk.page.getByRole('banner').getByRole('link', { name: 'Charts' }).click();
+  await desk.page.waitForURL('**/charts');
+  assert.deepEqual(desk.wrong, []);
+  await desk.page.close();
+  const { page, wrong } = await open('/', { viewport: { width: 390, height: 844 } });
+  const edge = (shown) => page.waitForFunction((want) => (document.querySelector('.head').getBoundingClientRect().bottom > 1) === want, shown);
+  await edge(true);
+  await page.mouse.wheel(0, 1500);
+  await edge(false);
+  await page.mouse.wheel(0, -200);
+  await edge(true);
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('code is colored, and every color can be read in every preset, light and dark', { skip }, async () => {
+  const { page, wrong } = await open('/components/Combobox');
+  await page.locator('.code-keyword').first().waitFor();
+  const low = [];
+  for (const preset of ['house', ...PRESET_NAMES]) {
+    for (const mode of ['light', 'dark']) {
+      await page.evaluate((look) => sessionStorage.setItem('flowact-look', JSON.stringify(look)), { preset, display: { mode } });
+      await page.reload();
+      await page.waitForFunction(([name, want]) => document.documentElement.dataset.fsPreset === name && (document.documentElement.dataset.fsMode === want || name === 'print'), [preset, mode]) // print is light alone;
+      low.push(...await page.evaluate((name) => {
+        const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const light = (color) => {
+          paint.clearRect(0, 0, 1, 1);
+          paint.fillStyle = color;
+          paint.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const block = document.querySelector('.fs-codeblock');
+        const ground = light(getComputedStyle(block).backgroundColor);
+        return ['keyword', 'string', 'function', 'constant', 'comment'].flatMap((kind) => {
+          const piece = document.createElement('span');
+          piece.className = `code-${kind}`;
+          block.append(piece);
+          const ink = light(getComputedStyle(piece).color);
+          piece.remove();
+          const ratio = (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05);
+          return ratio < 4.5 ? [`${name} ${kind} ${ratio.toFixed(2)}`] : [];
+        });
+      }, `${preset} ${mode}`));
+    }
+  }
+  assert.deepEqual(low, []);
+  assert.deepEqual(wrong, []);
+  await page.close();
 });

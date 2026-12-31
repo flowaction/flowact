@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { partOf, partsOf } from '../../../../index-of-parts.ts';
-import { CodeTabs } from '../../../../parts/frameworks.tsx';
+import { Frameworks } from '../../../../parts/frameworks.tsx';
 import { DOCS } from '../../../../name.ts';
 import { Example } from '../../../../parts/example.tsx';
 
@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
       <h1>{name}</h1>
       {text.map((one) => <p key={one} className="lead">{one}</p>)}
       <div className="screens-run part-run"><Example name={name} /></div>
-      <CodeTabs code={code} />
+      <Frameworks code={code} />
       {tables.map(({ name: piece, props }) => (
         <section className="props" key={piece}>
           <h2>{piece === name ? 'Props' : <>Props of <code>{piece}</code></>}</h2>

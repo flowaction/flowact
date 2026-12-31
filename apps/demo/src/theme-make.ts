@@ -83,8 +83,11 @@ export function readCode(code: string): Making {
   return { base: code.split('.')[1] || PRESETS[0]!.name, picked, seed: preset.accent.startsWith('#') ? preset.accent : undefined };
 }
 
+/** What a built-in preset is called in code: `default` is a word of the language, so it is `defaultPreset`. */
+export const variableOf = (name: string): string => (name === 'default' ? 'defaultPreset' : name.replace(/-(.)/g, (_, c: string) => c.toUpperCase()));
+
 /** The `definePreset` call that gives the preset: only what differs from the base. */
 export function sourceOf({ preset, basePreset }: Made): string {
   const own = Object.entries(preset).filter(([k, v]) => k !== 'modes' && k !== 'display' && JSON.stringify(v) !== JSON.stringify((basePreset as unknown as Record<string, unknown>)[k]));
-  return `definePreset({ extends: ${basePreset.name}, ${own.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')} })`;
+  return `definePreset({ extends: ${variableOf(basePreset.name)}, ${own.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')} })`;
 }
