@@ -90,3 +90,30 @@ test('an edit whose check is still running is written when the page turns', { sk
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('Alt with the arrows moves selected rows of two parents, and into a shut parent', { skip }, async () => {
+  const tab = await build(5, (store) => {
+    store.transact((d) => ['r1', 'r2'].forEach((id) => d.update(id, { parent: 'r0' })));
+    return { rowSelection: true, query: { parent: (r) => r.parent }, rowOrder: { field: 'rank', parent: 'parent' } };
+  });
+  // r0 (r1, r2), r3, r4
+  await tab.evaluate(() => window.g.setSelection({ rows: ['r2', 'r3'], anchor: null, ranges: [] }));
+  await at(tab, 3, 1);
+  await tab.keyboard.press('Alt+ArrowDown');
+  assert.deepEqual(await order(tab), ['r0', 'r1', 'r4', 'r2', 'r3']);
+  await tab.evaluate(() => {
+    window.s.undo();
+    window.g.setSelection({ rows: [], anchor: null, ranges: [] });
+  });
+  for (const query of ["{ collapsed: new Set(['r0']) }", '{ expanded: new Set() }']) {
+    await tab.evaluate((q) => window.g.setQuery({ parent: (r) => r.parent, ...new Function(`return ${q}`)() }), query);
+    assert.deepEqual(await order(tab), ['r0', 'r3', 'r4']);
+    await at(tab, 1, 1);
+    await tab.keyboard.press('Alt+ArrowRight');
+    assert.deepEqual(await order(tab), ['r0', 'r1', 'r2', 'r3', 'r4']);
+    assert.equal(await tab.evaluate(() => window.s.get('r3').parent), 'r0');
+    await tab.evaluate(() => window.s.undo());
+  }
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

@@ -3085,8 +3085,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const still = heldStill();
     if (still !== null) return still;
     const parent = place === 'into' ? target : parentOf(target);
+    /** A last child a shut parent hides stands where that parent does. */
+    const at = parent !== null && whole.indexOf(target) < 0 ? parent : target;
     const may = (id: Id): boolean => {
-      if (!source.transact || !writable(id) || groupOf(id) !== groupOf(target) || pinnedId(id) || pinnedId(target)) return false;
+      if (!source.transact || !writable(id) || groupOf(id) !== groupOf(at) || pinnedId(id) || pinnedId(at)) return false;
       if (parent === parentOf(id)) return true;
       return rowOrder?.parent !== undefined && query.parent !== undefined && rowOrder.canDrop?.({ record: source.get(id) as R, to: { parent } }) !== false;
     };
@@ -3111,7 +3113,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       return announce(failed(err));
     }
     // A row that went into a shut one stays in view.
-    if (plan.parent !== null && query.collapsed?.has(plan.parent)) toggle(derived.indexOf(plan.parent));
+    const into = plan.parent === null ? -1 : derived.indexOf(plan.parent);
+    const row = derived.rows[into];
+    if (row?.kind === 'record' && row.hasChildren && !row.expanded) toggle(into);
     const at = bring(whole.indexOf(lead));
     if (at >= 0) setFocus({ row: at, col: focus.col }, true);
     announce(msgs.rowsMoved(ids.length, place, name));
@@ -3124,9 +3128,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const ids = movedWith(id);
     const [first, last] = [ids[0] as Id, ids.at(-1) as Id];
     const parent = parentOf(first);
-    const beside = whole.rows.slice(pt, whole.rows.length - pb).flatMap((r) => (r.kind === 'record' && (r.id === first || r.id === last || !ids.includes(r.id)) && parentOf(r.id) === parent && r.group === groupOf(first) ? [r.id] : []));
-    const prev = beside[beside.indexOf(first) - 1];
-    const next = beside[beside.lastIndexOf(last) + 1];
+    /** `id` and the rows around it that stay, among the children of its parent in its group. */
+    const beside = (id: Id): Id[] => whole.rows.slice(pt, whole.rows.length - pb).flatMap((r) => (r.kind === 'record' && (r.id === id || !ids.includes(r.id)) && parentOf(r.id) === parentOf(id) && r.group === groupOf(id) ? [r.id] : []));
+    const before = beside(first);
+    const after = beside(last);
+    const prev = before[before.indexOf(first) - 1];
+    const next = after[after.indexOf(last) + 1];
     if (to === 'up' && prev !== undefined) moveRows(ids, prev, 'before');
     else if (to === 'down' && next !== undefined) moveRows(ids, next, 'after');
     else if (to === 'out' && parent !== null) moveRows(ids, parent, 'after');
