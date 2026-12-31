@@ -9,7 +9,7 @@
  * layers; the canvas around it has the zoomed size, so scrolling is panning and the overscan stays in screen px.
  */
 import type { Id, Store } from '@flowact/data';
-import { activeIn, announce as sayIn, reportFault, rootOf, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
+import { activeIn, announce as sayIn, reportFault, rootOf, watchMenu, type MenuInfo, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
@@ -126,6 +126,12 @@ export interface GraphOptions<R> {
    * click); without the handler nothing changes. Read when the graph is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on a node (`part` `node`): a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * the focused node. The app draws its own at `x`, `y` (client pixels). `preventDefault()` on `event` stops the built-in menu.
+   * Whether it is set is read when the view is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
 }
 
 export interface NodeEditor {
@@ -1970,6 +1976,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     ['pointercancel', dragUp as EventListener, { capture: true }],
   ];
   for (const [type, fn, opts] of listeners) root.addEventListener(type, fn, opts);
+  const offMenu = options.onMenu && watchMenu<R>(root, (target) => {
+    const node = target.closest('.fs-graph-node');
+    const id = node ? idOf(node) : undefined;
+    const record = id === undefined ? undefined : store.get(id);
+    return id === undefined || record === undefined ? null : { id, record, part: 'node' };
+  }, options.onMenu);
   doc.addEventListener('pointerdown', repress, true);
   doc.addEventListener('scroll', pageScrolled, { capture: true, passive: true });
   const resize = new ResizeObserver(() => {
@@ -1997,6 +2009,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       for (const stop of stops) stop();
       resize.disconnect();
       for (const [type, fn, opts] of listeners) root.removeEventListener(type, fn, opts);
+      offMenu?.();
       doc.removeEventListener('pointerdown', repress, true);
       doc.removeEventListener('scroll', pageScrolled, { capture: true });
       for (const d of drawn.values()) d.view.destroy();

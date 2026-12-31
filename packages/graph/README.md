@@ -111,6 +111,7 @@ const graph = createGraph(host, {
   selection: ['a', 'b'],                  // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the nodes the user picked. Not called for a setSelection change
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is always 'node'
+  onMenu: ({ record, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10
 });
 graph.fit(); // every node inside the scrollport
 graph.getSelection(); graph.setSelection(ids); // the picked nodes. setSelection drops ids it does not hold and does not call onSelectionChange
@@ -160,6 +161,7 @@ graph.destroy();
 - A picked node carries `data-selected` and a 2px ring (`--fs-graph-selected`), which forced-colors mode draws as a border. So that color is not the only signal, the node's description (`aria-describedby`) puts the hidden `messages.selected` word before its edge description, and every keyboard pick announces `messages.selection(selected, count)`.
 - Given `onOpen`, a double click on a node and Ctrl/Cmd+Enter each report `{ id, record, part, event }` once. `part` is always `'node'`. Nothing opens inside an open dialog (an editor, the palette), or on a control the app drew in a node template (a button, a link, a field): that control keeps its own keys and its own double click, and the graph's other node keys (Enter to move, Space to pick, F2, the arrows) do not act there either. A single press still picks the node.
 - Calling `event.preventDefault()` in the handler stops what the view itself does with that gesture (the `nodeEditor` of a double click). Without that call the view acts on the gesture too. Without `onOpen`, only the view acts on it.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key each ask the app for a menu on the node: `{ id, record, part, x, y, event }`, with `x` and `y` in client pixels. `event.preventDefault()` keeps the browser's menu shut. The rules are in the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#a-menu-the-app-draws).
 - The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#what-a-view-reports-about-selecting-and-opening) and every view uses the same ones. `OpenInfo.part` can gain values in a minor version, so a `switch` on it needs a `default` branch.
 
 ## PERT

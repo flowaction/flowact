@@ -1,7 +1,7 @@
 import { deriveBuckets, type Connection, type Id, type RowSource, type Store } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, watchMenu, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
@@ -241,6 +241,12 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
    * the view itself does with that gesture; without the handler nothing changes. Read when the view is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on a record, with the `part` and `start` of `onOpen`: a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * the focused one. The app draws its own at `x`, `y` (client pixels). `preventDefault()` on `event` stops the built-in menu.
+   * Whether it is set is read when the view is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /**
    * Which records may not be edited: `true` for the whole view, or a rule asked about each record. A locked item
    * draws no resize handle and takes no move or resize, by pointer, touch or keyboard, reading `messages.readOnly`
@@ -2555,29 +2561,32 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     if (key !== undefined) openUndated(key);
   });
 
+  /**
+   * The record a gesture opens, the part it hit and the start of that box: an item in a lane, an entry of the
+   * undated list, which has no start, or an entry of an open "+K" list. Null anywhere else.
+   */
+  const openHit = (t: Element): Omit<OpenInfo<R>, 'event'> | null => {
+    const info = (id: Id, part: OpenPart, start?: Minute): Omit<OpenInfo<R>, 'event'> | null => {
+      const record = store.get(id);
+      return record === undefined ? null : { id, record, part, ...(start !== undefined && { start }) };
+    };
+    const box = t.closest<HTMLElement>('.fs-tl-item');
+    const item = box ? itemOf.get(box) : undefined;
+    if (item) return info(item.id, 'item', item.times.start);
+    const entry = t.closest<HTMLElement>('.fs-tl-pop .fs-item');
+    const listed = entry ? entryOf.get(entry) : undefined;
+    if (listed) return info(listed.id, 'more', listed.start);
+    const chip = t.closest<HTMLElement>('.fs-tl-ud');
+    const key = chip ? keyOf.get(chip) : undefined;
+    return key === undefined ? null : info(key, 'undated');
+  };
+  const offMenu = options.onMenu && watchMenu<R>(root, openHit, options.onMenu);
   if (options.onOpen) {
     const onOpen = options.onOpen;
-    /**
-     * The record a gesture opens, the part it hit and the start of that box: an item in a lane, an entry of the
-     * undated list, which has no start, or an entry of an open "+K" list. Null anywhere else.
-     */
-    const openHit = (t: Element | null): { id: Id; part: OpenPart; start?: Minute } | null => {
-      if (!t) return null;
-      const box = t.closest<HTMLElement>('.fs-tl-item');
-      const item = box ? itemOf.get(box) : undefined;
-      if (item) return { id: item.id, part: 'item', start: item.times.start };
-      const entry = t.closest<HTMLElement>('.fs-tl-pop .fs-item');
-      const listed = entry ? entryOf.get(entry) : undefined;
-      if (listed) return { id: listed.id, part: 'more', start: listed.start };
-      const chip = t.closest<HTMLElement>('.fs-tl-ud');
-      const key = chip ? keyOf.get(chip) : undefined;
-      return key === undefined ? null : { id: key, part: 'undated' };
-    };
     /** Reports the open, and keeps the gesture from the view's own handlers for it once the app took it. */
     const open = (hit: ReturnType<typeof openHit>, e: Event): void => {
-      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
-      if (hit === null || record === undefined) return;
-      onOpen({ id: hit.id, record, part: hit.part, ...(hit.start !== undefined && { start: hit.start }), event: e });
+      if (hit === null) return;
+      onOpen({ ...hit, event: e });
       if (e.defaultPrevented) e.stopPropagation();
     };
     // Capture on the root, so one listener answers the lanes, the undated list and the "+K" popover, and runs before
@@ -2728,6 +2737,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       contentOf.clear();
       for (const off of unsubscribe) off();
       tip?.destroy();
+      offMenu?.();
       resize.disconnect();
       listResize.disconnect();
       offTheme();

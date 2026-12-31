@@ -326,7 +326,7 @@ const COMPONENTS = {
     recreate: { keys: 'messages', change: (tab) => tab.evaluate(() => window.demo.messages({})) },
     events: {
       // `?open=prevent` adds an open handler that stops the editor, so the double click below opens no modal dialog.
-      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent`,
+      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass`,
       act: async (tab) => {
         await tab.evaluate(() => window.events.splice(0));
         await (await tab.$('.fs-kb-card[data-id="2"]')).click();
@@ -340,6 +340,7 @@ const COMPONENTS = {
         await tab.keyboard.press('Escape');
         await frames(tab);
         await tab.dblclick('.fs-kb-card[data-id="2"]');
+        await tab.click('.fs-kb-card[data-id="2"]', { button: 'right' });
         await tab.click('button[aria-label="Collapse column Testing"]');
         // Prop changes report nothing on the vanilla page; a wrapper must not add events for them.
         await tab.evaluate(() => window.demo.filter('Task'));
@@ -348,8 +349,8 @@ const COMPONENTS = {
         await tab.evaluate(() => window.demo.columns(window.columns.filter((c) => c.id !== 'review')));
         await frames(tab);
       },
-      log: '[...window.events, ...window.opens.map((o) => ["open", o])]',
-      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open' },
+      log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map((m) => ["menu", m])]',
+      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.kanban,
@@ -509,10 +510,11 @@ const COMPONENTS = {
       why: 'the new scheduler draws no toolbar',
     },
     events: {
-      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open`,
+      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass`,
       act: async (tab) => {
         // Space on an event selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day view three days on, where the page may draw no event.
+        await tab.click('.fs-sched-ev', { button: 'right' });
         await tab.focus('.fs-sched-ev');
         await tab.keyboard.press('Space');
         await frames(tab);
@@ -525,9 +527,9 @@ const COMPONENTS = {
         await tab.evaluate((d) => window.demo.show('day', window.scheduler.date + 3 * d), DAY);
         await frames(tab);
       },
-      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open' },
-      after: (log) => assert.equal(log.length, 5, 'the view and date the props set are not reported back'),
+      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
+      after: (log) => assert.equal(log.length, 6, 'the view and date the props set are not reported back'),
     },
     template: {
       log: templates.scheduler,
@@ -584,10 +586,11 @@ const COMPONENTS = {
       why: 'the new view draws no toolbar',
     },
     events: {
-      page: (fw) => `timeline-view${fw === 'vanilla' ? '' : `-${fw}`}.html?open`,
+      page: (fw) => `timeline-view${fw === 'vanilla' ? '' : `-${fw}`}.html?open&menu=pass`,
       act: async (tab) => {
         // Space on an item selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day preset three days on, where the page may draw no item.
+        await tab.click('.fs-tl-item', { button: 'right' });
         await tab.focus('.fs-tl-item');
         await tab.keyboard.press('Space');
         await frames(tab);
@@ -600,9 +603,9 @@ const COMPONENTS = {
         await tab.evaluate((d) => window.demo.show('day', window.timeline.date + 3 * d), DAY);
         await frames(tab);
       },
-      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onPresetChange: 'preset', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open' },
-      after: (log) => assert.equal(log.length, 6, 'the preset and date the props set are not reported back'),
+      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      fired: { onPresetChange: 'preset', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
+      after: (log) => assert.equal(log.length, 7, 'the preset and date the props set are not reported back'),
     },
   },
   Chart: {
@@ -750,15 +753,16 @@ const COMPONENTS = {
     recreate: { keys: 'label', change: (tab) => tab.evaluate(() => window.demo.label('Renamed network')) },
     events: {
       // `?open` adds the open handler, which the page leaves out otherwise, as an app with no detail screen does.
-      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?open`,
+      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?open&menu=pass`,
       act: async (tab) => {
+        await tab.click('.fs-graph-node[data-id="1"]', { button: 'right' });
         await tab.click('.fs-graph-node[data-id="1"]');
         await frames(tab);
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
       },
-      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]))',
-      fired: { onSelectionChange: 'selection', onOpen: 'open' },
+      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      fired: { onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: graphTemplates,

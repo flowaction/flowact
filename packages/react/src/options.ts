@@ -305,6 +305,7 @@ export const SCHEDULER = {
   selection: 'setter',
   onSelectionChange: 'callback',
   onOpen: 'callback',
+  onMenu: 'callback',
   onViewChange: 'callback',
   onDateChange: 'callback',
 } as const satisfies Table<SchedulerOptions<unknown>>;
@@ -318,6 +319,7 @@ export const KANBAN = {
   label: 'recreate',
   selection: 'setter',
   onOpen: 'callback',
+  onMenu: 'callback',
   messages: 'recreate',
   icons: 'recreate',
   fields: 'recreate',
@@ -391,6 +393,7 @@ export const TIMELINE_VIEW = {
   selection: 'setter',
   onSelectionChange: 'callback',
   onOpen: 'callback',
+  onMenu: 'callback',
   onPresetChange: 'callback',
   onDateChange: 'callback',
 } as const satisfies Table<TimelineViewOptions<unknown>>;
@@ -473,6 +476,7 @@ export const GRAPH = {
   selection: 'setter',
   onSelectionChange: 'callback',
   onOpen: 'callback',
+  onMenu: 'callback',
 } as const satisfies Table<GraphOptions<unknown>>;
 
 export const TIME_EDITOR = {

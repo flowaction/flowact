@@ -411,6 +411,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly onViewChange?: (view: SchedulerView) => void;
     readonly onDateChange?: (date: WallTime) => void;
 }

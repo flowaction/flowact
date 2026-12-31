@@ -26,6 +26,7 @@ import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
 import { customMessages, GRAPH, LOCALE, PERT } from './messages.ts';
+import { menuOption } from './menu-demo.ts';
 
 export interface GridNode {
   readonly id: number;
@@ -121,6 +122,7 @@ const signals = {
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   ...(params.has('open') && { onOpen }),
+  ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),

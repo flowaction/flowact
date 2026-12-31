@@ -7,7 +7,7 @@
  * board's editor dialog. Board events are outputs; the board instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { createKanban, type CardEditorContext, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type LaneDef } from '@flowact/kanban';
 import {
   ApplicationRef,
@@ -112,6 +112,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Output() readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']> = new EventEmitter();
   @Output() readonly collapseChange: EventEmitter<KanbanEvents['collapseChange']> = new EventEmitter();
   @Output() readonly open: EventEmitter<OpenInfo<R>> = new EventEmitter();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   @ContentChild(KanbanCard) card?: KanbanCard<R>;
 
@@ -163,6 +164,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
       onMoveRefused: (e) => this.moveRefused.emit(e),
       onCollapseChange: (e) => this.collapseChange.emit(e),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       card: (el) => {
         let view: ReturnType<typeof mountTemplate<KanbanCardContext<R>>> | undefined;
         return {

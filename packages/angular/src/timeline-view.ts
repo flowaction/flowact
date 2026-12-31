@@ -6,7 +6,7 @@
  * `dateChange`, with `selectionChange` and `open`, are outputs; the view instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createTimelineView, type ItemContentContext, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, TemplateRef, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate, liveChanged } from './grid.ts';
@@ -93,6 +93,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Output() readonly dateChange: EventEmitter<TimelineEngine['date']> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   /** Read when the view is created. */
   @ContentChild(TimelineViewItem) item?: TimelineViewItem<R>;
@@ -156,6 +157,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
       onDateChange: (d) => this.dateChange.emit(d),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });
   }
 }

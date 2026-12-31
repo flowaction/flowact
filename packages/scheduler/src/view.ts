@@ -4,7 +4,7 @@
  * through editOccurrence after a scope dialog; every commit is one store transaction.
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, type DropQuery, type EdgeScroll, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
@@ -409,6 +409,12 @@ export interface SchedulerOptions<R, U = unknown> {
    * Read when the scheduler is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on an event, with the `part` and `start` of `onOpen`: a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * the focused event. The app draws its own at `x`, `y` (client pixels). `preventDefault()` on `event` stops the built-in
+   * menu. Whether it is set is read when the view is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /** The user picked another view. The setters do not fire it. */
   readonly onViewChange?: (view: SchedulerView) => void;
   /** The user moved the date with Today, previous, or next. The setters and methods do not fire it. */
@@ -3583,16 +3589,21 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const occ = occOf(t.closest('.fs-sched-ev, .fs-sched-agenda-row'));
     return occ === undefined ? null : { occ, part: 'item' };
   };
+  /** What `onOpen` and `onMenu` say of what `t` is in. */
+  const infoOf = (t: Element | null): Omit<OpenInfo<R>, 'event'> | null => {
+    const hit = openHit(t);
+    const record = hit === null ? undefined : store.get(hit.occ.id);
+    return hit === null || record === undefined ? null : { id: hit.occ.id, record, part: hit.part, start: hit.occ.start / MINUTE };
+  };
   /** Reports the open of what `t` is in, and says whether the app took the gesture with `preventDefault()`. */
   const reportOpen = (t: Element | null, e: Event): boolean => {
     const onOpen = options.onOpen;
-    if (!onOpen) return false;
-    const hit = openHit(t);
-    const record = hit === null ? undefined : (store.get(hit.occ.id) as R | undefined);
-    if (hit === null || record === undefined) return false;
-    onOpen({ id: hit.occ.id, record, part: hit.part, start: hit.occ.start / MINUTE, event: e });
+    const info = onOpen ? infoOf(t) : null;
+    if (!info) return false;
+    onOpen!({ ...info, event: e });
     return e.defaultPrevented;
   };
+  const offMenu = options.onMenu && watchMenu<R>(root, infoOf, options.onMenu);
   if (options.onOpen) {
     // Capture on the root, so one listener answers the grid, the agenda and the "+N more" popover once, and runs
     // before what the scheduler itself does with the gesture (the editor on a double click).
@@ -4733,6 +4744,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       cancelGesture(false);
       closeEditor();
       tip?.destroy();
+      offMenu?.();
       unsubscribe();
       unsubscribeResources?.();
       resized.disconnect();

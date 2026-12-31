@@ -151,6 +151,7 @@ export interface GraphOptions<R> {
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
 }
 
 export interface GraphRead {

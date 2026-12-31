@@ -621,6 +621,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -685,6 +686,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
 }>, {
@@ -1053,6 +1055,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     moveRefused: (_: KanbanEvents["moveRefused"]) => true;
     collapseChange: (_: KanbanEvents["collapseChange"]) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -1159,6 +1162,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onMove?: (_: import("@flowact/kanban").DragInfo & {
         readonly from: readonly import("@flowact/kanban").CardPlace[];
@@ -1667,6 +1671,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     dateChange: (_: SchedulerEngine["date"]) => true;
     selectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -1806,6 +1811,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onViewChange?: (_: SchedulerView) => any;
@@ -2228,6 +2234,7 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     dateChange: (_: TimelineEngine["date"]) => true;
     selectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -2332,6 +2339,7 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;

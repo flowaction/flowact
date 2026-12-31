@@ -8,9 +8,9 @@
  * emitted, with `selectionChange` and `open`; the scheduler instance is exposed as `engine`.
  */
 import type { Connection, Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
 import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap } from '@flowact/scheduler';
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
+import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
 import { FOCUSABLE } from './grid.ts';
 import { defined, given, keep, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
@@ -103,8 +103,10 @@ export const Scheduler = defineComponent({
     dateChange: (_: SchedulerEngine['date']) => true,
     selectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     // A core factory and a functional component without declarations look alike, so this warns and does not reroute.
     if (typeof props.editor === 'function' && !('props' in props.editor) && !('emits' in props.editor)) {
       warn('Scheduler `editor` is a function that declares neither `props` nor `emits`. A core EventEditorFactory goes in `editorFactory`; a functional component editor declares `props`.');
@@ -136,6 +138,7 @@ export const Scheduler = defineComponent({
         onDateChange: (d) => emit('dateChange', d),
         onSelectionChange: (c) => emit('selectionChange', c),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });
     };
     const destroy = (): void => {

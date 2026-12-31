@@ -64,6 +64,7 @@ const view = createTimelineView(container, {
   selection: ['t1', 't2'],                                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids),              // the records the user picked. Not called for a setSelection change
   onOpen: ({ id, record, part, start, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'item' | 'undated' | 'more'
+  onMenu: ({ record, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10
 });
 view.next(); view.previous(); view.today(); view.setDate(wall); view.setPreset('week');
 view.setCalendars({ calendar: office });               // changes the work calendar. The argument type is TimelineCalendars
@@ -245,6 +246,7 @@ createTimelineView(container, {
 - A record drawn in several lanes carries the mark on every one of its boxes, and on its undated list entry too. The mark is a 2px ring inside the box (`--fs-selection-line`), so it is not colour alone and it shows beside the focus ring. In forced colours it is a `Highlight` border. The accessible name ends with `messages.selected` (default `selected`).
 - A pointer press picks that one record, and Ctrl/Cmd with it adds or drops it. A touch settles on the tap, so a swipe does not change the selection. On the keyboard Space adds or drops (on an item and on a list entry). Enter starts move mode.
 - Given `onOpen`, a double click and Ctrl/Cmd+Enter each report `{ id, record, part, start, event }` once. `part` is `'item'` for an item in a lane, `'undated'` for an undated list entry, and `'more'` for an entry of a "+K" list. `start` is the wall-clock minute the box starts at, and an undated record has none.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key each ask the app for a menu on an item, an undated entry, or an entry of a "+K" list: `{ id, record, part, x, y, event }`, with `x` and `y` in client pixels. `event.preventDefault()` keeps the browser's menu shut. The rules are in the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#a-menu-the-app-draws).
 - Calling `event.preventDefault()` in the handler stops what the view itself does with that gesture. On a double click that is opening the editor (editor section). Ctrl/Cmd+Enter has no action of its own.
 - The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#what-a-view-reports-about-selecting-and-opening) and every view uses the same ones. `OpenInfo.part` can gain values in a minor version, so a `switch` on it needs a `default` branch.
 

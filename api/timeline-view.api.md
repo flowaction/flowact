@@ -173,6 +173,7 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
     readonly onPresetChange?: (preset: TimelinePreset) => void;

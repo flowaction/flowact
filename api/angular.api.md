@@ -164,6 +164,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     selection?: readonly Id[] | undefined;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     node?: GraphNode<R>;
     engine: GraphEngine<R> | null;
     private readonly host;
@@ -300,6 +301,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapseChange: EventEmitter<KanbanEvents['collapseChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;
     engine: KanbanEngine<R> | null;
     private readonly host;
@@ -460,6 +462,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly dateChange: EventEmitter<SchedulerEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;
     tooltip?: SchedulerTooltip<R>;
     engine: SchedulerEngine | null;
@@ -577,6 +580,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     readonly dateChange: EventEmitter<TimelineEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     item?: TimelineViewItem<R>;
     tooltip?: TimelineViewTooltip<R>;
     engine: TimelineEngine | null;

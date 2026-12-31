@@ -5,9 +5,9 @@
  * emitted; the view instance is exposed as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { GRAPH, defined, keep, keysOf } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -44,8 +44,10 @@ export const Graph = defineComponent({
   emits: {
     selectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<GraphEngine<AnyRecord> | null>(null);
     const nodes = createTeleports();
@@ -55,6 +57,7 @@ export const Graph = defineComponent({
         ...defined(props, OPTIONS),
         onSelectionChange: (c) => emit('selectionChange', c),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         node: (el) => ({
           update: (record, index) => nodes.set(el, () => slots.node?.({ record, index })),
           destroy: () => nodes.delete(el),

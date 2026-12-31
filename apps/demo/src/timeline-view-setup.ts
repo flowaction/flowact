@@ -35,6 +35,7 @@ import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { calendar, calendars } from './gantt-scenario.ts';
 import { customMessages, TIMELINE } from './messages.ts';
 import { createPeople, DATE, fieldsOf, lanesOf, makeTasks, periodRecords, periodsOf, type Period, type Person, type Task } from './timeline-view-scenario.ts';
+import { menuOption } from './menu-demo.ts';
 
 const q = new URLSearchParams(location.search);
 const root = document.getElementById('root') as HTMLElement;
@@ -222,6 +223,7 @@ export const options: TimelineViewOptions<Task, unknown, Period> & { readonly pr
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   ...(q.has('open') && { onOpen }),
+  ...menuOption,
   onPresetChange: (p) => changes.push(['preset', p]),
   onDateChange: (d) => changes.push(['date', d]),
 };

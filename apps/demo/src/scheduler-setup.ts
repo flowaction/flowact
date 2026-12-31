@@ -24,6 +24,7 @@ import { JIRA_DATE, jiraFields, jiraIssues, jiraWriter, type JiraIssue } from '.
 import { afternoons, ANCHOR, assign, bufferFields, CALENDARS, fields, LUNCH, makeEvents, makePeople, withBuffers, writer, type Ev, type Person } from './scheduler-scenario.ts';
 import type { TimeEditorMessages } from '@flowact/time-editor';
 import { customMessages, SCHEDULER, TIME } from './messages.ts';
+import { menuOption } from './menu-demo.ts';
 
 export type Row = Ev | JiraIssue;
 
@@ -199,6 +200,7 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   ...(params.has('open') && { onOpen }),
+  ...menuOption,
   ...(params.has('grid') && { gridView: schedulerGridView<Row>(jira ? [{ id: 'key', header: 'Key', width: 100, value: (r) => ('key' in r ? r.key : r.id) }] : []) }),
   ...(between && { member: { field: calendar, key: 'a' } }),
   ...(customMessages && { messages: SCHEDULER, timeEditorMessages: TIME }),

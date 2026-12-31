@@ -9,6 +9,7 @@ import type { WallTime } from '@flowact/recurrence';
 import type { TimelinePreset, TimelineView as TimelineEngine, TimelineViewTooltipContext } from '@flowact/timeline-view';
 import type { Period, Task } from './timeline-view-scenario.ts';
 import { ALL_DAY, allDayAgain, changes, freshLength, itemText, onOpen, onSelectionChange, opens, options, periods, persons, selections, server, store, titleHas, tooltipText, type TimelineViewDemo } from './timeline-view-setup.ts';
+import { menuHandler } from './menu-demo.ts';
 
 performance.mark('fs:render-start');
 
@@ -17,7 +18,7 @@ performance.mark('fs:render-start');
   imports: [TimelineView, TimelineViewItem, TimelineViewTooltip],
   template: `
     <fs-timeline-view [store]="o.store" [fields]="o.fields" [title]="o.title" [lanes]="o.lanes" [periods]="o.periods" [zone]="o.zone" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem" [connection]="o.connection" [messages]="o.messages"
-                      [calendar]="calendar()" [label]="label()" [toolbar]="toolbar()" [filter]="filter()" [hideNonWorking]="o.hideNonWorking" [load]="o.load" [defaultDuration]="length()" [itemColor]="o.itemColor" [preset]="preset()" [date]="date()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" (presetChange)="onPreset($event)" (dateChange)="onDate($event)">
+                      [calendar]="calendar()" [label]="label()" [toolbar]="toolbar()" [filter]="filter()" [hideNonWorking]="o.hideNonWorking" [load]="o.load" [defaultDuration]="length()" [itemColor]="o.itemColor" [preset]="preset()" [date]="date()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" (menu)="onMenu($event)" (presetChange)="onPreset($event)" (dateChange)="onDate($event)">
       @if (o.itemContent) {
         <!-- \`?itemContent\` draws an item through the wrapper's own template, not the core option, so mountTemplate is what runs. -->
         <ng-template fsTimelineViewItem let-record><span>{{ text(record) }}</span></ng-template>
@@ -40,6 +41,7 @@ class App {
   readonly selection = signal(options.selection);
   readonly onSelectionChange = onSelectionChange;
   readonly onOpen = onOpen;
+  readonly onMenu = menuHandler;
   readonly tick = signal(0);
   readonly length = computed(() => freshLength(this.tick()));
   @ViewChild(TimelineView) timeline?: TimelineView<Task, unknown, Period>;

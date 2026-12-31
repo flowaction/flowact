@@ -93,6 +93,7 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
       onDateChange: (d) => latest.current.onDateChange?.(d),
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
     applied.current = { view: options.view, date: options.date, selection: options.selection };
     engine.current = scheduler;
