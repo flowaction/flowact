@@ -128,7 +128,7 @@ export interface VirtualList {
 
 export interface VirtualListOptions<T> {
     readonly count: number;
-    readonly rowHeight: number;
+    readonly rowHeight: number | ((index: number) => number);
     readonly item: (index: number) => T;
     readonly row: RowFactory<T>;
     readonly overscanPx?: number;

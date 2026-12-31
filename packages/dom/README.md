@@ -11,7 +11,7 @@ The list is used by the Scheduler agenda and resource timeline and by the React 
 ```ts
 const list = createVirtualList(container, {
   count: 10_000,
-  rowHeight: 32,                     // fixed row height (px)
+  rowHeight: 32,                     // row height (px), or (index) => px for rows of their own heights
   item: (index) => records[index],
   row: (el) => ({                    // RowFactory. el is already in the DOM
     update(item, index) { el.textContent = item.title; }, // on first draw, and on every reuse and refresh
@@ -149,7 +149,7 @@ Full signatures are in [`api/dom.api.md`](https://github.com/flowaction/flowact/
 
 ## Known limitations
 
-- All rows have the same height. Rows of different heights need a custom renderer with `measuredAxis` from `flowact/virtual`.
+- Row heights are given, not measured from the rows' content. `setCount` reads a `rowHeight` function again.
 - Printing uses installed fonts. If you pass the bytes of a font that is not installed, the browser fallback font stretches or shrinks a single-font line to the scene width (`textLength`), and a multi-font LTR line is drawn glyph by glyph at scene positions.
 - WebKit does not stretch to `textLength` for an RTL line with two or more fonts or for a single-font line in a font with kerning, so the end of that line can differ from the scene. A multi-font LTR line has an `x` per glyph, so it is at scene positions.
 - In an environment where `beforeprint` comes but `afterprint` does not (`print()` in headless Chrome), the print elements stay until the next `beforeprint` (a user print), the Promise does not settle, and calls in between get `InvalidStateError`. They are not visible in screen media. After a real `print()`, headless Chrome also rejects `page.pdf()` with "Page is already being printed". The next `beforeprint` removes them and resolves, so that print captures the app screen. There is no timeout (a real dialog can stay open for any length of time).
