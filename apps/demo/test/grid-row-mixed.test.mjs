@@ -129,3 +129,15 @@ test('a saved page waits for the records of a full load', { skip }, async () => 
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('details the app opens take their places among the rows, and the summary row counts them', { skip }, async () => {
+  const tab = await build(40, (store, field) => ({ openDetails: ['r0', 'r3'], rowDetail: () => ({}), columns: [field('id'), { ...field('name'), aggregate: 'count' }] }));
+  await at(tab, 20, 1);
+  await tab.evaluate(() => window.g.setOpenDetails(['r2', 'r4', 'r17']));
+  await frames(tab);
+  const rows = await tab.evaluate(() => [...document.querySelectorAll('.fs-grid [role=row]')].filter((r) => !r.hidden && r.style.visibility !== 'hidden').map((r) => Number(r.getAttribute('aria-rowindex'))));
+  assert.deepEqual(rows, [...rows].sort((a, b) => a - b));
+  assert.deepEqual([rows.at(-1), await tab.getAttribute('.fs-grid', 'aria-rowcount')], [45, '45']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

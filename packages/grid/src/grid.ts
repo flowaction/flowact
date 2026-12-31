@@ -1384,7 +1384,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     d.view.unmount?.();
     d.el.remove();
   };
-  const drawDetails = (rows: readonly number[]): void => {
+  /** Draws the open details of `rows` and answers with the ones that are new, which stand last in the body. */
+  const drawDetails = (rows: readonly number[]): ReadonlySet<Element> => {
+    const fresh = new Set<Element>();
     for (const [id, d] of details) {
       const record = source.get(id) as R | undefined;
       // In range mode a record can leave the window and come back.
@@ -1404,17 +1406,20 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       cell.append(box);
       el.append(cell);
       body.append(el);
+      fresh.add(el);
       const record = source.get(row.id) as R;
       details.set(row.id, { el, cell, box, view: rowDetail(box, { id: row.id, record }), record });
       detailGauge.observe(cell, { box: 'border-box' });
     }
     placeDetails();
+    return fresh;
   };
   const setOpen = (ids: readonly Id[]): void => {
     const had = focusedIn();
     openIds = new Set(rowDetail ? ids : []);
     relayoutRows();
     grid.setAttribute('aria-rowcount', rowCount());
+    drawHeaders();
     restoreFocus(had);
   };
   const toggleDetail = (id: Id): void => {
@@ -2295,11 +2300,11 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     // body (bodyTop), so it comes first.
     const win = capped() ? rowAxis.range() : null;
     const rows = want.filter((i) => !isPinned(i));
-    drawDetails(rows);
+    const fresh = drawDetails(rows);
     const order: Element[] = [pinTop];
     if (win) for (const i of rows) if (i < win.start || i >= win.end) order.push((mounted.get(i) as Slot).el);
     for (const i of rows) if (!win || (i >= win.start && i < win.end)) order.push((mounted.get(i) as Slot).el);
-    if (openAt.length) placeInOrder([pinTop, ...withDetails(rows), pinBottom], (el) => el.className === 'fs-grid-detail');
+    if (openAt.length) placeInOrder([pinTop, ...withDetails(rows), pinBottom], (el) => el.className === 'fs-grid-detail' && !fresh.has(el));
     else placeInOrder([...order, pinBottom]);
     for (const at of [want.slice(0, pt), want.slice(want.length - pb)]) placeInOrder(at.map((i) => (mounted.get(i) as Slot).el));
     drawStuck();
