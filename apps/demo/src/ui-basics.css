@@ -17,7 +17,7 @@
 .ui-views #grid { margin-top: 16px; }
 /* The fields pages: two columns of fields, each as wide as a form usually is. */
 .ui-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 24px; align-items: start; padding: 16px; }
-.ui-fields > section { display: grid; gap: 16px; }
+.ui-fields > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ui-row { display: flex; gap: 8px; align-items: center; }
 /* A component under its name, as the Select and Combobox pages lay them out. */
 .ui-cell { display: grid; gap: 4px; justify-items: start; }
