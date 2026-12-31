@@ -59,6 +59,7 @@ export interface ColumnDef<R> {
     readonly type?: ColumnType;
     readonly sortable?: boolean;
     readonly compare?: (a: Scalar, b: Scalar) => number;
+    readonly groupable?: boolean | readonly BucketUnit[];
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
@@ -75,6 +76,11 @@ export interface ColumnDef<R> {
     readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
 }
 
+export interface ColumnGroup {
+    readonly col: string;
+    readonly unit?: BucketUnit;
+}
+
 export interface ColumnSetting {
     readonly id: string;
     readonly width: number;
@@ -87,6 +93,7 @@ export interface ColumnState {
     readonly sort: readonly SortItem[];
     readonly filters: Readonly<Record<string, ColumnFilter>>;
     readonly where?: FilterNode;
+    readonly group?: readonly ColumnGroup[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -164,6 +171,7 @@ export interface Grid<R> {
     setQuery(query: RowQuery<R>): void;
     focusCell(row: number, col: number): void;
     getColumnState(): ColumnState;
+    getView(): GridView;
     setColumnState(state: ColumnState): void;
     pinColumn(id: string, pin: Pin | null): void;
     getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
@@ -247,6 +255,10 @@ export interface GridMessages {
     readonly sortAscending: string;
     readonly sortDescending: string;
     readonly unsort: string;
+    readonly groupByColumn?: string;
+    groupByUnit?(unit: BucketUnit): string;
+    readonly ungroup?: string;
+    rowsGrouped?(headers: readonly string[]): string;
     readonly pinLeft: string;
     readonly pinRight: string;
     readonly unpin: string;
@@ -302,6 +314,7 @@ export interface GridOptions<R> {
     readonly rowClass?: (row: Row, record: R | undefined) => string | undefined;
     readonly search?: GridSearch;
     readonly columnState?: ColumnState;
+    readonly view?: GridView;
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly onFocusChange?: (focus: GridFocus) => void;
     readonly rowSelection?: boolean;
@@ -401,6 +414,16 @@ export interface GridSource<R> extends RowSource<R> {
     redo?(): unknown;
     selectable?(id: Id): boolean;
     editable?(id: Id): boolean;
+}
+
+export interface GridView {
+    readonly version: 1;
+    readonly state: ColumnState;
+    readonly collapsedGroups?: readonly string[];
+    readonly expandedGroups?: readonly string[];
+    readonly collapsed?: readonly Id[];
+    readonly expanded?: readonly Id[];
+    readonly pivot?: GridPivot;
 }
 
 export interface PasteResult {

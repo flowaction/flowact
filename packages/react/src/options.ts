@@ -146,6 +146,7 @@ export const GRID = {
   rowHeights: 'setter',
   search: 'setter',
   columnState: 'setter',
+  view: 'recreate',
   onColumnStateChange: 'callback',
   onFocusChange: 'callback',
   rowSelection: 'recreate',

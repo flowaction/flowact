@@ -1,5 +1,5 @@
 export type { ColumnFilter, FilterCondition, FilterGroup, FilterNode, SortItem } from '@flowact/data';
-export type { CellContext, CellView, ColumnDef, ColumnSetting, ColumnState, ColumnType, Pin } from './columns.ts';
+export type { CellContext, CellView, ColumnDef, ColumnGroup, ColumnSetting, ColumnState, ColumnType, Pin } from './columns.ts';
 export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './editors.ts';
 export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowHeights } from './grid.ts';
@@ -17,6 +17,7 @@ export { EMPTY_SELECTION } from './selection.ts';
 export type { SelectedLine, SelectedSeries } from './series.ts';
 export { selectedSeries } from './series.ts';
 export { queryOf } from './columns.ts';
+export type { GridView } from './state.ts';
 export type { SheetCellContext, SheetColumn, SheetFormat, SheetOptions } from './sheet.ts';
 export type { GridSceneBox, GridSceneOptions } from './output.ts';
 export { gridScene } from './output.ts';

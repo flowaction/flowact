@@ -1,7 +1,46 @@
-import type { RowQuery } from '@flowact/data';
-import type { GridSource, Layout, RowHeights } from './grid.ts';
-import type { GridMessages } from './messages.ts';
-import type { PivotBand, PivotView } from './pivot.ts';
+import type { Id, RowQuery } from '@flowact/data';
+import type { ColumnState } from './columns.ts';
+import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
+import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
+import type { GridPivot, PivotBand, pivotPlan, PivotView } from './pivot.ts';
+
+/** What a user made of a grid, as plain data: `JSON.stringify` it, and give it to a new grid as `view`. */
+export interface GridView {
+  /** For a later release that changes this shape. */
+  readonly version: 1;
+  /** Column layout, sort, filters, and group levels. */
+  readonly state: ColumnState;
+  /** Keys of the folded groups (`Row.key`), or of the open ones in `expandedGroups` where groups start closed. */
+  readonly collapsedGroups?: readonly string[];
+  readonly expandedGroups?: readonly string[];
+  /** Ids of the folded records of a tree or lines of a pivot, or of the open records in `expanded`. */
+  readonly collapsed?: readonly Id[];
+  readonly expanded?: readonly Id[];
+  readonly pivot?: GridPivot;
+}
+
+const FOLDS = ['collapsedGroups', 'expandedGroups', 'collapsed', 'expanded'] as const;
+type Folds = Partial<Record<(typeof FOLDS)[number], ReadonlySet<never>>>;
+
+export function viewOf<R>(state: ColumnState, query: RowQuery<R>, pivot: GridPivot | undefined): GridView {
+  return { version: 1, state, ...Object.fromEntries(FOLDS.flatMap((k) => (query[k] ? [[k, [...query[k]]]] : []))), ...(pivot && { pivot }) };
+}
+
+/** The view's folded and open rows as a query holds them, each absent where the view has none. */
+export const foldsOf = (view: GridView): Folds =>
+  Object.fromEntries(FOLDS.map((k) => [k, Array.isArray(view[k]) ? new Set<Id>(view[k]) : undefined])) as Folds;
+
+/** The view's pivot, or undefined when it does not fit the columns: a saved one may name a column that is gone. */
+export function pivotOf<R>(view: GridView, options: GridOptions<R>): GridPivot | undefined {
+  const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
+  if (!view.pivot || !engine) return view.pivot;
+  try {
+    engine(view.pivot, options.columns, { zone: options.zone ?? 'UTC', msgs: DEFAULT_MESSAGES as Required<GridMessages>, text: options, loc: undefined });
+    return view.pivot;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * What `gridScene` reads of a grid and its public API does not give, the values of the moment of the call. By position, since names would cost `createGrid` the bytes of each key. Read from

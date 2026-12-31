@@ -71,6 +71,7 @@ grid.findNext();                 // To the next matching row. -1 goes back
 grid.getFound();                 // { at, count }, or null when no search is running
 grid.focusCell(row, col);        // A negative row is a header row. -1 is the row just above the body
 grid.getColumnState();
+grid.getView();                  // The column state, open rows, and pivot as plain data, for the `view` option. See Column state
 grid.setColumnState(state);      // Does not call onColumnStateChange
 grid.pinColumn('qty', 'right');  // 'left' | 'right' | null
 grid.getSheet('xlsx');           // Visible rows and columns as a flowact/export Sheet. 'csv' | 'xlsx' (SheetFormat), second argument SheetOptions (column selection, cell style, band rows). See Export
@@ -493,7 +494,9 @@ createGrid(container, {
 - A row not yet received shows as a row with `aria-busy="true"` and a single `Loading…` cell. When a block request fails, the empty rows of that block show `Rows did not load: <error>` and a `Retry` button. The button, or Enter or Space on that cell, calls `RowWindow.retry`.
 - A column with a `compare` function does not sort in range mode, whatever `support` says, and gives the same reason: a function cannot be sent, and the server's own order may differ from it.
 - A column whose key is not in `support` has sorting and filtering turned off. The header `title` is `The server cannot sort by <column>`, the filter cell is `No server filter` (with the reason in its title), and clicking sort makes the live region announce the reason. A text filter offers only the operators in `support`. `No date` and `Has date` in a date column menu show only when the `support.filter` of that key has `'blank'`. The grid accepts up to `maxSort` sort keys; beyond that it refuses and announces it. Unsupported keys and operators in a saved column state are dropped on read.
-- Tree and group rows are off. The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). `query` is not used. The Grid does not re-sort or filter the order the server gives.
+- Group rows are the server's. The levels of the column state's `group` go out as `ServerQuery.group` when `support.group` takes them, and the rest are dropped, as is every level past `depth`. With `query.parent` and `support.tree: true` the records are a tree the server answers a level at a time; the function itself is not called. Every group and record starts closed, `query.expandedGroups` and `query.expanded` name the open ones, and `onQueryChange` reports them. Opening a row asks for its own rows on screen, in blocks of 100. Closing it and opening it again asks for nothing. Counts and totals of group rows are the server's, and go stale with the summary row's. Without the declaration nothing groups, whatever `query` says. The adapter's side is in [Groups and trees the server makes](https://github.com/flowaction/flowact/blob/main/packages/data/README.md#groups-and-trees-the-server-makes).
+- The row count of a grouped query is known once every group of the first level has arrived, and of a tree never, so select all by query then announces no number.
+- The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). Nothing else of `query` is used. The Grid does not re-sort or filter the order the server gives.
 - `getSheet` throws. The grid holds only the rows it received, so it cannot export the whole set. Build the export on the server with the same `ServerQuery`.
 - `getRows().rows` is an array that reads the window directly. Rows not yet received are holes (undefined), and `count` is the window length. When a block arrives, the grid does not copy 100,000 row ids into an array.
 - Set filter values come from the column's `options`. Without them, they come from the values of the records received into the store. With the default `selectAll: 'received'`, select all through the header checkbox, Ctrl/Cmd+A, or `selectAll()` picks only the rows received for the current query. It does not pick records that remain in the store from the server total or from a previous sort or filter. Rows received after that are not selected, and the header checkbox becomes indeterminate. The selection persists across sort and filter changes, as in local mode. If the selection holds rows not received for the current query, the header checkbox is indeterminate even when no received row is selected. Clicking it then adds the received rows; clicking it when checked clears everything, including rows from earlier queries. The live region announces the total number of selected rows.
@@ -583,6 +586,7 @@ interface ColumnState {
   sort: { col: string; dir: 'asc' | 'desc' }[];                                             // priority order
   filters: Record<string, ColumnFilter>;                                                     // by column id. Combined with AND
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
+  group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
 }
 type FilterNode =
   | { kind: 'condition'; key: string; filter: ColumnFilter; not?: boolean }                  // key is a column id. not is the exact complement
@@ -604,6 +608,34 @@ type ColumnFilter =
 - `where` is a tree of conditions beside the column filters, and both apply. When a column has a column filter and a condition, both filter it. Values compare by the same rules as a column filter, and `not` inverts the result, so a row with an empty value falls on one side of a condition and its `not`.
 - `where` is read as untrusted JSON. A condition with no value and an empty group are dropped, and the whole tree goes when any one part names an unknown column, a column with `filterable: false`, a shape that does not fit, or 9 levels of groups or more. Dropping one branch would narrow an OR without saying so.
 - A pivot applies `where` when it picks records. A date axis range still comes from the column's date filter alone, never from `where`.
+
+### Grouping by the user
+
+```ts
+const columns = [
+  { id: 'region', header: 'Region', value: (r) => r.region, groupable: true },
+  { id: 'due', header: 'Due', value: (r) => r.due, type: 'date', groupable: ['month', 'year'] },
+];
+grid.setColumnState({ ...grid.getColumnState(), group: [{ col: 'region' }, { col: 'due', unit: 'month' }] });
+```
+
+- `groupable` on a column adds `Group by this column` to its menu, and `Ungroup` while rows are grouped by it. For a date column the items name a calendar unit, `Group by month` for `true` or one item for each unit listed. A new level goes inside those there are, and another unit takes the place of the column's own level. The menu opens by pointer, touch, and Alt+Down as before. A column without `groupable` has none of these items, and the app can still group by it through the state; `groupable: false` keeps the state from it too.
+- `ColumnState.group` (`ColumnGroup[]`) takes the place of `query.groupBy` while it has a level. It is data, so it is saved with the rest of the state, and an unknown column, a second level of one column, or a unit on a column without dates is dropped on restore.
+- Groups stand in the column's own order (`compare`, else the value's), and the text is the cell's. A calendar cell has the first day of the cell as its value, `YYYY-MM-DD`, and shows as the pivot shows it, in `locale` and `calendarSystem`, with weeks from `weekStart`. Empty values are one group, the last, and a value that is no date groups by itself.
+- Server aggregates of a full load (`connection.aggregates`) are those of the app's own `groupBy`. While the user's levels apply, group rows show none and the summary row keeps the server's totals.
+- A pivot keeps `group` in its state and does not group by it. The Gantt groups by its own `groupBy` alone.
+- `query.expandedGroups` and `query.expanded` name the only open groups and records, for rows that start closed. They take the place of `collapsedGroups` and `collapsed`.
+
+### One view as data
+
+```ts
+localStorage.setItem('orders', JSON.stringify(grid.getView()));
+createGrid(el, { ...options, view: JSON.parse(localStorage.getItem('orders')) });
+```
+
+- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. A search and a selection are not in it.
+- `view` takes the place of `columnState`, `pivot`, and the folded rows of `query`. It is read when the grid is created, so the wrappers create the grid again when it changes.
+- A saved view is not trusted. The state is read by the rules above, and a pivot that no longer fits the columns is dropped. A view with a pivot needs `pivotEngine`, as the option does.
 
 ## Interaction
 

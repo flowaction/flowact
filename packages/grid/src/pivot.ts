@@ -29,9 +29,10 @@ import {
 } from '@flowact/data';
 import type { Cell, MergeRange, Sheet, SheetRow } from '@flowact/export';
 import type { WallRange, WallTime } from '@flowact/recurrence';
-import { dateText, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
+import { type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
 import type { DurationUnits } from '@flowact/time-editor';
 import { normalizeState, optionText, resolveColumn, timeOf, timeText, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type LocalText } from './columns.ts';
+import { pivotCalendar, unitText } from './group.ts';
 import type { GridMessages } from './messages.ts';
 import { bold, dateCell, MAX_LEVEL, PX_PER_CHAR, text, type SheetFormat } from './sheet.ts';
 
@@ -227,11 +228,6 @@ export const FNS: Readonly<Record<'number' | 'date' | 'other', readonly GridPivo
   date: ['count', 'min', 'max', 'countUnique'],
   other: ['count', 'countUnique'],
 };
-/** The calendar of the date cells, the one the labels show (`calendarSystem` or the locale's); undefined for Gregorian. */
-export const pivotCalendar = (text: DateTextOptions): string | undefined => {
-  const calendar = dateText(text, { year: 'numeric' }).resolvedOptions().calendar;
-  return calendar === 'gregory' || calendar === 'iso8601' ? undefined : calendar;
-};
 /** A member's key under its parent: the value, the date cell's start, or the special kind. */
 const keyOf = (m: PivotMember): Scalar | readonly [string] => {
   const k = m.kind === 'value' ? m.value : m.kind === 'bucket' ? m.from : m.kind;
@@ -295,21 +291,8 @@ function checkAxis(lines: readonly (readonly PivotMember[])[], dates: readonly b
 export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { zone, msgs, text: textOptions, loc, units, header: fit }: PlanContext): PivotPlan<R> {
   if (textOptions.calendarSystem !== undefined) bucketStart('month', 0 as WallTime, { calendarSystem: textOptions.calendarSystem });
   const calendarSystem = pivotCalendar(textOptions);
-  const format = (fields: DateFields): ((t: number) => string) => {
-    const f = dateText(textOptions, fields);
-    return (t) => f.format(t);
-  };
-  const day = format({ year: 'numeric', month: 'short', day: 'numeric' });
-  const year = format({ year: 'numeric' });
-  const monthPart = dateText({ locale: 'en-US', ...(calendarSystem && { calendarSystem }) }, { month: 'numeric', numberingSystem: 'latn' });
-  const quarter = (t: number): number => Math.floor((Number(monthPart.formatToParts(t).find((p) => p.type === 'month')?.value) - 1) / 3) + 1;
-  const UNIT: Readonly<Record<BucketUnit, (from: number) => string>> = {
-    day,
-    week: (t) => msgs.pivotWeek(day(t)),
-    month: format({ year: 'numeric', month: 'short' }),
-    quarter: (t) => msgs.pivotQuarter(quarter(t), year(t)),
-    year,
-  };
+  const UNIT = unitText(textOptions, msgs);
+  const { day } = UNIT;
   const special = { outside: msgs.pivotOutside, empty: msgs.empty, unreadable: msgs.pivotUnreadable } as const;
   const count = loc ? loc.number : String;
 
@@ -510,7 +493,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
           .filter((c) => index.has(c.id))
           .sort((a, b) => index.get(a.id)! - index.get(b.id)!);
         const own = normalizeState(defs, next);
-        return { columns: [...side('left'), ...middle, ...side('right')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }) };
+        return { columns: [...side('left'), ...middle, ...side('right')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
       },
       place(at, left, right) {
         const sideOf = (d: number): number => (d < left ? 0 : d < right ? 1 : 2);

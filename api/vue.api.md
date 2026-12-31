@@ -711,6 +711,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
     };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
+    };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
         required: true;
@@ -827,6 +830,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
     };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;

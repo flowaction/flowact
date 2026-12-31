@@ -114,6 +114,12 @@ export interface GridMessages {
   readonly sortAscending: string;
   readonly sortDescending: string;
   readonly unsort: string;
+  /** Column menu items that group by the column: by its value, and by a calendar unit of its dates. */
+  readonly groupByColumn?: string;
+  groupByUnit?(unit: BucketUnit): string;
+  readonly ungroup?: string;
+  /** Announced when the user groups or ungroups: the headers of the levels, the outermost first, none when nothing is grouped. */
+  rowsGrouped?(headers: readonly string[]): string;
   readonly pinLeft: string;
   readonly pinRight: string;
   readonly unpin: string;
@@ -228,6 +234,10 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   cannotSearch: 'This grid cannot search',
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
   columnMenu: (header) => `${header} column menu`,
+  groupByColumn: 'Group by this column',
+  groupByUnit: (unit) => `Group by ${unit}`,
+  ungroup: 'Ungroup',
+  rowsGrouped: (headers) => (headers.length ? `Grouped by ${headers.join(', ')}` : 'Not grouped'),
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
   unsort: 'Unsort',

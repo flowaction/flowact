@@ -5,7 +5,7 @@
  * positions in script. ARIA and keyboard follow the APG grid and treegrid patterns, with the
  * header rows as the first rows of the grid and the summary row, when a column has an aggregate, as the last.
  */
-import { deriveRows, historyKey, refuseWhere, sameValue, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type PivotRequest, type DerivedRows, type FilterSupport, type Id, type QuerySupport, type Row, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
+import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type PivotRequest, type DerivedRows, type FilterSupport, type Id, type QuerySupport, type Row, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
 import { activeIn, announce as sayIn, placeInOrder, rootOf, type OpenInfo } from '@flowact/dom';
 import type { Sheet } from '@flowact/export';
 import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
@@ -27,15 +27,17 @@ import {
   type NavKey,
   type ScrollCap,
 } from '@flowact/virtual';
-import { bandDepth, bandsOf, cellText, createFinder, cycleSort, filterOf, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, searchWords, setFilter, setHidden, setPin, setWidth, whereRefusal, type CellText, type CellView, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type Finder, type Pin } from './columns.ts';
+import { openBranches, type Branches } from './branches.ts';
+import { bandDepth, bandsOf, cellText, createFinder, cycleSort, filterOf, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, searchWords, setFilter, setHidden, setPin, setWidth, whereRefusal, type CellText, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Finder, type Pin } from './columns.ts';
 import { IDLE, transition, type EditEvent, type EditState } from './edit.ts';
 import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './editors.ts';
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
+import { groupItems, groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridFound, type GridMessages } from './messages.ts';
 import { MAX_CELLS, NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine, type PivotBand, type PivotLine, type PivotSeries, type PivotView, type pivotPlan } from './pivot.ts';
 import { createPopup } from './popup.ts';
 import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions } from './sheet.ts';
-import { STATE, type GridState } from './state.ts';
+import { foldsOf, pivotOf, STATE, viewOf, type GridState, type GridView } from './state.ts';
 import {
   EMPTY_SELECTION,
   clearRanges,
@@ -188,7 +190,13 @@ export interface GridOptions<R> {
   readonly search?: GridSearch;
   /** A state saved from `onColumnStateChange` or `getColumnState`. */
   readonly columnState?: ColumnState;
-  /** Fires after every user change to columns, sort, or filters. */
+  /**
+   * A whole view saved from `getView`: it takes the place of `columnState`, of `pivot`, and of the folded and opened
+   * rows of `query`. It may come from `JSON.parse`; what does not fit the columns is dropped. A pivot in it needs
+   * `pivotEngine`. Read when the grid is created.
+   */
+  readonly view?: GridView;
+  /** Fires after every user change to columns, sort, filters, or groups. */
   readonly onColumnStateChange?: (state: ColumnState) => void;
   readonly onFocusChange?: (focus: GridFocus) => void;
   /** Click, Ctrl/Cmd+click, Shift+click, Shift+Up/Down, and Space select rows. With `cellSelection` on, clicks select cells and rows are picked through the checkbox column and Space. */
@@ -259,8 +267,10 @@ export interface GridOptions<R> {
    * Range mode, when the connection's provider has `loadRows`: the grid shows `connection.rows(query)`, the server's
    * rows for the column sort and filters (`zone` dates the date filters), asks for the rows around the view as it
    * scrolls, and shows a busy placeholder row for each row not yet arrived, or its block's error with a retry. The
-   * server sorts and filters; the grid never re-sorts or filters its rows. Tree and group rows are off and `query` is
-   * not used; the summary row shows the window's `totals` once the server sent them. Without `loadRows` (a full load)
+   * server sorts and filters; the grid never re-sorts or filters its rows. Groups are the server's too: the levels of
+   * the column state's `group` that `support.group` takes, and with `query.parent` and `support.tree` a tree. They start
+   * closed, and `query.expandedGroups` and `query.expanded` say which are open; a branch is asked for when it opens,
+   * for the rows on screen only. The rest of `query` is not used; the summary row shows the window's `totals` once the server sent them. Without `loadRows` (a full load)
    * the grid works on the store as without a connection, except for aggregates: once `connection.aggregates` is
    * defined, group rows and the summary row show the server's values and no aggregate is computed locally (a key the
    * server left out shows empty). `getRows` holds those values. While they are stale (`connection.aggregatesStale`,
@@ -269,7 +279,7 @@ export interface GridOptions<R> {
   readonly connection?: Connection<R>;
   /**
    * Range mode: the provider's `support`. A column whose key it leaves out does not sort or filter, and says why; a
-   * text filter offers only its operators; a sort takes at most `maxSort` keys. A saved state loses what the server
+   * text filter offers only its operators; a sort takes at most `maxSort` keys, and grouping `group.depth` levels. A saved state loses what the server
    * does not support. Without it nothing sorts or filters in range mode.
    */
   readonly support?: QuerySupport;
@@ -354,6 +364,12 @@ export interface Grid<R> {
   /** Moves the active cell (clamped), scrolls it into view, and focuses it. An open cell edit commits first; focus moves once the value is written. */
   focusCell(row: number, col: number): void;
   getColumnState(): ColumnState;
+  /**
+   * The view as plain data for `JSON.stringify`: the column state with its groups, sort and filters, the rows folded or
+   * open, and the pivot. A new grid given it as `view`, over the same records and columns, shows the same rows. A
+   * search and a selection are not part of it.
+   */
+  getView(): GridView;
   /** Restores a saved state. Does not fire `onColumnStateChange`. */
   setColumnState(state: ColumnState): void;
   pinColumn(id: string, pin: Pin | null): void;
@@ -700,6 +716,13 @@ function syncCells(row: HTMLElement, cells: Map<number, HTMLElement>, want: read
 const TEXT_OPS: ReadonlySet<FilterSupport> = new Set(['contains', 'equals', 'startsWith']);
 const INDEX = /^(?:0|[1-9]\d*)$/;
 
+/** An array of `length()` rows that reads each through `at`, undefined being a hole. */
+const lazyRows = (length: () => number, at: (i: number) => Row | undefined): readonly Row[] =>
+  new Proxy<Row[]>([], {
+    get: (t, k, r) => (k === 'length' ? length() : typeof k === 'string' && INDEX.test(k) ? at(Number(k)) : Reflect.get(t, k, r)),
+    has: (t, k) => (typeof k === 'string' && INDEX.test(k) ? at(Number(k)) !== undefined : Reflect.has(t, k)),
+  });
+
 /**
  * A range window's rows as `DerivedRows.rows` reads them. The array reads through to the window, so a block arriving
  * costs nothing beyond the rows drawn: copying 100,000 ids on every block would. A row not arrived, or whose record
@@ -718,12 +741,8 @@ function windowRows(win: RowWindow, has: (id: Id) => boolean): Pick<DerivedRows,
     seen.set(id, i);
     return { kind: 'record', id, group: null, level: 0, hasChildren: false, expanded: false, context: false };
   };
-  const rows = new Proxy<Row[]>([], {
-    get: (t, k, r) => (k === 'length' ? win.length : typeof k === 'string' && INDEX.test(k) ? rowAt(Number(k)) : Reflect.get(t, k, r)),
-    has: (t, k) => (typeof k === 'string' && INDEX.test(k) ? idAt(Number(k)) !== undefined : Reflect.has(t, k)),
-  });
   return {
-    rows,
+    rows: lazyRows(() => win.length, rowAt),
     indexOf(id) {
       const at = seen.get(id);
       if (at !== undefined && idAt(at) === id) return at;
@@ -741,7 +760,8 @@ function windowRows(win: RowWindow, has: (id: Id) => boolean): Pick<DerivedRows,
 type PivotRefused = 'partial-data' | 'too-large' | 'loading' | 'failed';
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  const { connection, support, pivot, loadComputed } = options;
+  const { connection, support, loadComputed, view } = options;
+  const pivot = view ? pivotOf(view, options) : options.pivot;
   /** Defined in range mode only: opens the server window of a query. A pivot opens none. */
   const open = pivot ? undefined : connection?.rows?.bind(connection);
   const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
@@ -790,6 +810,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** Range mode: the filter kinds and text operators the server applies to the key. */
   const served = (id: string): readonly FilterSupport[] => (support && Object.hasOwn(support.filter, id) ? support.filter[id] : undefined) ?? [];
   const servedFilter = (id: string, f: ColumnFilter): boolean => served(id).includes(f.kind === 'text' ? f.op : f.kind);
+  const servedGroup = (id: string, unit: BucketUnit | undefined): boolean => {
+    const keys = support?.group?.keys;
+    return keys !== undefined && Object.hasOwn(keys, id) && keys[id]!.includes(unit ?? 'value');
+  };
   /** Range mode: a column the server cannot sort or filter by does neither, and keeps why in `unserved`. */
   const serve = (c: Column<R>): Column<R> => {
     if (!open) return c;
@@ -853,16 +877,19 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       wanted = next;
       if (pview) return pview.settle(next);
       const s = normalizeState(defs, next);
-      return { columns: [], sort: [], filters: s.filters, ...(s.where && { where: s.where }) };
+      return { columns: [], sort: [], filters: s.filters, ...(s.where && { where: s.where }), ...(s.group && { group: s.group }) };
     }
     const s = normalizeState(defs, next);
     if (!open) return s;
     const sort = s.sort.slice(0, support?.maxSort ?? 0);
     const filters = Object.fromEntries(Object.entries(s.filters).filter(([id, f]) => servedFilter(id, f)));
+    const { group: levels, ...ungrouped } = s;
+    const group = levels?.filter((g) => servedGroup(g.col, g.unit)).slice(0, support?.group?.depth ?? 0);
+    const kept = { ...ungrouped, ...(group?.length && { group }) };
     const declined = s.where !== undefined && refuseWhere(s.where, support) !== null;
     whereRefused = declined || whereRefusal(defs, next) === 'refused';
-    if (!declined) return { ...s, sort, filters };
-    const { where, ...rest } = s;
+    if (!declined) return { ...kept, sort, filters };
+    const { where, ...rest } = kept;
     return { ...rest, sort, filters };
   };
 
@@ -879,8 +906,14 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   let refused: PivotRefused | null = null;
   /** The server pivot of the current request. `result` null: the server declined. `stale`: the store changed after `requested`. */
   let asked: { readonly key: string; readonly stop: AbortController; requested: boolean; stale: boolean; answer?: { readonly result: ComputeResult | null } | { readonly error: unknown } } | null = null;
-  let state = normalize(options.columnState);
-  let query: RowQuery<R> = options.query ?? {};
+  let state = normalize(view ? view.state : options.columnState);
+  let query: RowQuery<R> = { ...options.query, ...(view && foldsOf(view)) };
+  const groupText = { msgs, text: options, weekStart };
+  /** The group levels in force: the column state's, else the query's, which a server cannot be sent. */
+  const levelsNow = (): RowQuery<R>['groupBy'] => (state.group?.length ? groupLevels(defs, state.group, groupText) : open ? undefined : query.groupBy);
+  let groupBy = levelsNow();
+  /** Range mode: the server groups or nests the rows. */
+  const branched = (): boolean => (state.group?.length ?? 0) > 0 || (query.parent !== undefined && support?.tree === true);
   let rowClass = options.rowClass;
   /** Record row heights, or undefined while every row is `rh` tall. A pivot's lines are always `rh`. */
   let heights = pivot ? undefined : options.rowHeights;
@@ -911,7 +944,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** `derived` before the server's aggregates replaced its own. */
   let local = derived;
   /** Range mode: the server window of the current sort and filters, its rows, and the query it was opened with. */
-  let range: { readonly key: string; readonly rowsKey: string; readonly query: ServerQuery; readonly win: RowWindow; readonly view: Pick<DerivedRows, 'rows' | 'indexOf'>; readonly stop: () => void } | null = null;
+  let range: { readonly key: string; readonly rowsKey: string; readonly query: ServerQuery; readonly win: Branches['win']; readonly branches: Branches | null; readonly view: Pick<DerivedRows, 'rows' | 'indexOf'>; readonly stop: () => void } | null = null;
   let focus: CellFocus = { row: 0, col: 0 };
   let focusRow: Row | undefined;
   let focusId: string | undefined;
@@ -1200,7 +1233,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     bound.set(c, { id, record, value, view: mount(target, { id, value, record }) });
   };
 
-  const isTree = (): boolean => (pivot ? pivot.rows.length > 1 : !open && (query.parent !== undefined || (query.groupBy?.length ?? 0) > 0));
+  const isTree = (): boolean => (pivot ? pivot.rows.length > 1 : open ? branched() : query.parent !== undefined || (groupBy?.length ?? 0) > 0);
   const isCenter = (d: number): boolean => d >= lay.left && d < lay.right;
   const sideOf = (d: number): number => (d < lay.left ? 0 : d < lay.right ? 1 : 2);
   const editorName = (def: ColumnDef<R>): string => def.editor ?? DEFAULT_EDITOR[def.type ?? 'text'];
@@ -1574,7 +1607,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     g.style.paddingInlineStart = `${8 + row.depth * INDENT_PX}px`;
     const parts = toggled.get(g)!;
     setToggle(parts.toggle, !row.collapsed);
-    const label = msgs.groupRow(groupLabel(row, query.groupBy, lay.cols, msgs.aggregate), row);
+    const label = msgs.groupRow(groupLabel(row, groupBy, lay.cols, msgs.aggregate), row);
     setText(parts.label, label);
     const stale = staleShown();
     g.classList.toggle('fs-grid-stale', stale);
@@ -1630,7 +1663,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       slot.group.remove();
       slot.group = null;
     }
-    const groupDepth = row.group === null ? 0 : (query.groupBy?.length ?? 0);
+    const groupDepth = row.group === null ? 0 : (groupBy?.length ?? 0);
     const auto = autoRow(row);
     if (isTree()) el.setAttribute('aria-level', String(groupDepth + row.level + 1));
     else el.removeAttribute('aria-level');
@@ -2051,7 +2084,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
 
   /** Display index of a row from an earlier derivation: the same record, or the group with the same key. */
-  const indexOfRow = (row: Row): number => (row.kind === 'record' ? derived.indexOf(row.id) : derived.rows.findIndex((r) => r.kind === 'group' && r.key === row.key));
+  const indexOfRow = (row: Row): number => (row.kind === 'record' ? derived.indexOf(row.id) : range?.branches ? range.branches.indexOfGroup(row.key) : derived.rows.findIndex((r) => r.kind === 'group' && r.key === row.key));
 
   /** The part of a query that decides which records answer it: the sort orders the same ones, so it is left out. */
   const rowsKeyOf = (q: ServerQuery): string => JSON.stringify([q.filters, q.where ?? null, q.search ?? '', q.zone]);
@@ -2061,7 +2094,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * for from row 0, so the grid scrolls back to the top.
    */
   const rangeRows = (rows: NonNullable<typeof open>): DerivedRows => {
-    const q: ServerQuery = { sort: state.sort, filters: state.filters, zone, ...(state.where && { where: state.where }), ...(search && { search: search.words.join(' ') }) };
+    const q: ServerQuery = { sort: state.sort, filters: state.filters, zone, ...(state.where && { where: state.where }), ...(search && { search: search.words.join(' ') }), ...(state.group?.length && { group: groupItems(state.group, groupText) }), ...(query.parent && support?.tree && { tree: true }) };
     const key = JSON.stringify(q);
     if (range?.key !== key) {
       if (range) {
@@ -2069,23 +2102,30 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
         scrollToY(0);
         rowAxis.setScroll(0);
       }
-      const win = rows(q);
-      const unsubscribe = win.subscribe(refresh);
+      const has = (id: Id): boolean => source.get(id) !== undefined;
+      const branches = branched() ? openBranches(rows, q, has, () => refresh()) : null;
+      const one = branches ? null : rows(q);
+      const win = (branches?.win ?? one)!;
+      const unsubscribe = one?.subscribe(refresh);
       range = {
         key,
         rowsKey: rowsKeyOf(q),
         query: q,
         win,
-        view: windowRows(win, (id) => source.get(id) !== undefined),
+        branches,
+        view: branches ? { rows: lazyRows(() => win.length, branches.rowAt), indexOf: branches.indexOf } : windowRows(one!, has),
         stop() {
-          unsubscribe();
+          unsubscribe?.();
           win.dispose();
         },
       };
     }
+    range.branches?.layout(query.expandedGroups, query.expanded);
     return { ...range.view, count: range.win.length, totals: {} };
   };
 
+  /** Range mode: how many records the query answers with, or -1 while the server has not said. */
+  const serverCount = (): number => (range?.branches ? range.branches.records() : range?.win.counted ? range.win.length : -1);
   /** The server aggregates shown (in range mode the window's totals) came before the user's latest edit. */
   const staleShown = (): boolean => (open ? range?.win.totalsStale === true : connection?.aggregates !== undefined && connection.aggregatesStale) && lay.cols.some((c) => c.agg);
   /**
@@ -2215,8 +2255,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (open) return range?.win.totals ? { ...d, totals: range.win.totals } : d;
     const agg = connection?.aggregates;
     if (!agg) return d;
-    const groups = agg.groups ?? {};
-    const rows = query.groupBy?.length ? d.rows.map((r) => (r.kind === 'group' ? { ...r, aggregates: groups[r.key] ?? {} } : r)) : d.rows;
+    // The server's groups are those of the app's own levels: the same key under levels the user chose is another group.
+    const groups = state.group?.length ? {} : (agg.groups ?? {});
+    const rows = groupBy?.length ? d.rows.map((r) => (r.kind === 'group' ? { ...r, aggregates: groups[r.key] ?? {} } : r)) : d.rows;
     return { ...d, totals: agg.totals ?? {}, rows };
   };
 
@@ -2236,10 +2277,11 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const onFoot = foot === 1 && focus.row === derived.rows.length;
     // A pivot whose columns change lays out again and takes the row now at the focused index, so follow the row focused before.
     const was = focusRow;
+    groupBy = levelsNow();
     if (plan) local = pivotRows(plan);
     else if (open) local = rangeRows(open);
     else {
-      derivedQuery = queryOf(defs, state, query, zone);
+      derivedQuery = { ...queryOf(defs, state, query, zone), ...(groupBy && { groupBy }) };
       if (connection?.aggregates) derivedQuery = { ...derivedQuery, aggregates: [] };
       // The search narrows the rows on top of the filters, as a fifth AND; `filter: false` only marks and finds.
       if (finder && search?.filter) {
@@ -2302,7 +2344,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     // Range mode counts once the server has given a count, so a search is not announced with the empty block the
     // window pads itself with until then.
     if (search?.filter && live) {
-      const rows = open && range ? (range.win.counted ? range.win.length : -1) : derived.count;
+      const rows = open ? serverCount() : derived.count;
       if (rows >= 0 && rows !== saidRows) announce(msgs.rowsFound((saidRows = rows)));
     }
     if (live) options.onRowsChange?.(derived);
@@ -2364,15 +2406,16 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const columns = next.columns !== prev.columns;
     if (columns) relayout();
     // Hiding or showing a column changes which records the search matches, so a filtering search derives again.
-    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || (columns && search?.filter)) refresh();
+    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || next.group !== prev.group || (columns && search?.filter)) refresh();
     else drawHeaders();
     options.onColumnStateChange?.(state);
   };
 
   const toggle = (i: number): void => {
     const row = derived.rows[i];
-    if (row?.kind === 'group') query = { ...query, collapsedGroups: flip(query.collapsedGroups, row.key) };
-    else if (row?.hasChildren) query = { ...query, collapsed: flip(query.collapsed, row.id) };
+    // The server's rows start closed, as those of a query that names the open ones do.
+    if (row?.kind === 'group') query = open || query.expandedGroups ? { ...query, expandedGroups: flip(query.expandedGroups, row.key) } : { ...query, collapsedGroups: flip(query.collapsedGroups, row.key) };
+    else if (row?.hasChildren) query = !pivot && (open || query.expanded) ? { ...query, expanded: flip(query.expanded, row.id) } : { ...query, collapsed: flip(query.collapsed, row.id) };
     else return;
     refresh();
     options.onQueryChange?.(query);
@@ -2428,8 +2471,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const matchRows = (): readonly Extract<Row, { kind: 'record' }>[] => {
     if (!finder || open) return [];
     if (matched?.of === derived) return matched.rows;
-    const folded = (query.collapsed?.size ?? 0) > 0 || (query.collapsedGroups?.size ?? 0) > 0;
-    const { collapsed: _c, collapsedGroups: _g, ...flat } = derivedQuery;
+    const folded = (query.collapsed?.size ?? 0) > 0 || (query.collapsedGroups?.size ?? 0) > 0 || query.expanded !== undefined || query.expandedGroups !== undefined;
+    const { collapsed: _c, collapsedGroups: _g, expanded: _e, expandedGroups: _x, ...flat } = derivedQuery;
     const all = folded ? deriveRows(source, { ...flat, aggregates: [] }).rows : derived.rows;
     // Filtering leaves only matches and the ancestors kept as context; without it every record is a row, so each is tested.
     const hit = finder.match;
@@ -2449,21 +2492,18 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** Opens the collapsed rows that hide a match, so `findNext` can reach it. */
   const expandTo = (row: Extract<Row, { kind: 'record' }>): void => {
     let next = query;
-    if (query.collapsed?.size && query.parent) {
-      const opened = new Set(query.collapsed);
-      const seen = new Set<Id>([row.id]);
-      for (let p = parentOf(row.id); p !== null && !seen.has(p); p = parentOf(p)) {
-        seen.add(p);
-        opened.delete(p);
-      }
-      if (opened.size !== query.collapsed.size) next = { ...next, collapsed: opened };
+    if (query.parent) {
+      const above = new Set<Id>();
+      for (let p = parentOf(row.id); p !== null && p !== row.id && !above.has(p); p = parentOf(p)) above.add(p);
+      if (query.expanded) next = { ...next, expanded: new Set([...query.expanded, ...above]) };
+      else if (query.collapsed?.size) next = { ...next, collapsed: new Set([...query.collapsed].filter((id) => !above.has(id))) };
     }
-    if (query.collapsedGroups?.size && row.group !== null) {
-      const opened = new Set(query.collapsedGroups);
+    if (row.group !== null) {
       // The row's group is the JSON path of its group values, and each prefix of it is a group row's key.
       const path = JSON.parse(row.group) as readonly unknown[];
-      for (let n = 1; n <= path.length; n++) opened.delete(JSON.stringify(path.slice(0, n)));
-      if (opened.size !== query.collapsedGroups.size) next = { ...next, collapsedGroups: opened };
+      const above = new Set(path.map((_, n) => JSON.stringify(path.slice(0, n + 1))));
+      if (query.expandedGroups) next = { ...next, expandedGroups: new Set([...query.expandedGroups, ...above]) };
+      else if (query.collapsedGroups?.size) next = { ...next, collapsedGroups: new Set([...query.collapsedGroups].filter((key) => !above.has(key))) };
     }
     if (next === query) return;
     query = next;
@@ -2491,6 +2531,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       }
       const from = foundRow();
       at = from < 0 ? (step < 0 ? n - 1 : 0) : (from + step + n) % n;
+      // A group row is no match: the next one that opens or a record row is.
+      for (let k = 0; k < n && derived.rows[at]?.kind === 'group'; k++) at = (at + step + n) % n;
+      if (derived.rows[at]?.kind === 'group') {
+        announce(msgs.found(null, '', ''));
+        return false;
+      }
     } else {
       const list = matchRows();
       if (!list.length) {
@@ -2573,8 +2619,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * stand behind.
    */
   const allCount = (): number => {
-    if (!range || !range.win.counted) return -1;
-    return Math.max(0, range.win.length - except.size - keptOut());
+    const n = serverCount();
+    return n < 0 ? -1 : Math.max(0, n - except.size - keptOut());
   };
 
   let outCount: { readonly of: DerivedRows; readonly n: number } | null = null;
@@ -3560,7 +3606,22 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
         if (f?.kind !== 'blank' || f.blank !== blank) blanks.push([label, run, 'filter']);
       }
     }
-    const rows = [sorts, blanks, places, hide].filter((g) => g.length).flatMap((g, i) => [...(i ? [separator()] : []), ...g.map(([label, run, name]) => menuItem(label, run, name))]);
+    // Grouping, for a column that asks for it, by what the server takes.
+    const groups: Item[] = [];
+    const held = state.group ?? [];
+    const mine = held.find((g) => g.col === id);
+    const regroup = (next: readonly ColumnGroup[]) => (): void => {
+      const { group: _, ...rest } = state;
+      commit(next.length ? { ...rest, group: next } : rest);
+      announce(msgs.rowsGrouped(next.map((g) => defOf(g.col)?.header ?? g.col)));
+    };
+    for (const unit of pivot || (open && !mine && held.length >= (support?.group?.depth ?? 0)) ? [] : groupings(def)) {
+      if ((mine && mine.unit === unit) || (open && !servedGroup(id, unit))) continue;
+      const level: ColumnGroup = { col: id, ...(unit && { unit }) };
+      groups.push([unit ? msgs.groupByUnit(unit) : msgs.groupByColumn, regroup(mine ? held.map((g) => (g === mine ? level : g)) : [...held, level])]);
+    }
+    if (mine && !pivot) groups.push([msgs.ungroup, regroup(held.filter((g) => g !== mine))]);
+    const rows = [sorts, blanks, groups, places, hide].filter((g) => g.length).flatMap((g, i) => [...(i ? [separator()] : []), ...g.map(([label, run, name]) => menuItem(label, run, name))]);
     pop.open(anchor, 'menu', msgs.columnMenu(def.header), rows, backToCell);
   };
 
@@ -4160,6 +4221,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       commitEdit(r && c ? { row: r, col: c.id } : null);
     },
     getColumnState: () => state,
+    getView: () => viewOf(state, query, pivot),
     setColumnState(next) {
       state = normalize(next);
       if (whereRefused) announce(msgs.whereRefused);
@@ -4188,7 +4250,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
           treeId: treeId(),
           derived,
           get: (id) => source.get(id) as R,
-          groupBy: query.groupBy,
+          groupBy,
           messages: msgs,
         },
         format,
@@ -4225,6 +4287,6 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
   // A Gantt conflict question that saves a refused cell edit ends its editor; not public API.
   Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: () => void dispatch({ type: 'cancel' }) });
-  STATE.set(api, () => [grid, lay, source, rh, placed, pview, refusal, foot, query, staleShown, msgs, open, options.locale, heights] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, lay, source, rh, placed, pview, refusal, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }

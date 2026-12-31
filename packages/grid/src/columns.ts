@@ -4,9 +4,10 @@
  * grid can tell a layout change from a row change by identity.
  */
 import type { ColumnFilter, FilterNode, SortItem } from '@flowact/data';
-import type { AggregateFn, BucketAggregate, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
+import type { AggregateFn, BucketAggregate, BucketUnit, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
+import { groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
 export type Pin = 'left' | 'right';
@@ -68,6 +69,12 @@ export interface ColumnDef<R> {
    * a function, so in range mode the column does not sort and says why.
    */
   readonly compare?: (a: Scalar, b: Scalar) => number;
+  /**
+   * Adds "Group by this column" and "Ungroup" to the column menu. A date column groups by month, or by each of the
+   * listed units, one menu item a unit. Default: no menu item, and only the app groups by the column, through
+   * `ColumnState.group`. False keeps the state from grouping by it too.
+   */
+  readonly groupable?: boolean | readonly BucketUnit[];
   /** Default true. */
   readonly filterable?: boolean;
   /** Default true. False keeps the column's text out of the grid's search, which reads the other visible columns. */
@@ -409,6 +416,12 @@ export interface ColumnSetting {
   readonly hidden: boolean;
 }
 
+/** One level rows are grouped by: a column's value, or with `unit` the calendar cell of a date column's date. */
+export interface ColumnGroup {
+  readonly col: string;
+  readonly unit?: BucketUnit;
+}
+
 export interface ColumnState {
   /** Every column, hidden ones included. Left-pinned first, then unpinned, then right-pinned; display order within each side. */
   readonly columns: readonly ColumnSetting[];
@@ -421,7 +434,18 @@ export interface ColumnState {
    * A tree that names a column the grid does not have, or one it cannot filter, is dropped whole.
    */
   readonly where?: FilterNode;
+  /**
+   * Group levels, the outermost first, in place of `RowQuery.groupBy`. Absent when the user groups by nothing. Which
+   * groups are folded is part of the query, and `Grid.getView` holds both. A pivot keeps it and does not group.
+   */
+  readonly group?: readonly ColumnGroup[];
 }
+
+const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);
+const isDateColumn = <R>(def: ColumnDef<R>): boolean => def.time !== undefined || def.type === 'date';
+/** What the column menu offers to group the column by: whole values (undefined), or calendar units. */
+export const groupings = <R>(def: ColumnDef<R>): readonly (BucketUnit | undefined)[] =>
+  !def.groupable ? [] : !isDateColumn(def) ? [undefined] : def.groupable === true ? ['month'] : def.groupable;
 
 const SIDE: Readonly<Record<string, number>> = { left: 0, null: 1, right: 2 };
 const sideOf = (c: ColumnSetting): number => SIDE[String(c.pin)] as number;
@@ -591,8 +615,16 @@ export function normalizeState<R>(defs: readonly ColumnDef<R>[], state?: ColumnS
     if (parsed && isActive(parsed)) filters.push([id, parsed]);
   }
   const where = raw.where === undefined ? undefined : parseWhere(raw.where, filterable, 1);
+  const group: ColumnGroup[] = [];
+  for (const item of list(raw.group)) {
+    const { col, unit } = entry(item);
+    const def = typeof col === 'string' ? byId.get(col) : undefined;
+    if (!def || def.groupable === false || group.some((g) => g.col === col)) continue;
+    if (unit !== undefined && !(UNITS.has(unit) && isDateColumn(def))) continue;
+    group.push({ col: def.id, ...(unit !== undefined && { unit: unit as BucketUnit }) });
+  }
   // fromEntries defines own properties, so a column id such as `__proto__` never reaches the prototype.
-  return { columns, sort, filters: Object.fromEntries(filters), ...(where && { where }) };
+  return { columns, sort, filters: Object.fromEntries(filters), ...(where && { where }), ...(group.length && { group }) };
 }
 
 /** The column's filter, read from own keys only, so a column id such as `constructor` has none. */
@@ -829,7 +861,8 @@ function whereTest<R>(node: FilterNode, column: (key: string) => Column<R> | und
 
 /**
  * The query the grid derives rows with: column filters AND the state's `where` AND the query's own filter; a non-empty
- * sort model replaces the query's sort. `zone` is the grid's: `time` columns read in it. Default: the runtime's zone.
+ * sort model replaces the query's sort, and `state.group` its `groupBy`, with weeks from Monday and Gregorian months.
+ * `zone` is the grid's: `time` columns read in it. Default: the runtime's zone.
  */
 export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): RowQuery<R> {
   const byId = new Map(defs.map((d) => [d.id, resolveColumn(d, zone)]));
@@ -850,6 +883,7 @@ export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, qu
     ...query,
     ...(aggregates.length ? { aggregates: [...(query.aggregates ?? []), ...aggregates] } : {}),
     ...(sort.length ? { sort } : {}),
+    ...(state.group?.length ? { groupBy: groupLevels([...byId.values()], state.group, { msgs: DEFAULT_MESSAGES, text: {} }) } : {}),
     ...(tests.length ? { filter: (r: R) => (own ? own(r) : true) && tests.every((t) => t(r)) } : {}),
   };
 }
