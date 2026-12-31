@@ -557,6 +557,10 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
+export type PlainGrid<R> = Omit<Grid<R>, 'getSheet' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+
 export interface RowDetailContext<R> {
     readonly id: Id;
     readonly record: R;
@@ -629,9 +633,13 @@ export declare function createGrid<R>(container: HTMLElement, options: GridOptio
 
 export declare function createPivotPanel<R>(container: HTMLElement, options: PivotPanelOptions<R>): PivotPanel<R>;
 
+export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
+
 export declare const gridPivot: GridPivotEngine;
 
-export declare function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene;
+export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
+
+export declare function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet;
 
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
 

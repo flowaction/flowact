@@ -89,6 +89,19 @@ grid.destroy();
 - `ColumnFilter` and `SortItem` are re-exports of the `flowact/data` types.
 - With 0 rows, a header cell holds the tab stop. With 0 columns, the grid element itself holds it. When columns return, a cell takes focus back.
 
+### A plain grid
+
+```ts
+import { createPlainGrid, gridSheet } from 'flowact/grid';
+
+const grid = createPlainGrid(container, { source, columns });
+const sheet = gridSheet(grid, 'xlsx');
+```
+
+`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
+
+`gridSheet(grid, format, options)` gives what `getSheet` gives, for a grid that has no such method.
+
 ## Messages
 
 Every message shown on screen or read by a live region (header and menu names, the expand control name, filter editor names and placeholders, selection, paste, copy, fill and undo announcements, error and loading messages, the export `Total` and sheet name) lives in one `GridMessages` table. The defaults are exported as `DEFAULT_MESSAGES`. `messages` can pass part of the table. Missing entries use the default. Messages that insert values are functions (`filled: (n) => ...`). The grid reads them on creation. The built-in messages are English only. Translations come in through this table. For messages that take a number (`rowsSelected`, `rangeSelected`, `rangesSelected`, `filled`, `fillMode`, `fillTarget`, `pasted`, `copied`, `maxSort`), the English default is singular for 1 (`1 row selected`) and plural otherwise (`2 rows selected`, `0 rows selected`). In `pasted`, when the rows and columns left out total 1, it reads `was left out`. Plural rules for other languages are chosen inside that function, for example with `Intl.PluralRules`. Date, time, and number cell text follows the `locale` option (next section).
@@ -373,7 +386,7 @@ panel.destroy();
 - Announcements. The panel's live region (`role="status"`) reads the result. `Name added, 1 of 2.`, `Name removed.`, and `Match any.` come from the `FilterPanelMessages` table, and `messages` replaces some of it. The defaults are `DEFAULT_FILTER_PANEL_MESSAGES` for the panel's own text and the grid's `DEFAULT_MESSAGES` for the value editors.
 - Redrawing. A value edit changes that node and nothing else, so focus is not lost while typing. A column change rebuilds only that condition's value area. `setWhere` does nothing when given a tree equal in content to the one on screen (`sameValue`, since reading it into the grid's column state makes new objects), so a wrapper that holds that value in state and passes it back as a prop does not redraw the panel. `setColumns` leaves the tree alone, so a new `columns` array on every render does not take away a condition whose value is still being filled in.
 - Wrappers. React `FilterPanel`, Vue `FilterPanel` (a `whereChange` event), Svelte `FilterPanel`, Angular `fs-filter-panel` (`[(where)]`). `columns` and `where` are setters, so the panel and its focus stay, while `support`, `messages`, and `icons` recreate the panel on change, so do not pass a new object for them on every render.
-- Bundle size (minified, gzip). `createGrid` alone is 76,759 B. Importing `createFilterPanel` as well makes it 79,675 B (+2,916 B).
+- Bundle size (minified, gzip). `createGrid` alone is 73,735 B. Importing `createFilterPanel` as well makes it 76,675 B (+2,940 B).
 
 ## Search and find
 

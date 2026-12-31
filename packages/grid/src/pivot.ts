@@ -34,6 +34,7 @@ import type { DurationUnits } from '@flowact/time-editor';
 import { normalizeState, optionText, resolveColumn, timeOf, timeText, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type LocalText } from './columns.ts';
 import { pivotCalendar, unitText } from './group.ts';
 import type { GridMessages } from './messages.ts';
+import { pivotRows } from './parts/pivot.ts';
 import { bold, dateCell, MAX_LEVEL, PX_PER_CHAR, text, type SheetFormat } from './sheet.ts';
 
 export interface GridPivot {
@@ -182,6 +183,8 @@ export interface PivotShown {
 }
 
 export interface PivotPlan<R> {
+  /** What the grid does for a pivot, reached through the plan so that only a grid with one holds the code. */
+  readonly part: typeof pivotRows<R>;
   /** Header band rows: one per column level. */
   readonly bands: number;
   /** The view of `records`, those past the filters, or 'too-large' when it has more than `MAX_CELLS` cells. */
@@ -640,6 +643,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
       l.kind === 'value' ? { kind: 'value', field: axes[i]!.column } : { kind: 'date', field: axes[i]!.column, by: l.by };
 
   return {
+    part: pivotRows,
     bands: cols.length,
     view(records, filters) {
       let result: PivotResult;

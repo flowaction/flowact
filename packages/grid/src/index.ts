@@ -2,8 +2,8 @@ export type { ColumnFilter, FilterCondition, FilterGroup, FilterNode, SortItem }
 export type { CellContext, CellView, ColumnDef, ColumnGroup, ColumnSetting, ColumnState, ColumnType, Pin } from './columns.ts';
 export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './editors.ts';
 export { EDITORS } from './editors.ts';
-export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
-export { DETAIL_COLUMN, MOVE_COLUMN, SELECT_COLUMN, createGrid } from './grid.ts';
+export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, PlainGrid, PlainGridOptions, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
+export { DETAIL_COLUMN, MOVE_COLUMN, SELECT_COLUMN, createGrid, createPlainGrid } from './grid.ts';
 export type { GridPage, GridPageInfo, PinnedRows } from './rows.ts';
 export type { RowOrder } from './order.ts';
 export type { RankField, RankOrder } from '@flowact/dom';
@@ -21,6 +21,7 @@ export type { SelectedLine, SelectedSeries } from './series.ts';
 export { selectedSeries } from './series.ts';
 export { queryOf } from './columns.ts';
 export type { GridView } from './state.ts';
+export { gridSheet } from './sheet.ts';
 export type { SheetCellContext, SheetColumn, SheetFormat, SheetOptions } from './sheet.ts';
 export type { GridSceneBox, GridSceneOptions } from './output.ts';
 export { gridScene } from './output.ts';

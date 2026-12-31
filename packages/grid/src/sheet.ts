@@ -7,7 +7,9 @@
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
+import type { Grid, PlainGrid } from './grid.ts';
 import type { GridMessages } from './messages.ts';
+import { STATE } from './state.ts';
 
 /**
  * Which writer the sheet is for. Time cells differ: ISO 8601 text for CSV, date or date-time cells for XLSX. So do
@@ -179,4 +181,13 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     freeze: { rows: bands.length + 1 + (view.totalsOnTop ? totals.length : 0), cols: left === -1 ? out.length : left },
     ...(merges.length && { merges }),
   };
+}
+
+/** What `Grid.getSheet` gives, for a grid that `createPlainGrid` made, which has no such method. */
+export function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet {
+  const read = STATE.get(grid);
+  if (!read) throw new TypeError('gridSheet takes a grid that createGrid or createPlainGrid made');
+  const state = read();
+  // A pivot and range mode are of `createGrid` alone, which has the answer for both.
+  return state[6] || state[11] ? (grid as Grid<R>).getSheet(format, options) : sheetOf(state[17]() as SheetView<R>, format, options);
 }

@@ -3,6 +3,7 @@ import type { ColumnState } from './columns.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GridPage } from './rows.ts';
+import type { SheetView } from './sheet.ts';
 import type { GridPivot, PivotBand, pivotPlan, PivotView } from './pivot.ts';
 
 /** What a user made of a grid, as plain data: `JSON.stringify` it, and give it to a new grid as `view`. */
@@ -47,7 +48,7 @@ export function pivotOf<R>(view: GridView, options: GridOptions<R>): GridPivot |
 }
 
 /**
- * What `gridScene` reads of a grid and its public API does not give, the values of the moment of the call. By position, since names would cost `createGrid` the bytes of each key. Read from
+ * What `gridScene` and `gridSheet` read of a grid and its public API does not give, the values of the moment of the call. By position, since names would cost `createGrid` the bytes of each key. Read from
  * `root` instead: right to left (`dir`), tree (`role`), refused pivot (`hidden`), label (`aria-label`), header rows.
  */
 export type GridState<R> = readonly [
@@ -76,6 +77,8 @@ export type GridState<R> = readonly [
   seen: () => readonly number[],
   /** The rows of every page. */
   whole: DerivedRows,
+  /** What `gridSheet` writes. */
+  sheet: () => SheetView<R>,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

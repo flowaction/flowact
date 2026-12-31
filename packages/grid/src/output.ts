@@ -7,7 +7,7 @@
 import type { Row } from '@flowact/data';
 import { sceneColor, screenTextWidth } from '@flowact/dom';
 import { layoutText, textDirection, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
-import type { Grid } from './grid.ts';
+import type { PlainGrid } from './grid.ts';
 import { aggText, groupLabel, text } from './sheet.ts';
 import { STATE } from './state.ts';
 
@@ -71,11 +71,11 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
  * The grid's scene, for `paginate` and the writers. Headers repeat on every page (`repeat.top`), left-pinned columns
  * repeat at the start edge (`repeat.start`), and pages cut between rows and between columns. A right-to-left grid
  * gives a mirrored scene. A pivot that shows a note in place of its table gives that note. Throws in range mode,
- * where the grid holds only the loaded rows, and for a grid `createGrid` did not make.
+ * where the grid holds only the loaded rows, and for a grid `createGrid` or `createPlainGrid` did not make.
  */
-export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene {
+export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
-  if (!read) throw new TypeError('gridScene takes a Grid that createGrid made');
+  if (!read) throw new TypeError('gridScene takes a grid that createGrid or createPlainGrid made');
   const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights, over, seen, whole] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
