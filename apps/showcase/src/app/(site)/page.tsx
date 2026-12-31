@@ -6,7 +6,8 @@ import { Frameworks } from '../../parts/frameworks.tsx';
 import { Plan } from '../../parts/plan.tsx';
 import { ScreenCards } from '../../parts/screen-cards.tsx';
 import { ThemeCards } from '../../parts/theme-cards.tsx';
-import { SCREENS } from '../../screens.ts';
+import { SCREEN_COUNT } from '../../screens.ts';
+import { SetScene } from '../../parts/set-scene.tsx';
 
 export default function Home() {
   const parts = partsOf().length;
@@ -16,8 +17,14 @@ export default function Home() {
       <section className="band">
         <h2>Start from a working screen</h2>
         <p className="band-say">Open one, change its look, and take its code.</p>
-        <ScreenCards names={['plans', 'factory', 'roster', 'dispatch', 'shop']} />
-        <p className="band-more"><Link href="/screens">All {Object.keys(SCREENS).length} screens</Link></p>
+        <ScreenCards names={['plans', 'factory', 'checkout', 'roster', 'assistant']} />
+        <p className="band-more"><Link href="/screens">See {SCREEN_COUNT} screens</Link></p>
+      </section>
+      <section className="band">
+        <h2>Components that belong together</h2>
+        <p className="band-say">One size, one line, one color. Press and type.</p>
+        <SetScene id="fields" />
+        <p className="band-more"><Link href="/components">All {parts} components, in sets</Link></p>
       </section>
       <section className="band">
         <h2>Charts for plans, and the usual ones</h2>

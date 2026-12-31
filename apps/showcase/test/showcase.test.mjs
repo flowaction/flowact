@@ -1,5 +1,5 @@
 // The showcase in Chrome, on the built site: every page and every framed screen opens without an error and without a
-// request to another host, the launch date follows the plan, one look reaches the site and its frames, and axe finds nothing
+// request to another host, the launch date follows the plan, one look reaches the site, and axe finds nothing
 // serious. Takes the machine-wide browser lock.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -9,13 +9,15 @@ import { createServer } from 'node:net';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
 import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
-import { PART_GROUPS, SCREENS } from '../src/screens.ts';
+import { partsOf } from '../src/index-of-parts.ts';
+import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
+import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
 const here = new URL('..', import.meta.url).pathname;
 const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/themes', '/open', '/scale', '/create'];
 const PRESET_NAMES = readdirSync(`${here}../../packages/theme/src/presets`).map((file) => file.slice(0, -3)).filter((name) => name !== 'index');
-const LIVE = [...Object.keys(SCREENS).map((name) => `/live/${name}`), ...PART_GROUPS.map(([name]) => `/live/parts/${name}`)];
+const LIVE = Object.keys(SCREENS).map((name) => `/live/${name}`);
 let server;
 let browser;
 let address;
@@ -87,23 +89,57 @@ test('every page leads to the docs, GitHub and npm, and an address with no page 
   await page.close();
 });
 
-test('an example stands in the middle or takes the width, and nothing sticks out of its place', { skip }, async () => {
+test('every component stands in one set, and every screen in one group', () => {
+  const parts = partsOf();
+  assert.ok(parts.length >= 109);
+  assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
+  assert.deepEqual(SETS.filter(({ id }) => !parts.some((part) => part.set === id)), []);
+  assert.deepEqual(SCREEN_GROUPS.flatMap(({ names }) => names).sort(), Object.keys(SCREENS).sort());
+  assert.ok(Object.keys(SCREENS).length > Number.parseInt(SCREEN_COUNT));
+});
+
+test('the scene of every set draws, and nothing sticks out of its place', { skip }, async () => {
   for (const width of [1440, 390]) {
-    const { page } = await open('/components', { viewport: { width, height: 900 } });
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += 500) (scrollTo(0, y), await new Promise((next) => setTimeout(next, 60)));
-    });
-    await page.waitForFunction(() => [...document.querySelectorAll('.example > div')].every((one) => one.childElementCount));
-    const off = await page.evaluate(() => [...document.querySelectorAll('.example')].flatMap((example) => {
-      const room = example.getBoundingClientRect();
-      const shown = [...example.firstElementChild.children].filter((one) => getComputedStyle(one).position !== 'fixed').map((one) => one.getBoundingClientRect()).filter(({ width }) => width > 2);
-      const start = Math.min(...shown.map(({ left }) => left)) - room.left;
-      const end = room.right - Math.max(...shown.map(({ right }) => right));
-      return example.scrollWidth > example.clientWidth || Math.abs(start - end) > 12 ? [`${example.dataset.of}: ${Math.round(start)} px before it, ${Math.round(end)} px after it`] : [];
-    }));
-    assert.deepEqual(off, [], `at ${width} px`);
+    const { page, wrong } = await open('/components', { viewport: { width, height: 900 } });
+    for (const { id } of SETS) {
+      await page.locator(`.scene[data-set="${id}"]`).scrollIntoViewIfNeeded();
+      await page.locator(`.scene[data-set="${id}"] .cell`).first().waitFor();
+    }
+    const out = await page.evaluate(() => [...document.querySelectorAll('.cell')].filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.querySelector('h3').textContent));
+    assert.deepEqual(out, [], `at ${width} px`);
+    assert.deepEqual(wrong, []);
     await page.close();
   }
+});
+
+/** Runs `check` over the list, six at a time. */
+const each = async (list, check) => {
+  const rest = [...list];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (rest.length) await check(rest.shift());
+  }));
+};
+
+test('every component runs its own example, in the middle or over the width', { skip }, async () => {
+  const off = [];
+  await each(partsOf(), async ({ name }) => {
+    for (const width of [1440, 390]) {
+      const { page, wrong } = await open(`/components/${name}`, { viewport: { width, height: 900 } });
+      await page.waitForFunction(() => document.querySelector('.example > div')?.childElementCount);
+      const said = await page.evaluate(() => {
+        const example = document.querySelector('.example');
+        const room = example.firstElementChild.getBoundingClientRect();
+        const shown = [...example.firstElementChild.children].filter((one) => getComputedStyle(one).position !== 'fixed').map((one) => one.getBoundingClientRect()).filter((box) => box.width > 2);
+        const start = Math.min(...shown.map(({ left }) => left)) - room.left;
+        const end = room.right - Math.max(...shown.map(({ right }) => right));
+        return example.scrollWidth > example.clientWidth || Math.abs(start - end) > 12 ? `${Math.round(start)} px before it, ${Math.round(end)} px after it` : '';
+      });
+      if (said) off.push(`${name} at ${width}: ${said}`);
+      if (wrong.length) off.push(`${name}: ${wrong.join(' ')}`);
+      await page.close();
+    }
+  });
+  assert.deepEqual(off, []);
 });
 
 for (const width of [1440, 390]) {
@@ -175,18 +211,6 @@ test('an edit in one view is there in the next', { skip }, async () => {
   await page.close();
 });
 
-test('every component runs its own example', { skip }, async () => {
-  const { page, wrong } = await open('/components');
-  await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
-  const examples = page.locator('.example');
-  const count = await examples.count();
-  assert.ok(count >= 109);
-  for (let i = 0; i < count; i += 3) await examples.nth(i).scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => [...document.querySelectorAll('.example > div')].every((one) => one.childNodes.length));
-  assert.deepEqual(wrong, []);
-  await page.close();
-});
-
 test('every chart draws and opens its code', { skip }, async () => {
   const { page, wrong } = await open('/charts');
   await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
@@ -234,13 +258,13 @@ test('a screen opens in the look it was made with, and another one stays in the 
   await page.close();
 });
 
-test('a look from the themes reaches the site, its frames and the next page', { skip }, async () => {
+test('a look from the themes reaches the site and the next page', { skip }, async () => {
   const { page } = await open('/themes');
   await page.getByRole('button', { name: 'Retro' }).click();
   await page.locator('html[data-fs-preset="retro"][data-fs-mode="dark"]').waitFor({ state: 'attached' });
   await page.locator('.head a[href="/components"]').click();
   await page.waitForURL('**/components');
-  await page.frameLocator('iframe').first().locator('html[data-fs-preset="retro"]').waitFor({ state: 'attached' });
+  await page.locator('html[data-fs-preset="retro"] .scene .cell').first().waitFor();
   await page.close();
 });
 

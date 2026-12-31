@@ -16,8 +16,30 @@ export const SCREENS = {
   booking: { title: 'Booking', text: 'Pick a day, take a free time, and see it in the week.', views: ['Scheduler'], look: 'touch', file: 'demo/src/screens/booking.tsx', tries: ['Pick a day.', 'Take a free time.', 'Find it in the week.'] },
   settings: { title: 'Settings', text: 'Tabs, switches, and a form that says what is wrong.', views: [], look: 'minimal', file: 'demo/src/screens/settings.tsx', tries: ['Empty a field and save.', 'Go through the tabs with the arrow keys.', 'Turn a switch off.'] },
   login: { title: 'Sign in', text: 'A form that checks itself before it is sent.', views: [], look: 'paper', file: 'demo/src/screens/login.tsx', tries: ['Send it empty.', 'Type half an address.', 'Show the password.'] },
+  catalog: { title: 'Catalog', text: 'Filters on the side, goods in rows, and a basket that counts.', views: [], look: 'sand', file: 'showcase/src/templates/catalog.tsx', tries: ['Lower the highest price.', 'Sort by price.', 'Put a lamp in the basket.'] },
+  checkout: { title: 'Checkout', text: 'An address, a delivery, and a sum that follows both.', views: [], look: 'house', file: 'showcase/src/templates/checkout.tsx', tries: ['Change how many you buy.', 'Pick the courier.', 'Pay by bill, and a field appears.'] },
+  invoice: { title: 'Invoice', text: 'A sheet that adds itself up, ready for the printer.', views: [], look: 'graphite', file: 'showcase/src/templates/invoice.tsx', tries: ['Change the hours of a row.', 'Add a row and name it.', 'Mark it as paid, then undo it.'] },
+  pricing: { title: 'Pricing', text: 'Three offers side by side, and the one that fits your team.', views: [], look: 'plum', file: 'showcase/src/templates/pricing.tsx', tries: ['Move the slider to 60 people.', 'Pay by year.', 'Open a question.'] },
+  onboarding: { title: 'First steps', text: 'Four small steps, each checked before the next.', views: [], look: 'ocean', file: 'showcase/src/templates/onboarding.tsx', tries: ['Go on without a name.', 'Invite two people.', 'Go back, and nothing is lost.'] },
+  apply: { title: 'Application', text: 'A long form in three parts that counts what is still missing.', views: [], look: 'nature', file: 'showcase/src/templates/apply.tsx', tries: ['Send it with half an address.', 'Drop a file on it.', 'Watch the bar while you fill it in.'] },
+  expenses: { title: 'Expenses', text: 'A row for each cost, a sum for each kind, and a limit.', views: [], look: 'classic', file: 'showcase/src/templates/expenses.tsx', tries: ['Add a taxi for 200.', 'Take a row out, then undo it.', 'Add a cost without a sum.'] },
+  feedback: { title: 'Survey', text: 'One question at a time, and the answers at the end.', views: [], look: 'sunset', file: 'showcase/src/templates/feedback.tsx', tries: ['Answer with the keyboard.', 'Go back and change an answer.', 'Read what you said.'] },
+  contact: { title: 'Customer', text: 'Who they are, what was said, and what is open.', views: [], look: 'soft', file: 'showcase/src/templates/contact.tsx', tries: ['Keep a note.', 'Move her to Signed.', 'Tick what is done.'] },
+  assistant: { title: 'Assistant', text: 'A talk that shows its steps and asks before it acts.', views: [], look: 'midnight', file: 'showcase/src/templates/assistant.tsx', tries: ['Ask if the glass can come earlier.', 'Watch the steps on the side.', 'Order it.'] },
+  files: { title: 'Files', text: 'Folders, a list that sorts, and the file you picked.', views: [], look: 'frost', file: 'showcase/src/templates/files.tsx', tries: ['Open the photos.', 'Sort by size.', 'Add a file of your own.'] },
 } as const satisfies Record<string, { title: string; text: string; views: readonly string[]; look: string; file: string; tries: readonly string[] }>;
 export type ScreenName = keyof typeof SCREENS;
+
+/** The screens by the work they are for. Every screen stands in one group. */
+export const SCREEN_GROUPS: readonly { readonly id: string; readonly title: string; readonly text: string; readonly names: readonly ScreenName[] }[] = [
+  { id: 'plan', title: 'Plan the work', text: 'Tasks, people, and rooms over days and weeks.', names: ['plans', 'roster', 'staffing', 'project', 'people', 'booking'] },
+  { id: 'run', title: 'Run the day', text: 'What happens now, and what needs a hand.', names: ['factory', 'dispatch', 'plant', 'analysis', 'help', 'today'] },
+  { id: 'sell', title: 'Sell and bill', text: 'From the shelf to the invoice.', names: ['shop', 'market', 'catalog', 'checkout', 'pricing', 'invoice'] },
+  { id: 'ask', title: 'Ask and fill in', text: 'Forms, short and long, that say what is wrong.', names: ['onboarding', 'apply', 'expenses', 'feedback', 'settings', 'login'] },
+  { id: 'keep', title: 'Keep and find', text: 'Customers, files, and answers in one place.', names: ['contact', 'files', 'assistant'] },
+];
+/** How many there are, said so that it stays true when one more comes: 27 is 25+. */
+export const SCREEN_COUNT = `${Math.floor((Object.keys(SCREENS).length - 1) / 5) * 5}+`;
 
 /** The files of a screen under apps/, by what a reader asks for. The screens of the demo exist in every framework, over one data file. */
 export function codeOf(name: ScreenName): { readonly value: string; readonly label: string; readonly file: string }[] {
@@ -31,9 +53,3 @@ export function codeOf(name: ScreenName): { readonly value: string; readonly lab
     ...(name === 'login' ? [] : [{ value: 'data', label: 'Its data', file: `demo/src/screens/${name}-data.ts` }]),
   ];
 }
-
-/** The basic components by what they are for. The first word names the group in the demo's gallery. */
-export const PART_GROUPS = [
-  ['forms', 'Forms'], ['dates', 'Dates and times'], ['menus', 'Menus and commands'], ['dialogs', 'Dialogs'],
-  ['navigation', 'Navigation'], ['notices', 'Notices and progress'], ['display', 'Data display'], ['chat', 'Chat'],
-] as const;

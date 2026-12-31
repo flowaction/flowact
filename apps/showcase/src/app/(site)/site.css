@@ -53,8 +53,6 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .looks > [aria-pressed='true'] { color: var(--fs-fg); font-weight: 650; box-shadow: inset 0 -3px var(--fs-primary); }
 .looks > a { color: var(--fs-fg); text-decoration: underline; }
 .looks.is-start { justify-content: flex-start; }
-.parts-run { margin-bottom: 40px; }
-.parts-run > .screens-frame { height: 560px; }
 /* The board counts what its filter hides too, here the summary rows. A wrong number is worse than none. */
 .stage .fs-kb-count { display: none; }
 .plan-card { display: grid; gap: 2px; padding-inline-start: 8px; border-inline-start: 4px solid; }
@@ -93,15 +91,28 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .page { padding: clamp(32px, 5vw, 64px) max(var(--edge), (100vw - var(--wide)) / 2) var(--band); }
 .page > h1 { font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem); }
 .lead { margin: 12px 0 36px; color: var(--fs-muted-fg); font-size: 1.125rem; }
-.parts-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 24px; }
-.parts-find > :first-child { flex: 0 1 360px; }
-/* Every component running, on one sheet divided by hairlines. */
-.parts { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 1px; margin: 0; padding: 0; border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); list-style: none; overflow: hidden; }
-.parts > li { display: flex; flex-direction: column; min-width: 0; min-height: 260px; padding: 18px 20px; background: var(--fs-bg); box-shadow: 0 0 0 1px var(--fs-border); }
-.parts > li > h2 { margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
-.parts > li > h2 a { text-decoration: none; }
-.parts > li > h2 a:hover { text-decoration: underline; }
-.parts > li > p { color: var(--fs-muted-fg); font-size: 0.875rem; line-height: 1.45; }
+/* A set: one scene where its components work together, and their names under it. */
+.scene { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1px; min-height: 300px; border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); background: var(--fs-border); overflow: hidden; font-family: var(--fs-font); font-size: 14px; }
+.scene > .wait { grid-column: 1 / -1; background: var(--fs-bg); }
+.cell { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 22px 24px 26px; background: var(--fs-bg); }
+.cell > h3 { margin: 0; font: 600 1.0625rem/1.3 var(--face); }
+.cell > .fs-empty { box-sizing: border-box; max-width: none; flex: 1; align-content: center; }
+.cell { container-type: inline-size; }
+.set-middle { display: grid; place-items: center; }
+.set-hidden { position: absolute; clip-path: inset(50%); }
+.set-area { display: grid; flex: 1; place-items: center; min-height: 72px; padding: 12px; border: 1px dashed var(--fs-border-strong); border-radius: var(--fs-radius); color: var(--fs-muted-fg); }
+.set-lines { flex: 1; }
+.set-panes { height: 190px; }
+.set-notes { height: 190px; }
+.set-box { box-sizing: border-box; display: grid; place-items: center; height: 100%; min-height: 56px; padding: 12px 16px; border-radius: var(--fs-radius); background: var(--fs-surface-2); }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px 32px; margin: 24px 0 0; padding: 0 1px; list-style: none; }
+.names a { font-weight: 640; text-decoration: none; }
+.names a:hover { text-decoration: underline; }
+.names p { color: var(--fs-muted-fg); font-size: 0.875rem; line-height: 1.4; }
+.asked.set > h2 { margin-bottom: 4px; }
+.asked.set > .band-say { margin-bottom: 20px; color: var(--fs-muted-fg); }
+.ask > .fs-search, .ask > :nth-child(2):not(.fs-btn) { flex: 0 0 240px; }
+@media (max-width: 900px) { .cell.cell { grid-column: 1 / -1 !important; } .ask { flex-wrap: wrap; } .ask nav { flex-basis: 100%; } }
 /* An example keeps to its place, whatever it is: a sidebar, a skip link, or a page of rows. */
 .example { flex: 1; display: grid; place-items: center; margin-top: 16px; min-height: 130px; max-height: 420px; overflow: auto; contain: layout; font-family: var(--fs-font); font-size: 14px; }
 .example > div { width: 100%; }
@@ -136,9 +147,6 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .maker-axes summary { padding: 14px 0; font-weight: 650; cursor: pointer; }
 .maker-see > .fs-tabs-root { padding: 16px; }
 .stage-bar > .maker-bad { color: var(--fs-danger); }
-
-/* Some examples need the room of two. */
-@media (min-width: 900px) { .parts > li:has([data-of='Pagination'], [data-of='Sidebar']) { grid-column: span 2; } }
 
 @media (max-width: 900px) {
   .hero-say, .maker, .band-code { grid-template-columns: minmax(0, 1fr); }
@@ -218,6 +226,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 40px 24px; margin: 0; padding: 0; list-style: none; }
 .cards li { position: relative; grid-column: span 2; }
 .cards li:nth-child(-n + 2) { grid-column: span 3; }
+.cards.is-even > li { grid-column: span 2; }
 .cards img { display: block; width: 100%; height: auto; border: 1px solid var(--fs-border); border-radius: 6px; }
 .cards li:hover img { border-color: var(--fs-primary); }
 .cards h3 { margin: 14px 0 2px; font-size: 1.25rem; font-weight: 680; }
@@ -248,10 +257,10 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .themes li > button::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
 .themes li > button:is(:hover, [aria-pressed='true']) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @media (max-width: 1000px) {
-  .cards li, .cards li:nth-child(-n + 2) { grid-column: span 3; }
+  .cards li, .cards.cards > li { grid-column: span 3; }
 }
 @media (max-width: 640px) {
-  .cards li, .cards li:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .cards li, .cards.cards > li { grid-column: 1 / -1; }
   .props dl > div { grid-template-columns: minmax(0, 1fr); }
   .screen-notes { grid-template-columns: minmax(0, 1fr); }
 }
