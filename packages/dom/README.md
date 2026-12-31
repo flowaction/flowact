@@ -70,6 +70,20 @@ type OpenPart = 'item' | 'row' | 'undated' | 'more' | 'card' | 'node';
 - `OpenInfo.start` is the starting minute of the box that was hit, in a view that draws one record as several boxes (a repeating Scheduler event). A view with one box per record leaves it out.
 - `OpenInfo.event` is the gesture's `dblclick` or `keydown`. Calling `preventDefault()` on it inside the handler stops what the view itself does with that gesture. Without `onOpen` nothing changes.
 
+### A menu the app draws
+
+```ts
+interface MenuInfo<R> extends OpenInfo<R> { x: number; y: number } // what onMenu is given
+```
+
+- `onMenu` is asked by a right click, by a long press lifted in place, and by Shift+F10 or the menu key on the focused record. It gets the same `id`, `record`, `part`, and `start` as `onOpen`.
+- `x` and `y` are client pixels, ready for `position: fixed`: under the pointer, or for a key at the lower inline start corner of the focused record.
+- `event` is a `contextmenu`, a `touchend`, or a `keydown`. `preventDefault()` on it keeps the browser's menu, or the view's own, from opening. Without it, and without `onMenu`, that menu opens as before.
+- A long press also picks a record up for a drag, so it is reported as the finger lifts, and only when the finger did not move. A text field inside a record keeps the browser's menu.
+- The app draws the menu, puts the focus in it, and gives the focus back to the record when it closes.
+
+`watchMenu(root, hit, onMenu)` is the listener the views share: `hit(element)` answers what is under an element, or null, and the call returns what takes the listeners off.
+
 ## Locking edits
 
 Locking one record and refusing one place to drop on also has the same shape in every view, so an app can pass one function to all four. Only the types live here; the option names and rules are in the view READMEs (for example [Gantt](https://github.com/flowaction/flowact/blob/main/packages/gantt/README.md#locking-edits)).
