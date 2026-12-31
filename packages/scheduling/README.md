@@ -65,7 +65,7 @@ new WorkCalendar({ ...shift, exceptions: holidays });      // days off go on top
 
 - `period` is `{ start, end }` in minutes of the schedule's zone. The first seven days become `week`, and each later week that differs becomes a range in `weeks`.
 - A spec is finite. Outside `period` the calendar repeats that first week and no longer follows the cycle or the daylight saving change, so pass the whole time the plan can reach, and expand again when the plan grows past it.
-- Each side's own daylight saving counts. London 9:00 is 4:00 in New York, and 5:00 in the week of October 26, 2026, when only London has changed its clocks. `exceptions` of the calendar go along, on the days they fall on in the target zone. Hours that the target zone's clock goes over twice count once.
+- Each side's own daylight saving counts. London 9:00 is 4:00 in New York, and 5:00 in the week of October 26, 2026, when only London has changed its clocks. `exceptions` of the calendar go along, on the days they fall on in the target zone. The work follows real time. An hour that a clock skips is no work, and an hour that the source clock goes over twice is worked twice. Hours that the target zone's clock goes over twice count once.
 - A shift that crosses midnight is two intervals, one on each day.
 
 ## Duration units
