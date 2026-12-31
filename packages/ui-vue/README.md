@@ -2018,6 +2018,7 @@ const place = ref<readonly string[]>(['lisbon']);
 | `multiple` | `boolean` | `false` | Gives every item a checkbox. `checkStrategy` says what the value lists. |
 | `v-model` | `readonly string[]` |  | The chosen values, one at most unless `multiple`. |
 | `defaultValue` | `readonly string[]` |  | The values it starts with. A form reset comes back to them. |
+| `searchable` | `boolean` | `false` | Puts a search box over the tree. Typing leaves the items whose label holds the text, with the branches above them open. An item it does not show keeps its state, and the checkbox of a branch then stands for the items shown. |
 | `leavesOnly` | `boolean` | `false` | Without `multiple`, a branch only opens and cannot be chosen. |
 | `checkStrategy` | `'leaf' \| 'trunk' \| 'branch' \| 'independent'` | `'leaf'` | What the value lists with `multiple`: the leaves, the outermost whole branches, every whole branch and leaf, or each item for itself. |
 | `labelFor` | `(value: string) => string \| undefined` |  | Names a value that is not among `items`, such as one whose branch is not loaded yet. Without it the value itself shows. |
@@ -2036,6 +2037,8 @@ const place = ref<readonly string[]>(['lisbon']);
 | `messages` | `Partial<TreeSelectMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+With `searchable`, the search box has the focus as the list opens. Down or Enter goes to the first item found, and Up goes from the first item back to the box. Escape empties the box, then closes. The number of items found is read out.
 
 Types in these tables:
 
@@ -2057,6 +2060,12 @@ interface TreeSelectMessages extends TreeViewMessages {
   /** Names the tree that opens. */
   options: string;
   clear: string;
+  /** Names the search box. */
+  search: string;
+  /** Read out, not shown: how many items a search leaves. */
+  results: (count: number) => string;
+  /** Shown and read out when a search leaves none. */
+  empty: string;
 }
 
 interface TreeViewMessages {

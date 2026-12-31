@@ -615,7 +615,7 @@ export declare function TraceStep({ label, state, description, time, icon, href,
     children?: ReactNode;
 } & Native): import("react").JSX.Element;
 
-export declare function TreeSelect({ items, value, defaultValue, onChange, multiple, checkStrategy, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ...rest }: TreeSelectProps<ReactNode> & {
+export declare function TreeSelect({ items, value, defaultValue, onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ...rest }: TreeSelectProps<ReactNode> & {
     onChange?: (value: string[]) => void;
 } & Native): import("react").JSX.Element;
 

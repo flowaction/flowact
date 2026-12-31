@@ -4934,6 +4934,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -4980,6 +4981,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -5004,6 +5006,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     defaultExpanded: readonly string[];
     lines: boolean;
     modelValue: readonly string[];
+    searchable: boolean;
     leavesOnly: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

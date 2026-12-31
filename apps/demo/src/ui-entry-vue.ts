@@ -47,6 +47,8 @@ const Page = defineComponent({
           h('h2', 'TreeSelect'),
           h(TreeSelect, { 'aria-label': 'Place', items: PLACES, modelValue: place.value, 'onUpdate:modelValue': (next: string[]) => (change('place', next.join('+')), (place.value = next)), clearable: true }),
           h(TreeSelect, { 'aria-label': 'Places', items: PLACES, multiple: true, modelValue: places.value, 'onUpdate:modelValue': (next: string[]) => (change('places', next.join('+')), (places.value = next)), placeholder: 'Anywhere' }),
+          h(TreeSelect, { 'aria-label': 'Find a place', items: PLACES, searchable: true, 'onUpdate:modelValue': (next: string[]) => change('found', next.join('+')) }),
+          h(TreeSelect, { 'aria-label': 'Find places', items: PLACES, searchable: true, multiple: true, checkStrategy: 'trunk', defaultValue: ['moon'], 'onUpdate:modelValue': (next: string[]) => change('founds', next.join('+')) }),
           h(TreeSelect, { 'aria-label': 'Leaf only', items: PLACES, leavesOnly: true, 'onUpdate:modelValue': (next: string[]) => change('leaf', next.join('+')), size: 'sm' }),
           h(TreeSelect, { 'aria-label': 'Unknown', items: PLACES, defaultValue: ['mars'], labelFor: (value: string) => (value === 'mars' ? 'Mars' : undefined), readOnly: true }),
           h(TreeSelect, { 'aria-label': 'Tree off', items: PLACES, defaultValue: ['moon'], disabled: true }),
