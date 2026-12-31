@@ -4,7 +4,7 @@
  * through editOccurrence after a scope dialog; every commit is one store transaction.
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
@@ -237,6 +237,14 @@ export interface SchedulerOptions<R, U = unknown> {
    * that cannot clear them has to drop them from `copied` itself, or the paste adds a second series.
    */
   readonly create?: (range: EventRange, copied?: R) => R | null;
+  /**
+   * Takes an element of the app dragged in from outside, one `dragSource` of `@flowact/dom` watches. Returns the record
+   * for `data` at the place `to`, or null for something that cannot go there. Store nothing in it: it is asked for each
+   * place the drag comes over, and the scheduler writes the times and the resource into the last answer and stores that
+   * one, in one undo step. A record the store already holds, returned as it is, moves instead: work with no dates in
+   * the same store. `canDrop`, `readOnly`, `blocked` and `refuseOverlap` are asked as for any drop.
+   */
+  readonly dropIn?: (drop: DropIn) => R | null;
   /** Default 'week', or the first of `views` when it leaves 'week' out. */
   readonly view?: SchedulerView;
   /**
@@ -488,6 +496,12 @@ export interface Scheduler {
    * shown dates opens the editor there without moving the view.
    */
   createEvent(range?: EventRange): boolean;
+  /**
+   * Takes `item` as a drop from outside does, without a drag: opens the editor on the record `dropIn` returns, at the
+   * time `createEvent` starts from, and Save writes it. An app calls it from the click or the Enter key of the element
+   * it drags. False, and nothing happens, without `dropIn`, while an editor is open, or when the record is refused.
+   */
+  dropIn(item: DragItem): boolean;
   /**
    * Copies the focused event, and the other selected records the screen shows when it is one of them, as Ctrl/Cmd+C
    * does, so that a menu item of the app reaches it without a key. A read-only event is copied like any other. The
@@ -3224,7 +3238,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     scroller?.stop();
     scroller = null;
   }
-  function armScroll(from: Element | null, x: number, y: number): void {
+  function armScroll(from: Element | null, x: number, y: number, again = (): void => dragTo(point.x, point.y)): void {
     point = { x, y };
     if (!scroller) {
       let pane: HTMLElement | null = null;
@@ -3237,7 +3251,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       }
       if (!pane) return;
       const head = pane.querySelector<HTMLElement>('.fs-sched-head, .fs-sched-ticks');
-      scroller = edgeScroll(pane, () => dragTo(point.x, point.y), () => head?.offsetHeight ?? 0);
+      scroller = edgeScroll(pane, again, () => head?.offsetHeight ?? 0);
     }
     scroller.move(x, y);
   }
@@ -3948,6 +3962,18 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       announce(msgs.createCancelled);
       return false;
     }
+    return put(made, start, end, allDay, row, edit);
+  }
+
+  /** What a record dropped in from outside brings: the id it is stored under, if it is, and what to call once it is written. */
+  interface Arrival {
+    readonly id: Id | undefined;
+    readonly done: (() => void) | undefined;
+  }
+
+  /** Writes `made` with the times and the resource of row `row`, or opens the editor on it. */
+  function put(made: R, start: number, end: number, allDay: boolean, row?: number, edit = false, arrival?: Arrival): boolean {
+    const span = { start: start as WallTime, end: end as WallTime };
     let timed: R;
     try {
       timed = times.write(made, span, writer);
@@ -3955,23 +3981,112 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       announce(timeRefusal(err));
       return false;
     }
-    if (edit) return openEditor({ ...(times.read(timed) ?? { ...span, allDay }), id: '' }, timed);
+    const occ: Occurrence = { ...(times.read(timed) ?? { ...span, allDay }), id: arrival?.id ?? '' };
+    if (edit) return openEditor(occ, timed, arrival);
     const lane = row === undefined ? undefined : lines()?.[row];
-    const assigned = lane && lane.key !== null ? laneField?.move?.(timed, null, lane.key) : undefined;
+    // A record that is stored already leaves the resource it has for the row it lands on.
+    const from = arrival ? (laneField?.read(timed)[0] ?? null) : null;
+    const assigned = !lane || lane.key === from ? undefined : laneField?.move?.(timed, from, lane.key);
     // An assignment the field refuses, such as past `max` of a record `create` already assigned, leaves the record as made.
-    const refused = lane?.key != null && assigned === undefined;
+    const refused = lane !== undefined && lane.key !== from && assigned === undefined;
+    const record = assigned ?? timed;
+    if (arrival) {
+      const clash = overlapIn(occ, record, occ.start, occ.end);
+      if (clash) {
+        announce(msgs.overlap(options.title(timed), clash.name, when(clash.run.start * MINUTE, clash.run.end * MINUTE, false)));
+        return false;
+      }
+    }
     const before = byKey;
-    const ok = transactTo((d) => d.add(assigned ?? timed), (x) => x.start === start && !before.has(keyOf(x)), refused ? null : (row ?? null));
+    const ok = transactTo((d) => (arrival?.id === undefined ? d.add(record) : d.update(arrival.id, () => record)), (x) => x.start === start && !before.has(keyOf(x)), refused ? null : (row ?? null));
+    if (ok) arrival?.done?.();
     announce(ok ? msgs.created(when(start, end, allDay), lane && !refused ? lane.name : undefined, refused ? lane.name : undefined) : refusedText(options.title(timed)));
     return ok;
   }
 
-  /** The New event button and `createEvent()`: the next whole hour from now when the range shows today, else 9:00 on the range's first day. */
-  function newEvent(): boolean {
+  /** Where a new event starts: the next whole hour from now when the range shows today, else 9:00 on the range's first day. */
+  function newStart(): number {
     const t = now();
-    const start = t >= range.from && t < range.to ? Math.ceil(t / HOUR) * HOUR : range.from + 9 * HOUR;
-    return create(start, start + HOUR, false, undefined, true);
+    return t >= range.from && t < range.to ? Math.ceil(t / HOUR) * HOUR : range.from + 9 * HOUR;
   }
+  /** The New event button and `createEvent()`. */
+  const newEvent = (): boolean => create(newStart(), newStart() + HOUR, false, undefined, true);
+
+  /** How long a dropped item lasts: its own length, else an hour, and whole days in a day cell. */
+  const lengthIn = (item: DragItem, allDay: boolean): number => {
+    const own = item.duration !== undefined && item.duration > 0 ? item.duration * MINUTE : HOUR;
+    return allDay ? Math.ceil(own / DAY) * DAY : own;
+  };
+
+  /** The record `item` becomes from `start` to `end` on resource `lane`, asked of the app and of the rules a drop follows, or why it cannot go there. */
+  function arrive(item: DragItem, start: number, end: number, allDay: boolean, lane?: Id | null): { readonly record: R; readonly arrival: Arrival } | { readonly refused: string } {
+    const to: DropPlace = { start: start / MINUTE, end: end / MINUTE, ...(lane !== undefined && { lane }) };
+    const block = allDay ? undefined : blockedIn(start, end);
+    if (block) return { refused: msgs.blocked(when(block.from, block.to, false)) };
+    const record = options.readOnly === true ? null : (options.dropIn?.({ data: item.data, to, allDay }) ?? null);
+    if (record === null) return { refused: msgs.cannotDrop(item.label ?? msgs.newEvent) };
+    const title = options.title(record);
+    if (typeof options.readOnly === 'function' && options.readOnly(record)) return { refused: msgs.readOnly(title) };
+    if (options.canDrop && !options.canDrop({ record, to })) return { refused: msgs.cannotDrop(title) };
+    return { record, arrival: { id: store.ids().find((k) => store.get(k) === record), done: item.onDrop } };
+  }
+
+  /** The place under a dragged item, read as a drag to create reads it; null where the view takes none. */
+  function landing(item: DragItem, x: number, y: number): { readonly surface: Surface; readonly start: number; readonly end: number; readonly row?: number } | null {
+    const hit = rootOf(main).elementFromPoint(x, y);
+    if (!hit || !main.contains(hit) || editing) return null;
+    const surface: Surface | null = timeline ? (hit.closest('.fs-sched-lane') ? timeline.surface : null) : hit.closest('.fs-sched-col') ? 'time' : hit.closest('.fs-sched-cell') ? 'days' : null;
+    if (!surface) return null;
+    const p = pointAt({ kind: 'create', surface, column: cellAt(timeCols, x) } as Target, x, y);
+    const start = (surface === 'days' ? Math.floor(p / 1440) * 1440 : Math.floor(p / snap) * snap) * MINUTE;
+    const row = timeline ? (timeline.days ? undefined : rowAt(y)) : units ? cellAt(timeCols, x) : undefined;
+    return { surface, start, end: start + lengthIn(item, surface === 'days'), ...(row !== undefined && { row }) };
+  }
+  const laneOf = (row: number | undefined): Id | null | undefined => (row === undefined ? undefined : (lines()?.[row]?.key ?? null));
+  /** The last place a dragged item was asked about, as a drag asks on every pointer move. */
+  let arriving: { readonly item: DragItem; readonly at: string; readonly refused: string | undefined } | null = null;
+  /** Draws where `item` would land from viewport `x`, `y`, and why it cannot. */
+  function hover(item: DragItem, x: number, y: number): void {
+    const at = landing(item, x, y);
+    if (!at) return drawGhost(NONE);
+    const { surface, start, end, row } = at;
+    const key = `${surface}:${start}:${end}:${row}`;
+    if (arriving?.item !== item || arriving.at !== key) {
+      const got = arrive(item, start, end, surface === 'days', laneOf(row));
+      arriving = { item, at: key, refused: 'refused' in got ? got.refused : undefined };
+    }
+    drawGhost({ kind: 'keys', occ: null, surface, start, end, ...(row !== undefined && { lane: { from: row, to: row } }) });
+    if (arriving.refused === undefined) return;
+    for (const g of ghosts) {
+      g.dataset.refused = '';
+      g.textContent = arriving.refused;
+    }
+  }
+  const offDrop =
+    options.dropIn &&
+    dropZone({
+      root,
+      over(item, x, y) {
+        if (gesture.kind !== 'none') return;
+        hover(item, x, y);
+        const under = rootOf(main).elementFromPoint(x, y);
+        armScroll(main.contains(under) ? under : null, x, y, () => hover(item, point.x, point.y));
+      },
+      leave() {
+        arriving = null;
+        if (gesture.kind !== 'none') return;
+        endScroll();
+        drawGhost(NONE);
+      },
+      drop(item, x, y) {
+        const at = gesture.kind === 'none' && landing(item, x, y);
+        if (!at) return;
+        const allDay = at.surface === 'days';
+        const got = arrive(item, at.start, at.end, allDay, laneOf(at.row));
+        if ('refused' in got) announce(got.refused);
+        else put(got.record, at.start, at.end, allDay, at.row, false, got.arrival);
+      },
+    });
 
   /** The event the keyboard is on, when it is on one: a copy and a paste both work from there. */
   const focusedEvent = (): Occurrence | undefined => {
@@ -4434,9 +4549,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /**
    * Opens the editor of `o` in a modal dialog (APG dialog pattern). Save writes the changed fields, Delete removes the
    * event; a recurring event asks for the scope first, over the editor. Escape or Cancel closes it without a write.
-   * With `draft`, a record not yet in the store, Save adds it and there is no Delete. False when it did not open.
+   * With `draft`, a record not yet in the store, Save adds it and there is no Delete. A draft with `arrival` came from
+   * outside, and its place is judged as a drop is. False when it did not open.
    */
-  function openEditor(o: Occurrence, draft?: R): boolean {
+  function openEditor(o: Occurrence, draft?: R, arrival?: Arrival): boolean {
     const own = draft ?? store.get(o.id);
     if (editing || own === undefined || refuseReadOnly(o)) return false;
     // As the event shows it: an instance of a series is the series record at the instance's times. An instance the
@@ -4527,7 +4643,17 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       if (draft) {
         const before = byKey;
         const [op] = editOccurrence({ ...source, records: { ids: () => [], get: () => draft } }, writer, o, 'this', change, repeat) as PatchOp<R>[];
-        return checked(op ? [{ op: 'add', record: (op as { record: R }).record }] : [], (ops) => commit(ops, msgs.created(when(at, made.end, made.allDay)), (x) => x.start === at && !before.has(keyOf(x))));
+        const record = (op as { readonly record: R } | undefined)?.record ?? draft;
+        if (arrival) {
+          const lane = res ? (laneField!.read(record)[0] ?? null) : undefined;
+          if (options.canDrop && !options.canDrop({ record, to: { start: at / MINUTE, end: made.end / MINUTE, ...(lane !== undefined && { lane }) } })) return refuseTimes(msgs.cannotDrop(options.title(record)));
+          const clash = overlapIn(o, record, at, made.end);
+          if (clash) return refuseTimes(msgs.overlap(options.title(record), clash.name, when(clash.run.start * MINUTE, clash.run.end * MINUTE, false)));
+        }
+        return checked([arrival?.id === undefined ? { op: 'add', record } : { op: 'update', id: arrival.id, record }], (ops) => {
+          commit(ops, msgs.created(when(at, made.end, made.allDay)), (x) => x.start === at && !before.has(keyOf(x)));
+          if (editing === null) arrival?.done?.();
+        });
       }
       const saved = (ops: readonly PatchOp<R>[]): void => commit(ops, msgs.saved(name), edited(o, at));
       // A rule belongs to the series, so a new one cannot apply to this instance alone.
@@ -4724,6 +4850,18 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     previous: () => stepView(-1),
     // Asked before `create` runs, so the app makes no record for an editor that cannot open.
     createEvent: (at) => editing === null && (at ? create(at.start, at.end, at.allDay, undefined, true) : newEvent()),
+    dropIn(item) {
+      if (editing || !options.dropIn) return false;
+      const start = newStart();
+      const end = start + lengthIn(item, false);
+      const got = arrive(item, start, end, false, res ? null : undefined);
+      if ('refused' in got) {
+        announce(got.refused);
+        return false;
+      }
+      settle();
+      return put(got.record, start, end, false, undefined, true, got.arrival);
+    },
     copyEvents: () => {
       const events = copyEvents();
       if (events.length) {
@@ -4745,6 +4883,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       closeEditor();
       tip?.destroy();
       offMenu?.();
+      offDrop?.();
       unsubscribe();
       unsubscribeResources?.();
       resized.disconnect();

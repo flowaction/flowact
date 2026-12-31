@@ -18,7 +18,7 @@ performance.mark('fs:render-start');
   imports: [TimelineView, TimelineViewItem, TimelineViewTooltip],
   template: `
     <fs-timeline-view [store]="o.store" [fields]="o.fields" [title]="o.title" [lanes]="o.lanes" [periods]="o.periods" [zone]="o.zone" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem" [connection]="o.connection" [messages]="o.messages"
-                      [calendar]="calendar()" [label]="label()" [toolbar]="toolbar()" [filter]="filter()" [hideNonWorking]="o.hideNonWorking" [load]="o.load" [defaultDuration]="length()" [itemColor]="o.itemColor" [preset]="preset()" [date]="date()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" (menu)="onMenu($event)" (presetChange)="onPreset($event)" (dateChange)="onDate($event)">
+                      [calendar]="calendar()" [label]="label()" [toolbar]="toolbar()" [filter]="filter()" [hideNonWorking]="o.hideNonWorking" [load]="o.load" [defaultDuration]="length()" [itemColor]="o.itemColor" [preset]="preset()" [date]="date()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" [dropIn]="o.dropIn" (menu)="onMenu($event)" (presetChange)="onPreset($event)" (dateChange)="onDate($event)">
       @if (o.itemContent) {
         <!-- \`?itemContent\` draws an item through the wrapper's own template, not the core option, so mountTemplate is what runs. -->
         <ng-template fsTimelineViewItem let-record><span>{{ text(record) }}</span></ng-template>

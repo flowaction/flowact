@@ -238,6 +238,7 @@ export interface Scheduler {
     next(): void;
     previous(): void;
     createEvent(range?: EventRange): boolean;
+    dropIn(item: DragItem): boolean;
     copyEvents(): number;
     pasteEvents(): number;
     destroy(): void;
@@ -370,6 +371,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly eventContent?: EventContentFactory<R>;
     readonly tooltip?: TooltipFactory<SchedulerTooltipContext<R>>;
     readonly create?: (range: EventRange, copied?: R) => R | null;
+    readonly dropIn?: (drop: DropIn) => R | null;
     readonly view?: SchedulerView;
     readonly views?: readonly SchedulerView[];
     readonly date?: WallTime;

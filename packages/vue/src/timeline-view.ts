@@ -41,6 +41,7 @@ export const TimelineView = defineComponent({
     itemColor: { type: Function as PropType<Options['itemColor']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    dropIn: { type: Function as PropType<Options['dropIn']> },
     filter: { type: Function as PropType<Options['filter']> },
     /** Default true, as in the core, so an absent prop is not false. */
     undated: { type: Boolean as PropType<boolean | undefined>, default: undefined },

@@ -109,6 +109,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() blocked?: SchedulerOptions<R, U>['blocked'];
   @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];
   @Input() canDrop?: SchedulerOptions<R, U>['canDrop'];
+  @Input() dropIn?: SchedulerOptions<R, U>['dropIn'];
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;

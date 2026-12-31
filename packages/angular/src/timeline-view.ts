@@ -67,6 +67,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() itemColor?: TimelineViewOptions<R, L, P>['itemColor'];
   @Input() readOnly?: TimelineViewOptions<R, L, P>['readOnly'];
   @Input() canDrop?: TimelineViewOptions<R, L, P>['canDrop'];
+  @Input() dropIn?: TimelineViewOptions<R, L, P>['dropIn'];
   @Input() filter?: TimelineViewOptions<R, L, P>['filter'];
   @Input() undated?: boolean | undefined;
   /** Period mode when its provider has `loadPeriod`. See `TimelineViewOptions.connection`. */

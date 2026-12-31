@@ -65,6 +65,7 @@ export const Scheduler = defineComponent({
     blocked: { type: Function as PropType<Options['blocked']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    dropIn: { type: Function as PropType<Options['dropIn']> },
     maxLanes: { type: Number },
     maxAllDayLanes: { type: Number },
     agendaDays: { type: Number },

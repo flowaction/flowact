@@ -1595,6 +1595,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     maxLanes: {
         type: NumberConstructor;
     };
@@ -1742,6 +1745,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     maxLanes: {
         type: NumberConstructor;
@@ -2181,6 +2187,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     filter: {
         type: PropType<Options["filter"]>;
     };
@@ -2293,6 +2302,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     filter: {
         type: PropType<Options["filter"]>;

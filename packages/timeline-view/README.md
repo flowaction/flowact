@@ -482,6 +482,8 @@ The view does not compute a schedule, so it only reads the dates the server sent
 
 `canDrop({ record, to })` asks whether the record may go there. It is asked while a drag runs and at each keyboard step, and only when the place changes. A refused place turns the drop box dashed and writes its reason in place of a time it will not write, and a drop there writes nothing. `to.start` and `to.end` are wall-clock minutes, `to.lane` the lane's key. A drop on a period band is not asked about: `DropPlace` has no member for a period. `readOnly` still holds on the band row.
 
+`dropIn` takes an element of the app dragged in from outside, as the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#dragging-in-from-outside) describes. It lands on the lane and the snap cell under the pointer, for its `duration` or `defaultDuration`, a day when that is a function. `TimelineLoad.refuseOverlap` is asked too. `view.dropIn(item)` opens the editor on it instead, on today when the range shows it, else at the range start.
+
 ## Current scope
 
 - The wrappers are `TimelineView` in `flowact/react`, `flowact/vue`, `flowact/angular`, and `flowact/svelte`.

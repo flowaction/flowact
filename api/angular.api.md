@@ -436,6 +436,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
@@ -562,6 +563,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     itemColor?: TimelineViewOptions<R, L, P>['itemColor'];
     readOnly?: TimelineViewOptions<R, L, P>['readOnly'];
     canDrop?: TimelineViewOptions<R, L, P>['canDrop'];
+    dropIn?: TimelineViewOptions<R, L, P>['dropIn'];
     filter?: TimelineViewOptions<R, L, P>['filter'];
     undated?: boolean | undefined;
     connection?: TimelineViewOptions<R, L, P>['connection'];

@@ -344,6 +344,11 @@ step, and only when the place changes. A refused place turns the preview box das
 drop there writes nothing. `to.start` and `to.end` are wall-clock minutes, `to.lane` the row of a resource timeline
 or units view; a time grid has no lanes and leaves it out.
 
+`dropIn` takes an element of the app dragged in from outside, as the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#dragging-in-from-outside) describes: a time grid takes
+it at the pointer, a day cell as whole days, a resource row or column with that resource, for its `duration` or an
+hour. `blocked` and `resources.refuseOverlap` are asked too. `scheduler.dropIn(item)` opens the editor on it instead,
+from the time the New event button starts at.
+
 A drop on another scheduler is judged by the one it lands on, through its own `readOnly` and `canDrop`: the two
 schedulers share a store, so the receiving one can read that record. The sending one does not ask about it twice.
 
