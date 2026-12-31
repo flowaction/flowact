@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 0.3.0 (2026-12-31)
 
 - [`flowact/grid`](packages/grid/README.md#row-order): `rowOrder` lets a person put rows in order by drag, Alt with an arrow key, or a menu, one row or all selected ones, and under another parent in a tree. The order is kept in a field you name.
 - [`flowact/grid`](packages/grid/README.md#pinned-rows): `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.

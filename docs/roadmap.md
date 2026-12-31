@@ -9,17 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.3: a more complete Grid
-
-| Feature | What you can do with it |
-|---|---|
-| Row dragging | Reorder rows by hand, one or several, and move them under another parent in a tree. `Alt` with the arrow keys does the same. The order is saved in a field you name |
-| Row details | Open a row to show anything below it: a form, a chart, another Grid |
-| Pinned rows | Keep totals or chosen records at the top or the bottom while the rest scrolls |
-| Merged cells | Show neighboring equal values in a column as one cell |
-| Group headers that stay | See which group you are in while you scroll through it |
-| Pages | Split a long Grid into pages, with local or server data |
-
 ## 0.4: scheduling on every screen
 
 | Feature | What you can do with it |
