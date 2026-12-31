@@ -395,6 +395,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     collapsedChange: (_: CollapsedRows) => true;
     linkSelectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -569,6 +570,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onColumnStateChange?: (_: ColumnState) => any;

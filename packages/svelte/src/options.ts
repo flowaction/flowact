@@ -214,6 +214,7 @@ export const GANTT = {
   collapsed: 'setter',
   onCollapsedChange: 'callback',
   onOpen: 'callback',
+  onMenu: 'callback',
   editor: 'initial',
   label: 'recreate',
   rowHeight: 'recreate',

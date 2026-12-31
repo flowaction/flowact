@@ -391,6 +391,11 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.gantt.getColumnState().sort),
         expect: [{ col: 'name', dir: 'desc' }],
       },
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.collapsed({ ids: window.store.ids().slice(0, 1) })),
+        shows: (tab) => tab.evaluate(() => window.gantt.getCollapsed().ids.length),
+        expect: 1,
+      },
       // The map a task's `calendar` key picks from. The page puts one task on `all-day` and lets the schedule place it,
       // so the dates then agree with the calendars in force, which `change` asserts. `all-day` taken over by the 5x8
       // calendar moves that task, so a full pass has a record to write; nothing else here moves a date.
@@ -432,7 +437,7 @@ const COMPONENTS = {
     },
     recreate: { keys: 'columns', change: (tab) => tab.evaluate(() => window.demo.columns(3)), shows: ganttColumns, expect: ['Task 240px descending', 'Start 102px none'], why: 'the new Gantt keeps the columnState prop' },
     events: {
-      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html`,
+      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&menu=pass`,
       act: async (tab) => {
         await tab.focus('.fs-gantt [role=columnheader][aria-colindex="2"]');
         await tab.keyboard.press('Enter');
@@ -447,9 +452,14 @@ const COMPONENTS = {
         await frames(tab);
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
+        await tab.click('.fs-gantt-bar[data-id][data-kind=task]', { button: 'right' });
+        await tab.evaluate(() => window.gantt.focusBar(window.store.ids().find((id) => window.store.get(id).preds?.length)));
+        await tab.keyboard.press('k');
+        await tab.click('.fs-gantt .fs-grid-toggle');
+        await frames(tab);
       },
-      log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
+      log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x: _x, y: _y, ...m }) => ["menu", m]), window.signals)',
+      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
     },
     template: {
       log: templates.gantt,

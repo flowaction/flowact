@@ -119,6 +119,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly linkSelectionChange: EventEmitter<SelectionChange>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     cells?: QueryList<GridCell<R>>;
     bar?: GanttBar<R>;
     tooltip?: GanttTooltip<R>;

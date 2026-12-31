@@ -292,6 +292,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly collapsed?: CollapsedRows;
     readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly editor?: TaskEditorFactory<R>;
     readonly label?: string;
     readonly rowHeight?: number;

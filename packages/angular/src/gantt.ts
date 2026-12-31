@@ -4,11 +4,11 @@
  * `conflictChoices`, `hideNonWorking`, `readOnly`, `today` and `project` go through its `update`, and `barColor` and
  * `create` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at
  * most; a change of an input with none of those, `columns` included, recreates the Gantt. An `<ng-template fsGridCell="<column id>">` child
- * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange` and `open` are
+ * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange`, `open` and `menu` are
  * outputs; the Gantt instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import {
@@ -141,6 +141,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Output() readonly linkSelectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  /** A right click, a long press, or Shift+F10 on a task. Whether it is bound is read when the view is created. */
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   @ContentChildren(GridCell) cells?: QueryList<GridCell<R>>;
   @ContentChild(GanttBar) bar?: GanttBar<R>;
@@ -212,6 +214,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
       onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onLinkSelectionChange: (c) => this.linkSelectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });
   }
 }

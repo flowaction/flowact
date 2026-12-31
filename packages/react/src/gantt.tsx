@@ -67,6 +67,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
       onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onLinkSelectionChange: (c) => latest.current.onLinkSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
     applied.current = { zoom: options.zoom, columnState: options.columnState, selection: options.selection, collapsed: options.collapsed, markers: options.markers, statusDate: options.statusDate, layers: options.layers, alternative: options.alternative, baselines: options.baselines, calendar: options.calendar, calendars: options.calendars };
     engine.current = gantt;

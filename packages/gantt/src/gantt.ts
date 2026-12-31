@@ -51,7 +51,7 @@ import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from '.
 import { messagesWith, type GanttMessages } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, progressLine, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
-import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -327,6 +327,12 @@ export interface GanttOptions<R, U = unknown> {
    * handler nothing changes. Read when the Gantt is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on a task, with the `part` of `onOpen`: a right click, a long press lifted in place, or
+   * Shift+F10 or the menu key on the focused bar or grid cell. The app draws its own at `x`, `y` (client pixels).
+   * `preventDefault()` on `event` stops the built-in menu. Whether it is set is read when the Gantt is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /**
    * Fills the task detail dialog, which F2 on a bar, a double click on one (where it does not split a task) and
    * `openEditor` open. Without it those gestures do what they did before, so the dialog is opt-in and its code stays
@@ -4349,8 +4355,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     tapped = undefined;
     if (id !== undefined && !session && store.get(id) !== undefined) select(only(id));
   });
-  if (options.onOpen) {
-    const onOpen = options.onOpen;
+  let offMenu: (() => void) | undefined;
+  if (options.onOpen || options.onMenu) {
+    const { onOpen, onMenu } = options;
     /** A gesture inside one of these opens nothing: it is typing, or a control of its own. */
     const INSIDE = 'input,select,textarea,button,.fs-grid-editor';
     /**
@@ -4368,13 +4375,18 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const id = el ? idOf.get(el) : undefined;
       return id === undefined ? null : { id, part: 'item' };
     };
+    const infoOf = (hit: { id: Id; part: OpenPart } | null): Omit<OpenInfo<R>, 'event'> | null => {
+      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
+      return hit === null || record === undefined ? null : { ...hit, record };
+    };
     /** Reports the open, and keeps the gesture from the Gantt's own handlers for it once the app took it. */
     const open = (hit: { id: Id; part: OpenPart } | null, e: Event): void => {
-      const record = hit === null ? undefined : (store.get(hit.id) as R | undefined);
-      if (hit === null || record === undefined) return;
-      onOpen({ id: hit.id, record, part: hit.part, event: e });
+      const info = onOpen ? infoOf(hit) : null;
+      if (!info) return;
+      onOpen!({ ...info, event: e });
       if (e.defaultPrevented) e.stopPropagation();
     };
+    offMenu = onMenu && watchMenu<R>(root, (t) => infoOf(openHit(t, null)), onMenu);
     // Capture on the root, so one listener answers both panes once and runs before the split, the cell editor and
     // the branch toggle the same gesture would otherwise do.
     root.addEventListener('dblclick', (e) => open(openHit(e.target as Element, { x: e.clientX, y: e.clientY }), e), true);
@@ -4955,6 +4967,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      offMenu?.();
       editing?.close();
       if (frame) cancelAnimationFrame(frame);
       dropHolding();

@@ -40,6 +40,7 @@ window.make = (options = {}) => {
     columns: [{ id: 'name', header: 'Task', value: (r) => r.name, width: 200 }],
     onCollapsedChange: log('collapsed'),
     onLinkSelectionChange: log('links'),
+    ...(options.menu && { onMenu: ({ id, part, x, y, event }) => (window.calls.push({ name: 'menu', value: { id, part, type: event.type, x: Math.round(x), y: Math.round(y) } }), event.preventDefault()) }),
     ...options,
   });
   return window.gantt;

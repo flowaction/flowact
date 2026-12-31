@@ -41,6 +41,7 @@ function App() {
   const [layers, setLayers] = useState(options.layers);
   const [alternative, setAlternative] = useState(options.alternative ?? null);
   const [baselines, setBaselines] = useState(options.baselines);
+  const [collapsed, setCollapsed] = useState(options.collapsed);
   const [cals, setCals] = useState<ScheduleCalendars>({ calendar: options.calendar, ...(options.calendars && { calendars: options.calendars }) });
   const [cols, setColumns] = useState(columns);
   const [timeEditorMessages, setTimeEditorMessages] = useState(options.timeEditorMessages);
@@ -60,6 +61,7 @@ function App() {
     layers: (l) => flushSync(() => setLayers(l)),
     alternative: (a) => flushSync(() => setAlternative(a)),
     baselines: (b) => flushSync(() => setBaselines(b)),
+    collapsed: (rows) => flushSync(() => setCollapsed(rows)),
     calendars: (c) => flushSync(() => setCals(c)),
     columns: (n) => flushSync(() => setColumns(columns.slice(0, n))),
     timeEditorMessages: (m) => flushSync(() => setTimeEditorMessages(m)),
@@ -85,6 +87,7 @@ function App() {
         {...(messages && { messages })}
         alternative={alternative}
         {...(baselines && { baselines })}
+        {...(collapsed && { collapsed })}
         columns={cols}
         calendar={cals.calendar}
         {...(cals.calendars && { calendars: cals.calendars })}

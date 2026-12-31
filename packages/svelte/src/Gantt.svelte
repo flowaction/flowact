@@ -29,7 +29,7 @@
     host.style.height = '100%';
     void remake;
     const gantt = untrack(() => {
-      return createGantt(host, {
+      return createGantt<R, U>(host, {
         ...defined(props, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(props.bar && { barContent: snippetBar(props.bar, context) }),
@@ -41,6 +41,7 @@
         onCollapsedChange: (c) => props.onCollapsedChange?.(c),
         onLinkSelectionChange: (c) => props.onLinkSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });
     });
     current = gantt;

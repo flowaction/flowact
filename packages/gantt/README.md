@@ -72,6 +72,7 @@ const gantt = createGantt(container, {
   linkSelection: true, onLinkSelectionChange: ({ ids }) => show(ids), // lets the user choose and delete links (default false, see Editing). ids are `<successor id>:<index in its predecessors>`. getLinkSelection and setLinkSelection read and set them
   collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
+  onMenu: ({ record, part, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10. The app draws the menu
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'row' for a grid row, 'item' for a bar
   zoom: 'day',                            // a name in zoomLevels. The default list ZOOM_LEVELS is hour, day, week, month, quarter, year
   zoomLevels: ZOOM_LEVELS,                // ZoomLevel list from flowact/timeline, finest first. Default ZOOM_LEVELS (quarter is removed for calendars without quarters)
@@ -676,6 +677,7 @@ const columns = [
 - A Gantt selection is always a list of ids. The task grid is given no `selectAll: 'query'`, so no query selection arises; one arriving from elsewhere names no ids and is reported as an empty list.
 - The picked tasks show on both the grid rows and the bars. They are picked with a pointer or with a keyboard (gestures section). A `readOnly` Gantt still selects.
 - Given `onOpen`, a double click and Ctrl/Cmd+Enter each report `{ id, record, part, event }` once. `part` is `'row'` for a grid row and `'item'` for a bar, a segment or a rollup mark. A task with no dates opens from its row too. Inside a text box, a button or an open cell editor nothing opens.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key each report `{ id, record, part, x, y, event }` once, with the `part` of `onOpen` and the place in client pixels, so the app draws a menu of its own there. `event.preventDefault()` keeps the built-in menu shut. From the keyboard the place is under the focused bar or cell. A long press that moves is a drag and reports nothing. Whether it is set is read when the Gantt is created.
 - Calling `event.preventDefault()` in the handler stops what the Gantt itself does with that gesture (splitting and joining on a double click on a bar, the task grid's cell editor and branch toggle). Without that call those actions run as usual.
 - The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#what-a-view-reports-about-selecting-and-opening) and every view uses the same ones. `OpenInfo.part` can gain values in a minor version, so a `switch` on it needs a `default` branch. `OpenInfo.start` is filled only by views that draw one record as several boxes.
 

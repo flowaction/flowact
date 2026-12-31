@@ -64,7 +64,7 @@ h(Kanban, {
 
 h(Gantt, {
   store, fields, calendar, columns, label: 'Tasks', zoom,   // zoom, columnState, markers, layers use setters on change
-  onColumnStateChange: (s) => save(s),                       // emit: columnStateChange, zoomChange, selectionChange, linkSelectionChange, collapsedChange, open
+  onColumnStateChange: (s) => save(s),                       // emit: columnStateChange, zoomChange, selectionChange, linkSelectionChange, collapsedChange, open, menu
   ref: ganttRef,                                             // ganttRef.value.engine is the engine instance (Gantt)
 }, {
   'cell-days': ({ value }) => h(Days, { value }),           // scoped slot per column id, same as Grid

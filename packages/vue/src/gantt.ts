@@ -5,14 +5,14 @@
  * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
  * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
  * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
- * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange` and `open` are emitted; the Gantt instance is exposed
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange`, `open` and `menu` are emitted; the Gantt instance is exposed
  * as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
 import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { slotColumns } from './grid.ts';
 import { defined, GANTT, given, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
@@ -98,8 +98,10 @@ export const Gantt = defineComponent({
     collapsedChange: (_: CollapsedRows) => true,
     linkSelectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const cells = createTeleports();
     const engine = shallowRef<GanttEngine | null>(null);
@@ -127,6 +129,7 @@ export const Gantt = defineComponent({
         onCollapsedChange: (c) => emit('collapsedChange', c),
         onLinkSelectionChange: (c) => emit('linkSelectionChange', c),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });
     };
     const destroy = (): void => {
