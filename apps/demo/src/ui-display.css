@@ -1,5 +1,5 @@
 /* Page chrome of the display pages. */
-.ui-display { display: grid; gap: 28px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); align-items: start; }
+.ui-display { display: grid; gap: 28px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .ui-display > :is(section, form) { display: grid; gap: 14px; min-width: 0; }
 .ui-display h2 { margin: 0; font-size: 14px; color: var(--fs-muted-fg, #44546f); }
 .ui-display .ui-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
@@ -8,4 +8,5 @@
 .ui-display .ui-pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .ui-display .ui-short { --fs-carousel-height: 160px; }
 .ui-display .ui-full { grid-column: 1 / -1; }
+.ui-display .fs-step-panel input { box-sizing: border-box; max-width: 100%; }
 #root { height: auto; }

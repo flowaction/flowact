@@ -28,7 +28,8 @@ What was not done:
   tests read roles, names, and announcements from the page and from the browser's accessibility tree.
 - **No person has used it on an iPhone or on any other touch device.** Touch was tested by emulation in Chrome.
 - No user with a disability has tested it, and no outside auditor has.
-- Pages at 200% or 400% zoom, at 320 CSS pixels wide, and with a user's own text spacing were not tested.
+- Menus, pickers, and dialogs were not tested while open at 200% or 400% zoom, or with a user's own text spacing. The
+  pages under them were.
 
 An app that uses the library stays responsible for its own page: its title, language, headings, colors, and the texts it
 passes in.
@@ -107,11 +108,11 @@ passes in.
 | 1.3.4 Orientation (AA) | Not Evaluated | Not Evaluated | No code reads or locks the orientation, and no test turns the screen |
 | 1.3.5 Identify Input Purpose (AA) | Not Applicable | Partially Supports | A view has no field about the user. A password and a one-time code carry their purpose: `ui-kit/fields.mjs` "password: showing it keeps the value, the focus and the caret", `ui-kit/inputs.mjs` "code: takes only its characters and tells when it is full". Other fields take the `autocomplete` the app gives, which no test checks |
 | 1.4.3 Contrast, Minimum (AA) | Supports | Supports | axe finds no low contrast on any view in four themes: `theme-a11y.test.mjs` "gantt under default: no CSP violation or external request, axe serious and critical 0, focus seen in forced colors", "gantt under dark: no CSP violation or external request, axe serious and critical 0, focus seen in forced colors", and the same test for the other views and themes. The text pairs of every preset: `packages/theme/test/theme.test.ts` "every built-in preset passes its contrast pairs in every brightness and contrast". Basic UI: `ui-kit-suite.mjs` "has no accessibility violation". Colors the app passes in are the app's to check |
-| 1.4.4 Resize Text (AA) | Not Evaluated | Not Evaluated | No test zooms the page to 200% |
+| 1.4.4 Resize Text (AA) | Partially Supports | Partially Supports | At 640 by 400 CSS pixels, which is 200% zoom of a 1280 by 800 window, no page scrolls sideways and no control is cut off: `zoom.test.mjs` "scheduler loses nothing at 200% zoom", "ui-fields-react loses nothing at 200% zoom", and the same test for the other pages. Open menus, pickers, and dialogs were not tested at that size |
 | 1.4.5 Images of Text (AA) | Not Applicable | Not Applicable | Text is drawn as text, in charts too. A chart saved as PNG is a picture the reader asked for, and SVG and PDF keep the text |
-| 1.4.10 Reflow (AA) | Not Evaluated | Not Evaluated | No test runs at 320 CSS pixels. Tables, timelines, and charts need two directions of scroll, which the criterion exempts, but their toolbars and editors do not |
+| 1.4.10 Reflow (AA) | Partially Supports | Partially Supports | At 320 CSS pixels wide the page never scrolls sideways, and toolbars, fields, and panels fit: `zoom.test.mjs` "scheduler loses nothing at 320 CSS pixels", "time-editor loses nothing at 320 CSS pixels", "ui-inputs-react loses nothing at 320 CSS pixels", and the same test for the other pages. Tables, timelines, boards, and graphs scroll in two directions, which the criterion exempts. Tabs, steps, and carousels scroll sideways in a strip of their own. Open menus, pickers, and dialogs were not tested at that size |
 | 1.4.11 Non-text Contrast (AA) | Supports | Partially Supports | The parts every preset checks, such as the focus color and the strong border fields use: `packages/theme/test/theme.test.ts` "every built-in preset passes its contrast pairs in every brightness and contrast". `gantt.test.mjs` "constraint marks and conflict borders keep 3:1 on the timeline and on a critical bar under theme=default&mode=light". `packages/theme/test/values.test.ts` "every step of the sequential palette keeps 3:1 against the plot background in every built-in preset and brightness, in order". The item colors are in that first check too (M5). Fault: not every part of the basic UI is in a checked pair |
-| 1.4.12 Text Spacing (AA) | Not Evaluated | Not Evaluated | axe finds no inline spacing a user could not override. No test sets the spacing the criterion names and looks for cut text |
+| 1.4.12 Text Spacing (AA) | Partially Supports | Partially Supports | With the spacing the criterion names, no text outside cells and bars is cut that was whole before: `zoom.test.mjs` "work-calendar cuts no text under wide text spacing", "ui-times-react cuts no text under wide text spacing", and the same test for the other pages. Text in a table cell or on a bar is cut where the column or the bar is too narrow for it, and so is the work in progress note of a Kanban column, whose full text is in the heading's name |
 | 1.4.13 Content on Hover or Focus (AA) | Partially Supports | Partially Supports | The description box of Gantt, Scheduler, and Timeline view: `tooltip.test.mjs` "gantt: a pointer that rests on a record opens the box, and may then rest on the box", "gantt: Escape dismisses the box without moving focus, and the next Escape is the view's". The chart tooltip closes by Escape: `chart-plot-tooltip.test.mjs` "the focused point shows its tooltip and Escape hides it". Basic UI: `ui-kit/overlays.mjs` "tooltip: opens on keyboard focus, Escape closes it". Whether the pointer may rest on a chart tooltip or a basic UI tooltip was not tested |
 | 2.4.5 Multiple Ways (AA) | Not Applicable | Not Applicable | It speaks of ways to a page within a set of pages, which is the app's |
 | 2.4.6 Headings and Labels (AA) | Supports | Supports | `kanban.test.mjs` "columns and lanes collapse and expand; headers expose counts and WIP state", `ui-kit/choices.mjs` "accordion: several open together, under headings of the chosen level", `ui-kit/fields.mjs` "field: the label names the control, and description and count describe it". Kanban column headings are always level 2 |
@@ -136,7 +137,7 @@ The standards take levels A and AA of WCAG 2.0, so the tables above hold the web
 | Provision | Verdict | Remarks |
 |---|---|---|
 | 302.1 Without Vision | Not Evaluated | Nobody has worked with it through a screen reader. What the tests read is under 1.1.1, 1.3.1, and 4.1.2 |
-| 302.2 With Limited Vision | Not Evaluated | Contrast is tested, magnification is not. See 1.4.3 and 1.4.4 |
+| 302.2 With Limited Vision | Partially Supports | Contrast and magnification are tested, open menus and dialogs under magnification are not. See 1.4.3 and 1.4.4 |
 | 302.3 Without Perception of Color | Supports | See 1.4.1. The views mark every default state by more than its color; the basic UI was not evaluated |
 | 302.4 Without Hearing | Not Applicable | The library makes no sound |
 | 302.5 With Limited Hearing | Not Applicable | The library makes no sound |
@@ -167,7 +168,7 @@ This section follows V3.2.1, the edition the VPAT structure uses. The newer V4.1
 | Clause | Verdict | Remarks |
 |---|---|---|
 | 4.2.1 Usage without vision | Not Evaluated | As 302.1 |
-| 4.2.2 Usage with limited vision | Not Evaluated | As 302.2 |
+| 4.2.2 Usage with limited vision | Partially Supports | As 302.2. See 1.4.4 |
 | 4.2.3 Usage without perception of colour | Supports | As 302.3. See 1.4.1 |
 | 4.2.4 Usage without hearing | Not Applicable | The library makes no sound |
 | 4.2.5 Usage with limited hearing | Not Applicable | The library makes no sound |

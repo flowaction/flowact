@@ -53,6 +53,7 @@ html { background: var(--fs-bg, #fff); color: var(--fs-fg, CanvasText); }
 .time-editor :is(form, #root, fs-time-editor-demo) > p { display: grid; grid-template-columns: 7rem minmax(0, auto); align-items: start; margin: 0; }
 .time-editor :is(form, #root, fs-time-editor-demo) > p > span:first-child { line-height: var(--fs-control-md, 36px); font-weight: 500; }
 .time-editor .fs-recurrence { justify-self: stretch; padding-top: 16px; border-top: 1px solid var(--fs-border, #e4e4e7); }
+.time-editor pre { overflow-x: auto; }
 .time-editor form > .demo-btn { margin-top: 4px; }
 /*
  * A demo page whose component fills the window under the page header (controls.css). It weighs one id and comes after
@@ -62,3 +63,10 @@ html { background: var(--fs-bg, #fff); color: var(--fs-fg, CanvasText); }
 :where(.demo-fill) > :is(#root, #board, .with-panel) { height: calc(100vh - var(--demo-head-h)); }
 /* The component beside a panel fills the row; #root's 720 px above would push it past the window. */
 :where(.demo-fill) > .with-panel > #root { height: 100%; }
+/* A phone, or a desktop window at 400% zoom: a panel goes above its component and a label above its editor. */
+@media (max-width: 480px) {
+  .with-panel { flex-direction: column; }
+  .with-panel > :first-child { flex: 0 1 auto; max-height: 50%; }
+  .time-editor { padding: 16px; }
+  .time-editor :is(form, #root, fs-time-editor-demo) > p { grid-template-columns: minmax(0, 1fr); }
+}

@@ -525,9 +525,9 @@ const STYLE = `
 .fs-sched-bar[data-toolbar=off]{padding:0;border-bottom:0}
 .fs-sched-bar[data-toolbar=off]:has(.fs-sched-load:not(:empty)){padding:8px;border-bottom:1px solid var(--fs-sched-line)}
 .fs-sched-bar h2{flex:1 0 auto;max-width:100%;margin:0;padding:0 8px;font-size:calc(16px * var(--fs-text-scale,1));font-family:var(--fs-font-heading,inherit)}
-.fs-sched-bar>.fs-group,.fs-sched-bar>.fs-seg{flex:none}
-.fs-sched-bar .fs-seg{height:var(--fs-control-sm)}
-.fs-sched-bar .fs-seg-item{padding:0 var(--fs-control-pad-xs)}
+.fs-sched-bar>.fs-group{flex:none}
+.fs-sched-bar>.fs-seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%;height:auto}
+.fs-sched-bar .fs-seg-item{height:calc(var(--fs-control-sm) - 2 * var(--fs-seg-pad) - 2px);padding:0 var(--fs-control-pad-xs)}
 .fs-sched-step[aria-disabled=true]{opacity:.5;cursor:default}
 .fs-sched-step[aria-disabled=true]::before{display:none}
 .fs-sched-load{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fs-muted-fg,#57606a)}

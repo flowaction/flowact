@@ -1,5 +1,5 @@
 /* Page chrome of the choice pages. The narrow box is for tabs wider than their place. */
-.ui-choices { display: grid; gap: 20px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.ui-choices { display: grid; gap: 20px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
 .ui-choices > :is(section, form) { display: grid; gap: 12px; justify-items: start; min-width: 0; }
 .ui-choices > :is(section, form) > * { max-width: 100%; }
 .ui-choices h2 { margin: 0; font-size: 14px; color: var(--fs-muted-fg, #44546f); }

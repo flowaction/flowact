@@ -117,7 +117,7 @@ const LAST_DAY = dayOf(9999, 11, 31);
  * week number column, and a `.fs-day` face in each day cell, which stays the focusable grid cell.
  */
 const STYLE =
-  '.fs-date-grid{padding:12px;outline:none}.fs-date-grid-months{display:flex;gap:24px;align-items:start}.fs-date-grid-months>div{display:grid;gap:8px;align-content:start}' +
+  '.fs-date-grid{padding:12px;outline:none}.fs-date-grid-months{display:flex;gap:24px;align-items:start}.fs-date-grid-months>div{display:grid;gap:8px;align-content:start}@media (max-width:520px){.fs-date-grid-months{flex-wrap:wrap}}' +
   '.fs-date-grid .fs-cal-title{margin:0}' +
   // Each month's title centered over its table, whether a navigation button sits on its left, its right, both or neither.
   '.fs-date-grid-months .fs-date-grid-head{display:grid;grid-template-columns:1fr auto 1fr}.fs-date-grid-months .fs-date-grid-head>:is(h2,.fs-cal-caption){grid-area:1/2;text-align:center}' +
