@@ -340,7 +340,11 @@ test('the header stays with the reader: always on a desk, on the way up on a pho
   const { page, wrong } = await open('/', { viewport: { width: 390, height: 844 } });
   const edge = (shown) => page.waitForFunction((want) => (document.querySelector('.head').getBoundingClientRect().bottom > 1) === want, shown);
   await edge(true);
+  // The header listens once React runs. A slow machine can scroll before that, and the next move counts.
   await page.mouse.wheel(0, 1500);
+  await page.waitForFunction(() => scrollY > 1000);
+  await page.waitForLoadState('networkidle');
+  await page.mouse.wheel(0, 300);
   await edge(false);
   await page.mouse.wheel(0, -200);
   await edge(true);
