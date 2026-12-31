@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/ui`](packages/ui/README.md): A Textarea keeps its rows when a field of another part, such as a date picker, is on the page. Before, it could be one row high.
+
 ## 0.1.3 (2026-12-31)
 
 - [`flowact/angular`](packages/ui-angular/README.md): The rows of a VirtualScroller stand in their places from the first draw. Before, those after the twelfth lay on the first row until the reader scrolled.
