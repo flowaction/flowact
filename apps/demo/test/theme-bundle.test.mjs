@@ -129,7 +129,9 @@ const COMPONENTS = [
   // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
   // the menu gestures. A Gantt with none of these options still carries them.
   // +606 B: a status date per project, over its own rows and in the scheduling pass.
-  ['createGantt', 'gantt', 84_308, 143_936],
+  // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
+  // step or in the task dialog, and the choice of links that stays on the same one.
+  ['createGantt', 'gantt', 84_308, 145_605],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
