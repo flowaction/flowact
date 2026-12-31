@@ -53,17 +53,18 @@ test('oracle: the incremental engine keeps up with second constraints, project k
 test('oracle: a project among others gets the dates, slack, and critical work it gets alone', () => {
   const random = rng(20261232);
   for (let g = 0; g < 800; g++) {
+    const backward = random() < 0.4;
     const critical = random() < 0.5 ? ('longest-path' as const) : { slack: 0 };
     const parts = KEYS.map((key) => {
-      const { input } = randomProject(random, { tasks: [1, 6], links: int(random, 0, 7), constraints: true, summaries: true, starts: true, actuals: random() < 0.4 });
-      const t0 = (input.project as { start: number }).start;
+      const { input } = randomProject(random, { tasks: [1, 6], links: int(random, 0, 7), constraints: true, alap: random() < 0.6, backward, summaries: true, starts: true, actuals: random() < 0.4 });
+      const t0 = 'start' in input.project ? input.project.start : input.project.end - 20 * DAY;
       const date = () => asMinute(t0 + int(random, -2 * DAY, 12 * DAY));
       const own = (id: string) => `${key}${id}`;
-      const tasks = [...input.tasks].map((t) => ({ ...edited(random, t.constraint?.type === 'ALAP' ? ({ ...t, constraint: { type: 'ASAP' } } as Task) : t, date), id: own(t.id), ...(t.parent !== undefined && { parent: own(t.parent) }), projectKey: key }) as Task);
+      const tasks = [...input.tasks].map((t) => ({ ...edited(random, t, date), id: own(t.id), ...(t.parent !== undefined && { parent: own(t.parent) }), projectKey: key }) as Task);
       const links: Link[] = [...input.links].map((l) => ({ ...l, id: own(l.id), source: own(l.source), target: own(l.target) }));
-      return { key, input, tasks, links, status: random() < 0.6 ? date() : undefined };
+      return { key, t0, input, tasks, links, status: random() < 0.6 ? date() : undefined };
     });
-    const project = { start: asMinute(Math.min(...parts.map((p) => (p.input.project as { start: number }).start))) };
+    const project = backward ? { end: asMinute(Math.max(...parts.map((p) => p.t0)) + 20 * DAY) } : { start: asMinute(Math.min(...parts.map((p) => p.t0))) };
     const calendar = parts[0]!.input.calendar;
     const all = schedule({ project, calendar, critical, tasks: parts.flatMap((p) => p.tasks), links: parts.flatMap((p) => p.links), statusDates: new Map(parts.flatMap((p) => (p.status === undefined ? [] : [[p.key, p.status] as const]))) });
     assert.ok(all.ok);

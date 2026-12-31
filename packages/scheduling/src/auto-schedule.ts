@@ -65,8 +65,8 @@ export type TaskFieldMap<R> = {
   readonly secondConstraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
   /**
    * Which project the record belongs to (`ScheduleTask.projectKey`), as a key or read from the record: its status date
-   * in `statusDates`, and the project a Gantt measures its critical path and slack in. A record with no value takes its
-   * parent's, so a key on each top-level summary is enough. Never written.
+   * in `statusDates`, the project whose end an ALAP task goes to, and the one a Gantt measures its critical path and
+   * slack in. A record with no value takes its parent's, so a key on each top-level summary is enough. Never written.
    */
   readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
   /** Key in `AutoScheduleOptions.calendars`. */
@@ -448,7 +448,14 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const b = times.actual(c.after!);
     return a?.start !== b?.start || a?.end !== b?.end || a?.remaining !== b?.remaining;
   };
-  const watches = (c: Change<R>) => rebuilds(c) || reactual(c) || reactivated(c) || times.changed(c.before!, c.after!) || times.manual(c.before!) !== times.manual(c.after!) || watched.some((f) => read<unknown>(c.before!, f) !== read<unknown>(c.after!, f)) || relinked(c) || recalendared(c) || (settings.statusDates !== undefined && projectKeyOf(c.before!) !== projectKeyOf(c.after!));
+  const watches = (c: Change<R>) => rebuilds(c) || reactual(c) || reactivated(c) || times.changed(c.before!, c.after!) || times.manual(c.before!) !== times.manual(c.after!) || watched.some((f) => read<unknown>(c.before!, f) !== read<unknown>(c.after!, f)) || relinked(c) || recalendared(c);
+  const rekeyed = (c: Change<R>) => projectKeyOf(c.before!) !== projectKeyOf(c.after!);
+  /** Whether the project of a record places anything: it has a status date of its own, or a task goes to its far end. */
+  const byProject = (get: (id: Id) => R | undefined = store.get) => {
+    if (settings.statusDates !== undefined) return true;
+    const type = 'start' in options.project ? 'ALAP' : 'ASAP';
+    return fields.projectKey !== undefined && store.ids().some((id) => read<Constraint>(get(id) as R, fields.constraint)?.type === type);
+  };
   // `resized` and `inverts` judge what an edit did to the fields, not to the times: segments that lose all their work
   // leave a task its fields, and the span they had is no edit of its end, nor a start and end it had in order.
   const resized = (c: Change<R> | undefined) => {
@@ -698,7 +705,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const parent = read<Id>(r, fields.parent);
     const constraint = read<Constraint>(r, fields.constraint);
     const secondConstraint = read<Constraint>(r, fields.secondConstraint);
-    const projectKey = settings.statusDates && projectKeyOf(r);
+    const projectKey = projectKeyOf(r);
     const { key: calendar, empty } = keyOf(r);
     const actual = times.actual(r);
     const unscheduled = !times.active(r, view) || isUnscheduled(kind, start ?? actual?.start, end ?? actual?.end, times.duration(r));
@@ -832,7 +839,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const links = new Map<Id, ScheduleLink<Id, string>[]>();
     try {
       for (const c of changes) {
-        if (!planned && !watches(c)) continue;
+        if (!planned && !watches(c) && !rekeyed(c)) continue;
         tasks.push(describe(c.id, c.after!, undefined).task);
         if (!planned && relinked(c)) links.set(c.id, linksOf(c.id, c.after!, store.has));
       }
@@ -914,7 +921,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
   }
 
   function check(get: (id: Id) => R | undefined, changes: readonly Change<R>[]): Plan<R> | undefined {
-    if (!changes.some(watches)) return undefined;
+    if (!changes.some(watches) && !(changes.some(rekeyed) && byProject(get))) return undefined;
     const p = plan(get, changes);
     if (!p.ok || options.onConflict === 'accept') return p;
     if (!model) {
@@ -1176,7 +1183,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
         const built = within(store.get, () => build(store.get, store.ids(), new Map()));
         if (!(built instanceof Engine)) return built;
         engine = built;
-        const result = built.result(true);
+        const result = built.result(true, !byProject());
         if (!result.ok) return { kind: 'cycle', cycles: result.cycles };
         return new Map([...result.tasks].map(([id, t]) => [id, t.totalSlack]));
       },
