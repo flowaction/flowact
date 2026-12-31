@@ -37,6 +37,11 @@ export const cases = {
       options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', cellSelection: true },
     };
   },
+  /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
+  detail(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));
+    return { store, detail: true, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows' } };
+  },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {
     const store = make(Array.from({ length: 400 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, region: `Region ${Math.floor(i / 100)}`, team: `Team ${Math.floor((i % 100) / 20)}` })));

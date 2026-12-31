@@ -150,7 +150,7 @@ export declare function onThemeChange(el: Element, fn: () => void): () => void;
 
 export declare function paintedColor(el: Element): ((color: string, over: string) => string) | null;
 
-export declare function placeInOrder(els: Iterable<Element>): void;
+export declare function placeInOrder(els: Iterable<Element>, stays?: (el: Element) => boolean): void;
 
 export declare function placeTooltip(anchor: TooltipAnchor, w: number, h: number, width: number, height: number, rtl: boolean): {
     x: number;

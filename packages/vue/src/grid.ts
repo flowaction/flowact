@@ -1,10 +1,10 @@
 /**
  * Vue wrapper over the framework-free grid. Prop changes go through the grid's setters, so the grid,
  * its scroll position, and its focus survive them. A scoped slot `cell-<column id>` renders that
- * column's cells, and components in `editors` render cell editors, as Teleport children of this
+ * column's cells, a `rowDetail` slot draws the detail area of a record, and components in `editors` render cell editors, as Teleport children of this
  * component. Grid events are emitted; the grid instance is exposed as `engine`.
  */
-import type { Connection, DerivedRows, FilterNode, QuerySupport, RowQuery, Scalar } from '@flowact/data';
+import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import type { OpenInfo } from '@flowact/dom';
 import {
   createFilterPanel,
@@ -29,7 +29,10 @@ import {
   type GridSource,
   type PasteResult,
   type PivotPanel as PivotPanelEngine,
-  type PivotPanelMessages, type IconMap } from '@flowact/grid';
+  type PivotPanelMessages,
+  type RowDetailFactory,
+  type IconMap,
+} from '@flowact/grid';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
@@ -146,6 +149,8 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** The records whose detail is open. See `GridOptions.openDetails`. */
+    openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
     stickyGroups: { type: Boolean },
     /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
@@ -177,6 +182,7 @@ export const Grid = defineComponent({
     selectionChange: (_: GridSelection | GridQuerySelection) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
+    openDetailsChange: (_: readonly Id[]) => true,
     rowsChange: (_: DerivedRows) => true,
     queryChange: (_: RowQuery<AnyRecord>) => true,
   },
@@ -187,17 +193,25 @@ export const Grid = defineComponent({
 
     const columnsOf = (cols: readonly ColumnDef<AnyRecord>[]): ColumnDef<AnyRecord>[] => slotColumns(cols, slots, teleports);
 
+    const rowDetail: RowDetailFactory<AnyRecord> = (el, at) => {
+      const show = (next: typeof at): void => teleports.set(el, () => slots.rowDetail?.(next));
+      show(at);
+      return { update: show, unmount: () => teleports.delete(el) };
+    };
+
     const create = (): void => {
       const { editors } = props;
       engine.value = createGrid(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
         columns: columnsOf(props.columns),
+        ...(slots.rowDetail && { rowDetail }),
         editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, vueEditor(teleports, () => props.editors?.[name])])),
         onFocusChange: (f) => emit('focusChange', f),
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onSelectionChange: (s) => emit('selectionChange', s),
         onOpen: (o) => emit('open', o),
         onPaste: (r) => emit('paste', r),
+        onOpenDetailsChange: (v) => emit('openDetailsChange', v),
         onRowsChange: (r) => emit('rowsChange', r),
         onQueryChange: (q) => emit('queryChange', q),
       });
@@ -226,6 +240,7 @@ export const Grid = defineComponent({
     watch(() => props.query, (q) => engine.value?.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.openDetails, (v) => engine.value?.setOpenDetails(v ?? []));
     watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
     return { engine, host, teleports };
   },

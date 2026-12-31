@@ -5,7 +5,7 @@
  */
 import type { Scalar } from '@flowact/data';
 import { activeIn } from '@flowact/dom';
-import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions } from '@flowact/grid';
+import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory } from '@flowact/grid';
 import { flushSync, mount, unmount, type Component, type Snippet } from 'svelte';
 import Cell from './Cell.svelte';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
@@ -35,7 +35,9 @@ export interface GridEditor {
 /** Optional props also take `undefined`, which a template passes for a prop it sometimes leaves out. */
 export type Props<T> = { readonly [K in keyof T]: undefined extends T[K] ? T[K] | undefined : T[K] };
 
-export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors'>> {
+export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors' | 'rowDetail'>> {
+  /** Draws the detail area of a record. See `GridOptions.rowDetail`. Read when the grid is created. */
+  readonly rowDetail?: Snippet<[RowDetailContext<R>]> | undefined;
   /** Snippets by column id that render that column's cells. Read when `columns` is. */
   readonly cells?: Readonly<Record<string, Snippet<[GridCellArgs<R>]>>> | undefined;
   /** Svelte editors by the name a column gives in `editor`. Names are read when the grid is created. */
@@ -90,6 +92,14 @@ function mountCell<T extends object>(el: HTMLElement, props: { snippet: Snippet<
 /** Mounts `snippet` with `args` into `el` under `context`; `set` gives it the next arguments. */
 export function mountSnippet<T extends object>(el: HTMLElement, snippet: Snippet<[T]>, args: T, context: Map<unknown, unknown>): { set(next: T): void; unmount(): void } {
   return mountCell(el, { snippet, args }, context);
+}
+
+/** The detail area of a record that mounts `snippet` with `context`. */
+export function snippetDetail(snippet: Snippet<[RowDetailContext<AnyRecord>]>, context: Map<unknown, unknown>): RowDetailFactory<AnyRecord> {
+  return (el, at) => {
+    const content = mountSnippet(el, snippet, at, context);
+    return { update: content.set, unmount: content.unmount };
+  };
 }
 
 /** Columns with a snippet in `cells` become columns whose `mount` renders the snippet with `context`. */

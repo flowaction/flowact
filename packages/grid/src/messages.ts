@@ -123,6 +123,12 @@ export interface GridMessages {
   readonly moveSorted?: string;
   /** Announced when a move is refused for the place: a locked row, another group, a row's own child, or `canDrop`. */
   readonly moveRefused?: string;
+  /** Header of the column of buttons that `rowDetail` adds. */
+  readonly detailColumn?: string;
+  /** Name of the button that shows (`open`) or hides a record's detail. `name` is the text of the record's tree column. */
+  toggleDetail?(open: boolean, name: string): string;
+  /** Name of the detail area itself. */
+  detailOf?(name: string): string;
   /** Header name while several sort keys apply. */
   sortPriority(header: string, priority: number): string;
   columnMenu(header: string): string;
@@ -250,6 +256,9 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rowsMoved: (rows, place, target) => `${counted(rows, 'row')} moved ${place} ${target}`,
   moveSorted: 'Rows cannot be moved while the grid is sorted. Clear the sort first.',
   moveRefused: 'The row cannot be moved there',
+  detailColumn: 'Details',
+  toggleDetail: (open, name) => `${open ? 'Show' : 'Hide'} details of ${name}`,
+  detailOf: (name) => `Details of ${name}`,
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
   columnMenu: (header) => `${header} column menu`,
   sortAscending: 'Sort ascending',

@@ -208,6 +208,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     cellSelection?: boolean | undefined;
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridSelection | GridQuerySelection | undefined;
+    openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
     rowOrder?: GridOptions<R>['rowOrder'];
@@ -228,9 +229,11 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly selectionChange: EventEmitter<GridSelection | GridQuerySelection>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
+    readonly openDetailsChange: EventEmitter<readonly Id[]>;
     readonly rowsChange: EventEmitter<DerivedRows>;
     readonly queryChange: EventEmitter<RowQuery<R>>;
     cells?: QueryList<GridCell<R>>;
+    detail?: GridDetail<R>;
     engine: GridEngine<R> | null;
     private readonly host;
     private readonly browser;
@@ -253,6 +256,14 @@ export interface GridCellContext<R> {
     readonly value: Scalar;
     readonly record: R;
     readonly column: ColumnDef<R>;
+}
+
+export declare class GridDetail<R = unknown> {
+    readonly template: TemplateRef<GridDetailContext<R>>;
+}
+
+export interface GridDetailContext<R> extends RowDetailContext<R> {
+    readonly $implicit: R;
 }
 
 export interface GridEditor {

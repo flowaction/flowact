@@ -106,8 +106,10 @@ export interface PasteResult {
 export const SELECT_COLUMN = 'fs-select';
 /** Id of the column of handles `rowOrder` adds. It is in the column state like any column. */
 export const MOVE_COLUMN = 'fs-move';
+/** Id of the column of open buttons `rowDetail` adds. It is in the column state like any column. */
+export const DETAIL_COLUMN = 'fs-detail';
 /** The columns the grid adds itself: they hold a control and no value, so nothing sorts, copies, edits or exports them. */
-const TOOLS: ReadonlySet<string | undefined> = new Set([MOVE_COLUMN, SELECT_COLUMN]);
+const TOOLS: ReadonlySet<string | undefined> = new Set([MOVE_COLUMN, SELECT_COLUMN, DETAIL_COLUMN]);
 
 /**
  * What the grid looks for across its rows. Every whitespace-separated word of `text` must be in some visible
@@ -136,6 +138,15 @@ export interface GridFocus {
   /** Null on a header row and on the summary row. */
   readonly data: Row | null;
 }
+
+/** A record's detail area, as `rowDetail` gets it. */
+export interface RowDetailContext<R> {
+  readonly id: Id;
+  readonly record: R;
+}
+
+/** Draws into `el` and answers with what follows a change of the record and what takes the content down. */
+export type RowDetailFactory<R> = (el: HTMLElement, detail: RowDetailContext<R>) => { update?(detail: RowDetailContext<R>): void; unmount?(): void };
 
 export interface GridOptions<R> {
   readonly source: GridSource<R>;
@@ -221,6 +232,16 @@ export interface GridOptions<R> {
    * under it. The next group pushes it away. For `query.groupBy`; a tree parent does not stay.
    */
   readonly stickyGroups?: boolean;
+  /**
+   * Draws an area of the app's own under a record's row, as tall as its content. Adds a left-pinned column of buttons
+   * (`DETAIL_COLUMN`) that open and shut it. Called when an open row first comes into view; the area then stays in the
+   * page until it shuts, so what the user typed and scrolled in it is there when the row comes back. Not in a pivot,
+   * nor on a pinned row. Exports leave it out.
+   */
+  readonly rowDetail?: RowDetailFactory<R>;
+  /** The records whose detail is open. The user's changes come through `onOpenDetailsChange`. */
+  readonly openDetails?: readonly Id[];
+  readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
   /** Cell ranges: drag, Shift+click, Shift+arrows, Ctrl/Cmd+click for another range, and a fill handle. */
   readonly cellSelection?: boolean;
   /**
@@ -362,6 +383,9 @@ export interface Grid<R> {
   setRowHeights(heights: RowHeights<R> | undefined): void;
   /** Pins other rows. See `GridOptions.pinnedRows`. */
   setPinnedRows(pinned: PinnedRows): void;
+  /** Opens the details of these records and shuts the others. Does not call `onOpenDetailsChange`. */
+  setOpenDetails(ids: readonly Id[]): void;
+  getOpenDetails(): readonly Id[];
   /**
    * Searches, or stops searching with null or an empty text. False when the grid refuses the search and announces
    * `messages.cannotSearch`: a pivot, or a range-mode server that does not take `ServerQuery.search`, or `filter: false`
@@ -558,7 +582,7 @@ const STYLE = `
 :is(.fs-grid-foot,.fs-grid-total) .fs-grid-aggfn{flex:0 1 auto;white-space:pre}
 .fs-grid-stale>.fs-grid-cell,.fs-grid-group.fs-grid-stale{font-style:italic}
 .fs-grid-body{position:relative;display:flex;flex-direction:column;justify-content:space-between;width:var(--fs-grid-w)}
-.fs-grid-body .fs-grid-row{position:absolute;inset-inline-start:0}
+:is(.fs-grid-body,.fs-grid-pins)>.fs-grid-row{position:absolute;inset-inline-start:0}
 /* The pinned rows, in the flow at the two ends of the body, so they stick to the scrollport's while rows pass behind. */
 .fs-grid-pins{position:sticky;flex:none;z-index:2;background:var(--fs-grid-bg,var(--fs-bg,#fff));box-shadow:0 0 0 1px var(--fs-border-strong,#a1a1aa)}
 .fs-grid-pins[hidden]{display:block;visibility:hidden}
@@ -577,7 +601,7 @@ const STYLE = `
 .fs-grid-tree>.fs-grid-text{flex:1 1 0;min-width:0}
 .fs-grid-cell:not([data-pin]){position:absolute;top:0}
 /* Body cells read the class hooks' colours. Before the rules below, which carry them in their own fallbacks, and under the selection and range backgrounds. */
-.fs-grid-body .fs-grid-cell{background:var(--fs-grid-cell-bg,transparent);color:var(--fs-grid-cell-fg,inherit)}
+:where(.fs-grid-body,.fs-grid-pins)>.fs-grid-row>.fs-grid-cell{background:var(--fs-grid-cell-bg,transparent);color:var(--fs-grid-cell-fg,inherit)}
 .fs-grid-cell[data-pin]{position:sticky;z-index:1;background:var(--fs-grid-cell-bg,var(--fs-grid-bg,var(--fs-bg,#fff)))}
 .fs-grid-head .fs-grid-cell[data-pin],.fs-grid-foot .fs-grid-cell[data-pin]{background:var(--fs-grid-head-bg,var(--fs-surface-1,#f4f4f5))}
 /* -webkit-user-select next to user-select: Safari reads the unprefixed property only from 27.3, and before it a slow
@@ -626,6 +650,14 @@ const STYLE = `
 .fs-grid-grip{display:flex;align-items:center;justify-content:center;height:100%;margin-inline:-8px;color:var(--fs-grid-muted,var(--fs-muted-fg,#6b6b73));cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .fs-grid-grip[hidden]{display:none}
 .fs-grid[data-moving],.fs-grid[data-moving] .fs-grid-grip{cursor:grabbing}
+/* A row's detail: its own row under the record's, as wide as what the reader sees, whatever the columns scroll to. */
+.fs-grid-detail{position:absolute;inset-inline-start:0;width:var(--fs-grid-w)}
+.fs-grid-dcell{position:sticky;inset-inline-start:0;box-sizing:border-box;width:var(--fs-grid-vw);border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7));outline-offset:-2px}
+.fs-grid-dcell:focus-visible{outline:2px solid var(--fs-grid-focus,var(--fs-ring,#2563eb))}
+.fs-grid-open{display:flex;align-items:center;justify-content:center;height:100%;margin-inline:-8px;cursor:pointer}
+.fs-grid-open>svg{transition:none}
+.fs-grid-open[aria-expanded=true]>svg{transform:rotate(90deg)}
+.fs-grid[dir=rtl] .fs-grid-open[aria-expanded=false]>svg{transform:rotate(180deg)}
 /* Where a dragged row lands: a line at the edge it goes to, or a frame around the row it goes into. */
 .fs-grid-row[data-row-drop]::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border:0 solid var(--fs-grid-focus,var(--fs-ring,#2563eb))}
 .fs-grid-row[data-row-drop=before]::after{border-top-width:2px}
@@ -830,9 +862,11 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   // In range mode the order of the rows is the server's.
   const rowOrder = pivot || open ? undefined : options.rowOrder;
   const ranking = rowOrder && rankingOf(rowOrder);
+  const rowDetail = pivot ? undefined : options.rowDetail;
   const tools: readonly Column<R>[] = [
     ...(ranking ? [{ ...selectDef, id: MOVE_COLUMN, header: msgs.moveColumn, width: 32, minWidth: 32 }] : []),
     ...(options.checkboxSelection && !pivot ? [selectDef] : []),
+    ...(rowDetail ? [{ ...selectDef, id: DETAIL_COLUMN, header: msgs.detailColumn, width: 32, minWidth: 32 }] : []),
   ];
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const { dateGrid, locale, hourCycle, calendarSystem, weekStart } = options;
@@ -1139,17 +1173,44 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * The body row axis over `derived.rows`. Every body y goes through these four, never through `index * rh`, so
    * row heights change only how the axis is built. The header, filter and summary rows keep `rh`.
    */
+  let openIds: ReadonlySet<Id> = new Set(rowDetail ? options.openDetails : []);
+  /** The display rows with an open detail, ascending. */
+  let openAt: readonly number[] = [];
+  const detailHeights = new Map<Id, number>();
+  /**
+   * The details drawn so far, by record id.
+   * ponytail: each one stays in the page until it shuts, which is what keeps its text and scroll; an app that opens
+   * thousands at once and scrolls through them all holds them all. Release the untouched ones if that shows.
+   */
+  const details = new Map<Id, { readonly el: HTMLElement; readonly cell: HTMLElement; readonly box: HTMLElement; readonly view: ReturnType<RowDetailFactory<R>>; record: R }>();
   const buildRowAxis = (n: number): Axis => {
-    if (!heights) return fixedAxis(n, rh);
+    openAt = [...openIds].map((id) => derived.indexOf(id)).filter((i) => i >= 0 && !isPinned(i)).sort((a, b) => a - b);
+    if (!heights && !openAt.length) return fixedAxis(n, rh);
     const sizes = new Float64Array(n).fill(rh);
-    for (let i = 0; i < n; i++) {
+    if (heights) for (let i = 0; i < n; i++) {
       const row = derived.rows[i];
       if (row?.kind !== 'record') continue;
       const want = heights === 'auto' ? 'auto' : heights(source.get(row.id) as R);
       // A row the app sizes itself is never measured; `rowHeight` is the floor and an answer that is not a finite number is ignored.
       sizes[i] = want === 'auto' ? (measured.get(row.id) ?? rh) : Number.isFinite(want) ? Math.min(Math.max(want, rh), MAX_ROW_PX) : rh;
     }
+    for (const i of openAt) sizes[i] = (sizes[i] as number) + detailSize(i);
     return measuredAxis(sizes);
+  };
+  /** The height of the open detail under row `i`: as last measured, a guess before that, 0 when none is open. */
+  const detailSize = (i: number): number => {
+    const row = derived.rows[i];
+    return row?.kind === 'record' && openIds.has(row.id) && !isPinned(i) ? (detailHeights.get(row.id) ?? 4 * rh) : 0;
+  };
+  /** `aria-rowindex` of display row `i`: each open detail above it is a row of the grid too. */
+  const ariaRow = (i: number): number => {
+    let [lo, hi] = [0, openAt.length];
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if ((openAt[mid] as number) < i) lo = mid + 1;
+      else hi = mid;
+    }
+    return i + 1 + top + lo;
   };
   /** Top of row `i` in the body, in content px. `rowTop(count)` is the body height. */
   const rowTop = (i: number): number => itemStart(rowAxis.axis, Math.min(Math.max(i, 0), rowAxis.axis.count));
@@ -1207,6 +1268,105 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (rowCap.offset === placedAt) return;
     placedAt = rowCap.offset;
     for (const [i, s] of mounted) s.el.style.top = `${bodyTop(i)}px`;
+    placeDetails();
+  };
+  /** Puts each detail under its row, on screen or not. One whose row does not show now waits unseen. */
+  const placeDetails = (): void => {
+    for (const [id, d] of details) {
+      const i = derived.indexOf(id);
+      const on = i >= 0 && !isPinned(i);
+      d.el.style.visibility = on ? '' : 'hidden';
+      d.el.style.top = on ? `${bodyTop(i) + rowSize(i) - detailSize(i)}px` : '-100000px';
+      if (!on) continue;
+      d.el.setAttribute('aria-rowindex', String(ariaRow(i) + 1));
+      if (isTree()) d.el.setAttribute('aria-level', String(Number(mounted.get(i)?.el.getAttribute('aria-level') ?? 1) + 1));
+      d.cell.setAttribute('aria-colspan', String(lay.cols.length));
+      d.cell.setAttribute('aria-label', msgs.detailOf(nameOf(d.record)));
+    }
+  };
+  /** The detail an element is in, when that is one of this grid's own: a grid inside a detail finds the outer one too. */
+  const detailOf = (t: EventTarget | null): Element | null => {
+    const el = rowDetail && t instanceof Element ? t.closest('.fs-grid-detail') : null;
+    return el && grid.contains(el) ? el : null;
+  };
+  const idOfDetail = (el: Element): Id | undefined => [...details].find(([, d]) => d.el === el)?.[0];
+  const shutDetail = (id: Id): void => {
+    const d = details.get(id);
+    if (!d) return;
+    detailGauge.unobserve(d.cell);
+    details.delete(id);
+    detailHeights.delete(id);
+    d.view.unmount?.();
+    d.el.remove();
+  };
+  const drawDetails = (rows: readonly number[]): void => {
+    for (const [id, d] of details) {
+      const record = source.get(id) as R | undefined;
+      // In range mode a record can leave the window and come back.
+      if (!openIds.has(id) || (record === undefined && !open)) shutDetail(id);
+      else if (record !== undefined && record !== d.record) d.view.update?.({ id, record: (d.record = record) });
+    }
+    for (const i of rows) {
+      const row = derived.rows[i];
+      if (row?.kind !== 'record' || !rowDetail || !openIds.has(row.id) || details.has(row.id) || isPinned(i)) continue;
+      const [el, cell, box] = [doc.createElement('div'), doc.createElement('div'), doc.createElement('div')];
+      el.className = 'fs-grid-detail';
+      el.setAttribute('role', 'row');
+      cell.className = 'fs-grid-dcell';
+      cell.setAttribute('role', 'gridcell');
+      cell.setAttribute('aria-colindex', '1');
+      cell.tabIndex = -1;
+      cell.append(box);
+      el.append(cell);
+      body.append(el);
+      const record = source.get(row.id) as R;
+      details.set(row.id, { el, cell, box, view: rowDetail(box, { id: row.id, record }), record });
+      detailGauge.observe(cell, { box: 'border-box' });
+    }
+    placeDetails();
+  };
+  const setOpen = (ids: readonly Id[]): void => {
+    const had = focusedIn();
+    openIds = new Set(rowDetail ? ids : []);
+    relayoutRows();
+    grid.setAttribute('aria-rowcount', rowCount(derived.rows.length));
+    restoreFocus(had);
+  };
+  const toggleDetail = (id: Id): void => {
+    if (isPinned(derived.indexOf(id))) return;
+    const ids = [...flip(openIds, id)];
+    setOpen(ids);
+    options.onOpenDetailsChange?.(ids);
+  };
+  /** Focus on the detail under row `i`, scrolled into view. False when none is open there. */
+  const focusDetail = (i: number): boolean => {
+    const row = derived.rows[i];
+    const d = row?.kind === 'record' ? details.get(row.id) : undefined;
+    if (!d || !openAt.includes(i)) return false;
+    const [y, h] = [rowTop(i + 1) - detailSize(i), detailSize(i)];
+    const [from, to] = [rowPos() + pinnedTop() + stuckOver(i), rowPos() + rowAxis.viewport - pinnedBottom()];
+    if (y < from || h > to - from) scrollToY(rowPos() + y - from);
+    else if (y + h > to) scrollToY(rowPos() + y + h - to);
+    sync();
+    d.cell.focus({ preventScroll: true });
+    return true;
+  };
+  /** Keys inside a detail are its own; on its cell they move out of it, up and down, and into its content. */
+  const detailKey = (e: KeyboardEvent): boolean => {
+    const el = detailOf(e.target);
+    const id = el ? idOfDetail(el) : undefined;
+    if (id === undefined) return false;
+    const { cell } = details.get(id) as { readonly cell: HTMLElement };
+    const at = derived.indexOf(id);
+    if (e.target !== cell) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return true;
+      cell.focus({ preventScroll: true });
+    } else if (e.key === 'ArrowUp' || e.key === 'Escape') setFocus({ row: at, col: focus.col }, true);
+    else if (e.key === 'ArrowDown') setFocus({ row: at + 1 < derived.rows.length + foot ? at + 1 : at, col: focus.col }, true);
+    else if (e.key === 'Enter' || e.key === 'F2') cell.querySelector<HTMLElement>('input,select,textarea,button,a[href],[contenteditable],[tabindex]')?.focus();
+    else return true;
+    e.preventDefault();
+    return true;
   };
   /** The last scroll top this grid wrote, so a scroll event tells the reader's scrolling from its own. */
   let wrote = -1;
@@ -1282,6 +1442,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     placeTops();
   };
   const mounted = new Map<number, Slot>();
+  /** The display row each body row element shows. */
+  const indexOfEl = new WeakMap<Element, number>();
   const spare: Slot[] = [];
   /** Cells whose column has `mount`, by cell element. */
   const bound = new Map<HTMLElement, Bound<R>>();
@@ -1426,13 +1588,29 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     box.indeterminate = mixed;
   };
 
+  /** The button that opens and shuts a record's detail. None on a pinned row. */
+  const drawOpen = (c: HTMLElement, id: Id, record: R, pinned: boolean): void => {
+    let b = c.firstElementChild as HTMLElement | null;
+    if (!b) {
+      b = doc.createElement('span');
+      b.className = 'fs-grid-open';
+      b.setAttribute('role', 'button');
+      b.tabIndex = -1;
+      b.append(icon(container, 'chevron-right', options.icons));
+      c.append(b);
+    }
+    b.hidden = pinned;
+    b.setAttribute('aria-expanded', String(openIds.has(id)));
+    b.setAttribute('aria-label', msgs.toggleDetail(!openIds.has(id), nameOf(record)));
+  };
+
   /** The handle of a record's row. None on a record the source keeps out of editing or a pinned one, which cannot be moved. */
   const drawGrip = (c: HTMLElement, record: R, locked: boolean, pinned: boolean): void => {
     let grip = c.firstElementChild as HTMLElement | null;
     if (!grip) {
       grip = doc.createElement('span');
       grip.className = 'fs-grid-grip';
-      grip.role = 'button';
+      grip.setAttribute('role', 'button');
       grip.tabIndex = -1;
       grip.setAttribute('aria-haspopup', 'menu');
       grip.append(icon(container, 'grip-vertical', options.icons));
@@ -1666,7 +1844,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const n = over ? -1 : derived.rows.length;
     const stale = staleShown();
     footRow.classList.toggle('fs-grid-stale', stale);
-    footRow.setAttribute('aria-rowindex', String(over ? top : n + top + 1));
+    footRow.setAttribute('aria-rowindex', String(over ? top : ariaRow(n)));
     syncCells(footRow, footCells, want(n), makeFootCell);
     for (const [d, c] of footCells) {
       c.tabIndex = focus.row === n && d === focus.col ? 0 : -1;
@@ -1791,6 +1969,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
         drawCheck(c, msgs.selectRow, picked(row.id));
         continue;
       }
+      if (col.id === DETAIL_COLUMN) {
+        drawOpen(c, row.id, record, isPinned(i));
+        continue;
+      }
       if (col.id === MOVE_COLUMN) {
         drawGrip(c, record, locked, isPinned(i));
         continue;
@@ -1877,8 +2059,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     // `top`, not a transform: a transformed row is a stacking context, which paints later rows'
     // unpinned cells after this row's sticky cells and makes Chrome composite them as overlapping.
     slot.el.style.top = `${bodyTop(i)}px`;
-    slot.el.style.height = heights ? `${rowSize(i)}px` : '';
-    slot.el.setAttribute('aria-rowindex', String(i + 1 + top));
+    slot.el.style.height = heights ? `${rowSize(i) - detailSize(i)}px` : '';
+    slot.el.setAttribute('aria-rowindex', String(ariaRow(i)));
+    indexOfEl.set(slot.el, i);
     // Written every draw, so a recycled slot keeps no class of the row it showed before.
     const cls = row && !pivot ? rowClass?.(row, row.kind === 'record' ? source.get(row.id) : undefined) : undefined;
     slot.el.className = cls ? `fs-grid-row ${cls}` : 'fs-grid-row';
@@ -1945,6 +2128,18 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     for (const s of stuckRows.slice(stuck.length)) s.el.hidden = true;
   };
 
+  /** Mounted rows and drawn details in display order. */
+  const withDetails = (rows: readonly number[]): Element[] =>
+    [
+      ...rows.map((i) => [i, (mounted.get(i) as Slot).el] as const),
+      ...openAt.flatMap((i) => {
+        const d = details.get((derived.rows[i] as Extract<Row, { kind: 'record' }>).id);
+        return d ? [[i + 0.5, d.el] as const] : [];
+      }),
+    ]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, el]) => el);
+
   /** Mounts the row window plus the focused row; draws rows that are new or stale. */
   const render = (): void => {
     if (range) {
@@ -1983,10 +2178,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     // body (bodyTop), so it comes first.
     const win = capped() ? rowAxis.range() : null;
     const rows = want.filter((i) => !isPinned(i));
+    drawDetails(rows);
     const order: Element[] = [pinTop];
     if (win) for (const i of rows) if (i < win.start || i >= win.end) order.push((mounted.get(i) as Slot).el);
     for (const i of rows) if (!win || (i >= win.start && i < win.end)) order.push((mounted.get(i) as Slot).el);
-    placeInOrder([...order, pinBottom]);
+    if (openAt.length) placeInOrder([pinTop, ...withDetails(rows), pinBottom], (el) => el.className === 'fs-grid-detail');
+    else placeInOrder([...order, pinBottom]);
     for (const at of [want.slice(0, pt), want.slice(want.length - pb)]) placeInOrder(at.map((i) => (mounted.get(i) as Slot).el));
     drawStuck();
   };
@@ -2066,6 +2263,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
   /** After a rebuild, puts DOM focus back on the active cell unless a still-mounted filter editor has it. A cell editor that was moved with its cell gets focus back. */
   const restoreFocus = (had: Element | null): void => {
+    if (had && detailOf(had)) {
+      if (focused() !== had) (had as HTMLElement).focus({ preventScroll: true });
+      return;
+    }
     if (had?.isConnected && session?.wrap.contains(had)) {
       if (focused() !== had) (had as HTMLElement).focus({ preventScroll: true });
       return;
@@ -2079,7 +2280,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (f.row >= 0 && f.row < derived.rows.length && !isPinned(f.row)) {
       const over = stuckOver(f.row);
       const y = rowTop(f.row) - pinnedTop() - over;
-      const h = rowSize(f.row) + over;
+      const h = rowSize(f.row) - detailSize(f.row) + over;
       const vh = rowAxis.viewport - pinnedTop() - pinnedBottom();
       const at = rowPos();
       // A row taller than the viewport shows its top: there is no scroll position that shows all of it.
@@ -2168,6 +2369,18 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       framed = 0;
       if (!destroyed && collect()) relayoutRows();
     });
+  });
+  /** The details' own heights. Read on the next frame, for the reason above. */
+  const detailGauge = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const e of entries) {
+      const id = idOfDetail(e.target.parentElement as Element);
+      const h = Math.ceil(e.borderBoxSize[0]?.blockSize ?? e.contentRect.height);
+      if (id === undefined || !h || detailHeights.get(id) === h) continue;
+      detailHeights.set(id, h);
+      changed = true;
+    }
+    if (changed) requestAnimationFrame(() => void (destroyed || relayoutRows()));
   });
   /** Starts measuring `el` for `id`, or stops when `id` is undefined. */
   const watch = (el: HTMLElement, id?: Id): void => {
@@ -2281,7 +2494,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * attribute is for. In range mode the window's length is one empty block more than the rows received until then,
    * and a reader told that number reads it as the end of the table.
    */
-  const rowCount = (n: number): string => (range && !range.win.counted ? '-1' : String(n + top + foot));
+  const rowCount = (n: number): string => (range && !range.win.counted ? '-1' : String(n + openAt.length + top + foot));
 
   /**
    * 1 while a visible column has an aggregate and the summary row shows (in range mode, once the server sent totals), or
@@ -2484,8 +2697,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       row = at >= 0 ? at : Math.min(row, n - 1);
     }
     grid.setAttribute('role', isTree() ? 'treegrid' : 'grid');
-    grid.setAttribute('aria-rowcount', rowCount(n));
     rowAxis.setAxis(buildRowAxis(n));
+    grid.setAttribute('aria-rowcount', rowCount(n));
     sizeBody();
     rowAxis.setViewport(rowViewport());
     stamp++;
@@ -3790,8 +4003,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     return true;
   };
 
+  /** Inside the content of a detail, where the browser's own copy and paste act. */
+  const inContent = (t: Element | null): boolean => t !== null && detailOf(t) !== null && !t.classList.contains('fs-grid-dcell');
   const isEditor = (t: EventTarget | null): boolean => t instanceof Element && t.closest('input,select,textarea,button') !== null;
-  const rowIndex = (el: Element): number => Number(el.getAttribute('aria-rowindex')) - 1 - top;
+  const rowIndex = (el: Element): number => indexOfEl.get(el) ?? -1;
 
   const sortBy = (d: number, add: boolean): void => {
     const def = lay.cols[d];
@@ -4077,6 +4292,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       e.preventDefault();
       return;
     }
+    if (detailKey(e)) return;
     if (moving && e.key === 'Escape') {
       e.preventDefault();
       return endMove();
@@ -4089,6 +4305,13 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
         e.preventDefault();
         return to ? stepRow(row.id, to) : openMoves(focus.row);
       }
+    }
+    if (row?.kind === 'record' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      if (lay.cols[focus.col]?.id === DETAIL_COLUMN && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        return toggleDetail(row.id);
+      }
+      if ((e.key === 'ArrowDown' && focusDetail(focus.row)) || (e.key === 'ArrowUp' && focusDetail(focus.row - 1))) return e.preventDefault();
     }
     if ((e.key === 'Enter' || e.key === ' ') && !row && range?.win.error(focus.row) !== undefined) {
       e.preventDefault();
@@ -4151,7 +4374,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   // the document listens and the grid acts while it holds focus.
   const copy = (e: ClipboardEvent): void => {
     const at = focused();
-    if (!grid.contains(at) || isEditor(at)) return;
+    if (!grid.contains(at) || isEditor(at) || inContent(at)) return;
     const cells = copyCells();
     if (!cells) {
       if (sel.ranges.length < 2) return;
@@ -4168,7 +4391,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const pasted = (e: ClipboardEvent): void => {
     const tsv = e.clipboardData?.getData('text/plain');
     const at = focused();
-    if (!grid.contains(at) || isEditor(at) || focus.row < 0 || !tsv || pivot) return;
+    if (!grid.contains(at) || isEditor(at) || inContent(at) || focus.row < 0 || !tsv || pivot) return;
     e.preventDefault();
     paste(tsv);
   };
@@ -4226,7 +4449,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   body.addEventListener('pointerdown', (e) => {
     press = null;
     const t = e.target as Element;
-    if (session?.wrap.contains(t)) return;
+    if (session?.wrap.contains(t) || detailOf(t)) return;
     if (session && e.button === 0) {
       // Keeps focus in the editor, so a rejected value leaves the user in it; the commit moves focus.
       e.preventDefault();
@@ -4251,6 +4474,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     }
     const on = pressed(t);
     if (!on) return;
+    // As on a chevron: the focus goes to the cell, not to the button in it.
+    if (t.closest('.fs-grid-grip,.fs-grid-open')) {
+      e.preventDefault();
+      (on.cell as HTMLElement).focus({ preventScroll: true });
+    }
+    if (lay.cols[on.at.col]?.id === DETAIL_COLUMN) return;
     if (lay.cols[on.at.col]?.id === MOVE_COLUMN) {
       moved = false;
       if (writable(on.row.id)) startMove(e, on.row.id);
@@ -4275,9 +4504,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const t = e.target as Element;
     const was = press;
     press = null;
-    if (session?.wrap.contains(t)) return;
+    if (session?.wrap.contains(t) || detailOf(t)) return;
     const on = pressed(t);
     if (!on) return;
+    if (lay.cols[on.at.col]?.id === DETAIL_COLUMN) return toggleDetail(on.row.id);
     if (lay.cols[on.at.col]?.id === MOVE_COLUMN) {
       if (!moved) openMoves(on.at.row);
       moved = false;
@@ -4303,6 +4533,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
 
   // Pointer focus lands on a cell or a filter editor natively; adopt its cell as the active cell.
   grid.addEventListener('focusin', (e) => {
+    const detail = detailOf(e.target);
+    if (detail) {
+      const row = derived.indexOf(idOfDetail(detail) as Id);
+      if (row >= 0 && row !== focus.row) setFocus({ row, col: focus.col }, false);
+      return;
+    }
     const cell = (e.target as Element).closest('.fs-grid-cell');
     const rowEl = cell?.parentElement;
     if (!cell || !rowEl) return;
@@ -4314,7 +4550,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   body.addEventListener('dblclick', (e) => {
     const t = e.target as Element;
     const cell = t.closest('.fs-grid-cell');
-    if (session?.wrap.contains(t) || !cell?.parentElement || cell.classList.contains('fs-grid-group') || t.closest('.fs-grid-toggle')) return;
+    if (session?.wrap.contains(t) || detailOf(t) || !cell?.parentElement || cell.classList.contains('fs-grid-group') || t.closest('.fs-grid-toggle')) return;
     setFocus({ row: rowIndex(cell.parentElement), col: colOf(cell) }, true);
     startEdit(null);
   });
@@ -4325,7 +4561,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const INSIDE = 'input,select,textarea,button,a[href],.fs-grid-editor';
     /** The record a gesture opens: the one a body row holds. Undefined on a header, a group row, or a row not arrived. */
     const openHit = (t: Element | null): Id | undefined => {
-      if (!t || (t as HTMLElement).isContentEditable || t.closest(INSIDE)) return undefined;
+      if (!t || detailOf(t) || (t as HTMLElement).isContentEditable || t.closest(INSIDE)) return undefined;
       const cell = t.closest('.fs-grid-cell');
       if (!cell?.parentElement || !body.contains(cell)) return undefined;
       const row = derived.rows[rowIndex(cell.parentElement)];
@@ -4429,9 +4665,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   }
 
   grid.addEventListener('click', (e) => {
+    if (detailOf(e.target)) return;
     if ((e.target as Element).closest('.fs-grid-retry')) range?.win.retry();
     const rowEl = (e.target as Element).closest('.fs-grid-toggle')?.closest('[role=row]');
-    if (rowEl && body.contains(rowEl)) toggle(Number(rowEl.getAttribute('aria-rowindex')) - 1 - top);
+    if (rowEl && body.contains(rowEl)) toggle(rowIndex(rowEl));
   });
 
   const startResize = (e: PointerEvent, d: number): void => {
@@ -4548,6 +4785,10 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       refresh();
       sync();
     },
+    setOpenDetails(ids) {
+      if (JSON.stringify(ids) !== JSON.stringify([...openIds])) setOpen(ids);
+    },
+    getOpenDetails: () => [...openIds],
     setSearch,
     findNext,
     getFound: foundNow,
@@ -4612,6 +4853,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       session = null;
       resize.disconnect();
       gauge.disconnect();
+      detailGauge.disconnect();
+      for (const d of details.values()) d.view.unmount?.();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();

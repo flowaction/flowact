@@ -760,6 +760,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
     stickyGroups: {
         type: BooleanConstructor;
     };
@@ -815,6 +818,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
     queryChange: (_: RowQuery<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -886,6 +890,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
     stickyGroups: {
         type: BooleanConstructor;
     };
@@ -937,6 +944,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {

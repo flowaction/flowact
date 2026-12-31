@@ -2,8 +2,8 @@ export type { ColumnFilter, FilterCondition, FilterGroup, FilterNode, SortItem }
 export type { CellContext, CellView, ColumnDef, ColumnSetting, ColumnState, ColumnType, Pin } from './columns.ts';
 export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './editors.ts';
 export { EDITORS } from './editors.ts';
-export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowHeights } from './grid.ts';
-export { MOVE_COLUMN, SELECT_COLUMN, createGrid } from './grid.ts';
+export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
+export { DETAIL_COLUMN, MOVE_COLUMN, SELECT_COLUMN, createGrid } from './grid.ts';
 export type { PinnedRows } from './rows.ts';
 export type { RowOrder } from './order.ts';
 export type { RankField, RankOrder } from '@flowact/dom';

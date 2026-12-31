@@ -614,6 +614,39 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 - A focused row never stands under the headers that stay.
 - A tree parent (`query.parent`) does not stay, and neither does anything in range mode or in a pivot.
 
+## Row details
+
+`rowDetail` draws an area of the app's own under a row: a form, a list, a chart, another grid. The grid adds a left-pinned column of buttons (`DETAIL_COLUMN`) that open and shut it.
+
+```ts
+createGrid(container, {
+  source,
+  columns,
+  rowDetail(el, { id, record }) {
+    const box = document.createElement('div');
+    box.textContent = record.note;
+    el.append(box);
+    return {
+      update: (next) => void (box.textContent = next.record.note),  // the record changed
+      unmount: () => {},                                            // the detail shut, or the grid went
+    };
+  },
+  openDetails: ['a'],
+  onOpenDetailsChange: (ids) => {},
+});
+grid.setOpenDetails(['a', 'b']);
+grid.getOpenDetails();
+```
+
+In React `rowDetail` is a render function, `rowDetail={(record) => <Note record={record} />}`. In Vue it is the `rowDetail` slot (`#rowDetail="{ record }"`), in Svelte the `rowDetail` snippet (`{#snippet rowDetail({ record })}`), and in Angular an `<ng-template fsGridDetail let-record>` child (`GridDetail`).
+
+- A detail is as tall as its content, also when that changes. It is as wide as the visible part of the grid and does not scroll sideways with the columns.
+- It is drawn when its row first comes into view and stays in the page until it shuts. What the user typed in it and how far they scrolled in it is there when the row comes back, whatever the number of rows. So opening thousands of details keeps in the page all those the user has scrolled past.
+- While a filter, a shut parent, or another page hides the row, the detail waits unseen. When the record is removed, the detail is taken down.
+- Enter or Space on the button's cell opens and shuts it. The down arrow goes from an open row to its detail, and from there to the next row. Enter goes in to the first control and Escape comes back out. Inside, every other key belongs to the content.
+- A screen reader reads a detail as a row of its own, so an open one counts in `aria-rowcount` and `aria-rowindex`.
+- `getSheet`, `gridScene`, and copy leave details out. A pinned row and a pivot have none.
+
 ## Column state
 
 ```ts

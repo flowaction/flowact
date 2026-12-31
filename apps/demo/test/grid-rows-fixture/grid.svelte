@@ -2,7 +2,7 @@
 <script>
   import { Grid } from '@flowact/svelte';
 
-  let { options } = $props();
+  let { options, detail } = $props();
   let given = $state.raw(options);
   let grid;
 
@@ -10,4 +10,12 @@
   export const engine = () => grid?.engine();
 </script>
 
-<Grid bind:this={grid} {...given} />
+{#snippet rowDetail({ record })}
+  <div class="detail">
+    <h3>{record.name}</h3>
+    <input aria-label="Note" />
+    <div class="tall"><div></div></div>
+  </div>
+{/snippet}
+
+<Grid bind:this={grid} {...given} rowDetail={detail ? rowDetail : undefined} />

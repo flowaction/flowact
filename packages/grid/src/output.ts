@@ -61,7 +61,7 @@ const WRAP_LEADING = 1.4;
 /** The grid's own cap on a row's height. */
 const MAX_ROW = 100_000;
 /** The columns the grid adds, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
-const TOOL = /^fs-(?:select|move)$/;
+const TOOL = /^fs-(?:select|move|detail)$/;
 
 /** A column's `align` as a text anchor. */
 const anchor = (align: 'start' | 'center' | 'end' | undefined): SceneText['anchor'] => (align === 'center' ? 'middle' : (align ?? 'start'));

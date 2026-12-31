@@ -98,6 +98,8 @@ export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
 export declare const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages;
 
+export declare const DETAIL_COLUMN = "fs-detail";
+
 export declare const EDITORS: Readonly<Record<string, <R>(ctx: EditorContext<R>) => CellEditor>>;
 
 export declare const EMPTY_SELECTION: GridSelection;
@@ -160,6 +162,8 @@ export interface Grid<R> {
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
     setRowHeights(heights: RowHeights<R> | undefined): void;
     setPinnedRows(pinned: PinnedRows): void;
+    setOpenDetails(ids: readonly Id[]): void;
+    getOpenDetails(): readonly Id[];
     setSearch(search: GridSearch | null): boolean;
     findNext(step?: 1 | -1): boolean;
     getFound(): GridFound | null;
@@ -253,6 +257,9 @@ export interface GridMessages {
     rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
     readonly moveSorted?: string;
     readonly moveRefused?: string;
+    readonly detailColumn?: string;
+    toggleDetail?(open: boolean, name: string): string;
+    detailOf?(name: string): string;
     sortPriority(header: string, priority: number): string;
     columnMenu(header: string): string;
     readonly sortAscending: string;
@@ -320,6 +327,9 @@ export interface GridOptions<R> {
     readonly rowOrder?: RowOrder<R>;
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
+    readonly rowDetail?: RowDetailFactory<R>;
+    readonly openDetails?: readonly Id[];
+    readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
     readonly selection?: GridSelection | GridQuerySelection;
@@ -494,6 +504,16 @@ export interface PivotSeries {
         value(point: PivotPoint): number | null;
     }[];
 }
+
+export interface RowDetailContext<R> {
+    readonly id: Id;
+    readonly record: R;
+}
+
+export type RowDetailFactory<R> = (el: HTMLElement, detail: RowDetailContext<R>) => {
+    update?(detail: RowDetailContext<R>): void;
+    unmount?(): void;
+};
 
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
 

@@ -7,6 +7,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#row-order): `rowOrder` lets a person put rows in order by drag, Alt with an arrow key, or a menu, one row or all selected ones, and under another parent in a tree. The order is kept in a field you name.
 - [`flowact/grid`](packages/grid/README.md#pinned-rows): `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
 - [`flowact/grid`](packages/grid/README.md#group-headers-that-stay): `stickyGroups` keeps the headers of a group and of the groups around it in view while the group scrolls.
+- [`flowact/grid`](packages/grid/README.md#row-details): `rowDetail` draws an area of your own under a row. It opens with a button or a key, takes the height of its content, and keeps what was typed in it while its row is scrolled away.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.

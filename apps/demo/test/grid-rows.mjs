@@ -27,8 +27,9 @@ export async function open(name, query = '', wrapper = 'vanilla') {
   tab.setDefaultTimeout(5000);
   tab.errors = [];
   tab.on('pageerror', (e) => tab.errors.push(e.message));
+  tab.on('console', (m) => m.type() === 'error' && tab.errors.push(m.text()));
   await tab.goto(`${base}?case=${name}&wrapper=${wrapper}${query && `&${query}`}`);
-  await tab.waitForFunction(() => window.grid && document.querySelector('.fs-grid-body [role=row]'));
+  await tab.waitForFunction(() => window.grid && document.querySelector('.fs-grid-body [role=row]')).catch((e) => Promise.reject(new Error(tab.errors.join('\n') || e.message)));
   await frames(tab);
   return tab;
 }
