@@ -1,12 +1,12 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="72" alt="flowact"></picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="84" alt="myflowaction"></picture>
 
-**The open source UI kit for apps that run on plans.** 114 basic components, from buttons and forms to dialogs, menus, and chat, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
+**The open source UI kit for apps that run on plans.** 114 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
 
-Made by [myflowaction](https://github.com/flowaction) under Apache 2.0. No paid tier, no license key, no telemetry.
+Free under Apache 2.0. No paid tier, no license key, no telemetry.
 
 [![npm](https://img.shields.io/npm/v/flowact?color=1740C8)](https://www.npmjs.com/package/flowact) [![CI](https://github.com/flowaction/flowact/actions/workflows/ci.yml/badge.svg)](https://github.com/flowaction/flowact/actions/workflows/ci.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-1740C8)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-1740C8)](CONTRIBUTING.md)
 
-**[Showcase](https://flowact.vercel.app) · [Docs](https://flowact-docs.vercel.app)**
+**[Components](https://flowact.vercel.app/components) · [Blocks](https://flowact.vercel.app/blocks) · [Templates](https://flowact.vercel.app/screens) · [Charts](https://flowact.vercel.app/charts) · [Themes](https://flowact.vercel.app/themes) · [Docs](https://flowact-docs.vercel.app)**
 
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
 
@@ -22,8 +22,9 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
 | **28 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
 | **114 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
+| **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy, such as a table with bulk actions, a sign-in, a pricing table, or a week plan |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="24" alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript"></picture> | the same names in each framework; the views also run as plain functions without one |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript"></picture> | the same names in each framework; the views also run as plain functions without one |
 | **Files in and out** | Microsoft Project XML, iCalendar, Excel, and CSV, and PDF, SVG, and PNG out |
 
 ## Start from a whole screen
@@ -38,7 +39,7 @@ Sixteen screens run on local data, and each one is a file you can take. These si
 
 To use them, run `pnpm install && pnpm --filter @flowact/showcase dev` in a clone and open the address it prints. The site also has every chart with its code, one plan in nine views, a page that opens your own files, and a theme maker.
 
-## Why flowact
+## Why this kit
 
 - **Many projects, one screen.** Put the records of several projects in one store, whichever service they came from. Each project keeps its own critical path and slack.
 - **Moving one task moves the plan.** Dependencies, constraints, and working calendars are calculated in the browser. A drag shows what will move before you let go.
@@ -46,7 +47,7 @@ To use them, run `pnpm install && pnpm --filter @flowact/showcase dev` in a clon
 - **A whole kit, not views alone.** Everything the shadcn/ui registry has for React is here for React, Vue, Svelte, and Angular, with the same names and behavior in each, and with more than 40 components it does not have. They follow the same preset as the Gantt, in light and dark.
 - **Fits the app you have.** React, Vue, Svelte, Angular, or no framework. Plain local data is enough, dates are saved in the format they came in, and no component calls the network.
 
-flowact is a component library, not a project management tool. Your app keeps the data, the accounts, and the rules.
+This is a component library, not a project management tool. Your app keeps the data, the accounts, and the rules.
 
 ## Quick start
 
