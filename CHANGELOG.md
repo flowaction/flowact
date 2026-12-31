@@ -23,6 +23,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/grid`](packages/grid/README.md), [`flowact/ui`](packages/ui/README.md): Smaller scripts. A Gantt is 17 kB smaller with gzip and the others 2 to 6 kB. A view of the Vue and Angular packages no longer brings the Grid along. The [sizes](apps/site/src/content/docs/guides/license.mdx) are in the guide.
+- [`flowact/grid`](packages/grid/README.md#a-plain-grid): `createPlainGrid` makes a grid without the code for row order, details, pages, cell ranges, search, a server, and pivots. `gridSheet` writes its sheet.
+- [`flowact/time-editor`](packages/time-editor/README.md#api): `createPlainTimeEditor` and `createPlainRangeEditor` leave out the time list and the clock of `picker`.
+- [`flowact/time`](packages/time/README.md#original-zone): `zonesDiffer` says whether two zone names are of two places.
 
 ## 0.3.0 (2026-12-31)
 
