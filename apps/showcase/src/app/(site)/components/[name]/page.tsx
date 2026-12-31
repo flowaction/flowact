@@ -11,7 +11,7 @@ export const dynamicParams = false;
 export const generateStaticParams = () => partsOf().map(({ name }) => ({ name }));
 export const generateMetadata = async ({ params }: Props) => {
   const { name } = await params;
-  return { title: name, description: partOf(name).text[0] };
+  return { title: name, description: `${partOf(name).text[0]} ${name} for React, Vue, Svelte, and Angular, with its code and its props.`, alternates: { canonical: `/components/${name}` } };
 };
 
 export default async function Page({ params }: Props) {

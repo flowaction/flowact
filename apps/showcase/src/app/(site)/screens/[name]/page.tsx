@@ -7,8 +7,9 @@ const NAMES = SCREEN_GROUPS.flatMap(({ names }) => names);
 export const dynamicParams = false;
 export const generateStaticParams = () => NAMES.map((name) => ({ name }));
 export const generateMetadata = async ({ params }: Props) => {
-  const { title, text } = SCREENS[(await params).name as ScreenName];
-  return { title, description: text };
+  const { name } = await params;
+  const { title, text } = SCREENS[name as ScreenName];
+  return { title, description: `${text} A template to try and to copy.`, alternates: { canonical: `/screens/${name}` } };
 };
 
 export default async function Page({ params }: Props) {

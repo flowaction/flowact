@@ -1,6 +1,6 @@
 import { Opener } from '../../../parts/opener.tsx';
 
-export const metadata = { title: 'Open a file' };
+export const metadata = { title: 'Open a file', description: 'Open a Microsoft Project, iCalendar, or Excel file as a Gantt chart, a calendar, or a grid. The file stays in your browser.', alternates: { canonical: '/open' } };
 export default function Page() {
   return (
     <div className="page is-wide">

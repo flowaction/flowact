@@ -1,7 +1,7 @@
 import { CHART_NAMES } from '../../../chart-names.ts';
 import { ChartWall } from '../../../parts/chart-wall.tsx';
 
-export const metadata = { title: 'Charts' };
+export const metadata = { title: 'Charts', description: `${CHART_NAMES.length} charts that read plain rows, from bars and lines to a Sankey and a treemap, each with its code.`, alternates: { canonical: '/charts' } };
 export default function Page() {
   return (
     <div className="page">

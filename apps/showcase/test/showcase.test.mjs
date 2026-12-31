@@ -9,8 +9,8 @@ import { createServer } from 'node:net';
 import { availableParallelism } from 'node:os';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
-import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
-import { partsOf } from '../src/index-of-parts.ts';
+import { DOCS, NPM, PAGES as MENU, REPOSITORY, SITE } from '../src/name.ts';
+import { partOf, partsOf } from '../src/index-of-parts.ts';
 import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
 import { BLOCK_GROUPS, BLOCKS } from '../src/blocks.ts';
 import { KINDS } from '../src/kinds.ts';
@@ -98,6 +98,8 @@ test('every component stands in one set, and every screen in one group', () => {
   const parts = partsOf();
   assert.ok(parts.length >= 114);
   assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
+  // The page opens with that sentence, not with a detail, and has the props of the component itself first.
+  assert.deepEqual(parts.filter(({ name, text }) => !partOf(name).text[0].startsWith(text) || partOf(name).tables[0]?.name !== name).map(({ name }) => name), []);
   assert.deepEqual(SETS.filter(({ id }) => !parts.some((part) => part.set === id)), []);
   assert.deepEqual(SCREEN_GROUPS.flatMap(({ names }) => names).sort(), Object.keys(SCREENS).sort());
   assert.ok(Object.keys(SCREENS).length > Number.parseInt(SCREEN_COUNT));
@@ -356,12 +358,68 @@ test('a component is found by the other names it has, and what it does behind a 
   await page.close();
 });
 
+test('one search finds a component, a block, a template, a chart, and a page of the docs, by key and by button', { skip }, async () => {
+  const { page, wrong } = await open('/views');
+  await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
+  const asked = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  const field = page.getByRole('combobox', { name: 'Search the site and the docs' });
+  for (const [word, name, href] of [['date range', 'DateRangePicker', '/components/DatePicker#DateRangePicker'], ['delete confirm', 'Delete confirmation', '/blocks/states/delete-confirm'], ['help desk', 'Help desk', '/screens/help'], ['treemap', 'Treemap', '/charts#treemap'], ['time zones', 'Dates and time zones', `${DOCS}/guides/dates/`]]) {
+    await page.keyboard.press('ControlOrMeta+k');
+    await field.fill(word);
+    const row = page.getByRole('option', { name }).first();
+    await row.waitFor();
+    assert.equal(await row.evaluate((one) => (one.closest('a') ?? one.querySelector('a')).getAttribute('href')), href);
+    // The first one empties the field.
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+    await field.waitFor({ state: 'detached' });
+  }
+  assert.equal(asked.filter((path) => path === '/search.json').length, 1);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await field.fill('splitter');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/components/Resizable');
+  await field.waitFor({ state: 'detached' });
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('at 320 px one button shows all six pages, whole, and a press goes there', { skip }, async () => {
+  const { page, wrong } = await open('/', { viewport: { width: 320, height: 640 } });
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  assert.equal(await links.count(), 0);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  for (const [, name] of MENU) {
+    const box = await links.filter({ hasText: name }).boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 640, `${name}: ${JSON.stringify(box)}`);
+  }
+  await links.filter({ hasText: 'Themes' }).click();
+  await page.waitForURL('**/themes');
+  assert.equal(await links.count(), 0);
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('every page describes itself and names its own address', { skip }, async () => {
+  const paths = [...(await (await fetch(`${address}/sitemap.xml`)).text()).matchAll(/<loc>([^<]+)</g)].map(([, url]) => url.slice(SITE.length) || '/');
+  assert.ok(paths.length > 350);
+  const said = new Map();
+  await each([...paths, ...LIVE], async (path) => {
+    const html = await (await fetch(address + path)).text();
+    const text = /<meta name="description" content="([^"]+)"/.exec(html)?.[1];
+    assert.ok(text, `${path} says nothing`);
+    assert.ok(!said.has(text), `${path} says the same as ${said.get(text)}: ${text}`);
+    said.set(text, path);
+    assert.equal(/<link rel="canonical" href="([^"]+)"/.exec(html)?.[1].replace(/\/$/, ''), (SITE + path).replace(/\/$/, ''));
+  });
+});
+
 test('the header stays inside the window at every width', { skip }, async () => {
   const { page } = await open('/blocks');
-  for (const width of [320, 390, 600, 768, 880, 900, 1024]) {
+  for (const width of [320, 390, 600, 768, 880, 900, 1024, 1041, 1121]) {
     await page.setViewportSize({ width, height: 900 });
     // WebKit lays the page out a moment after its window changes.
-    await page.waitForFunction((now) => innerWidth === now && document.documentElement.scrollWidth <= now && document.querySelector('.head a').getBoundingClientRect().left >= 0, width, { timeout: 5000 }).catch(() => assert.fail(`at ${width} px`));
+    await page.waitForFunction((now) => innerWidth === now && document.documentElement.scrollWidth <= now && document.querySelector('.head a').getBoundingClientRect().left >= 15 && document.querySelector('.head-out').getBoundingClientRect().right <= now, width, { timeout: 5000 }).catch(() => assert.fail(`at ${width} px`));
   }
   await page.close();
 });

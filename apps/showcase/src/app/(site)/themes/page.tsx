@@ -2,7 +2,7 @@ import { ButtonLink } from '@flowact/ui-react';
 import { LOOK_NAMES } from '../../../house.ts';
 import { ThemeCards } from '../../../parts/theme-cards.tsx';
 
-export const metadata = { title: 'Themes' };
+export const metadata = { title: 'Themes', description: `${LOOK_NAMES.length} looks for the whole kit, each in light and dark. Press one, and every view and component on the site wears it.`, alternates: { canonical: '/themes' } };
 export default function Page() {
   return (
     <div className="page">

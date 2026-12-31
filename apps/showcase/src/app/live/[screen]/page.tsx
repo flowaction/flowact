@@ -8,7 +8,11 @@ import { Live } from './live.tsx';
 type Props = { params: Promise<{ screen: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(SCREENS).map((screen) => ({ screen }));
-export const generateMetadata = async ({ params }: Props) => ({ title: SCREENS[(await params).screen as ScreenName]?.title, robots: { index: false } });
+export const generateMetadata = async ({ params }: Props) => {
+  const { screen } = await params;
+  const { title, text } = SCREENS[screen as ScreenName];
+  return { title, description: `${text} The template alone, without the site around it.`, alternates: { canonical: `/live/${screen}` }, robots: { index: false } };
+};
 
 export default async function Page({ params }: Props) {
   const { screen } = await params;

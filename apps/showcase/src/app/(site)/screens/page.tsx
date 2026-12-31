@@ -1,7 +1,7 @@
 import { ScreenCards } from '../../../parts/screen-cards.tsx';
 import { SCREEN_COUNT, SCREEN_GROUPS } from '../../../screens.ts';
 
-export const metadata = { title: 'Templates' };
+export const metadata = { title: 'Templates', description: `${SCREEN_COUNT} whole screens to start an app from: plans, desks, shops, and forms. Use one, change its look, and take its code.`, alternates: { canonical: '/screens' } };
 export default function Page() {
   return (
     <div className="page">
