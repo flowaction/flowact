@@ -348,14 +348,14 @@ interface MenuSeparatorEntry {
 The same menu at the pointer, on a right click, a long press, or Shift+F10 on an area that takes focus.
 
 ```tsx
-import { Card, ContextMenu, type MenuEntry } from 'flowact/react';
+import { Card, CardContent, ContextMenu, type MenuEntry } from 'flowact/react';
 
 const items: readonly MenuEntry[] = [{ label: 'Copy' }, { label: 'Paste' }];
 const choose = (value: string) => console.log(value);
 
 export function Example() {
   return (
-    <ContextMenu items={items} onSelect={choose} trigger={<Card tabIndex={0}>Right click here</Card>} />
+    <ContextMenu items={items} onSelect={choose} trigger={<Card tabIndex={0}><CardContent>Right click here</CardContent></Card>} />
   );
 }
 ```
@@ -2659,9 +2659,7 @@ import { Link, Text } from 'flowact/react';
 export function Example() {
   return (
     <Text>
-      Read the 
-      <Link href="/guide">guide</Link>
-       first.
+      Read the <Link href="/guide">guide</Link> first.
     </Text>
   );
 }
@@ -3458,7 +3456,7 @@ export function Example() {
       </ToolbarGroup>
       <ToolbarSeparator />
       <ToolbarLink href="/help">Help</ToolbarLink>
-      <ToolbarInput label="Find" />
+      <ToolbarInput label="Find" placeholder="Find" />
     </Toolbar>
   );
 }
@@ -4252,9 +4250,7 @@ import { Code, Text } from 'flowact/react';
 export function Example() {
   return (
     <Text>
-      Run 
-      <Code>npm test</Code>
-       first.
+      Run <Code>npm test</Code> first.
     </Text>
   );
 }
@@ -4600,13 +4596,13 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 `children` draws one slide from its item.
 
 ```tsx
-import { Card, Carousel } from 'flowact/react';
+import { Card, CardContent, Carousel } from 'flowact/react';
 
 const places = ['Dunes', 'Forest', 'Glacier'];
 
 export function Example() {
   return (
-    <Carousel label="Places" items={places}>{(item) => <Card>{item}</Card>}</Carousel>
+    <Carousel label="Places" items={places}>{(item) => <Card><CardContent>{item}</CardContent></Card>}</Carousel>
   );
 }
 ```
