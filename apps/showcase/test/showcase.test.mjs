@@ -13,6 +13,7 @@ import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
 import { partsOf } from '../src/index-of-parts.ts';
 import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
 import { BLOCK_GROUPS, BLOCKS } from '../src/blocks.ts';
+import { KINDS } from '../src/kinds.ts';
 import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
@@ -102,7 +103,7 @@ test('every component stands in one set, and every screen in one group', () => {
 
 test('the scene of every set draws, and nothing sticks out of its place', { skip }, async () => {
   for (const width of [1440, 390]) {
-    const { page, wrong } = await open('/components', { viewport: { width, height: 900 } });
+    const { page, wrong } = await open('/components?show=scenes', { viewport: { width, height: 900 } });
     for (const { id } of SETS) {
       await page.locator(`.scene[data-set="${id}"]`).scrollIntoViewIfNeeded();
       await page.locator(`.scene[data-set="${id}"] .cell`).first().waitFor();
@@ -122,9 +123,15 @@ const each = async (list, check) => {
   }));
 };
 
-test('every block is one file, in one group', () => {
+test('every block is one file, in one group and one category, and has its pictures', () => {
   const files = readdirSync(`${here}src/blocks`).filter((file) => file.endsWith('.tsx')).map((file) => file.slice(0, -4));
-  assert.deepEqual(BLOCKS.map(([id]) => id).sort(), files.sort());
+  const ids = BLOCKS.map(([id]) => id).sort();
+  assert.deepEqual(ids, files.sort());
+  assert.deepEqual(KINDS.flatMap(({ blocks }) => blocks).sort(), ids);
+  for (const { id, blocks } of BLOCK_GROUPS) assert.deepEqual(KINDS.filter((kind) => kind.in === id).flatMap((kind) => kind.blocks).sort(), Object.keys(blocks).sort(), id);
+  const pictures = (names) => names.flatMap((name) => [`${name}.webp`, `${name}-dark.webp`]).sort();
+  assert.deepEqual(readdirSync(`${here}public/thumbs/blocks`).sort(), pictures(ids), 'run tools/thumbs.mjs');
+  assert.deepEqual(readdirSync(`${here}public/thumbs/parts`).sort(), pictures(partsOf().map(({ name }) => name)), 'run tools/thumbs.mjs');
 });
 
 test('every block draws at both widths, light and dark, with nothing sticking out and nothing serious from axe', { skip }, async () => {
@@ -307,6 +314,39 @@ test('the blocks do what their buttons say', { skip }, async () => {
   assert.deepEqual(off, []);
 });
 
+test('the lists of blocks and components show every picture, in both looks and at both widths', { skip }, async () => {
+  const axe = readFileSync(createRequire(new URL('../../../tools/package.json', import.meta.url)).resolve('axe-core/axe.min.js'), 'utf8');
+  for (const width of [1440, 390]) for (const [path, count] of [['/blocks', KINDS.length], ['/blocks?show=all', BLOCKS.length], ['/components', partsOf().length]]) {
+    const { page, wrong } = await open(path, { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const cards = page.locator(path.endsWith('blocks') ? '.kinds > li' : '.shots > li');
+    await cards.nth(count - 1).waitFor();
+    assert.equal(await cards.count(), count, path);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${width} px`);
+    await page.evaluate(axe);
+    for (const mode of ['light', 'dark']) {
+      if (mode === 'dark') {
+        await page.getByRole('button', { name: 'Use dark colors' }).click();
+        await page.waitForTimeout(500);
+      }
+      const broken = await page.evaluate(async () => (await Promise.all([...document.querySelectorAll('.shot img')].filter((one) => getComputedStyle(one).display !== 'none').map(async (one) => { one.loading = 'eager'; await one.decode().catch(() => {}); return one.naturalWidth ? '' : one.src; }))).filter(Boolean));
+      assert.deepEqual(broken, [], `${path}, ${mode}`);
+      const bad = await page.evaluate(async () => (await globalThis.axe.run('main')).violations.filter(({ impact }) => impact === 'serious' || impact === 'critical').map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 200)}`));
+      assert.deepEqual(bad, [], `${path} at ${width} px, ${mode}`);
+    }
+    assert.deepEqual(wrong, [], path);
+    await page.close();
+  }
+});
+
+test('the header stays inside the window at every width', { skip }, async () => {
+  const { page } = await open('/blocks');
+  for (const width of [320, 390, 600, 768, 880, 900, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.head a').getBoundingClientRect().left >= 0), `at ${width} px`);
+  }
+  await page.close();
+});
+
 test('a block at the width of a phone, its code with its records, and the search', { skip }, async () => {
   const { page, wrong } = await open('/blocks/schedule');
   const block = page.locator('#task-detail');
@@ -316,8 +356,8 @@ test('a block at the width of a phone, its code with its records, and the search
   await block.getByText("from 'flowact/gantt'").first().waitFor();
   assert.equal(await block.locator('.take').count(), 2);
   await page.goto(`${address}/blocks`);
-  await page.getByRole('searchbox', { name: 'Find a block' }).fill('undo');
-  await page.getByRole('link', { name: 'Delete with care' }).click();
+  await page.getByRole('searchbox', { name: 'Find a block' }).fill('delete');
+  await page.getByRole('link', { name: 'Delete confirmation' }).click();
   await page.waitForURL('**/blocks/states#delete-confirm');
   assert.deepEqual(wrong, []);
   await page.close();
@@ -467,7 +507,7 @@ test('a look from the themes reaches the site and the next page', { skip }, asyn
   await page.locator('html[data-fs-preset="retro"][data-fs-mode="dark"]').waitFor({ state: 'attached' });
   await page.locator('.head a[href="/components"]').click();
   await page.waitForURL('**/components');
-  await page.locator('html[data-fs-preset="retro"] .scene .cell').first().waitFor();
+  await page.locator('html[data-fs-preset="retro"] .shots li').first().waitFor();
   await page.close();
 });
 

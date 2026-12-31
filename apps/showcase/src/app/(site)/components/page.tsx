@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <div className="page">
       <h1>{parts.length} components, in sets that fit together</h1>
-      <p className="lead">Each set runs in one scene: press, type, and drag. The names under it are the same in React, Vue, Svelte, and Angular.</p>
+      <p className="lead">The same names in React, Vue, Svelte, and Angular. Open one to try it and read its code, or see each set at work in one scene.</p>
       <PartsIndex parts={parts} />
     </div>
   );
