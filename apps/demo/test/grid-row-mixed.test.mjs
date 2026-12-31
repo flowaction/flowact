@@ -63,3 +63,30 @@ test('a detail in a grid that is itself in a detail keeps its keys from the oute
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('an edit whose check is still running is written when the page turns', { skip }, async () => {
+  const tab = await build(10, (store, field) => ({
+    page: { page: 1, size: 5 },
+    columns: [field('id'), { ...field('name'), validate: (v) => new Promise((r) => (window.answer = () => r(v === 'bad' ? 'No' : null))) }],
+  }));
+  for (const [text, want] of [['new', 'new'], ['bad', 'new']]) {
+    await tab.evaluate(() => window.g.setPage({ page: 1, size: 5 }));
+    await at(tab, 0, 1);
+    await tab.keyboard.press('Enter');
+    await tab.keyboard.press('ControlOrMeta+a');
+    await tab.keyboard.type(text);
+    await tab.evaluate(() => window.g.setPage({ page: 2, size: 5 }));
+    assert.equal(await tab.locator('.fs-grid-editor').count(), 0);
+    await tab.evaluate(() => window.answer());
+    await frames(tab);
+    assert.equal(await tab.evaluate(() => window.s.get('r0').name), want);
+    // The next cell opens as ever.
+    await at(tab, 1, 0);
+    await tab.keyboard.press('Enter');
+    assert.equal(await tab.locator('.fs-grid-editor').count(), 1);
+    await tab.keyboard.press('Escape');
+  }
+  assert.match(await said(tab), /discard/i);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

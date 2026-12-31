@@ -4014,7 +4014,14 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const def = defOf(edit.cell.col);
     const record = source.get(edit.cell.row);
     const header = def?.header ?? edit.cell.col;
-    if (!def || record === undefined || derived.indexOf(edit.cell.row) < 0 || !lay.index.has(edit.cell.col)) {
+    const away = derived.indexOf(edit.cell.row) < 0;
+    if (def && away && edit.kind === 'validating' && whole.indexOf(edit.cell.row) >= 0) {
+      // On another page while its check runs: the answer still writes it, out of a row that shows another record now.
+      session.wrap.parentElement?.removeAttribute('data-editing');
+      session.wrap.remove();
+      return;
+    }
+    if (!def || record === undefined || away || !lay.index.has(edit.cell.col)) {
       dispatch({ type: 'cancel' });
       announce(msgs.editDiscarded(header));
       return;
@@ -4112,8 +4119,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const value = parsed instanceof Error ? null : parsed;
     const settle = (msg: string | null): void => {
       if (!dispatch({ type: 'validated', token, message: msg, value })) return;
-      if (edit.kind === 'committing') writeEdit(edit, steal);
-      else if (steal) reopen();
+      if (edit.kind === 'committing') return writeEdit(edit, steal);
+      checkEdit();
+      if (steal) reopen();
     };
     let check: string | null | PromiseLike<string | null>;
     try {
