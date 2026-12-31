@@ -2867,8 +2867,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   function followChosen(): void {
     if (!chosen.size) return;
     const next = new Map<string, GanttLink>();
-    for (const { source, target, type } of chosen.values()) {
-      const l = predecessors.get(target)?.find((p) => p.source === source && p.type === type);
+    for (const { id, source, target, type } of chosen.values()) {
+      const alike = predecessors.get(target)?.filter((p) => p.source === source && p.type === type);
+      // Two links can differ in their lag alone, so the one still in its place comes first.
+      const l = alike?.find((p) => p.id === id) ?? alike?.[0];
       if (l) next.set(l.id, l);
     }
     const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
