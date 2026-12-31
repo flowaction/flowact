@@ -1,0 +1,30 @@
+/** Search, a filter, and an export over a table, with the count of what is left. */
+import { Badge, Button, DropdownMenu, Empty, EmptyActions, EmptyTitle, SearchInput, Select, Stack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableScroll, Text, toast } from '@flowact/ui-react';
+import { useState } from 'react';
+import { dayText, euros, ORDERS, TONE } from './orders.ts';
+
+const STATES = ['Open', 'Packed', 'Sent', 'Late'].map((value) => ({ value, label: value }));
+const FORMATS = [{ value: 'Excel', label: 'Excel file' }, { value: 'CSV', label: 'CSV file' }];
+
+export default function TableToolbar() {
+  const [word, setWord] = useState('');
+  const [state, setState] = useState<string | null>(null);
+  const found = ORDERS.filter((one) => (!state || one.state === state) && `${one.id} ${one.customer}`.toLowerCase().includes(word.trim().toLowerCase()));
+  const clear = () => (setWord(''), setState(null));
+  return (
+    <Stack gap={3}>
+      <Stack direction="row" gap={2} align="center" wrap>
+        <div style={{ inlineSize: 240 }}><SearchInput aria-label="Search orders" placeholder="Order or customer" value={word} onChange={setWord} /></div>
+        <Select aria-label="State" items={STATES} placeholder="Every state" clearable value={state} onChange={setState} />
+        <Text tone="muted" size="sm" role="status" style={{ marginInlineEnd: 'auto' }}>{found.length} of {ORDERS.length}</Text>
+        <DropdownMenu align="end" items={FORMATS} onSelect={(as) => void toast(`${found.length} orders go to ${as}`)} trigger={<Button>Export</Button>} />
+      </Stack>
+      {found.length ? (
+        <TableScroll label="Orders"><Table style={{ whiteSpace: 'nowrap' }}>
+          <TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Customer</TableHead><TableHead>Day</TableHead><TableHead>State</TableHead><TableHead align="end">Sum</TableHead></TableRow></TableHeader>
+          <TableBody>{found.slice(0, 7).map((one) => <TableRow key={one.id}><TableCell>{one.id}</TableCell><TableCell>{one.customer}</TableCell><TableCell>{dayText(one.day)}</TableCell><TableCell><Badge size="sm" tone={TONE[one.state]}>{one.state}</Badge></TableCell><TableCell align="end">{euros(one.sum)}</TableCell></TableRow>)}</TableBody>
+        </Table></TableScroll>
+      ) : <Empty><EmptyTitle>No order matches</EmptyTitle><EmptyActions><Button onPress={clear}>Clear the filters</Button></EmptyActions></Empty>}
+    </Stack>
+  );
+}

@@ -12,11 +12,12 @@ import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs'
 import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
 import { partsOf } from '../src/index-of-parts.ts';
 import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
+import { BLOCK_GROUPS, BLOCKS } from '../src/blocks.ts';
 import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
 const here = new URL('..', import.meta.url).pathname;
-const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/themes', '/open', '/scale', '/create'];
+const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/blocks', '/blocks/tables', '/themes', '/open', '/scale', '/create'];
 const PRESET_NAMES = readdirSync(`${here}../../packages/theme/src/presets`).map((file) => file.slice(0, -3)).filter((name) => name !== 'index');
 const LIVE = Object.keys(SCREENS).map((name) => `/live/${name}`);
 let server;
@@ -120,6 +121,53 @@ const each = async (list, check) => {
     while (rest.length) await check(rest.shift());
   }));
 };
+
+test('every block is one file, in one group', () => {
+  const files = readdirSync(`${here}src/blocks`).filter((file) => file.endsWith('.tsx')).map((file) => file.slice(0, -4));
+  assert.deepEqual(BLOCKS.map(([id]) => id).sort(), files.sort());
+});
+
+test('every block draws at both widths, light and dark, with nothing sticking out and nothing serious from axe', { skip }, async () => {
+  const axe = readFileSync(createRequire(new URL('../../../tools/package.json', import.meta.url)).resolve('axe-core/axe.min.js'), 'utf8');
+  await each(BLOCK_GROUPS.flatMap((group) => [[group, 1440], [group, 390]]), async ([group, width]) => {
+    const { page, wrong } = await open(`/blocks/${group.id}`, { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    for (const id of Object.keys(group.blocks)) {
+      const live = page.locator(`#${id} .block-live`);
+      await live.scrollIntoViewIfNeeded();
+      await page.waitForFunction((name) => document.querySelector(`#${name} .block-live`).firstElementChild?.matches(':not(.wait)'), id);
+      assert.ok(await live.evaluate((room) => room.scrollWidth <= room.clientWidth && room.offsetHeight > 60), `${id} at ${width} px`);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `/blocks/${group.id} at ${width} px`);
+    await page.evaluate(axe);
+    for (const mode of ['light', 'dark']) {
+      if (mode === 'dark') {
+        await page.getByRole('button', { name: 'Use dark colors' }).click();
+        // Buttons and fields fade to their new colors.
+        await page.waitForTimeout(500);
+      }
+      const bad = await page.evaluate(async () => (await globalThis.axe.run('main')).violations.filter(({ impact }) => impact === 'serious' || impact === 'critical').map(({ id, nodes }) => `${id}: ${nodes.slice(0, 3).map(({ html }) => html.slice(0, 160)).join(' | ')}`));
+      assert.deepEqual(bad, [], `/blocks/${group.id} at ${width} px, ${mode}`);
+    }
+    assert.deepEqual(wrong, [], group.id);
+    await page.close();
+  });
+});
+
+test('a block at the width of a phone, its code with its records, and the search', { skip }, async () => {
+  const { page, wrong } = await open('/blocks/schedule');
+  const block = page.locator('#task-detail');
+  await block.getByRole('button', { name: 'Phone' }).click();
+  assert.ok((await block.locator('.block-live').boundingBox()).width <= 390);
+  await block.getByRole('button', { name: 'Code' }).click();
+  await block.getByText("from 'flowact/gantt'").first().waitFor();
+  assert.equal(await block.locator('.take').count(), 2);
+  await page.goto(`${address}/blocks`);
+  await page.getByRole('searchbox', { name: 'Find a block' }).fill('undo');
+  await page.getByRole('link', { name: 'Delete with care' }).click();
+  await page.waitForURL('**/blocks/states#delete-confirm');
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
 
 test('every component runs its own example, in the middle or over the width', { skip }, async () => {
   const off = [];
