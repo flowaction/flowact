@@ -1,6 +1,6 @@
 /** Each file with how far it is, and a second try for the one that failed. */
 import { Button, FileUpload, type FileStatus, Stack, Text } from '@flowact/ui-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const SAMPLE = [['offer.pdf', 240_000], ['west-side.jpg', 1_900_000], ['dates.csv', 12_000]] as const;
 
@@ -15,7 +15,11 @@ export default function UploadList() {
     const timer = setInterval(() => setSent((now) => Object.fromEntries(files.map(({ name }) => [name, failed.includes(name) ? 0 : Math.min(100, (now[name] ?? 0) + 14)]))), 250);
     return () => clearInterval(timer);
   }, [files, failed, waiting]);
-  const statusOf = ({ name }: File): FileStatus => (failed.includes(name) ? { error: 'The connection was lost' } : (sent[name] ?? 0) < 100 ? { progress: sent[name] ?? 0 } : { done: true });
+  const statusOf = useMemo(() => {
+    const lost = new Set(failed);
+    const parts = new Map(Object.entries(sent));
+    return ({ name }: File): FileStatus => (lost.has(name) ? { error: 'The connection was lost' } : (parts.get(name) ?? 0) < 100 ? { progress: parts.get(name) ?? 0 } : { done: true });
+  }, [failed, sent]);
   const broken = files.filter(({ name }) => failed.includes(name));
   return (
     <Stack gap={3}>

@@ -29,7 +29,7 @@
     open = next;
     onOpenChange?.(next);
   }}>
-  <Trigger {...disabled && { disabled }}>
+  <Trigger {...disabled ? { disabled } : {}}>
     {#snippet render({ props }: { props: object })}{@render trigger(props as Record<string, unknown>)}{/snippet}
   </Trigger>
   <MenuContent {...rest} {...place} class={[CLASS.menu, extra]}><MenuEntries {items} {onSelect} {item} /></MenuContent>

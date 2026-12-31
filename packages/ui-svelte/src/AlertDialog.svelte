@@ -46,7 +46,7 @@
         {#snippet render({ props })}<Button {...props as object}>{words.cancel}</Button>{/snippet}
       </AlertDialogClose>
       <AlertDialogClose action={() => onConfirm?.()}>
-        {#snippet render({ props, state })}<Button {...props as object} variant="primary" {...tone && { tone }} loading={state.pending}>{words.confirm}</Button>{/snippet}
+        {#snippet render({ props, state })}<Button {...props as object} variant="primary" {...tone ? { tone } : {}} loading={state.pending}>{words.confirm}</Button>{/snippet}
       </AlertDialogClose>
     </div>
   </AlertDialogContent>

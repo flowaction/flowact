@@ -6,14 +6,21 @@ const FACTS = [{ id: 'name', label: 'Name', text: 'Greenhouse retrofit' }, { id:
 
 function Edit({ label, text, onKeep }: { label: string; text: string; onKeep: (next: string) => void }) {
   const [draft, setDraft] = useState<string>();
-  const back = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const end = (keep: boolean) => {
     if (keep && draft !== undefined) onKeep(draft.trim());
     setDraft(undefined);
-    requestAnimationFrame(() => back.current?.focus());
+    requestAnimationFrame(() => box.current?.querySelector('button')?.focus());
   };
-  if (draft === undefined) return <Button ref={back} variant="ghost" size="sm" aria-label={`${text || 'Add'}, change ${label.toLowerCase()}`} onPress={() => setDraft(text)} style={{ justifyContent: 'start', fontWeight: 400 }}>{text || <Text as="span" tone="muted">Add</Text>}</Button>;
-  return <Stack direction="row" gap={2} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') { event.preventDefault(); end(event.key === 'Enter'); } }}><div style={{ flex: 1 }}><Input autoFocus size="sm" aria-label={label} value={draft} onChange={setDraft} /></div><Button size="sm" variant="primary" onPress={() => end(true)}>Keep</Button><Button size="sm" variant="ghost" onPress={() => end(false)}>Cancel</Button></Stack>;
+  return (
+    <div ref={box}>
+      {draft === undefined ? (
+        <Button variant="ghost" size="sm" aria-label={`${text || 'Add'}, change ${label.toLowerCase()}`} onPress={() => setDraft(text)} style={{ justifyContent: 'start', fontWeight: 400 }}>{text ? text : <Text as="span" tone="muted">Add</Text>}</Button>
+      ) : (
+        <Stack direction="row" gap={2} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') { event.preventDefault(); end(event.key === 'Enter'); } }}><div style={{ flex: 1 }}><Input autoFocus size="sm" aria-label={label} value={draft} onChange={setDraft} /></div><Button size="sm" variant="primary" onPress={() => end(true)}>Keep</Button><Button size="sm" variant="ghost" onPress={() => end(false)}>Cancel</Button></Stack>
+      )}
+    </div>
+  );
 }
 
 export default function InlineEditField() {

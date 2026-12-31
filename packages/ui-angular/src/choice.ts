@@ -40,7 +40,8 @@ abstract class ChoiceInputs extends FormInputs {
   private readonly rich = signal(false);
   protected readonly named = computed(() => this.label() !== undefined || this.rich());
   protected readonly id = computed(() => (this.aria()['id'] as string | undefined) ?? this.made);
-  protected readonly css = computed(() => choiceClass(this.variant()));
+  // A control alone is no row: it stands on the line by itself, as if the host were not there.
+  protected readonly css = computed(() => (this.named() ? choiceClass(this.variant()) : ''));
   protected readonly attrs = computed<Attrs>(() => ({
     ...this.marked(this.aria()),
     'data-size': this.size(),
@@ -82,7 +83,7 @@ abstract class ChoiceInputs extends FormInputs {
   imports: [CheckboxRoot, FsAttrs, FsMount],
   template: `<button type="button" uiCheckbox #control class="fs-check" [fsAttrs]="attrs()" [checked]="indeterminate() ? 'indeterminate' : holds() ? (held() ?? defaultChecked() === true) : on()" [defaultChecked]="holds() ? defaultChecked() === true : defaultChecked()" (checkedChange)="change($event === true)" [parent]="parent()" [name]="name()" [value]="value()" [form]="form()" [required]="required()" [disabled]="disabled()" [readOnly]="readOnly()"><span class="fs-check-on" [fsMount]="check"></span><span class="fs-check-mixed" [fsMount]="minus"></span></button>
     <span class="fs-choice-text"><label #text class="fs-choice-label" [id]="id() + '-label'"><ng-content>{{ label() }}</ng-content></label>@if (description()) {<span class="fs-choice-desc" [id]="id() + '-desc'">{{ description() }}</span>}</span>`,
-  host: { '[class]': 'css()' },
+  host: { '[class]': 'css()', '[style.display]': `named() ? null : 'contents'` },
 })
 export class Checkbox extends ChoiceInputs {
   /** Shows that only a part is chosen, whatever `checked` says. A press asks for checked; the app takes this off. */
@@ -106,7 +107,7 @@ export class Checkbox extends ChoiceInputs {
   imports: [SwitchRoot, FsAttrs, FsMount],
   template: `<button type="button" uiSwitch #control class="fs-switch" [fsAttrs]="attrs()" [attr.aria-busy]="loading() || null" [checked]="on()" [defaultChecked]="defaultChecked()" (checkedChange)="report(checked, checkedChange, $event)" [name]="name()" [value]="value()" [form]="form()" [required]="required()" [disabled]="disabled()" [readOnly]="readOnly() || loading()"><i>@if (loading()) {<span class="fs-spinner" aria-hidden="true"></span>} @else if (drawn(); as icons) {<span class="fs-switch-on" [fsMount]="icons.on"></span><span class="fs-switch-off" [fsMount]="icons.off"></span>}</i></button>
     <span class="fs-choice-text"><label #text class="fs-choice-label" [id]="id() + '-label'"><ng-content>{{ label() }}</ng-content></label>@if (description()) {<span class="fs-choice-desc" [id]="id() + '-desc'">{{ description() }}</span>}</span>`,
-  host: { '[class]': 'css()' },
+  host: { '[class]': 'css()', '[style.display]': `named() ? null : 'contents'` },
 })
 export class Switch extends ChoiceInputs {
   /** True draws a check and a cross in the thumb. */

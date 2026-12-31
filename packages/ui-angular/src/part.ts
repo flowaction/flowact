@@ -1,17 +1,19 @@
 import { adoptWith, partAttrs, type Attrs, type Part } from '@flowact/ui';
 import { isPlatformBrowser } from '@angular/common';
-import { afterNextRender, effect, ElementRef, inject, PLATFORM_ID, Renderer2 } from '@angular/core';
+import { afterNextRender, effect, ElementRef, HostAttributeToken, inject, PLATFORM_ID, Renderer2 } from '@angular/core';
 
 /** Puts attributes that change on the host element and takes off what they stop saying. Runs in a constructor. */
 export function drawAttrs(attrs: () => Attrs): HTMLElement {
   const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const renderer = inject(Renderer2);
+  // What the app writes on its own element stays, as `scope="row"` on a head of a row.
+  const theirs = new Set(['scope', 'role'].filter((name) => inject(new HostAttributeToken(name), { optional: true }) !== null));
   let last: Attrs = {};
   effect(() => {
     const next = attrs();
     for (const name of new Set([...Object.keys(last), ...Object.keys(next)])) {
       const value = next[name];
-      if (value === last[name]) continue;
+      if (value === last[name] || theirs.has(name)) continue;
       if (value === undefined) renderer.removeAttribute(element, name);
       else renderer.setAttribute(element, name, value === true ? '' : value);
     }

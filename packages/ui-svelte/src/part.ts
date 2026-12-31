@@ -3,7 +3,7 @@ import type { Component, Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 import PartComponent from './Part.svelte';
 
-type Native = Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & Partial<Record<'href' | 'src' | 'alt' | 'for' | 'colspan' | 'rowspan' | 'target' | 'datetime', string | number>>;
+type Native = Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & Partial<Record<'href' | 'src' | 'alt' | 'for' | 'colspan' | 'rowspan' | 'scope' | 'type' | 'target' | 'datetime', string | number>>;
 /** `as` draws another element. */
 export type PartOf<P extends object> = Component<P & Omit<Native, keyof P> & { as?: keyof HTMLElementTagNameMap; children?: Snippet; class?: string }, Record<string, never>, ''>;
 

@@ -2,7 +2,7 @@ import { adoptWith, partAttrs, partRest, type Part } from '@flowact/ui';
 import { type Component, type FunctionalComponent, h, type HTMLAttributes, mergeProps } from 'vue';
 
 /** `as` draws another element or a router's link. Attributes and listeners reach the element as they are. */
-export type PartComponent<P extends object> = FunctionalComponent<P & { as?: string | Component } & HTMLAttributes & Partial<Record<`data-${string}` | 'href' | 'src' | 'alt' | 'for' | 'colspan' | 'rowspan' | 'target' | 'datetime', unknown>>>;
+export type PartComponent<P extends object> = FunctionalComponent<P & { as?: string | Component } & HTMLAttributes & Partial<Record<`data-${string}` | 'href' | 'src' | 'alt' | 'for' | 'colspan' | 'rowspan' | 'scope' | 'type' | 'target' | 'datetime', unknown>>>;
 
 export function part<P extends object>(name: string, spec: Part<P>): PartComponent<P> {
   const adopt = (el: unknown) => adoptWith(...spec.css)(((el as { $el?: Element } | null)?.$el ?? el) as Element | null);

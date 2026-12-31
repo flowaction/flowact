@@ -2,7 +2,7 @@
 import { Scheduler } from '@flowact/react';
 import type { EventWriter } from '@flowact/scheduler';
 import { Calendar, CheckboxGroup, Column, Columns, Stack } from '@flowact/ui-react';
-import { useCallback, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { at, isTask, makePlan, PEOPLE, times, titleOf, type Task, wall } from './plan.ts';
 
 const VIEWS = ['month', 'agenda'] as const;
@@ -14,7 +14,10 @@ export default function CalendarSidebar() {
   const [{ store }] = useState(makePlan);
   const [day, setDay] = useState<string | null>('2027-01-19');
   const [who, setWho] = useState<readonly string[]>(WHO.map(({ value }) => value));
-  const shown = useCallback((task: Task) => isTask(task) && who.includes(String(task.who?.[0]?.resource)), [who]);
+  const shown = useMemo(() => {
+    const seen = new Set(who);
+    return (task: Task) => isTask(task) && seen.has(String(task.who?.[0]?.resource));
+  }, [who]);
   return (
     <Columns columns={{ base: 1, md: 4 }} gap={6}>
       <Column>

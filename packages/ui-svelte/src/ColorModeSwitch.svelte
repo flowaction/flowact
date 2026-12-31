@@ -13,7 +13,7 @@
 
 <ToggleGroup
   {...rest}
-  {...size && { size }}
+  {...size ? { size } : {}}
   items={colorModeItems({ modes, messages })}
   label={messages?.label ?? COLOR_MODE_MESSAGES.label}
   variant="segmented"

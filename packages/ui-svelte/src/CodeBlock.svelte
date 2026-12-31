@@ -13,7 +13,7 @@
   {#if copy !== false || actions}
     <span class={['fs-codeblock-end', !view.head && 'is-floating']}>
       {@render actions?.()}
-      {#if copy !== false}<CopyButton value={code} size="xs" {...messages && { messages }} />{/if}
+      {#if copy !== false}<CopyButton value={code} size="xs" {...messages ? { messages } : {}} />{/if}
     </span>
   {/if}
 {/snippet}

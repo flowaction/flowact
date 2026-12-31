@@ -53,7 +53,8 @@ const COMPONENTS = [
   // two rules that make its controls 24 px to a mouse. A grid of one screen of rows and no filter row carries them.
   // +77 B: `segmentedInput` handed to the date editors, and the Tab that goes through its sections before it leaves the cell.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createGrid', 'grid', 41_265, 63_910],
+  // +10 B: the last button of a field stands in its place before a hidden textarea too, here and in the views below.
+  ['createGrid', 'grid', 41_265, 63_920],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -112,7 +113,7 @@ const COMPONENTS = [
   // the band under each bar, the line, the texts of the bar name, and the rule that a finished bar does not drag.
   // +124 B: `segmentedInput` handed to the date editors: the grid's part above, and the task dialog's.
   // +33 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createGantt', 'gantt', 84_308, 127_145],
+  ['createGantt', 'gantt', 84_308, 127_175],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -149,7 +150,7 @@ const COMPONENTS = [
   // +11 B: the quiet text of tabs and segments reads a color of its own, checked against the fill it is on.
   // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createScheduler', 'scheduler', 57_511, 84_383],
+  ['createScheduler', 'scheduler', 57_511, 84_396],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -167,7 +168,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 40_693],
+  ['createKanban', 'kanban', 28_882, 40_706],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -207,7 +208,7 @@ const COMPONENTS = [
   // same `drop` as any other place, with its own refusal, the drop box over the list, and the editor's button.
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimelineView', 'timeline-view', 24_717, 57_574],
+  ['createTimelineView', 'timeline-view', 24_717, 57_586],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
@@ -227,7 +228,7 @@ const COMPONENTS = [
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimeEditor', 'time-editor', 10_916, 18_372],
+  ['createTimeEditor', 'time-editor', 10_916, 18_385],
 ];
 
 const setModules = (modules) => modules.filter((m) => SET_MODULE.test(m)).map((m) => m.replace(/.*theme\/src\/(.*)\.ts$/, '$1')).sort();

@@ -2,6 +2,16 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
+- [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
+- [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.
+- `flowact/vue`, `flowact/svelte`: `scope` and `type` pass the type check on every part.
+- [`flowact/ui`](packages/ui/README.md): An `ItemDescription` with `as="div"` is not cut to two lines. Safari cut tags inside it by three pixels.
+- [`flowact/ui`](packages/ui/README.md): The open button of a Combobox in a form stands at the same place in every framework.
+- [`flowact/scheduling`](packages/scheduling/README.md): Types only. The answer of `setCalendars` also checks in a project with `exactOptionalPropertyTypes` off.
+
 ## 0.2.0 (2026-12-31)
 
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: Five new components. `Banner` holds one message for the whole page. `MaskedInput` writes the fixed characters of a format, such as a phone number. `Mention` offers names after an `@`. `SortableList` lets a person put rows in order by drag, press, or keys. `TreeSelect` is a field that opens a tree. Nothing that worked in 0.1 changes.

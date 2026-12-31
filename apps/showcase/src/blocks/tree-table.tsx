@@ -20,7 +20,7 @@ const columns: GridColumn<Cost>[] = [{ id: 'name', header: 'Part', width: 240, v
 
 export default function TreeTable() {
   const [closed, setClosed] = useState<RowQuery<Cost>['collapsed']>(new Set(['prepare']));
-  const query = useMemo<RowQuery<Cost>>(() => ({ parent: (one) => one.parent, ...(closed && { collapsed: closed }) }), [closed]);
+  const query = useMemo<RowQuery<Cost>>(() => ({ parent: (one: Cost) => one.parent, ...(closed && { collapsed: closed }) }), [closed]);
   const total = PARTS.reduce((all, id) => all + left(store.get(id)!), 0);
   return (
     <Stack gap={3} style={{ maxInlineSize: 640, marginInline: 'auto' }}>

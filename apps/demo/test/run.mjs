@@ -59,7 +59,7 @@ async function pass(name, n, list, browser) {
 		console.log(`# ${name}: ${list.length} files, ${n} at a time`);
 		// A file that leaves a server or a timer open, or waits for a test with no limit of its own, would hold the lock for
 		// good. after() and exit handlers still run, and a test's own timeout wins.
-		child = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=600000', `--test-concurrency=${n}`, ...list], { cwd: app, stdio: 'inherit', detached: true, env: { ...process.env, FLOWACT_BROWSER: browser } });
+		child = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=600000', `--test-concurrency=${n}`, ...list], { cwd: app, stdio: 'inherit', detached: true, env: { ...process.env, FLOWACT_BROWSER: browser, FLOWACT_LOCKED: '1' } });
 		const cancel = lifeline(`kill -s KILL -- -${child.pid}`);
 		const [code] = await once(child, 'exit');
 		cancel();

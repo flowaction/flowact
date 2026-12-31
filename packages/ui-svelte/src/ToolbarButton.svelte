@@ -9,6 +9,6 @@
   const look = $derived({ ...toolLook({ variant, size } as ToolbarButtonProps), tone, loading, label, onPress } as object);
 </script>
 
-<ToolbarButton {...rest} {...disabled && { disabled }}>
+<ToolbarButton {...rest} {...disabled ? { disabled } : {}}>
   {#snippet render({ props })}<Button {...props as object} {...look}>{@render children()}</Button>{/snippet}
 </ToolbarButton>

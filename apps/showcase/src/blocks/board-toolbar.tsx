@@ -2,7 +2,7 @@
 import { Kanban } from '@flowact/react';
 import type { RecordField, Scalar } from '@flowact/data';
 import { Avatar, Badge, SearchInput, Stack, Switch, ToggleGroup } from '@flowact/ui-react';
-import { useCallback, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { at, dayText, isTask, makePlan, nameOf, PEOPLE, type Task } from './plan.ts';
 
 const TODAY = at(1, 19, 8);
@@ -20,7 +20,11 @@ export default function BoardToolbar() {
   const [by, setBy] = useState('state');
   const [word, setWord] = useState('');
   const [only, setOnly] = useState(false);
-  const shown = useCallback((task: Task) => isTask(task) && (!only || late(task)) && task.name.toLowerCase().includes(word.trim().toLowerCase()), [only, word]);
+  const shown = useMemo(() => {
+    const look = word.trim().toLowerCase();
+    const wanted = only ? late : isTask;
+    return (task: Task) => isTask(task) && wanted(task) && task.name.toLowerCase().includes(look);
+  }, [only, word]);
   const { field, columns } = BY[by]!;
   return (
     <Stack gap={3}>

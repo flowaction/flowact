@@ -1,6 +1,6 @@
 import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type FieldMessages, type FieldProps, type Mounted } from '@flowact/ui';
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, Directive, effect, ElementRef, inject, input, signal, TemplateRef } from '@angular/core';
+import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, Directive, effect, ElementRef, inject, input, signal, TemplateRef, untracked } from '@angular/core';
 import { SIGNAL, signalSetFn } from '@angular/core/primitives/signals';
 import { Field as UiField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as UiFieldSet } from '@ui-sdk/angular/field';
 import { Label as UiLabel } from '@ui-sdk/angular/label';
@@ -80,7 +80,20 @@ export class Field {
     drawAttrs(() => ({ 'data-orientation': this.orientation() === 'vertical' ? undefined : this.orientation() }));
     // A host directive takes its inputs from the app's template only, and this one is worked out here. This is what the
     // framework itself does to set a signal input.
-    effect(() => signalSetFn(field.invalid[SIGNAL], this.errors().length > 0 || this.invalid() || undefined));
+    // An error that follows the browser's own `invalid` event is not read out, but only until the next timer, and Angular
+    // draws after that. So the event is told once more right before the error is drawn.
+    let quiet = false;
+    const hush = () => {
+      quiet = true;
+      setTimeout(() => (quiet = false), 100);
+    };
+    this.element.addEventListener('invalid', hush, true);
+    effect(() => {
+      const wrong = this.errors().length > 0;
+      signalSetFn(field.invalid[SIGNAL], wrong || this.invalid() || undefined);
+      if (quiet && wrong) untracked(() => this.element.dispatchEvent(new Event('invalid', { cancelable: true })));
+      quiet = false;
+    });
     const read = (): Pick<FieldProps, 'name' | 'required' | 'count' | 'messages'> => given({ name: field.name(), required: this.required(), count: this.count(), messages: this.messages() });
     let mounted: Mounted | undefined;
     afterNextRender(() => (mounted = mountField(this.element, read, (state) => this.found.set(state))));

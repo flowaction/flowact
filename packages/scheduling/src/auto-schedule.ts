@@ -1244,7 +1244,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
         use(from);
         throw error;
       }
-      if ('refusal' in planned) {
+      if (planned.refusal) {
         use(from);
         return { ok: false, refusal: planned.refusal };
       }
