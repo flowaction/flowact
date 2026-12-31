@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { SCREENS, type ScreenName } from '../screens.ts';
 
 /** The example screens as pictures, each in the look it opens in. `tools/pictures.mjs` takes them. */
-export function ScreenCards({ names = Object.keys(SCREENS) as ScreenName[] }: { names?: readonly ScreenName[] }) {
+export function ScreenCards({ names, even }: { names: readonly ScreenName[]; even?: boolean }) {
   return (
-    <ul className="cards">
+    <ul className={even ? 'cards is-even' : 'cards'}>
       {names.map((name) => {
         const { title, text, views } = SCREENS[name];
         return (

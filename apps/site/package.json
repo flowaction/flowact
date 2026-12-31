@@ -21,6 +21,7 @@
     "@flowact/data": "workspace:*",
     "@flowact/theme": "workspace:*",
     "@flowact/time": "workspace:*",
+    "@fontsource-variable/outfit": "5.3.1",
     "@mixmark-io/domino": "2.2.0",
     "astro": "7.5.3",
     "turndown": "7.2.5"

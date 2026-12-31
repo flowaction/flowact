@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { ScreenView } from '../../../../parts/screen-view.tsx';
-import { SCREENS, type ScreenName } from '../../../../screens.ts';
+import { SCREEN_GROUPS, SCREENS, type ScreenName } from '../../../../screens.ts';
 
 type Props = { params: Promise<{ name: string }> };
-const NAMES = Object.keys(SCREENS) as ScreenName[];
+const NAMES = SCREEN_GROUPS.flatMap(({ names }) => names);
 export const dynamicParams = false;
 export const generateStaticParams = () => NAMES.map((name) => ({ name }));
 export const generateMetadata = async ({ params }: Props) => {

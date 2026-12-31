@@ -10,7 +10,8 @@ basic UI is built on. The packed npm package flowact does: their files are
 in its v/ directory, and its copy of this file ends with the name, version and
 license text of each.
 
-Framework logos in docs/brand/frameworks-light.svg and -dark.svg: Simple Icons
+Framework logos in docs/brand/frameworks-light.svg and -dark.svg, and the GitHub
+and npm logos in apps/showcase/src/parts/marks.tsx: Simple Icons
 (simple-icons 15.22.0), CC0 1.0. The React, Vue, Svelte, and Angular logos are
 trademarks of their owners and only name the frameworks this library works with.
 The HTML, CSS, and JavaScript logos come from the same set.

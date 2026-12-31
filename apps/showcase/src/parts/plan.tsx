@@ -1,15 +1,15 @@
 'use client';
 /**
- * The first screen: a plan of three projects the visitor can move. The headline reads the same store as the views, so
- * the launch date in it is always the one the plan gives.
+ * The first screen: what this is, how to install it, and a plan of three projects the visitor can move. The date over the
+ * plan reads the same store as the views, so it is always the one the plan gives.
  */
-import { Button, ButtonLink, ToggleGroup } from '@flowact/ui-react';
+import { Button, ButtonLink, CopyButton, ToggleGroup } from '@flowact/ui-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TASKS } from '../../../demo/src/showcase-data.ts';
 import Board from '../views/board.tsx';
 import Gantt from '../views/gantt.tsx';
 import Grid from '../views/grid.tsx';
-import { PRODUCT } from '../name.ts';
+import { DOCS, PRODUCT } from '../name.ts';
 import { dayText, store } from '../views/plan-data.ts';
 import { LookTabs } from './look-tabs.tsx';
 import { show } from './show.ts';
@@ -20,7 +20,7 @@ const FIRST_DATE = TASKS.find((task) => task.id === LAUNCH)!.end!;
 const long = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const VIEWS = [{ value: 'gantt', label: 'Gantt' }, { value: 'grid', label: 'Grid' }, { value: 'board', label: 'Board' }];
 
-export function Plan() {
+export function Plan({ parts }: { parts: number }) {
   useSyncExternalStore((changed) => store.subscribe(changed), () => store.version, () => 0);
   const [view, setView] = useState('gantt');
   const stage = useRef<HTMLDivElement>(null);
@@ -38,15 +38,18 @@ export function Plan() {
   return (
     <section className="hero">
       <div className="hero-say">
-        {/* The words of the state and the date only: the page has one headline and it stays true. */}
-        <h1 aria-live={showing ? 'off' : 'polite'}>{moved ? 'The launch moved to ' : 'The launch is on '}{dayText(launch, long)}.</h1>
+        <h1>The UI kit for apps that run on plans</h1>
         <div>
-          <p>Drag <b>Order history</b> below and watch that date. <span className="nowrap">{PRODUCT}</span> is the open source UI kit for apps that run on plans, from buttons to Gantt charts.</p>
+          <p>Gantt, grid, scheduler, board, timeline, and charts over one set of records, with {parts} components around them. Open source, for React, Vue, Svelte, and Angular.</p>
           <div className="hero-act">
-            <ButtonLink href="/screens" size="lg" variant="primary" className="on-field">See whole screens</ButtonLink>
-            <ButtonLink href="/components" size="lg" variant="ghost" className="on-field-quiet">Browse the components</ButtonLink>
+            <div className="install"><code>npm install {PRODUCT}</code><CopyButton value={`npm install ${PRODUCT}`} messages={{ copy: 'Copy the install command' }} size="sm" /></div>
+            <ButtonLink href={`${DOCS}/start/`} size="lg" variant="primary" className="on-field">Get started</ButtonLink>
           </div>
         </div>
+      </div>
+      <div className="hero-plan">
+        <p>Drag <b>Order history</b>. The work after it moves, and so does the launch.</p>
+        <p className="hero-date" aria-live={showing ? 'off' : 'polite'}>{moved ? 'Launch moved to ' : 'Launch on '}<strong>{dayText(launch, long)}</strong></p>
       </div>
       <div className="stage" ref={stage}>
         <div className="stage-bar">

@@ -2,16 +2,16 @@
 /** Makes a preset: every axis on the left, a real screen on the right, and the code to take home. */
 import { checkPreset, presetCss } from '@flowact/theme';
 import { PRESETS } from '@flowact/theme/presets';
-import { Button, ColorPicker, CopyButton, Field, FieldGroup, Select, Switch, Tabs, TabPanel, toast, Toaster } from '@flowact/ui-react';
+import { Button, CodeBlock, type CodeToken, ColorPicker, CopyButton, Field, FieldGroup, Select, Switch, Tabs, TabPanel, toast, Toaster } from '@flowact/ui-react';
 import { useEffect, useState } from 'react';
-import { CHOICES, codeOf, make, readCode, sourceOf, type Making } from '../../../demo/src/theme-make.ts';
+import { CHOICES, codeOf, make, readCode, sourceOf, type Making, variableOf } from '../../../demo/src/theme-make.ts';
 import { HOUSE_CODE } from '../house.ts';
 import { restoreLook, setLook } from '../look.ts';
 import { PRODUCT } from '../name.ts';
 import { SCREENS, type ScreenName } from '../screens.ts';
 import { Frame } from './frame.tsx';
 
-const START: Making = { base: 'default', picked: { gray: 'steel' }, seed: '#1d3557' };
+const START: Making = { base: 'default', picked: { gray: 'steel' }, seed: '#1740c8' };
 const GROUPS = [['preset', 'Shape and color'], ['chart', 'Charts'], ['time', 'Plans'], ['display', 'Reader']] as const;
 const words = (value: string) => (value[0]!.toUpperCase() + value.slice(1)).replace(/-/g, ' ');
 const BASES = PRESETS.map((one) => ({ value: one.name, label: words(one.name) }));
@@ -91,9 +91,9 @@ export function Maker() {
         </div>
         <div className="screens-frame"><Frame key={screen} page={`/live/${screen}`} title={`${SCREENS[screen].title}, in the look you make`} /></div>
         <Tabs label="Take it home" defaultValue="code" items={[{ value: 'code', label: 'TypeScript' }, { value: 'css', label: 'CSS' }, { value: 'short', label: 'Preset code' }]}>
-          <TabPanel value="code"><Take text={`import { applyPreset, definePreset } from '${PRODUCT}/theme';\nimport { ${made.basePreset.name.replace(/-(.)/g, (_, c: string) => c.toUpperCase())} } from '${PRODUCT}/theme/presets/${made.basePreset.name}';\n\napplyPreset(document.documentElement, ${sourceOf(made)});`} /></TabPanel>
-          <TabPanel value="css"><Take text={presetCss(made.preset, made.display)} /></TabPanel>
-          <TabPanel value="short"><Take text={code} /></TabPanel>
+          <TabPanel value="code"><Take title="theme.ts" text={`import { applyPreset, definePreset } from '${PRODUCT}/theme';\nimport { ${variableOf(made.basePreset.name)} } from '${PRODUCT}/theme/presets/${made.basePreset.name}';\n\napplyPreset(document.documentElement, ${sourceOf(made)});`} /></TabPanel>
+          <TabPanel value="css"><Take title="theme.css" text={presetCss(made.preset, made.display)} /></TabPanel>
+          <TabPanel value="short"><Take title="Preset code" text={code} /></TabPanel>
         </Tabs>
       </div>
       <Toaster />
@@ -101,9 +101,16 @@ export function Maker() {
   );
 }
 
-const Take = ({ text }: { text: string }) => (
-  <div className="take">
-    <CopyButton value={text} showLabel />
-    <pre tabIndex={0}><code>{text}</code></pre>
-  </div>
-);
+// The code here changes with every choice, so it is colored in the page. It is only TypeScript objects and CSS, so four kinds of piece do.
+const PIECES = /(?<string>'[^'\n]*'|"[^"\n]*")|(?<keyword>\b(?:import|from|const|export)\b)|(?<function>--[\w-]+|\b[\w]+(?=[:(]))|(?<constant>#[\da-fA-F]{3,8}\b|\b\d[\w.%]*|\b(?:true|false)\b)/g;
+const pieces = (line: string): CodeToken[] => {
+  const out: CodeToken[] = [];
+  let at = 0;
+  for (const found of line.matchAll(PIECES)) {
+    const kind = Object.entries(found.groups!).find(([, text]) => text !== undefined)![0];
+    out.push({ text: line.slice(at, found.index) }, { text: found[0], class: `code-${kind}` });
+    at = found.index + found[0].length;
+  }
+  return [...out, { text: line.slice(at) }].filter(({ text }) => text);
+};
+const Take = ({ text, title }: { text: string; title: string }) => <div className="take"><CodeBlock title={title} code={text} tokens={text.split('\n').map(pieces)} /></div>;

@@ -52,6 +52,11 @@
   outline-offset: var(--fs-focus-offset);
 }
 
+/* Headings in the letters of the logo, as on the showcase. */
+:is(h1, h2, h3) {
+  font-family: 'Outfit Variable', var(--fs-font);
+}
+
 /* Plain and square: the product's corner size, no gradient, no drop shadow under text. */
 .site-panel {
   border: var(--fs-border-width) solid var(--fs-border);
@@ -187,14 +192,15 @@
 
 
 /*
- * The source of a live example, as it stands in the demo. It is shown as plain text: these files are long, and a
- * highlighted copy of each one weighed about seventeen times its own size, which put the live demo page past
- * 1.8 MB. Hand-written snippets in the guides keep their highlighting.
+ * The source of a live example. Its pieces carry a class and no style of their own: these files are long, and the
+ * highlighter of the guides would make each one about seventeen times its size.
  */
-.site-source {
+.site-source { position: relative; }
+.site-source pre {
   max-height: 24rem;
+  margin: 0;
   overflow: auto;
-  padding: 0.75rem 1rem;
+  padding: 3rem 1rem 0.75rem;
   border: var(--fs-border-width) solid var(--fs-border);
   border-radius: var(--fs-radius);
   background: var(--fs-surface-1);
@@ -204,6 +210,26 @@
   line-height: 1.5;
   tab-size: 2;
 }
+.site-copy {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 1rem;
+  padding: 0.25rem 0.75rem;
+  border: var(--fs-border-width) solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-bg);
+  color: var(--fs-fg);
+  font: inherit;
+  font-size: var(--sl-text-xs);
+  cursor: pointer;
+}
+:root { --code-red: #ff9d8e; --code-blue: #9db4ff; --code-violet: #d3adff; --code-green: #7fdcaa; --code-gray: #b9c3d2; }
+:root[data-theme='light'] { --code-red: #9f1d16; --code-blue: #1740c8; --code-violet: #6d33b8; --code-green: #0d5c36; --code-gray: #47505e; }
+.code-keyword { color: var(--code-violet); }
+:is(.code-string, .code-string-expression) { color: var(--code-red); }
+.code-function { color: var(--code-blue); }
+:is(.code-constant, .code-parameter, .code-link) { color: var(--code-green); }
+.code-comment { color: var(--code-gray); font-style: italic; }
 
 /* The two buttons under the home page's first sentence. */
 .site-actions {

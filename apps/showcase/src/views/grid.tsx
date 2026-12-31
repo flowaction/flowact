@@ -11,5 +11,5 @@ const columns: GridColumn<Task>[] = [
 const query = { filter: isTask };
 
 export default function PlanGrid() {
-  return <Grid<Task> source={store} columns={columns} query={query} rowHeight={34} zone="UTC" locale="en-US" label="Tasks" />;
+  return <Grid<Task> source={store} columns={columns} query={query} rowHeight={39} zone="UTC" locale="en-US" label="Tasks" />;
 }

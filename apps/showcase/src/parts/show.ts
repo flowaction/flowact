@@ -1,6 +1,6 @@
 /**
  * The one thing that moves by itself: once, a hand takes the bar of a task and pulls it, the work after it follows, and
- * then all of it goes back. The plan is really moved, so the date in the headline is the date of the plan.
+ * then all of it goes back. The plan is really moved, so the date over it is the date of the plan.
  */
 import type { Minute } from '@flowact/scheduling';
 import { store } from '../views/plan-data.ts';
@@ -38,7 +38,7 @@ export async function show(stage: HTMLElement, signal: AbortSignal): Promise<voi
   const hand = document.createElement('div');
   hand.className = 'show-hand';
   hand.setAttribute('aria-hidden', 'true');
-  hand.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 2.5v16l4.2-3.9 2.7 6.2 2.7-1.2-2.7-6h5.8z" fill="#fff" stroke="#10233d" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  hand.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 2.5v16l4.2-3.9 2.7 6.2 2.7-1.2-2.7-6h5.8z" fill="#fff" stroke="#14181f" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const [x, y] = [box.left - around.left + Math.min(box.width / 2, 60), box.top - around.top + box.height / 2];
   hand.style.translate = `${x}px ${y}px`;
   stage.append(hand);

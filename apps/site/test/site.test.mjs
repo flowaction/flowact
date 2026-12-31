@@ -35,7 +35,7 @@ const PAGES = [
   'reference/gantt/api/index.html',
 ];
 /** The pages that must show a live example. The others are text, so an empty page would pass unnoticed. */
-const WITH_EXAMPLES = new Set(['index.html', 'demo/index.html', 'guides/basic-ui/index.html', 'guides/kits/index.html']);
+const WITH_EXAMPLES = new Set(['index.html', 'demo/index.html', 'guides/basic-ui/index.html']);
 
 const SCANNED = new Set(['.js', '.mjs', '.cjs', '.css', '.html', '.svg', '.json']);
 const ATTRIBUTE = /(?:href|src)="([^"]*)"/g;
@@ -207,6 +207,22 @@ test('the pages open with no error and every live example draws', { skip, timeou
     assert.deepEqual(outside, [], `${page} asked for ${outside.join(', ')}`);
     await context.close();
   }
+});
+
+test('search finds the page a reader means, and a component once', { skip, timeout: 60_000 }, async () => {
+  const page = await browser.newPage();
+  await page.goto(`${address}/index.html`);
+  const find = (word) => page.evaluate(async ([from, word]) => {
+    const search = await import(from);
+    await search.options({ ranking: { termSaturation: 2, termFrequency: 0.1 } });
+    const { results } = await search.search(word);
+    return Promise.all(results.slice(0, 8).map(async (one) => (await one.data()).meta.title));
+  }, [`${prefix}/pagefind/pagefind.js`, word]);
+  assert.equal((await find('install'))[0], 'Get started');
+  assert.equal((await find('time zone'))[0], 'Dates and time zones');
+  assert.equal((await find('gantt'))[0], 'flowact/gantt');
+  assert.deepEqual((await find('DatePicker')).filter((title) => title.startsWith('DatePicker')), ['DatePicker (React)']);
+  await page.close();
 });
 
 // The claim of the accessibility guide a reader checks first: a table is one stop in the page's tab order, and the

@@ -10,6 +10,8 @@ export const BUTTON_CSS =
   '.fs-btn[data-tone="danger"]:not([data-variant="destructive"]){--_fg:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg))}a.fs-btn{text-decoration:none}' +
   '.fs-btn > .fs-spinner{position:absolute}.fs-btn:has(> .fs-spinner){color:transparent}.fs-btn:has(> .fs-spinner) > .fs-icon{opacity:0}.fs-btn > .fs-spinner{color:var(--_fg)}' +
   '.fs-btn[aria-disabled="true"]:not([aria-busy]){opacity:.5;cursor:not-allowed}' +
+  // An svg of the app has no size of its own.
+  '.fs-btn[data-icon] > svg:not([class]):not([width]){width:16px;height:16px}' +
   SPINNER_CSS;
 
 /** Props of a button the kit reads. Everything else goes to the element. */

@@ -357,7 +357,7 @@ The same menu at the pointer, on a right click, a long press, or Shift+F10 on an
 
 ```svelte
 <script lang="ts">
-  import { Card, ContextMenu, type MenuEntry } from 'flowact/svelte';
+  import { Card, CardContent, ContextMenu, type MenuEntry } from 'flowact/svelte';
 
   const items: readonly MenuEntry[] = [{ label: 'Copy' }, { label: 'Paste' }];
   const choose = (value: string) => console.log(value);
@@ -365,7 +365,7 @@ The same menu at the pointer, on a right click, a long press, or Shift+F10 on an
 
 <ContextMenu items={items} onSelect={choose}>
   {#snippet trigger(props)}
-    <Card tabindex={0} {...props}>Right click here</Card>
+    <Card tabindex={0} {...props}><CardContent>Right click here</CardContent></Card>
   {/snippet}
 </ContextMenu>
 ```
@@ -2661,9 +2661,7 @@ A link in a text. Draws `a`, or the element `as` names.
 </script>
 
 <Text>
-  Read the 
-  <Link href="/guide">guide</Link>
-   first.
+  Read the <Link href="/guide">guide</Link> first.
 </Text>
 ```
 
@@ -3452,7 +3450,7 @@ Buttons, toggles, menus and fields with one tab stop. `Toggle` and `ToggleGroup`
   </ToolbarGroup>
   <ToolbarSeparator />
   <ToolbarLink href="/help">Help</ToolbarLink>
-  <ToolbarInput label="Find" />
+  <ToolbarInput label="Find" placeholder="Find" />
 </Toolbar>
 ```
 
@@ -4316,9 +4314,7 @@ Code inside a text. Draws `code`, or the element `as` names.
 </script>
 
 <Text>
-  Run 
-  <Code>npm test</Code>
-   first.
+  Run <Code>npm test</Code> first.
 </Text>
 ```
 
@@ -4748,14 +4744,14 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ```svelte
 <script lang="ts">
-  import { Card, Carousel } from 'flowact/svelte';
+  import { Card, CardContent, Carousel } from 'flowact/svelte';
 
   const places = ['Dunes', 'Forest', 'Glacier'];
 </script>
 
 <Carousel label="Places" items={places}>
   {#snippet children(item)}
-    <Card>{item}</Card>
+    <Card><CardContent>{item}</CardContent></Card>
   {/snippet}
 </Carousel>
 ```

@@ -8,6 +8,7 @@
  */
 import { TabItem, Tabs } from '@astrojs/starlight/components';
 import { href } from '../../site.config.mjs';
+import { paint } from '../../../showcase/src/paint.ts';
 
 // The demo's pages and their sources, found by the bundler rather than by a path put together at run time. Only
 // the sources an example asks for are read.
@@ -67,7 +68,7 @@ const variants = await Promise.all(
     return {
       label,
       name,
-      source: key ? published(await sources[key]()) : undefined,
+      source: key ? await paint(published(await sources[key]()), label === 'Angular' ? 'angular-ts' : (key.slice(key.lastIndexOf('.') + 1) as 'ts')) : undefined,
       path: key ? `apps/demo/src/${entry}` : undefined,
     };
   }),
@@ -107,7 +108,10 @@ const query = `?${search ? `${search}&` : ''}theme=default&mode=system`;
             <details>
               <summary>Source, {variant.path}</summary>
               <p>It runs in this repository's demo, so files it imports by a relative path are next to it there.</p>
-              <pre class="site-source"><code>{variant.source}</code></pre>
+              <div class="site-source">
+                <button type="button" class="site-copy">Copy code</button>
+                <pre tabindex="0"><code>{variant.source.tokens.map((line, n) => <>{n > 0 && '\n'}{line.map((one) => one.class ? <span class={one.class}>{one.text}</span> : one.text)}</>)}</code></pre>
+              </div>
             </details>
           )}
         </TabItem>
@@ -118,6 +122,14 @@ const query = `?${search ? `${search}&` : ''}theme=default&mode=system`;
 </div>
 
 <script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.site-copy')) {
+    button.addEventListener('click', async () => {
+      const done = await navigator.clipboard.writeText(button.nextElementSibling!.textContent!).then(() => 'Copied', () => 'Copy failed');
+      button.textContent = done;
+      setTimeout(() => (button.textContent = 'Copy code'), 2000);
+    });
+  }
+
   // Keeps every live example on the page in the reader's theme. The demo pages read `theme` and `mode` from their
   // own query (apps/demo/src/theme-query.ts), so a change is one new frame address, not a second copy of the theme.
   // A frame still set to `mode=system` already shows the reader's own setting, so it is left alone and never

@@ -52,7 +52,7 @@ export function ScreenView({ name }: { name: ScreenName }) {
           <ButtonLink href={`/live/${name}?preset=${preset}`} target="_blank" size="sm">Open alone</ButtonLink>
         </div>
         {/* The screen stays while the code is read, with what the visitor did in it. */}
-        <div className="screens-frame" hidden={show === 'code'}><Frame page={`/live/${name}`} title={`${title}: ${text}`} width={width === 'full' ? undefined : Number(width)} own={{ preset, display: AS_MADE }} /></div>
+        <div className="screens-frame" data-screen={name} hidden={show === 'code'}><Frame page={`/live/${name}`} title={`${title}: ${text}`} width={width === 'full' ? undefined : Number(width)} own={{ preset, display: AS_MADE }} /></div>
         {show === 'code' && <Code key={file} from={`/source/${name}/${file}`} label={`Code of ${title}`} tall />}
       </div>
       <div className="screen-notes">

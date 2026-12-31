@@ -12,7 +12,7 @@ head:
 import { LinkButton } from '@astrojs/starlight/components';
 import Example from '../../components/Example.astro';
 import Views from '../../components/Views.astro';
-import { href } from '../../../site.config.mjs';
+import { href, showcase } from '../../../site.config.mjs';
 import frameworksLight from '../../../../../docs/brand/frameworks-light.svg';
 import frameworksDark from '../../../../../docs/brand/frameworks-dark.svg';
 
@@ -22,6 +22,7 @@ and charts that show and edit the schedules of many projects on one screen.
 <div class="site-actions">
   <LinkButton href={href('/start/')} icon="right-arrow">Get started</LinkButton>
   <LinkButton href={href('/demo/')} variant="secondary">Live demo</LinkButton>
+  <LinkButton href={showcase} variant="secondary">Showcase</LinkButton>
 </div>
 
 <div class="site-frameworks">

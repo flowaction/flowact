@@ -19,3 +19,7 @@ overrides:
   # Removing it: pnpm takes `-` as "do not install this one".
   'sharp:optional': '-'
   '@astrojs/mdx': 8.1.1
+  # svgo 4.1.0, which Astro brings, still asks for versions with known faults. Drop these three once svgo moves on.
+  css-select: 7.0.0
+  css-what: 8.1.0
+  domutils: 4.1.2

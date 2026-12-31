@@ -1,19 +1,24 @@
 // The showcase in Chrome, on the built site: every page and every framed screen opens without an error and without a
-// request to another host, the headline follows the plan, one look reaches the site and its frames, and axe finds nothing
+// request to another host, the launch date follows the plan, one look reaches the site, and axe finds nothing
 // serious. Takes the machine-wide browser lock.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import { availableParallelism } from 'node:os';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
-import { PART_GROUPS, SCREENS } from '../src/screens.ts';
+import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
+import { partsOf } from '../src/index-of-parts.ts';
+import { SCREEN_COUNT, SCREEN_GROUPS, SCREENS } from '../src/screens.ts';
+import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
 const here = new URL('..', import.meta.url).pathname;
 const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/themes', '/open', '/scale', '/create'];
-const LIVE = [...Object.keys(SCREENS).map((name) => `/live/${name}`), ...PART_GROUPS.map(([name]) => `/live/parts/${name}`)];
+const PRESET_NAMES = readdirSync(`${here}../../packages/theme/src/presets`).map((file) => file.slice(0, -3)).filter((name) => name !== 'index');
+const LIVE = Object.keys(SCREENS).map((name) => `/live/${name}`);
 let server;
 let browser;
 let address;
@@ -73,6 +78,71 @@ test('every framed page draws, with no error and nothing asked of another host',
   }
 });
 
+test('every page leads to the docs, GitHub and npm, and an address with no page leads back', { skip }, async () => {
+  for (const path of [...PAGES, '/no-such-page']) {
+    const { page } = await open(path);
+    for (const [name, href] of [['Docs', DOCS], ['GitHub', REPOSITORY], ['npm', NPM]]) assert.equal(await page.locator('.head').getByRole('link', { name, exact: true }).getAttribute('href'), href, `${path}: ${name}`);
+    await page.close();
+  }
+  const { page } = await open('/no-such-page');
+  await page.getByRole('link', { name: 'Find a component' }).click();
+  await page.waitForURL('**/components');
+  await page.close();
+});
+
+test('every component stands in one set, and every screen in one group', () => {
+  const parts = partsOf();
+  assert.ok(parts.length >= 109);
+  assert.deepEqual(parts.filter((part) => !part.text).map(({ name }) => name), [], 'a component without a sentence');
+  assert.deepEqual(SETS.filter(({ id }) => !parts.some((part) => part.set === id)), []);
+  assert.deepEqual(SCREEN_GROUPS.flatMap(({ names }) => names).sort(), Object.keys(SCREENS).sort());
+  assert.ok(Object.keys(SCREENS).length > Number.parseInt(SCREEN_COUNT));
+});
+
+test('the scene of every set draws, and nothing sticks out of its place', { skip }, async () => {
+  for (const width of [1440, 390]) {
+    const { page, wrong } = await open('/components', { viewport: { width, height: 900 } });
+    for (const { id } of SETS) {
+      await page.locator(`.scene[data-set="${id}"]`).scrollIntoViewIfNeeded();
+      await page.locator(`.scene[data-set="${id}"] .cell`).first().waitFor();
+    }
+    const out = await page.evaluate(() => [...document.querySelectorAll('.cell')].filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.querySelector('h3').textContent));
+    assert.deepEqual(out, [], `at ${width} px`);
+    assert.deepEqual(wrong, []);
+    await page.close();
+  }
+});
+
+/** Runs `check` over the list, six at a time, or one for each core where there are fewer. */
+const each = async (list, check) => {
+  const rest = [...list];
+  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
+    while (rest.length) await check(rest.shift());
+  }));
+};
+
+test('every component runs its own example, in the middle or over the width', { skip }, async () => {
+  const off = [];
+  await each(partsOf(), async ({ name }) => {
+    for (const width of [1440, 390]) {
+      const { page, wrong } = await open(`/components/${name}`, { viewport: { width, height: 900 } });
+      await page.waitForFunction(() => document.querySelector('.example > div')?.childElementCount);
+      const said = await page.evaluate(() => {
+        const example = document.querySelector('.example');
+        const room = example.firstElementChild.getBoundingClientRect();
+        const shown = [...example.firstElementChild.children].filter((one) => getComputedStyle(one).position !== 'fixed').map((one) => one.getBoundingClientRect()).filter((box) => box.width > 2);
+        const start = Math.min(...shown.map(({ left }) => left)) - room.left;
+        const end = room.right - Math.max(...shown.map(({ right }) => right));
+        return example.scrollWidth > example.clientWidth || Math.abs(start - end) > 12 ? `${Math.round(start)} px before it, ${Math.round(end)} px after it` : '';
+      });
+      if (said) off.push(`${name} at ${width}: ${said}`);
+      if (wrong.length) off.push(`${name}: ${wrong.join(' ')}`);
+      await page.close();
+    }
+  });
+  assert.deepEqual(off, []);
+});
+
 for (const width of [1440, 390]) {
   test(`the pages at ${width} px: no error, no sideways scroll, nothing serious from axe`, { skip }, async () => {
     for (const path of PAGES) {
@@ -91,9 +161,9 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('dragging a task moves the launch in the headline, and undo brings it back', { skip }, async () => {
+test('dragging a task moves the launch date, and undo brings it back', { skip }, async () => {
   const { page } = await open('/');
-  const said = () => page.locator('h1').innerText();
+  const said = () => page.locator('.hero-date').innerText();
   await page.keyboard.press('Shift'); // ends the show, so the plan is the visitor's
   const first = await said();
   const bar = page.locator('.fs-gantt-bar[data-id="p3"]');
@@ -103,17 +173,17 @@ test('dragging a task moves the launch in the headline, and undo brings it back'
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 8 });
   await page.mouse.up();
-  await page.waitForFunction((text) => document.querySelector('h1').innerText !== text, first);
-  assert.match(await said(), /^The launch moved to \w+, (February|March) \d+\.$/);
+  await page.waitForFunction((text) => document.querySelector('.hero-date').innerText !== text, first);
+  assert.match(await said(), /^Launch moved to \w+, (February|March) \d+$/);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await page.waitForFunction((text) => document.querySelector('h1').innerText === text, first);
+  await page.waitForFunction((text) => document.querySelector('.hero-date').innerText === text, first);
   await page.close();
 });
 
 test('the first page shows by itself that the plan moves, and leaves nothing behind', { skip }, async () => {
   const { page, wrong } = await open('/');
-  await page.getByRole('heading', { level: 1, name: 'The launch moved to Monday, March 1.' }).waitFor();
-  await page.getByRole('heading', { level: 1, name: 'The launch is on Monday, February 22.' }).waitFor();
+  await page.getByText('Launch moved to Monday, March 1').waitFor();
+  await page.getByText('Launch on Monday, February 22').waitFor();
   await page.locator('.show-hand').waitFor({ state: 'detached' });
   assert.ok(await page.getByRole('button', { name: 'Undo' }).isDisabled());
   assert.deepEqual(wrong, []);
@@ -121,7 +191,7 @@ test('the first page shows by itself that the plan moves, and leaves nothing beh
   const still = await open('/', { reducedMotion: 'reduce' });
   await still.page.waitForTimeout(2600);
   assert.equal(await still.page.locator('.show-hand').count(), 0);
-  assert.match(await still.page.locator('h1').innerText(), /February 22/);
+  assert.match(await still.page.locator('.hero-date').innerText(), /February 22/);
   await still.page.close();
 });
 
@@ -138,18 +208,6 @@ test('an edit in one view is there in the next', { skip }, async () => {
   assert.match(await row.innerText(), /Design/);
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.fs-grid-row')].some((one) => /Book venues/.test(one.textContent) && /No team yet/.test(one.textContent)));
-  assert.deepEqual(wrong, []);
-  await page.close();
-});
-
-test('every component runs its own example', { skip }, async () => {
-  const { page, wrong } = await open('/components');
-  await page.waitForFunction(() => document.documentElement.dataset.fsPreset);
-  const examples = page.locator('.example');
-  const count = await examples.count();
-  assert.ok(count >= 109);
-  for (let i = 0; i < count; i += 3) await examples.nth(i).scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => [...document.querySelectorAll('.example > div')].every((one) => one.childNodes.length));
   assert.deepEqual(wrong, []);
   await page.close();
 });
@@ -201,13 +259,13 @@ test('a screen opens in the look it was made with, and another one stays in the 
   await page.close();
 });
 
-test('a look from the themes reaches the site, its frames and the next page', { skip }, async () => {
+test('a look from the themes reaches the site and the next page', { skip }, async () => {
   const { page } = await open('/themes');
   await page.getByRole('button', { name: 'Retro' }).click();
   await page.locator('html[data-fs-preset="retro"][data-fs-mode="dark"]').waitFor({ state: 'attached' });
   await page.locator('.head a[href="/components"]').click();
   await page.waitForURL('**/components');
-  await page.frameLocator('iframe').first().locator('html[data-fs-preset="retro"]').waitFor({ state: 'attached' });
+  await page.locator('html[data-fs-preset="retro"] .scene .cell').first().waitFor();
   await page.close();
 });
 
@@ -268,4 +326,65 @@ test('the maker: a choice, its address opened by another person, and a code that
   await broken.page.getByText('That preset code does not read').first().waitFor();
   assert.deepEqual(broken.wrong, []);
   await broken.page.close();
+});
+
+test('the header stays with the reader: always on a desk, on the way up on a phone', { skip }, async () => {
+  const desk = await open('/');
+  await desk.page.getByRole('link', { name: 'myflowaction, home' }).waitFor();
+  await desk.page.mouse.wheel(0, 1500);
+  await desk.page.waitForFunction(() => scrollY > 1000);
+  await desk.page.getByRole('banner').getByRole('link', { name: 'Charts' }).click();
+  await desk.page.waitForURL('**/charts');
+  assert.deepEqual(desk.wrong, []);
+  await desk.page.close();
+  const { page, wrong } = await open('/', { viewport: { width: 390, height: 844 } });
+  const edge = (shown) => page.waitForFunction((want) => (document.querySelector('.head').getBoundingClientRect().bottom > 1) === want, shown);
+  await edge(true);
+  // The header listens once React runs. A slow machine can scroll before that, and the next move counts.
+  await page.mouse.wheel(0, 1500);
+  await page.waitForFunction(() => scrollY > 1000);
+  await page.waitForLoadState('networkidle');
+  await page.mouse.wheel(0, 300);
+  await edge(false);
+  await page.mouse.wheel(0, -200);
+  await edge(true);
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('code is colored, and every color can be read in every preset, light and dark', { skip }, async () => {
+  const { page, wrong } = await open('/components/Combobox');
+  await page.locator('.code-keyword').first().waitFor();
+  const low = [];
+  for (const preset of ['house', ...PRESET_NAMES]) {
+    for (const mode of ['light', 'dark']) {
+      await page.evaluate((look) => sessionStorage.setItem('flowact-look', JSON.stringify(look)), { preset, display: { mode } });
+      await page.reload();
+      await page.waitForFunction(([name, want]) => document.documentElement.dataset.fsPreset === name && (document.documentElement.dataset.fsMode === want || name === 'print'), [preset, mode]) // print is light alone;
+      low.push(...await page.evaluate((name) => {
+        const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const light = (color) => {
+          paint.clearRect(0, 0, 1, 1);
+          paint.fillStyle = color;
+          paint.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const block = document.querySelector('.fs-codeblock');
+        const ground = light(getComputedStyle(block).backgroundColor);
+        return ['keyword', 'string', 'function', 'constant', 'comment'].flatMap((kind) => {
+          const piece = document.createElement('span');
+          piece.className = `code-${kind}`;
+          block.append(piece);
+          const ink = light(getComputedStyle(piece).color);
+          piece.remove();
+          const ratio = (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05);
+          return ratio < 4.5 ? [`${name} ${kind} ${ratio.toFixed(2)}`] : [];
+        });
+      }, `${preset} ${mode}`));
+    }
+  }
+  assert.deepEqual(low, []);
+  assert.deepEqual(wrong, []);
+  await page.close();
 });

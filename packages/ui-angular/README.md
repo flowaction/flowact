@@ -420,13 +420,13 @@ The same menu at the pointer, on a right click, a long press, or Shift+F10 on an
 
 ```ts
 import { Component } from '@angular/core';
-import { Card, ContextMenu, Trigger, type MenuEntry } from 'flowact/angular';
+import { Card, CardContent, ContextMenu, Trigger, type MenuEntry } from 'flowact/angular';
 
 @Component({
   selector: 'app-context-menu-example',
-  imports: [Card, ContextMenu, Trigger],
+  imports: [Card, CardContent, ContextMenu, Trigger],
   template: `
-    <div fsCard [fsTrigger]="contextMenu" tabindex="0">Right click here</div>
+    <div fsCard [fsTrigger]="contextMenu" tabindex="0"><div fsCardContent>Right click here</div></div>
     <fs-context-menu #contextMenu [items]="items" (select)="choose($event.value)" />
   `,
 })
@@ -2940,9 +2940,7 @@ import { Link, Text } from 'flowact/angular';
   imports: [Link, Text],
   template: `
     <p fsText>
-      Read the 
-      <a fsLink href="/guide">guide</a>
-       first.
+      Read the <a fsLink href="/guide">guide</a> first.
     </p>
   `,
 })
@@ -3762,7 +3760,7 @@ import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput, ToolbarLink, Toolba
       </div>
       <div fsToolbarSeparator></div>
       <a fsToolbarLink href="/help">Help</a>
-      <input fsToolbarInput label="Find" />
+      <input fsToolbarInput label="Find" placeholder="Find" />
     </div>
   `,
 })
@@ -4642,9 +4640,7 @@ import { Code, Text } from 'flowact/angular';
   imports: [Code, Text],
   template: `
     <p fsText>
-      Run 
-      <code fsCode>npm test</code>
-       first.
+      Run <code fsCode>npm test</code> first.
     </p>
   `,
 })
@@ -5026,14 +5022,14 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 
 ```ts
 import { Component } from '@angular/core';
-import { Card, Carousel, CarouselSlide } from 'flowact/angular';
+import { Card, CardContent, Carousel, CarouselSlide } from 'flowact/angular';
 
 @Component({
   selector: 'app-carousel-example',
-  imports: [Card, Carousel, CarouselSlide],
+  imports: [Card, CardContent, Carousel, CarouselSlide],
   template: `
     <fs-carousel label="Places" [items]="places">
-      <ng-template fsCarouselSlide let-item><div fsCard>{{ item }}</div></ng-template>
+      <ng-template fsCarouselSlide let-item><div fsCard><div fsCardContent>{{ item }}</div></div></ng-template>
     </fs-carousel>
   `,
 })

@@ -10,5 +10,5 @@ const views = ['month', 'agenda'] as const;
 const now = () => wall(TODAY);
 
 export default function PlanCalendar() {
-  return <Scheduler<Task> store={store} fields={fields} writer={writer} groups={groups} title={(task) => (isTask(task) ? task.name : `${task.name}, done`)} views={views} view="month" date={wall(TODAY)} now={now} calendar={calendar} zone="UTC" locale="en-US" label="Calendar of the plan" />;
+  return <Scheduler<Task> store={store} fields={fields} writer={writer} groups={groups} title={(task) => (isTask(task) ? task.name : `${task.name}, done`)} views={views} view="month" date={wall(TODAY + 9 * 1440)} now={now} calendar={calendar} zone="UTC" locale="en-US" label="Calendar of the plan" />;
 }
