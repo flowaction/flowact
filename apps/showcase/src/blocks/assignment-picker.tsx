@@ -26,7 +26,7 @@ export default function AssignmentPicker() {
                         <ItemMedia><Avatar name={nameOf(who)} size="sm" decorative /></ItemMedia>
                         <ItemContent><ItemTitle>{nameOf(who)}</ItemTitle>{over ? <Badge size="sm" tone="warning">{share + BUSY[who]! - 100}% too much</Badge> : <ItemDescription>{100 - BUSY[who]! - share}% left</ItemDescription>}</ItemContent>
                         <ItemActions>
-                          <NumberInput aria-label={`Share of ${nameOf(who)}`} size="sm" min={10} max={100} step={10} suffix="%" value={share} onChange={(next) => setGiven(given.map((one) => (one.who === who ? { who, share: next ?? 10 } : one)))} style={{ inlineSize: 92 }} />
+                          <div style={{ inlineSize: 92 }}><NumberInput aria-label={`Share of ${nameOf(who)}`} size="sm" min={10} max={100} step={10} suffix="%" value={share} onChange={(next) => setGiven(given.map((one) => (one.who === who ? { who, share: next ?? 10 } : one)))} /></div>
                           <IconButton size="sm" variant="ghost" label={`Take ${nameOf(who)} off`} onPress={() => setGiven(given.filter((one) => one.who !== who))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg></IconButton>
                         </ItemActions>
                       </Item></li>
