@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { evenKeys, isOrderKey, keyBetween, keysBetween, type RankField, type RankOrder } from '@flowact/dom';
+export { evenKeys, isOrderKey, keyBetween, keysBetween, type FirstViewOptions, type RankField, type RankOrder } from '@flowact/dom';
 
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
@@ -206,6 +206,10 @@ export interface KanbanEvents {
     };
 }
 
+export interface KanbanFirstView<R> extends FirstViewOptions {
+    readonly card: (record: R) => string;
+}
+
 export interface KanbanMessages {
     readonly board: string;
     help(editable: boolean, related: boolean): string;
@@ -366,6 +370,8 @@ export declare function createKanban<R>(container: HTMLElement, options: KanbanO
 export declare function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): Board<R>;
 
 export declare function kanbanCard<R>(parts: CardParts<R>): (el: HTMLElement) => CardView<R>;
+
+export declare function kanbanFirstView<R>(options: Omit<KanbanOptions<R>, 'card' | 'editor'>, first: KanbanFirstView<R>): string;
 
 export declare function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>): Scene;
 ```

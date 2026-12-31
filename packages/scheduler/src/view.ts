@@ -4,7 +4,7 @@
  * through editOccurrence after a scope dialog; every commit is one store transaction.
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropFirstView, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
@@ -774,7 +774,7 @@ const midnight = (t: number): WallTime => (Math.floor(t / DAY) * DAY) as WallTim
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** The browser's current wall time in `zone`, or in its own zone. */
-function wallNow(zone: string | undefined): WallTime {
+export function wallNow(zone: string | undefined): WallTime {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
   const p: Partial<Record<string, number>> = {};
   for (const part of f.formatToParts(Date.now())) p[part.type] = Number(part.value);
@@ -782,7 +782,7 @@ function wallNow(zone: string | undefined): WallTime {
 }
 
 /** Formatters read wall times on the UTC axis, which is how WallTime is defined. */
-function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
+export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
   const f = (o: DateFields) => dateText(text, o);
   const time = f({ hour: 'numeric', minute: '2-digit' });
   const hour = f({ hour: 'numeric' });
@@ -1501,6 +1501,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   help.id = `fs-sched-help-${instances}`;
   help.hidden = true;
   root.append(bar, main, live, pop, dialog, help);
+  dropFirstView(container);
   container.append(root);
 
   const announce = (message: string): void => {

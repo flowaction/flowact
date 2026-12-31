@@ -6,7 +6,7 @@
  * header rows as the first rows of the grid and the summary row, when a column has an aggregate, as the last.
  */
 import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type PivotRequest, type DerivedRows, type FilterNode, type FilterSupport, type Id, type QuerySupport, type Row, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
-import { activeIn, announce as sayIn, placeInOrder, rootOf, type OpenInfo } from '@flowact/dom';
+import { activeIn, announce as sayIn, dropFirstView, placeInOrder, rootOf, type OpenInfo } from '@flowact/dom';
 import type { Sheet } from '@flowact/export';
 import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
@@ -1236,6 +1236,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       refresh();
     });
   }
+  dropFirstView(container);
   container.append(...(refusal ? [refusal] : []), ...(again ? [again] : []), grid, liveRegion);
   const pop = createPopup(container, rtl);
   const fillHandle = doc.createElement('div');

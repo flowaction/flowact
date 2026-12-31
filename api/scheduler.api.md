@@ -3,6 +3,8 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { type FirstViewOptions } from '@flowact/dom';
+
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
 export interface AgendaDay {
@@ -538,6 +540,8 @@ export declare function occurrences<R>(source: EventSource<R>, window: WallRange
 }): Occurrence[];
 
 export declare function resourceRows(occs: readonly Occurrence[], options: ResourceRowsOptions): ResourceRow[];
+
+export declare function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOptions<R, U>, 'editor'>, first?: boolean | FirstViewOptions): string;
 
 export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]): SchedulerGridView<R>;
 

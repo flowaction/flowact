@@ -5,7 +5,7 @@
  * Enter or a double click on a card opens its editor in a modal dialog; a save is one store transaction.
  */
 import { historyKey, sameValue, type FieldOf, type Id, type Relation, type RelationField, type Scalar, type SortKey, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, rootOf, watchMenu, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
+import { activeIn, announce as sayIn, dropFirstView, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, rootOf, watchMenu, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type ColumnDef, type LaneDef, type MoveRefusal, type WipState } from './board.ts';
@@ -369,6 +369,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   ph.setAttribute('aria-label', msgs.dropPosition);
   ph.tabIndex = -1;
   ph.style.height = `${cardHeight}px`;
+  dropFirstView(container);
   container.append(root);
 
   let board: Board<R> = deriveBoard(store, config);

@@ -41,6 +41,44 @@ export interface EdgeScroll {
     readonly stop: () => void;
 }
 
+export type FirstViewCell = string | readonly string[];
+
+export interface FirstViewColumn {
+    readonly header: string;
+    readonly width?: number;
+    readonly align?: 'start' | 'center' | 'end' | undefined;
+    readonly sort?: 'asc' | 'desc' | undefined;
+}
+
+export interface FirstViewOptions {
+    readonly rows?: number;
+    readonly nonce?: string;
+}
+
+export interface FirstViewRow {
+    readonly cells: readonly FirstViewCell[];
+    readonly group?: boolean;
+    readonly indent?: number;
+    readonly at?: number;
+}
+
+export interface FirstViewTable {
+    readonly label?: string | undefined;
+    readonly title?: string;
+    readonly columns: readonly FirstViewColumn[];
+    readonly bands?: readonly (readonly {
+        readonly from: number;
+        readonly to: number;
+        readonly label: string;
+    }[])[];
+    readonly filters?: boolean;
+    readonly rows: readonly FirstViewRow[];
+    readonly more?: number;
+    readonly foot?: readonly FirstViewRow[];
+    readonly rowHeight?: number | undefined;
+    readonly itemHeight?: number;
+}
+
 export declare const LONG_PRESS_MS = 500;
 
 export declare const LONG_PRESS_TOLERANCE_PX = 15;
@@ -161,11 +199,17 @@ export declare function createVirtualList<T>(container: HTMLElement, options: Vi
 
 export declare function dragSource(el: HTMLElement, item: DragItem | (() => DragItem | null)): () => void;
 
+export declare function dropFirstView(host: Element): void;
+
 export declare function dropZone(zone: DropZone): () => void;
 
 export declare function edgeScroll(el: HTMLElement, onScroll: () => void, inset?: () => number): EdgeScroll;
 
 export declare function evenKeys(n: number): string[];
+
+export declare function firstViewHtml(table: FirstViewTable, first?: boolean | FirstViewOptions): string;
+
+export declare function firstViewRows(first?: boolean | FirstViewOptions): number;
 
 export declare function holdPan(el: HTMLElement, pointer: number, dragging: () => boolean, also?: EventTarget | null): void;
 

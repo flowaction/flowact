@@ -5,7 +5,7 @@ Public surface of the package's `.` export, generated from its declarations with
 ```ts
 export { type ColumnFilter, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
 
-export { type RankField, type RankOrder } from '@flowact/dom';
+export { type FirstViewOptions, type RankField, type RankOrder } from '@flowact/dom';
 
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
@@ -628,6 +628,10 @@ export declare function createFilterPanel<R>(container: HTMLElement, options: Fi
 export declare function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R>;
 
 export declare function createPivotPanel<R>(container: HTMLElement, options: PivotPanelOptions<R>): PivotPanel<R>;
+
+export declare function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & {
+    readonly rowDetail?: unknown;
+}, first?: boolean | FirstViewOptions): string;
 
 export declare const gridPivot: GridPivotEngine;
 

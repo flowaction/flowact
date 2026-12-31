@@ -1,7 +1,7 @@
 import { deriveBuckets, type Connection, type Id, type RowSource, type Store } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropFirstView, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
@@ -527,7 +527,7 @@ const refusal = (said: string): DropResult => ({ kind: 'refused', said });
 const localZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The browser's current wall time in `zone`. */
-function wallNow(zone: string): WallTime {
+export function wallNow(zone: string): WallTime {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
   const p: Partial<Record<string, number>> = {};
   for (const part of f.formatToParts(Date.now())) p[part.type] = Number(part.value);
@@ -535,7 +535,7 @@ function wallNow(zone: string): WallTime {
 }
 
 /** Formatters read wall times on the UTC axis, which is how WallTime is defined. */
-function formats(text: Omit<DateTextOptions, 'timeZone'>) {
+export function formats(text: Omit<DateTextOptions, 'timeZone'>) {
   const f = (o: DateFields) => dateText(text, o);
   /** Per preset: the title, over the range when `span`, and the header cell text. */
   const shown: Record<TimelinePreset, { title: Intl.DateTimeFormat; span: boolean; cell: Intl.DateTimeFormat }> = {
@@ -795,6 +795,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
   const body = el(doc, 'div', 'fs-tl-body');
   body.append(grid);
   root.append(bar, body, live, help, pop);
+  dropFirstView(container);
   container.append(root);
 
   /** The records with no times, in store order, and the one Tab stop among them, by id. */

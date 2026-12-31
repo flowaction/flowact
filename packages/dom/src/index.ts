@@ -16,5 +16,7 @@ export { createTooltip, placeTooltip } from './tooltip.ts';
 export { THEME_CHANGE, onThemeChange, readDensity } from './theme.ts';
 export type { DragItem, DropIn, DropZone } from './drag-in.ts';
 export { dragSource, dropZone } from './drag-in.ts';
+export type { FirstViewCell, FirstViewColumn, FirstViewOptions, FirstViewRow, FirstViewTable } from './first-view.ts';
+export { dropFirstView, firstViewHtml, firstViewRows } from './first-view.ts';
 export { watchMenu } from './menu.ts';
 export type { DropPlace, DropQuery, MenuInfo, OpenInfo, OpenPart, ReadOnly, SelectionChange } from './view.ts';
