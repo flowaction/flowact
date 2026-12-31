@@ -2,7 +2,7 @@
 // answers a branch at a time; `window.calls` lists the parent, start and count of each request. Otherwise six orders
 // in the page, with columns that offer grouping, and `make(view)` to create the grid again from a saved view.
 import { connect, createStore } from '@flowact/data';
-import { createGrid } from '@flowact/grid';
+import { createGrid, gridPivot } from '@flowact/grid';
 
 const root = document.getElementById('root');
 
@@ -60,7 +60,7 @@ function local() {
   const app = { store };
   app.make = (view) => {
     app.grid?.destroy();
-    app.grid = createGrid(root, { source: store, columns, label: 'Orders', ...(view && { view }) });
+    app.grid = createGrid(root, { source: store, columns, label: 'Orders', pivotEngine: gridPivot, ...(view && { view }) });
   };
   app.make();
   return app;

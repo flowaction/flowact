@@ -136,5 +136,26 @@ test('the user groups from the menu, and the view restores the same rows', { ski
   await tab.getByRole('menuitem', { name: 'Ungroup' }).click();
   await tab.evaluate(() => window.app.grid.setColumnState({ ...window.app.grid.getColumnState(), sort: [], filters: {} }));
   assert.deepEqual(await rows(tab), flat);
+
+  // A view with a pivot, and the records behind its cells as the filter of a plain grid.
+  const behind = await tab.evaluate(() => {
+    const { grid, make } = window.app;
+    const { state } = grid.getView();
+    const only = { ...state, filters: { cost: { kind: 'number', min: 15 } } };
+    make({ version: 1, state: only, pivot: { rows: ['region'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum' }] } });
+    const pivot = window.app.grid;
+    const last = pivot.getRows().rows.length;
+    // US in January, the empty dates, the total, and no cell.
+    const cells = [pivot.getPivotFilter(2, 1), pivot.getPivotFilter(last, 4), pivot.getPivotFilter(last, 5), pivot.getPivotFilter(9, 9)];
+    const again = JSON.parse(JSON.stringify(pivot.getView()));
+    make(again);
+    const text = document.querySelector('.fs-grid-foot').textContent;
+    return [text, ...cells.map((where) => {
+      if (!where) return null;
+      make({ version: 1, state: { ...state, where } });
+      return window.app.grid.getRows().rows.map((r) => r.id);
+    })];
+  });
+  assert.deepEqual(behind, ['Total70206050200', [3, 4], [5], [2, 3, 4, 5, 6], null]);
   await tab.done();
 });

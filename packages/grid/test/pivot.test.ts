@@ -427,3 +427,39 @@ test('a value as a share of the total, its row, or its column, on screen, in a s
   assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'due', fn: 'max', show: 'percent-of-row' }] }), RangeError);
   assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'share' as never }] }), RangeError);
 });
+
+test('the conditions behind every cell of random pivots pick the records the cell counts', () => {
+  let seed = 7;
+  const rand = (n: number): number => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) % n;
+  const pick = <T>(list: readonly T[]): T => list[rand(list.length)]!;
+  // No unreadable `due`: a `time` column's cell is empty for one, so a filter does not tell it from an empty date.
+  const dates = [null, '2025-12-31', '2026-01-01', '2026-01-31', '2026-02-01', '2026-05-15', '2027-01-01'];
+  const whens = [null, '', 'later', 5, '2026-01-31 23:59', '2026-02-01', '2026-02-01T00:00:01', '2025-12-28'];
+  const ranges = [{ from: day('2026-01-01'), to: day('2026-02-01') }, { from: day('2026-05-01'), to: day('2026-06-01') }] as never;
+  const level = (column: 'due' | 'when') => pick([{ column, unit: pick(['day', 'week', 'month', 'quarter', 'year'] as const) }, { column, unit: 'week' as const, weekStart: 0 }, { column, ranges }]);
+  let cells = 0;
+  const seen = new Set<string>();
+  for (let round = 0; round < 60; round++) {
+    const records = Array.from({ length: rand(40) }, () => task(pick(['Ann', 'Bob', '']), pick(dates), pick([null, 0, 1, 2]), pick(whens)));
+    const axes = [level('due'), level('when'), 'owner', 'cost'].sort(() => rand(3) - 1);
+    const cut = rand(5);
+    const pivot: GridPivot = { rows: axes.slice(0, cut).slice(0, 2), columns: axes.slice(cut).slice(0, 2), values: [{ column: 'cost', fn: 'sum' }] };
+    const view = viewOf(pivot, records);
+    for (const l of [...view.lines, ...(view.total ? [view.total] : [])]) {
+      view.columns.forEach((c, j) => {
+        const cell = view.behind(l.id, c.id)!;
+        const keep = queryOf(defs, { columns: [], sort: [], filters: {}, where: { kind: 'and', nodes: cell.nodes } }, {}, 'UTC').filter!;
+        const behind = records.filter(keep);
+        assert.equal(behind.length, cell.count, JSON.stringify([pivot, l.id, c.id]));
+        if (j) assert.equal(c.value(l), behind.reduce((s, r) => s + (r.cost ?? 0), 0));
+        for (const n of cell.nodes) if (n.kind === 'condition') seen.add(`${n.filter.kind}${n.not ? ' not' : ''}`);
+        cells++;
+      });
+    }
+  }
+  assert.ok(cells > 2000, String(cells));
+  assert.deepEqual([...seen].sort(), ['blank', 'date', 'date not', 'set']);
+  const part = viewOf({ rows: [{ column: 'due', ranges: [{ from: day('2026-01-01') + 3_600_000, to: day('2026-02-01') }] as never }], columns: [] }, [task('Ann', '2026-01-10')]);
+  assert.equal(part.behind(part.lines[0]!.id, part.columns[1]!.id), null, 'a range from within a day has no date filter');
+  assert.equal(part.behind('["none"]', part.columns[1]!.id), null);
+});

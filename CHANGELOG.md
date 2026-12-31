@@ -11,6 +11,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#one-view-as-data): `getView()` returns groups, open rows, sort, filters, and pivot as one JSON value, and the `view` option restores it.
 - [`flowact/grid`](packages/grid/README.md#range-mode): With a server that pages its rows, groups and trees come from the server, each branch when it is opened.
 - [`flowact/grid`](packages/grid/README.md#pivot): A pivot value takes `show`, a percent of the total, of its row, or of its column. The pivot panel has it as Show as.
+- [`flowact/grid`](packages/grid/README.md#pivot): `getPivotFilter(row, col)` gives the condition of the records behind a pivot cell, for the filter of another grid or a server.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.

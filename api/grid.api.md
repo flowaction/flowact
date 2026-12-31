@@ -177,6 +177,7 @@ export interface Grid<R> {
     getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
     getPivotRefusal(): 'partial-data' | 'too-large' | null;
     getPivotSeries(): PivotSeries;
+    getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
 }
 

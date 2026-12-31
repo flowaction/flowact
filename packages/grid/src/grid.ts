@@ -5,7 +5,7 @@
  * positions in script. ARIA and keyboard follow the APG grid and treegrid patterns, with the
  * header rows as the first rows of the grid and the summary row, when a column has an aggregate, as the last.
  */
-import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type PivotRequest, type DerivedRows, type FilterSupport, type Id, type QuerySupport, type Row, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
+import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type PivotRequest, type DerivedRows, type FilterNode, type FilterSupport, type Id, type QuerySupport, type Row, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
 import { activeIn, announce as sayIn, placeInOrder, rootOf, type OpenInfo } from '@flowact/dom';
 import type { Sheet } from '@flowact/export';
 import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
@@ -406,6 +406,14 @@ export interface Grid<R> {
    * `onRowsChange` and after the grid is made, which a new `pivot` does.
    */
   getPivotSeries(): PivotSeries;
+  /**
+   * The condition that the records behind a pivot cell pass, for the `where` of another grid's column state or a
+   * server: the pivot's own filters and the cell's members, ANDed. `row` and `col` as `GridFocus` gives them. A
+   * subtotal, a total, and an empty date have theirs; the row header column gives its whole line, and a grand total with
+   * nothing filtered an `and` of no conditions. A function in `query.filter` is no data and is not in it. Null without
+   * a pivot cell there, and where no filter picks exactly those records, such as a range that starts within a day.
+   */
+  getPivotFilter(row: number, col: number): FilterNode | null;
   destroy(): void;
 }
 
@@ -904,6 +912,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** The pivot's bands over its columns as `lay` shows them. */
   let placed: readonly (readonly PivotBand[])[] = [];
   let refused: PivotRefused | null = null;
+  /** The latest view laid out from a server's answer, whose records the store may not hold. */
+  let sentView: PivotView | undefined;
   /** The server pivot of the current request. `result` null: the server declined. `stale`: the store changed after `requested`. */
   let asked: { readonly key: string; readonly stop: AbortController; requested: boolean; stale: boolean; answer?: { readonly result: ComputeResult | null } | { readonly error: unknown } } | null = null;
   let state = normalize(view ? view.state : options.columnState);
@@ -2196,7 +2206,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if ('error' in answer) return 'failed';
     if (!answer.result) return local();
     try {
-      return p.show(answer.result);
+      const shown = p.show(answer.result);
+      if (shown !== 'too-large') sentView = shown;
+      return shown;
     } catch (error) {
       asked!.answer = { error };
       return 'failed';
@@ -4259,6 +4271,24 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     },
     getPivotRefusal: () => (refused === 'partial-data' || refused === 'too-large' ? refused : null),
     getPivotSeries: () => (pview && !refused ? pview.series() : NO_SERIES),
+    getPivotFilter(row, col) {
+      const r = derived.rows[row];
+      const line = r?.kind === 'record' ? String(r.id) : pview?.total && row === derived.rows.length ? pview.total.id : undefined;
+      const c = lay.cols[col];
+      const cell = pview && !refused && line !== undefined && c ? pview.behind(line, c.id) : null;
+      if (!cell) return null;
+      const own = Object.entries(state.filters).map(([key, filter]): FilterNode => ({ kind: 'condition', key, filter }));
+      const where: FilterNode = { kind: 'and', nodes: [...own, ...(state.where?.kind === 'and' ? state.where.nodes : state.where ? [state.where] : []), ...cell.nodes] };
+      if (pview === sentView) return where;
+      // A field may be read one way by the pivot and another by a filter, so the records are counted.
+      const keep = queryOf(defs, { ...state, filters: {}, where }, query, zone).filter!;
+      let n = 0;
+      for (const id of options.source.ids()) {
+        const record = options.source.get(id);
+        if (record !== undefined && keep(record)) n++;
+      }
+      return n === cell.count ? where : null;
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
