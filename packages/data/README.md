@@ -69,12 +69,12 @@ recorder.dispose();                   // unsubscribes from the store. changes re
 ```ts
 const view = deriveRows(store, {
   filter: (t) => !t.done,
-  sort: [{ value: (t) => t.due, dir: 'asc' }],                  // SortKey. ties keep source order
+  sort: [{ value: (t) => t.due, dir: 'asc' }],                  // SortKey. ties keep source order. compare?: (a, b) => number orders two values that are not empty
   groupBy: [{ value: (t) => t.region, order: ['EU', 'US'], label: (v) => `Region ${v}` }], // GroupLevel. values in order show even when empty. label is the group row text
   parent: (t) => t.parent,                                       // tree mode
   collapsedGroups: new Set(['["EU"]']),                          // group Row.key
   collapsed: new Set(['t1']),                                    // collapsed record ids
-  aggregates: [{ key: 'cost', fn: 'sum', value: (t) => t.cost }], // Aggregate. fn is 'sum' | 'avg' | 'min' | 'max' | 'count'
+  aggregates: [{ key: 'cost', fn: 'sum', value: (t) => t.cost }], // fn is 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countUnique', or a function of the records with no value
 });
 view.rows;          // Row[]: group rows and record rows in expanded order
 view.count;         // number of records that pass the filter

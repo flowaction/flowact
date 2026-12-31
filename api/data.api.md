@@ -201,6 +201,7 @@ export interface GroupLevel<R> {
     readonly value: (record: R) => Scalar;
     readonly order?: readonly Scalar[];
     readonly label?: (value: Scalar) => string;
+    readonly compare?: (a: Scalar, b: Scalar) => number;
 }
 
 export interface HistoryKeyEvent {
@@ -251,7 +252,7 @@ export type PivotFieldLevel = {
 
 export type PivotLevel<R> = ({
     readonly kind: 'value';
-} & Omit<GroupLevel<R>, 'label'>) | {
+} & Omit<GroupLevel<R>, 'label' | 'compare'>) | {
     readonly kind: 'date';
     readonly time: (record: R) => WallTime | null | undefined;
     readonly by: BucketBy | (BucketOptions & {
@@ -370,7 +371,7 @@ export interface RowQuery<R> {
     readonly parent?: (record: R) => Id | null | undefined;
     readonly collapsedGroups?: ReadonlySet<string>;
     readonly collapsed?: ReadonlySet<Id>;
-    readonly aggregates?: readonly Aggregate<R>[];
+    readonly aggregates?: readonly BucketAggregate<R>[];
 }
 
 export interface RowRequest {
@@ -436,6 +437,7 @@ export interface SortItem {
 export interface SortKey<R> {
     readonly value: (record: R) => Scalar;
     readonly dir: 'asc' | 'desc';
+    readonly compare?: (a: Scalar, b: Scalar) => number;
 }
 
 export interface Store<R> {
