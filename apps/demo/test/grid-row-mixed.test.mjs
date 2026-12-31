@@ -141,3 +141,28 @@ test('details the app opens take their places among the rows, and the summary ro
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a refresh of a server’s open groups keeps the view and the focused row', { skip }, async () => {
+  const tab = await build(0, (store, field) => {
+    const loadRows = async ({ parent, start, count }) => {
+      await new Promise((r) => setTimeout(r, 20));
+      if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300 })) };
+      return { end: start + count >= 300, records: Array.from({ length: Math.min(count, 300 - start) }, (_, i) => ({ id: `${parent[0]}${start + i}` })) };
+    };
+    window.c = window.lib.connect(store, { loadRows, save: async () => ({}) }, { getId: (r) => r.id });
+    const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
+    return { connection: window.c, support, columns: [field('id'), field('region')], query: { expandedGroups: new Set(['["East"]', '["West"]']) }, columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } };
+  });
+  const focused = (text) => tab.waitForFunction((text) => document.activeElement.textContent === text, text);
+  const top = () => tab.evaluate(() => document.querySelector('.fs-grid').scrollTop);
+  await tab.waitForFunction(() => window.g.getRows().rows.length === 602);
+  await at(tab, 250, 0);
+  await focused('East249');
+  const was = await top();
+  await tab.evaluate(() => window.c.refresh());
+  assert.equal(await tab.evaluate(() => window.g.getRows().rows.length), 602);
+  await focused('East249');
+  assert.equal(await top(), was);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

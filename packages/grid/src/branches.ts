@@ -12,6 +12,8 @@ interface Node {
   readonly off: () => void;
   /** Where its rows are among the shown ones, in order; empty while it is closed. */
   runs: Run[];
+  /** By key, the open branches below it and which of its rows opens each, as last laid out. */
+  kids: ReadonlyMap<Id, { readonly at: number; readonly node: Node }>;
 }
 
 /** Rows [from, from + n) of a node's window, shown from `at`. */
@@ -51,7 +53,7 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
     let node = nodes.get(key);
     if (!node) {
       const win = rows(query, { parent: path, ...(count !== undefined && { count }) });
-      nodes.set(key, (node = { path, win, off: win.subscribe(changed), runs: [] }));
+      nodes.set(key, (node = { path, win, off: win.subscribe(changed), runs: [], kids: new Map() }));
     }
     return node;
   };
@@ -72,11 +74,16 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
       length += run.n;
     };
     const walk = (node: Node): void => {
-      const { win, path } = node;
+      const { win, path, kids: was } = node;
+      const kids = new Map<Id, { at: number; node: Node }>();
+      const here = (i: number): boolean => win.id(i) !== undefined || win.group(i) !== undefined;
       const below = depth - path.length;
       const found: [number, Id][] = [];
       for (const key of below > 0 ? groups : query.tree ? ids : []) {
-        const i = win.indexOf(key);
+        let i = win.indexOf(key);
+        // While the row that opens a branch is asked for again, the branch stays where it stood, and so does the view.
+        const old = i < 0 ? was.get(key)?.at : undefined;
+        if (old !== undefined && old < win.length && !here(old)) i = old;
         if (i >= 0) found.push([i, key]);
       }
       let from = 0;
@@ -85,12 +92,16 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
         else ids.delete(key);
         const g = win.group(i);
         const count = below > 1 ? g?.rows : below === 1 ? g?.count : win.children(i);
-        if (below <= 0 && !count) continue;
+        const again = here(i) ? undefined : was.get(key)?.node;
+        if (below <= 0 && !count && !again) continue;
         add(node, from, i + 1);
         from = i + 1;
         // Below the last group a tree starts, and the group counts its records at every depth, not its roots.
-        walk(nodeAt([...path, g ? g.value : (key as Scalar)], below === 1 && query.tree ? undefined : count));
+        const kid = again ?? nodeAt([...path, g ? g.value : (key as Scalar)], below === 1 && query.tree ? undefined : count);
+        kids.set(key, { at: i, node: kid });
+        walk(kid);
       }
+      node.kids = kids;
       add(node, from, win.length);
       if (!win.counted) counted = false;
     };
