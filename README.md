@@ -24,7 +24,7 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | **114 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
 | **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy, such as a table with bulk actions, a sign-in, a pricing table, or a week plan |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript"></picture> | the same names in each framework; the views also run as plain functions without one |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, TypeScript"></picture> | the same names in each framework; the views also run without one, in TypeScript or JavaScript |
 | **Files in and out** | Microsoft Project XML, iCalendar, Excel, and CSV, and PDF, SVG, and PNG out |
 
 ## Start from a whole screen
