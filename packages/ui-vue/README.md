@@ -4,6 +4,8 @@ The Vue components of the basic UI kit. The list further down has an example and
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/vue`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 ```vue
 <script setup lang="ts">
 import { Button, Dialog, Select } from 'flowact/vue';

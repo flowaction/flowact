@@ -4,6 +4,8 @@ The React components of the basic UI kit. The list further down has an example a
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`.
 
+`npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
+
 ```tsx
 import { Button, Dialog, Select } from 'flowact/react';
 

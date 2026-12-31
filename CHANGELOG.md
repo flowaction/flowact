@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- `npx flowact mcp` serves the documentation, the props, and an example of each component to a coding agent, for the version you installed ([setup](README.md#with-a-coding-agent)). It makes no network request. The same pages are in the `docs` folder of the package, which adds 2.8 MB to the installed size and 0.7 MB to the download.
 - [`flowact/ui`](packages/ui/README.md): The list of a `Mention` follows Korean and Japanese text while it is still being composed. Before, it waited until the input method was done, so the last syllable did not count. The first letter of a Korean name is enough to find it.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
