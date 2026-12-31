@@ -5,8 +5,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { color, dayText, store, tasks, type Task } from './plan-data.ts';
 
 type Step = Task & { readonly from: readonly Relation[] };
-const size = { width: 148, height: 46 };
-const layout = (graph: LayoutGraph) => orthogonal(graph, layered(graph, { direction: 'right', nodeGap: 12, layerGap: 44 }), { sides: 'left-right', margin: 8 });
+const size = { width: 176, height: 58 };
+const layout = (graph: LayoutGraph) => orthogonal(graph, layered(graph, { direction: 'right', nodeGap: 20, layerGap: 88 }), { sides: 'left-right', margin: 8 });
 const fit = (graph: Engine<Step> | null) => void (graph && requestAnimationFrame(() => graph.fit()));
 
 /** What waits for what. The steps are read from the plan again after an edit. */

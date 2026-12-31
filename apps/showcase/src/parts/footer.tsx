@@ -1,18 +1,16 @@
 import Link from 'next/link';
-import { COMPANY, PRODUCT } from '../name.ts';
+import { COMPANY, DOCS, NPM, PRODUCT, REPOSITORY } from '../name.ts';
 
 export const Footer = () => (
   <footer className="foot">
-    <p>{PRODUCT} is made by {COMPANY} and given out under Apache 2.0. No license key, no telemetry, and no component calls the network.</p>
+    <p>{PRODUCT} by {COMPANY}. Apache 2.0.</p>
     <nav aria-label="More">
-      <Link href="/views">Views</Link>
-      <Link href="/screens">Screens</Link>
-      <Link href="/charts">Charts</Link>
-      <Link href="/components">Components</Link>
-      <Link href="/themes">Themes</Link>
       <Link href="/open">Open a file</Link>
       <Link href="/scale">A million rows</Link>
       <Link href="/create">Make a look</Link>
+      <a href={DOCS}>Docs</a>
+      <a href={REPOSITORY}>GitHub</a>
+      <a href={NPM}>npm</a>
     </nav>
   </footer>
 );

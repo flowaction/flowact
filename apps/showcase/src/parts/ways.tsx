@@ -3,6 +3,7 @@
 import { Button, ToggleGroup } from '@flowact/ui-react';
 import { type ComponentType, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { DOCS } from '../name.ts';
 import { WAY_NAMES, WAYS, type WayName } from '../ways.ts';
 import { daysOf, dayText, isTask, store, tasks, TEAMS, teamName, teamOf } from '../views/plan-data.ts';
 import { Code } from './code.tsx';
@@ -46,9 +47,10 @@ export function Ways() {
         <div className="stage-bar">
           <ToggleGroup label="Show" items={SHOW} value={[show]} onChange={([next]) => next && setShow(next)} variant="segmented" emptiable={false} size="sm" />
           <p>{WAYS[way].use}</p>
+          <a className="to-docs" href={`${DOCS}/reference/${WAYS[way].docs}/`}>{WAYS[way].name} docs</a>
           <Button size="sm" disabled={!store.canUndo} onPress={() => void store.undo()}>Undo</Button>
         </div>
-        {show === 'view' ? <div className="stage-view"><Suspense fallback={<p className="wait" role="status">Loading the view</p>}><Draw /></Suspense></div> : <Code key={way} from={`/source/views/${way}`} label={`Code of the ${WAYS[way].name}`} tall />}
+        {show === 'view' ? <div className="stage-view" data-way={way}><Suspense fallback={<p className="wait" role="status">Loading the view</p>}><Draw /></Suspense></div> : <Code key={way} from={`/source/views/${way}`} label={`Code of the ${WAYS[way].name}`} tall />}
         <dl className="ways-facts" aria-live="polite">
           <div><dt>Launch</dt><dd>{dayText(store.get('p6')?.end)}</dd></div>
           <div><dt>Tasks</dt><dd>{work.length}</dd></div>

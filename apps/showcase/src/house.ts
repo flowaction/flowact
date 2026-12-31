@@ -3,8 +3,8 @@ import { decodePreset, definePreset, encodePreset, type Display, type Preset } f
 import { PRESETS } from '@flowact/theme/presets';
 
 const base = PRESETS.find((one) => one.name === 'default')!;
-/** The site's own look. A preset like any other: navy ink on a steel gray. The yellow around it is the page's. */
-export const HOUSE = definePreset({ extends: base, name: 'house', accent: '#1d3557', gray: 'steel', chart: { categorical: 'glacier', sequential: 'blues' } } as Parameters<typeof definePreset>[0]);
+/** The site's own look. A preset like any other: the blue of the logo on a steel gray. */
+export const HOUSE = definePreset({ extends: base, name: 'house', accent: '#1740c8', gray: 'steel', chart: { categorical: 'glacier', sequential: 'blues' } } as Parameters<typeof definePreset>[0]);
 export const HOUSE_CODE = encodePreset(HOUSE, base);
 
 export interface Look {
@@ -23,5 +23,5 @@ export function presetOf(code: string): Preset {
 }
 
 export const LOOK_NAMES: readonly { readonly value: string; readonly label: string }[] = [
-  { value: HOUSE_CODE, label: 'Planner' }, ...PRESETS.map(({ name }) => ({ value: name, label: (name[0]!.toUpperCase() + name.slice(1)).replace(/-/g, ' ') })),
+  { value: HOUSE_CODE, label: 'flowact' }, ...PRESETS.map(({ name }) => ({ value: name, label: (name[0]!.toUpperCase() + name.slice(1)).replace(/-/g, ' ') })),
 ];
