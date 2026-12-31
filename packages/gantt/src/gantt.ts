@@ -49,7 +49,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, formatDecimalDuration, formatDuration, formatMinute, progressLine, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, progressLine, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
@@ -432,6 +432,17 @@ export interface GanttOptions<R, U = unknown> {
    * Default false; draws nothing without a `statusDate`.
    */
   readonly progressLine?: boolean;
+  /**
+   * Shades the row of a task by the task's own calendar (`fields.calendar`, or an ancestor's with `inheritCalendar`)
+   * instead of the Gantt's `calendar`. Default false, which shades every row by `calendar`.
+   */
+  readonly rowShading?: boolean;
+  /**
+   * A fixed start and end of the time axis, in minutes, instead of the range the data gives. Each moves out to the
+   * edge of its bottom-row cell. A side left out keeps following the data. What lies outside is cut off, on screen and
+   * in the output, and no edit widens the axis past a fixed side.
+   */
+  readonly timeRange?: { readonly from?: Minute; readonly to?: Minute };
   /** Drawn in the same layer as the today marker. The scale covers their times. */
   readonly markers?: readonly GanttMarker[];
   /** Drawn by the caller into elements between the built-in layers. */
@@ -558,7 +569,7 @@ export interface GanttPreviewer<R> {
 export type GanttUpdate = {
   // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
   // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface Gantt {
@@ -718,6 +729,8 @@ const STYLE = `
 .fs-gantt-rows>*{position:absolute;box-sizing:border-box}
 .fs-gantt-off{text-decoration:line-through}
 .fs-gantt-new,.fs-gantt-more{color:var(--fs-gantt-new,var(--fs-muted-fg,#475569));font-style:italic}
+.fs-gantt-fixed .fs-gantt-body{overflow:clip}
+.fs-gantt-rowbase{left:0;width:100%;background:var(--fs-grid-bg,var(--fs-bg,#fff))}
 .fs-gantt-shade{top:0;height:100%;background:var(--fs-gantt-shade,var(--fs-time-nonworking,#f4f4f5));background-image:var(--fs-time-nonworking-pattern,none)}
 .fs-gantt-vline{top:0;height:100%;border-left:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
 .fs-gantt[dir=rtl] .fs-gantt-vline{margin-left:-1px}
@@ -1806,9 +1819,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       hi = Math.max(hi, session.at.end);
     }
     if (!(lo <= hi)) lo = hi = today ?? nowMinute(zone);
-    const start = addUnits(bottom, unitStart(bottom, lo as Minute, weekStart, calendarSystem), -2, calendarSystem);
+    const first = addUnits(bottom, unitStart(bottom, lo as Minute, weekStart, calendarSystem), -2, calendarSystem);
     const endCell = unitStart(bottom, hi as Minute, weekStart, calendarSystem);
-    const end = addUnits(bottom, endCell === hi ? endCell : addUnits(bottom, endCell, 1, calendarSystem), 2, calendarSystem);
+    const last = addUnits(bottom, endCell === hi ? endCell : addUnits(bottom, endCell, 1, calendarSystem), 2, calendarSystem);
+    const { start, end } = fixedRange({ start: first, end: last }, options.timeRange, bottom, weekStart, calendarSystem);
+    root.classList.toggle('fs-gantt-fixed', start !== first || end !== last);
     scale = timeScale({ start, end, zoom, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }), ...(rtl && { direction: 'rtl' as const }) });
     headH = Math.max(gridHead * rh, zoom.rows.length * SCALE_ROW_PX);
     xCap.resize(scaleWidth(scale), right.clientWidth);
@@ -1930,6 +1945,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   lineBox.style.backgroundImage = `linear-gradient(to bottom, transparent ${rh - 1}px, var(--fs-grid-line,var(--fs-border,#e4e4e7)) ${rh - 1}px)`;
   lineBox.style.backgroundSize = `100% ${rh}px`;
   const shades = pool(shadeBox, div('fs-gantt-shade'));
+  /** With `rowShading`, over the shades of every row: a row on a calendar of its own, blank and then shaded by it. */
+  const rowBox = rowLayer('shading');
+  const rowBases = pool(rowBox, div('fs-gantt-rowbase'));
+  const rowShades = pool(rowBox, div('fs-gantt-shade'));
   /** The whole day of `today`, over the shades: a preset's `time.today: 'band'` tints it, any other leaves it clear. */
   const todayBand = div('fs-gantt-today-band')();
   todayBand.hidden = true;
@@ -2379,7 +2398,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // allows for the rounding of both widths.
     const wide = cut.map((el) => el.scrollWidth > el.clientWidth + 1);
     cut.forEach((el, i) => ((el.firstElementChild as HTMLElement).hidden = wide[i]!));
-    for (const box of [shadeBox, lineBox, markBox]) {
+    for (const box of [shadeBox, rowBox, lineBox, markBox]) {
       setStyle(box, 'top', bodyY(top));
       setStyle(box, 'height', height);
     }
@@ -2392,14 +2411,35 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       setStyle(el, 'width', run.width);
     }
     shades.end();
+    if (options.rowShading) {
+      const runs = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
+      for (let i = range.start; i < range.end; i++) {
+        const r = idAt(i) === undefined ? undefined : store.get(idAt(i)!);
+        const own = r === undefined ? calendar : reader.calendarOf(r as R);
+        if (own === calendar) continue;
+        const base = rowBases.take(String(i));
+        setStyle(base, 'top', i * rh - top);
+        setStyle(base, 'height', rh);
+        if (!runs.has(own)) runs.set(own, nonWorkingRuns(scale, own, L, Rx));
+        for (const run of runs.get(own)!) {
+          const el = rowShades.take(`${i}:${run.start}`);
+          setStyle(el, 'top', i * rh - top);
+          setStyle(el, 'height', rh);
+          setStyle(el, 'left', bodyX(run.x));
+          setStyle(el, 'width', run.width);
+        }
+      }
+    }
+    rowBases.end();
+    rowShades.end();
     const day = today === null ? null : dayBox(scale, today);
     todayBand.hidden = day === null || !barVisible(day.x, day.width, L, Rx);
     if (day && !todayBand.hidden) {
       const cut = bodySpan(day.x, day.width);
       setStyle(todayBand, 'left', cut.left);
       setStyle(todayBand, 'width', cut.width);
-      // The pool adds shades at the end of the layer; the band stays over them.
-      if (todayBand.nextSibling || !todayBand.parentElement) shadeBox.append(todayBand);
+      // The pools add shades at the end of the layer; the band stays over them.
+      if (todayBand.nextSibling || !todayBand.parentElement) rowBox.append(todayBand);
     }
     if (today !== null) {
       const x = xOf(scale, today);
@@ -4590,7 +4630,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
 
   const gantt: Gantt = {
     update(next) {
-      const { critical, slack, constraints, project, hideNonWorking, readOnly } = options;
+      const { critical, slack, constraints, project, hideNonWorking, timeRange, readOnly } = options;
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
@@ -4609,7 +4649,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
       // The scale folds the non-working time away or back, so it changes width: the time at the middle of the
       // timeline stays where it is, as a zoom does. The marks hold the constraint dates.
-      if (options.hideNonWorking !== hideNonWorking) {
+      const cut = JSON.stringify(options.timeRange) !== JSON.stringify(timeRange);
+      if (options.hideNonWorking !== hideNonWorking || cut) {
         const vx = right.clientWidth / 2;
         const t = minuteAt(scale, viewX() + vx);
         buildScale();

@@ -75,3 +75,27 @@ test('the progress line goes out to the tasks behind and ahead, the same in the 
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a row is shaded by its own calendar, and a fixed axis cuts what lies outside, the same in the output', { skip }, async () => {
+  const tab = await open();
+  // The week of `weekend` has Monday and Tuesday off, so Dig moves on to Wednesday.
+  await tab.evaluate(() => {
+    window.make({ rowShading: true, timeRange: { from: window.at(2), to: window.at(9, 0) } });
+    window.store.transact((d) => d.update('A', (r) => ({ ...r, calendar: 'weekend' })));
+  });
+  await tab.waitForSelector('.fs-gantt-rowbase');
+  const seen = await tab.evaluate(() => {
+    const body = document.querySelector('.fs-gantt-body').getBoundingClientRect();
+    const boxes = [...document.querySelectorAll('.fs-gantt-shade')].map((e) => e.getBoundingClientRect());
+    return { width: body.width, scroll: document.querySelector('.fs-gantt-right').scrollWidth, view: document.querySelector('.fs-gantt-right').clientWidth, shades: boxes.map((b) => [(b.left - body.left) / (body.width / 7), b.width / (body.width / 7), b.height < 60]) };
+  });
+  // Seven days from Monday: Saturday and Sunday off for every row, and Monday and Tuesday for the one on `weekend`.
+  assert.deepEqual(seen.shades.map((s) => s.map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))), [[5, 2, false], [0, 2, true]]);
+  assert.equal(seen.scroll, Math.max(seen.width, seen.view), 'nothing outside the axis widens it');
+  const scene = await tab.evaluate((font) => window.scene(font), FONT);
+  assert.equal(scene.width - scene.start, seen.width);
+  const shades = scene.items.filter((i) => i.kind === 'rect' && i.fill === '#f4f4f5' && i.x >= scene.start && i.y > 0).map((i) => [Math.round((i.x - scene.start) / (seen.width / 7)), Math.round(i.width / (seen.width / 7)), i.height < 60]);
+  assert.deepEqual(shades, [[5, 2, false], [0, 2, true]]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

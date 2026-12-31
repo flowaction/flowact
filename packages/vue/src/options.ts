@@ -235,6 +235,8 @@ export const GANTT = {
   today: 'update',
   statusDate: 'setter',
   progressLine: 'update',
+  rowShading: 'update',
+  timeRange: 'update',
   markers: 'setter',
   layers: 'setter',
   alternative: 'setter',

@@ -9,14 +9,14 @@ import type { Id } from '@flowact/data';
 import { paintedColor, sceneColor } from '@flowact/dom';
 import { cssStripes, layoutText, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import { gridScene } from '@flowact/grid';
-import { overAllocated, type Actual, type Constraint, type Minute } from '@flowact/scheduling';
+import { overAllocated, type Actual, type Constraint, type Minute, type WorkCalendar } from '@flowact/scheduling';
 import { addUnits, indexLinks, nonWorkingRuns, routeLinks, scaleWidth, spanX, ticks, timeAt, timeScale, unitStart, xOf, type TickCell, type TimeScale } from '@flowact/timeline';
 import { fixedAxis } from '@flowact/virtual';
 import { BASELINE_DIM, baselineTop, type GanttBaseline } from './baseline.ts';
 import type { BarContentContext, Gantt } from './gantt.ts';
 import { loadIn, type LoadRow } from './load.ts';
 import { STATE, type GanttState } from './state.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, dayBox, progressLine, unloadedPredecessors, type TaskSpan } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, dayBox, fixedRange, progressLine, unloadedPredecessors, type TaskSpan } from './tasks.ts';
 
 /** A bar's box in scene px. */
 export interface GanttSceneBox {
@@ -244,12 +244,26 @@ function perRow({ state, from, to, top }: Frame, draw: (id: Id, record: unknown,
  */
 function shading({ state, scale, x0, top, from, to, color, stripes, todayStyle }: Frame): SceneItem[] {
   const fill = color('--fs-gantt-shade');
-  const runs = nonWorkingRuns(scale, state[31].calendar, 0, scaleWidth(scale));
-  const height = (to - from) * state[23];
-  const items = runs.flatMap((r): SceneItem[] => {
-    const box = { x: x0 + r.x, y: top, width: r.width, height };
-    return [{ kind: 'rect', ...box, fill }, ...(stripes ? [stripes(box)] : [])];
-  });
+  const { calendar, rowShading } = state[31];
+  const [rows, store, reader, rh] = [state[1], state[2], state[4], state[23]];
+  const height = (to - from) * rh;
+  const cached = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
+  const runs = (own: WorkCalendar, y: number, h: number): SceneItem[] => {
+    if (!cached.has(own)) cached.set(own, nonWorkingRuns(scale, own, 0, scaleWidth(scale)));
+    return cached.get(own)!.flatMap((r): SceneItem[] => {
+      const box = { x: x0 + r.x, y, width: r.width, height: h };
+      return [{ kind: 'rect', ...box, fill }, ...(stripes ? [stripes(box)] : [])];
+    });
+  };
+  const items = runs(calendar, top, height);
+  // A row on a calendar of its own, blank and then shaded by it, as on screen.
+  for (let i = from; rowShading && i < to; i++) {
+    const row = rows.rows[i];
+    if (row?.kind !== 'record' || !store.has(row.id)) continue;
+    const own = reader.calendarOf(store.get(row.id));
+    const y = top + (i - from) * rh;
+    if (own !== calendar) items.push({ kind: 'rect', x: x0, y, width: scaleWidth(scale), height: rh, fill: color('--fs-grid-bg') }, ...runs(own, y, rh));
+  }
   const today = state[18];
   if (todayStyle.band && today !== null) {
     const { x, width } = dayBox(scale, today);
@@ -813,6 +827,8 @@ export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions
       };
       time = { from: widen(start, before, -1), to: widen(end, after, 1) };
     } else time = { from: screen.origin, to: screen.end };
+    const { start, end } = fixedRange({ start: time.from, end: time.to }, settings.timeRange, unit, weekStart, calendarSystem);
+    time = { from: start, to: end };
   }
   const scale = scaleOf(time.from, time.to, rtl ? 'rtl' : undefined);
 

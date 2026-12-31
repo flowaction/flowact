@@ -35,7 +35,7 @@ import {
 import type { TaskBaseline } from './baseline.ts';
 import { dateText, type DateFields, type DateTextOptions, type TimeField } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, formatSignedDuration, type DurationUnits } from '@flowact/time-editor';
-import { scaleWidth, spanX, timeScale, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { shiftWork } from './edit.ts';
 
 /**
@@ -762,6 +762,21 @@ export function dayBox(scale: TimeScale, t: Minute): { readonly x: number; reado
 
 /** A started task with no count of the work left and no status date: a mark this wide at its actual start. */
 export const ACTUAL_MARK = 4;
+
+/**
+ * `auto` with its fixed sides from `range`, each at the edge of its cell of `unit`. A range that leaves nothing is one
+ * cell wide.
+ */
+export function fixedRange(auto: { readonly start: Minute; readonly end: Minute }, range: { readonly from?: Minute; readonly to?: Minute } | undefined, unit: UnitStep, weekStart: number, calendarSystem?: string): { readonly start: Minute; readonly end: Minute } {
+  const cell = (t: Minute): Minute => unitStart(unit, t, weekStart, calendarSystem);
+  let start = range?.from === undefined ? auto.start : cell(range.from);
+  let end = range?.to === undefined ? auto.end : cell(range.to) === range.to ? range.to : addUnits(unit, cell(range.to), 1, calendarSystem);
+  if (end <= start) {
+    if (range?.from === undefined) start = addUnits(unit, end, -1, calendarSystem);
+    else end = addUnits(unit, start, 1, calendarSystem);
+  }
+  return { start, end };
+}
 
 /** What the progress line reads of one row: the parts of `BarInfo` that say when the task is and what is done. */
 export interface ProgressPoint {

@@ -49,6 +49,8 @@ export const Gantt = defineComponent({
     segmentedInput: { type: Function as PropType<Options['segmentedInput']> },
     hideNonWorking: { type: Boolean },
     progressLine: { type: Boolean },
+    rowShading: { type: Boolean },
+    timeRange: { type: Object as PropType<Options['timeRange']> },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
     gridWidth: { type: Number },
