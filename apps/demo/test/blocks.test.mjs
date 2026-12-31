@@ -36,6 +36,9 @@ after(async () => {
 const heard = async (page) => (await page.locator('body').ariaSnapshot()).replace(/ \[cursor=pointer\]/g, '');
 const USED = ':is(button, [role=button], [role=tab], [role=checkbox], [role=switch], [role=radio], [role=combobox], [role=menuitem], [role=option], input, textarea, select):not(:disabled, [aria-disabled=true], [type=hidden], [type=file], [aria-hidden=true])';
 
+/** Lets tenths of a second go by, one at a time: a framework draws between two timers of a real clock. */
+const pass = async (page, tenths) => { for (let i = 0; i < tenths; i++) await page.clock.runFor(100); };
+
 async function open(framework, name) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce', timezoneId: 'UTC', locale: 'en-US' });
   page.wrong = [];
@@ -46,7 +49,7 @@ async function open(framework, name) {
   await page.clock.install({ time: new Date('2027-01-19T10:00:00Z') });
   await page.goto(`http://127.0.0.1:${server.address().port}/${framework}.html?name=${name}`);
   await page.waitForFunction(() => document.querySelector('#root')?.childElementCount);
-  await page.clock.runFor(600);
+  await pass(page, 6);
   return page;
 }
 
@@ -63,7 +66,7 @@ async function step(page, used) {
   used.add(next.what);
   const one = targets.nth(next.i);
   if (next.writes) { await one.focus({ timeout: 3000 }); await page.keyboard.press('ControlOrMeta+A'); await page.keyboard.type('7'); } else await one.click({ timeout: 3000, force: true });
-  await page.clock.runFor(700);
+  await pass(page, 7);
   return next.what;
 }
 
@@ -108,7 +111,7 @@ for (const framework of frameworks) {
   test(`every block works in ${framework} as it does in React`, { skip }, async () => {
     const left = [...names];
     const off = [];
-    await Promise.all(Array.from({ length: 6 }, async () => {
+    await Promise.all(Array.from({ length: 8 }, async () => {
       for (let name; (name = left.pop());) {
         const wrong = await compare(framework, name).catch((error) => error.message.split('\n')[0]);
         if (wrong) off.push(`${name}: ${wrong}`);

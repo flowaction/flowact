@@ -1,0 +1,40 @@
+<!-- One set of tasks as a plan, a table, and a board. A change in one is there in the others. -->
+<script setup lang="ts">
+import { onUnmounted, ref } from 'vue';
+import { Gantt, Grid, Kanban } from '@flowact/vue';
+import type { ColumnDef } from '@flowact/grid';
+import type { RecordField, Scalar } from '@flowact/data';
+import { Button, Stack, Tabs } from '@flowact/ui-vue';
+import { calendar, columns, DAY, dayText, fields, isTask, makePlan, nameOf, PEOPLE, type Task } from './plan.ts';
+
+const VIEWS = [{ value: 'plan', label: 'Plan' }, { value: 'table', label: 'Table' }, { value: 'board', label: 'Board' }];
+const whoOf = (task: Task) => String(task.who?.[0]?.resource ?? '');
+const WHO: RecordField<Task, Scalar> = { read: whoOf, write: (task, who) => ({ ...task, who: who ? [{ resource: String(who) }] : [] }) };
+const BOARD = [{ id: '', label: 'Nobody yet' }, ...PEOPLE.map((one) => ({ id: one.id, label: one.name }))];
+const TABLE: ColumnDef<Task>[] = [
+  { id: 'name', header: 'Task', width: 240, value: (task) => task.name, set: (task, name) => ({ ...task, name: String(name) }) },
+  { id: 'who', header: 'Who', width: 160, value: (task) => nameOf(whoOf(task)) },
+  { id: 'start', header: 'Start', width: 100, value: (task) => task.start ?? null, format: (start) => dayText(Number(start)) },
+  { id: 'days', header: 'Days', width: 80, align: 'end', value: (task) => (task.duration ?? 0) / DAY },
+  { id: 'done', header: 'Done', width: 80, align: 'end', value: (task) => Math.round((task.progress ?? 0) * 100), format: (done) => `${done}%` },
+];
+const QUERY = { filter: isTask };
+
+const { store, scheduler } = makePlan();
+const view = ref('plan');
+const version = ref(0);
+onUnmounted(store.subscribe(() => { version.value++; }));
+// The store as it is now: what reads it here is drawn again when it changes.
+const live = () => (void version.value, store);
+</script>
+
+<template>
+  <Stack :gap="3">
+    <Stack direction="row" justify="between" align="center" :gap="3" wrap><Tabs label="View" :items="VIEWS" v-model="view" /><Button :disabled="!live().canUndo" @press="store.undo()">Undo</Button></Stack>
+    <div style="height: 380px">
+      <Gantt v-if="view === 'plan'" :store="store" :fields="fields" :scheduler="scheduler" :calendar="calendar" :columns="columns" tree-column="name" :grid-width="180" zone="UTC" locale="en-US" label="Plan" />
+      <Grid v-if="view === 'table'" :source="store" :columns="TABLE" :query="QUERY" :row-height="38" locale="en-US" label="Tasks" />
+      <Kanban v-if="view === 'board'" :store="store" :column="WHO" :columns="BOARD" rank="rank" :filter="isTask" :card-height="64" :column-width="190" label="Tasks by person"><template #card="{ record: task }"><Stack :gap="1" style="padding: 10px"><strong>{{ task.name }}</strong><span>{{ dayText(task.start) }} to {{ dayText(task.end) }}</span></Stack></template></Kanban>
+    </div>
+  </Stack>
+</template>

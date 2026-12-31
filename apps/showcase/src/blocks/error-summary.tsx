@@ -13,6 +13,7 @@ export default function ErrorSummary() {
     return text ? [{ id: field.id, text }] : [];
   });
   useEffect(() => { if (tried) top.current?.focus(); }, [tried]);
+  const goTo = (id: string) => document.getElementById(`project-${id}`)?.focus();
   const send = () => {
     if (!wrong.length) return void toast.success('The project is made');
     if (tried) top.current?.focus();
@@ -21,7 +22,7 @@ export default function ErrorSummary() {
   return (
     <form noValidate style={{ maxInlineSize: 520, marginInline: 'auto' }} onSubmit={(event) => (event.preventDefault(), send())}>
       <Stack gap={4}>
-        {tried && wrong.length > 0 && <div ref={top} tabIndex={-1}><Alert tone="danger"><AlertTitle>{wrong.length} {wrong.length === 1 ? 'field needs' : 'fields need'} another look</AlertTitle><AlertDescription><ul style={{ margin: 0, paddingInlineStart: 18 }}>{wrong.map(({ id, text }) => <li key={id}><Link href={`#project-${id}`} onClick={(event) => (event.preventDefault(), document.getElementById(`project-${id}`)?.focus())}>{text}</Link></li>)}</ul></AlertDescription></Alert></div>}
+        {tried && wrong.length > 0 && <div ref={top} tabIndex={-1}><Alert tone="danger"><AlertTitle>{wrong.length} {wrong.length === 1 ? 'field needs' : 'fields need'} another look</AlertTitle><AlertDescription><ul style={{ margin: 0, paddingInlineStart: 18 }}>{wrong.map(({ id, text }) => <li key={id}><Link href={`#project-${id}`} onClick={(event) => (event.preventDefault(), goTo(id))}>{text}</Link></li>)}</ul></AlertDescription></Alert></div>}
         {FIELDS.map(({ id, label }) => <Field key={id} label={label} error={tried ? wrong.find((one) => one.id === id)?.text : undefined}><Input id={`project-${id}`} value={values[id]!} onChange={(next) => setValues({ ...values, [id]: next })} /></Field>)}
         <Stack direction="row" justify="end"><Button type="submit" variant="primary">Make the project</Button></Stack>
       </Stack>

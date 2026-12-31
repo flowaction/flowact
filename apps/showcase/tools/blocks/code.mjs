@@ -160,6 +160,8 @@ export const first = (part, ex) => {
 };
 export const simple = (node) => !!node && (/^(true|false|null|undefined|-?[\d._]+)$/.test(bare(node).getText()) || ts.isStringLiteral(bare(node)) || ts.isTemplateExpression(bare(node)));
 export const kebab = (name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase());
+/** Whether a value of a style is a number, which wants its unit. */
+export const numeric = (checker, node) => { const type = checker.getTypeAtLocation(node); return (type.isUnion() ? type.types : [type]).every((one) => one.flags & (ts.TypeFlags.NumberLike | ts.TypeFlags.Undefined)); };
 /** Which states an effect hears of, and which of them it does not read by itself. */
 export function heard({ run, deps }, scope) {
   if (!deps) no(run, 'an effect without a list');

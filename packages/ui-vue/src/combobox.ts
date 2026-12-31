@@ -6,7 +6,7 @@ import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
 } from '@ui-sdk/vue/combobox';
-import { type DefineSetupFnComponent, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { type DefineSetupFnComponent, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, Text } from 'vue';
 import { any, drawIcon, flag, on, SHARED, type VueMany, type VueOne } from './select.ts';
 
 const adopt = adoptWith(...COMBOBOX_CSS);
@@ -91,7 +91,8 @@ export const Combobox = defineComponent({
           },
           () => [
             h('span', { class: comboboxClass.box, 'data-size': props.size }, [
-              props.multiple ? chips() : [h(ComboboxValue as never, null, { default: ({ state }: { state: { value: unknown } }) => [drawIcon(chosenIcon(items, state.value))] }), input()],
+              // An empty text where there is no icon: with nothing in its slot the part writes the label, which the input shows.
+              props.multiple ? chips() : [h(ComboboxValue as never, null, { default: ({ state }: { state: { value: unknown } }) => [drawIcon(chosenIcon(items, state.value)) || h(Text, '')] }), input()],
               props.clearable && h(ComboboxClear as never, { ...GHOST, 'aria-label': words.clear }, glyph(mountClose)),
               h(ComboboxTrigger as never, { ...GHOST, 'aria-label': words.open }, glyph(mountChevron)),
             ]),

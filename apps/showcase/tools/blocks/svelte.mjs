@@ -1,7 +1,7 @@
 // Writes a React block as a Svelte component.
 import { bare, ByHand, hasJsx, inPlace, isFunction, no, styles, ts } from './read.mjs';
 import { drawer, native } from './draw.mjs';
-import { around, coder, first, heard, HTML, imports, kebab, shift, simple } from './code.mjs';
+import { around, coder, first, heard, HTML, imports, kebab, numeric, shift, simple } from './code.mjs';
 
 const quoted = (text) => (text.includes('"') ? `'${text}'` : `"${text}"`);
 const VOID = ['input', 'br', 'hr', 'img', 'path', 'circle', 'rect', 'line', 'polyline'];
@@ -24,7 +24,7 @@ export function svelte(block, { parts, note }, checker) {
       live: () => { live = true; return 'live()'; },
     });
     const { ex } = code;
-    const isNumber = (node) => { const type = checker.getTypeAtLocation(node); return [...(type.isUnion() ? type.types : [type])].every((one) => one.flags & (ts.TypeFlags.NumberLike | ts.TypeFlags.Undefined)); };
+    const isNumber = (node) => numeric(checker, node);
 
     const style = (node) => {
       const all = styles(node);

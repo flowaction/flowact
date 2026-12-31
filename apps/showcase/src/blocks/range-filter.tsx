@@ -10,7 +10,7 @@ const euros = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR
 
 export default function RangeFilter() {
   const [range, setRange] = useState<readonly number[]>([100, 450]);
-  const [from, to] = [range[0]!, range[1]!];
+  const from = range[0]!, to = range[1]!;
   const found = PRICES.filter((price) => price >= from && price <= to).length;
   return (
     <Stack gap={4} style={{ maxInlineSize: 420, marginInline: 'auto' }}>
