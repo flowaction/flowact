@@ -170,6 +170,9 @@ export interface GanttMessages {
   readonly noConstraint?: string;
   /** The date a dated constraint holds, in the field beside the type. Optional like `moved`. */
   readonly constraintDate?: string;
+  /** The field of the second constraint and its date, with `fields.secondConstraint`. Optional like `moved`. */
+  readonly secondConstraintField?: string;
+  readonly secondConstraintDate?: string;
   /** One constraint type as the field names it. Optional like `moved`. */
   constraintName?(type: Constraint['type']): string;
   /** A dialog save of a task with no bar to name, such as one that still has no dates. Optional like `moved`. */
@@ -306,6 +309,8 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   constraintField: 'Constraint',
   noConstraint: 'None',
   constraintDate: 'Constraint date',
+  secondConstraintField: 'Second constraint',
+  secondConstraintDate: 'Second constraint date',
   constraintName: (type) => CONSTRAINT_WORDS[type],
   editSaved: (name, n) => `Saved ${name}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
   statusDate: (at, project) => `Status date${project === undefined ? '' : ` of ${project}`} ${formatMinute(at)}`,

@@ -268,6 +268,8 @@ export interface GanttMessages {
     readonly constraintField?: string;
     readonly noConstraint?: string;
     readonly constraintDate?: string;
+    readonly secondConstraintField?: string;
+    readonly secondConstraintDate?: string;
     constraintName?(type: Constraint['type']): string;
     editSaved?(name: string, affected: number): string;
 }

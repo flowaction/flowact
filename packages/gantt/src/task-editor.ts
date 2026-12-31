@@ -105,7 +105,7 @@ const changedKeys = <R>(record: R, next: R): Partial<R> => {
 
 /**
  * The task editor this package ships: the name, the dates on the shared time editor (`@flowact/time-editor`), the
- * length, the progress, the constraint, and the predecessors where the Gantt has a column for them. It shows a field
+ * length, the progress, the constraints, and the predecessors where the Gantt has a column for them. It shows a field
  * only where `fields` maps one the Gantt can write, so a Gantt that maps dates alone shows dates alone. Pass it as
  * `GanttOptions.editor`; calling it anywhere else throws `TypeError`.
  */
@@ -206,33 +206,59 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     progress.value = wasPercent;
   }
 
-  // Constraint. A summary takes none, as the engine does not hold one to it.
-  const constraintField = io.kind === 'summary' ? undefined : writable(fields.constraint);
-  const wasConstraint = constraintField === undefined ? undefined : readField<R, Constraint>(record, constraintField);
-  const picked = doc.createElement('select');
-  picked.name = 'constraint';
-  const dateSlot = doc.createElement('div');
-  dateSlot.className = 'fs-gantt-field';
-  let when: ReturnType<typeof createTimeEditor> | null = null;
-  /** The minute the date field was given and the value it showed for it, read back the way the dates are. */
-  let whenWas: { readonly minute: Minute | undefined; readonly value: TimeValue | null } = { minute: undefined, value: null };
-  /** Shows the date input for a dated type and takes it away for the rest, since only a dated type holds a date. */
-  const showDate = (type: string, at: Minute | undefined): void => {
-    when?.destroy();
-    whenWas = { minute: at, value: shown(at, io.dateOnly, isDated(type) && onEnd(type)) };
-    when = !isDated(type) ? null : createTimeEditor(dateSlot, { ...times, label: msg.constraintDate, value: whenWas.value });
-  };
-  if (constraintField !== undefined) {
-    picked.add(new Option(msg.noConstraint, '', false, wasConstraint === undefined));
-    for (const t of TYPES) picked.add(new Option(msg.constraintName(t), t, false, wasConstraint?.type === t));
-    labeled(msg.constraintField, picked);
+  // The two constraints. A summary takes none, as the engine does not hold one to it.
+  const constraintInput = (mapped: GanttFields<R>['constraint'], id: string, types: readonly Constraint['type'][], label: string, dateLabel: string) => {
+    const field = io.kind === 'summary' ? undefined : writable(mapped);
+    if (field === undefined) return null;
+    const was = readField<R, Constraint>(record, field);
+    const picked = doc.createElement('select');
+    picked.name = id;
+    const dateSlot = doc.createElement('div');
+    dateSlot.className = 'fs-gantt-field';
+    let when: ReturnType<typeof createTimeEditor> | null = null;
+    /** The minute the date field was given and the value it showed for it, read back the way the dates are. */
+    let whenWas: { readonly minute: Minute | undefined; readonly value: TimeValue | null } = { minute: undefined, value: null };
+    /** Shows the date input for a dated type and takes it away for the rest, since only a dated type holds a date. */
+    const showDate = (type: string, at: Minute | undefined): void => {
+      when?.destroy();
+      whenWas = { minute: at, value: shown(at, io.dateOnly, isDated(type) && onEnd(type)) };
+      when = !isDated(type) ? null : createTimeEditor(dateSlot, { ...times, label: dateLabel, value: whenWas.value });
+    };
+    picked.add(new Option(msg.noConstraint, '', false, was === undefined));
+    // A stored type that is not offered is listed too, so opening and saving the task does not drop it.
+    for (const t of was && !types.includes(was.type) ? [was.type, ...types] : types) picked.add(new Option(msg.constraintName(t), t, false, was?.type === t));
+    labeled(label, picked);
     el.append(dateSlot);
-    showDate(picked.value, wasConstraint && 'date' in wasConstraint ? wasConstraint.date : undefined);
+    showDate(picked.value, was && 'date' in was ? was.date : undefined);
     // A type change keeps the date already entered, so switching SNET to SNLT does not make the user type it again.
     // Read for the type picked now, not the one the field was built for: a date-only field shows an inclusive finish
     // date a day before the minute it stands for, so reading it any other way steps the date on screen back a day.
     picked.addEventListener('change', () => showDate(picked.value, when === null ? whenWas.minute : (entered(when.read(), endsOn(picked.value)) ?? whenWas.minute)));
-  }
+    return {
+      /** `next` with the constraint as entered, or `next` itself where it was not changed. */
+      write(next: R): R {
+        const type = picked.value;
+        let value: Constraint | undefined;
+        if (type === 'ASAP' || type === 'ALAP') value = { type };
+        else if (isDated(type)) {
+          const typed = when?.read();
+          if (typed === undefined || typed === null) throw invalid();
+          // The date it was shown, where the input holds what it was given: a date input cannot show a time.
+          const date = changedValue(typed, whenWas.value) === undefined && whenWas.minute !== undefined ? whenWas.minute : entered(typed, onEnd(type));
+          if (date === undefined) throw invalid();
+          value = { type, date };
+        }
+        const changed = value?.type !== was?.type || (value && was && 'date' in value && 'date' in was && value.date !== was.date);
+        return changed ? writeField<R, Constraint>(next, field, value) : next;
+      },
+      destroy: () => when?.destroy(),
+    };
+  };
+  const constraints = [
+    constraintInput(fields.constraint, 'constraint', TYPES, msg.constraintField, msg.constraintDate),
+    // ASAP and ALAP do nothing as the second one, so it offers the dated types.
+    constraintInput(fields.secondConstraint, 'secondConstraint', DATED, msg.secondConstraintField, msg.secondConstraintDate),
+  ];
 
   // Predecessors, through the Gantt's own column, so the cell and the dialog name the tasks the same way.
   const links = io.predecessors?.set === undefined ? null : io.predecessors;
@@ -269,21 +295,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
         if (!progress.checkValidity()) throw invalid();
         next = writeField<R, number>(next, progressField, progress.value.trim() === '' ? undefined : Math.round(Number(progress.value)) / 100);
       }
-      if (constraintField !== undefined) {
-        const type = picked.value;
-        let value: Constraint | undefined;
-        if (type === 'ASAP' || type === 'ALAP') value = { type };
-        else if (isDated(type)) {
-          const typed = when?.read();
-          if (typed === undefined || typed === null) throw invalid();
-          // The date it was shown, where the input holds what it was given: a date input cannot show a time.
-          const date = changedValue(typed, whenWas.value) === undefined && whenWas.minute !== undefined ? whenWas.minute : entered(typed, onEnd(type));
-          if (date === undefined) throw invalid();
-          value = { type, date };
-        }
-        const was = wasConstraint;
-        if (value?.type !== was?.type || (value && was && 'date' in value && 'date' in was && value.date !== was.date)) next = writeField<R, Constraint>(next, constraintField, value);
-      }
+      for (const c of constraints) if (c) next = c.write(next);
       // The column throws its own refusal (a duplicate, a cycle, a link to itself), which the dialog shows.
       if (predecessors && links?.set && predecessors.value !== wasLinks) next = links.set(next, predecessors.value);
       return changedKeys(record, next);
@@ -292,7 +304,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
       span?.destroy();
       one?.destroy();
       duration?.destroy();
-      when?.destroy();
+      for (const c of constraints) c?.destroy();
     },
   };
 }

@@ -50,7 +50,7 @@ const gantt = createGantt(container, {
   fields: {                               // TaskFieldMap (the same mapping as autoSchedule, time fields allowed) plus view-only fields. baseline can also be a time field
     start: 'start', end: 'end', duration: 'duration', kind: 'type', parent: 'parent',
     predecessors: 'preds', constraint: 'constraint', calendar: 'calendar',
-    secondConstraint: 'limit',            // optional. A second dated constraint held together with constraint, such as finish no later than. The task detail editor leaves it as it is
+    secondConstraint: 'limit',            // optional. A second dated constraint held together with constraint, such as finish no later than. The task detail editor edits it
     name: 'text', progress: 'progress',   // progress is 0..1. name, progress, kind, parent, constraint, calendar take a key or a RecordField accessor
     baselineStart: 'plannedStart', baselineEnd: 'plannedEnd',
     deadline: 'dueAt',                    // time field allowed. A date-only value means the end of that day
@@ -694,7 +694,7 @@ gantt.openEditor('task-1'); // also reaches a task with no dates and no bar
 ```
 
 - Opening. F2 on a bar, a double click (two taps on a finger) on one, or `openEditor(id)`. With `fields.segments` a double click splits the task, so F2 is the way in. The double click calls `onOpen` first, and `preventDefault()` keeps the dialog shut. A locked task opens none, and F2 says why.
-- Fields. Name, dates, length, progress, constraint, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
+- Fields. Name, dates, length, progress, constraint, the second constraint when `fields.secondConstraint` maps it, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
 - Saving. The same path as a drag, so one transaction and one undo step cover the task and everything the scheduler moved with it. Only what was typed is written, and an emptied field is removed from the record. A refusal keeps the dialog open and shows the reason. The dialog does not clear a date; the grid's date cell does.
 - Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message.
 
