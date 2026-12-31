@@ -3,6 +3,19 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export interface DragItem {
+    readonly data: unknown;
+    readonly duration?: number;
+    readonly label?: string;
+    readonly onDrop?: () => void;
+}
+
+export interface DropIn {
+    readonly data: unknown;
+    readonly to: DropPlace;
+    readonly allDay: boolean;
+}
+
 export interface DropPlace {
     readonly start?: number;
     readonly end?: number;
@@ -14,6 +27,13 @@ export interface DropPlace {
 export interface DropQuery<R> {
     readonly record: R;
     readonly to: DropPlace;
+}
+
+export interface DropZone {
+    readonly root: HTMLElement;
+    over(item: DragItem, x: number, y: number): void;
+    leave(): void;
+    drop(item: DragItem, x: number, y: number): void;
 }
 
 export interface EdgeScroll {
@@ -125,6 +145,10 @@ export declare function announce(region: Element, text: string): void;
 export declare function createTooltip<C>(root: HTMLElement, host: TooltipHost<C>): Tooltip;
 
 export declare function createVirtualList<T>(container: HTMLElement, options: VirtualListOptions<T>): VirtualList;
+
+export declare function dragSource(el: HTMLElement, item: DragItem | (() => DragItem | null)): () => void;
+
+export declare function dropZone(zone: DropZone): () => void;
 
 export declare function edgeScroll(el: HTMLElement, onScroll: () => void, inset?: () => number): EdgeScroll;
 
