@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 0.2.1 (2026-12-31)
 
 - [`flowact/ui`](packages/ui/README.md): A long description in a grouped row of a `Command` ends in dots inside its row. Before, it was cut off.
 - `npx flowact mcp` serves the documentation, the props, and an example of each component to a coding agent, for the version you installed ([setup](README.md#with-a-coding-agent)). It makes no network request. The same pages are in the `docs` folder of the package, which adds 2.8 MB to the installed size and 0.7 MB to the download.

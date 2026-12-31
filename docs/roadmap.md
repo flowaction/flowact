@@ -9,16 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.2.x: easier to start
-
-No API changes.
-
-| Feature | What you can do with it |
-|---|---|
-| Zoom and narrow page checks | Rely on tested pages at 200% and 400% zoom, at 320 pixels wide, and with wider text spacing. Faults found on the way are fixed |
-| Documentation for coding agents | Give an agent the docs, the props, and the examples of the version you installed, through a local MCP server that sends nothing out |
-| Starter examples | Start from an app that runs, one for each framework |
-
 ## 0.3: a more complete Grid
 
 | Feature | What you can do with it |
