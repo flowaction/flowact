@@ -6,7 +6,8 @@ import { COMPANY, DOCS, NPM, REPOSITORY } from '../name.ts';
 import { restoreLook, setLook, useLook } from '../look.ts';
 import { GitHub, Logo, Moon, Npm, Sun } from './marks.tsx';
 
-const PAGES = [['/views', 'Views'], ['/screens', 'Screens'], ['/charts', 'Charts'], ['/components', 'Components'], ['/themes', 'Themes']] as const;
+/** The views first, then the pieces from small to whole, then how they look. */
+const PAGES = [['/views', 'Gantt & grid'], ['/charts', 'Charts'], ['/components', 'Components'], ['/blocks', 'Blocks'], ['/screens', 'Templates'], ['/themes', 'Themes']] as const;
 
 export function Head() {
   const path = usePathname();

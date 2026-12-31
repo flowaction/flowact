@@ -112,7 +112,17 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .asked.set > h2 { margin-bottom: 4px; }
 .asked.set > .band-say { margin-bottom: 20px; color: var(--fs-muted-fg); }
 .ask > .fs-search, .ask > :nth-child(2):not(.fs-btn) { flex: 0 0 240px; }
-@media (max-width: 900px) { .cell.cell { grid-column: 1 / -1 !important; } .ask { flex-wrap: wrap; } .ask nav { flex-basis: 100%; } }
+/* A block: its name, the ground it stands on, and its code. */
+.block { margin-top: 40px; scroll-margin-top: 130px; }
+.block > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+.block > header h2 { margin: 0; font-size: 1.25rem; }
+.block > header p { margin: 2px 0 0; color: var(--fs-muted-fg); }
+.block-room { border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); background: var(--fs-surface-2); overflow: hidden; }
+.block-live { box-sizing: border-box; container-type: inline-size; padding: clamp(16px, 3vw, 32px); background: var(--fs-bg); color: var(--fs-fg); font-family: var(--fs-font); font-size: 14px; }
+.block-room[data-show='phone'] .block-live { width: 390px; max-width: 100%; margin-inline: auto; padding: 16px; }
+.block-code { display: grid; gap: 16px; }
+.set > .block { margin-top: 0; }
+@media (max-width: 900px) { .cell.cell { grid-column: 1 / -1 !important; } .ask.ask { flex-wrap: wrap; } .ask.ask nav { flex-basis: 100%; } }
 /* An example keeps to its place, whatever it is: a sidebar, a skip link, or a page of rows. */
 .example { flex: 1; display: grid; place-items: center; margin-top: 16px; min-height: 130px; max-height: 420px; overflow: auto; contain: layout; font-family: var(--fs-font); font-size: 14px; }
 .example > div { width: 100%; }

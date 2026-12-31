@@ -16,7 +16,7 @@ export default async function Page({ params }: Props) {
   const next = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length]!;
   return (
     <div className="page is-wide">
-      <p className="back"><Link href="/screens">All screens</Link> <Link href={`/screens/${next}`}>Next: {SCREENS[next].title}</Link></p>
+      <p className="back"><Link href="/screens">All templates</Link> <Link href={`/screens/${next}`}>Next: {SCREENS[next].title}</Link></p>
       <h1>{SCREENS[name].title}</h1>
       <p className="lead">{SCREENS[name].text}</p>
       <ScreenView key={name} name={name} />

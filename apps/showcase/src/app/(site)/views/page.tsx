@@ -1,7 +1,7 @@
 import { Ways } from '../../../parts/ways.tsx';
 import { WAY_NAMES } from '../../../ways.ts';
 
-export const metadata = { title: 'Views' };
+export const metadata = { title: 'Gantt & grid' };
 export default function Page() {
   return (
     <div className="page">

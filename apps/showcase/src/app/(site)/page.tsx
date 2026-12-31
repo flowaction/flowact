@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BLOCKS } from '../../blocks.ts';
 import { CHART_NAMES } from '../../chart-names.ts';
 import { partsOf } from '../../index-of-parts.ts';
 import { ChartPick } from '../../parts/chart-pick.tsx';
@@ -15,16 +16,16 @@ export default function Home() {
     <>
       <Plan parts={parts} />
       <section className="band">
-        <h2>Start from a working screen</h2>
+        <h2>Start from a working template</h2>
         <p className="band-say">Open one, change its look, and take its code.</p>
         <ScreenCards names={['plans', 'factory', 'checkout', 'roster', 'assistant']} />
-        <p className="band-more"><Link href="/screens">See {SCREEN_COUNT} screens</Link></p>
+        <p className="band-more"><Link href="/screens">See {SCREEN_COUNT} templates</Link></p>
       </section>
       <section className="band">
         <h2>Components that belong together</h2>
         <p className="band-say">One size, one line, one color. Press and type.</p>
         <SetScene id="fields" />
-        <p className="band-more"><Link href="/components">All {parts} components, in sets</Link></p>
+        <p className="band-more"><Link href="/components">All {parts} components, in sets</Link> <Link href="/blocks">{BLOCKS.length} blocks to build a page from</Link></p>
       </section>
       <section className="band">
         <h2>Charts for plans, and the usual ones</h2>
