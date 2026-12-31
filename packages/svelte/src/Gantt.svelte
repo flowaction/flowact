@@ -38,6 +38,7 @@
         onColumnStateChange: (s) => props.onColumnStateChange?.(s),
         onZoomChange: (z) => props.onZoomChange?.(z),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
+        onCollapsedChange: (c) => props.onCollapsedChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
       });
     });
@@ -54,6 +55,7 @@
     watch(() => props.zoom, (z) => z !== undefined && gantt.setZoom(z));
     watch(() => props.columnState, (s) => s && gantt.setColumnState(s));
     watch(() => props.selection, (s) => s && gantt.setSelection(s));
+    watch(() => props.collapsed, (c) => c && gantt.setCollapsed(c));
     watch(() => props.markers, (m) => gantt.setMarkers(m ?? []));
     watch(() => props.statusDate, (at) => gantt.setStatusDate(at ?? null));
     watch(() => props.layers, (l) => gantt.setLayers(l ?? []));

@@ -210,6 +210,8 @@ export const GANTT = {
   onColumnStateChange: 'callback',
   selection: 'setter',
   onSelectionChange: 'callback',
+  collapsed: 'setter',
+  onCollapsedChange: 'callback',
   onOpen: 'callback',
   editor: 'initial',
   label: 'recreate',

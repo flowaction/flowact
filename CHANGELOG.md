@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.

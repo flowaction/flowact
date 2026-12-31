@@ -68,6 +68,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
     selection?: readonly Id[] | undefined;
+    collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
     rowHeight?: number | undefined;
     zoom?: string | undefined;
@@ -111,6 +112,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     cells?: QueryList<GridCell<R>>;
     bar?: GanttBar<R>;

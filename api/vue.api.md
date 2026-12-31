@@ -243,6 +243,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -377,6 +380,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     columnStateChange: (_: ColumnState) => true;
     zoomChange: (_: string) => true;
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
@@ -409,6 +413,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     selection: {
         type: PropType<readonly Id[]>;
+    };
+    collapsed: {
+        type: PropType<CollapsedRows>;
     };
     label: {
         type: StringConstructor;
@@ -541,6 +548,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     onSelectionChange?: (_: SelectionChange) => any;
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
 }>, {
     hideNonWorking: boolean;
     headerFilters: boolean;

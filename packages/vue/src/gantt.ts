@@ -5,12 +5,12 @@
  * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
  * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
  * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
- * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange` and `open` are emitted; the Gantt instance is exposed
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `collapsedChange` and `open` are emitted; the Gantt instance is exposed
  * as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
+import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { slotColumns } from './grid.ts';
@@ -37,6 +37,7 @@ export const Gantt = defineComponent({
     columnState: { type: Object as PropType<ColumnState> },
     /** Controlled selection. See `GanttOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
+    collapsed: { type: Object as PropType<CollapsedRows> },
     label: { type: String },
     rowHeight: { type: Number },
     zoom: { type: String },
@@ -90,6 +91,7 @@ export const Gantt = defineComponent({
     columnStateChange: (_: ColumnState) => true,
     zoomChange: (_: string) => true,
     selectionChange: (_: SelectionChange) => true,
+    collapsedChange: (_: CollapsedRows) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
@@ -117,6 +119,7 @@ export const Gantt = defineComponent({
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onZoomChange: (z) => emit('zoomChange', z),
         onSelectionChange: (c) => emit('selectionChange', c),
+        onCollapsedChange: (c) => emit('collapsedChange', c),
         onOpen: (o) => emit('open', o),
       });
     };
@@ -146,6 +149,7 @@ export const Gantt = defineComponent({
     watch(() => props.zoom, (z) => z !== undefined && engine.value?.setZoom(z));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     watch(() => props.markers, (m) => engine.value?.setMarkers(m ?? []));
     watch(() => props.statusDate, (at) => engine.value?.setStatusDate(at ?? null));
     watch(() => props.layers, (l) => engine.value?.setLayers(l ?? []));

@@ -4,7 +4,7 @@
  * the grid (`getRows`, then `onRowsChange`), and collapse changes from `onQueryChange`, so both panes always show
  * the same row at the same index.
  */
-import { historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
+import { deriveRows, historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
 import { createGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type Grid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
 import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
 import {
@@ -257,6 +257,14 @@ export interface GanttLayer {
   render(ctx: GanttLayerContext): void;
 }
 
+/** The rows a user folded, as plain data an app can save. */
+export interface CollapsedRows {
+  /** The collapsed records, those hidden under another collapsed one included. */
+  readonly ids: readonly Id[];
+  /** The keys of the collapsed group rows, with `groupBy`. */
+  readonly groups?: readonly string[];
+}
+
 export interface GanttOptions<R, U = unknown> {
   readonly store: Store<R>;
   readonly fields: GanttFields<R>;
@@ -292,6 +300,13 @@ export interface GanttOptions<R, U = unknown> {
   readonly selection?: readonly Id[];
   /** Fires after every user change to the selection, on the grid rows and on the bars; never from `setSelection`. */
   readonly onSelectionChange?: (change: SelectionChange) => void;
+  /**
+   * The rows collapsed at creation, as `getCollapsed` gave them. Every other branch is open, and one whose children
+   * the store does not hold yet (`connection`) loads them. Changed with `setCollapsed`.
+   */
+  readonly collapsed?: CollapsedRows;
+  /** Fires after the user collapses or expands a row, with every collapsed row; never from a method of the Gantt. */
+  readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
   /**
    * The user asked to open a task: a double click or Ctrl/Cmd+Enter on a bar (`part` `item`) or on its grid row
    * (`part` `row`), once per gesture, a task with no dates included. `preventDefault()` in the handler stops what the
@@ -547,7 +562,15 @@ export interface Gantt {
   zoomOut(clientX?: number): void;
   getZoom(): string;
   setCollapsed(id: Id, collapsed: boolean): void;
+  /** Shows exactly these rows collapsed, from `getCollapsed` or saved data. Ids the Gantt does not hold are kept. */
+  setCollapsed(rows: CollapsedRows): void;
   isCollapsed(id: Id): boolean;
+  /** Every collapsed row, as plain data for `collapsed` or `setCollapsed`. */
+  getCollapsed(): CollapsedRows;
+  /** Collapses every branch and group. */
+  collapseAll(): void;
+  /** Expands every branch and group. A branch whose children the store does not hold stays collapsed and loads nothing. */
+  expandAll(): void;
   /** Scrolls the task's bar into view and focuses it. False when the task has no visible row or no dates. */
   focusBar(id: Id): boolean;
   /**
@@ -1300,8 +1323,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (!held.has(id)) held.set(id, new Pending(parent));
       return [id];
     });
-  let collapsed: ReadonlySet<Id> = new Set(branching ? store.ids().filter((id) => flagged(store.get(id))) : []);
-  let collapsedGroups: ReadonlySet<string> = new Set();
+  let collapsed: ReadonlySet<Id> = new Set(options.collapsed?.ids ?? (branching ? store.ids().filter((id) => flagged(store.get(id))) : []));
+  let collapsedGroups: ReadonlySet<string> = new Set(options.collapsed?.groups);
+  /** The branches a `CollapsedRows` opened: their children keep its answer when they arrive, not the folded start. */
+  const reopened = new Set<Id>();
+  const collapsedRows = (): CollapsedRows => ({ ids: [...collapsed], ...(groupBy && { groups: [...collapsedGroups] }) });
   const groupBy = options.groupBy?.length ? options.groupBy : undefined;
   // A `Pending` row sits under its branch, in its group.
   const gridParent = branching ? (r: R) => (r instanceof Pending ? r.parent : parentOf!(r)) : parentOf;
@@ -1345,6 +1371,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     });
     win.show(0, Infinity);
   };
+  const reopen = (id: Id): void => {
+    if (!flagged(store.get(id))) return;
+    reopened.add(id);
+    expand(id);
+  };
   // A date cell notes the days off of the calendar the task schedules on, its own and its resources', as a drag snaps to.
   const onTaskCalendar = (editor: EditorFactory<R>): EditorFactory<R> => (ctx) => editor({ ...ctx, time: { ...ctx.time, calendar: reader.calendarOf(ctx.record) } });
   // A grid start cell is the keyboard way to give a task its dates, so a grid gesture takes the drop's
@@ -1358,7 +1389,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         // A record that turns up flagged starts collapsed.
         const fold = branching ? tx.changes.filter((c) => flagged(c.after) && !flagged(c.before) && !branches.has(c.id)) : [];
         if (!fold.length) return listener();
-        collapsed = new Set([...collapsed, ...fold.map((c) => c.id)]);
+        const open = fold.filter((c) => !collapsed.has(c.id) && reopened.has(parentOf!(c.after as R) as Id));
+        collapsed = new Set([...collapsed, ...fold.filter((c) => !open.includes(c)).map((c) => c.id)]);
+        for (const c of open) reopen(c.id);
         grid.setQuery(baseQuery());
       }),
     transact(write) {
@@ -1525,10 +1558,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       collapsed = next;
       collapsedGroups = q.collapsedGroups ?? new Set();
       paint();
+      options.onCollapsedChange?.(collapsedRows());
     },
   });
   const gridEl = gridBox.querySelector<HTMLElement>('.fs-grid')!;
   selected = new Set(grid.getSelection().rows ?? []);
+  if (branching && options.collapsed) for (const id of store.ids()) if (!collapsed.has(id)) reopen(id);
   let rows: DerivedRows = grid.getRows();
   const rowAxis = createScrollAxis(fixedAxis(rows.rows.length, rh), ROW_OVERSCAN_PX);
   const rowOf = (id: Id): number => rows.indexOf(id);
@@ -2708,15 +2743,29 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     later();
   });
 
-  const setCollapsed = (id: Id, value: boolean): void => {
-    if (collapsed.has(id) === value) return;
-    if (!value && branching) expand(id);
-    const next = new Set(collapsed);
-    if (value) next.add(id);
-    else next.delete(id);
-    collapsed = next;
+  const foldTo = (ids: ReadonlySet<Id>, groups: ReadonlySet<string> = collapsedGroups): void => {
+    collapsed = ids;
+    collapsedGroups = groups;
     grid.setQuery(baseQuery());
     paint();
+  };
+  const setCollapsed = (rows: Id | CollapsedRows, value?: boolean): void => {
+    if (typeof rows === 'object') {
+      const ids = new Set(rows.ids);
+      const groups = new Set(rows.groups);
+      const same = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => a.size === b.size && [...a].every((v) => b.has(v));
+      // By value: a wrapper hands back what `onCollapsedChange` reported.
+      if (same(ids, collapsed) && same(groups, collapsedGroups)) return;
+      foldTo(ids, groups);
+      if (branching) for (const id of store.ids()) if (!ids.has(id)) reopen(id);
+      return;
+    }
+    if (collapsed.has(rows) === value) return;
+    if (!value && branching) expand(rows);
+    const next = new Set(collapsed);
+    if (value) next.add(rows);
+    else next.delete(rows);
+    foldTo(next);
   };
 
   const onRightScroll = (): void => {
@@ -4546,6 +4595,13 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     getZoom: () => levels[zoomAt]!.name,
     setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
+    getCollapsed: collapsedRows,
+    collapseAll() {
+      const { collapsed: _c, collapsedGroups: _g, ...open } = baseQuery();
+      const all = deriveRows(gridSource, open).rows;
+      foldTo(new Set(all.flatMap((r) => (r.kind === 'record' && r.hasChildren ? [r.id] : []))), new Set(all.flatMap((r) => (r.kind === 'group' ? [r.key] : []))));
+    },
+    expandAll: () => foldTo(new Set(branching ? [...collapsed].filter((id) => flagged(store.get(id)) && branches.get(id) !== 'loaded') : []), new Set()),
     focusBar,
     openEditor,
     xOf: (t) => xOf(scale, t),

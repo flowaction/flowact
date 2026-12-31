@@ -4,12 +4,12 @@
  * `conflictChoices`, `hideNonWorking`, `readOnly`, `today` and `project` go through its `update`, and `barColor` and
  * `create` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at
  * most; a change of an input with none of those, `columns` included, recreates the Gantt. An `<ng-template fsGridCell="<column id>">` child
- * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange` and `open` are
+ * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `collapsedChange` and `open` are
  * outputs; the Gantt instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { OpenInfo, SelectionChange } from '@flowact/dom';
-import { createGantt, type BarContentContext, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext } from '@flowact/gantt';
+import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import {
   ApplicationRef,
@@ -82,6 +82,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() columnState?: ColumnState | undefined;
   /** Controlled selection. See `GanttOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
+  @Input() collapsed?: GanttOptions<R, U>['collapsed'];
   @Input() label?: string | undefined;
   @Input() rowHeight?: number | undefined;
   @Input() zoom?: string | undefined;
@@ -133,6 +134,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Output() readonly columnStateChange = new EventEmitter<ColumnState>();
   @Output() readonly zoomChange = new EventEmitter<string>();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
 
   @ContentChildren(GridCell) cells?: QueryList<GridCell<R>>;
@@ -164,6 +166,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
     if (changes['zoom'] && this.zoom !== undefined) gantt.setZoom(this.zoom);
     if (changes['columnState'] && this.columnState) gantt.setColumnState(this.columnState);
     if (changes['selection'] && this.selection) gantt.setSelection(this.selection);
+    if (changes['collapsed'] && this.collapsed) gantt.setCollapsed(this.collapsed);
     if (changes['markers']) gantt.setMarkers(this.markers ?? []);
     if (changes['statusDate']) gantt.setStatusDate(this.statusDate ?? null);
     if (changes['layers']) gantt.setLayers(this.layers ?? []);
@@ -201,6 +204,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
       onColumnStateChange: (s) => this.columnStateChange.emit(s),
       onZoomChange: (z) => this.zoomChange.emit(z),
       onSelectionChange: (c) => this.selectionChange.emit(c),
+      onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onOpen: (o) => this.open.emit(o),
     });
   }

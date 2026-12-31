@@ -68,6 +68,7 @@ const gantt = createGantt(container, {
   columnState: saved, onColumnStateChange: (state) => save(state), // restores left grid column state and reports changes (grid column state section)
   selection: ['t1', 't2'],                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
+  collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'row' for a grid row, 'item' for a bar
   zoom: 'day',                            // a name in zoomLevels. The default list ZOOM_LEVELS is hour, day, week, month, quarter, year
@@ -105,6 +106,8 @@ gantt.setZoom('week', clientX);           // keeps the time at clientX in place.
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
 gantt.getZoom();                          // current zoom level name
 gantt.setCollapsed(id, true); gantt.isCollapsed(id);
+gantt.getCollapsed(); gantt.setCollapsed(rows); // every collapsed row as plain data, and back
+gantt.collapseAll(); gantt.expandAll();
 gantt.focusBar(id);                       // scrolls the bar into view and focuses it
 gantt.xOf(t); gantt.timeAt(x);            // timeline content coordinate and time
 gantt.scrollToTime(t);                    // scrolls that time to the timeline's start edge. Past the scale it clamps to the end
@@ -670,6 +673,15 @@ gantt.openEditor('task-1'); // also reaches a task with no dates and no bar
 - Fields. Name, dates, length, progress, constraint, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
 - Saving. The same path as a drag, so one transaction and one undo step cover the task and everything the scheduler moved with it. Only what was typed is written, and an emptied field is removed from the record. A refusal keeps the dialog open and shows the reason. The dialog does not clear a date; the grid's date cell does.
 - Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message.
+
+## Collapsed rows
+
+`getCollapsed()` answers `{ ids, groups }`: the collapsed records and, with `groupBy`, the keys of the collapsed group rows. It is plain data, so save it as JSON and give it back as `collapsed` or to `setCollapsed(rows)`, and the same rows show. `collapseAll()` and `expandAll()` cover every branch and group.
+
+- `onCollapsedChange` reports what the user collapses or expands, with the whole state. The methods do not call it.
+- `collapsed` lists what is closed. A branch it leaves out is open, a new one too. Ids the store does not hold are kept, so data that arrives later finds its row collapsed.
+- With branch loading, a branch the state leaves open loads its children, and so do the open branches among them. `expandAll()` loads nothing: a branch whose children have not arrived stays collapsed.
+- A `flowact/react` or `flowact/svelte` component takes `collapsed` and `onCollapsedChange` as props. `flowact/vue` and `flowact/angular` take `collapsed` and emit `collapsedChange`. A new value goes through `setCollapsed`.
 
 ## Locking edits
 

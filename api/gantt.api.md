@@ -77,6 +77,11 @@ export type CalendarColumn<R> = ColumnDef<R> & {
     setCalendars(next: ScheduleCalendars): void;
 };
 
+export interface CollapsedRows {
+    readonly ids: readonly Id[];
+    readonly groups?: readonly string[];
+}
+
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
 export type DurationColumn<R> = ColumnDef<R> & {
@@ -104,7 +109,11 @@ export interface Gantt {
     zoomOut(clientX?: number): void;
     getZoom(): string;
     setCollapsed(id: Id, collapsed: boolean): void;
+    setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
+    getCollapsed(): CollapsedRows;
+    collapseAll(): void;
+    expandAll(): void;
     focusBar(id: Id): boolean;
     openEditor(id: Id): boolean;
     xOf(t: Minute): number;
@@ -272,6 +281,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
+    readonly collapsed?: CollapsedRows;
+    readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly editor?: TaskEditorFactory<R>;
     readonly label?: string;
