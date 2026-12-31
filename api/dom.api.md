@@ -25,6 +25,11 @@ export declare const LONG_PRESS_MS = 500;
 
 export declare const LONG_PRESS_TOLERANCE_PX = 15;
 
+export interface MenuInfo<R> extends OpenInfo<R> {
+    readonly x: number;
+    readonly y: number;
+}
+
 export interface OpenInfo<R> {
     readonly id: Id;
     readonly record: R;
@@ -151,4 +156,6 @@ export declare function screenTextWidth(el: Element): ((s: string, size: number,
 export declare function toPng(scene: Scene, options?: PngOptions): Promise<Blob>;
 
 export declare function toSvgElement(scene: Scene, options?: SvgOptions): SVGSVGElement;
+
+export declare function watchMenu<R>(root: HTMLElement, hit: (target: Element) => Omit<OpenInfo<R>, 'event'> | null, onMenu: (menu: MenuInfo<R>) => void): () => void;
 ```
