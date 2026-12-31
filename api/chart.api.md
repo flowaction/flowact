@@ -34,6 +34,25 @@ export interface BucketData extends BucketResult {
     readonly aggregate?: string;
 }
 
+export interface BulletMessages {
+    describe(series: string, count: number, reached: number): string;
+    readonly target: string;
+    say(value: string, target: string | null): string;
+}
+
+export interface BulletOptions<R> extends CartesianOptions {
+    readonly value: Field<R, number>;
+    readonly target?: Field<R, number>;
+    readonly ranges?: readonly BulletRange<R>[];
+    readonly messages?: Partial<BulletMessages>;
+}
+
+export interface BulletRange<R> {
+    readonly to: Field<R, number>;
+    readonly label: string;
+    readonly color?: string;
+}
+
 export type CandlePart = 'start' | 'max' | 'min' | 'end';
 
 export interface CandlestickMessages {
@@ -166,6 +185,8 @@ export interface ContinuousColorMap {
 
 export declare const DEFAULT_BAR_MESSAGES: BarMessages;
 
+export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
+
 export declare const DEFAULT_CANDLESTICK_MESSAGES: CandlestickMessages;
 
 export declare const DEFAULT_FUNNEL_MESSAGES: FunnelMessages;
@@ -193,6 +214,8 @@ export declare const DEFAULT_SCATTER_MESSAGES: ScatterMessages;
 export declare const DEFAULT_TOOLBAR_MESSAGES: ToolbarMessages;
 
 export declare const DEFAULT_TREEMAP_MESSAGES: TreemapMessages;
+
+export declare const DEFAULT_WATERFALL_MESSAGES: WaterfallMessages;
 
 export interface DurationData<R> {
     readonly kind: 'durations';
@@ -842,6 +865,10 @@ export type StackOffset = 'none' | 'expand' | 'diverging';
 
 export type StackOrder = 'none' | 'reverse' | 'appearance' | 'ascending' | 'descending';
 
+export interface SunburstOptions<R> extends Omit<TreemapOptions<R>, 'padding'> {
+    readonly innerRadius?: PieRadius;
+}
+
 export interface TimeAxis<R> {
     readonly [TIME]: (row: R) => void;
 }
@@ -929,7 +956,31 @@ export interface ValueSeries<R> {
     value(record: R): number | null;
 }
 
+export interface WaterfallMessages {
+    describe(series: string, count: number, start: string, end: string): string;
+    readonly change: string;
+    readonly sum: string;
+    say(change: string | null, sum: string): string;
+    readonly rise: string;
+    readonly fall: string;
+    readonly total: string;
+}
+
+export interface WaterfallOptions<R> extends CartesianOptions {
+    readonly value: Field<R, number>;
+    readonly total?: Field<R, boolean>;
+    readonly riseColor?: string;
+    readonly fallColor?: string;
+    readonly labels?: 'value' | ((value: number, category: Category) => string | null | undefined);
+    readonly connectors?: boolean;
+    readonly radius?: number;
+    readonly minSize?: number;
+    readonly messages?: Partial<WaterfallMessages>;
+}
+
 export declare const bar: <R>(options: BarOptions<R>) => Series<R>;
+
+export declare const bullet: <R>(options: BulletOptions<R>) => Series<R>;
 
 export declare const candlestick: <R>(options: CandlestickOptions<R>) => Series<R>;
 
@@ -996,7 +1047,11 @@ export declare function sparklineColumn<R>(options: SparklineColumnOptions<R>): 
 
 export declare function sparklineScene(points: readonly SparkPoint[], box: SparklineBox, options?: SparklineSceneOptions): SceneItem[];
 
+export declare const sunburst: <R>(options: SunburstOptions<R>) => Series<R>;
+
 export declare function timeAxis<R>(options: TimeAxisOptions<R>): TimeAxis<R>;
 
 export declare const treemap: <R>(options: TreemapOptions<R>) => Series<R>;
+
+export declare const waterfall: <R>(options: WaterfallOptions<R>) => Series<R>;
 ```

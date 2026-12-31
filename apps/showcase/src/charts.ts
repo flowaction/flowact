@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import Bars, { rows as bars } from './charts/bars.tsx';
 import Bubbles, { rows as bubbles } from './charts/bubbles.tsx';
+import Bullet, { rows as bullet } from './charts/bullet.tsx';
 import Burndown from './charts/burndown.tsx';
 import BusyHours, { rows as busyHours } from './charts/busy-hours.tsx';
 import Candles, { rows as candles } from './charts/candles.tsx';
@@ -23,8 +24,10 @@ import Shares, { rows as shares } from './charts/shares.tsx';
 import Sparklines from './charts/sparklines.tsx';
 import StackedArea, { rows as stackedArea } from './charts/stacked-area.tsx';
 import Stages from './charts/stages.tsx';
+import Sunburst, { rows as sunburst } from './charts/sunburst.tsx';
 import Treemap, { rows as treemap } from './charts/treemap.tsx';
 import TwoAxes, { rows as twoAxes } from './charts/two-axes.tsx';
+import Waterfall, { rows as waterfall } from './charts/waterfall.tsx';
 import Year from './charts/year.tsx';
 import Zoom, { rows as zoom } from './charts/zoom.tsx';
 import type { ChartName } from './chart-names.ts';
@@ -37,10 +40,10 @@ interface Shown {
 const shown = (Draw: unknown, rows?: readonly object[]): Shown => ({ Draw: Draw as Shown['Draw'], ...(rows && { rows }) });
 
 export const CHARTS: Readonly<Record<ChartName, Shown>> = {
-  bars: shown(Bars, bars), bubbles: shown(Bubbles, bubbles), burndown: shown(Burndown), 'busy-hours': shown(BusyHours, busyHours), candles: shown(Candles, candles),
+  bars: shown(Bars, bars), bubbles: shown(Bubbles, bubbles), bullet: shown(Bullet, bullet), burndown: shown(Burndown), 'busy-hours': shown(BusyHours, busyHours), candles: shown(Candles, candles),
   donut: shown(Donut, donut), funnel: shown(Funnel, funnel), gauge: shown(Gauge, gauge), goal: shown(Goal, goal), 'how-long': shown(HowLong), lines: shown(Lines, lines),
   'many-points': shown(ManyPoints), 'nested-donut': shown(NestedDonut, nestedDonut), 'over-under': shown(OverUnder, overUnder), radar: shown(Radar, radar),
   ranges: shown(Ranges, ranges), ranked: shown(Ranked, ranked), rings: shown(Rings, rings), sankey: shown(Sankey, sankey), scatter: shown(Scatter, scatter),
-  shares: shown(Shares, shares), sparklines: shown(Sparklines), 'stacked-area': shown(StackedArea, stackedArea), stages: shown(Stages), treemap: shown(Treemap, treemap),
-  'two-axes': shown(TwoAxes, twoAxes), year: shown(Year), zoom: shown(Zoom, zoom),
+  shares: shown(Shares, shares), sparklines: shown(Sparklines), 'stacked-area': shown(StackedArea, stackedArea), stages: shown(Stages), sunburst: shown(Sunburst, sunburst), treemap: shown(Treemap, treemap),
+  'two-axes': shown(TwoAxes, twoAxes), waterfall: shown(Waterfall, waterfall), year: shown(Year), zoom: shown(Zoom, zoom),
 };

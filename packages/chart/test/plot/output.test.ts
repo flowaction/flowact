@@ -17,7 +17,10 @@ import { radar } from '../../src/kinds/radar.ts';
 import { radialBar, radialLine } from '../../src/kinds/radial.ts';
 import { sankey } from '../../src/kinds/sankey.ts';
 import { scatter } from '../../src/kinds/scatter.ts';
+import { bullet } from '../../src/kinds/bullet.ts';
+import { sunburst } from '../../src/kinds/sunburst.ts';
 import { treemap } from '../../src/kinds/treemap.ts';
+import { waterfall } from '../../src/kinds/waterfall.ts';
 import { colors, seriesColor } from '../../src/parts/color.ts';
 import { at2, type Mark, type PlotMark, type Series } from '../../src/plot/draw.ts';
 import { drawPlot, prepare, type PlotAxes } from '../../src/plot/layout.ts';
@@ -76,6 +79,9 @@ const KINDS: Readonly<Record<string, readonly [readonly Series<never>[], readonl
   heatmap: [[heatmap({ value: 'v', label: 'Hours', labels: true })], cells, { x: [{ field: 'k' }], y: [{ scale: 'band', field: 'g' }] } as never],
   candlestick: [[candlestick({ start: 'o', max: 'h', min: 'l', end: 'e', label: 'Price' })], weeks, { x: [{ field: 'k' }], y: [{}] } as never],
   funnel: [[funnel({ category: 'k', value: 'a', label: 'Items' })], weeks, {}],
+  sunburst: [[sunburst({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],
+  waterfall: [[waterfall({ value: 'a', label: 'A', labels: 'value' })], weeks, {}],
+  bullet: [[bullet({ value: 'a', target: 'b', ranges: [{ to: 'c', label: 'Fair' }], label: 'A' })], weeks, {}],
   treemap: [[treemap({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],
   sankey: [[sankey({ source: 'from', target: 'to', value: 'h', label: 'Hours' })], flows, {}],
   radar: [[radar({ value: 'a', label: 'A' }), radar({ value: 'b', label: 'B' })], weeks, { rotation: [{ field: 'k', scale: 'point' }], radius: [{ grid: 'polygon' }] } as never],

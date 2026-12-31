@@ -1,7 +1,7 @@
 import { ink, seriesColor } from '../parts/color.ts';
-import { numberOf, read, series, type Box, type Category, type Field, type Frame, type Kind, type PathData, type PlotLegendEntry, type PlotText, type Series, type SeriesOptions, type SeriesPoints, type Spec } from '../plot/draw.ts';
+import { numberOf, read, series, type Category, type Field, type Frame, type Kind, type PathData, type PlotLegendEntry, type PlotText, type Series, type SeriesOptions, type SeriesPoints, type Spec } from '../plot/draw.ts';
 import type { PlotMessages } from '../plot/messages.ts';
-import { polar, roundedSector } from '../plot/shape.ts';
+import { polar, roundedSector, sectorBox } from '../plot/shape.ts';
 import { DEFAULT_PIE_MESSAGES, type PieMessages } from './pie-messages.ts';
 
 /** px, or a share of the largest radius that fits the plot area, such as `'50%'`. */
@@ -81,7 +81,7 @@ interface Geometry {
 const PAD = 4;
 const SURFACE = 'var(--fs-chart-surface,var(--fs-bg,#fff))';
 
-const px = (r: PieRadius | undefined, max: number): number | undefined => (r === undefined ? undefined : typeof r === 'number' ? r : (parseFloat(r) / 100) * max);
+export const px = (r: PieRadius | undefined, max: number): number | undefined => (r === undefined ? undefined : typeof r === 'number' ? r : (parseFloat(r) / 100) * max);
 
 function geometry(s: PieSeries, f: Frame): Geometry {
   const known = s.drawn.get(f);
@@ -113,17 +113,6 @@ function geometry(s: PieSeries, f: Frame): Geometry {
 
 /** The slice outline, or for a point without a slice a spoke where it would start, so the cursor still shows the place. */
 const outline = (g: Geometry, i: number): PathData => (g.paths[i]!.length > 0 ? g.paths[i]! : ['M', ...polar(g.cx, g.cy, g.inner, g.angles[i]![0]), 'L', ...polar(g.cx, g.cy, g.outer, g.angles[i]![0])]);
-
-/** The box around the slice of point `i` before padding and rounding: its corners and the outer arc's leftmost, top, rightmost, and bottom points. */
-function bounds(g: Geometry, i: number): Box {
-  const [a0, a1] = g.angles[i]!;
-  const [from, to] = a0 <= a1 ? [a0, a1] : [a1, a0];
-  const points = [polar(g.cx, g.cy, g.inner, from), polar(g.cx, g.cy, g.inner, to), polar(g.cx, g.cy, g.outer, from), polar(g.cx, g.cy, g.outer, to)];
-  for (let a = Math.ceil(from / 90) * 90; a < to; a += 90) points.push(polar(g.cx, g.cy, g.outer, a));
-  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
 
 const PIE: Kind<PieOptions<Row>, PieSeries> = {
   name: 'pie',
@@ -235,7 +224,7 @@ const PIE: Kind<PieOptions<Row>, PieSeries> = {
       },
       text,
       say: (i) => plot.point(spec.label, s.names[i]!, text(i)),
-      box: (i) => bounds(g, i),
+      box: (i) => sectorBox(g.cx, g.cy, g.inner, g.outer, ...g.angles[i]!),
       shape,
       category: (i) => s.at[i]!,
       key: (i) => s.rowAt[i]!,

@@ -22,7 +22,7 @@ const PER_KIND = 5 * 1024;
 const PER_PLUG = 5 * 1024;
 // +44 B since 26_580 B: the live region goes through the shared `announce` of `@flowact/dom` (WCAG 4.1.3).
 const CHART = 26_624;
-const KINDS = ['bar', 'rangeBar', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
+const KINDS = ['bar', 'rangeBar', 'bullet', 'waterfall', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
 const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|zoom\.ts)$/;
