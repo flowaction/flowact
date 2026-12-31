@@ -1,8 +1,8 @@
 <!-- Every value of the Svelte kit held with `bind:`, and nothing else: no callback puts it back. -->
 <script lang="ts">
   import {
-    Accordion, AccordionItem, Checkbox, CheckboxGroup, Collapsible, ColorPicker, Combobox, Command, DatePicker, Dialog, FileUpload, Input, NativeSelect, NumberInput, OtpInput, PasswordInput, Popover, PromptInput, Questionnaire,
-    RadioGroup, Rating, SearchInput, Select, Sidebar, Slider, SplitButton, Switch, Tabs, TagsInput, Textarea, Toggle, ToggleGroup, TreeView, Button,
+    Accordion, AccordionItem, Checkbox, CheckboxGroup, Collapsible, ColorPicker, Combobox, Command, DatePicker, Dialog, FileUpload, Input, MaskedInput, Mention, NativeSelect, NumberInput, OtpInput, PasswordInput, Popover, PromptInput, Questionnaire,
+    RadioGroup, Rating, SearchInput, Select, Sidebar, Slider, SortableList, SplitButton, Switch, Tabs, TagsInput, Textarea, Toggle, ToggleGroup, TreeSelect, TreeView, Button,
   } from '@flowact/ui-svelte';
 
   const items = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
@@ -16,10 +16,11 @@
   // Refuses everything past three letters.
   let short = $state('ab');
   let extra = $state('');
+  let shape = $state(''), say = $state(''), place = $state<string[]>([]), rows = $state([{ value: 'a', label: 'Row one' }, { value: 'b', label: 'Row two' }]);
 
-  const held = $derived({ text, area, secret, shown, find, native, count, code, stars, level, tags, files: files.length, ask, color, day, on, box, boxes, radio, pressed, tab, group, folds, fold, one, many, near, query, look, tree, dialog, pop, split, selectOpen, comboOpen, side, answers, step, late, lateTags, lateNative, short });
+  const held = $derived({ shape, say, place, rows: rows.map((row) => row.value).join(''), text, area, secret, shown, find, native, count, code, stars, level, tags, files: files.length, ask, color, day, on, box, boxes, radio, pressed, tab, group, folds, fold, one, many, near, query, look, tree, dialog, pop, split, selectOpen, comboOpen, side, answers, step, late, lateTags, lateNative, short });
   const set = () => {
-    text = 'two'; area = 'area'; native = 'b'; count = 7; stars = 3; level = 40; tags = ['x', 'y']; on = true; box = true; boxes = ['b']; radio = 'b'; pressed = true; tab = 'b'; group = ['b']; folds = ['a']; fold = true; one = 'b'; near = 'b'; day = '2027-01-11'; side = false;
+    shape = '123'; say = 'said'; place = ['b']; rows = [...rows].reverse(); text = 'two'; area = 'area'; native = 'b'; count = 7; stars = 3; level = 40; tags = ['x', 'y']; on = true; box = true; boxes = ['b']; radio = 'b'; pressed = true; tab = 'b'; group = ['b']; folds = ['a']; fold = true; one = 'b'; near = 'b'; day = '2027-01-11'; side = false;
   };
 </script>
 
@@ -64,5 +65,9 @@
   <Popover title="Bubble" bind:open={pop}>{#snippet trigger(props)}<Button {...props}>Open bubble</Button>{/snippet}Text</Popover>
   <SplitButton {items} bind:open={split}>Save</SplitButton>
   <div style="height: 200px"><Sidebar label="Side" items={nav} collapse="icon" bind:open={side}>Page</Sidebar></div>
+  <MaskedInput aria-label="Shape" mask="00-0" bind:value={shape} />
+  <Mention aria-label="Say" {items} bind:value={say} />
+  <TreeSelect aria-label="Place" {items} bind:value={place} />
+  <SortableList label="Rows" bind:items={rows} />
 </main>
 <output id="held" hidden>{JSON.stringify(held)}</output>

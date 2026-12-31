@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="72" alt="flowact"></picture>
 
-**The open source UI kit for apps that run on plans.** 109 basic components, from buttons and forms to dialogs, menus, and chat, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
+**The open source UI kit for apps that run on plans.** 114 basic components, from buttons and forms to dialogs, menus, and chat, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
 
 Made by [myflowaction](https://github.com/flowaction) under Apache 2.0. No paid tier, no license key, no telemetry.
 
@@ -21,7 +21,7 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | --- | --- |
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
 | **28 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
-| **109 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
+| **114 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="24" alt="React, Vue, Svelte, Angular, HTML, CSS, JavaScript"></picture> | the same names in each framework; the views also run as plain functions without one |
 | **Files in and out** | Microsoft Project XML, iCalendar, Excel, and CSV, and PDF, SVG, and PNG out |

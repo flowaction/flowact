@@ -294,6 +294,27 @@ export const Rating = RatingComponent as unknown as Component<OnBox<RatingProps 
 /** A number, or a list of them for a range. */
 export const Slider = SliderComponent as unknown as GenericSlider;
 export const TagsInput = TagsInputComponent as unknown as Component<OnText<TagsInputProps & { onChange?: (value: string[]) => void }>, NoExports, 'value'>;
+
+import type { MaskedInputProps, MentionEvents, MentionProps, SortableItem, SortableListProps, TreeSelectProps } from '@flowact/ui';
+import MaskedInputComponent from './MaskedInput.svelte';
+import MentionComponent from './Mention.svelte';
+import SortableListComponent from './SortableList.svelte';
+import TreeSelectComponent from './TreeSelect.svelte';
+
+export type { MaskedInputProps, MentionMessages, MentionProps, SortableItem, SortableListMessages, SortableListProps, TreeSelectMessages, TreeSelectProps } from '@flowact/ui';
+export { maskText, unmaskText } from '@flowact/ui';
+
+/** `onChange` gets the text as it shows. `unmaskText` leaves out what the field wrote. */
+export const MaskedInput = MaskedInputComponent as unknown as Component<MaskedInputProps & Changes & Rest<HTMLInputAttributes, MaskedInputProps>, NoExports, 'value'>;
+export const Mention = MentionComponent as unknown as Component<MentionProps & MentionEvents & Changes & Rest<HTMLTextareaAttributes, MentionProps>, NoExports, 'value'>;
+type SortableOf<T extends SortableItem> = SortableListProps<T> & { onChange?: (items: T[]) => void; /** Draws a row. Without it the label shows. */ children?: Snippet<[item: T, index: number]> } & NativeBox<SortableListProps<T>>;
+/** Typed by its items, in the shape Svelte writes for a component with generics. */
+export const SortableList = SortableListComponent as unknown as {
+  new <T extends SortableItem>(options: ComponentConstructorOptions<SortableOf<T>>): SvelteComponent<SortableOf<T>> & { $$bindings?: 'items' };
+  <T extends SortableItem>(internals: unknown, props: SortableOf<T>): NoExports;
+  z_$$bindings?: 'items';
+};
+export const TreeSelect = TreeSelectComponent as unknown as Component<OnText<TreeSelectProps<IconSource> & { onChange?: (value: string[]) => void }>, NoExports, 'value'>;
 import type { CommandDialogProps, CommandItem, CommandProps, DrawerProps, HoverCardProps, MenubarProps, NavigationLink as NavigationLinkOf, NavigationMenuItem as NavigationMenuItemOf, NavigationMenuProps, ResizableHandleProps, ResizablePanelProps, ResizableProps, ScrollAreaProps, SidebarEntry as SidebarEntryOf, SidebarGroup as SidebarGroupOf, SidebarItem as SidebarItemOf, SidebarProps, SidebarState, ToolbarButtonProps, ToolbarGroupProps, ToolbarProps } from '@flowact/ui';
 import CommandComponent from './Command.svelte';
 import CommandDialogComponent from './CommandDialog.svelte';

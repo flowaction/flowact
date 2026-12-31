@@ -1,5 +1,5 @@
 /** Every control of the UI kit in Angular's reactive, template-driven and signal forms, for test/ui-forms.test.mjs. */
-import { Button, Calendar, Checkbox, CheckboxGroup, ColorPicker, Combobox, DatePicker, DateTimePicker, Field, FileUpload, Input, InputClear, InputGroup, MonthPicker, NativeSelect, NumberInput, OtpInput, PasswordInput, RadioGroup, Rating, SearchInput, Select, Slider, Switch, TagsInput, Textarea, TimePicker, ToggleGroup } from '@flowact/ui-angular';
+import { Button, Calendar, Checkbox, CheckboxGroup, ColorPicker, Combobox, DatePicker, DateTimePicker, Field, FileUpload, Input, InputClear, InputGroup, MaskedInput, Mention, MonthPicker, NativeSelect, NumberInput, OtpInput, PasswordInput, RadioGroup, Rating, SearchInput, Select, Slider, Switch, TagsInput, Textarea, TimePicker, ToggleGroup, TreeSelect } from '@flowact/ui-angular';
 import { Component, computed, inject, provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { form, FormField, required } from '@angular/forms/signals';
@@ -8,7 +8,7 @@ import { createApplication } from '@angular/platform-browser';
 const ITEMS = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
 const SET = {
   text: 'two', area: 'area', find: 'word', secret: 'pass', count: 7, code: '1234', tags: ['x', 'y'], native: 'b', one: 'b', many: ['b'], near: 'b', several: ['b'], box: true, boxes: ['b'], radio: 'b', on: true,
-  level: 40, span: [20, 60], stars: 3, color: '#00ff00', files: [new File(['b'], 'b.txt')], view: ['b'], day: '2026-03-04', days: { start: '2026-03-04', end: '2026-03-06' }, page: '2026-03-04', time: '10:30', moment: '2026-03-04T10:30', month: '2026-03',
+  level: 40, span: [20, 60], stars: 3, color: '#00ff00', files: [new File(['b'], 'b.txt')], view: ['b'], day: '2026-03-04', days: { start: '2026-03-04', end: '2026-03-06' }, page: '2026-03-04', time: '10:30', moment: '2026-03-04T10:30', month: '2026-03', shape: '12-3', say: 'hello', place: ['b'], places: ['b'],
 };
 type Values = typeof SET;
 type Name = keyof Values;
@@ -16,7 +16,7 @@ const NAMES = Object.keys(SET) as Name[];
 
 @Component({
   selector: 'fs-ui-forms',
-  imports: [ReactiveFormsModule, FormsModule, FormField, Button, Calendar, Checkbox, CheckboxGroup, ColorPicker, Combobox, DatePicker, DateTimePicker, Field, FileUpload, Input, InputClear, InputGroup, MonthPicker, NativeSelect, NumberInput, OtpInput, PasswordInput, RadioGroup, Rating, SearchInput, Select, Slider, Switch, TagsInput, Textarea, TimePicker, ToggleGroup],
+  imports: [MaskedInput, Mention, TreeSelect, ReactiveFormsModule, FormsModule, FormField, Button, Calendar, Checkbox, CheckboxGroup, ColorPicker, Combobox, DatePicker, DateTimePicker, Field, FileUpload, Input, InputClear, InputGroup, MonthPicker, NativeSelect, NumberInput, OtpInput, PasswordInput, RadioGroup, Rating, SearchInput, Select, Slider, Switch, TagsInput, Textarea, TimePicker, ToggleGroup],
   template: `<main class="ui-fields">
     <div class="ui-row">
       <button fsButton (press)="group.setValue($any(set))">Set all</button>
@@ -55,6 +55,10 @@ const NAMES = Object.keys(SET) as Name[];
       <fs-time-picker data-of="time" locale="en-US" [aria]="{ 'aria-label': 'Time' }" formControlName="time" (valueChange)="told('time')" />
       <fs-date-time-picker data-of="moment" locale="en-US" [aria]="{ 'aria-label': 'Moment' }" formControlName="moment" (valueChange)="told('moment')" />
       <fs-month-picker data-of="month" locale="en-US" [aria]="{ 'aria-label': 'Month' }" formControlName="month" (valueChange)="told('month')" />
+      <input data-of="shape" fsInput fsMaskedInput="00-0" aria-label="Shape" formControlName="shape" (valueChange)="told('shape')" />
+      <fs-mention data-of="say" [items]="items" [aria]="{ 'aria-label': 'Say' }" formControlName="say" (valueChange)="told('say')" />
+      <fs-tree-select data-of="place" [items]="items" [aria]="{ 'aria-label': 'Place' }" formControlName="place" (valueChange)="told('place')" />
+      <fs-tree-select data-of="places" multiple [items]="items" [aria]="{ 'aria-label': 'Places' }" formControlName="places" (valueChange)="told('places')" />
     </form>
     <section id="model" class="ui-row">
       <input fsInput aria-label="Model text" [(ngModel)]="text" />

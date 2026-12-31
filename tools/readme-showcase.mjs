@@ -148,7 +148,7 @@ const SHOTS = {
 			svg + svg { top: 432px; width: 370px; }
 			p { margin: 0; position: absolute; left: 64px; width: 370px; font-size: 27px; line-height: 1.4; }
 			img { position: absolute; left: 480px; top: 56px; width: 1000px; border-radius: 12px; box-shadow: 0 0 0 1px #14181f1f, 0 24px 60px #14181f33; }
-		</style>${logo}${frameworks}<p style="top: 274px">109 basic components, plus Gantt, grid, scheduler, board, and charts</p><img src="data:image/png;base64,${picture.toString('base64')}">`);
+		</style>${logo}${frameworks}<p style="top: 274px">114 basic components, plus Gantt, grid, scheduler, board, and charts</p><img src="data:image/png;base64,${picture.toString('base64')}">`);
 		await tab.evaluate(() => document.images[0].decode());
 		const png = await tab.screenshot();
 		await tab.close();
