@@ -1,25 +1,35 @@
 import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
-import { base, packageName, repository, showcase } from './site.config.mjs';
+import { base, href, npm, origin, repository } from './site.config.mjs';
 
 // tools/content.mjs writes it from the package READMEs before every build.
 const reference = JSON.parse(readFileSync(new URL('.generated/sidebar.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
+  site: origin,
   base,
   // No picture is resized or re-encoded, so the site needs no build-time image service.
   image: { service: passthroughImageService() },
   integrations: [
     starlight({
       title: 'flowact',
-      logo: { light: '../../docs/brand/myflowaction-light.svg', dark: '../../docs/brand/myflowaction-dark.svg', replacesTitle: true, alt: 'myflowaction' },
       description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
-      components: { MarkdownContent: './src/components/Content.astro' },
+      components: {
+        MarkdownContent: './src/components/Content.astro',
+        Header: './src/components/Header.astro',
+        Footer: './src/components/Footer.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
+      },
+      // The showcase's share picture. tools/content.mjs copies it, so the two sites share one.
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: `${origin}${href('/img/og.jpg')}` } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'A Gantt with the tasks of two projects.' } },
+      ],
       customCss: ['@fontsource-variable/outfit/wght.css', './.generated/tokens.css', './src/styles/site.css'],
       social: [
         { icon: 'github', label: 'Source', href: repository },
-        { icon: 'npm', label: 'npm', href: `https://www.npmjs.com/package/${packageName}` },
+        { icon: 'npm', label: 'npm', href: npm },
       ],
       // Search reads a Pagefind index built into the site. No request leaves the reader's browser.
       // A page that is about a word stands above a long one that repeats it.
@@ -31,7 +41,6 @@ export default defineConfig({
       sidebar: [
         { label: 'Get started', link: '/start/' },
         { label: 'Live demo', link: '/demo/' },
-        { label: 'Showcase', link: showcase },
         {
           label: 'Guides',
           // In the order a reader meets them: what a date means, where the data comes from, what goes around the views, how it looks, who can
@@ -47,7 +56,7 @@ export default defineConfig({
             { label: 'License and versions', link: '/guides/license/' },
           ],
         },
-        { label: 'Reference', items: reference },
+        ...reference,
       ],
     }),
   ],

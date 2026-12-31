@@ -15,3 +15,5 @@
 ^https://bug(s\.webkit|zilla\.mozilla)\.org/show_bug\.cgi\?id=\d+$
 # Pagefind builds a URL object to normalise a page address; the base is thrown away with the object.
 ^https://example\.com\$\{(anchored_url|normalized)\}$
+# This site's own address, in the canonical, share, and sitemap tags. The reader's browser loads none of them.
+^https://flowact-docs\.vercel\.app/

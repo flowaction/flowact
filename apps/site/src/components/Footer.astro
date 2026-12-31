@@ -1,0 +1,44 @@
+---
+/** Starlight's footer, and under it the version, what changed, and where to report a problem, on every page. */
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { npm, packageName, repository, version } from '../../site.config.mjs';
+---
+
+<Default />
+<div class="site-foot" data-pagefind-ignore>
+  <p>{packageName} {version} by myflowaction. Apache 2.0.</p>
+  <nav aria-label="More">
+    <a href={`${repository}/blob/main/CHANGELOG.md`}>Changelog</a>
+    <a href={`${repository}/issues/new/choose`}>Report a problem</a>
+    <a href={repository}>GitHub</a>
+    <a href={npm}>npm</a>
+  </nav>
+</div>
+
+<style>
+  .site-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-top: 3rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--fs-border);
+    color: var(--fs-muted-fg);
+    font-size: var(--sl-text-sm);
+  }
+  .site-foot > * {
+    margin: 0;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  a {
+    color: inherit;
+  }
+  a:hover {
+    color: var(--fs-fg);
+  }
+</style>
