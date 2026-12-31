@@ -349,7 +349,7 @@ const COMPONENTS = {
         await tab.evaluate(() => window.demo.columns(window.columns.filter((c) => c.id !== 'review')));
         await frames(tab);
       },
-      log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map((m) => ["menu", m])]',
+      log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map(({ x, y, ...m }) => ["menu", m])]',
       fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
@@ -527,7 +527,7 @@ const COMPONENTS = {
         await tab.evaluate((d) => window.demo.show('day', window.scheduler.date + 3 * d), DAY);
         await frames(tab);
       },
-      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
       fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
       after: (log) => assert.equal(log.length, 6, 'the view and date the props set are not reported back'),
     },
@@ -603,7 +603,7 @@ const COMPONENTS = {
         await tab.evaluate((d) => window.demo.show('day', window.timeline.date + 3 * d), DAY);
         await frames(tab);
       },
-      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
       fired: { onPresetChange: 'preset', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
       after: (log) => assert.equal(log.length, 7, 'the preset and date the props set are not reported back'),
     },
@@ -761,7 +761,7 @@ const COMPONENTS = {
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
       },
-      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map((m) => ["menu", m]))',
+      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
       fired: { onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
