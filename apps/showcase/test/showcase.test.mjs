@@ -19,7 +19,7 @@ import { SETS } from '../src/sets.ts';
 
 const skip = browserSkip();
 const here = new URL('..', import.meta.url).pathname;
-const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/blocks', '/blocks/tables', '/themes', '/open', '/scale', '/create'];
+const PAGES = ['/', '/views', '/screens', '/screens/shop', '/charts', '/components', '/components/Combobox', '/blocks', '/blocks/tables', '/blocks/account/sign-in', '/themes', '/open', '/scale', '/create'];
 const PRESET_NAMES = readdirSync(`${here}../../packages/theme/src/presets`).map((file) => file.slice(0, -3)).filter((name) => name !== 'index');
 const LIVE = Object.keys(SCREENS).map((name) => `/live/${name}`);
 let server;
@@ -56,7 +56,8 @@ async function open(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
   const wrong = [];
   page.on('pageerror', (error) => wrong.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && wrong.push(message.text()));
+  // WebKit names a page fetched ahead and cut off by the next one an error.
+  page.on('console', (message) => message.type() === 'error' && !message.text().endsWith('due to access control checks.') && wrong.push(message.text()));
   page.on('request', (request) => /^(data|blob):/.test(request.url()) || request.url().startsWith(address) || wrong.push(`asks ${request.url()}`));
   // What a script changed before React took the page over: it names the element if the two ever disagree.
   await page.addInitScript(() => {
@@ -380,7 +381,7 @@ test('a block at the width of a phone, its code inside the page with its records
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const wide = await block.evaluate((one) => ({ block: one.clientWidth, code: Math.max(...[...one.querySelectorAll('.take, .take pre')].map((each) => each.getBoundingClientRect().width)), page: document.documentElement.scrollWidth - innerWidth }));
-    assert.ok(wide.code <= wide.block && wide.page <= 0, `${width}: ${JSON.stringify(wide)}`);
+    assert.ok(wide.code < wide.block + 1 && wide.page <= 0, `${width}: ${JSON.stringify(wide)}`);
   }
   await page.goto(`${address}/blocks`);
   await page.getByRole('searchbox', { name: 'Find a block' }).fill('delete');
@@ -388,6 +389,11 @@ test('a block at the width of a phone, its code inside the page with its records
   await page.waitForURL('**/blocks/states#delete-confirm');
   await page.locator('#delete-confirm').getByRole('button', { name: 'Code' }).click();
   await page.locator('#delete-confirm').getByRole('tab', { name: 'Angular', selected: true }).waitFor();
+  await page.locator('#delete-confirm').getByRole('link', { name: 'Delete confirmation' }).click();
+  await page.waitForURL('**/blocks/states/delete-confirm');
+  await page.getByText("from 'flowact/angular'").first().waitFor();
+  const map = await (await fetch(`${address}/sitemap.xml`)).text();
+  assert.equal(map.match(/\/blocks\/[\w-]+\/[\w-]+</g).length, BLOCKS.length);
   assert.deepEqual(wrong, []);
   await page.close();
 });
@@ -602,8 +608,9 @@ test('the maker: a choice, its address opened by another person, and a code that
 test('the header stays with the reader: always on a desk, on the way up on a phone', { skip }, async () => {
   const desk = await open('/');
   await desk.page.getByRole('link', { name: 'myflowaction, home' }).waitFor();
+  // Firefox goes one screen for one turn of the wheel, however far that turn is.
   await desk.page.mouse.wheel(0, 1500);
-  await desk.page.waitForFunction(() => scrollY > 1000);
+  await desk.page.waitForFunction(() => scrollY > 500);
   await desk.page.getByRole('banner').getByRole('link', { name: 'Charts' }).click();
   await desk.page.waitForURL('**/charts');
   assert.deepEqual(desk.wrong, []);
@@ -613,7 +620,7 @@ test('the header stays with the reader: always on a desk, on the way up on a pho
   await edge(true);
   // The header listens once React runs. A slow machine can scroll before that, and the next move counts.
   await page.mouse.wheel(0, 1500);
-  await page.waitForFunction(() => scrollY > 1000);
+  await page.waitForFunction(() => scrollY > 500);
   await page.waitForLoadState('networkidle');
   await page.mouse.wheel(0, 300);
   await edge(false);

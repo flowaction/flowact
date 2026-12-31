@@ -13,7 +13,10 @@ const groupOf = async (params: Props['params']) => {
   const { group } = await params;
   return BLOCK_GROUPS.find(({ id }) => id === group)!;
 };
-export const generateMetadata = async ({ params }: Props) => ({ title: `${(await groupOf(params)).title}, blocks` });
+export const generateMetadata = async ({ params }: Props) => {
+  const { id, title, text } = await groupOf(params);
+  return { title: `${title}, blocks`, description: `${text} Blocks to copy, in React, Vue, Svelte, and Angular.`, alternates: { canonical: `/blocks/${id}` } };
+};
 
 export default async function Page({ params }: Props) {
   const { id, title, text, ...group } = await groupOf(params);
@@ -30,7 +33,7 @@ export default async function Page({ params }: Props) {
         <div>{kinds.map((kind) => (
           <section key={kind.id} id={kind.id} className="kind" aria-labelledby={`${kind.id}-title`}>
             <h2 id={`${kind.id}-title`}>{kind.title}</h2>
-            {kind.blocks.map((name) => <BlockView key={name} id={name} block={blocks[name]!} code={code[name]!} />)}
+            {kind.blocks.map((name) => <BlockView key={name} id={name} group={id} block={blocks[name]!} code={code[name]!} />)}
           </section>
         ))}</div>
       </div>

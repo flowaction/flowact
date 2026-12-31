@@ -8,6 +8,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
 - [`flowact/svelte`](packages/ui-svelte/README.md): A `ToolbarButton`, a menu, a `SearchInput`, an `AlertDialog`, and five other components no longer stop with a `TypeError` when an optional prop such as `size` or `disabled` is left out.
 - `flowact/vue`, `flowact/svelte`: `scope` and `type` pass the type check on every part.
+- [`flowact/ui`](packages/ui/README.md): An `ItemDescription` with `as="div"` is not cut to two lines. Safari cut tags inside it by three pixels.
 - [`flowact/ui`](packages/ui/README.md): The open button of a Combobox in a form stands at the same place in every framework.
 - [`flowact/scheduling`](packages/scheduling/README.md): Types only. The answer of `setCalendars` also checks in a project with `exactOptionalPropertyTypes` off.
 

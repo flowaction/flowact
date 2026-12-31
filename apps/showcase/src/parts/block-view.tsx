@@ -1,6 +1,7 @@
 'use client';
 /** A block as a person uses it, at the width of a phone, or as code. It is made when it comes near the screen. */
 import { CopyButton, TabPanel, Tabs, ToggleGroup } from '@flowact/ui-react';
+import Link from 'next/link';
 import { type ComponentType, lazy, Suspense, useState } from 'react';
 import { type Block, BLOCKS } from '../blocks.ts';
 import { Code } from './code.tsx';
@@ -31,20 +32,21 @@ function BlockCode({ title, data, code }: { title: string; data: Block['data']; 
   );
 }
 
-export function BlockView({ id, block: { title, text, data }, code }: { id: string; block: Block; code: Readonly<Record<string, readonly string[]>> }) {
+/** One of many on the page of its group, or `alone` on its own page, with the code under it. */
+export function BlockView({ id, group, block: { title, text, data }, code, alone = false }: { id: string; group: string; block: Block; code: Readonly<Record<string, readonly string[]>>; alone?: boolean }) {
   const [room, near] = useNear();
   const [show, setShow] = useState('desktop');
   const Live = LIVE[id]!;
   return (
     <article id={id} className="block" aria-labelledby={`${id}-title`}>
       <header>
-        <div><h3 id={`${id}-title`}><a href={`#${id}`}>{title}</a> <CopyButton value={() => `${location.origin}${location.pathname}#${id}`} title="Copy the link" variant="ghost" size="xs" messages={{ copy: `Copy the link to ${title}` }} /></h3><p>{text}</p></div>
-        <ToggleGroup label={`Show ${title}`} items={SHOW} value={[show]} onChange={([next]) => next && setShow(next)} variant="segmented" size="sm" emptiable={false} />
+        {alone ? <CopyButton value={() => location.origin + location.pathname} showLabel size="sm" messages={{ copy: 'Copy the link' }} /> : <div><h3 id={`${id}-title`}><Link href={`/blocks/${group}/${id}`}>{title}</Link> <CopyButton value={() => `${location.origin}/blocks/${group}/${id}`} title="Copy the link" variant="ghost" size="xs" messages={{ copy: `Copy the link to ${title}` }} /></h3><p>{text}</p></div>}
+        <ToggleGroup label={`Show ${title}`} items={alone ? SHOW.slice(0, 2) : SHOW} value={[show]} onChange={([next]) => next && setShow(next)} variant="segmented" size="sm" emptiable={false} />
       </header>
       <div ref={room} className="block-room" data-show={show} hidden={show === 'code'}>
         <div className="block-live">{near ? <Suspense fallback={<p className="wait" role="status">Loading</p>}><Live /></Suspense> : <p className="wait" />}</div>
       </div>
-      {show === 'code' && <BlockCode title={title} data={data} code={code} />}
+      {(alone || show === 'code') && <BlockCode title={title} data={data} code={code} />}
     </article>
   );
 }

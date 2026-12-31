@@ -47,13 +47,16 @@ async function open(framework, name, pages) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce', timezoneId: 'UTC', locale: 'en-US' });
   pages.push(page);
   page.wrong = [];
-  page.on('pageerror', (error) => page.wrong.push(error.message.split('\n')[0]));
+  // WebKit tells an observer that goes on in the next frame as an error.
+  page.on('pageerror', (error) => error.message.startsWith('ResizeObserver loop') || page.wrong.push(error.message.split('\n')[0]));
   page.on('console', (one) => one.type() === 'error' && page.wrong.push(one.text().split('\n')[0]));
   // Random ids are the same in each framework, and time moves only when the test says so.
   await page.addInitScript(() => { let n = 0; Math.random = () => 0.137; crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`; });
   await page.clock.install({ time: new Date('2027-01-19T10:00:00Z') });
   await page.goto(`http://127.0.0.1:${server.address().port}/${framework}.html?name=${name}`);
   await page.waitForFunction(() => document.querySelector('#root')?.childElementCount);
+  // Real time stops here, so a thing that counts by itself is as far in both pages.
+  await page.clock.pauseAt(new Date('2027-01-19T10:00:10Z'));
   await pass(page, 6);
   return page;
 }
@@ -70,7 +73,7 @@ async function step(page, used) {
   if (!next) return undefined;
   used.add(next.what);
   const one = targets.nth(next.i);
-  if (next.writes) { await one.focus({ timeout: 3000 }); await page.keyboard.press('ControlOrMeta+A'); await page.keyboard.type('7'); } else await one.click({ timeout: 3000, force: true });
+  if (next.writes) { await one.focus({ timeout: 3000 }); await pass(page, 1); await page.keyboard.press('ControlOrMeta+A'); await page.keyboard.type('7'); } else await one.click({ timeout: 3000, force: true });
   await pass(page, 7);
   return next.what;
 }
@@ -117,14 +120,31 @@ async function compare(framework, name) {
 
 for (const framework of frameworks) {
   test(`every block works in ${framework} as it does in React`, { skip }, async () => {
-    const left = [...names];
     const off = [];
-    await Promise.all(Array.from({ length: 8 }, async () => {
-      for (let name; (name = left.pop());) {
-        const wrong = await Promise.race([compare(framework, name), sleep(LIMIT).then(() => 'no end in sight')]).catch((error) => error.message.split('\n')[0]);
-        if (wrong) off.push(`${name}: ${wrong}`);
-      }
-    }));
+    const again = [];
+    const run = async (some, at, late) => {
+      const left = [...some];
+      await Promise.all(Array.from({ length: at }, async () => {
+        for (let name; (name = left.pop());) {
+          const wrong = await Promise.race([compare(framework, name), sleep(LIMIT).then(() => 'no end in sight')]).catch((error) => error.message.split('\n')[0]);
+          if (wrong && late && /Timeout|no end in sight/.test(wrong)) again.push(name);
+          else if (wrong) off.push(`${name}: ${wrong}`);
+        }
+      }));
+    };
+    const fresh = async () => {
+      await Promise.race([browser.close(), sleep(5000)]);
+      browser = await launch();
+    };
+    for (let from = 0; from < names.length; from += 50) {
+      if (from) await fresh();
+      await run(names.slice(from, from + 50), 8, true);
+    }
+    // A browser that stops answering says nothing about a block, so those get a new one, with less to do.
+    if (again.length) {
+      await fresh();
+      await run(again, 2, false);
+    }
     assert.deepEqual(off.sort(), []);
   });
 }
