@@ -112,6 +112,7 @@ test('Timeline view: a mouse drop writes the dates and the lane; a click opens t
   await drag(tab, 'job2', { x: Math.max(lane.x, 0) + 400, y: lane.y + 10 });
   const made = await job(tab, 'job2');
   assert.ok(made.start && made.end && made.who.length === 1, JSON.stringify(made));
+  assert.equal(await tab.locator('[data-nav][tabindex="0"]').count(), 1, 'Tab still reaches an item');
   await drag(tab, 'no', { x: Math.max(lane.x, 0) + 400, y: lane.y + 10 }, false);
   assert.deepEqual(await ghost(tab), [['Closed job cannot go here', true]]);
   await tab.mouse.up();

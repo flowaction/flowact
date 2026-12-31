@@ -1898,8 +1898,9 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     const written = next;
     const held = stopKey;
     const overBefore = load ? overCounts() : [];
-    // The moved box keeps the Tab stop in its new lane; set before the write, whose redraw reads it.
-    if (target.kind === 'lane') stopKey = itemNav(item.id, target.lane);
+    // The moved box keeps the Tab stop in its new lane; set before the write, whose redraw reads it. A new record has
+    // no box to keep it, so the stop stays where it is.
+    if (target.kind === 'lane' && !(arrival && arrival.id === undefined)) stopKey = itemNav(item.id, target.lane);
     try {
       store.transact((d) => (arrival && arrival.id === undefined ? d.add(written) : d.update(item.id, () => written)));
     } catch (err) {
