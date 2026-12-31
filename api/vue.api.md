@@ -270,6 +270,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -441,6 +444,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -555,6 +561,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     headerFilters: boolean;
     constraints: boolean;
     conflictChoices: boolean;
+    progressLine: boolean;
     inheritCalendar: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 

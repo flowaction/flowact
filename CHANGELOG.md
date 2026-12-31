@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date): `progressLine` draws the progress line at the status date, back for the tasks that are behind and on for the ones that are ahead, on screen and in every output.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules), [`flowact/gantt`](packages/gantt/README.md#api): A task can have two dated constraints, such as start no earlier than one day and finish no later than another. `fields.secondConstraint` maps the second.
 - [`flowact/scheduling`](packages/scheduling/README.md#cycles-and-other-time-zones): `expandCalendar` makes a calendar from a cycle longer than a week or from office hours in another time zone.
 - [`flowact/scheduling`](packages/scheduling/README.md#load-calculation): The capacity of a resource can change over time. `capacity` gives a number or intervals with units of their own, and the load, free time, overlap refusal, and leveling follow it in the Gantt and the Scheduler. [`flowact/mspdi`](packages/mspdi/README.md#working-calendar) reads `AvailabilityPeriods` and writes them with `setMspdiCapacity`.

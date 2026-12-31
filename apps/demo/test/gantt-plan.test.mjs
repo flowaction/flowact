@@ -1,12 +1,15 @@
-// The Gantt's plan features on test/gantt-plan-fixture with real pointer, touch, and keys: collapsed rows as data.
+// The Gantt's plan features on test/gantt-plan-fixture with real pointer, touch, and keys: collapsed rows as data,
+// the progress line, link selection, rows shaded by their own calendar, and a fixed time axis.
 // Builds the fixture into a temp dir. Needs Chrome.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { testFont } from '../../../packages/export/test/test-font.ts';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
 
 const skip = browserSkip();
+const FONT = [...testFont({ widths: Object.fromEntries([...' 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ()·.,-:+%/#'].map((c, i) => [c, 400 + (i % 7) * 50])), name: 'PlanSceneTest' })];
 let dist, server, browser, base;
 before(async () => {
   if (skip) return;
@@ -46,6 +49,29 @@ test('collapsed rows are read, saved, given back, and reported', { skip }, async
   await tab.evaluate(() => window.gantt.setCollapsed({ ids: ['T'] }));
   assert.deepEqual(await names(tab), ['Site', 'Dig', 'Pour', 'Frame']);
   assert.equal(await tab.evaluate(() => window.calls.length), 1, 'the methods report nothing');
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+/** Each point of an `M x,y L x,y` path as px from its first one. */
+const steps = (d) => {
+  const n = d.match(/-?[\d.]+/g).map(Number);
+  return n.map((v, i) => Math.round((v - n[i % 2]) * 100) / 100);
+};
+
+test('the progress line goes out to the tasks behind and ahead, the same in the output', { skip }, async () => {
+  const tab = await open();
+  // On November 5 at noon: Dig is half done and was due, so it is behind. Pour is half done and ahead. Cut is not due.
+  await tab.evaluate(() => void window.make({ progressLine: true, statusDate: window.at(5, 12) }));
+  const d = await tab.locator('.fs-gantt-progress-line').getAttribute('d');
+  const line = steps(d);
+  assert.equal(line.length, 2 * 8, 'two rows leave the line');
+  assert.ok(line[4] < 0, 'Dig is behind');
+  assert.ok(line[10] > 0, 'Pour is ahead');
+  const drawn = await tab.evaluate((font) => window.scene(font).items.filter((i) => i.kind === 'path' && i.stroke === '#7c3aed' && !i.arrow).map((i) => i.d), FONT);
+  assert.deepEqual(drawn.map(steps), [line]);
+  await tab.evaluate(() => window.gantt.update({ progressLine: false }));
+  await tab.waitForFunction(() => !document.querySelector('.fs-gantt-progress-line'));
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });

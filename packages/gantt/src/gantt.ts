@@ -49,7 +49,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, formatDecimalDuration, formatDuration, formatMinute, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, formatDecimalDuration, formatDuration, formatMinute, progressLine, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, type DropPlace, type DropQuery, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
@@ -426,6 +426,12 @@ export interface GanttOptions<R, U = unknown> {
    * writes nothing. Null, the default, draws none. Changed with `setStatusDate`.
    */
   readonly statusDate?: Minute | null;
+  /**
+   * Draws a line down `statusDate` that goes out, in the row of each task, to where its work has reached: back in time
+   * for a task that is behind and on for one that is ahead. Reads `fields.progress`, or the actual dates without it.
+   * Default false; draws nothing without a `statusDate`.
+   */
+  readonly progressLine?: boolean;
   /** Drawn in the same layer as the today marker. The scale covers their times. */
   readonly markers?: readonly GanttMarker[];
   /** Drawn by the caller into elements between the built-in layers. */
@@ -552,7 +558,7 @@ export interface GanttPreviewer<R> {
 export type GanttUpdate = {
   // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
   // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface Gantt {
@@ -785,6 +791,8 @@ const STYLE = `
 .fs-gantt-links>svg>g>path{fill:none;stroke:var(--fs-gantt-link,var(--fs-time-dependency,#475569));stroke-width:1.5}
 .fs-gantt-critical .fs-gantt-bar:not([data-critical]),.fs-gantt-critical .fs-gantt-bar:not([data-critical])~.fs-gantt-segment,.fs-gantt-critical .fs-gantt-links>svg>g>path:not([data-critical]){opacity:var(--fs-time-noncritical-opacity,1)}
 .fs-gantt-links>svg>g>path[data-critical]{stroke:var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))}
+.fs-gantt-progress-line{fill:none;stroke:var(--fs-gantt-progress-line,var(--fs-time-status,#7c3aed));stroke-width:2;stroke-linejoin:round}
+@media (forced-colors:active){.fs-gantt-progress-line{stroke:CanvasText}}
 .fs-gantt-today-band{top:0;height:100%;background:var(--fs-time-today-band,transparent)}
 .fs-gantt-today{top:0;height:100%;width:var(--fs-time-today-width,2px);margin-left:calc(var(--fs-time-today-width,2px) / -2);background:var(--fs-gantt-today,var(--fs-time-today,#ea580c))}
 .fs-gantt-marker{top:0;height:100%;margin-left:-1px;border-inline-start:${MARKER_START_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
@@ -1235,6 +1243,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   // Two groups, plain first: SVG paints in document order, so a plain link crossing a critical one no longer hides it.
   const plainLinks = doc.createElementNS(SVG_NS, 'g');
   const criticalLinks = doc.createElementNS(SVG_NS, 'g');
+  // Out of the groups, whose paths are links.
+  const progressPath = doc.createElementNS(SVG_NS, 'path');
+  progressPath.setAttribute('class', 'fs-gantt-progress-line');
   svg.append(defs, plainLinks, criticalLinks);
   layer.links.append(svg);
   const descBox = doc.createElement('div');
@@ -2638,6 +2649,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     }
     paths.end();
     critPaths.end();
+    if (options.progressLine && statusDate !== null) {
+      const line = progressLine(scale, statusDate, range.start, range.end, rh, (i) => {
+        const id = idAt(i);
+        const span = id === undefined ? undefined : spans.get(id);
+        return span && { point: { ...barInfo(id!, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(id!) as R) };
+      });
+      setAttr(progressPath, 'd', line.map(([x, y], k) => `${k ? 'L' : 'M'}${x - L},${y - top}`).join(''));
+      if (!progressPath.parentElement) svg.append(progressPath);
+    } else progressPath.remove();
     if (layers.length) {
       const tasks = shown.map(({ id, y }): GanttLayerTask => {
         const s = spans.get(id)!;

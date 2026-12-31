@@ -35,7 +35,7 @@ import {
 import type { TaskBaseline } from './baseline.ts';
 import { dateText, type DateFields, type DateTextOptions, type TimeField } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, formatSignedDuration, type DurationUnits } from '@flowact/time-editor';
-import { scaleWidth, spanX, timeScale, ZOOM_LEVELS, type TimeScale, type TimeUnit, type ZoomLevel } from '@flowact/timeline';
+import { scaleWidth, spanX, timeScale, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type ZoomLevel } from '@flowact/timeline';
 import { shiftWork } from './edit.ts';
 
 /**
@@ -762,6 +762,59 @@ export function dayBox(scale: TimeScale, t: Minute): { readonly x: number; reado
 
 /** A started task with no count of the work left and no status date: a mark this wide at its actual start. */
 export const ACTUAL_MARK = 4;
+
+/** What the progress line reads of one row: the parts of `BarInfo` that say when the task is and what is done. */
+export interface ProgressPoint {
+  readonly kind: TaskSpan['kind'];
+  readonly start: Minute;
+  readonly end: Minute;
+  readonly progress?: number;
+  readonly actualStart?: Minute;
+  readonly actualEnd?: Minute;
+  readonly remaining?: number;
+  readonly inactive?: boolean;
+  /** A split task's segments. */
+  readonly parts?: readonly Segment[];
+}
+
+/**
+ * The content x the work of a task has reached, against the status date: before the line in time when it is behind,
+ * past it when it is ahead, and `undefined` when it is on it. On the line are a finished task due by then, a task that
+ * is not due to start and has not, and a row that carries no work of its own, a summary or an inactive one.
+ */
+function reachedX(scale: TimeScale, p: ProgressPoint, calendar: WorkCalendar, statusDate: Minute): number | undefined {
+  if (p.kind === 'summary' || p.inactive) return undefined;
+  const share = p.actualEnd !== undefined ? 1 : p.progress;
+  if (share !== undefined && share >= 1) {
+    const end = p.actualEnd ?? p.end;
+    return end > statusDate ? xOf(scale, end) : undefined;
+  }
+  if (!share && p.actualStart === undefined) return p.start < statusDate ? xOf(scale, p.start) : undefined;
+  // With no share given, what the actual dates say, as the band of the work done has it.
+  if (share === undefined) return xOf(scale, actualReach({ start: p.actualStart!, ...(p.remaining !== undefined && { remaining: p.remaining }) }, p, calendar, statusDate).to);
+  // Along the bar as drawn, so the line meets the end of its progress fill: across a split task that is its work done.
+  const parts = (p.parts ?? [p]).map((s) => ({ s, work: p.parts ? calendar.workBetween(s.start, s.end) : 1 }));
+  let left = Math.max(share, 0) * parts.reduce((sum, { work }) => sum + work, 0);
+  const { s, work } = parts.find(({ work }) => (left <= work ? true : ((left -= work), false))) ?? parts.at(-1)!;
+  const x = xOf(scale, s.start);
+  return x + (xOf(scale, s.end) - x) * (work ? Math.min(left / work, 1) : 1);
+}
+
+/**
+ * The progress line as `[x, y]` points, down the status date and out to where each task of rows `[from, to)` has
+ * reached at the middle of its row. One function for the screen and the output, so both draw one line.
+ */
+export function progressLine(scale: TimeScale, statusDate: Minute, from: number, to: number, rowHeight: number, at: (row: number) => { readonly point: ProgressPoint; readonly calendar: WorkCalendar } | undefined): (readonly [x: number, y: number])[] {
+  const x0 = xOf(scale, statusDate);
+  const out: [number, number][] = [[x0, from * rowHeight]];
+  for (let i = from; i < to; i++) {
+    const row = at(i);
+    const x = row && reachedX(scale, row.point, row.calendar, statusDate);
+    if (x !== undefined && x !== x0) out.push([x0, i * rowHeight], [x, (i + 0.5) * rowHeight], [x0, (i + 1) * rowHeight]);
+  }
+  out.push([x0, to * rowHeight]);
+  return out;
+}
 
 /**
  * How far along a bar the work has reached, for the band that draws what the task has done. A finished task reaches

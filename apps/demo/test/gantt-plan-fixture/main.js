@@ -2,7 +2,8 @@
 // answers the Gantt, so a test needs no query switch. `window.calls` holds what the callbacks were given.
 // S (summary) holds A, then B after A, then T (summary) with C after B.
 import { createStore } from '@flowact/data';
-import { createGantt } from '@flowact/gantt';
+import { readFont } from '@flowact/export';
+import { createGantt, ganttScene } from '@flowact/gantt';
 import { autoSchedule, minuteFromCivil, WorkCalendar } from '@flowact/scheduling';
 
 const DAY = 480;
@@ -43,4 +44,10 @@ window.make = (options = {}) => {
   return window.gantt;
 };
 window.at = at;
+/** The items of the scene, flat, with a font the test gives. */
+window.scene = (font, options) => {
+  const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))], ...options });
+  const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
+  return { width: scene.width, start: scene.repeat.start, items: flat(scene.items) };
+};
 window.make();

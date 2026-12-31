@@ -77,6 +77,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     dateGrid?: GanttOptions<R, U>['dateGrid'];
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
     hideNonWorking?: boolean | undefined;
+    progressLine?: boolean | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
     workDay?: GanttOptions<R, U>['workDay'];
     gridWidth?: number | undefined;

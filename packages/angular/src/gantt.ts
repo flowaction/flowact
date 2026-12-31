@@ -93,6 +93,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   /** The date and time inputs as the suite's own sections. See `GanttOptions.segmentedInput`. A change recreates the Gantt. */
   @Input() segmentedInput?: GanttOptions<R, U>['segmentedInput'];
   @Input() hideNonWorking?: boolean | undefined;
+  @Input() progressLine?: boolean | undefined;
   @Input() decimalDuration?: GanttOptions<R, U>['decimalDuration'];
   @Input() workDay?: GanttOptions<R, U>['workDay'];
   @Input() gridWidth?: number | undefined;

@@ -48,6 +48,7 @@ export const Gantt = defineComponent({
     /** The date and time inputs as the suite's own sections. See `GanttOptions.segmentedInput`. A change recreates the Gantt. */
     segmentedInput: { type: Function as PropType<Options['segmentedInput']> },
     hideNonWorking: { type: Boolean },
+    progressLine: { type: Boolean },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
     gridWidth: { type: Number },

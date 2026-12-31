@@ -16,7 +16,7 @@ import { BASELINE_DIM, baselineTop, type GanttBaseline } from './baseline.ts';
 import type { BarContentContext, Gantt } from './gantt.ts';
 import { loadIn, type LoadRow } from './load.ts';
 import { STATE, type GanttState } from './state.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, dayBox, unloadedPredecessors, type TaskSpan } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, dayBox, progressLine, unloadedPredecessors, type TaskSpan } from './tasks.ts';
 
 /** A bar's box in scene px. */
 export interface GanttSceneBox {
@@ -85,6 +85,7 @@ const COLORS = {
   '--fs-gantt-unloaded': '#475569',
   '--fs-gantt-actual': '#15803d',
   '--fs-gantt-status': '#7c3aed',
+  '--fs-gantt-progress-line': '#7c3aed',
   '--fs-gantt-load': '#60a5fa',
   '--fs-gantt-capacity': '#e2e8f0',
 } as const;
@@ -127,6 +128,7 @@ const TOKENS: Record<ColorName, string> = {
   '--fs-gantt-unloaded': '--fs-muted-fg',
   '--fs-gantt-actual': '--fs-time-actual',
   '--fs-gantt-status': '--fs-time-status',
+  '--fs-gantt-progress-line': '--fs-time-status',
   '--fs-gantt-load': '--fs-primary',
   '--fs-gantt-capacity': '--fs-muted',
 };
@@ -414,6 +416,21 @@ function links({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
   return [group('artifact', paths)];
 }
 
+/** The progress line of `options.progressLine` down the status date, over the links as on screen. */
+function progress({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
+  const [, rows, store, , reader, spans] = state;
+  const [rh, info, statusDate] = [state[23], state[32], state[35]];
+  if (!state[31].progressLine || statusDate === null) return [];
+  const line = progressLine(scale, statusDate, from, to, rh, (i) => {
+    const row = rows.rows[i];
+    if (row?.kind !== 'record') return undefined;
+    const span = spans.get(row.id);
+    return span && { point: { ...info(row.id, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(row.id)) };
+  });
+  const d = line.map(([x, y], k) => `${k ? 'L' : 'M'} ${x0 + x} ${top - from * rh + y}`).join(' ');
+  return [group('artifact', [{ kind: 'path', d, stroke: color('--fs-gantt-progress-line'), strokeWidth: 2 }])];
+}
+
 /**
  * The today line, then each marker over every row: a line, or a band with a 12% fill and an end border, and its label
  * at the top of the rows, as the `markers` layer. A marker is a figure named by its label and description.
@@ -671,7 +688,7 @@ function loadPanel({ state, x0, scale, color, text }: Frame, list: readonly Load
 }
 
 /** Timeline layers bottom to top, in the screen's `LAYERS` order; its `edit` layer draws only interaction state. */
-const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, baselines, slacks, bars, actuals, deadlines, unloaded, links, markers];
+const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, baselines, slacks, bars, actuals, deadlines, unloaded, links, progress, markers];
 
 /**
  * The Gantt's scene, for `paginate` and the writers. The task grid, as `gridScene` draws it, sits at the start edge

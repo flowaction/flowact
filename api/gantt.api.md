@@ -306,6 +306,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly project?: ProjectAnchor;
     readonly today?: Minute | null;
     readonly statusDate?: Minute | null;
+    readonly progressLine?: boolean;
     readonly markers?: readonly GanttMarker[];
     readonly layers?: readonly GanttLayer[];
     readonly alternative?: ReadonlyMap<Id, {
@@ -370,7 +371,7 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 }
 
 export type GanttUpdate = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface LinkInfo {
