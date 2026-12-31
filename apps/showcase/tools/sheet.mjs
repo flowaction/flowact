@@ -1,7 +1,8 @@
 // Writes the rules of the basic UI as one stylesheet, what an app gets as `flowact/ui.css`, so the pages are styled
 // before any script runs, and the example of every component. Made from the sources at every build; git does not hold it.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { catalogue, nest, plan, sections, slug } from '../../site/tools/reference.mjs';
 
 const root = new URL('../../../', import.meta.url).pathname;
 const out = new URL('../.generated/', import.meta.url);
@@ -25,3 +26,18 @@ const names = text.split(/^## /m).slice(1).flatMap((section) => {
   return [name];
 });
 write('examples/index.ts', `import { lazy } from 'react';\nexport const EXAMPLES = {\n${names.map((name) => `  ${name}: lazy(() => import('./${name}.tsx').then((m) => ({ default: m.Example }))),`).join('\n')}\n};\n`);
+
+// The pages of the docs site, for the search: its guides, and the reference of each package. The components are in the
+// search as pages of this site, which lead to their docs.
+const pages = `${root}apps/site/src/content/docs/`;
+const guides = readdirSync(pages, { recursive: true }).filter((file) => file.endsWith('.mdx') && !file.startsWith('reference') && file !== 'index.mdx').map((file) => {
+  const said = (key) => new RegExp(`^${key}: (.*)$`, 'm').exec(readFileSync(pages + file, 'utf8'))[1];
+  return { path: `/${file.slice(0, -4)}/`, title: said('title'), text: said('description') };
+});
+const reference = readdirSync(`${root}packages`).filter((name) => !name.startsWith('.')).flatMap((name) => {
+  const { markdown, categories } = catalogue(readFileSync(`${root}packages/${name}/README.md`, 'utf8'));
+  const parts = new Set(categories.flatMap(({ anchors }) => anchors));
+  const readme = nest(sections(markdown));
+  return plan(name, readme).filter(({ title }) => !parts.has(slug(title))).map(({ path, title }, i) => ({ path: `/reference/${path.replace(/\/index$/, '')}/`, title: title.replaceAll('`', ''), text: i ? readme.title : 'Reference' }));
+});
+write('docs.json', JSON.stringify([...guides, ...reference]));
