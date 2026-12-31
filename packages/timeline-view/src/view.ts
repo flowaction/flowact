@@ -5,7 +5,7 @@ import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
-import { createRangeEditor, createTimeEditor, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
+import { createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
 import { addUnits, cellsIn, dragStep, IDLE, minuteAt, nonWorkingRuns, scaleWidth, spanX, timeAt, timeScale, unitStart, xOf, type DragConfig, type DragState, type ItemDragMode, type ItemGrab, type LaneField, type TickCell, type TimeScale, type UnitStep } from '@flowact/timeline';
 import { clearTimes, dropSpan, itemGrab, stepSpan, undatedTimes, writeSpan, type Span } from './edit.ts';
 import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, linkLines, MIN_ITEM_PX, NARROW_PX, placeLanes, readLinks, stackRows, type Item, type ItemLink, type ItemTimes, type LaneLayout, type LaneSize, type LinkLine, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
@@ -2377,7 +2377,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     const times = { label: dateOnly ? msgs.dateField : msgs.timeField, zone, calendar, dateGrid: options.dateGrid, segmentedInput: options.segmentedInput, locale: options.locale, hourCycle: options.hourCycle, calendarSystem, weekStart, dateOnly, ...(options.timeMessages && { messages: options.timeMessages }) };
     const slot = el(doc, 'div');
     body.append(slot);
-    const range = single ? createTimeEditor(slot, { ...times, value: shown(item.times[single], single === 'end') }) : createRangeEditor(slot, { ...times, start: shown(item.times.start, false), end: shown(item.times.end, true) });
+    const range = single ? createPlainTimeEditor(slot, { ...times, value: shown(item.times[single], single === 'end') }) : createPlainRangeEditor(slot, { ...times, start: shown(item.times.start, false), end: shown(item.times.end, true) });
     // An item keeps its times: an emptied input stops the save, as the browser's required check does.
     // Not the sections of `segmentedInput`: the input behind them holds the value.
     for (const input of range.element.querySelectorAll<HTMLInputElement>('input:not([role=spinbutton])')) input.required = true;

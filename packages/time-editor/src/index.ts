@@ -1,6 +1,8 @@
 export {
   changedValue,
   createDurationEditor,
+  createPlainRangeEditor,
+  createPlainTimeEditor,
   createRangeEditor,
   createRecurrenceEditor,
   createTimeEditor,
@@ -19,7 +21,7 @@ export type { TimeEditorMessages } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export { RECURRENCE_MESSAGES, type RecurrenceMessages } from './recurrence-messages.ts';
 export type { TimeRange } from './range.ts';
-export type { TimePicker } from './picker.ts';
+export type { TimePicker } from './time-picker.ts';
 export {
   createInlineDateGrid,
   dateGrid,

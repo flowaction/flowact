@@ -1,16 +1,17 @@
 import { parseRule, toWall, type Frequency, type Instant, type Weekday } from '@flowact/recurrence';
 import type { WorkCalendar } from '@flowact/scheduling';
-import { instantIn, zoneName, type DateTextOptions, type TimeValue, type WallTime } from '@flowact/time';
+import { instantIn, zonesDiffer, type DateTextOptions, type TimeValue, type WallTime } from '@flowact/time';
 import { formatDuration, hoursAndMinutes, MAX_MINUTES, parseDuration, type DurationBasis } from './duration.ts';
 import type { DateGrid, DayDecorator, WeekNumbering } from './date-grid.ts';
 import { DEFAULT_MESSAGES, type TimeEditorMessages } from './messages.ts';
 import { RECURRENCE_MESSAGES, type RecurrenceMessages } from './recurrence-messages.ts';
 import { offsetAt, resolve } from './offset.ts';
-import { fire, group, PICKER_STYLE, shortcutPicker, timePicker, type TimePicker } from './picker.ts';
+import { fire, group, PICKER_STYLE, shortcutPicker } from './picker.ts';
+import { timePicker, type TimePicker } from './time-picker.ts';
 import { asKind, between, endBeforeStart, readRange, type TimeRange } from './range.ts';
 import type { SegmentedInput } from './segments.ts';
 import { beforeStart, draftOf, exceptionAt, keptParts, MONTH_DAYS, NTHS, readRecurrence, startOf, WEEKDAYS, type EndChoice, type MonthlyPattern, type Nth, type RecurrenceValue, type Series } from './recurrence.ts';
-import { BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TIMELIST_CSS, TOKENS_CSS, adoptStyle } from '@flowact/ui-css';
+import { BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TOKENS_CSS, adoptStyle } from '@flowact/ui-css';
 import { icon, ICON_STYLE, type DrawnIcon, type IconMap } from './icons.ts';
 
 /** A named value the shortcut list offers, such as Today, End of week or Next Monday 9:00. */
@@ -200,7 +201,9 @@ const STYLE =
   '.fs-time-arrow{color:var(--fs-muted-fg)}' +
   '.fs-time-help{display:grid;gap:2px}.fs-time-help:not(:has(:not(:empty))){display:none}.fs-time-help>.is-same{display:none}' +
   ':is(.fs-time-editor,.fs-time-help,.fs-recurrence)>.fs-help:empty,.fs-recurrence .fs-help:empty{display:none}' +
-  '.fs-help.is-error{color:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg))}' +
+  '.fs-help.is-error{color:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg))}';
+/** The recurrence rows, for the recurrence editor alone. */
+const RECURRENCE_STYLE =
   // Recurrence: one row per part, label above its control; fieldsets keep no frame of their own.
   '.fs-recurrence{display:grid;justify-items:start;gap:12px;min-width:0;border:0;margin:0;padding:0}' +
   '.fs-recurrence [hidden]{display:none}' +
@@ -255,6 +258,8 @@ const MODIFIERS = new Set(['Control', 'Meta', 'Alt', 'AltGraph', 'Shift']);
 
 export interface Env {
   readonly doc: Document;
+  /** Where the editor is, which its styles go to. */
+  readonly host: HTMLElement;
   readonly msgs: Required<Omit<TimeEditorMessages, keyof RecurrenceMessages>>;
   readonly zone: string;
   readonly calendar: WorkCalendar | undefined;
@@ -263,6 +268,8 @@ export interface Env {
   readonly readOnly: boolean;
   readonly step: number | undefined;
   readonly picker: TimePicker | undefined;
+  /** Draws `picker`. Undefined in the plain editors. */
+  readonly times: typeof timePicker | undefined;
   readonly dateGrid: DateGrid | undefined;
   readonly segmentedInput: SegmentedInput | undefined;
   readonly decorate: DayDecorator | undefined;
@@ -281,17 +288,16 @@ export interface Env {
 
 /** `recordZone` when it names a zone other than `zone`, the one a zoned input shows; undefined otherwise. */
 function savedIn(zone: string, recordZone: string | undefined): string | undefined {
-  const record = recordZone && zoneName(recordZone);
-  return record && record !== zoneName(zone) ? recordZone : undefined;
+  return recordZone && zonesDiffer(recordZone, zone) ? recordZone : undefined;
 }
 
 /** Adds the editor style to `container`'s document once and resolves the messages and zones. */
-export function envOf(container: HTMLElement, options: Pick<TimeEditorOptions, 'zone' | 'messages' | 'calendar' | 'recordZone' | 'readOnly' | 'step' | 'picker' | 'dateGrid' | 'segmentedInput' | 'decorate' | 'icons' | 'locale' | 'hourCycle' | 'calendarSystem' | 'weekStart' | 'weekNumbering'>): Env {
+export function envOf(container: HTMLElement, options: Pick<TimeEditorOptions, 'zone' | 'messages' | 'calendar' | 'recordZone' | 'readOnly' | 'step' | 'picker' | 'dateGrid' | 'segmentedInput' | 'decorate' | 'icons' | 'locale' | 'hourCycle' | 'calendarSystem' | 'weekStart' | 'weekNumbering'>, times?: typeof timePicker): Env {
   const doc = container.ownerDocument;
   // The default tokens go on the document, the rules where the editor is; each text once per root. The icon rules
   // first, so the primitive icon size and stroke win, and the editor's own rules last, over the primitives.
   adoptStyle(doc.documentElement, TOKENS_CSS);
-  for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TIMELIST_CSS, STYLE, PICKER_STYLE]) adoptStyle(container, css);
+  for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, STYLE, PICKER_STYLE]) adoptStyle(container, css);
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   return {
     doc,
@@ -301,7 +307,9 @@ export function envOf(container: HTMLElement, options: Pick<TimeEditorOptions, '
     recordZone: savedIn(zone, options.recordZone),
     readOnly: options.readOnly === true,
     step: options.step,
+    host: container,
     picker: options.picker,
+    times,
     dateGrid: options.dateGrid,
     segmentedInput: options.segmentedInput,
     decorate: options.decorate,
@@ -448,7 +456,7 @@ function timeInput(env: Env, kind: Kind, label: string, value: TimeValue | null,
   };
   const zoneText = kind === 'date' ? undefined : span('zone');
   const note = span('note');
-  const picker = env.picker && kind !== 'date' && !env.readOnly ? timePicker(env, input, label, env.picker, `${uid}-picker`) : [];
+  const picker = env.picker && env.times && kind !== 'date' && !env.readOnly ? env.times(env, input, label, env.picker, `${uid}-picker`) : [];
   const grid = kind !== 'time' ? gridFor(env, input, label, `${uid}-grid`) : [];
   input.classList.add('is-num');
   input.setAttribute('aria-describedby', zoneText ? `${zoneText.id} ${note.id}` : note.id);
@@ -605,9 +613,18 @@ function reporting<T extends Value | null>(element: HTMLElement, read: () => T |
  * keyboard entry by section; the editor maps it to `TimeValue` and shows the display zone and offset for a zoned value.
  */
 export function createTimeEditor(container: HTMLElement, options: TimeEditorOptions): TimeEditor {
+  return timeEditor(container, options, timePicker);
+}
+
+/** `createTimeEditor` without the time list and the clock of its `picker` option, so a bundle holds neither. */
+export function createPlainTimeEditor(container: HTMLElement, options: Omit<TimeEditorOptions, 'picker'>): TimeEditor {
+  return timeEditor(container, options);
+}
+
+function timeEditor(container: HTMLElement, options: TimeEditorOptions, times?: typeof timePicker): TimeEditor {
   const { value } = options;
   const kind = kindOf(value ? value.dateOnly : options.dateOnly === true, options.floating);
-  const env = envOf(container, options);
+  const env = envOf(container, options, times);
   const done = group();
   const { input, cell, pickers, help, read } = timeInput(env, kind, options.label, value);
   const shortcuts = shortcutsFor(env, [kind], [input], options.label, options.shortcuts, (v) => [v]);
@@ -683,10 +700,19 @@ export interface TimeRangeEditor {
  * `floating`.
  */
 export function createRangeEditor(container: HTMLElement, options: TimeRangeEditorOptions): TimeRangeEditor {
+  return rangeEditor(container, options, timePicker);
+}
+
+/** `createRangeEditor` without the time list and the clock of its `picker` option, so a bundle holds neither. */
+export function createPlainRangeEditor(container: HTMLElement, options: Omit<TimeRangeEditorOptions, 'picker'>): TimeRangeEditor {
+  return rangeEditor(container, options);
+}
+
+function rangeEditor(container: HTMLElement, options: TimeRangeEditorOptions, times?: typeof timePicker): TimeRangeEditor {
   const { months } = options;
   if (months !== undefined && !(Number.isInteger(months) && months >= 1)) throw new RangeError(`months must be an integer from 1: ${months}`);
   const zones = perEnd(options.recordZone);
-  const env = envOf(container, { ...options, recordZone: zones.start, ...(months && options.dateGrid && { dateGrid: undefined }) });
+  const env = envOf(container, { ...options, recordZone: zones.start, ...(months && options.dateGrid && { dateGrid: undefined }) }, times);
   const { msgs } = env;
   const first = options.start ?? options.end;
   const dateOnly = first ? first.dateOnly : options.dateOnly === true;
@@ -924,6 +950,7 @@ const ENDS = ['never', 'count', 'until'] as const;
  */
 export function createRecurrenceEditor(container: HTMLElement, options: RecurrenceEditorOptions): RecurrenceEditor {
   const env = envOf(container, options);
+  adoptStyle(container, RECURRENCE_STYLE);
   const { doc, zone, readOnly } = env;
   const msgs: Required<TimeEditorMessages> = { ...DEFAULT_MESSAGES, ...RECURRENCE_MESSAGES, ...options.messages };
   const given = options.value;
