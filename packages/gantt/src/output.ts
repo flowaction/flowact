@@ -7,7 +7,8 @@
  */
 import type { Id } from '@flowact/data';
 import { paintedColor, sceneColor } from '@flowact/dom';
-import { cssStripes, layoutText, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
+import { cssStripes, layoutText, type LegendEntry, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
+import type { LegendPart } from './messages.ts';
 import { gridScene } from '@flowact/grid';
 import { overAllocated, type Actual, type Constraint, type Minute, type WorkCalendar } from '@flowact/scheduling';
 import { addUnits, indexLinks, nonWorkingRuns, routeLinks, scaleWidth, spanX, ticks, timeAt, timeScale, unitStart, xOf, type TickCell, type TimeScale } from '@flowact/timeline';
@@ -701,6 +702,32 @@ function loadPanel({ state, x0, scale, color, text }: Frame, list: readonly Load
   return [group('figure', [group('artifact', [{ kind: 'clip', x: x0, y, width: T, height: h, items: buckets }, ...lines]), ...texts], state[17].loadPanel)];
 }
 
+/** What the marks this scene draws mean, for the legend of a page frame. A mark the Gantt does not draw is left out. */
+function legend({ state, scale, from, to, color }: Frame): LegendEntry[] {
+  const [, rows, , fields, , spans, , list, , , , , , , , , , msgs, today, , , alternative] = state;
+  const [options, plans, statusDate] = [state[31], state[33], state[35]];
+  const kinds = new Set(rows.rows.slice(from, to).map((r) => (r.kind === 'record' ? spans.get(r.id)?.kind : undefined)));
+  const inside = (t: Minute | null): boolean => t !== null && t >= scale.origin && t <= scale.end;
+  const entry = (on: unknown, part: LegendPart, mark: LegendEntry['mark'], name: ColorName, border?: ColorName): LegendEntry[] =>
+    on ? [{ label: msgs.legend(part), mark, color: color(name), ...(border && { border: color(border) }) }] : [];
+  return [
+    ...entry(kinds.has('task'), 'task', 'bar', '--fs-gantt-bar', '--fs-gantt-bar-line'),
+    ...entry(options.critical, 'critical', 'bar', '--fs-gantt-critical-bg', '--fs-gantt-critical'),
+    ...entry(kinds.has('summary'), 'summary', 'bar', '--fs-gantt-summary'),
+    ...entry(kinds.has('milestone'), 'milestone', 'diamond', '--fs-gantt-milestone'),
+    ...entry(fields.progress, 'progress', 'bar', '--fs-gantt-progress'),
+    ...entry(fields.actualStart, 'actual', 'line', '--fs-gantt-actual'),
+    ...entry(!alternative && plans.list.length, 'baseline', 'bar', '--fs-gantt-baseline'),
+    ...entry(alternative, 'alternative', 'bar', '--fs-gantt-alternative'),
+    ...entry(options.slack, 'slack', 'line', '--fs-gantt-slack'),
+    ...entry(fields.deadline, 'deadline', 'line', '--fs-gantt-deadline'),
+    ...entry(list.length, 'link', 'line', '--fs-gantt-link'),
+    ...entry(inside(today), 'today', 'line', '--fs-gantt-today'),
+    ...entry(inside(statusDate), 'statusDate', 'line', '--fs-gantt-status'),
+    ...entry(options.progressLine && inside(statusDate), 'progressLine', 'line', '--fs-gantt-progress-line'),
+  ];
+}
+
 /** Timeline layers bottom to top, in the screen's `LAYERS` order; its `edit` layer draws only interaction state. */
 const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, baselines, slacks, bars, actuals, deadlines, unloaded, links, progress, markers];
 
@@ -955,6 +982,7 @@ export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions
     ],
     bands: { rows: [...Array.from({ length: to - from + 1 }, (_, k) => head + k * rh), H, ...list.map((_, k) => H + (k + 1) * rh)], columns: [...cuts] },
     repeat: { top: head, start: G + SPLIT },
+    legend: legend(frame),
     missing: [...missing.values()],
   };
 }

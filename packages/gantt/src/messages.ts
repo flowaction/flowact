@@ -9,6 +9,26 @@ import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits } from '@flowact/
 import { formatDuration, formatMinute, type GanttLink } from './tasks.ts';
 
 /** Replaceable texts. Dates in them are `formatMinute` text; the scale and the grid's date cells follow `GanttOptions.locale`. */
+/** The marks an output explains in its legend. */
+export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
+
+const LEGEND: Record<LegendPart, string> = {
+  task: 'Task',
+  critical: 'Critical task',
+  summary: 'Summary',
+  milestone: 'Milestone',
+  progress: 'Progress',
+  actual: 'Work done',
+  baseline: 'Baseline',
+  alternative: 'Alternative schedule',
+  slack: 'Slack',
+  deadline: 'Deadline',
+  link: 'Dependency',
+  today: 'Today',
+  statusDate: 'Status date',
+  progressLine: 'Progress line',
+};
+
 export interface GanttMessages {
   readonly timeline: string;
   readonly splitter: string;
@@ -36,6 +56,8 @@ export interface GanttMessages {
   unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
   /** The button on a chosen link that deletes it. Optional like `moved`. */
   readonly unlink?: string;
+  /** What a mark of the drawing is called in the legend of an output (`Scene.legend`). Optional like `moved`. */
+  legend?(part: LegendPart): string;
   cancelled(name: string): string;
   /** A keyboard link from the task named `source` started. Optional like `moved`. */
   linkMode?(source: string): string;
@@ -233,6 +255,7 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   linkSelected: (a, b, t) => `Link ${a} to ${b}, ${LINK_WORDS[t]}. Delete removes it, Escape lets it go.`,
   unlinked: (n, a, b, t) => (n > 1 ? `Deleted ${n} links` : `Deleted link ${a} to ${b}, ${LINK_WORDS[t]}`),
   unlink: 'Delete link',
+  legend: (part) => LEGEND[part],
   cancelled: (name) => `Cancelled, ${name} unchanged`,
   readOnly: (name) => `${name} is read only`,
   cannotDrop: (name) => `${name} cannot go here`,

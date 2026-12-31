@@ -70,6 +70,8 @@ test('the progress line goes out to the tasks behind and ahead, the same in the 
   assert.ok(line[10] > 0, 'Pour is ahead');
   const drawn = await tab.evaluate((font) => window.scene(font).items.filter((i) => i.kind === 'path' && i.stroke === '#7c3aed' && !i.arrow).map((i) => i.d), FONT);
   assert.deepEqual(drawn.map(steps), [line]);
+  const legend = await tab.evaluate((font) => window.scene(font).legend.map((e) => e.label), FONT);
+  assert.deepEqual(legend, ['Task', 'Summary', 'Progress', 'Dependency', 'Status date', 'Progress line']);
   await tab.evaluate(() => window.gantt.update({ progressLine: false }));
   await tab.waitForFunction(() => !document.querySelector('.fs-gantt-progress-line'));
   assert.deepEqual(tab.errors, []);

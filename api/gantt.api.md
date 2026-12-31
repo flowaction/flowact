@@ -215,6 +215,7 @@ export interface GanttMessages {
     linkSelected?(source: string, target: string, type: GanttLink['type']): string;
     unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
     readonly unlink?: string;
+    legend?(part: LegendPart): string;
     cancelled(name: string): string;
     linkMode?(source: string): string;
     linkAt?(source: string, target: string, type: GanttLink['type']): string;
@@ -385,6 +386,8 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 export type GanttUpdate = {
     readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
+
+export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
 
 export interface LinkInfo {
     readonly name: string;

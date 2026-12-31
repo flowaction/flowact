@@ -979,7 +979,7 @@ export declare class Link {
 }
 
 export declare class Marker {
-    readonly variant: import("@angular/core").InputSignal<"plain" | "border" | undefined>;
+    readonly variant: import("@angular/core").InputSignal<"border" | "plain" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"primary" | "danger" | undefined>;
     readonly live: import("@angular/core").InputSignal<"polite" | "assertive" | undefined>;
     constructor();

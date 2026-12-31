@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/export`](packages/export/README.md#pages-for-drawings): Pages for drawings. `pageFrame` puts a title block, page numbers, and a legend on every page, `scale: { pages: 2 }` fits a scene to a number of pages, and `size` takes A3 to A0, Tabloid, and ANSI C to E. PDF and print draw the same pages.
 - [`flowact/gantt`](packages/gantt/README.md#editing): With `linkSelection` the user chooses dependency lines with a pointer, a finger, or K, and deletes them with Delete or the button on the line. `onLinkSelectionChange` reports the chosen ids.
 - [`flowact/gantt`](packages/gantt/README.md#api): `timeRange` fixes the start and the end of the time axis, and `rowShading` shades the row of a task by the task's own calendar. Both hold in every output.
 - [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date): `progressLine` draws the progress line at the status date, back for the tasks that are behind and on for the ones that are ahead, on screen and in every output.

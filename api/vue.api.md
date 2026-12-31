@@ -579,9 +579,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     slack: boolean;
     hideNonWorking: boolean;
     headerFilters: boolean;
+    progressLine: boolean;
     constraints: boolean;
     conflictChoices: boolean;
-    progressLine: boolean;
     rowShading: boolean;
     linkSelection: boolean;
     inheritCalendar: boolean;

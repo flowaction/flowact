@@ -49,6 +49,6 @@ window.at = at;
 window.scene = (font, options) => {
   const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))], ...options });
   const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
-  return { width: scene.width, start: scene.repeat.start, items: flat(scene.items) };
+  return { width: scene.width, start: scene.repeat.start, legend: scene.legend, items: flat(scene.items) };
 };
 window.make();
