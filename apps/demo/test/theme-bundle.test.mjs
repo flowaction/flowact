@@ -63,7 +63,11 @@ const COMPONENTS = [
   // from a server's groups and to refuse a move while the user groups. +1,804 B: the detail area under a row.
   // +498 B: merged cells, `flex`, and cells locked one by one. +1,055 B: pages. A grid with none of them carries them.
   // +244 B: those together: keys inside a detail, an edit whose check outlasts its page, and a server's groups asked again.
-  ['createGrid', 'grid', 41_265, 76_758],
+  // -3,023 B: the text cell editors hold no time list and no clock, and the alias table of time zones comes only with a
+  // key field or `zoneName`. The four views below lose the same.
+  ['createGrid', 'grid', 41_265, 73_735],
+  // The grid without its optional parts, which the Gantt draws its task list with.
+  ['createPlainGrid', 'grid', 41_265, 59_302],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -129,7 +133,8 @@ const COMPONENTS = [
   // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
   // the menu gestures. A Gantt with none of these options still carries them.
   // +606 B: a status date per project, over its own rows and in the scheduling pass.
-  ['createGantt', 'gantt', 84_308, 143_936],
+  // -17,789 B: the task list is a plain grid.
+  ['createGantt', 'gantt', 84_308, 126_147],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -168,7 +173,7 @@ const COMPONENTS = [
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
-  ['createScheduler', 'scheduler', 57_511, 88_315],
+  ['createScheduler', 'scheduler', 57_511, 83_080],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -186,7 +191,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 41_519],
+  ['createKanban', 'kanban', 28_882, 35_785],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -227,7 +232,7 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
-  ['createTimelineView', 'timeline-view', 24_717, 59_396],
+  ['createTimelineView', 'timeline-view', 24_717, 53_646],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
@@ -247,8 +252,15 @@ const COMPONENTS = [
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimeEditor', 'time-editor', 10_916, 18_385],
+  // -3,298 B: the rule editor's styles come with the rule editor, and no alias table of time zones.
+  ['createTimeEditor', 'time-editor', 10_916, 15_087],
+  // The editor without `picker`, which the views and the date pickers of the kit use.
+  ['createPlainTimeEditor', 'time-editor', 10_916, 12_536],
 ];
+
+/** What only an option of the full grid, the `picker` of a time editor or a key field needs. */
+const OPTIONAL = /packages\/(grid\/src\/(parts\/|pivot-panel|filter-panel)|time-editor\/src\/time-picker|time\/src\/tz-aliases)/;
+const FULL = ['createGrid', 'createTimeEditor'];
 
 const setModules = (modules) => modules.filter((m) => SET_MODULE.test(m)).map((m) => m.replace(/.*theme\/src\/(.*)\.ts$/, '$1')).sort();
 
@@ -277,5 +289,19 @@ test('each component alone stays at its recorded gzip and holds no theme module'
     t.diagnostic(`${entry} ${gzip} B gzip, recorded ${now} B, +${gzip - base} B since cec38ce8`);
     assert.ok(Math.abs(gzip - now) <= slack(now), `${entry} ${gzip} B, ${gzip - now} B from ${now} B`);
     assert.deepEqual(modules.filter((m) => m.includes('packages/theme/')), [], entry);
+    if (!FULL.includes(entry)) assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], entry);
+  }
+});
+
+test('a view of a framework adds at most 4 KiB to its createX and brings no other view', { skip }, async (t) => {
+  const external = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', 'svelte/*', '@angular/*', 'rxjs', 'rxjs/*'];
+  for (const [view, pkg] of [['Gantt', 'gantt'], ['Scheduler', 'scheduler'], ['Kanban', 'kanban'], ['TimelineView', 'timeline-view'], ['Graph', 'graph']]) {
+    const alone = (await bundle(`export { create${view} } from '@flowact/${pkg}';`)).gzip;
+    for (const framework of ['react', 'vue', 'svelte', 'angular']) {
+      const { gzip, modules } = await bundle(`export { ${view} } from '@flowact/${framework}';`, undefined, { external });
+      t.diagnostic(`${framework} ${view} ${gzip} B gzip, +${gzip - alone} B`);
+      assert.ok(gzip - alone <= 4096, `${framework} ${view} adds ${gzip - alone} B`);
+      assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], `${framework} ${view}`);
+    }
   }
 });
