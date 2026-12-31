@@ -3,7 +3,7 @@
 //
 //   .generated/tokens.css      the product's own theme tokens, from @flowact/theme
 //   src/content/docs/reference/  the reference pages, from the English package READMEs
-//   .generated/sidebar.json    the reference part of the sidebar
+//   .generated/sidebar.json    the components and the reference in the sidebar
 //   public/img/                the pictures those READMEs use, so the pages fetch nothing from another host
 //
 // The live examples are a second step (examples.mjs), because they need the demo built and this one does not.
@@ -53,5 +53,6 @@ step('home pictures', () => {
   const to = join(site, 'public/img/docs/screenshots');
   cpSync(join(from, 'home'), join(to, 'home'), { recursive: true });
   for (const mode of ['light', 'dark']) cpSync(join(from, `showcase-${mode}.png`), join(to, `showcase-${mode}.png`));
-  return 'the showcase and the views';
+  cpSync(join(site, '../showcase/public/og.jpg'), join(site, 'public/img/og.jpg'));
+  return 'the showcase, the views, and the share picture';
 });

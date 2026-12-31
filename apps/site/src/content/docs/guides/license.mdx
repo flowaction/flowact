@@ -3,7 +3,7 @@ title: License and versions
 description: Apache-2.0 with no key and no telemetry, one version for the whole suite, what each view weighs, and what may still change before 1.0.
 ---
 
-import { href, onNpm, packageName, repository } from '../../../../site.config.mjs';
+import { href, onNpm, packageName, repository, version } from '../../../../site.config.mjs';
 
 ## The license
 
@@ -43,7 +43,7 @@ A change that breaks one of those four is treated as a breaking change and as a 
 The suite installs as one package with one version. The `@flowact/*` packages in the repository are its parts
 and share that version.
 
-- The version today is **0.2.0**.
+- The version today is **{version}**.
   {onNpm
     ? <span>It is published as <code>{packageName}</code>.</span>
     : <span>It is not on npm yet. Its name there will be <code>{packageName}</code>.</span>}
