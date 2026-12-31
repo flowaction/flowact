@@ -18,8 +18,8 @@ const OPEN = {
     'conflict-dialog': press((box) => box.getByRole('button', { name: 'Solve it' })), 'person-hover': over('a'), 'delete-confirm': press((box) => box.getByRole('button', { name: 'Delete' }).last()),
   },
   parts: {
-    ...names('Dialog AlertDialog Sheet Popover Drawer DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker', press()),
-    ...names('DatePicker TimePicker DateTimePicker SplitButton', press((box) => box.locator('button:visible').last())),
+    ...names('Dialog AlertDialog Sheet Popover Drawer DropdownMenu Select Combobox CommandDialog Toaster ColorPicker MonthPicker MultiSelect', press()),
+    ...names('DatePicker DateRangePicker TimePicker DateTimePicker SplitButton', press((box) => box.locator('button:visible').last())),
     NavigationMenu: press((box) => box.getByText('Products')), SkipLink: (box) => box.locator('a').focus(), Menubar: press((box) => box.getByRole('menuitem').first()),
     Tooltip: over('button'), HoverCard: over('a'), ContextMenu: (box) => box.locator('.fs-card').click({ button: 'right' }),
   },
@@ -31,10 +31,10 @@ const wide = (from, block, name) => (from === 'blocks' && block.data === 'plan' 
 const browser = await launch();
 const list = await browser.newPage();
 await list.goto(`${address}/components`);
-const parts = await list.locator('.shots a').evaluateAll((all) => all.map((one) => one.textContent));
+const parts = await list.locator('.shots a').evaluateAll((all) => all.map((one) => ({ name: one.textContent, at: one.getAttribute('href') })));
 const all = [
   ...BLOCK_GROUPS.flatMap(({ id, blocks }) => Object.entries(blocks).map(([name, block]) => ({ name, from: 'blocks', at: `/blocks/${id}`, box: `#${name} .block-live`, room: wide('blocks', block, name) }))),
-  ...parts.map((name) => ({ name, from: 'parts', at: `/components/${name}`, box: '.example', room: wide('parts') })),
+  ...parts.map(({ name, at }) => ({ name, from: 'parts', at, box: `.example[data-of="${name}"]`, room: wide('parts') })),
 ].filter(({ name }) => !asked.length || asked.includes(name));
 for (const from of ['blocks', 'parts']) mkdirSync(new URL(`../public/thumbs/${from}/`, import.meta.url), { recursive: true });
 
