@@ -4,7 +4,7 @@
  * grid can tell a layout change from a row change by identity.
  */
 import type { ColumnFilter, FilterNode, SortItem } from '@flowact/data';
-import type { Aggregate, AggregateFn, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
+import type { AggregateFn, BucketAggregate, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -62,6 +62,12 @@ export interface ColumnDef<R> {
   readonly type?: ColumnType;
   /** Default true. */
   readonly sortable?: boolean;
+  /**
+   * Orders two values of the column, ascending, where their own order says nothing, such as Low, Medium, High. Sorting
+   * and grouping by the column use it. Never given an empty value: those come last both ways. A server cannot be sent
+   * a function, so in range mode the column does not sort and says why.
+   */
+  readonly compare?: (a: Scalar, b: Scalar) => number;
   /** Default true. */
   readonly filterable?: boolean;
   /** Default true. False keeps the column's text out of the grid's search, which reads the other visible columns. */
@@ -125,13 +131,19 @@ export interface ColumnDef<R> {
    * Shows this aggregate of the column in each group row and in a summary row pinned under the body, over the records
    * that pass the filters. deriveRows computes it under the column id. 'sum', 'avg', 'min' and 'max' take the number
    * values; 'count' counts non-empty values of any type. A `time` column takes 'min', 'max' or 'count' of its times.
+   * A function gets the records of the group, in source order, and its number shows with no function name, as a value of
+   * the column: minutes in a `duration` column, wall-clock ms in a `time` column. Null shows nothing. It is never sent to
+   * a server, whose own totals show in its place.
    */
-  readonly aggregate?: AggregateFn;
+  readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
 }
 
 /** A column's aggregate as the grid derives and shows it. */
 export interface ColumnAggregate<R> {
-  readonly fn: AggregateFn;
+  /** Absent for a function of the app's. */
+  readonly fn?: AggregateFn;
+  /** The app's function, in place of `fn` over `value`. */
+  readonly of?: (records: readonly R[]) => number | null;
   readonly value: (record: R) => number | null;
   /** The aggregate as cell text. */
   readonly show: (n: number) => string;
@@ -248,7 +260,7 @@ export const timeOf = (text: string): TimeValue | null | undefined => {
 const showTime = (v: Scalar): string => (v === null ? '' : String(v).replace('T', ' '));
 
 /** An average shows two decimals at most. */
-const rounded = (fn: AggregateFn) => (fn === 'avg' ? (n: number) => Math.round(n * 100) / 100 : (n: number) => n);
+const rounded = (fn: AggregateFn | undefined) => (fn === 'avg' ? (n: number) => Math.round(n * 100) / 100 : (n: number) => n);
 const plain = (v: Scalar): string => (v === null ? '' : String(v));
 /** An ISO date or date-time value in the locale; other text as it is. */
 const timeScreen = (loc: LocalText) => (v: Scalar): string => {
@@ -282,7 +294,9 @@ const totalText =
  * `timeMessages.units`, gives a `duration` column screen text in those letters, and its paste reads them too.
  */
 export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, msgs: Pick<GridMessages, 'notDateTime' | 'notDuration'> = DEFAULT_MESSAGES, loc?: LocalText, units?: DurationUnits): Column<R> {
-  const { time: field, duration, workDay, aggregate: fn, ...rest } = def as ColumnDef<R> & Column<R>;
+  const { time: field, duration, workDay, aggregate, ...rest } = def as ColumnDef<R> & Column<R>;
+  const fn = typeof aggregate === 'function' ? undefined : aggregate;
+  const name = typeof aggregate === 'function' ? { of: aggregate } : { ...(fn && { fn }) };
   const dates = def.dateFormat ? localText(loc?.options ?? {}, def.dateFormat) : loc;
   if (duration) {
     if (duration.basis === 'work' && !workDay) throw new Error(`Column "${def.id}" holds work durations: it needs workDay`);
@@ -293,7 +307,7 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
     const screen = units && !def.format ? (n: number): string => formatDuration(n, basis, units) : undefined;
     const total = totalText(def, fn, (n) => n);
     return {
-      ...(fn && { agg: { fn, value: fn === 'count' ? (r: R) => (value(r) === null ? null : 0) : value, show: fn === 'count' ? String : total(show), ...(screen && fn !== 'count' && { screen }) } }),
+      ...(aggregate && { agg: { ...name, value: fn === 'count' ? (r: R) => (value(r) === null ? null : 0) : value, show: fn === 'count' ? String : total(show), ...(screen && fn !== 'count' && { screen }) } }),
       type: 'number',
       editor: 'duration',
       format: (v) => (typeof v === 'number' ? show(v) : ''),
@@ -316,14 +330,14 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
     const read = def.value;
     if (!read) throw new Error(`Column "${def.id}" needs value, time or duration`);
     const screen = def.format ? undefined : def.type === 'number' ? loc && numberScreen(loc) : def.type === 'date' ? dates && timeScreen(dates) : undefined;
-    if (!fn) return (screen ? { ...def, screen } : def) as Column<R>;
+    if (!aggregate) return (screen ? { ...def, screen } : def) as Column<R>;
     const value = (r: R): number | null => {
       const v = read(r);
       return fn === 'count' ? (v === null || v === '' ? null : 0) : typeof v === 'number' ? v : null;
     };
     const round = rounded(fn);
     const total = totalText(def, fn, round);
-    return { ...rest, value: read, ...(screen && { screen }), agg: { fn, value, show: total((n) => String(round(n))), ...(loc && { screen: total((n) => loc.number(round(n))) }) } };
+    return { ...rest, value: read, ...(screen && { screen }), agg: { ...name, value, show: total((n) => String(round(n))), ...(loc && { screen: total((n) => loc.number(round(n))) }) } };
   }
   if (fn === 'sum' || fn === 'avg') throw new Error(`Column "${def.id}" holds times: its aggregate is min, max or count`);
   // Store records are immutable, so a record object reads the same until it is replaced.
@@ -349,7 +363,7 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
   // The aggregate of a time column is a wall time; its cells hold the ISO text, which is what its `format` takes.
   const total = totalText(def, fn, (n) => timeText({ wall: n as TimeValue['wall'], dateOnly }));
   return {
-    ...(fn && { agg: { fn, value: (r: R) => read(r).time?.wall ?? null, show: fn === 'count' ? String : total((n) => showTime(timeText({ wall: n as TimeValue['wall'], dateOnly }))), ...(aggScreen && { screen: total(aggScreen) }) } }),
+    ...(aggregate && { agg: { ...name, value: (r: R) => read(r).time?.wall ?? null, show: fn === 'count' ? String : total((n) => showTime(timeText({ wall: n as TimeValue['wall'], dateOnly }))), ...(aggScreen && { screen: total(aggScreen) }) } }),
     ...(dates && !def.format && { screen: timeScreen(dates) }),
     type: 'date',
     editor: field.dateOnly ? 'date' : 'datetime',
@@ -827,10 +841,11 @@ export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, qu
   if (where) tests.push(where);
   const sort = state.sort.flatMap((s): SortKey<R>[] => {
     const def = byId.get(s.col);
-    return def ? [{ value: def.sortValue ?? def.value, dir: s.dir }] : [];
+    if (!def) return [];
+    return [def.compare ? { value: def.value, dir: s.dir, compare: def.compare } : { value: def.sortValue ?? def.value, dir: s.dir }];
   });
   const own = query.filter;
-  const aggregates = [...byId.values()].flatMap((c): Aggregate<R>[] => (c.agg ? [{ key: c.id, fn: c.agg.fn, value: c.agg.value }] : []));
+  const aggregates = [...byId.values()].flatMap((c): BucketAggregate<R>[] => (c.agg?.of ? [{ key: c.id, fn: c.agg.of }] : c.agg?.fn ? [{ key: c.id, fn: c.agg.fn, value: c.agg.value }] : []));
   return {
     ...query,
     ...(aggregates.length ? { aggregates: [...(query.aggregates ?? []), ...aggregates] } : {}),

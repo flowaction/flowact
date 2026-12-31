@@ -58,6 +58,7 @@ export interface ColumnDef<R> {
     readonly align?: 'start' | 'center' | 'end';
     readonly type?: ColumnType;
     readonly sortable?: boolean;
+    readonly compare?: (a: Scalar, b: Scalar) => number;
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
@@ -71,7 +72,7 @@ export interface ColumnDef<R> {
     readonly editor?: string;
     readonly options?: readonly Scalar[];
     readonly validate?: (value: Scalar, record: R) => string | null | PromiseLike<string | null>;
-    readonly aggregate?: AggregateFn;
+    readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
 }
 
 export interface ColumnSetting {

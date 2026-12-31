@@ -46,8 +46,8 @@ export interface SheetOptions<R> {
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
-/** An aggregate with its function, as in `sum 42`; empty when there is no value to aggregate. */
-export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${name(col.agg.fn)} ${(col.agg.screen ?? col.agg.show)(v)}` : '');
+/** An aggregate with its function, as in `sum 42`, or alone when the app computes it; empty when there is no value to aggregate. */
+export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${col.agg.fn ? `${name(col.agg.fn)} ` : ''}${(col.agg.screen ?? col.agg.show)(v)}` : '');
 
 /** A group row's text: its value, record count, and each aggregate, as in `North (12) · Cost sum 340`. */
 export function groupLabel<R>(row: Extract<Row, { kind: 'group' }>, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string {

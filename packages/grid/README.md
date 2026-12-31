@@ -231,7 +231,8 @@ createGrid(container, {
 - `queryOf` adds a column's `aggregate` (`'sum'`, `'avg'`, `'min'`, `'max'`, `'count'`) to `RowQuery.aggregates` keyed by the column id. `deriveRows` computes the values per group (`Row.aggregates`) and overall (`DerivedRows.totals`). The grid computes nothing. `aggregates` already in the query stay, and the new ones are appended.
 - Aggregation covers records that pass the filter. In a tree, context ancestors kept only because of filtered children are not counted.
 - `'sum'`, `'avg'`, `'min'`, and `'max'` count only number values. `'count'` counts non-empty values (excluding null and `''`). Averages go to the second decimal place.
-- Time columns accept only `'min'`, `'max'`, and `'count'`, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
+- `aggregate` also takes a function of the group's records, for a total none of the five gives, such as a weighted average: `aggregate: (records) => weighted(records)`. The number shows as a value of the column with no function name before it (minutes in a `duration` column, wall-clock ms in a `time` column), and null shows nothing. A function is not sent to a server: where the server gives the totals, its own value for that column shows, or none.
+- Time columns accept only `'min'`, `'max'`, `'count'`, and a function, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
 - A column's `format` writes its aggregates too. The group row, the summary row, a pivot value, the screen, a copy, and the PNG, PDF and print scene all read as the cells do (`1470 h`). One line stands for several records, so `format` is given no record: as for a value-level pivot member, a `format` that gives empty text or throws reading the record it was not given leaves the total as a column with no `format` writes it (`1,470` for a number, `72h` for a duration). `'count'` counts records rather than holding a value of the column, so it follows no `format`. The totals of group rows and the summary row in `getSheet` stay number cells (export section).
 - A group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
 - If any visible column has an `aggregate`, a summary row sits below the body. CSS sticky keeps it at the bottom during vertical scroll. Its cells follow pinned columns and the horizontal column window like body cells. The tree column cell without an aggregation shows `Total`.
@@ -490,6 +491,7 @@ createGrid(container, {
 - Until the server sends a `total` or its last page the row count is unknown, so `aria-rowcount` is `-1` and the server search result count (`messages.rowsFound`) is not announced either. The window's length is the rows received plus one empty block until then, and a reader told that number reads it as the end of the table. From `RowPage.total` or `end` on, the real count is announced (`RowWindow.counted`).
 - On every scroll, the grid reports the visible rows and the overscan range through `RowWindow.show`. The data layer handles 100-row block requests, cursors, and short responses.
 - A row not yet received shows as a row with `aria-busy="true"` and a single `Loading…` cell. When a block request fails, the empty rows of that block show `Rows did not load: <error>` and a `Retry` button. The button, or Enter or Space on that cell, calls `RowWindow.retry`.
+- A column with a `compare` function does not sort in range mode, whatever `support` says, and gives the same reason: a function cannot be sent, and the server's own order may differ from it.
 - A column whose key is not in `support` has sorting and filtering turned off. The header `title` is `The server cannot sort by <column>`, the filter cell is `No server filter` (with the reason in its title), and clicking sort makes the live region announce the reason. A text filter offers only the operators in `support`. `No date` and `Has date` in a date column menu show only when the `support.filter` of that key has `'blank'`. The grid accepts up to `maxSort` sort keys; beyond that it refuses and announces it. Unsupported keys and operators in a saved column state are dropped on read.
 - Tree and group rows are off. The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). `query` is not used. The Grid does not re-sort or filter the order the server gives.
 - `getSheet` throws. The grid holds only the rows it received, so it cannot export the whole set. Build the export on the server with the same `ServerQuery`.
@@ -567,6 +569,13 @@ createGrid(el, { headerWrap: true, columns: [{ id: 'name', header: 'Name of the 
 - Exports and output do not use the header height.
 
 ## Column state
+
+A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.
+
+```ts
+const RANKS = ['Low', 'Medium', 'High'];
+{ id: 'priority', header: 'Priority', value: (r) => r.priority, compare: (a, b) => RANKS.indexOf(String(a)) - RANKS.indexOf(String(b)) }
+```
 
 ```ts
 interface ColumnState {
