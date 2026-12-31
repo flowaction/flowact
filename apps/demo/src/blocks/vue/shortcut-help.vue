@@ -7,6 +7,13 @@ import Shortcuts from './shortcut-help-shortcuts.vue';
 <template>
   <Stack :gap="5" style="max-inline-size: 460px; margin-inline: auto">
     <Shortcuts />
-    <Stack direction="row"><Dialog title="Shortcuts" size="sm"><template #trigger="props"><Button v-bind="props">Open it as a dialog</Button></template><template #default><Shortcuts /></template></Dialog></Stack>
+    <Stack direction="row">
+      <Dialog title="Shortcuts" size="sm">
+        <template #trigger="props">
+          <Button v-bind="props">Open it as a dialog</Button>
+        </template>
+        <template #default><Shortcuts /></template>
+      </Dialog>
+    </Stack>
   </Stack>
 </template>

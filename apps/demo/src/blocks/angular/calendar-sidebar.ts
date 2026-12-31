@@ -2,11 +2,23 @@ import { Component, computed, signal } from '@angular/core';
 import { Calendar, CheckboxGroup, Column, Columns, Stack } from '@flowact/ui-angular';
 import { Scheduler } from '@flowact/angular';
 import type { EventWriter } from '@flowact/scheduler';
-import { at, isTask, makePlan, PEOPLE, type Task, times, titleOf, wall } from './plan.ts';
+import {
+  at,
+  isTask,
+  makePlan,
+  PEOPLE,
+  type Task,
+  times,
+  titleOf,
+  wall,
+} from './plan.ts';
 
 const VIEWS = ['month', 'agenda'] as const;
 const now = () => wall(at(1, 19, 10));
-const writer: EventWriter<Task> = { newId: () => crypto.randomUUID(), write: (task, { title }) => (title ? { ...task, name: title } : task) };
+const writer: EventWriter<Task> = {
+  newId: () => crypto.randomUUID(),
+  write: (task, { title }) => (title ? { ...task, name: title } : task),
+};
 const WHO = PEOPLE.map((one) => ({ value: one.id, label: one.name }));
 
 /** A small calendar and a list of people beside the large one. Both narrow what it shows. */
@@ -22,7 +34,22 @@ const WHO = PEOPLE.map((one) => ({ value: one.id, label: one.name }));
         </div>
       </div>
       <div fsColumn [span]="{ base: 1, md: 3 }">
-        <div style="height: 520px"><fs-scheduler [store]="store" [fields]="times" [writer]="writer" [title]="titleOf" [filter]="shown()" [views]="VIEWS" view="month" [date]="dateOf()" [now]="now" zone="UTC" locale="en-US" label="Calendar" /></div>
+        <div style="height: 520px">
+          <fs-scheduler
+            [store]="store"
+            [fields]="times"
+            [writer]="writer"
+            [title]="titleOf"
+            [filter]="shown()"
+            [views]="VIEWS"
+            view="month"
+            [date]="dateOf()"
+            [now]="now"
+            zone="UTC"
+            locale="en-US"
+            label="Calendar"
+          />
+        </div>
       </div>
     </div>
   `,
@@ -42,5 +69,7 @@ export class CalendarSidebar {
     const seen = new Set(this.who());
     return (task: Task) => isTask(task) && seen.has(String(task.who?.[0]?.resource));
   });
-  protected readonly dateOf = computed(() => Date.parse(this.day() ?? '2027-01-19') as never);
+  protected readonly dateOf = computed(
+    () => Date.parse(this.day() ?? '2027-01-19') as never
+  );
 }

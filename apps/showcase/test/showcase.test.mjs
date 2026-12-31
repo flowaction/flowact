@@ -373,6 +373,9 @@ test('a block at the width of a phone, its code inside the page with its records
   await block.getByRole('button', { name: 'Code' }).click();
   await block.getByText("from 'flowact/gantt'").first().waitFor();
   assert.equal(await block.locator('.take').count(), 2);
+  // The code in another framework, and the choice stays on the next page.
+  await block.getByRole('tab', { name: 'Angular' }).click();
+  await block.getByText("from 'flowact/angular'").first().waitFor();
   // Long lines scroll inside the code, or are none: the code is as wide as the block it belongs to.
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -383,6 +386,8 @@ test('a block at the width of a phone, its code inside the page with its records
   await page.getByRole('searchbox', { name: 'Find a block' }).fill('delete');
   await page.getByRole('link', { name: 'Delete confirmation' }).click();
   await page.waitForURL('**/blocks/states#delete-confirm');
+  await page.locator('#delete-confirm').getByRole('button', { name: 'Code' }).click();
+  await page.locator('#delete-confirm').getByRole('tab', { name: 'Angular', selected: true }).waitFor();
   assert.deepEqual(wrong, []);
   await page.close();
 });

@@ -24,8 +24,9 @@ let free;
 
 before(async () => {
   if (skip) return;
-  if (!process.env.BLOCKS_DIST) execFileSync('pnpm', ['exec', 'vite', 'build', '-c', 'blocks.config.ts', '--outDir', dist, '--logLevel', 'error'], { cwd: demo, stdio: 'inherit' });
-  free = await suiteLock();
+  if (!process.env.BLOCKS_DIST) execFileSync('pnpm', ['exec', 'vite', 'build', '-c', 'blocks.config.ts', '--outDir', dist, '--logLevel', 'error'], { cwd: demo, stdio: 'inherit', timeout: 300_000, killSignal: 'SIGKILL' });
+  // The runner of the whole suite holds the lock already.
+  if (!process.env.FLOWACT_LOCKED) free = await suiteLock();
   server = await serve(dist);
   browser = await launch();
 });
@@ -93,8 +94,9 @@ async function compare(framework, name) {
     for (let i = 0; i <= STEPS; i++) {
       let [one, two] = await Promise.all([heard(react), heard(other)]);
       // A framework draws a moment after the change, each at its own pace.
-      for (let wait = 0; one !== two && wait < 5; wait++) {
-        await Promise.all([react, other].map((page) => page.clock.runFor(100)));
+      // After that one of the two may be a step behind in something that counts by itself, so each moves alone.
+      for (let wait = 0; one !== two && wait < 13; wait++) {
+        await Promise.all((wait < 5 ? [react, other] : wait < 9 ? [react] : [other]).map((page) => page.clock.runFor(100)));
         await react.waitForTimeout(60);
         [one, two] = await Promise.all([heard(react), heard(other)]);
       }

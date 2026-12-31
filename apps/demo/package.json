@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsc -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "pnpm run \"/^types:/\"",
+    "types:pages": "tsc -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "types:blocks-svelte": "svelte-check --tsconfig ./tsconfig.blocks.json --fail-on-warnings --compiler-warnings a11y_no_noninteractive_tabindex:ignore",
+    "types:blocks-vue": "vue-tsc --noEmit -p tsconfig.blocks.json",
+    "types:blocks-angular": "node test/ng-check.mjs",
     "test": "node test/run.mjs"
   },
   "dependencies": {

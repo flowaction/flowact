@@ -1,6 +1,7 @@
 import { Toaster } from '@flowact/ui-react';
 import Link from 'next/link';
 import { type Block, BLOCK_GROUPS } from '../../../../blocks.ts';
+import { codeOfBlocks } from '../../../../block-files.ts';
 import { KINDS } from '../../../../kinds.ts';
 import { BlockView } from '../../../../parts/block-view.tsx';
 import { GroupRail } from '../../../../parts/group-rail.tsx';
@@ -17,6 +18,7 @@ export const generateMetadata = async ({ params }: Props) => ({ title: `${(await
 export default async function Page({ params }: Props) {
   const { id, title, text, ...group } = await groupOf(params);
   const blocks: Readonly<Record<string, Block>> = group.blocks;
+  const code = codeOfBlocks();
   const kinds = KINDS.filter((kind) => kind.in === id);
   return (
     <div className="page">
@@ -28,7 +30,7 @@ export default async function Page({ params }: Props) {
         <div>{kinds.map((kind) => (
           <section key={kind.id} id={kind.id} className="kind" aria-labelledby={`${kind.id}-title`}>
             <h2 id={`${kind.id}-title`}>{kind.title}</h2>
-            {kind.blocks.map((name) => <BlockView key={name} id={name} block={blocks[name]!} />)}
+            {kind.blocks.map((name) => <BlockView key={name} id={name} block={blocks[name]!} code={code[name]!} />)}
           </section>
         ))}</div>
       </div>

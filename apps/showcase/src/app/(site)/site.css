@@ -184,7 +184,9 @@ li:hover > .shot { border-color: var(--fs-primary); }
 .shelf, .asked { scroll-margin-top: calc(var(--head) + 100px); }
 .block { margin-top: 40px; }
 .block > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
-.block > header h3 { margin: 0; font: 600 1.25rem/1.2 var(--face); }
+.block > header h3 { display: flex; align-items: center; gap: 4px; margin: 0; font: 600 1.25rem/1.2 var(--face); }
+.block > header h3 a { color: inherit; text-decoration: none; }
+.block > header h3 a:hover { text-decoration: underline; }
 .block > header p { margin: 2px 0 0; color: var(--fs-muted-fg); }
 .block-room { border: 1px solid var(--fs-border); border-radius: var(--fs-radius-surface, 12px); background: var(--fs-surface-2); overflow: hidden; }
 .block-live { box-sizing: border-box; container-type: inline-size; padding: clamp(16px, 3vw, 32px); background: var(--fs-bg); color: var(--fs-fg); font-family: var(--fs-font); font-size: 14px; }
