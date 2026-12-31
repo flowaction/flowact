@@ -284,6 +284,8 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
       groups.clear();
       children.clear();
       groupsSeen = Infinity;
+      // A count kept from before holds the scroll place. Of none it would leave no row to ask for.
+      serverCount ||= undefined;
       cursor = undefined;
       end = false;
       changed();
