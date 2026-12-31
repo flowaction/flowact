@@ -46,6 +46,7 @@ window.make = (options = {}) => {
   return window.gantt;
 };
 window.at = at;
+window.fields = fields;
 /** The items of the scene, flat, with a font the test gives. */
 window.scene = (font, options) => {
   const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))], ...options });

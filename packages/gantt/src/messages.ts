@@ -63,8 +63,11 @@ export interface GanttMessages {
   linkMode?(source: string): string;
   /** The target and type a keyboard link would save now. Optional like `moved`. */
   linkAt?(source: string, target: string, type: GanttLink['type']): string;
-  /** Spoken description of the status date line (`GanttOptions.statusDate`). Optional like `moved`. */
-  statusDate?(at: Minute): string;
+  /**
+   * Spoken description of the status date line (`GanttOptions.statusDate`), with the `fields.projectKey` of the project
+   * whose own it is (`statusDates`). Optional like `moved`.
+   */
+  statusDate?(at: Minute, project?: string | number): string;
   /** A keyboard progress change started; `progress` is 0..1. Optional like `moved`. */
   progressMode?(bar: BarInfo, progress: number): string;
   /** Each step of a keyboard progress change. Optional like `moved`. */
@@ -305,7 +308,7 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   constraintDate: 'Constraint date',
   constraintName: (type) => CONSTRAINT_WORDS[type],
   editSaved: (name, n) => `Saved ${name}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
-  statusDate: (at) => `Status date ${formatMinute(at)}`,
+  statusDate: (at, project) => `Status date${project === undefined ? '' : ` of ${project}`} ${formatMinute(at)}`,
   overlap: (task, resource, start, end) => `Not saved: ${task} would overlap on ${resource}, ${formatMinute(start)} to ${formatMinute(end)}`,
   refused(r, name) {
     switch (r.kind) {

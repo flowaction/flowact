@@ -517,6 +517,49 @@ export interface CriticalOptions {
   readonly unloaded?: UnloadedReader;
   /** Which tasks are critical (`ScheduleInput.critical`). Default no slack. */
   readonly critical?: CriticalMeasure;
+  /** The status date of a project without one in `statusDates`. Read only with `statusDates`. */
+  readonly statusDate?: Minute;
+  /** The status date of each project. With it the pass also reads what has happened (`ScheduleTask.actual`). */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
+}
+
+/** The project key a record holds itself. */
+export const ownProject = <R>(r: R, { fields, read }: TaskReader<R>): string | number | undefined =>
+  typeof fields.projectKey === 'function' ? fields.projectKey(r) : read<string | number>(r, fields.projectKey);
+
+/** The project of a record as the engine takes it: its own key, or its nearest ancestor's that has one. */
+export function projectOf<R>(source: Pick<RowSource<R>, 'get'>, reader: TaskReader<R>, id: Id): string | number | undefined {
+  const seen = new Set<Id>();
+  for (let at: Id | undefined = id; at !== undefined && !seen.has(at); ) {
+    seen.add(at);
+    const r = source.get(at);
+    if (r === undefined) return undefined;
+    const key = ownProject(r, reader);
+    if (key !== undefined) return key;
+    at = reader.read<Id>(r, reader.fields.parent);
+  }
+  return undefined;
+}
+
+/** Rows `[from, to)` that share one status date; `project` where the date is that project's own. */
+export interface StatusRun {
+  readonly from: number;
+  readonly to: number;
+  readonly at: Minute;
+  readonly project?: string | number;
+}
+
+/** The status date of each row of `[from, to)`, neighbours of one project joined and rows without a date left out. */
+export function statusRuns(from: number, to: number, of: (row: number) => { readonly at: Minute | null; readonly project?: string | number }): StatusRun[] {
+  const out: { from: number; to: number; at: Minute; project?: string | number }[] = [];
+  for (let i = from; i < to; i++) {
+    const { at, project } = of(i);
+    const last = out.at(-1);
+    if (at === null) continue;
+    if (last?.to === i && last.at === at && last.project === project) last.to = i + 1;
+    else out.push({ from: i, to: i + 1, at, ...(project !== undefined && { project }) });
+  }
+  return out;
 }
 
 /**
@@ -543,8 +586,8 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
     const secondConstraint = read<Constraint>(r, fields.secondConstraint);
     const calendar = reader.calendarKey(r);
     const kind = reader.kind(r);
-    const key = fields.projectKey;
-    const projectKey = typeof key === 'function' ? key(r) : read<string | number>(r, key);
+    const projectKey = ownProject(r, reader);
+    const actual = options.statusDates && times.actual(r);
     if (start !== undefined) first = Math.min(first, start);
     const base = {
       id,
@@ -555,7 +598,8 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
       ...(calendar !== undefined && { calendar }),
       ...(start !== undefined && { start }),
       ...(end !== undefined && { end }),
-      ...((inactive.has(id) || isUnscheduled(kind, start, end, times.duration(r))) && { unscheduled: true }),
+      ...(actual && { actual }),
+      ...((inactive.has(id) || isUnscheduled(kind, start ?? actual?.start, end ?? actual?.end, times.duration(r))) && { unscheduled: true }),
       ...(start !== undefined && times.manual(r) && { fixedStart: start }),
     };
     let duration = times.duration(r);
@@ -592,7 +636,7 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
   }
   const project = options.project ?? (Number.isFinite(first) ? { start: first as Minute } : null);
   if (!project) return null;
-  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve', ...(options.critical && { critical: options.critical }) });
+  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve', ...(options.critical && { critical: options.critical }), ...(options.statusDates && { statusDates: options.statusDates, ...(options.statusDate !== undefined && { statusDate: options.statusDate }) }) });
   // A stand-in is not a task of the store, so it is taken out of the answer: an app that walks `tasks` and looks each
   // id up finds every one of them. Its link ids stay, named after the waiting task, which the store does hold.
   if (!stand.size || !result.ok) return result;

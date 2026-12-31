@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { createStore, deriveRows, type Id, type RecordField } from '@flowact/data';
 import { autoSchedule, epochDayOf, minuteFromCivil, schedule, WorkCalendar, type DayHours, type LinkType, type Minute, type Predecessor, type ScheduleLink, type ScheduleResult, type ScheduleTask, type Segment, type Constraint, type TaskKind, readField, writeField } from '@flowact/scheduling';
 import { isoDate, isoDateTime, keyField } from '@flowact/time';
-import { constraintSide, datesToFix, formatDuration, formatMinute, readGroupSpans, readLinks, readRollups, readSpans, scaleLabel, summaryProgress, scheduleStore, shiftMember, taskChildren, taskReader, unloadedPredecessors, type GanttFields, type TaskReader } from '../src/tasks.ts';
+import { constraintSide, datesToFix, formatDuration, formatMinute, projectOf, readGroupSpans, readLinks, readRollups, readSpans, scaleLabel, summaryProgress, scheduleStore, shiftMember, statusRuns, taskChildren, taskReader, unloadedPredecessors, type GanttFields, type TaskReader } from '../src/tasks.ts';
 
 interface Rec {
   id: string;
@@ -17,6 +17,7 @@ interface Rec {
   active?: boolean;
   constraint?: Constraint;
   project?: string;
+  begun?: number;
 }
 
 const hours: DayHours = [[480, 720], [780, 1020]];
@@ -729,4 +730,28 @@ describe('a predecessor whose task is not in the store', () => {
     assert.equal(held.tasks.get('B')!.start, at(3), 'B already starts after it, so it does not move');
     assert.equal(held.start, at(2), 'the unloaded dates count in the project span');
   });
+});
+
+test('each project is held to its own status date, and nothing is without one per project', () => {
+  const stated = taskReader<Rec>({ ...fields, projectKey: 'project', actualStart: 'begun' }, office);
+  const store = createStore<Rec>({
+    getId: (r) => r.id,
+    records: ['p', 'q'].flatMap((p): Rec[] => [
+      { id: p, kind: 'summary', project: p },
+      { id: `${p}1`, parent: p, start: t0, end: t0 + 540, duration: 480 },
+      { id: `${p}2`, parent: p, start: t0 + 1440, end: t0 + 1980, duration: 480, preds: [{ source: `${p}1`, type: 'FS' }] },
+    ]),
+  });
+  const run = (o: { statusDate?: Minute; statusDates?: ReadonlyMap<string, Minute> }) => {
+    const result = scheduleStore(store, stated, readLinks(store, stated), { calendar: office, ...o });
+    if (!result?.ok) return assert.fail('no schedule');
+    return [...result.tasks].filter(([id]) => id.toString().length === 2).map(([, t]) => (t.start - t0) / 1440);
+  };
+  assert.deepEqual(run({}), [0, 1, 0, 1]);
+  assert.deepEqual(run({ statusDate: (t0 + 2880) as Minute }), [0, 1, 0, 1], 'one date for all only draws');
+  assert.deepEqual(run({ statusDates: new Map([['q', (t0 + 2880) as Minute]]) }), [0, 1, 2, 3]);
+  assert.equal(projectOf(store, stated, 'q2'), 'q', 'a task takes the project of its parent');
+  const at = (n: number | null, project?: string) => ({ at: n as Minute | null, ...(project && { project }) });
+  const rows = [at(1, 'p'), at(1, 'p'), at(1, 'q'), at(null), at(5), at(5)];
+  assert.deepEqual(statusRuns(0, 6, (i) => rows[i]!), [{ from: 0, to: 2, at: 1, project: 'p' }, { from: 2, to: 3, at: 1, project: 'q' }, { from: 4, to: 6, at: 5 }]);
 });

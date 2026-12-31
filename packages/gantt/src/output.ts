@@ -302,7 +302,7 @@ function baselines(frame: Frame): SceneItem[] {
  */
 function actuals(frame: Frame): SceneItem[] {
   const { state, scale, x0, color } = frame;
-  const [, , , , reader, spans, , , , , , , , , , , , , , , , , , , barH, barTop, , , , rtl, , , info, , , statusDate] = state;
+  const [, , , , reader, spans, , , , , , , , , , , , , , , , , , , barH, barTop, , , , rtl, , , info, , , status] = state;
   const fill = color('--fs-gantt-actual');
   return perRow(frame, (id, r, y) => {
     const span = spans.get(id);
@@ -311,7 +311,7 @@ function actuals(frame: Frame): SceneItem[] {
     if (bar.actualStart === undefined) return undefined;
     const cal = reader.calendarOf(r);
     const act: Actual = bar.actualEnd !== undefined ? { start: bar.actualStart, end: bar.actualEnd } : { start: bar.actualStart, ...(bar.remaining !== undefined && { remaining: bar.remaining }) };
-    const reach = actualReach(act, span, cal, statusDate);
+    const reach = actualReach(act, span, cal, status.of(id));
     const box = spanX(scale, bar.actualStart, Math.max(bar.actualStart, reach.to) as Minute);
     // Nothing says how far it has got: a mark at the start, not a band that would read as the whole bar done.
     const width = reach.known ? box.width : ACTUAL_MARK;
@@ -434,15 +434,17 @@ function links({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
 /** The progress line of `options.progressLine` down the status date, over the links as on screen. */
 function progress({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
   const [, rows, store, , reader, spans] = state;
-  const [rh, info, statusDate] = [state[23], state[32], state[35]];
-  if (!state[31].progressLine || statusDate === null) return [];
-  const line = progressLine(scale, statusDate, from, to, rh, (i) => {
+  const [rh, info] = [state[23], state[32]];
+  const runs = state[31].progressLine ? state[35].runs(from, to) : [];
+  if (!runs.length) return [];
+  const point: Parameters<typeof progressLine>[5] = (i) => {
     const row = rows.rows[i];
     if (row?.kind !== 'record') return undefined;
     const span = spans.get(row.id);
     return span && { point: { ...info(row.id, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(row.id)) };
-  });
-  const d = line.map(([x, y], k) => `${k ? 'L' : 'M'} ${x0 + x} ${top - from * rh + y}`).join(' ');
+  };
+  const lines = runs.map((run) => progressLine(scale, run.at, run.from, run.to, rh, point));
+  const d = lines.flatMap((line) => line.map(([x, y], k) => `${k ? 'L' : 'M'} ${x0 + x} ${top - from * rh + y}`)).join(' ');
   return [group('artifact', [{ kind: 'path', d, stroke: color('--fs-gantt-progress-line'), strokeWidth: 2 }])];
 }
 
@@ -457,9 +459,9 @@ function markers({ state, scale, x0, top, from, to, color, text, todayStyle, sta
   const out: SceneItem[] = [];
   const line = todayStyle.width;
   if (today !== null && line > 0) out.push(group('artifact', [{ kind: 'rect', x: x0 + xOf(scale, today) - line / 2, y: top, width: line, height: h, fill: color('--fs-gantt-today') }]));
-  const statusDate = state[35];
-  if (statusDate !== null && statusWidth > 0) {
-    out.push(group('figure', [{ kind: 'rect', x: x0 + xOf(scale, statusDate) - statusWidth / 2, y: top, width: statusWidth, height: h, fill: color('--fs-gantt-status') }], state[17].statusDate(statusDate)));
+  for (const run of statusWidth > 0 ? state[35].runs(from, to) : []) {
+    const box = { x: x0 + xOf(scale, run.at) - statusWidth / 2, y: top + (run.from - from) * rh, width: statusWidth, height: (run.to - run.from) * rh };
+    out.push(group('figure', [{ kind: 'rect', ...box, fill: color('--fs-gantt-status') }], state[17].statusDate(run.at, run.project)));
   }
   for (const m of list) {
     const { x, width: w } = m.end !== undefined && m.end > m.at ? spanX(scale, m.at, m.end) : { x: xOf(scale, m.at), width: 0 };
@@ -705,9 +707,10 @@ function loadPanel({ state, x0, scale, color, text }: Frame, list: readonly Load
 /** What the marks this scene draws mean, for the legend of a page frame. A mark the Gantt does not draw is left out. */
 function legend({ state, scale, from, to, color }: Frame): LegendEntry[] {
   const [, rows, , fields, , spans, , list, , , , , , , , , , msgs, today, , , alternative] = state;
-  const [options, plans, statusDate] = [state[31], state[33], state[35]];
+  const [options, plans] = [state[31], state[33]];
   const kinds = new Set(rows.rows.slice(from, to).map((r) => (r.kind === 'record' ? spans.get(r.id)?.kind : undefined)));
   const inside = (t: Minute | null): boolean => t !== null && t >= scale.origin && t <= scale.end;
+  const reported = state[35].runs(from, to).some((run) => inside(run.at));
   const entry = (on: unknown, part: LegendPart, mark: LegendEntry['mark'], name: ColorName, border?: ColorName): LegendEntry[] =>
     on ? [{ label: msgs.legend(part), mark, color: color(name), ...(border && { border: color(border) }) }] : [];
   return [
@@ -723,8 +726,8 @@ function legend({ state, scale, from, to, color }: Frame): LegendEntry[] {
     ...entry(fields.deadline, 'deadline', 'line', '--fs-gantt-deadline'),
     ...entry(list.length, 'link', 'line', '--fs-gantt-link'),
     ...entry(inside(today), 'today', 'line', '--fs-gantt-today'),
-    ...entry(inside(statusDate), 'statusDate', 'line', '--fs-gantt-status'),
-    ...entry(options.progressLine && inside(statusDate), 'progressLine', 'line', '--fs-gantt-progress-line'),
+    ...entry(reported, 'statusDate', 'line', '--fs-gantt-status'),
+    ...entry(options.progressLine && reported, 'progressLine', 'line', '--fs-gantt-progress-line'),
   ];
 }
 

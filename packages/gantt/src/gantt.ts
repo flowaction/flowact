@@ -49,7 +49,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, progressLine, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
@@ -444,9 +444,15 @@ export interface GanttOptions<R, U = unknown> {
    */
   readonly statusDate?: Minute | null;
   /**
+   * The status date of each project (`fields.projectKey`), as `AutoScheduleOptions.statusDates`. Each is drawn over the
+   * rows of its project only, and the progress line, the work each bar has done and the schedule behind `critical`,
+   * `slack` and `constraints` read it. A project left out takes `statusDate`. Changed with `setStatusDate(at, projectKey)`.
+   */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
+  /**
    * Draws a line down `statusDate` that goes out, in the row of each task, to where its work has reached: back in time
    * for a task that is behind and on for one that is ahead. Reads `fields.progress`, or the actual dates without it.
-   * Default false; draws nothing without a `statusDate`.
+   * Default false; draws nothing where there is no status date.
    */
   readonly progressLine?: boolean;
   /**
@@ -586,7 +592,7 @@ export interface GanttPreviewer<R> {
 export type GanttUpdate = {
   // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
   // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export interface Gantt {
@@ -638,8 +644,11 @@ export interface Gantt {
   getLinkSelection(): readonly string[];
   /** Chooses these links; an id no link has is left out. Does not fire `onLinkSelectionChange`. */
   setLinkSelection(ids: readonly string[]): void;
-  /** Replaces the status date line (`statusDate`), or clears it with null; the next frame draws it. Writes nothing. */
-  setStatusDate(at: Minute | null): void;
+  /**
+   * Replaces the status date line (`statusDate`), or with `projectKey` the one of that project (`statusDates`), or
+   * clears it with null; the next frame draws it. Writes nothing.
+   */
+  setStatusDate(at: Minute | null, projectKey?: string | number): void;
   /** Replaces the markers; the next frame draws them. */
   setMarkers(markers: readonly GanttMarker[]): void;
   /** Replaces the layers; an element is kept by list position, and one past the new list's end is removed. */
@@ -1149,6 +1158,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let markers = options.markers ?? [];
   /** Where the work was last reported, drawn as a line and never written. */
   let statusDate: Minute | null = options.statusDate ?? null;
+  /** The status date record `id` is measured against, with its project where the date is the project's own. */
+  const statusFor = (id: Id | undefined): { readonly at: Minute | null; readonly project?: string | number } => {
+    const project = id === undefined || !options.statusDates?.size ? undefined : projectOf(store, reader, id);
+    const own = project === undefined ? undefined : options.statusDates!.get(project);
+    return own === undefined ? { at: statusDate } : { at: own, project: project! };
+  };
+  const statusIn = (from: number, to: number): StatusRun[] =>
+    options.statusDates?.size ? statusRuns(from, to, (i) => statusFor(idAt(i))) : statusDate === null ? [] : [{ from, to, at: statusDate }];
+  /** What the scheduling pass reads of the status dates: nothing without the ones per project. */
+  const statusInput = (): Pick<CriticalOptions, 'statusDate' | 'statusDates'> =>
+    options.statusDates?.size ? { statusDates: options.statusDates, ...(statusDate !== null && { statusDate }) } : {};
   let layers = options.layers ?? [];
   let alternative = options.alternative ?? null;
   const defaultDuration = options.defaultDuration ?? 480;
@@ -1754,7 +1774,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // Links are read here and not taken from the drawn ones: the grid hears of a store change first, so a column's
     // `getSchedule` runs this before the Gantt knows its links moved, and the drawn ones follow a frame later.
     const measure = typeof options.critical === 'boolean' ? undefined : options.critical;
-    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...(measure && { critical: measure }) });
+    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...(measure && { critical: measure }), ...statusInput() });
     critical = schedule?.ok ? { tasks: schedule.tasks, links: schedule.criticalLinks, conflicts: new Set(schedule.conflicts.map((c) => c.task)) } : null;
   };
   const computeCritical = (): void => {
@@ -1837,9 +1857,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       lo = Math.min(lo, m.at);
       hi = Math.max(hi, m.at, m.end ?? m.at);
     }
-    if (statusDate !== null) {
-      lo = Math.min(lo, statusDate);
-      hi = Math.max(hi, statusDate);
+    for (const at of [statusDate, ...(options.statusDates?.values() ?? [])]) {
+      if (at === null) continue;
+      lo = Math.min(lo, at);
+      hi = Math.max(hi, at);
     }
     for (const a of alternative?.values() ?? []) {
       lo = Math.min(lo, a.start);
@@ -2497,14 +2518,18 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (barVisible(x, 0, L, Rx)) setStyle(marks.take('today'), 'left', bodyX(x));
     }
     marks.end();
-    if (statusDate !== null) {
-      const x = xOf(scale, statusDate);
-      if (barVisible(x, 0, L, Rx)) {
-        const el = statusEls.take('status');
-        setStyle(el, 'left', bodyX(x));
-        const text = msg.statusDate(statusDate);
-        if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
-      }
+    const statuses = statusIn(range.start, range.end);
+    for (const run of statuses) {
+      const x = xOf(scale, run.at);
+      if (!barVisible(x, 0, L, Rx)) continue;
+      const el = statusEls.take(`status:${run.from}`);
+      setStyle(el, 'left', bodyX(x));
+      // One date for every row runs down the whole pane, past the last row; a project's stops with its rows.
+      const own = Boolean(options.statusDates?.size);
+      el.style.top = own ? `${(run.from - range.start) * rh}px` : '';
+      el.style.height = own ? `${(run.to - run.from) * rh}px` : '';
+      const text = msg.statusDate(run.at, run.project);
+      if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
     }
     statusEls.end();
     markers.forEach((m, k) => {
@@ -2688,7 +2713,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         const span = spans.get(b.id);
         if (!act || !span) continue;
         const cal = reader.calendarOf(r!);
-        const reach = actualReach(act, span, cal, statusDate);
+        const reach = actualReach(act, span, cal, statusFor(b.id).at);
         const box = spanX(scale, act.start, Math.max(act.start, reach.to) as Minute);
         // Nothing says how far it has got: a mark at the start, not a band that would read as the whole bar done.
         const width = reach.known ? box.width : ACTUAL_MARK;
@@ -2762,13 +2787,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       setStyle(unlinkButton, 'top', bodyY(unlinkAt.y));
       if (!unlinkButton.parentElement) layer.links.append(unlinkButton);
     } else unlinkButton.remove();
-    if (options.progressLine && statusDate !== null) {
-      const line = progressLine(scale, statusDate, range.start, range.end, rh, (i) => {
-        const id = idAt(i);
-        const span = id === undefined ? undefined : spans.get(id);
-        return span && { point: { ...barInfo(id!, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(id!) as R) };
-      });
-      setAttr(progressPath, 'd', line.map(([x, y], k) => `${k ? 'L' : 'M'}${x - L},${y - top}`).join(''));
+    if (options.progressLine && statuses.length) {
+      const lines = statuses.map((run) =>
+        progressLine(scale, run.at, run.from, run.to, rh, (i) => {
+          const id = idAt(i);
+          const span = id === undefined ? undefined : spans.get(id);
+          return span && { point: { ...barInfo(id!, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(id!) as R) };
+        }),
+      );
+      setAttr(progressPath, 'd', lines.flatMap((line) => line.map(([x, y], k) => `${k ? 'L' : 'M'}${x - L},${y - top}`)).join(''));
       if (!progressPath.parentElement) svg.append(progressPath);
     } else progressPath.remove();
     if (layers.length) {
@@ -2900,8 +2927,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   // A changed constraint moves no stored date, only the schedule the critical marks and conflicts come from.
   // Compared by value: an accessor may build a new object on every read.
-  const scheduled = (): boolean => constraintFields.length > 0 && Boolean(options.critical || options.slack || options.constraints);
+  const scheduled = (): boolean => (constraintFields.length > 0 || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints);
+  /** Whether the pass reads another project or other actual dates from the record, which it does with `statusDates`. */
+  const restated = (c: Change<R>): boolean =>
+    Boolean(options.statusDates?.size) && (ownProject(c.before!, reader) !== ownProject(c.after!, reader) || JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
   const reconstrained = (c: Change<R>): boolean =>
+    restated(c) ||
     constraintFields.some((f) => {
       const [a, b] = [c.before!, c.after!].map((r) => reader.read<Constraint>(r, f));
       return a?.type !== b?.type || dateOf(a) !== dateOf(b);
@@ -4787,7 +4818,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
 
   const gantt: Gantt = {
     update(next) {
-      const { critical, slack, constraints, project, hideNonWorking, timeRange, readOnly } = options;
+      const { critical, slack, constraints, project, hideNonWorking, timeRange, statusDates, readOnly } = options;
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
@@ -4797,6 +4828,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
       // The measure by value: a wrapper may hand a new `{ slack }` on every render.
       if (JSON.stringify(options.critical) !== JSON.stringify(critical) || options.slack !== slack || options.constraints !== constraints || options.project !== project) dirty.schedule = true;
+      // By value too: a wrapper may hand a new map on every render.
+      if (JSON.stringify([...(options.statusDates ?? [])]) !== JSON.stringify([...(statusDates ?? [])])) dirty.marks = dirty.schedule = true;
       // `unloaded` passed at all, by identity or not: what changed is what the function answers, which only the app
       // knows. So the key is the way to say the answers moved, and the marks, the schedule and the cells of a
       // predecessor column, which name the unloaded tasks from the same answers, are all taken again.
@@ -4883,9 +4916,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       chosen = new Map(links.filter((l) => options.linkSelection && ids.includes(l.id)).map((l) => [l.id, l]));
       paint();
     },
-    setStatusDate(at) {
-      if (at === statusDate) return;
-      statusDate = at;
+    setStatusDate(at, projectKey) {
+      if (at === (projectKey === undefined ? statusDate : (options.statusDates?.get(projectKey) ?? null))) return;
+      if (projectKey === undefined) statusDate = at;
+      else {
+        const dates = new Map(options.statusDates);
+        if (at === null) dates.delete(projectKey);
+        else dates.set(projectKey, at);
+        options = { ...options, statusDates: dates };
+      }
+      // The pass reads the dates only where a project has its own.
+      if (projectKey !== undefined || options.statusDates?.size) dirty.schedule = true;
       // The scale covers the line, as it covers a marker, so the same flag that follows `setMarkers` rebuilds it.
       dirty.marks = true;
       later();
@@ -4944,7 +4985,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     recalculate() {
       if (!editable() || destroyed) return 0;
       cancelEdit();
-      const result = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }) });
+      const result = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...statusInput() });
       if (result && !result.ok) {
         refuse(result.cycles[0]?.tasks[0] ?? store.ids()[0]!, { kind: 'cycle', cycles: result.cycles });
         return 0;
@@ -4989,7 +5030,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, statusDate] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

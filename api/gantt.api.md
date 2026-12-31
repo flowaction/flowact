@@ -126,7 +126,7 @@ export interface Gantt {
     setSelection(ids: readonly Id[]): void;
     getLinkSelection(): readonly string[];
     setLinkSelection(ids: readonly string[]): void;
-    setStatusDate(at: Minute | null): void;
+    setStatusDate(at: Minute | null, projectKey?: string | number): void;
     setMarkers(markers: readonly GanttMarker[]): void;
     setLayers(layers: readonly GanttLayer[]): void;
     setAlternative(tasks: ReadonlyMap<Id, {
@@ -219,7 +219,7 @@ export interface GanttMessages {
     cancelled(name: string): string;
     linkMode?(source: string): string;
     linkAt?(source: string, target: string, type: GanttLink['type']): string;
-    statusDate?(at: Minute): string;
+    statusDate?(at: Minute, project?: string | number): string;
     progressMode?(bar: BarInfo, progress: number): string;
     progressAt?(progress: number): string;
     progressSaved?(name: string, progress: number): string;
@@ -315,6 +315,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly project?: ProjectAnchor;
     readonly today?: Minute | null;
     readonly statusDate?: Minute | null;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly progressLine?: boolean;
     readonly rowShading?: boolean;
     readonly timeRange?: {
@@ -385,7 +386,7 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 }
 
 export type GanttUpdate = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
 export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';

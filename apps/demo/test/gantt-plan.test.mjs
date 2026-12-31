@@ -78,6 +78,38 @@ test('the progress line goes out to the tasks behind and ahead, the same in the 
   await tab.close();
 });
 
+test('each project has a status date over its own rows, in the critical pass and the output too', { skip }, async () => {
+  const tab = await open();
+  // A and B are one project and C another, by a key on its parent. S is in neither, and nothing is planned past it.
+  const make = (more) =>
+    tab.evaluate((o) => {
+      const dates = new Map(Object.entries(o.dates).map(([k, d]) => [k, window.at(d, 12)]));
+      window.make({ critical: true, progressLine: true, fields: { ...window.fields, projectKey: (r) => ({ A: 'one', B: 'one', T: 'two' })[r.id] }, statusDates: dates });
+    }, more);
+  await make({ dates: { one: 5, two: 10 } });
+  const lines = () =>
+    tab.evaluate(() => {
+      const top = document.querySelector('.fs-gantt-body').getBoundingClientRect().top;
+      return [...document.querySelectorAll('.fs-gantt-status')].map((e) => [e.textContent, Math.round(e.getBoundingClientRect().top - top), Math.round(e.getBoundingClientRect().height)]);
+    });
+  const rh = await tab.evaluate(() => document.querySelector('.fs-grid-row, [role=row][aria-rowindex="2"]').getBoundingClientRect().height);
+  assert.deepEqual(await lines(), [['Status date of one 2026-11-05 12:00', rh, 2 * rh], ['Status date of two 2026-11-10 12:00', 3 * rh, 2 * rh]]);
+  assert.equal((await tab.locator('.fs-gantt-progress-line').getAttribute('d')).match(/M/g).length, 2, 'one progress line per project');
+  const scene = await tab.evaluate((font) => window.scene(font), FONT);
+  const drawn = scene.items.filter((i) => i.kind === 'rect' && i.fill === '#7c3aed');
+  assert.deepEqual(drawn.map((i) => i.height), [2 * rh, 2 * rh]);
+  assert.equal(drawn[1].y - drawn[0].y, 2 * rh);
+  assert.equal(scene.items.find((i) => i.kind === 'path' && i.stroke === '#7c3aed' && !i.arrow).d.match(/M/g).length, 2);
+  const cut = () => tab.evaluate(() => window.gantt.getSchedule().tasks.get('C').start - window.at(9));
+  // Nothing is reported as started: Dig waits for its status date, and Pour and Cut come after it.
+  assert.equal(await cut(), 3 * 1440 + 180);
+  await tab.evaluate(() => window.gantt.setStatusDate(null, 'one'));
+  await tab.waitForFunction(() => document.querySelectorAll('.fs-gantt-status').length === 1);
+  assert.equal(await cut(), 1440 + 180, 'Cut waits for the status date of its own project');
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
 test('a row is shaded by its own calendar, and a fixed axis cuts what lies outside, the same in the output', { skip }, async () => {
   const tab = await open();
   // The week of `weekend` has Monday and Tuesday off, so Dig moves on to Wednesday.

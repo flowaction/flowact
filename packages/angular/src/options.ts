@@ -236,6 +236,7 @@ export const GANTT = {
   project: 'update',
   today: 'update',
   statusDate: 'setter',
+  statusDates: 'update',
   progressLine: 'update',
   rowShading: 'update',
   timeRange: 'update',

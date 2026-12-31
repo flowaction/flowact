@@ -273,6 +273,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     progressLine: {
         type: BooleanConstructor;
     };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
+    };
     rowShading: {
         type: BooleanConstructor;
     };
@@ -457,6 +460,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     progressLine: {
         type: BooleanConstructor;
+    };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
     };
     rowShading: {
         type: BooleanConstructor;

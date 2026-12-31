@@ -94,6 +94,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() segmentedInput?: GanttOptions<R, U>['segmentedInput'];
   @Input() hideNonWorking?: boolean | undefined;
   @Input() progressLine?: boolean | undefined;
+  @Input() statusDates?: GanttOptions<R>['statusDates'] | undefined;
   @Input() linkSelection?: boolean | undefined;
   @Input() rowShading?: boolean | undefined;
   @Input() timeRange?: GanttOptions<R>['timeRange'] | undefined;
