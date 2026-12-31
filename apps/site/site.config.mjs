@@ -20,8 +20,8 @@ export const showcase = 'https://flowact.vercel.app';
 /** Where the source is. It lives in the manifest, which is where a repository address belongs. */
 export const repository = manifest.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
 export const npm = `https://www.npmjs.com/package/${packageName}`;
-/** The top menu of the showcase, as apps/showcase/src/parts/head.tsx has it. Change both together. */
-export const menu = [['/views', 'Gantt & grid'], ['/charts', 'Charts'], ['/components', 'Components'], ['/blocks', 'Blocks'], ['/screens', 'Templates'], ['/themes', 'Themes']];
+/** The top menu, the same as on the showcase. */
+export { PAGES as menu } from '../showcase/src/name.ts';
 
 /**
  * `path` under the site base. `path` starts with a slash. Not named `url`: MDX gives every page an export of
