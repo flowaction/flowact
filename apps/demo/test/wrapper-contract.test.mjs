@@ -817,7 +817,7 @@ const wrapperSource = (fw) =>
     .replace(/\/\/[^\n]*/g, '');
 /** The keys of the `props` object of `export const <name> = defineComponent({`, top level only. */
 function vueProps(source, name) {
-  const from = source.indexOf(`export const ${name} = defineComponent({`);
+  const from = source.search(new RegExp(`export const ${name} =\\s+defineComponent\\(`));
   assert.ok(from >= 0, `vue component ${name} not found`);
   const at = source.indexOf('props: {', from);
   const keys = [];
