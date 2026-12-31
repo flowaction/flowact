@@ -62,7 +62,8 @@ const COMPONENTS = [
   // +1,076 B: pinned rows and the summary row at the top. +749 B: group headers that stay, and +340 B to read them
   // from a server's groups and to refuse a move while the user groups. +1,804 B: the detail area under a row.
   // +498 B: merged cells, `flex`, and cells locked one by one. +1,055 B: pages. A grid with none of them carries them.
-  ['createGrid', 'grid', 41_265, 76_515],
+  // +244 B: those together: keys inside a detail, an edit whose check outlasts its page, and a server's groups asked again.
+  ['createGrid', 'grid', 41_265, 76_759],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -124,7 +125,7 @@ const COMPONENTS = [
   // +3,271 B: the grid's grouping and data options, as in the grid above. `groupable` is off in a Gantt, whose own
   // `groupBy` groups it, and the pane still carries the code.
   // +8,619 B: the grid's rows, pages and column options above, which its task grid carries.
-  ['createGantt', 'gantt', 84_308, 139_065],
+  ['createGantt', 'gantt', 84_308, 139_318],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
