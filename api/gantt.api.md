@@ -150,7 +150,6 @@ export type GanttFields<R> = TaskFieldMap<R> & {
     readonly baselineEnd?: DateField<R> | TimeField<R>;
     readonly baselines?: FieldOf<R, readonly TaskBaseline[] | undefined> | RecordField<R, readonly TaskBaseline[]> | ((record: R, zone: string) => readonly TaskBaseline[] | undefined);
     readonly deadline?: DateField<R> | TimeField<R>;
-    readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
     readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
     readonly hasUnloadedChildren?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
 };
@@ -295,7 +294,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
     readonly hideNonWorking?: boolean;
     readonly gridWidth?: number;
-    readonly critical?: boolean;
+    readonly critical?: boolean | CriticalMeasure;
     readonly barColor?: (record: R) => string | undefined;
     readonly barContent?: BarContentFactory<R>;
     readonly tooltip?: TooltipFactory<GanttTooltipContext<R>>;

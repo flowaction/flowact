@@ -79,7 +79,7 @@ const gantt = createGantt(container, {
   hideNonWorking: true,                   // hides bottom-row cells with no working minutes in calendar at width 0. Dates and schedule are unchanged. A bar whose time is all hidden gets a milestone-width mark at the collapsed x
   workDay: { hoursPerDay: 8, daysPerWeek: 5 }, // the day the accessible names count work lengths with. This is the default
   decimalDuration: 'd',                   // writes durations as 1.5d instead of 1d 4h ('h' gives 12h). Display only (Decimal duration section)
-  critical: true, slack: true,            // critical path highlight, free slack display
+  critical: true, slack: true,            // critical path highlight, free slack display. critical: { slack: 480 } or 'longest-path' chooses what counts (Reading the plan section)
   constraints: true,                      // constraint date marks, conflict bar marks (default false)
   conflictChoices: true,                  // a dialog asking to remove or move when a drop is refused for breaking a constraint (needs scheduler, default false. Editing section)
   project: { start },                     // reference point for the critical path. Default is the earliest start
@@ -477,6 +477,7 @@ if (now?.ok) {
 }
 ```
 
+- `critical: true` counts the tasks with no slack. `{ slack: 480 }` also counts those with up to that many work minutes, and `'longest-path'` counts the chains of links that set the end of each project, so a task late against its own constraint is not on it. `criticalLinks` and the marks follow the same choice.
 - There is one result per store version, so a column whose `value` calls it for every cell still costs one pass. The first call after a change runs it there and then. Null when no task has a date, and `{ ok: false, cycles }` when the links run in a circle.
 - The app builds the slack column. One column in `columns` is used by the screen, by the Excel sheet of `ganttSheet` and by the output and print of `ganttScene`, so the value is the same in all of them. It is a number column, so filtering and sorting work as on any other grid column.
 - The first paint is over before `createGantt` answers, so the app has no Gantt yet and such a column is blank. Call it once after you have it and the Gantt draws the grid again on every later pass.

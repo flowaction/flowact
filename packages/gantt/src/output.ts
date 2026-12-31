@@ -404,7 +404,7 @@ function links({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
     if (!points) return [];
     let d = '';
     for (let k = 0; k < points.length; k += 2) d += `${k ? ' L' : 'M'} ${x0 + points[k]!} ${y0 + points[k + 1]!}`;
-    const crit = options.critical === true && (critical?.links.has(link.id) ?? false);
+    const crit = !!options.critical && (critical?.links.has(link.id) ?? false);
     return [{ kind: 'path', d, stroke: color(crit ? '--fs-gantt-critical' : '--fs-gantt-link'), strokeWidth: LINK_W, arrow: true }];
   });
   return [group('artifact', paths)];
@@ -540,7 +540,7 @@ function bars({ state, scale, x0, top, from, to, color: themed, paint, outlined,
     color = paint(record);
     own = color !== themed;
     const info = barInfo(id, span);
-    const crit = options.critical === true && (critical?.tasks.get(id)?.critical ?? false);
+    const crit = !!options.critical && (critical?.tasks.get(id)?.critical ?? false);
     const cw = crit ? criticalWidth : 1;
     const b = box(span, y);
     const items: SceneItem[] = [];

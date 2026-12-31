@@ -4,6 +4,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.

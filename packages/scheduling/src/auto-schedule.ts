@@ -61,6 +61,12 @@ export type TaskFieldMap<R> = {
   readonly kind?: FieldOf<R, TaskKind | undefined> | RecordField<R, TaskKind>;
   readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
   readonly constraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+  /**
+   * Which project the record belongs to (`ScheduleTask.projectKey`), as a key or read from the record: its status date
+   * in `statusDates`, and the project a Gantt measures its critical path and slack in. A record with no value takes its
+   * parent's, so a key on each top-level summary is enough. Never written.
+   */
+  readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
   /** Key in `AutoScheduleOptions.calendars`. */
   readonly calendar?: FieldOf<R, string | undefined> | RecordField<R, string>;
   /**
@@ -154,6 +160,8 @@ export interface AutoScheduleOptions<U = unknown> {
   readonly gaps?: 'preserve' | 'compress';
   /** What is known up to here. Later edits place no task that has not started, and no work left, before it. */
   readonly statusDate?: Minute;
+  /** The status date of each project (`TaskFieldMap.projectKey`). A project left out takes `statusDate`. */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
   /** Whether the work a started task has left still follows the links into it. Default `retain`. */
   readonly outOfSequence?: 'retain' | 'override';
   /** `refuse` (default): an edit that adds a conflict is refused. `accept`: it commits with the conflict. */
@@ -279,8 +287,11 @@ export interface AutoScheduler<R> {
    * moves the end and the successors in the same transaction. No constraint is written. Nothing to delay: no transaction.
    */
   level(request: LevelRequest<R>): LevelResult;
-  /** Changes the status date later edits are planned from. Writes nothing and does not go into undo. */
-  setStatusDate(at: Minute | null): void;
+  /**
+   * Changes the status date later edits are planned from: the one of project `projectKey` (`statusDates`), or without
+   * it `statusDate`. Null clears it. Writes nothing and does not go into undo.
+   */
+  setStatusDate(at: Minute | null, projectKey?: string | number): void;
   dispose(): void;
 }
 
@@ -348,6 +359,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
   const read = readField as <V>(r: R, f: keyof R | RecordField<R, V | undefined> | undefined) => V | undefined;
   // Merged calendars join this Map as tasks ask for them; the engine reads it at each computation.
   const assigned = fields.assignments === undefined ? undefined : assignmentField(fields.assignments);
+  const projectKeyOf = (r: R) => (typeof fields.projectKey === 'function' ? fields.projectKey(r) : read<string | number>(r, fields.projectKey));
   /** The calendars in force. `setCalendars`, and an undo or redo of one, put another set here. */
   let current: ScheduleCalendars = { calendar: options.calendar, ...(options.calendars && { calendars: options.calendars }) };
   let cals = taskCalendars(current.calendar, current.calendars, assigned && options.resources);
@@ -412,6 +424,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     ...(options.conflicts && { conflicts: options.conflicts }),
     ...(options.gaps && { gaps: options.gaps }),
     ...(options.statusDate !== undefined && { statusDate: options.statusDate }),
+    ...(options.statusDates && { statusDates: new Map(options.statusDates) }),
     ...(options.outOfSequence && { outOfSequence: options.outOfSequence }),
     // Preview and commit read only dates and conflicts.
     criticalPath: false,
@@ -433,7 +446,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const b = times.actual(c.after!);
     return a?.start !== b?.start || a?.end !== b?.end || a?.remaining !== b?.remaining;
   };
-  const watches = (c: Change<R>) => rebuilds(c) || reactual(c) || reactivated(c) || times.changed(c.before!, c.after!) || times.manual(c.before!) !== times.manual(c.after!) || watched.some((f) => read<unknown>(c.before!, f) !== read<unknown>(c.after!, f)) || relinked(c) || recalendared(c);
+  const watches = (c: Change<R>) => rebuilds(c) || reactual(c) || reactivated(c) || times.changed(c.before!, c.after!) || times.manual(c.before!) !== times.manual(c.after!) || watched.some((f) => read<unknown>(c.before!, f) !== read<unknown>(c.after!, f)) || relinked(c) || recalendared(c) || (settings.statusDates !== undefined && projectKeyOf(c.before!) !== projectKeyOf(c.after!));
   // `resized` and `inverts` judge what an edit did to the fields, not to the times: segments that lose all their work
   // leave a task its fields, and the span they had is no edit of its end, nor a start and end it had in order.
   const resized = (c: Change<R> | undefined) => {
@@ -682,12 +695,14 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     const kind = read<TaskKind>(r, fields.kind) ?? 'task';
     const parent = read<Id>(r, fields.parent);
     const constraint = read<Constraint>(r, fields.constraint);
+    const projectKey = settings.statusDates && projectKeyOf(r);
     const { key: calendar, empty } = keyOf(r);
     const actual = times.actual(r);
     const unscheduled = !times.active(r, view) || isUnscheduled(kind, start ?? actual?.start, end ?? actual?.end, times.duration(r));
     const base = {
       id,
       ...(parent !== undefined && { parent }),
+      ...(projectKey !== undefined && { projectKey }),
       ...(constraint !== undefined && { constraint }),
       ...(calendar !== undefined && { calendar }),
       ...(start !== undefined && { start }),
@@ -1313,9 +1328,16 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
       });
     },
     calendarOf,
-    setStatusDate(at) {
+    setStatusDate(at, projectKey) {
       if (pending) discard(pending);
       pending = model = broken = undefined;
+      if (projectKey !== undefined) {
+        const dates = new Map(settings.statusDates);
+        if (at === null) dates.delete(projectKey);
+        else dates.set(projectKey, at);
+        settings = { ...settings, statusDates: dates };
+        return;
+      }
       const { statusDate: _, ...rest } = settings;
       settings = at === null ? rest : { ...rest, statusDate: at };
     },

@@ -7,6 +7,7 @@ export type {
   Cause,
   Conflict,
   Constraint,
+  CriticalMeasure,
   Cycle,
   DatedConstraintType,
   LagUnit,

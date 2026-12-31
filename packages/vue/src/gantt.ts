@@ -51,7 +51,7 @@ export const Gantt = defineComponent({
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
     gridWidth: { type: Number },
-    critical: { type: Boolean },
+    critical: { type: [Boolean, Object, String] as PropType<Options['critical']> },
     slack: { type: Boolean },
     constraints: { type: Boolean },
     unloaded: { type: Function as PropType<Options['unloaded']> },

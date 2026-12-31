@@ -96,7 +96,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() decimalDuration?: GanttOptions<R, U>['decimalDuration'];
   @Input() workDay?: GanttOptions<R, U>['workDay'];
   @Input() gridWidth?: number | undefined;
-  @Input() critical?: boolean | undefined;
+  @Input() critical?: GanttOptions<R, U>['critical'];
   @Input() slack?: boolean | undefined;
   @Input() constraints?: boolean | undefined;
   @Input() unloaded?: GanttOptions<R, U>['unloaded'];

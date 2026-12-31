@@ -11,6 +11,7 @@ import {
   type Assignment,
   taskTimes,
   type Constraint,
+  type CriticalMeasure,
   type DateField,
   type LinkType,
   type Minute,
@@ -53,12 +54,6 @@ export type GanttFields<R> = TaskFieldMap<R> & {
    */
   readonly baselines?: FieldOf<R, readonly TaskBaseline[] | undefined> | RecordField<R, readonly TaskBaseline[]> | ((record: R, zone: string) => readonly TaskBaseline[] | undefined);
   readonly deadline?: DateField<R> | TimeField<R>;
-  /**
-   * Which project the record belongs to (`ScheduleTask.projectKey`), as a key or read from the record. With it,
-   * `critical` and `slack` give each project the marks and the slack it has alone; a record with no value takes its
-   * parent's, so a key on each top-level summary is enough. Never written.
-   */
-  readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
   /** Whether a dated task or milestone is also drawn on each summary row above it. Never written. */
   readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
   /** Whether the record has children the store does not hold yet, which expanding it loads. Never written. */
@@ -520,6 +515,8 @@ export interface CriticalOptions {
    * in the pass at all, as before this option existed.
    */
   readonly unloaded?: UnloadedReader;
+  /** Which tasks are critical (`ScheduleInput.critical`). Default no slack. */
+  readonly critical?: CriticalMeasure;
 }
 
 /**
@@ -593,7 +590,7 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
   }
   const project = options.project ?? (Number.isFinite(first) ? { start: first as Minute } : null);
   if (!project) return null;
-  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve' });
+  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve', ...(options.critical && { critical: options.critical }) });
   // A stand-in is not a task of the store, so it is taken out of the answer: an app that walks `tasks` and looks each
   // id up finds every one of them. Its link ids stay, named after the waiting task, which the store does hold.
   if (!stand.size || !result.ok) return result;

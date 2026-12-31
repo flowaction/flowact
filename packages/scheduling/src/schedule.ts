@@ -90,6 +90,13 @@ export interface ScheduleLink<Id, LinkId> {
 /** `start`: plan forward, every task as soon as possible. `end`: plan backward, every task as late as possible. */
 export type ProjectAnchor = { readonly start: Minute } | { readonly end: Minute };
 
+/**
+ * Which tasks are critical: those with `slack` work minutes of total slack or less, or those on the longest path, the
+ * chains of links that place the project's last work. A task late against its constraint has negative slack and is off
+ * the longest path unless the project's end waits for it.
+ */
+export type CriticalMeasure = { readonly slack: number } | 'longest-path';
+
 export interface ScheduleInput<Id, LinkId> {
   readonly tasks: Iterable<ScheduleTask<Id>>;
   readonly links: Iterable<ScheduleLink<Id, LinkId>>;
@@ -107,6 +114,8 @@ export interface ScheduleInput<Id, LinkId> {
   readonly gaps?: 'preserve' | 'compress';
   /** What is known up to here: a task not started, and the work a started one has left, starts no earlier. */
   readonly statusDate?: Minute;
+  /** The status date of each project (`ScheduleTask.projectKey`). A project left out takes `statusDate`. */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
   /**
    * A started task whose predecessors are not done: `retain` (default) keeps its links on the work it has left,
    * `override` ignores the links into it.
@@ -117,6 +126,8 @@ export interface ScheduleInput<Id, LinkId> {
    * Every task then has NaN slack and `critical: false`, and `criticalLinks` is empty. Default `true`.
    */
   readonly criticalPath?: boolean;
+  /** Default `{ slack: 0 }`. */
+  readonly critical?: CriticalMeasure;
 }
 
 /** Why a task sits where it does: the bound that placed it. */
@@ -140,7 +151,7 @@ export interface ScheduledTask<LinkId> {
   readonly totalSlack: number;
   /** Work minutes the task can slip without moving any successor. Never more than `totalSlack`. */
   readonly freeSlack: number;
-  /** `totalSlack <= 0`. */
+  /** Whether `ScheduleInput.critical` counts the task: by default `totalSlack <= 0`. */
   readonly critical: boolean;
   /**
    * Earliest the task can start, from its links, constraints and calendar alone. The scheduled `start` is this one
@@ -617,6 +628,17 @@ function tailOf(pattern: readonly WorkSegment[], remaining: number): { offset: n
   return { offset: tail[0]!.offset, span: end + extra - tail[0]!.offset, head, tail };
 }
 
+/** The project of task `i`: its own key, or its nearest ancestor's that has one. */
+function projectOf<Id>(live: readonly ScheduleTask<Id>[], parent: readonly number[], i: number): string | number | undefined {
+  for (let a = i; a >= 0; a = parent[a]!) if (live[a]!.projectKey !== undefined) return live[a]!.projectKey;
+  return undefined;
+}
+
+function statusOf<Id>(input: ScheduleInput<Id, unknown>, live: readonly ScheduleTask<Id>[], parent: readonly number[], i: number): Minute | undefined {
+  const key = input.statusDates && projectOf(live, parent, i);
+  return (key !== undefined ? input.statusDates!.get(key) : undefined) ?? input.statusDate;
+}
+
 /** Snaps, constraint bounds, pin and kept start of task `i`, from its calendar and duration already in `g`. */
 function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolean, preserve: boolean, status: Minute | undefined, override: boolean): void {
   let d = (g.col[i] = g.dur[i]!);
@@ -812,7 +834,7 @@ function compile<Id, LinkId>(input: ScheduleInput<Id, LinkId>, forward: boolean,
     key: [],
     targets: [],
   };
-  live.forEach((t, i) => setFields(graph, i, t, forward, preserve, input.statusDate, input.outOfSequence === 'override'));
+  live.forEach((t, i) => setFields(graph, i, t, forward, preserve, statusOf(input, live, parent, i), input.outOfSequence === 'override'));
 
   const linkIds: LinkId[] = [];
   const known = (id: Id) => index.has(id) || skipped.has(id);
@@ -1078,7 +1100,7 @@ export class Engine<Id, LinkId> {
       // An unscheduled task that moves in the tree can leave a summary with no scheduled child, or give it one.
       if (old.unscheduled && t.unscheduled && old.parent === t.parent) continue;
       const i = s.index.get(t.id);
-      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i])) rebuild = true;
+      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i]) || (this.settings.statusDates && t.kind === 'summary' && old.projectKey !== t.projectKey)) rebuild = true;
       else edited.push([i, t]);
     }
     for (const [id, list] of links) {
@@ -1102,7 +1124,7 @@ export class Engine<Id, LinkId> {
     }
     for (const [i, t] of edited) g.dur[i] = durationOf(t, g.cal[i]!, g.hub[i]!);
     edited.forEach(([i, t], k) => {
-      setFields(g, i, t, this.forward, this.preserve, this.settings.statusDate, this.settings.outOfSequence === 'override');
+      setFields(g, i, t, this.forward, this.preserve, statusOf(this.settings, live, g.parent, i), this.settings.outOfSequence === 'override');
       if (this.moves(i, olds[k]!)) this.touch(i);
       if (g.hub[i]) return;
       for (const l of g.outgoing[i]!) {
@@ -1522,19 +1544,8 @@ export class Engine<Id, LinkId> {
    */
   private windows(from: number, to: number): readonly [from: readonly number[], to: readonly number[]] {
     const { g, live, last, leaves } = this.s;
-    const keys = new Array<string | number | undefined>(g.n);
-    const known = new Uint8Array(g.n);
-    let named = false;
-    const keyOf = (i: number): string | number | undefined => {
-      if (known[i]) return keys[i];
-      known[i] = 1;
-      const own = live[i]!.projectKey;
-      if (own !== undefined) named = true;
-      const a = g.parent[i]!;
-      return (keys[i] = own ?? (a >= 0 ? keyOf(a) : undefined));
-    };
-    for (let i = 0; i < g.n; i++) keyOf(i);
-    if (!named) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
+    const keys = live.map((_, i) => projectOf(live, g.parent, i));
+    if (keys.every((k) => k === undefined)) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
     const spans = new Map<string | number | undefined, [number, number]>();
     for (const i of leaves) {
       const span = spans.get(keys[i]);
@@ -1550,6 +1561,34 @@ export class Engine<Id, LinkId> {
     return [lo, hi];
   }
 
+  /**
+   * Marks the tasks and the links that place each project's last unfinished work: from the leaves that cannot end later
+   * without moving that end, back over every link whose bound is the early start it gave.
+   */
+  private longestPath(early: Placement, critical: boolean[], criticalLinks: Set<LinkId>): void {
+    const { g, live, leaves, linkIds } = this.s;
+    const ends = new Map<string | number | undefined, number>();
+    const open = leaves.filter((i) => g.ae[i] === null);
+    const keys = new Map(open.map((i) => [i, projectOf(live, g.parent, i)]));
+    for (const i of open) ends.set(keys.get(i), Math.max(ends.get(keys.get(i)) ?? -Infinity, early.srcEnd[i]!));
+    const stack = open.filter((i) => latest(g.cal[i]!, g.dur[i]!, true, ends.get(keys.get(i))!) <= early.q[i]!);
+    while (stack.length > 0) {
+      const v = stack.pop()!;
+      if (critical[v]) continue;
+      critical[v] = true;
+      for (let a = g.parent[v]!; a >= 0 && !critical[a]; a = g.parent[a]!) critical[a] = true;
+      if (!g.linked[v]) continue;
+      for (const l of g.incoming[v]!) {
+        const side = g.fromEnd[l] ? early.srcEnd : early.srcStart;
+        const x = side[g.src[l]!]!;
+        if (linkBound(g, l, v, x) !== early.q[v]) continue;
+        const from = g.leaves[g.src[l]!]!.filter((u) => side[u] === x && g.ae[u] === null);
+        if (from.length > 0) criticalLinks.add(linkIds[l]!);
+        stack.push(...from);
+      }
+    }
+  }
+
   result(cpm: boolean): ScheduleResult<Id, LinkId> {
     const s = this.s;
     if (s.cycles) return { ok: false, cycles: s.cycles };
@@ -1559,6 +1598,8 @@ export class Engine<Id, LinkId> {
     const free = total.slice();
     const critical = new Array<boolean>(g.n).fill(false);
     const criticalLinks = new Set<LinkId>();
+    const measure = this.settings.critical ?? { slack: 0 };
+    if (measure !== 'longest-path' && Number.isNaN(measure.slack)) throw new ScheduleError('critical.slack must be a number of work minutes');
     let window: readonly [early: Placement, late: Placement] | undefined;
     if (cpm) {
       const [cpmStart, cpmFinish] = this.windows(forward ? this.anchor : s.start, forward ? s.finish : this.anchor);
@@ -1592,9 +1633,10 @@ export class Engine<Id, LinkId> {
       for (let i = 0; i < g.n; i++) {
         // Finished work has no room to slip: NaN, as without the critical path.
         if (total[i] === Infinity) total[i] = free[i] = NaN;
-        critical[i] = total[i]! <= 0;
+        if (measure !== 'longest-path') critical[i] = total[i]! <= measure.slack;
       }
-      g.src.forEach((u, l) => {
+      if (measure === 'longest-path') this.longestPath(early, critical, criticalLinks);
+      else g.src.forEach((u, l) => {
         if (!critical[u] || !critical[g.tgt[l]!]) return;
         const binding = g.targets[l]!.some((v) => {
           if (!critical[v] || !g.linked[v]) return false;

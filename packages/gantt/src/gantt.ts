@@ -6,7 +6,7 @@
  */
 import { deriveRows, historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
 import { createGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type Grid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
-import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
+import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type CriticalMeasure, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
 import {
   addUnits,
   dragStep,
@@ -356,8 +356,12 @@ export interface GanttOptions<R, U = unknown> {
   readonly hideNonWorking?: boolean;
   /** Initial left pane width, px. Default: the columns' widths, 400 at most. */
   readonly gridWidth?: number;
-  /** Highlights critical tasks and links. */
-  readonly critical?: boolean;
+  /**
+   * Highlights critical tasks and links. `true` counts the tasks with no slack, `{ slack: 480 }` those with that many
+   * work minutes or less, and `'longest-path'` the chains of links that set the project's end, whatever slack a
+   * constraint leaves them.
+   */
+  readonly critical?: boolean | CriticalMeasure;
   /**
    * A bar's color, as a group gives a scheduler event one: an item color name (`--fs-item-<color>`) or any CSS color,
    * undefined for the theme's. It is the bar's line color and the body is a tint of it, and it reaches the bar's
@@ -1673,7 +1677,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     scheduleAt = store.version;
     // Links are read here and not taken from the drawn ones: the grid hears of a store change first, so a column's
     // `getSchedule` runs this before the Gantt knows its links moved, and the drawn ones follow a frame later.
-    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }) });
+    const measure = typeof options.critical === 'boolean' ? undefined : options.critical;
+    schedule = scheduleStore(store, reader, readLinks(store, reader), { calendar, ...(options.project && { project: options.project }), ...(options.unloaded && { unloaded: options.unloaded }), ...(measure && { critical: measure }) });
     critical = schedule?.ok ? { tasks: schedule.tasks, links: schedule.criticalLinks, conflicts: new Set(schedule.conflicts.map((c) => c.task)) } : null;
   };
   const computeCritical = (): void => {
@@ -2149,7 +2154,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const barInfo = (id: Id, span: TaskSpan): BarInfo => {
     const r = store.get(id) as R;
     const cal = reader.calendarOf(r);
-    const crit = options.critical === true && (critical?.tasks.get(id)?.critical ?? false);
+    const crit = !!options.critical && (critical?.tasks.get(id)?.critical ?? false);
     const work = span.segments?.reduce((sum, s) => sum + cal.workBetween(s.start, s.end), 0);
     const hidden =
       span.kind === 'milestone' || span.single || !scale.hidden?.length
@@ -2615,7 +2620,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const shownLinks = routes ? linkIndex.query(range).map((link) => ({ link, points: routes!.get(link) })) : linksInView(linkIndex, range, itemOf, scale, rowAxis.axis);
     for (const { link, points } of shownLinks) {
       if (!points) continue;
-      const crit = options.critical === true && (critical?.links.has(link.id) ?? false);
+      const crit = !!options.critical && (critical?.links.has(link.id) ?? false);
       const p = (crit ? critPaths : paths).take(link.id);
       let d = '';
       for (let k = 0; k < points.length; k += 2) d += `${k ? 'L' : 'M'}${points[k]! - L},${points[k + 1]! - top}`;
@@ -4550,7 +4555,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       today = options.today === undefined ? clock : options.today;
       markClasses();
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
-      if (options.critical !== critical || options.slack !== slack || options.constraints !== constraints || options.project !== project) dirty.schedule = true;
+      // The measure by value: a wrapper may hand a new `{ slack }` on every render.
+      if (JSON.stringify(options.critical) !== JSON.stringify(critical) || options.slack !== slack || options.constraints !== constraints || options.project !== project) dirty.schedule = true;
       // `unloaded` passed at all, by identity or not: what changed is what the function answers, which only the app
       // knows. So the key is the way to say the answers moved, and the marks, the schedule and the cells of a
       // predecessor column, which name the unloaded tasks from the same answers, are all taken again.

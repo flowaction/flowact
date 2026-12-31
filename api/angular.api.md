@@ -80,7 +80,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
     workDay?: GanttOptions<R, U>['workDay'];
     gridWidth?: number | undefined;
-    critical?: boolean | undefined;
+    critical?: GanttOptions<R, U>['critical'];
     slack?: boolean | undefined;
     constraints?: boolean | undefined;
     unloaded?: GanttOptions<R, U>['unloaded'];

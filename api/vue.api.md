@@ -280,7 +280,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -451,7 +451,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -550,10 +550,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     onZoomChange?: (_: string) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
 }>, {
+    slack: boolean;
     hideNonWorking: boolean;
     headerFilters: boolean;
-    critical: boolean;
-    slack: boolean;
     constraints: boolean;
     conflictChoices: boolean;
     inheritCalendar: boolean;

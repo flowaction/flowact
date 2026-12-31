@@ -41,6 +41,7 @@ export interface AutoScheduleOptions<U = unknown> {
     readonly conflicts?: 'flexible' | 'strict';
     readonly gaps?: 'preserve' | 'compress';
     readonly statusDate?: Minute;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly outOfSequence?: 'retain' | 'override';
     readonly onConflict?: 'refuse' | 'accept';
     readonly zone?: string;
@@ -55,7 +56,7 @@ export interface AutoScheduler<R> {
     calendarOf(record: R): WorkCalendar;
     planLevel(request: LevelRequest<R>): LevelPlan;
     level(request: LevelRequest<R>): LevelResult;
-    setStatusDate(at: Minute | null): void;
+    setStatusDate(at: Minute | null, projectKey?: string | number): void;
     dispose(): void;
 }
 
@@ -137,6 +138,10 @@ export type Constraint = {
     readonly type: DatedConstraintType;
     readonly date: Minute;
 };
+
+export type CriticalMeasure = {
+    readonly slack: number;
+} | 'longest-path';
 
 export interface Cycle<Id, LinkId> {
     readonly tasks: readonly Id[];
@@ -317,8 +322,10 @@ export interface ScheduleInput<Id, LinkId> {
     readonly conflicts?: 'flexible' | 'strict';
     readonly gaps?: 'preserve' | 'compress';
     readonly statusDate?: Minute;
+    readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly outOfSequence?: 'retain' | 'override';
     readonly criticalPath?: boolean;
+    readonly critical?: CriticalMeasure;
 }
 
 export interface ScheduleLink<Id, LinkId> {
@@ -441,6 +448,7 @@ export type TaskFieldMap<R> = {
     readonly kind?: FieldOf<R, TaskKind | undefined> | RecordField<R, TaskKind>;
     readonly parent?: FieldOf<R, Id | undefined> | RecordField<R, Id | undefined>;
     readonly constraint?: FieldOf<R, Constraint | undefined> | RecordField<R, Constraint>;
+    readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
     readonly calendar?: FieldOf<R, string | undefined> | RecordField<R, string>;
     readonly durationUnit?: FieldOf<R, TaskDurationUnit | undefined> | RecordField<R, TaskDurationUnit>;
     readonly assignments?: FieldOf<R, readonly Assignment[] | undefined> | AssignmentField<R>;
