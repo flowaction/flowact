@@ -2,13 +2,17 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## 0.1.2 (unreleased)
+## 0.1.2 (2026-12-31)
 
 - [`flowact/ui`](packages/ui/README.md): In `flowact/ui.css`, the description of a Card stands under its title again, not beside it.
 - [`flowact/ui`](packages/ui/README.md): A Card that has only content keeps the same space above it as below it.
 - [`flowact/ui`](packages/ui/README.md): A Button in a table head lines up with the text of its column.
 - [`flowact/react`](packages/ui-react/README.md): A menu with a checkbox or radio row that starts open no longer makes React drop the server's markup now and then (error 418).
 - [`flowact/ui`](packages/ui/README.md): An `svg` without a size in an icon button is 16 pixels wide. Before, it filled the button.
+- [`flowact/ui`](packages/ui/README.md): On a page 320 pixels wide, which is what 400% zoom gives, toggle groups and the buttons under a Stepper wrap, the note of an Attachment breaks into lines, and a month picker grows with its text.
+- [`flowact/scheduler`](packages/scheduler/README.md): The view switch wraps on a narrow page, and no longer runs past it.
+- [`flowact/time-editor`](packages/time-editor/README.md): Date and time fields shrink to the room they have, and a calendar of two months puts one under the other on a page 520 pixels wide or less.
+- The [accessibility report](docs/accessibility-conformance.md) now gives a verdict for resized text, reflow, and text spacing (WCAG 1.4.4, 1.4.10, and 1.4.12).
 
 ## 0.1.1 (2026-12-30)
 
