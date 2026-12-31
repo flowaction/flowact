@@ -794,7 +794,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const serve = (c: Column<R>): Column<R> => {
     if (!open) return c;
     const type = c.type ?? 'text';
-    const sort = c.sortable !== false && !support?.sort.includes(c.id);
+    const sort = c.sortable !== false && (c.compare !== undefined || !support?.sort.includes(c.id));
     const filter = c.filterable !== false && !served(c.id).some((k) => (type === 'text' ? TEXT_OPS.has(k) : k === type));
     return sort || filter ? { ...c, ...(sort && { sortable: false }), ...(filter && { filterable: false }), unserved: { sort, filter } } : c;
   };
@@ -1548,7 +1548,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       const total = pview?.total;
       const full = pivot ? (total ? display(col, total as unknown as R) : '') : col.agg ? aggText(col, derived.totals[col.id], msgs.aggregate) : d === lay.tree ? msgs.total : '';
       // A pivot total is a value alone, with no function name to cut first.
-      const fn = pivot ? 0 : full.indexOf(' ') + 1;
+      const fn = col.agg?.fn ? full.indexOf(' ') + 1 : 0;
       setText(c.firstChild!, full.slice(0, fn));
       setText(c.lastChild!, full.slice(fn));
       c.title = stale && col.agg && full ? `${full} (${msgs.staleAggregates})` : full;
