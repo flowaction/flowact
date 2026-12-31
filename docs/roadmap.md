@@ -9,24 +9,11 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.4: scheduling on every screen
-
-| Feature | What you can do with it |
-|---|---|
-| Narrow Scheduler | Switch to a view you choose when the Scheduler gets little room, and create, edit, and move events there |
-| Dragging in from outside | Drag an item from your own list onto the Scheduler, the Gantt, or the Timeline view. A way without dragging comes with it |
-| Your own context menus | Learn which record and which part was pressed, by right click, long press, or `Shift+F10`, and open your own menu |
-| Resource groups | Nest people under teams, fold a team, and see its totals |
-| Progress line in the Gantt | See at a status date which tasks are ahead and which are behind |
-| Week and quarter pickers | Pick a week or a quarter, by the week rules of the locale |
-| Search in a TreeSelect | Type to narrow a long tree to what matches |
-
 ## 0.5: lighter, and ready for 1.0
 
 | Feature | What you can do with it |
 |---|---|
 | Smaller basic UI | Ship less code with `Select`, `Dialog`, and the other parts that open over the page |
-| Primavera P6 import | Read the tasks, dependencies, calendars, and resources of an XER file in the browser |
 | API review | Settle the names that 1.0 will keep. Each change comes with a note on how to move |
 
 ## 0.6: more building blocks

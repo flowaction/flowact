@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 0.4.0 (2026-12-31)
 
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/graph`](packages/graph/README.md): `onMenu` tells the app the record and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): an element of the app can be dragged in from outside with `dragSource`, by mouse, pen, or finger. `dropIn` makes the record, and a `dropIn(item)` method opens the editor on it for a person who does not drag.
