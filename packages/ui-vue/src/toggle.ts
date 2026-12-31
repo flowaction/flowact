@@ -6,7 +6,7 @@ import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts'
 /** `icon` is SVG path data or trusted markup as text, or an icon component. */
 export type ToggleItem = Item<IconSource>;
 
-export const Toggle = defineComponent({
+export const Toggle = /* @__PURE__ */ defineComponent({
   name: 'FsToggle',
   props: { modelValue: maybe, defaultPressed: maybe, variant: String as PropType<ToggleVariant>, size: String as PropType<ToggleSize>, disabled: Boolean, label: String },
   emits: { 'update:modelValue': (_pressed: boolean) => true },
@@ -28,7 +28,7 @@ export const Toggle = defineComponent({
   },
 });
 
-export const ToggleGroup = defineComponent({
+export const ToggleGroup = /* @__PURE__ */ defineComponent({
   name: 'FsToggleGroup',
   props: {
     items: { type: Array as PropType<readonly ToggleItem[]>, required: true },

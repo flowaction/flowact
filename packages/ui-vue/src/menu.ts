@@ -94,7 +94,7 @@ const menuEmits = { 'update:open': (_open: boolean) => true, select: (_value: st
 type MenuSlots = MaybeSlots<{ trigger: TriggerSlot; item: { item: MenuItemContent } }>;
 
 /** Actions and settings from a button. */
-export const DropdownMenu = defineComponent({
+export const DropdownMenu = /* @__PURE__ */ defineComponent({
   name: 'FsDropdownMenu',
   inheritAttrs: false,
   props: { ...menuProps, ...placeProps },
@@ -110,7 +110,7 @@ export const DropdownMenu = defineComponent({
 });
 
 /** The same menu at the pointer, on a right click, a long press, or Shift+F10 on an area that takes focus. */
-export const ContextMenu = defineComponent({
+export const ContextMenu = /* @__PURE__ */ defineComponent({
   name: 'FsContextMenu',
   inheritAttrs: false,
   props: menuProps,

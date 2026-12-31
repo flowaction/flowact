@@ -8,7 +8,7 @@ import { ref, useStyle } from './item-icon.ts';
 const CSS = [COLOR_PICKER_CSS];
 const color = { type: String as PropType<string | null>, default: undefined };
 
-export const ColorPicker = defineComponent({
+export const ColorPicker = /* @__PURE__ */ defineComponent({
   name: 'FsColorPicker',
   inheritAttrs: false,
   props: {

@@ -19,7 +19,7 @@ const LIVE = keysOf(TIMELINE_VIEW, 'live');
 const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 const OPTIONS = keysOf(TIMELINE_VIEW, 'recreate', 'setter', 'update', 'live');
 
-export const TimelineView = defineComponent({
+export const TimelineView = /* @__PURE__ */ defineComponent({
   name: 'FsTimelineView',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },

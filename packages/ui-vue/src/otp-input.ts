@@ -7,7 +7,7 @@ import { useStyle } from './item-icon.ts';
 const CSS = [OTP_INPUT_CSS];
 
 /** `id` and `aria-*` go to the input over the boxes, the rest to the element around them. */
-export const OtpInput = defineComponent({
+export const OtpInput = /* @__PURE__ */ defineComponent({
   name: 'FsOtpInput',
   inheritAttrs: false,
   props: {

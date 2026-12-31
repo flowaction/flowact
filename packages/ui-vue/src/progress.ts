@@ -3,7 +3,7 @@ import { defineComponent, h, type PropType } from 'vue';
 
 const adopt = adoptWith(PROGRESS_CSS);
 
-export const Progress = defineComponent({
+export const Progress = /* @__PURE__ */ defineComponent({
   name: 'FsProgress',
   inheritAttrs: false,
   props: {

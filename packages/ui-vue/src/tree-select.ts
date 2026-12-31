@@ -9,7 +9,7 @@ import { TreeView, type TreeViewItem } from './tree-view.ts';
 const list = { type: Array as PropType<readonly string[]>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the field. */
-export const TreeSelect = defineComponent({
+export const TreeSelect = /* @__PURE__ */ defineComponent({
   name: 'FsTreeSelect',
   inheritAttrs: false,
   props: {

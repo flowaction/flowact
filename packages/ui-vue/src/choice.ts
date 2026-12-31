@@ -28,7 +28,7 @@ function drawRow(made: string, props: Text, attrs: Record<string, unknown>, slot
 }
 
 /** The default slot is a label with more than text, a link for instance. */
-export const Checkbox = defineComponent({
+export const Checkbox = /* @__PURE__ */ defineComponent({
   name: 'FsCheckbox',
   inheritAttrs: false,
   props: { modelValue: maybe, defaultChecked: maybe, indeterminate: maybe, value: String, ...form, ...look, ...text },
@@ -62,7 +62,7 @@ export const Checkbox = defineComponent({
   },
 });
 
-export const Switch = defineComponent({
+export const Switch = /* @__PURE__ */ defineComponent({
   name: 'FsSwitch',
   inheritAttrs: false,
   props: { modelValue: maybe, defaultChecked: maybe, value: String, icons: { type: [Boolean, Object] as PropType<boolean | SwitchIcons>, default: false }, loading: Boolean, ...form, ...look, ...text },
@@ -102,7 +102,7 @@ const group = { items: { type: Array as PropType<readonly ChoiceItem[]>, require
 const groupText = (id: string, props: Text) => [props.label ? h('span', { class: 'fs-label', id: `${id}-label` }, props.label) : null, props.description ? h('span', { class: 'fs-help', id: `${id}-desc` }, props.description) : null];
 const named = (id: string, props: Text, attrs: Record<string, unknown>) => groupAttrs(id, { ...(props.label && { label: props.label }), ...(props.description && { description: props.description }) }, attrs as Attrs);
 
-export const RadioGroup = defineComponent({
+export const RadioGroup = /* @__PURE__ */ defineComponent({
   name: 'FsRadioGroup',
   inheritAttrs: false,
   props: { modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: String as PropType<string | null>, orientation: String as PropType<'vertical' | 'horizontal'>, ...group },
@@ -133,7 +133,7 @@ export const RadioGroup = defineComponent({
   },
 });
 
-export const CheckboxGroup = defineComponent({
+export const CheckboxGroup = /* @__PURE__ */ defineComponent({
   name: 'FsCheckboxGroup',
   inheritAttrs: false,
   props: { modelValue: { type: Array as PropType<readonly string[]>, default: undefined }, defaultValue: { type: Array as PropType<readonly string[]>, default: undefined }, selectAll: Boolean, messages: Object as PropType<Partial<CheckboxGroupMessages>>, ...group },

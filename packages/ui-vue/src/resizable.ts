@@ -7,7 +7,7 @@ import { useStyle } from './item-icon.ts';
 const size = [Number, String] as PropType<PanelSize>;
 
 /** Panels a person resizes: `ResizablePanel`, `ResizableHandle`, `ResizablePanel`. It fills its box. */
-export const Resizable = defineComponent({
+export const Resizable = /* @__PURE__ */ defineComponent({
   name: 'FsResizable',
   props: {
     orientation: String as PropType<'horizontal' | 'vertical'>,
@@ -42,13 +42,13 @@ export const Resizable = defineComponent({
   },
 });
 
-export const ResizablePanel = defineComponent({
+export const ResizablePanel = /* @__PURE__ */ defineComponent({
   name: 'FsResizablePanel',
   props: { id: String, defaultSize: size, minSize: size, maxSize: size, collapsible: Boolean, collapsedSize: size },
   setup: (props, { slots }) => () => h(Panel as never, { ...props, class: CLASS.panel }, () => slots['default']?.()),
 });
 
-export const ResizableHandle = defineComponent({
+export const ResizableHandle = /* @__PURE__ */ defineComponent({
   name: 'FsResizableHandle',
   props: { label: { type: String, required: true }, grip: Boolean, disabled: Boolean },
   setup: (props) => () => h(Handle as never, { ...handleAttrs(props), disabled: props.disabled, class: CLASS.handle }, () => (props.grip ? h('span', { class: CLASS.grip, ref: asRef(mountGrip) }) : null)),

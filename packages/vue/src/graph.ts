@@ -16,7 +16,7 @@ type Options = GraphOptions<AnyRecord>;
 const CREATE = keysOf(GRAPH, 'recreate');
 const OPTIONS = keysOf(GRAPH, 'recreate', 'setter');
 
-export const Graph = defineComponent({
+export const Graph = /* @__PURE__ */ defineComponent({
   name: 'FsGraph',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },

@@ -35,7 +35,7 @@ const LIVE = keysOf(KANBAN, 'live');
 const UPDATE = keysOf(KANBAN, 'update');
 const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
 
-export const Kanban = defineComponent({
+export const Kanban = /* @__PURE__ */ defineComponent({
   name: 'FsKanban',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },

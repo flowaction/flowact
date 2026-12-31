@@ -10,7 +10,7 @@ const CSS = [FILE_UPLOAD_CSS];
 const files = { type: Array as PropType<readonly File[]>, default: undefined };
 
 /** `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's. */
-export const FileUpload = defineComponent({
+export const FileUpload = /* @__PURE__ */ defineComponent({
   name: 'FsFileUpload',
   inheritAttrs: false,
   props: {

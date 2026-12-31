@@ -6,7 +6,7 @@ import { elementOf, Textarea } from './input.ts';
 const text = { type: String as PropType<string | undefined>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the textarea. */
-export const Mention = defineComponent({
+export const Mention = /* @__PURE__ */ defineComponent({
   name: 'FsMention',
   inheritAttrs: false,
   props: {

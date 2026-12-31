@@ -24,7 +24,7 @@ type Events = 'onQueryChange' | 'onSearch' | 'onLoadMore';
 /** `create` is a prop and an event at once: it may return a promise, which keeps the row busy. */
 type Own<P> = Omit<P, Events> & { 'onUpdate:query'?: (query: string) => void; onSearch?: (text: string) => void; onLoadMore?: () => void };
 
-export const Combobox = defineComponent({
+export const Combobox = /* @__PURE__ */ defineComponent({
   name: 'FsCombobox',
   inheritAttrs: false,
   props: { ...SHARED, query: { type: String, default: undefined }, filter: any, status: String, onCreate: Function, freeText: flag, maxSelected: Number, keepQuery: flag },

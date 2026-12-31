@@ -4,7 +4,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 
 /** The default slot stands in for the initials, an icon for instance. */
-export const Avatar = defineComponent({
+export const Avatar = /* @__PURE__ */ defineComponent({
   name: 'FsAvatar',
   props: { name: { type: String, required: true }, src: String, initials: String, size: String as PropType<AvatarSize>, status: String as PropType<AvatarStatus>, decorative: Boolean, delay: Number, messages: Object as PropType<Partial<AvatarMessages>> },
   setup(props, { slots }) {
@@ -20,7 +20,7 @@ export const Avatar = defineComponent({
   },
 });
 
-export const AvatarGroup = defineComponent({
+export const AvatarGroup = /* @__PURE__ */ defineComponent({
   name: 'FsAvatarGroup',
   props: { items: { type: Array as PropType<readonly AvatarItem[]>, required: true }, max: Number, total: Number, size: String as PropType<AvatarSize>, label: String, messages: Object as PropType<NonNullable<AvatarGroupProps['messages']>> },
   setup(props) {

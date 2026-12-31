@@ -6,7 +6,7 @@ import { Input } from './input.ts';
 const text = { type: String as PropType<string | undefined>, default: undefined };
 
 /** `v-model` holds the text as it shows. `unmaskText` leaves out what the field wrote. */
-export const MaskedInput = defineComponent({
+export const MaskedInput = /* @__PURE__ */ defineComponent({
   name: 'FsMaskedInput',
   props: { mask: { type: String, required: true }, modelValue: text, defaultValue: text, disabled: flag, readOnly: flag, required: flag, invalid: Boolean, size: String as PropType<FieldSize> },
   emits: { 'update:modelValue': (_value: string) => true },

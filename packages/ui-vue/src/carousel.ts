@@ -6,7 +6,7 @@ import { ref, useStyle } from './item-icon.ts';
 const icon = (mount: (el: Element | null) => void) => h('span', { ref: ref(mount) });
 
 /** The default slot draws one slide from its `item` and `index`. */
-export const Carousel = defineComponent({
+export const Carousel = /* @__PURE__ */ defineComponent({
   name: 'FsCarousel',
   props: {
     // `any`: a runtime component cannot carry the type of its items to the slot.

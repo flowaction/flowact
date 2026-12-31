@@ -19,7 +19,7 @@ const group = adoptWith(INPUT_GROUP_CSS);
 const given = (props: object) => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** Listeners and native attributes fall through to the one element each of these draws. */
-export const Input = defineComponent({
+export const Input = /* @__PURE__ */ defineComponent({
   name: 'FsInput',
   props: { ...base, size },
   emits: { 'update:modelValue': (_value: string) => true },
@@ -33,7 +33,7 @@ export const Input = defineComponent({
   },
 });
 
-export const Textarea = defineComponent({
+export const Textarea = /* @__PURE__ */ defineComponent({
   name: 'FsTextarea',
   props: { ...base, autoResize: Boolean, minRows: Number, maxRows: Number, resize: String as PropType<'none' | 'vertical'> },
   emits: { 'update:modelValue': (_value: string) => true },
@@ -49,7 +49,7 @@ export const Textarea = defineComponent({
   },
 });
 
-export const InputGroup = defineComponent({
+export const InputGroup = /* @__PURE__ */ defineComponent({
   name: 'FsInputGroup',
   props: { size },
   setup(props, { slots }) {
@@ -59,14 +59,14 @@ export const InputGroup = defineComponent({
   },
 });
 
-export const InputClear = defineComponent({
+export const InputClear = /* @__PURE__ */ defineComponent({
   name: 'FsInputClear',
   props: { messages: Object as PropType<Partial<InputClearMessages>> },
   setup: (props) => () =>
     h(LibClear as never, { class: INPUT_CLASS.button, 'aria-label': props.messages?.clear ?? INPUT_CLEAR_MESSAGES.clear, ...INNER_BUTTON }, () => h('span', { class: 'fs-select-chev', ref: mountClear as never })),
 });
 
-export const PasswordInput = defineComponent({
+export const PasswordInput = /* @__PURE__ */ defineComponent({
   name: 'FsPasswordInput',
   // The box is not where a placeholder or an id belongs: those go to the input.
   inheritAttrs: false,

@@ -3,7 +3,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropTyp
 import type { MaybeSlots } from './slots.ts';
 
 /** Thousands of rows of any height, with only those in view in the page. The default slot draws one row from `{ item, index }`. */
-export const VirtualScroller = defineComponent({
+export const VirtualScroller = /* @__PURE__ */ defineComponent({
   name: 'FsVirtualScroller',
   props: {
     items: { type: Array as PropType<readonly unknown[]>, required: true },

@@ -24,7 +24,7 @@ const LIVE = keysOf(GANTT, 'live');
 const UPDATE = keysOf(GANTT, 'update');
 const OPTIONS = keysOf(GANTT, 'recreate', 'setter', 'update', 'live');
 
-export const Gantt = defineComponent({
+export const Gantt = /* @__PURE__ */ defineComponent({
   name: 'FsGantt',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },

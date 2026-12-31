@@ -40,7 +40,7 @@ function vueEditor(teleports: Teleports, editor: () => Component | undefined): E
   };
 }
 
-export const Scheduler = defineComponent({
+export const Scheduler = /* @__PURE__ */ defineComponent({
   name: 'FsScheduler',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },

@@ -22,7 +22,7 @@ const CLOSE = buttonAttrs({ size: 'xs', variant: 'ghost' });
 type Item = Parameters<typeof toastTone>[0] extends infer T ? { type: T; action?: unknown; dismissible?: boolean } : never;
 
 /** Where toasts show. Place it once, near the root of the app. */
-export const Toaster = defineComponent({
+export const Toaster = /* @__PURE__ */ defineComponent({
   name: 'FsToaster',
   props: {
     toaster: { type: Function as unknown as PropType<ToastApi<ToastContent>>, default: undefined },

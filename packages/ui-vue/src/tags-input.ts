@@ -7,7 +7,7 @@ import { elementOf } from './input.ts';
 const tags = { type: Array as PropType<readonly string[]>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the text input. */
-export const TagsInput = defineComponent({
+export const TagsInput = /* @__PURE__ */ defineComponent({
   name: 'FsTagsInput',
   inheritAttrs: false,
   props: {

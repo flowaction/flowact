@@ -3,7 +3,7 @@ import { computed, defineComponent, h, onMounted, type PropType, shallowRef, wat
 import { ToggleGroup } from './toggle.ts';
 
 /** System, light or dark for the whole page. The app stores what `update:modelValue` says and hands it back. */
-export const ColorModeSwitch = defineComponent({
+export const ColorModeSwitch = /* @__PURE__ */ defineComponent({
   name: 'FsColorModeSwitch',
   props: {
     modelValue: String as PropType<ColorMode>,

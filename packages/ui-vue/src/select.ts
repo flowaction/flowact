@@ -28,7 +28,7 @@ const drawItem = (item: Item) =>
     h('span', { class: CLASS.optionEnd }, [h(SelectItemIndicator as never, () => h('span', { ref: on(mountCheck) }))]),
   ]);
 
-export const Select = defineComponent({
+export const Select = /* @__PURE__ */ defineComponent({
   name: 'FsSelect',
   inheritAttrs: false,
   props: { ...SHARED, autoComplete: String, alignItemWithTrigger: flag, maxLabels: Number },

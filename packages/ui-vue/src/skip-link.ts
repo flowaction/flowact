@@ -5,7 +5,7 @@ import { ref } from './item-icon.ts';
 const adopt = ref(mountSkipLink);
 
 /** The first thing in the page: seen once it has focus, it takes the keyboard to `target`. */
-export const SkipLink = defineComponent({
+export const SkipLink = /* @__PURE__ */ defineComponent({
   name: 'FsSkipLink',
   props: { target: { type: String, required: true }, messages: Object as PropType<Partial<SkipLinkMessages>> },
   setup: (props, { slots }) => () =>

@@ -4,7 +4,7 @@ import { defineComponent, h, type PropType, shallowRef } from 'vue';
 import { maybe, ref } from './item-icon.ts';
 
 /** A step of a Trace. The default slot is its detail, a Trace of its own for instance, and makes it open and close. */
-export const TraceStep = defineComponent({
+export const TraceStep = /* @__PURE__ */ defineComponent({
   name: 'FsTraceStep',
   props: {
     label: { type: String, required: true },

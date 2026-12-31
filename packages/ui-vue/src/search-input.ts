@@ -7,7 +7,7 @@ import { InputGroupAddon, Spinner } from './parts.ts';
 const text = { type: String, default: undefined };
 
 /** A box to search with. Attributes go to the input, `class` to the box around it. */
-export const SearchInput = defineComponent({
+export const SearchInput = /* @__PURE__ */ defineComponent({
   name: 'FsSearchInput',
   inheritAttrs: false,
   props: {

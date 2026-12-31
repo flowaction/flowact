@@ -115,7 +115,7 @@ export function slotColumns(cols: readonly ColumnDef<AnyRecord>[], slots: Slots,
 const CREATE = keysOf(GRID, 'recreate');
 const OPTIONS = keysOf(GRID, 'recreate', 'setter');
 
-export const Grid = defineComponent({
+export const Grid = /* @__PURE__ */ defineComponent({
   name: 'FsGrid',
   props: {
     source: { type: Object as PropType<GridSource<AnyRecord>>, required: true },
@@ -266,7 +266,7 @@ const PANEL_OPTIONS = keysOf(PIVOT_PANEL, 'recreate', 'setter');
  * so the panel and its focus survive them. Emits `pivotChange` and `columnStateChange`: bind the grid's `pivot` and
  * `columnState` to the same values. The panel instance is exposed as `engine`.
  */
-export const PivotPanel = defineComponent({
+export const PivotPanel = /* @__PURE__ */ defineComponent({
   name: 'FsPivotPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
@@ -327,7 +327,7 @@ const FILTER_OPTIONS = keysOf(FILTER_PANEL, 'recreate', 'setter');
  * its focus survive them. Emits `whereChange`: put it into the grid's column state as `where`, and bind `where` back
  * to the state the grid reports, which drops a tree it cannot apply. The panel instance is exposed as `engine`.
  */
-export const FilterPanel = defineComponent({
+export const FilterPanel = /* @__PURE__ */ defineComponent({
   name: 'FsFilterPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },

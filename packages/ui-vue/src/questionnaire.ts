@@ -3,7 +3,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropTyp
 import { elementOf } from './input.ts';
 import { useStyle } from './item-icon.ts';
 
-export const Questionnaire = defineComponent({
+export const Questionnaire = /* @__PURE__ */ defineComponent({
   name: 'FsQuestionnaire',
   props: {
     questions: { type: Array as PropType<readonly Question[]>, required: true },

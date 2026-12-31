@@ -21,7 +21,7 @@ import { asRef, drawTrigger, focusProps, maybe, openProps, type OverlaySlots } f
 const point = [Number, String] as PropType<DrawerSnapPoint>;
 
 /** A Sheet that is dragged: shut, or from one size to the next. */
-export const Drawer = defineComponent({
+export const Drawer = /* @__PURE__ */ defineComponent({
   name: 'FsDrawer',
   inheritAttrs: false,
   props: {

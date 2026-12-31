@@ -6,7 +6,7 @@ import { ref } from './item-icon.ts';
 import type { MaybeSlots } from './slots.ts';
 
 /** `v-model:items` holds the rows in their order. The default slot draws a row from `{ item, index }`; without it the label shows. */
-export const SortableList = defineComponent({
+export const SortableList = /* @__PURE__ */ defineComponent({
   name: 'FsSortableList',
   props: {
     items: { type: Array as PropType<readonly SortableItem[]>, required: true },

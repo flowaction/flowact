@@ -8,7 +8,7 @@ import { drawLink } from './menu.ts';
 const look = { variant: String as PropType<ButtonVariant>, size: String as PropType<ButtonSize> };
 
 /** Buttons, toggles, menus and fields with one tab stop. `Toggle` and `ToggleGroup` join by themselves. */
-export const Toolbar = defineComponent({
+export const Toolbar = /* @__PURE__ */ defineComponent({
   name: 'FsToolbar',
   props: { label: { type: String, required: true }, orientation: String as PropType<'horizontal' | 'vertical'>, loop: { type: Boolean, default: true }, disabled: Boolean, variant: String as PropType<'box' | 'plain'> },
   setup(props, { slots }) {
@@ -18,7 +18,7 @@ export const Toolbar = defineComponent({
 });
 
 /** A Button of the toolbar, and the button in the `trigger` slot of a menu or a popover in it. */
-export const ToolbarButton = defineComponent({
+export const ToolbarButton = /* @__PURE__ */ defineComponent({
   name: 'FsToolbarButton',
   inheritAttrs: false,
   props: { ...look, tone: String as PropType<'danger'>, disabled: Boolean, loading: Boolean, label: String },
@@ -30,7 +30,7 @@ export const ToolbarButton = defineComponent({
     }),
 });
 
-export const ToolbarLink = defineComponent({
+export const ToolbarLink = /* @__PURE__ */ defineComponent({
   name: 'FsToolbarLink',
   props: { ...look, as: [Object, Function] as PropType<Component> },
   setup: (props, { slots }) => () => {
@@ -40,16 +40,16 @@ export const ToolbarLink = defineComponent({
 });
 
 /** A text field. The arrow keys leave it only from its ends. */
-export const ToolbarInput = defineComponent({
+export const ToolbarInput = /* @__PURE__ */ defineComponent({
   name: 'FsToolbarInput',
   props: { label: { type: String, required: true } },
   setup: (props) => () => h(Field as never, { 'aria-label': props.label, class: CLASS.input }),
 });
 
-export const ToolbarGroup = defineComponent({
+export const ToolbarGroup = /* @__PURE__ */ defineComponent({
   name: 'FsToolbarGroup',
   props: { label: String, disabled: Boolean },
   setup: (props, { slots }) => () => h(Group as never, { 'aria-label': props.label, disabled: props.disabled, class: CLASS.group }, () => slots['default']?.()),
 });
 
-export const ToolbarSeparator = defineComponent({ name: 'FsToolbarSeparator', setup: () => () => h(Line as never, { class: CLASS.separator }) });
+export const ToolbarSeparator = /* @__PURE__ */ defineComponent({ name: 'FsToolbarSeparator', setup: () => () => h(Line as never, { class: CLASS.separator }) });

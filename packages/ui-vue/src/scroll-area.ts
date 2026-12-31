@@ -4,7 +4,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { asRef } from './dialog.ts';
 
 /** A box that scrolls, with scrollbars of the theme. Give it a height, or a `max-height`. */
-export const ScrollArea = defineComponent({
+export const ScrollArea = /* @__PURE__ */ defineComponent({
   name: 'FsScrollArea',
   props: {
     axis: String as PropType<NonNullable<ScrollAreaProps['axis']>>,

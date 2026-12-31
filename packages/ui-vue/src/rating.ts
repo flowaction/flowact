@@ -7,7 +7,7 @@ import { itemIcon, useStyle, type IconSource } from './item-icon.ts';
 const CSS = [RATING_CSS];
 const score = { type: Number as PropType<number | null>, default: undefined };
 
-export const Rating = defineComponent({
+export const Rating = /* @__PURE__ */ defineComponent({
   name: 'FsRating',
   inheritAttrs: false,
   props: {

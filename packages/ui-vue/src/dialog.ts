@@ -76,7 +76,7 @@ const drawWindow = (
 };
 
 /** A window over the page. The `trigger` slot opens it without any state in the app. */
-export const Dialog = defineComponent({
+export const Dialog = /* @__PURE__ */ defineComponent({
   name: 'FsDialog',
   inheritAttrs: false,
   props: dialogProps,
@@ -89,7 +89,7 @@ export const Dialog = defineComponent({
 });
 
 /** A window held against one side of the screen. */
-export const Sheet = defineComponent({
+export const Sheet = /* @__PURE__ */ defineComponent({
   name: 'FsSheet',
   inheritAttrs: false,
   props: { ...dialogProps, side: { type: String as PropType<SheetSide>, default: 'end' } },
@@ -102,7 +102,7 @@ export const Sheet = defineComponent({
 });
 
 /** A question that has to be answered. A press outside does not close it, and Escape is the same as cancel. */
-export const AlertDialog = defineComponent({
+export const AlertDialog = /* @__PURE__ */ defineComponent({
   name: 'FsAlertDialog',
   inheritAttrs: false,
   props: {

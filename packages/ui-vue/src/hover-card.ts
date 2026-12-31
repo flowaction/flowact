@@ -6,7 +6,7 @@ import { asRef, drawTrigger, openProps, type TriggerSlot } from './dialog.ts';
 import { placed, placeProps } from './popover.ts';
 
 /** A preview of what a link points to. The `trigger` slot draws that link. */
-export const HoverCard = defineComponent({
+export const HoverCard = /* @__PURE__ */ defineComponent({
   name: 'FsHoverCard',
   inheritAttrs: false,
   props: { ...openProps, ...placeProps, delay: Number, closeDelay: Number, arrow: Boolean, disabled: Boolean },

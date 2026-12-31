@@ -6,7 +6,7 @@ import { ref, useStyle } from './item-icon.ts';
 const lines = [Array, String] as PropType<CodeLines>;
 
 /** The slot `actions` holds buttons of the app beside the one that copies. */
-export const CodeBlock = defineComponent({
+export const CodeBlock = /* @__PURE__ */ defineComponent({
   name: 'FsCodeBlock',
   props: {
     code: { type: String, required: true },

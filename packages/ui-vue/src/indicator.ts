@@ -3,7 +3,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 
 /** The default slot is what the mark sits on. */
-export const Indicator = defineComponent({
+export const Indicator = /* @__PURE__ */ defineComponent({
   name: 'FsIndicator',
   props: {
     label: { type: String, required: true },

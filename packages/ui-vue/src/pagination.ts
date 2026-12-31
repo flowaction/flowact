@@ -10,7 +10,7 @@ interface State {
   state: { page: number; items: readonly (number | string)[] };
 }
 
-export const Pagination = defineComponent({
+export const Pagination = /* @__PURE__ */ defineComponent({
   name: 'FsPagination',
   props: {
     /** With `v-model:page`. Left out, the component keeps the page, from `defaultPage`. */

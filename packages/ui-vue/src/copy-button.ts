@@ -4,7 +4,7 @@ import { defineComponent, h, onBeforeUnmount, type PropType, shallowRef } from '
 import { ref, useStyle } from './item-icon.ts';
 
 /** `copy` says whether the browser let it. */
-export const CopyButton = defineComponent({
+export const CopyButton = /* @__PURE__ */ defineComponent({
   name: 'FsCopyButton',
   props: {
     value: { type: [String, Function] as PropType<string | (() => string)>, required: true },

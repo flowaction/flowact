@@ -5,7 +5,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropTyp
 import { elementOf } from './input.ts';
 
 /** Fills its parent, so give that one a height. */
-export const MessageScroller = defineComponent({
+export const MessageScroller = /* @__PURE__ */ defineComponent({
   name: 'FsMessageScroller',
   props: { follow: { type: Boolean, default: true }, messages: Object as PropType<Partial<MessageScrollerMessages>> },
   emits: { reachStart: () => true },

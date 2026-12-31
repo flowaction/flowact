@@ -8,7 +8,7 @@ const label = adoptWith(LABEL_CSS);
 const set = adoptWith(FORM_FIELD_CSS);
 
 /** The label of a control outside a Field, by `for` or around it. Inside a Field, give the Field its `label`. */
-export const Label = defineComponent({
+export const Label = /* @__PURE__ */ defineComponent({
   name: 'FsLabel',
   props: { required: Boolean },
   setup(props, { slots }) {
@@ -19,7 +19,7 @@ export const Label = defineComponent({
 });
 
 /** `label` and `description` are props, or slots of the same names for more than text. */
-export const Field = defineComponent({
+export const Field = /* @__PURE__ */ defineComponent({
   name: 'FsField',
   props: {
     label: String,
@@ -78,7 +78,7 @@ export const Field = defineComponent({
   },
 });
 
-export const FieldSet = defineComponent({
+export const FieldSet = /* @__PURE__ */ defineComponent({
   name: 'FsFieldSet',
   props: { legend: { type: String, required: true }, description: String, disabled: Boolean },
   setup(props, { slots }) {

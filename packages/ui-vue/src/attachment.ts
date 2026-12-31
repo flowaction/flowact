@@ -17,7 +17,7 @@ export function attachmentBody(props: Loose<AttachmentProps>, preview?: File, op
 }
 
 /** The default slot holds buttons of the app, before the one that removes it. */
-export const Attachment = defineComponent({
+export const Attachment = /* @__PURE__ */ defineComponent({
   name: 'FsAttachment',
   props: {
     name: { type: String, required: true },

@@ -15,7 +15,7 @@ const mark = (item: StepItem, index: number) =>
   ]);
 
 /** The row of steps from `items`, and a `StepPanel` for each in the default slot. */
-export const Stepper = defineComponent({
+export const Stepper = /* @__PURE__ */ defineComponent({
   name: 'FsStepper',
   props: {
     items: { type: Array as PropType<readonly StepItem[]>, required: true },
@@ -80,7 +80,7 @@ export const Stepper = defineComponent({
 });
 
 /** The content of the step with the same `value`. */
-export const StepPanel = defineComponent({
+export const StepPanel = /* @__PURE__ */ defineComponent({
   name: 'FsStepPanel',
   props: { value: { type: String, required: true } },
   setup(props, { slots }) {

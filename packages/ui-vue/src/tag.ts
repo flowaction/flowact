@@ -4,7 +4,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts';
 
 /** `v-model:selected` holds the state of a `selectable` tag. */
-export const Tag = defineComponent({
+export const Tag = /* @__PURE__ */ defineComponent({
   name: 'FsTag',
   props: {
     label: { type: String, required: true },

@@ -5,7 +5,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, wat
 const adopt = adoptWith(NATIVE_SELECT_CSS);
 
 /** Native attributes go to the select, the class to the box around it. */
-export const NativeSelect = defineComponent({
+export const NativeSelect = /* @__PURE__ */ defineComponent({
   name: 'FsNativeSelect',
   inheritAttrs: false,
   props: {

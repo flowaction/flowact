@@ -20,7 +20,7 @@ export function useDirection(): ComputedRef<Dir> {
 }
 
 /** Sets the writing direction of a part of the page, popups included. */
-export const Direction = defineComponent({
+export const Direction = /* @__PURE__ */ defineComponent({
   name: 'FsDirection',
   props: { dir: String as PropType<Dir> },
   setup(props, { slots }) {

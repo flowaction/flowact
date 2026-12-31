@@ -9,7 +9,7 @@ import { ref } from './item-icon.ts';
 const given = (props: object): object => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** The default slot holds controls of the app, in the row of the send button. The class goes to the box, the rest to the text field. */
-export const PromptInput = defineComponent({
+export const PromptInput = /* @__PURE__ */ defineComponent({
   name: 'FsPromptInput',
   inheritAttrs: false,
   props: {

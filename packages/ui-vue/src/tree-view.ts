@@ -25,7 +25,7 @@ const rows = (items: readonly TreeViewItem[], checkable: boolean, failed: string
   });
 
 /** `v-model` holds the selected values, `v-model:checked` the checked ones and `v-model:expanded` the open branches. */
-export const TreeView = defineComponent({
+export const TreeView = /* @__PURE__ */ defineComponent({
   name: 'FsTreeView',
   props: {
     items: { type: Array as PropType<readonly TreeViewItem[]>, required: true },

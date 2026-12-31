@@ -8,7 +8,7 @@ const CSS = [SLIDER_CSS];
 const value = { type: [Number, Array] as PropType<SliderValue>, default: undefined };
 
 /** A number, or a list of them for a range. */
-export const Slider = defineComponent({
+export const Slider = /* @__PURE__ */ defineComponent({
   name: 'FsSlider',
   inheritAttrs: false,
   props: {

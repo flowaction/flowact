@@ -10,7 +10,7 @@ const CSS = [NUMBER_INPUT_CSS];
 const number = { type: Number as PropType<number | null>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the text input. */
-export const NumberInput = defineComponent({
+export const NumberInput = /* @__PURE__ */ defineComponent({
   name: 'FsNumberInput',
   inheritAttrs: false,
   props: {

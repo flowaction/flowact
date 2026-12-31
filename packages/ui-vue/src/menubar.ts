@@ -8,7 +8,7 @@ import { entries, type Shared } from './menu.ts';
 import { placed } from './popover.ts';
 
 /** The menus of an application in a row. The `item` slot draws a row's label in the app's own way. */
-export const Menubar = defineComponent({
+export const Menubar = /* @__PURE__ */ defineComponent({
   name: 'FsMenubar',
   props: {
     menus: { type: Array as PropType<readonly MenubarMenu[]>, required: true },

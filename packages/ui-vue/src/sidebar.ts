@@ -62,7 +62,7 @@ const action = (one: SidebarAction) => {
 };
 
 /** Beside icons alone, the rows under a row stand in a menu. */
-const Flyout = defineComponent({
+const Flyout = /* @__PURE__ */ defineComponent({
   props: { item: { type: Object as PropType<SidebarItem>, required: true }, current: Boolean, away: { type: String as PropType<'start' | 'end'>, required: true }, go: { type: Function as PropType<Go>, required: true }, linkAs: [Object, Function] as PropType<Component> },
   setup(props, { slots }) {
     const open = box(false);
@@ -81,7 +81,7 @@ const Flyout = defineComponent({
 
 const isRowless = (entry: SidebarEntry): boolean => entry.type === 'separator' || entry.type === 'group';
 
-export const Sidebar = defineComponent({
+export const Sidebar = /* @__PURE__ */ defineComponent({
   name: 'FsSidebar',
   props: {
     items: { type: Array as PropType<readonly SidebarEntry[]>, required: true },
@@ -268,7 +268,7 @@ const around = (side?: 'start' | 'end') => {
 };
 
 /** Opens and closes the Sidebar it stands in, from anywhere in its content. With one inside another, `side` says which. */
-export const SidebarTrigger = defineComponent({
+export const SidebarTrigger = /* @__PURE__ */ defineComponent({
   name: 'FsSidebarTrigger',
   props: { side: String as PropType<'start' | 'end'>, label: String, variant: { type: String as PropType<ButtonVariant>, default: 'ghost' }, size: String as PropType<ButtonSize>, disabled: Boolean },
   emits: ['press'],
