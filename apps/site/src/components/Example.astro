@@ -129,31 +129,4 @@ const query = `?${search ? `${search}&` : ''}theme=default&mode=system`;
       setTimeout(() => (button.textContent = 'Copy code'), 2000);
     });
   }
-
-  // Keeps every live example on the page in the reader's theme. The demo pages read `theme` and `mode` from their
-  // own query (apps/demo/src/theme-query.ts), so a change is one new frame address, not a second copy of the theme.
-  // A frame still set to `mode=system` already shows the reader's own setting, so it is left alone and never
-  // reloaded for nothing.
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-
-  function apply() {
-    const preset = (document.getElementById('site-preset') as HTMLSelectElement | null)?.value || 'default';
-    const picked = (document.getElementById('site-mode') as HTMLSelectElement | null)?.value;
-    const mode = picked && picked !== 'site' ? picked : document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe[data-fs-example]')) {
-      const current = new URL(frame.getAttribute('src')!, location.href);
-      const settled = current.searchParams.get('mode') === 'system' && mode === (dark.matches ? 'dark' : 'light');
-      if (current.searchParams.get('theme') === preset && settled) continue;
-      const next = new URL(frame.dataset.fsExample!, location.href);
-      next.searchParams.set('theme', preset);
-      next.searchParams.set('mode', mode);
-      const address = next.pathname + next.search;
-      if (frame.getAttribute('src') !== address) frame.setAttribute('src', address);
-    }
-  }
-
-  apply();
-  new MutationObserver(apply).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  dark.addEventListener('change', apply);
-  for (const id of ['site-preset', 'site-mode']) document.getElementById(id)?.addEventListener('change', apply);
 </script>

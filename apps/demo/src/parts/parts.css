@@ -1,0 +1,14 @@
+/* The page around one running example: the example in the middle, with room for a focus ring. */
+html { background: var(--fs-bg, #fff); color: var(--fs-fg, #172b4d); font: 14px/1.5 var(--fs-font, system-ui, sans-serif); }
+body { display: grid; align-content: safe center; min-height: 100vh; margin: 0; }
+#root { display: flex; flex-flow: row wrap; justify-content: safe center; align-items: center; gap: 12px; box-sizing: border-box; min-width: 0; padding: 24px; }
+#root > * { max-width: 100%; }
+#root > :is(form, .fs-form, .fs-field, .fs-fieldset) { flex: 0 1 360px; }
+#root > :is(.fs-sidebar, .fs-shell, .fs-carousel, .fs-columns, .fs-container, .fs-resizable, .fs-image, .fs-bubbles, .fs-messages) { flex: 1 1 100%; }
+/* A list or a calendar opens below its button, so the button stands at the top. */
+html[data-opens] body { align-content: start; }
+/* Room for the buttons a carousel and a pair of panels draw over their content. */
+.fs-carousel .fs-card-body { padding-block: 44px; text-align: center; }
+:is(.fs-container, .fs-resizable-panel, .fs-scroll) { box-sizing: border-box; padding: 16px; border: 1px dashed var(--fs-border-strong); border-radius: var(--fs-radius); }
+/* What a chat or a list scrolls in. */
+.chat, .notes, .rows { inline-size: 100%; block-size: 160px; }

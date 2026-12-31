@@ -2,6 +2,12 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/angular`](packages/ui-angular/README.md): The rows of a VirtualScroller stand in their places from the first draw. Before, those after the twelfth lay on the first row until the reader scrolled.
+- [`flowact/ui`](packages/ui/README.md): `align` on a table cell moves the text of that cell only. Before, a Stack inside the cell took it too.
+- [`flowact/ui`](packages/ui/README.md): Hidden text in a wide Table no longer makes a phone page scroll sideways.
+
 ## 0.1.2 (2026-12-31)
 
 - [`flowact/ui`](packages/ui/README.md): In `flowact/ui.css`, the description of a Card stands under its title again, not beside it.
