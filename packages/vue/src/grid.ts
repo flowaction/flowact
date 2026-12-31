@@ -146,6 +146,8 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
+    pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
     /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
     rowOrder: { type: Object as PropType<GridOptions<AnyRecord>['rowOrder']> },
     /** The zone `time` columns show, filter, and write times in. See `GridOptions.zone`. A change recreates the grid. */
@@ -222,6 +224,7 @@ export const Grid = defineComponent({
     watch(() => props.query, (q) => engine.value?.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
     return { engine, host, teleports };
   },
   expose: ['engine'],

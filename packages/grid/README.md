@@ -590,6 +590,22 @@ createGrid(container, {
 - While a column or `query.sort` sorts the rows, nothing moves and the live region says why (`messages.moveSorted`). A locked record (`editable` of the source), a place in another group, a row's own child, and a parent `canDrop` refuses are refused too (`messages.moveRefused`).
 - In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
 
+## Pinned rows
+
+`pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
+
+```ts
+createGrid(container, { source, columns, pinnedRows: { top: ['plan'], bottom: ['input'], totals: 'top' } });
+grid.setPinnedRows({ top: ['plan', 'last-year'] });
+```
+
+- `top` and `bottom` are record ids, shown in that order. A pinned record leaves its own place in the list, so it shows once. It shows whatever the filters, the search, or a collapsed parent hide, and it is not sorted. Totals, group counts, and the header checkbox still count only the records that pass the filters.
+- Pinned rows are the first and the last rows of `getRows()`, so row and cell selection, copy, paste, `getSheet`, and `gridScene` have them where the screen has them. Arrow keys pass from a pinned row to the row beside it.
+- In a tree or a grouped grid a pinned record stands outside its parent and its group. Its children stay where they are.
+- `totals: 'top'` puts the summary row under the header rows. The default is `'bottom'`. Sheets and PDF pages follow it, and a PDF repeats it on every page with the headers.
+- Range mode and a pivot pin no records. They take `totals` alone.
+- Pin fewer rows than fit in the height of the grid. The rows that scroll have only what is left.
+
 ## Column state
 
 ```ts

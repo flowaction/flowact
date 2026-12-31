@@ -27,6 +27,10 @@ export type GridState<R> = readonly [
   locale: string | undefined,
   /** Set while record rows may be taller than `rowHeight`; the scene lays the wrapping columns out again to find each row's height. */
   rowHeights: RowHeights<R> | undefined,
+  /** 1 while the summary row stands above the rows. */
+  over: number,
+  /** The display indexes of the rows on screen. */
+  seen: () => readonly number[],
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

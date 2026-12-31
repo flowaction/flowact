@@ -76,7 +76,7 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
 export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridScene takes a Grid that createGrid made');
-  const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights] = read();
+  const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights, over, seen] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
@@ -187,23 +187,12 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
 
   // Rows: header bands, the column headers, the body rows asked for, the summary row.
   const head = placed.length + 1;
-  let from = options.rows?.from ?? 0;
-  let to = options.rows?.to ?? derived.rows.length;
-  if (options.visible) {
-    const headers = root.querySelectorAll(':scope > .fs-grid-head').length;
-    // Where each row sits is the grid's row axis, which only the grid holds; its mounted rows carry the answer.
-    // Past the length a browser lays out, the body holds a window of the rows and `scrollTop` is no longer a row's
-    // y either, while the mounted rows still sit where the reader sees them.
-    const y0 = root.scrollTop;
-    const y1 = y0 + root.clientHeight - (headers + foot) * rh;
-    const seen = [...root.querySelectorAll<HTMLElement>('.fs-grid-body > [role=row]')]
-      .filter((el) => !el.hidden && el.offsetTop < y1 && el.offsetTop + el.offsetHeight > y0)
-      .map((el) => Number(el.getAttribute('aria-rowindex')) - 1 - headers);
-    from = Math.max(from, seen.length ? Math.min(...seen) : 0);
-    to = Math.min(to, seen.length ? Math.max(...seen) + 1 : 0);
-  }
-  from = Math.max(0, from);
-  to = Math.min(derived.rows.length, Math.max(from, to));
+  const from = Math.max(0, options.rows?.from ?? 0);
+  const to = options.rows?.to ?? derived.rows.length;
+  /** The display indexes the scene holds. Pinned rows stand at the two ends of the list, so `visible` can skip some between. */
+  const list = (options.visible ? seen() : derived.rows.map((_, i) => i)).filter((i) => i >= from && i < to);
+  /** The rows above the body: the headers, and a summary row at the top. */
+  const above = head + over;
 
   /**
    * A record row's height. With `rowHeights` it is what the app asked for, or what the wrapping columns need with
@@ -226,11 +215,11 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
     }
     return Math.min(tall, MAX_ROW);
   };
-  /** The top of each body row from `from`, and after the last of them the body's height. */
+  /** The top of each body row in `list`, and after the last of them the body's height. */
   const tops: number[] = [0];
-  for (let i = from; i < to; i++) tops.push((tops.at(-1) as number) + heightOf(derived.rows[i]));
+  for (const i of list) tops.push((tops.at(-1) as number) + heightOf(derived.rows[i]));
   const body = tops.at(-1) as number;
-  const H = (head + foot) * rh + body;
+  const H = (above + foot) * rh + body;
 
   const backs: SceneItem[] = [{ kind: 'rect', x: 0, y: 0, width: W, height: H, fill: bg }, { kind: 'rect', x: 0, y: 0, width: W, height: head * rh, fill: headBg }];
   const rule = (y: number, h = rh) => backs.push({ kind: 'line', x1: 0, y1: y + h - 0.5, x2: W, y2: y + h - 0.5, stroke: line, strokeWidth: 1 });
@@ -279,10 +268,11 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
   // Body rows.
   const collapsed = rtl ? '◂' : '▸';
   const groupDepth = query.groupBy?.length ?? 0;
-  for (let i = from; i < to; i++) {
+  const lines: SceneItem[] = [];
+  for (const [n, i] of list.entries()) {
     const row = derived.rows[i];
-    const y = head * rh + (tops[i - from] as number);
-    const h = (tops[i - from + 1] as number) - (tops[i - from] as number);
+    const y = above * rh + (tops[n] as number);
+    const h = (tops[n + 1] as number) - (tops[n] as number);
     cuts.push(y);
     if (row?.kind === 'group') backs.push({ kind: 'rect', x: 0, y, width: W, height: h, fill: groupBg });
     rule(y, h);
@@ -290,7 +280,7 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
     if (row.kind === 'group') {
       const u = PAD + row.depth * INDENT;
       const label = msgs.groupRow(groupLabel(row, query.groupBy, lay.cols, msgs.aggregate), row);
-      rows.push(group('row', [group('cell', texts(say(row.collapsed ? collapsed : '▾', u, u + INDENT, y, 'start', 600), say(label, u + INDENT, W - PAD, y, 'start', 600, size, true)))]));
+      lines.push(group('row', [group('cell', texts(say(row.collapsed ? collapsed : '▾', u, u + INDENT, y, 'start', 600), say(label, u + INDENT, W - PAD, y, 'start', 600, size, true)))]));
       continue;
     }
     const record = source.get(row.id);
@@ -316,13 +306,11 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
       if (col.wrap) return group(role, [...texts(toggle), ...sayWrapped(s, u0, u + w - PAD, y, anchor(col.align))]);
       return group(role, texts(toggle, say(s, u0, u + w - PAD, y, anchor(col.align), 400, size, true)));
     });
-    rows.push(group('row', cells));
+    lines.push(group('row', cells));
   }
 
   // The summary row: each aggregate with its function name, the total label in the tree column; a pivot's total line.
-  if (foot) {
-    const y = H - rh;
-    cuts.push(y);
+  const summary = (y: number): void => {
     backs.push({ kind: 'rect', x: 0, y, width: W, height: rh, fill: headBg }, { kind: 'line', x1: 0, y1: y + 0.5, x2: W, y2: y + 0.5, stroke: line, strokeWidth: 1 });
     rule(y);
     const total = pview?.total;
@@ -337,9 +325,15 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
         }),
       ),
     );
+  };
+  if (over) summary(head * rh);
+  rows.push(...lines);
+  if (foot) {
+    cuts.push(H - rh);
+    summary(H - rh);
   }
   cuts.push(H);
 
   const edges = [...starts.slice(1), W].map((u) => (rtl ? W - u : u));
-  return scene([group('artifact', backs), group('table', rows, title)], W, H, head * rh, startWidth, cuts, edges);
+  return scene([group('artifact', backs), group('table', rows, title)], W, H, above * rh, startWidth, cuts, edges);
 }

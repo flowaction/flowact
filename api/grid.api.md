@@ -159,6 +159,7 @@ export interface Grid<R> {
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
     setRowHeights(heights: RowHeights<R> | undefined): void;
+    setPinnedRows(pinned: PinnedRows): void;
     setSearch(search: GridSearch | null): boolean;
     findNext(step?: 1 | -1): boolean;
     getFound(): GridFound | null;
@@ -317,6 +318,7 @@ export interface GridOptions<R> {
     readonly rowSelection?: boolean;
     readonly checkboxSelection?: boolean;
     readonly rowOrder?: RowOrder<R>;
+    readonly pinnedRows?: PinnedRows;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
     readonly selection?: GridSelection | GridQuerySelection;
@@ -422,6 +424,12 @@ export interface PasteResult {
 }
 
 export type Pin = 'left' | 'right';
+
+export interface PinnedRows {
+    readonly top?: readonly Id[] | undefined;
+    readonly bottom?: readonly Id[] | undefined;
+    readonly totals?: 'top' | 'bottom' | undefined;
+}
 
 export interface PivotPanel<R> {
     setPivot(pivot: GridPivot): void;

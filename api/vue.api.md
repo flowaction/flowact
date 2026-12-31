@@ -760,6 +760,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
+    };
     rowOrder: {
         type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
     };
@@ -879,6 +882,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
+    };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
     rowOrder: {
         type: PropType<GridOptions<AnyRecord>["rowOrder"]>;

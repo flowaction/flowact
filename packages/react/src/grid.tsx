@@ -131,7 +131,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
   const portals = usePortals();
   const columns = useMemo(() => cellColumns(props.columns, portals), [props.columns, portals]);
   /** What the grid shows now, so a render applies only the props that changed. */
-  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection });
+  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, pinnedRows: props.pinnedRows });
   const recreate = useRecreate(CREATE.map((k) => props[k]));
 
   useLayoutEffect(() => {
@@ -149,7 +149,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
       onRowsChange: (r) => latest.current.onRowsChange?.(r),
       onQueryChange: (q) => latest.current.onQueryChange?.(q),
     });
-    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection };
+    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection, pinnedRows: p.pinnedRows };
     engine.current = grid;
     return () => {
       engine.current = null;
@@ -172,7 +172,8 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
     if (props.query !== a.query) grid.setQuery(props.query ?? {});
     if (props.columnState !== a.columnState && props.columnState) grid.setColumnState(props.columnState);
     if (props.selection !== a.selection && props.selection) grid.setSelection(props.selection);
-    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection };
+    if (props.pinnedRows !== a.pinnedRows) grid.setPinnedRows(props.pinnedRows ?? {});
+    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, pinnedRows: props.pinnedRows };
   });
 
   return (

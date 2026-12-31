@@ -1,5 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { createStore } from '@flowact/data';
+import { readFont } from '@flowact/export';
+import { gridScene } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -23,6 +25,16 @@ export const cases = {
         rowSelection: true,
         rowOrder: { field: 'rank', ...(!params.has('flat') && { parent: 'parent' }), canDrop: ({ to }) => to.parent !== 'f' },
       },
+    };
+  },
+  /** `?rows` records (200) with a number each, whose sum is the summary row. */
+  pins(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, n: i })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', cellSelection: true },
     };
   },
 };

@@ -32,7 +32,8 @@ if (params.get('wrapper') === 'react') {
   engine = () => grid.value?.engine;
 } else if (params.get('wrapper') === 'angular') {
   const [{ mountAngular }, { Grid }] = await Promise.all([import('../angular-mount.js'), import('@flowact/angular')]);
-  const app = await mountAngular(Grid, root, options);
+  // An input `set` changes later has to be bound from the start.
+  const app = await mountAngular(Grid, root, { pinnedRows: undefined, ...options });
   set = (next) => app.set(next);
   engine = () => app.instance.engine;
 } else if (params.get('wrapper') === 'svelte') {

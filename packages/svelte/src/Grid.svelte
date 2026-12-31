@@ -63,6 +63,7 @@
     watch(() => props.query, (q) => grid.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && grid.setColumnState(s));
     watch(() => props.selection, (s) => s && grid.setSelection(s));
+    watch(() => props.pinnedRows, (v) => grid.setPinnedRows(v ?? {}));
     return () => {
       grid.destroy();
       current = null;
