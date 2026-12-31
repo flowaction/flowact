@@ -1,5 +1,6 @@
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
+import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
 
@@ -166,6 +167,8 @@ export interface GridMessages {
   pivotRowHeader(headers: readonly string[]): string;
   /** Name of the countUnique aggregate in a pivot value header, after the column header. */
   readonly pivotCountUnique: string;
+  /** What a value header adds when the value shows as a share (`GridPivotValue.show`). */
+  pivotShare?(show: PivotShow): string;
   /** Shown in place of a pivot with more than `maxCells` cells, the number in the grid's locale. */
   pivotTooLarge(maxCells: string): string;
   /** Shown in place of a pivot the server does not compute while the store lacks records: in range mode, or before a full load arrives. */
@@ -180,6 +183,8 @@ const OPS: Record<TextOp, string> = { contains: 'contains', equals: 'equals', st
 const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 /** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
 const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
+
+const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column' };
 
 export const DEFAULT_MESSAGES: Required<GridMessages> = {
   selectColumn: 'Select',
@@ -274,6 +279,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   pivotUnreadable: '(unreadable)',
   pivotRowHeader: (headers) => headers.join(' / '),
   pivotCountUnique: 'distinct',
+  pivotShare: (show) => SHARES[show],
   pivotTooLarge: (maxCells) => `Pivot has more than ${maxCells} cells. Narrow the filter or choose a larger date unit.`,
   pivotPartialData: 'Pivot needs every record, and only some are loaded. The server does not compute this pivot.',
   pivotFailed: (error) => `Pivot did not load: ${error instanceof Error ? error.message : String(error)}`,
@@ -308,6 +314,10 @@ export interface PivotPanelMessages {
   /** Label of a value's aggregate choice. */
   readonly summarizeBy: string;
   aggregate(fn: AggregateFn | 'countUnique'): string;
+  /** Label of the choice of what a value is a share of, and its options: the aggregate itself, or a share. */
+  readonly showAs?: string;
+  share?(show: PivotShow | 'value'): string;
+  shownAs?(item: string, share: string): string;
   /** An item's text in Rows or Columns: a date level by its unit, or by the column's `ranges`. */
   dateLevel(item: string, unit: string): string;
   rangesLevel(item: string): string;
@@ -328,7 +338,7 @@ const ZONES: Readonly<Record<PivotPanelZone, string>> = { fields: 'Fields', rows
 const UNITS: Readonly<Record<BucketUnit, string>> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 const AGGREGATES: Readonly<Record<AggregateFn | 'countUnique', string>> = { sum: 'Sum', avg: 'Average', min: 'Min', max: 'Max', count: 'Count', countUnique: 'Distinct count' };
 
-export const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages = {
+export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
   panel: 'Pivot settings',
   zone: (zone) => ZONES[zone],
   toolbar: (zone) => `${zone} actions`,
@@ -343,6 +353,9 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages = {
   unit: (unit) => UNITS[unit],
   summarizeBy: 'Summarize by',
   aggregate: (fn) => AGGREGATES[fn],
+  showAs: 'Show as',
+  share: (show) => (show === 'value' ? 'Value' : SHARES[show]),
+  shownAs: (item, share) => `${item} shown as ${share}.`,
   dateLevel: (item, unit) => `${item} by ${unit}`,
   rangesLevel: (item) => `${item} by range`,
   value: (item, fn) => `${item} ${fn}`,

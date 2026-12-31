@@ -6,7 +6,7 @@ export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, Gr
 export { SELECT_COLUMN, createGrid } from './grid.ts';
 export type { FilterPanelMessages, GridFound, GridMessages, PivotPanelMessages, PivotPanelZone } from './messages.ts';
 export { DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES } from './messages.ts';
-export type { GridPivot, GridPivotEngine, GridPivotLevel, GridPivotValue, PivotPoint, PivotSeries } from './pivot.ts';
+export type { GridPivot, GridPivotEngine, GridPivotLevel, GridPivotValue, PivotPoint, PivotSeries, PivotShow } from './pivot.ts';
 export { gridPivot } from './pivot.ts';
 export type { FilterPanel, FilterPanelOptions } from './filter-panel.ts';
 export { createFilterPanel } from './filter-panel.ts';

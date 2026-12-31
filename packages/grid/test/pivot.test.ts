@@ -411,3 +411,19 @@ test('a value member is named by its column format, in row lines, bands and the 
   const sheet = across.sheet({ name: 's', ids: across.columns.map((c) => c.id), widths: across.columns.map(() => 80), left: 0, bands: across.bands, rows: [] }, 'csv');
   assert.match(JSON.stringify(sheet), /Mon.*Tue.*Tue.*3/);
 });
+
+test('a value as a share of the total, its row, or its column, on screen, in a sheet, and in a series', () => {
+  const shown = (show: 'percent-of-total' | 'percent-of-row' | 'percent-of-column') => viewOf({ rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum', show }] }, TASKS);
+  assert.deepEqual(table(shown('percent-of-total')).map((r) => [r[0], r[1], r.at(-1)]), [['Owner', 'Cost sum % of total', 'Cost sum % of total'], ['Ann', '40%', '60%'], ['Bob', '28%', '32%'], ['Cy', '0%', '8%'], ['Total', '68%', '100%']]);
+  assert.deepEqual(table(shown('percent-of-row')).map((r) => [r[1], r.at(-1)]).slice(1), [['66.7%', '100%'], ['87.5%', '100%'], ['0%', '100%'], ['68%', '100%']]);
+  const v = shown('percent-of-column');
+  assert.deepEqual(table(v).map((r) => [r[1], r[2]]).slice(1), [['58.8%', '100%'], ['41.2%', '0%'], ['0%', '0%'], ['100%', '100%']]);
+  assert.equal(v.series().series[0]!.value(v.series().records[0]!), 10 / 17);
+  const sheet = v.sheet({ name: 'p', ids: v.columns.map((c) => c.id), widths: v.columns.map(() => 100), left: 1, bands: [], rows: [{ kind: 'record', id: v.lines[0]!.id, group: null, level: 0, hasChildren: false, expanded: false, context: false }] }, 'xlsx');
+  assert.deepEqual((sheet.rows[1] as { cells: unknown[] }).cells[1], { value: 10 / 17, style: { format: 'percent-decimal' } });
+  // Of nothing there is no share, the plain sum and its share are two values, and a date is no share.
+  assert.equal(table(viewOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'percent-of-total' }] }, [task('Ann', null, 0)]))[1]![1], '');
+  assert.equal(viewOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum' }, { column: 'cost', fn: 'sum', show: 'percent-of-row' }] }, TASKS).columns.length, 3);
+  assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'due', fn: 'max', show: 'percent-of-row' }] }), RangeError);
+  assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'share' as never }] }), RangeError);
+});

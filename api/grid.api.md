@@ -102,7 +102,7 @@ export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, ke
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
-export declare const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages;
+export declare const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages>;
 
 export declare const EDITORS: Readonly<Record<string, <R>(ctx: EditorContext<R>) => CellEditor>>;
 
@@ -292,6 +292,7 @@ export interface GridMessages {
     readonly pivotUnreadable: string;
     pivotRowHeader(headers: readonly string[]): string;
     readonly pivotCountUnique: string;
+    pivotShare?(show: PivotShow): string;
     pivotTooLarge(maxCells: string): string;
     readonly pivotPartialData: string;
     pivotFailed(error: unknown): string;
@@ -366,6 +367,7 @@ export type GridPivotLevel = string | {
 export interface GridPivotValue {
     readonly column: string;
     readonly fn: AggregateFn | 'countUnique';
+    readonly show?: PivotShow;
 }
 
 export interface GridQuerySelection {
@@ -455,6 +457,9 @@ export interface PivotPanelMessages {
     unit(unit: BucketUnit): string;
     readonly summarizeBy: string;
     aggregate(fn: AggregateFn | 'countUnique'): string;
+    readonly showAs?: string;
+    share?(show: PivotShow | 'value'): string;
+    shownAs?(item: string, share: string): string;
     dateLevel(item: string, unit: string): string;
     rangesLevel(item: string): string;
     value(item: string, fn: string): string;
@@ -495,6 +500,8 @@ export interface PivotSeries {
         value(point: PivotPoint): number | null;
     }[];
 }
+
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
 
