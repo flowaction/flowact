@@ -54,7 +54,11 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, and the Tab that goes through its sections before it leaves the cell.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +10 B: the last button of a field stands in its place before a hidden textarea too, here and in the views below.
-  ['createGrid', 'grid', 41_265, 63_920],
+  // +134 B: a column's `compare` for its sort and a function as its aggregate. +3,497 B: rows grouped by columns, from
+  // the menu and from a saved state, with the calendar cells of dates (about 700 B, which a Gantt already holds), the
+  // server's groups and trees over a window a branch, and the whole view as data. +305 B: the text of a pivot value
+  // shown as a percent and the filter behind a pivot cell. A grid that groups nothing still carries them.
+  ['createGrid', 'grid', 41_265, 67_856],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -113,7 +117,9 @@ const COMPONENTS = [
   // the band under each bar, the line, the texts of the bar name, and the rule that a finished bar does not drag.
   // +124 B: `segmentedInput` handed to the date editors: the grid's part above, and the task dialog's.
   // +33 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createGantt', 'gantt', 84_308, 127_175],
+  // +3,271 B: the grid's grouping and data options, as in the grid above. `groupable` is off in a Gantt, whose own
+  // `groupBy` groups it, and the pane still carries the code.
+  ['createGantt', 'gantt', 84_308, 130_446],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or

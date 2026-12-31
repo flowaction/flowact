@@ -72,7 +72,7 @@ declare const engineBrand: unique symbol;
 /** The `pivotEngine` option's type, a function whose shape is internal: `gridPivot` is its one value. */
 export type GridPivotEngine = ((internal: never) => unknown) & { readonly [engineBrand]: true };
 /**
- * The `pivotEngine` option, which `pivot` needs: the pivot code and `@flowact/data`'s `derivePivot` and bucket code
+ * The `pivotEngine` option, which `pivot` needs: the pivot code and `@flowact/data`'s `derivePivot`
  * reach a bundle only through this import.
  */
 export const gridPivot = pivotPlan as unknown as GridPivotEngine;
