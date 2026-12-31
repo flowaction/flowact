@@ -33,8 +33,6 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .head-find { display: inline-flex; align-items: center; gap: 8px; min-width: 40px; height: 36px; box-sizing: border-box; justify-content: center; margin-inline: 4px; padding: 0 12px; border: 1px solid var(--fs-border-strong); border-radius: var(--fs-radius); background: none; color: var(--fs-muted-fg); font: 500 0.9375rem var(--fs-font); cursor: pointer; }
 .head-find:hover { background: var(--fs-surface-2); color: var(--fs-fg); }
 .head-find svg { width: 18px; height: 18px; }
-/* A long description in the search ends in dots inside its row. */
-.fs-command-list > .fs-menu-group { grid-template-columns: minmax(0, 1fr); }
 .head-icon:hover { background: var(--fs-surface-2); color: var(--fs-fg); }
 .head-icon svg { width: 20px; height: 20px; }
 .to-docs { font-size: 0.875rem; }
