@@ -129,6 +129,31 @@ export const SCENARIOS = {
     await soon(box, '0 50 350 220', 'it opens where it was');
     await button(panel, 'Close').click();
   },
+  async 'helpers: a shortcut, the clipboard, a size, and an open state'(page) {
+    const more = button(page, 'More');
+    const remark = page.getByRole('textbox', { name: 'Remark' });
+    const open = (want, why) => soon(() => more.getAttribute('aria-expanded'), want, why);
+    await more.click();
+    await open('true', 'the component writes the state');
+    await page.keyboard.press('n');
+    await open('false', 'the shortcut changes it');
+    await remark.focus();
+    await page.keyboard.press('n');
+    assert.equal(await remark.inputValue(), 'n', 'a letter goes into the field that has the focus');
+    await open('false');
+    await page.keyboard.press('ControlOrMeta+j');
+    await open('false', 'a shortcut that is off does nothing');
+    await more.click();
+    await remark.focus();
+    await page.keyboard.press('ControlOrMeta+j');
+    await open('false', 'and works in a field once it is on');
+    await button(page, 'Copy the number').click();
+    await says(page, 'copied', 'copied');
+    await page.getByText('Order number copied', { exact: true }).waitFor({ state: 'attached' });
+    await says(page, 'size', '200 by 20');
+    await button(page, 'Wider').click();
+    await says(page, 'size', '320 by 20');
+  },
   async 'table of contents: it lists the headings and follows the reader'(page) {
     const nav = page.getByRole('navigation', { name: 'On this page' });
     const rows = () => nav.getByRole('link').evaluateAll((all) => all.map((one) => `${one.getAttribute('href')} ${one.dataset.depth ?? 0}`));

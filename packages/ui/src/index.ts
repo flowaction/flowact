@@ -200,6 +200,7 @@ export * from './tour.ts';
 export * from './table-of-contents.ts';
 export * from './floating-panel.ts';
 export * from './size.ts';
+export * from './open-state.ts';
 export * from './file-upload.ts';
 export * from './color-picker.ts';
 export * from './drawer.ts';

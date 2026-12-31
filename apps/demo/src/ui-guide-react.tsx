@@ -1,5 +1,5 @@
 /** UI kit guide, React. StrictMode, so a double mount shows. */
-import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useForm } from '@flowact/ui-react';
+import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-react';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, mountPage } from './ui-basics-setup.ts';
@@ -39,6 +39,26 @@ function Guide() {
   );
 }
 
+function Helpers() {
+  const more = useOpen();
+  const clipboard = useClipboard({ messages: { copied: 'Order number copied' } });
+  const box = useElementSize();
+  const wide = useOpen();
+  useShortcut('n', more.toggle);
+  useShortcut(more.open && 'mod+j', more.hide);
+  return (
+    <>
+      <Collapsible label="More" open={more.open} onOpenChange={more.setOpen}>Everything else</Collapsible>
+      <Input aria-label="Remark" />
+      <Button onPress={() => clipboard.copy('A-1042')}>Copy the number</Button>
+      <output data-of="copied">{clipboard.state}</output>
+      <Button onPress={wide.toggle}>Wider</Button>
+      <div ref={box.ref} style={{ width: wide.open ? 320 : 200, height: 20 }} />
+      <output data-of="size">{box.size ? `${box.size.width} by ${box.size.height}` : 'no size'}</output>
+    </>
+  );
+}
+
 const Page = () => (
   <main className="ui-inputs">
     <section id="form">
@@ -52,6 +72,10 @@ const Page = () => (
     <section id="panel">
       <h2>Floating panel</h2>
       <FloatingPanel trigger={<Button>Notes</Button>} title="Notes" defaultPlace={PLACE} onPlaceChange={placed}><Input aria-label="Note" /></FloatingPanel>
+    </section>
+    <section id="helpers">
+      <h2>Helpers</h2>
+      <Helpers />
     </section>
     <section id="contents">
       <h2>Table of contents</h2>

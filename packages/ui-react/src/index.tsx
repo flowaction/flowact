@@ -18,6 +18,7 @@ export { checkSchema, formValues } from '@flowact/ui';
 export { Field, FieldSet, Label } from './field.tsx';
 export { Form } from './form.tsx';
 export { useForm } from './use-form.ts';
+export { useClipboard, useElementSize, useOpen, useShortcut } from './helpers.ts';
 export { Input, InputClear, InputGroup, PasswordInput, Textarea } from './input.tsx';
 export { NativeSelect } from './native-select.tsx';
 export type { AccordionItemProps, AccordionProps, AvatarGroupMessages, AvatarGroupProps, AvatarItem, AvatarMessages, AvatarProps, AvatarSize, AvatarStatus, CheckboxGroupMessages, CheckboxGroupProps, CheckboxProps, ChoiceItem, ChoiceSize, ChoiceVariant, CollapsibleProps, HeadingLevel, RadioGroupProps, SwitchIcons, SwitchProps, TabNavProps, TabsProps, ToggleGroupProps, ToggleProps, ToggleSize, ToggleVariant } from '@flowact/ui';
@@ -66,7 +67,7 @@ export type { MaskedInputProps, MentionMessages, MentionProps, SortableItem, Sor
 export { maskText, unmaskText } from '@flowact/ui';
 export { MaskedInput } from './masked-input.tsx';
 export { Mention } from './mention.tsx';
-export type { ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
+export type { ClipboardOptions, CopyState, ElementSize, OpenActions, ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
 export { FloatingPanel } from './floating-panel.tsx';
 export { TableOfContents } from './table-of-contents.tsx';
 export { Tour } from './tour.tsx';

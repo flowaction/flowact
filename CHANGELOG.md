@@ -6,6 +6,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: three components. `Tour` leads through a screen one part at a time, `TableOfContents` follows the headings of a long page, and `FloatingPanel` is a window to move and size while the page stays usable.
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: four helpers the components use themselves: `useShortcut` for keys anywhere on the page, `useClipboard`, `useElementSize`, and `useOpen` for an open and closed state.
+- `flowact/ui`: The `shortcut` of a `CommandDialog` and a `Sidebar` no longer runs while a person types in a field, when it is a single letter or sign.
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
 
 ## 0.2.1 (2026-12-31)

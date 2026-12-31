@@ -439,6 +439,10 @@ export interface ChoiceView {
     readonly shortcut: string | undefined;
 }
 
+export interface ClipboardOptions {
+    messages?: Partial<Pick<CopyButtonMessages, 'copied' | 'failed'>>;
+}
+
 export interface CloseMessages {
     close: string;
 }
@@ -691,6 +695,7 @@ export interface ContentsState {
 }
 
 export interface Copier {
+    copy(text: string, button?: Element): Promise<boolean>;
     press(button: HTMLElement): Promise<void>;
     stop(): void;
 }
@@ -1721,6 +1726,13 @@ export interface OneValue {
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
+}
+
+export interface OpenActions {
+    setOpen(open: boolean): void;
+    show(): void;
+    hide(): void;
+    toggle(): void;
 }
 
 export interface OpenChangeDetails {
@@ -3288,9 +3300,9 @@ export declare function copyView(props: Look, state: CopyState): {
 };
 
 export declare function createCopier(read: () => {
-    value: CopyButtonProps['value'];
+    value?: CopyButtonProps['value'];
     messages?: CopyButtonProps['messages'] | undefined;
-}, draw: (state: CopyState) => void, say: (text: string) => void, onCopy: (done: boolean) => void): Copier;
+}, draw: (state: CopyState) => void, say: (text: string) => void, onCopy?: (done: boolean) => void): Copier;
 
 export declare function createFloating(read: () => FloatingState): {
     mount(slot: HTMLElement): () => void;
@@ -3567,6 +3579,8 @@ export declare const numberFormat: (props: Pick<NumberInputProps, "step" | "form
 
 export declare function onReset(root: HTMLElement, form: () => HTMLFormElement | null | undefined, run: () => void): () => void;
 
+export declare const openActions: (read: () => boolean, setOpen: (open: boolean) => void) => OpenActions;
+
 export declare const openDetails: (details: {
     readonly reason: string;
 } | undefined) => OpenChangeDetails;
@@ -3701,6 +3715,8 @@ export declare const sidebarState: (props: {
     open: boolean;
     collapse?: SidebarProps["collapse"] | undefined;
 }) => "open" | "icon" | "hidden";
+
+export declare function sizeRef(changed: (size: ElementSize | undefined) => void): (el: Element | null) => () => void;
 
 export declare function skip(event: Event, target: string): void;
 

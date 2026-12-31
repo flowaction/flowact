@@ -62,6 +62,7 @@ import TextareaComponent from './Textarea.svelte';
 export type { Checked, FieldMessage, FieldMessages, FieldProps, FieldSetProps, FieldSize, FormErrors, FormProps, FormActions, FormHandle, FormLink, FormOptions, FormRow, FormRows, FormStatus, FormSubmit, FormValues, InputClearMessages, InputClearProps, InputGroupProps, InputProps, ItemGroup, NativeSelectProps, PasswordInputMessages, PasswordInputProps, StandardIssue, StandardResult, StandardSchema, TextareaProps } from '@flowact/ui';
 export { checkSchema, formValues } from '@flowact/ui';
 export { useForm } from './use-form.ts';
+export { useClipboard, useElementSize, useOpen, useShortcut } from './helpers.ts';
 
 interface Changes {
   onChange?: (value: string) => void;
@@ -308,7 +309,7 @@ export { maskText, unmaskText } from '@flowact/ui';
 /** `onChange` gets the text as it shows. `unmaskText` leaves out what the field wrote. */
 export const MaskedInput = MaskedInputComponent as unknown as Component<MaskedInputProps & Changes & Rest<HTMLInputAttributes, MaskedInputProps>, NoExports, 'value'>;
 export const Mention = MentionComponent as unknown as Component<MentionProps & MentionEvents & Changes & Rest<HTMLTextareaAttributes, MentionProps>, NoExports, 'value'>;
-export type { ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
+export type { ClipboardOptions, CopyState, ElementSize, OpenActions, ContentsItem, FloatingPanelMessages, FloatingPanelProps, FloatingPlace, TableOfContentsProps, TourMessages, TourProps, TourStep } from '@flowact/ui';
 import type { FloatingPanelProps, TableOfContentsProps, TourProps } from '@flowact/ui';
 import FloatingPanelComponent from './FloatingPanel.svelte';
 import TableOfContentsComponent from './TableOfContents.svelte';

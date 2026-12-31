@@ -16,3 +16,23 @@ export function watchSize(el: Element, changed: (size: ElementSize) => void): ()
   seen.observe(el, { box: 'border-box' });
   return () => seen.disconnect();
 }
+
+/** What an element's ref calls: it follows the size of the element it was given last, and says undefined once that is gone. */
+export function sizeRef(changed: (size: ElementSize | undefined) => void): (el: Element | null) => () => void {
+  let at: Element | null = null;
+  let stop = () => {};
+  const leave = () => {
+    if (!at) return;
+    at = null;
+    stop();
+    changed(undefined);
+  };
+  return (el) => {
+    if (el !== at) {
+      leave();
+      at = el;
+      if (el) stop = watchSize(el, changed);
+    }
+    return leave;
+  };
+}

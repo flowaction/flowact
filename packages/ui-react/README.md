@@ -44,7 +44,7 @@ Below is every React component with an example and its props, generated from the
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden)
 
 ## Button
 
@@ -6201,6 +6201,113 @@ export function Example() {
 | `dir` | `'ltr' \| 'rtl'` |  | Left out, the part keeps the direction around it. |
 
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```tsx
+import { Button, Kbd, useShortcut } from 'flowact/react';
+
+export function Example() {
+  const save = () => console.log('saved');
+  useShortcut('mod+s', save);
+  return <Button onPress={save}>Save <Kbd>Ctrl S</Kbd></Button>;
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `string \| false \| undefined` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```tsx
+import { DropdownMenu, Button, useClipboard } from 'flowact/react';
+
+export function Example() {
+  const clipboard = useClipboard();
+  return (
+    <DropdownMenu
+      trigger={<Button>{clipboard.state === 'copied' ? 'Copied' : 'Order A-1042'}</Button>}
+      items={[{ label: 'Copy the number', onSelect: () => clipboard.copy('A-1042') }]}
+    />
+  );
+}
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `'idle' \| 'copied' \| 'failed'` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```tsx
+import { Card, useElementSize } from 'flowact/react';
+
+export function Example() {
+  const box = useElementSize();
+  return <div ref={box.ref}><Card>{(box.size?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday'}</Card></div>;
+}
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `ElementSize \| undefined` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | The `ref` of the element. |
+
+A container query in CSS needs no script, so use one where only the style changes.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```tsx
+import { Button, Dialog, useOpen, useShortcut } from 'flowact/react';
+
+export function Example() {
+  const help = useOpen();
+  useShortcut('?', help.toggle);
+  return (
+    <>
+      <Button onPress={help.show}>Help</Button>
+      <Dialog title="Help" open={help.open} onOpenChange={help.setOpen}>Press ? to open this from anywhere.</Dialog>
+    </>
+  );
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `boolean` | Whether it is open. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. Fits `onOpenChange` of a component. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this.
 
 ## VisuallyHidden
 

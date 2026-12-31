@@ -1,11 +1,17 @@
 <!-- UI kit guide, Svelte: the sections of ui-guide-react.tsx. -->
 <script lang="ts">
-  import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useForm } from '@flowact/ui-svelte';
+  import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-svelte';
   import { change } from './ui-basics-setup.ts';
   import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
   let touring = $state(false);
   const form = useForm({ rows: { lines: LINES } });
+  const more = useOpen();
+  const clipboard = useClipboard({ messages: { copied: 'Order number copied' } });
+  const box = useElementSize();
+  const wide = useOpen();
+  useShortcut('n', more.toggle);
+  useShortcut(() => more.open && 'mod+j', more.hide);
 </script>
 
 <main class="ui-inputs">
@@ -41,6 +47,16 @@
       {#snippet trigger(props)}<Button {...props}>Notes</Button>{/snippet}
       <Input aria-label="Note" />
     </FloatingPanel>
+  </section>
+  <section id="helpers">
+    <h2>Helpers</h2>
+    <Collapsible label="More" bind:open={more.open}>Everything else</Collapsible>
+    <Input aria-label="Remark" />
+    <Button onPress={() => clipboard.copy('A-1042')}>Copy the number</Button>
+    <output data-of="copied">{clipboard.state}</output>
+    <Button onPress={wide.toggle}>Wider</Button>
+    <div {@attach box.ref} style:width={wide.open ? '320px' : '200px'} style:height="20px"></div>
+    <output data-of="size">{box.size ? `${box.size.width} by ${box.size.height}` : 'no size'}</output>
   </section>
   <section id="contents">
     <h2>Table of contents</h2>

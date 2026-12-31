@@ -26,6 +26,12 @@ export interface CopyButtonProps {
 
 export type CopyState = 'idle' | 'copied' | 'failed';
 
+/** What `useClipboard` takes. */
+export interface ClipboardOptions {
+  /** What a screen reader hears after a copy. */
+  messages?: Partial<Pick<CopyButtonMessages, 'copied' | 'failed'>>;
+}
+
 const OWN_CSS = '.fs-copy-mark{display:inline-flex}.fs-copy-mark > :not(:first-child),.fs-copy-mark.is-copied > :first-child,.fs-copy-mark.is-failed > :first-child{display:none}.fs-copy-mark.is-copied > :nth-child(2),.fs-copy-mark.is-failed > :nth-child(3){display:block}.fs-copy-mark.is-copied{color:color-mix(in oklab,var(--fs-success) 72%,var(--fs-fg))}.fs-copy-mark.is-failed{color:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg))}';
 export const COPY_BUTTON_STYLE: readonly string[] = [BUTTON_CSS, OWN_CSS];
 const adopt = adoptWith(...COPY_BUTTON_STYLE);
@@ -50,7 +56,7 @@ export function mountCopy(el: Element | null | undefined): void {
 }
 
 /** Writes to the clipboard, and the old way on a page without https, where browsers offer no clipboard. */
-async function write(button: HTMLElement, text: string): Promise<boolean> {
+async function write(text: string, button: Element): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -65,30 +71,37 @@ async function write(button: HTMLElement, text: string): Promise<boolean> {
     field.select();
     const done = doc.execCommand('copy');
     field.remove();
-    button.focus({ preventScroll: true });
+    (button as HTMLElement).focus({ preventScroll: true });
     return done;
   }
 }
 
 export interface Copier {
+  /** Copies `text`, says how it went, and gives whether the browser let it. */
+  copy(text: string, button?: Element): Promise<boolean>;
   press(button: HTMLElement): Promise<void>;
   stop(): void;
 }
 
 /** What a press does. `draw` gets the state, which goes back after two seconds. */
-export function createCopier(read: () => { value: CopyButtonProps['value']; messages?: CopyButtonProps['messages'] | undefined }, draw: (state: CopyState) => void, say: (text: string) => void, onCopy: (done: boolean) => void): Copier {
+export function createCopier(read: () => { value?: CopyButtonProps['value']; messages?: CopyButtonProps['messages'] | undefined }, draw: (state: CopyState) => void, say: (text: string) => void, onCopy?: (done: boolean) => void): Copier {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return {
-    async press(button) {
-      const { value } = read();
-      const done = await write(button, typeof value === 'function' ? value() : value);
+  const copier: Copier = {
+    async copy(text, button = document.activeElement ?? document.body) {
+      const done = await write(text, button);
       const state = done ? 'copied' : 'failed';
       draw(state);
       say(word(state, read().messages));
-      onCopy(done);
+      onCopy?.(done);
       clearTimeout(timer);
       timer = setTimeout(() => draw('idle'), 2000);
+      return done;
+    },
+    async press(button) {
+      const { value = '' } = read();
+      await copier.copy(typeof value === 'function' ? value() : value, button);
     },
     stop: () => clearTimeout(timer),
   };
+  return copier;
 }

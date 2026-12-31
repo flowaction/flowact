@@ -45,7 +45,7 @@ Below is every Svelte component with an example and its props, generated from th
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden)
 
 ## Button
 
@@ -6320,6 +6320,112 @@ Sets the writing direction of a part of the page, popups included.
 | `dir` | `'ltr' \| 'rtl'` |  | Left out, the part keeps the direction around it. |
 
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```svelte
+<script lang="ts">
+  import { Button, Kbd, useShortcut } from 'flowact/svelte';
+
+  const save = () => console.log('saved');
+  useShortcut('mod+s', save);
+</script>
+
+<Button onPress={save}>Save <Kbd>Ctrl S</Kbd></Button>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `string \| false \| undefined \| (() => string \| false \| undefined)` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off, and a function can say so later. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either. Call it in the script of a component.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```svelte
+<script lang="ts">
+  import { Button, DropdownMenu, useClipboard } from 'flowact/svelte';
+
+  const clipboard = useClipboard();
+</script>
+
+<DropdownMenu items={[{ label: 'Copy the number', onSelect: () => clipboard.copy('A-1042') }]}>
+  {#snippet trigger(props)}<Button {...props}>{clipboard.state === 'copied' ? 'Copied' : 'Order A-1042'}</Button>{/snippet}
+</DropdownMenu>
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `'idle' \| 'copied' \| 'failed'` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+Call it in the script of a component. Read `clipboard.state` where it is used: a copy in a variable does not change.
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```svelte
+<script lang="ts">
+  import { Card, useElementSize } from 'flowact/svelte';
+
+  const box = useElementSize();
+</script>
+
+<div {@attach box.ref}><Card>{(box.size?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday'}</Card></div>
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `ElementSize \| undefined` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | What `{@attach}` puts on the element. |
+
+A container query in CSS needs no script, so use one where only the style changes. Read `box.size` where it is used: a copy in a variable does not change.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```svelte
+<script lang="ts">
+  import { Button, Dialog, useOpen, useShortcut } from 'flowact/svelte';
+
+  const help = useOpen();
+  useShortcut('?', help.toggle);
+</script>
+
+<Button onPress={help.show}>Help</Button>
+<Dialog title="Help" bind:open={help.open}>Press ? to open this from anywhere.</Dialog>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `boolean` | Whether it is open. `bind:open` can write it. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. Fits `onOpenChange` of a component. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this. Read `help.open` where it is used: a copy in a variable does not change.
 
 ## VisuallyHidden
 

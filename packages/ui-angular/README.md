@@ -79,7 +79,7 @@ Below is every Angular component with an example and its props, generated from t
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
 
 ## Button
 
@@ -6715,6 +6715,142 @@ export class DirectionExample {}
 | `dir` | `'ltr' \| 'rtl'` |  | Left out, the part keeps the direction around it. |
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Kbd, useShortcut } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-shortcut-example',
+  imports: [Button, Kbd],
+  template: `
+    <button fsButton (press)="save()">Save <kbd fsKbd>Ctrl S</kbd></button>
+  `,
+})
+export class UseShortcutExample {
+  protected readonly save = () => console.log('saved');
+
+  constructor() {
+    useShortcut('mod+s', this.save);
+  }
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `string \| false \| undefined \| (() => string \| false \| undefined)` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off, and a signal or a function can say so later. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either. Call it where `inject` works, such as a field of the class.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, DropdownMenu, Trigger, useClipboard } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-clipboard-example',
+  imports: [Button, DropdownMenu, Trigger],
+  template: `
+    <button fsButton [fsTrigger]="menu">{{ clipboard.state() === 'copied' ? 'Copied' : 'Order A-1042' }}</button>
+    <fs-dropdown-menu #menu [items]="items" />
+  `,
+})
+export class UseClipboardExample {
+  protected readonly clipboard = useClipboard();
+  protected readonly items = [{ label: 'Copy the number', onSelect: () => this.clipboard.copy('A-1042') }];
+}
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `Signal<'idle' \| 'copied' \| 'failed'>` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+Call it where `inject` works, such as a field of the class.
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```ts
+import { Component } from '@angular/core';
+import { Card, FsMount, useElementSize } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-element-size-example',
+  imports: [Card, FsMount],
+  template: `
+    <div [fsMount]="box.ref"><div fsCard>{{ (box.size()?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday' }}</div></div>
+  `,
+})
+export class UseElementSizeExample {
+  protected readonly box = useElementSize();
+}
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `Signal<ElementSize \| undefined>` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | What `[fsMount]` puts on the element. |
+
+A container query in CSS needs no script, so use one where only the style changes.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Dialog, useOpen, useShortcut } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-open-example',
+  imports: [Button, Dialog],
+  template: `
+    <button fsButton (press)="help.show()">Help</button>
+    <fs-dialog title="Help" [(open)]="help.open">Press ? to open this from anywhere.</fs-dialog>
+  `,
+})
+export class UseOpenExample {
+  protected readonly help = useOpen();
+
+  constructor() {
+    useShortcut('?', this.help.toggle);
+  }
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `WritableSignal<boolean>` | Whether it is open. `[(open)]` can write it. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this.
 
 ## VisuallyHidden
 

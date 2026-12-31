@@ -1,5 +1,5 @@
 /** UI kit guide, Angular: the sections of ui-guide-react.tsx. */
-import { Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, Trigger, useForm, type FormValues } from '@flowact/ui-angular';
+import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, Select, TableOfContents, Tour, Trigger, useClipboard, useElementSize, useForm, useOpen, useShortcut, type FormValues } from '@flowact/ui-angular';
 import { Component, signal, provideZonelessChangeDetection } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
@@ -7,7 +7,7 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
 
 @Component({
   selector: 'fs-ui-guide',
-  imports: [Button, Checkbox, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, Trigger],
+  imports: [Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, Select, TableOfContents, Tour, Trigger],
   template: `<main class="ui-inputs">
     <section id="form">
       <h2>Form state</h2>
@@ -40,6 +40,16 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
       <button fsButton [fsTrigger]="notes">Notes</button>
       <fs-floating-panel #notes title="Notes" [defaultPlace]="PLACE" (placeChange)="placed($event)"><input fsInput aria-label="Note" /></fs-floating-panel>
     </section>
+    <section id="helpers">
+      <h2>Helpers</h2>
+      <fs-collapsible label="More" [(open)]="more.open">Everything else</fs-collapsible>
+      <input fsInput aria-label="Remark" />
+      <button fsButton (press)="clipboard.copy('A-1042')">Copy the number</button>
+      <output data-of="copied">{{ clipboard.state() }}</output>
+      <button fsButton (press)="wide.toggle()">Wider</button>
+      <div [fsMount]="box.ref" [style.width.px]="wide.open() ? 320 : 200" [style.height.px]="20"></div>
+      <output data-of="size">{{ box.size() ? box.size()!.width + ' by ' + box.size()!.height : 'no size' }}</output>
+    </section>
     <section id="contents">
       <h2>Table of contents</h2>
       <fs-table-of-contents target="#article" (navigate)="change('went', $event.id)" />
@@ -65,10 +75,19 @@ class PageComponent {
   readonly placed = placed;
   readonly touring = signal(false);
   readonly form = useForm({ rows: { lines: LINES } });
+  readonly more = useOpen();
+  readonly clipboard = useClipboard({ messages: { copied: 'Order number copied' } });
+  readonly box = useElementSize();
+  readonly wide = useOpen();
   readonly save = (values: FormValues): void => {
     saved(values);
     this.form.keep();
   };
+
+  constructor() {
+    useShortcut('n', this.more.toggle);
+    useShortcut(() => this.more.open() && 'mod+j', this.more.hide);
+  }
 }
 
 const appRef = await createApplication({ providers: [provideZonelessChangeDetection()] });

@@ -49,7 +49,7 @@ Below is every Vue component with an example and its props, generated from the t
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden)
 
 ## Button
 
@@ -6166,6 +6166,121 @@ import { Button, Direction } from 'flowact/vue';
 | default slot | slot |  | The content. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```vue
+<script setup lang="ts">
+import { Button, Kbd, useShortcut } from 'flowact/vue';
+
+const save = () => console.log('saved');
+useShortcut('mod+s', save);
+</script>
+
+<template>
+  <Button @press="save">Save <Kbd>Ctrl S</Kbd></Button>
+</template>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `MaybeRefOrGetter<string \| false \| undefined>` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off, and a function can say so later. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either. Call it in `setup`.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```vue
+<script setup lang="ts">
+import { Button, DropdownMenu, useClipboard } from 'flowact/vue';
+
+const clipboard = useClipboard();
+const items = [{ label: 'Copy the number', onSelect: () => clipboard.copy('A-1042') }];
+</script>
+
+<template>
+  <DropdownMenu :items="items">
+    <template #trigger="props"><Button v-bind="props">{{ clipboard.state === 'copied' ? 'Copied' : 'Order A-1042' }}</Button></template>
+  </DropdownMenu>
+</template>
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `'idle' \| 'copied' \| 'failed'` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+Call it in `setup`. Read `clipboard.state` where it is used: a copy in a variable does not change.
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```vue
+<script setup lang="ts">
+import { Card, useElementSize } from 'flowact/vue';
+
+const box = useElementSize();
+</script>
+
+<template>
+  <div :ref="box.ref"><Card>{{ (box.size?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday' }}</Card></div>
+</template>
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `ElementSize \| undefined` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | The `ref` of the element, or of a component with one root. |
+
+A container query in CSS needs no script, so use one where only the style changes. Read `box.size` where it is used: a copy in a variable does not change.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```vue
+<script setup lang="ts">
+import { Button, Dialog, useOpen, useShortcut } from 'flowact/vue';
+
+const help = useOpen();
+useShortcut('?', help.toggle);
+</script>
+
+<template>
+  <Button @press="help.show">Help</Button>
+  <Dialog title="Help" v-model:open="help.open">Press ? to open this from anywhere.</Dialog>
+</template>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `boolean` | Whether it is open. `v-model:open` can write it. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this. Read `help.open` where it is used: a copy in a variable does not change.
 
 ## VisuallyHidden
 
