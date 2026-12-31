@@ -1,7 +1,8 @@
 name: CI
 
-# For a pull request to main or by hand: the checks that need no browser, on Ubuntu, and the two sites in Chrome, on
-# macOS, where their tests are written. The browser suite of the kit is browser.yml.
+# For a pull request to main or by hand, on Ubuntu: the checks that need no browser, and the two sites in Chrome. The
+# macOS runner has three cores and draws without a GPU, and one page after another ran out of time there. The browser
+# suite of the kit is browser.yml.
 on:
   workflow_dispatch:
   pull_request:
@@ -33,7 +34,7 @@ jobs:
 
   sites:
     name: ${{ matrix.app }} in Chrome
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false

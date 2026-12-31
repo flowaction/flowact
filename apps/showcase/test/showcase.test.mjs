@@ -6,6 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import { availableParallelism } from 'node:os';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
 import { DOCS, NPM, REPOSITORY } from '../src/name.ts';
@@ -112,10 +113,10 @@ test('the scene of every set draws, and nothing sticks out of its place', { skip
   }
 });
 
-/** Runs `check` over the list, six at a time. */
+/** Runs `check` over the list, six at a time, or one for each core where there are fewer. */
 const each = async (list, check) => {
   const rest = [...list];
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
     while (rest.length) await check(rest.shift());
   }));
 };
