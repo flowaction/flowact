@@ -1583,6 +1583,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     hours: {
         type: PropType<Options["hours"]>;
     };
+    narrow: {
+        type: PropType<Options["narrow"]>;
+    };
     calendar: {
         type: PropType<Options["calendar"]>;
     };
@@ -1733,6 +1736,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     hours: {
         type: PropType<Options["hours"]>;
+    };
+    narrow: {
+        type: PropType<Options["narrow"]>;
     };
     calendar: {
         type: PropType<Options["calendar"]>;

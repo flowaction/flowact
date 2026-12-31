@@ -282,6 +282,7 @@ export const SCHEDULER = {
   minEventWidth: 'recreate',
   scrollHour: 'recreate',
   hours: 'recreate',
+  narrow: 'recreate',
   calendar: 'setter',
   blocked: 'live',
   readOnly: 'live',

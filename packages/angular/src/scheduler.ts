@@ -105,6 +105,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() minEventWidth?: number | undefined;
   @Input() scrollHour?: number | undefined;
   @Input() hours?: SchedulerOptions<R, U>['hours'];
+  @Input() narrow?: SchedulerOptions<R, U>['narrow'];
   @Input() calendar?: SchedulerOptions<R, U>['calendar'];
   @Input() blocked?: SchedulerOptions<R, U>['blocked'];
   @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];

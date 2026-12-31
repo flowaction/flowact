@@ -373,6 +373,10 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly create?: (range: EventRange, copied?: R) => R | null;
     readonly dropIn?: (drop: DropIn) => R | null;
     readonly view?: SchedulerView;
+    readonly narrow?: {
+        readonly width: number;
+        readonly view: SchedulerView;
+    };
     readonly views?: readonly SchedulerView[];
     readonly date?: WallTime;
     readonly weekStart?: Weekday;

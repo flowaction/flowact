@@ -61,6 +61,7 @@ export const Scheduler = defineComponent({
     minEventWidth: { type: Number },
     scrollHour: { type: Number },
     hours: { type: Object as PropType<Options['hours']> },
+    narrow: { type: Object as PropType<Options['narrow']> },
     calendar: { type: Object as PropType<Options['calendar']> },
     blocked: { type: Function as PropType<Options['blocked']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },

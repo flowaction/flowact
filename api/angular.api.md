@@ -432,6 +432,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     minEventWidth?: number | undefined;
     scrollHour?: number | undefined;
     hours?: SchedulerOptions<R, U>['hours'];
+    narrow?: SchedulerOptions<R, U>['narrow'];
     calendar?: SchedulerOptions<R, U>['calendar'];
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];

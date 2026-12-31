@@ -248,6 +248,13 @@ export interface SchedulerOptions<R, U = unknown> {
   /** Default 'week', or the first of `views` when it leaves 'week' out. */
   readonly view?: SchedulerView;
   /**
+   * The view to show while the scheduler itself, not the window, is narrower than `width` px, such as `agenda` or `day`
+   * on a phone. At `width` or wider the view from before comes back, unless another one was picked meanwhile, which
+   * then stays. The date stays, `onViewChange` is not called, and a view `views` leaves out is a TypeError as for
+   * `view`. Default none.
+   */
+  readonly narrow?: { readonly width: number; readonly view: SchedulerView };
+  /**
    * The view buttons to show, in this order. Default: every view the scheduler has. A listed view needs its option
    * (`gridView`, `period`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
    */
@@ -639,7 +646,7 @@ const STYLE = `
 .fs-sched-agenda-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:0 12px;border-bottom:1px solid var(--fs-sched-line);font-size:13px}
 .fs-sched-agenda-row[data-day]{font-weight:600;background:var(--fs-surface-1,#f6f8fa)}
 .fs-sched-agenda-row>.fs-sched-when{flex:0 0 160px;color:var(--fs-muted-fg,#57606a)}
-dialog.fs-sched-dialog{width:400px;max-width:calc(100vw - 32px);margin:auto;color:var(--fs-fg,inherit);font:inherit;font-size:14px}
+dialog.fs-sched-dialog{width:400px;max-width:calc(100vw - 26px - 2 * var(--fs-card-pad,20px));margin:auto;color:var(--fs-fg,inherit);font:inherit;font-size:14px}
 dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-dialog::backdrop{background:rgba(9,30,66,.4)}
 .fs-sched-dialog h2,.fs-sched-dialog p{margin:0}
@@ -1021,6 +1028,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   };
   let view: SchedulerView = options.view ?? (listed && !listed.includes('week') ? listed[0]! : 'week');
   viewOk(view);
+  /** The view to go back to once there is room again; null while there is room, or when another view was picked meanwhile. */
+  let roomy: SchedulerView | null = null;
+  const narrow = options.narrow;
+  if (narrow) viewOk(narrow.view);
+  let isNarrow = narrow !== undefined && container.clientWidth > 0 && container.clientWidth < narrow.width;
+  if (isNarrow) {
+    roomy = view;
+    view = narrow!.view;
+  }
   let date: WallTime = options.date ?? now();
   /** An unknown calendar id throws here, not on the first month or year view. */
   if (calendarSystem !== undefined) calendarCell('month', date, calendarSystem);
@@ -4697,7 +4713,19 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     pruneSelected();
   });
   const unsubscribeResources = res?.records.subscribe?.(() => (isTimeline(view) || view === 'units') && render());
+  /** Changes to and from the `narrow` view as the scheduler crosses its width. A hidden scheduler has no width to read. */
+  function fitView(): void {
+    const width = root.clientWidth;
+    if (!narrow || width === 0 || width < narrow.width === isNarrow) return;
+    isNarrow = !isNarrow;
+    const was = view;
+    if (!isNarrow && roomy !== null) navigate(date, roomy);
+    if (!isNarrow || was === narrow.view) return;
+    navigate(date, narrow.view);
+    roomy = was;
+  }
   const resized = new ResizeObserver(() => {
+    fitView();
     unitCols?.resize();
     const width = firstShown(timeCols)?.clientWidth;
     if ((width !== undefined && fitIn(width) !== fit) || (timeline && laneWidth(timeline.surface === 'time') !== timeline.width) || (view === 'month' && monthFit() !== monthLanes)) render();
@@ -4778,6 +4806,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     viewRange(nextView, next, rangeOptions);
     cancelGesture(false);
     if (nextView !== view) {
+      roomy = null;
       keepScroll = null;
       laneScroll = null;
     }
