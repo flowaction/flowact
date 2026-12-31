@@ -19,13 +19,13 @@ const input = Object.fromEntries(readdirSync(root).filter((f) => f.endsWith('.ht
  * `@angular/core`. The Angular packages ship partial declarations (`ɵɵngDeclare*`), which the Angular linker turns into
  * full definitions. Compiled at runtime (JIT), a page would need `@angular/compiler` and `'unsafe-eval'` in its CSP.
  */
-export function angularAot(pages: () => string[]): Plugin {
+export function angularAot(pages: () => string[], config = 'tsconfig.json'): Plugin {
   const compiled = new Map<string, string>();
   return {
     name: 'angular-aot',
     enforce: 'pre',
     buildStart() {
-      const { options } = readConfiguration(fileURLToPath(new URL('tsconfig.json', root)), {
+      const { options } = readConfiguration(fileURLToPath(new URL(config, root)), {
         noEmit: false,
         outDir: fileURLToPath(new URL('aot/', root)),
         rewriteRelativeImportExtensions: true,

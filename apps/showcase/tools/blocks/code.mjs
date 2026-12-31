@@ -83,7 +83,7 @@ export function coder(scope, checker, lang) {
     }
     if (isSet(node)) return lang.inside ? lang.inside(put(node)) : put(node);
     if (isFunction(node)) return fn(node);
-    if (isRef(node)) return lang.get(node.expression.text, scope.kindOf(node.expression), drawing);
+    if (isRef(node)) return lang.get(node.expression.text, scope.kindOf(node.expression), drawing, node);
     if (ts.isTypeNode(node)) return lang.type?.(node, drawing);
     if (ts.isIdentifier(node)) {
       if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) return undefined;
@@ -95,9 +95,11 @@ export function coder(scope, checker, lang) {
       if (set) return `(${param}${/^(string|number|boolean)$/.test(known) ? `: ${known}` : ''}) => ${lang.block?.(lang.set(set, param, drawing)) ?? `{ ${lang.set(set, param, drawing)}; }`}`;
       const kind = scope.kindOf(node);
       let text;
+      const near = !kind && drawing ? lang.bound?.(at(node), node) : undefined;
+      if (near !== undefined) return ts.isShorthandPropertyAssignment(node.parent) ? (near === node.text ? undefined : `${node.text}: ${near}`) : near;
       if (kind === 'store') text = !later(node) && ts.isPropertyAccessExpression(node.parent) ? lang.live(drawing) : lang.get(node.text, 'member', drawing);
       else if (kind === 'prop' && /^on[A-Z]/.test(node.text) && ts.isCallExpression(node.parent) && node.parent.expression === node && lang.emit) return lang.emit(node.text, drawing);
-      else if (kind) text = (['state', 'derived'].includes(kind) && before.get(node.text)) || lang.get(node.text, kind, drawing);
+      else if (kind) text = (['state', 'derived'].includes(kind) && before.get(node.text)) || lang.get(node.text, kind, drawing, node);
       else if (drawing && lang.outer && isOuter(at(node))) text = lang.outer(node.text);
       if (text === undefined || text === node.text) return undefined;
       return ts.isShorthandPropertyAssignment(node.parent) ? `${node.text}: ${text}` : text;
@@ -111,7 +113,7 @@ export function coder(scope, checker, lang) {
     /** In a template. */
     seen: (node) => { const was = drawing; drawing = true; try { return ex(node); } finally { drawing = was; } },
     steps: (node) => { const was = drawing; drawing = true; try { return steps(node); } finally { drawing = was; } },
-    acts, isSet, at,
+    acts, isSet, at, put,
     keeps: (node) => kept(node, scope).size > 0,
   };
 }

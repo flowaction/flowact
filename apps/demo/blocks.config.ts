@@ -17,7 +17,7 @@ const pages = (process.env['BLOCKS'] ?? 'react,vue,svelte,angular').split(',');
 export default defineConfig({
   root,
   plugins: [
-    pages.includes('angular') && angularAot(() => [`${root}angular.ts`, ...readdirSync(made).map((file) => made + file)]),
+    pages.includes('angular') && angularAot(() => [`${root}angular.ts`, ...readdirSync(made).map((file) => made + file)], 'tsconfig.blocks.json'),
     react(), vue(), svelte(),
   ],
   define: { ngDevMode: 'false' },

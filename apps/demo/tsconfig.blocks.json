@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "exactOptionalPropertyTypes": false, "lib": ["ES2024", "DOM", "DOM.Iterable"] },
+  "angularCompilerOptions": { "strictTemplates": true },
   "include": ["src/blocks"]
 }

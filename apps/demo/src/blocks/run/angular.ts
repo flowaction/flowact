@@ -4,11 +4,13 @@ import { createApplication } from '@angular/platform-browser';
 import { Toaster } from '@flowact/ui-angular';
 import { block, root } from './page.ts';
 
-// The class of the block is the last one of its file: what stands before it is what it uses.
-const classes = Object.values(await block<Record<string, unknown>>(import.meta.glob(['../angular/*.ts', '!../angular/{orders,plan}.ts']))).filter((one) => typeof one === 'function');
+// A file may hold the parts of the block too. The block has the name of its file.
+const name = new URLSearchParams(location.search).get('name')!.replace(/(?:^|-)(\w)/g, (_, c: string) => c.toUpperCase());
+const found = await block<Record<string, Type<unknown>>>(import.meta.glob(['../angular/*.ts', '!../angular/{orders,plan}.ts']));
+const Block = found[name] ?? Object.values(found).at(-1);
 @Component({ selector: 'app-root', imports: [NgComponentOutlet, Toaster], template: '<ng-container *ngComponentOutlet="block" /><fs-toaster />' })
 class App {
-  protected readonly block = classes.at(-1) as Type<unknown>;
+  protected readonly block = Block as Type<unknown>;
 }
 const app = await createApplication({ providers: [provideZonelessChangeDetection()] });
 app.bootstrap(App, root);

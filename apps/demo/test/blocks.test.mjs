@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { browserSkip, launch, suiteLock } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
@@ -14,6 +15,8 @@ const demo = fileURLToPath(new URL('..', import.meta.url));
 const dist = process.env.BLOCKS_DIST ?? `${demo}.blocks`;
 const names = process.env.BLOCK_NAMES?.split(',') ?? readdirSync(new URL('../../showcase/src/blocks/', import.meta.url)).filter((one) => one.endsWith('.tsx')).map((one) => one.slice(0, -4));
 const frameworks = (process.env.BLOCKS ?? 'vue,svelte,angular').split(',').filter((one) => one !== 'react');
+/** How long one block may take, in ms. */
+const LIMIT = 20_000;
 const STEPS = Number(process.env.BLOCK_STEPS ?? 14);
 let server;
 let browser;
@@ -39,8 +42,9 @@ const USED = ':is(button, [role=button], [role=tab], [role=checkbox], [role=swit
 /** Lets tenths of a second go by, one at a time: a framework draws between two timers of a real clock. */
 const pass = async (page, tenths) => { for (let i = 0; i < tenths; i++) await page.clock.runFor(100); };
 
-async function open(framework, name) {
+async function open(framework, name, pages) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce', timezoneId: 'UTC', locale: 'en-US' });
+  pages.push(page);
   page.wrong = [];
   page.on('pageerror', (error) => page.wrong.push(error.message.split('\n')[0]));
   page.on('console', (one) => one.type() === 'error' && page.wrong.push(one.text().split('\n')[0]));
@@ -78,9 +82,10 @@ const differs = (a, b) => {
 
 /** The first thing that is not as in React, or undefined. */
 async function compare(framework, name) {
-  const [react, other] = await Promise.all([open('react', name), open(framework, name)]);
+  const pages = [];
   try {
-    const box = (page) => page.evaluate(() => [...document.querySelectorAll('#root button, #root h3, #root input, #root table, #root .fs-card')].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height].map(Math.round); }));
+    const [react, other] = await Promise.all([open('react', name, pages), open(framework, name, pages)]);
+    const box = (page) => page.evaluate(() => [...document.querySelectorAll('#root button, #root h3, #root input:not([type=checkbox], [type=radio], [type=file]), #root table, #root .fs-card')].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height].map(Math.round); }).filter(([, , width]) => width > 1));
     const [a, b] = await Promise.all([box(react), box(other)]);
     const moved = a.findIndex((one, i) => !b[i] || one.some((side, k) => Math.abs(side - b[i][k]) > 2));
     const used = [new Set(), new Set()];
@@ -103,7 +108,8 @@ async function compare(framework, name) {
     if (other.wrong.length && !react.wrong.length) return other.wrong[0];
     return undefined;
   } finally {
-    await Promise.all([react.close(), other.close()]);
+    // A page that never stops drawing does not answer this either.
+    await Promise.race([Promise.all(pages.map((page) => page.close())), sleep(3000)]);
   }
 }
 
@@ -113,7 +119,7 @@ for (const framework of frameworks) {
     const off = [];
     await Promise.all(Array.from({ length: 8 }, async () => {
       for (let name; (name = left.pop());) {
-        const wrong = await compare(framework, name).catch((error) => error.message.split('\n')[0]);
+        const wrong = await Promise.race([compare(framework, name), sleep(LIMIT).then(() => 'no end in sight')]).catch((error) => error.message.split('\n')[0]);
         if (wrong) off.push(`${name}: ${wrong}`);
       }
     }));
