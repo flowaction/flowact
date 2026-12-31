@@ -36,7 +36,7 @@ import { MAX_CELLS, NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine,
 import { createPopup } from './popup.ts';
 import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions } from './sheet.ts';
 import { STATE, type GridState } from './state.ts';
-import { placeRows, type PinnedRows } from './rows.ts';
+import { groupSpans, placeRows, type PinnedRows } from './rows.ts';
 import { planRowMove, rankedIds, rankingOf, type RowOrder, type RowPlace } from './order.ts';
 import {
   EMPTY_SELECTION,
@@ -216,6 +216,11 @@ export interface GridOptions<R> {
    * grid's height.
    */
   readonly pinnedRows?: PinnedRows;
+  /**
+   * Keeps the header of a group, and those of the groups it is in, at the top of the rows while the group scrolls
+   * under it. The next group pushes it away. For `query.groupBy`; a tree parent does not stay.
+   */
+  readonly stickyGroups?: boolean;
   /** Cell ranges: drag, Shift+click, Shift+arrows, Ctrl/Cmd+click for another range, and a fill handle. */
   readonly cellSelection?: boolean;
   /**
@@ -557,6 +562,9 @@ const STYLE = `
 /* The pinned rows, in the flow at the two ends of the body, so they stick to the scrollport's while rows pass behind. */
 .fs-grid-pins{position:sticky;flex:none;z-index:2;background:var(--fs-grid-bg,var(--fs-bg,#fff));box-shadow:0 0 0 1px var(--fs-border-strong,#a1a1aa)}
 .fs-grid-pins[hidden]{display:block;visibility:hidden}
+.fs-grid-pins>.fs-grid-row{background:inherit}
+/* The headers of the groups now scrolled through, drawn over the rows, under the pinned ones. */
+.fs-grid-stuck{position:absolute;top:100%;inset-inline-start:0;z-index:-1;visibility:visible}
 .fs-grid-cell{box-sizing:border-box;flex:none;height:100%;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:calc(var(--fs-grid-rh) - 1px);border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7));text-align:left}
 .fs-grid[dir=rtl] .fs-grid-cell{text-align:right}
 .fs-grid-text{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -1086,6 +1094,13 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
   const pinTop = pinBox();
   const pinBottom = pinBox();
+  // Copies for the eye alone: the group rows themselves stay in their places, where a screen reader and the keyboard find them.
+  const stuckBox = doc.createElement('div');
+  stuckBox.className = 'fs-grid-stuck';
+  stuckBox.setAttribute('aria-hidden', 'true');
+  const stuckRows: Slot[] = [];
+  /** The groups whose header stays now, outermost first, with how far the next group pushed it up. */
+  let stuck: readonly { readonly row: number; readonly push: number }[] = [];
   grid.append(...bandRows, head, ...(filterRow ? [filterRow] : []), body, footRow);
   const liveRegion = doc.createElement('div');
   liveRegion.className = 'fs-grid-live';
@@ -1881,6 +1896,55 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     return { el, cells: new Map(), group: null, stamp: -1 };
   };
 
+  const sticky = options.stickyGroups === true && !pivot && !open;
+  let spans: { readonly of: DerivedRows; readonly at: ReturnType<typeof groupSpans> } | null = null;
+  const spansNow = (): ReturnType<typeof groupSpans> => (spans?.of === derived ? spans : (spans = { of: derived, at: groupSpans(derived.rows) })).at;
+  /** The height the headers kept over row `i` take: one row for each group it is in. */
+  const stuckOver = (i: number): number => {
+    if (!sticky) return 0;
+    const row = derived.rows[i];
+    return rh * (row?.kind === 'group' ? row.depth : row && row.group !== null ? (query.groupBy?.length ?? 0) : 0);
+  };
+  const depthOf = (g: number): number => (derived.rows[g] as Extract<Row, { kind: 'group' }>).depth;
+  const stuckNow = (): typeof stuck => {
+    const out: { row: number; push: number }[] = [];
+    if (!sticky || !query.groupBy?.length || derived.rows.length <= pt + pb) return out;
+    const { own, outer, end } = spansNow();
+    const y = rowPos() + pinnedTop();
+    for (let d = 0; d < query.groupBy.length; d++) {
+      const at = y + d * rh;
+      let g = own[rowAt(at)] as number;
+      while (g >= 0 && depthOf(g) > d) g = outer[g] as number;
+      if (g < 0 || depthOf(g) !== d || rowTop(g) >= at) break;
+      out.push({ row: g, push: Math.min(0, rowTop(end[g] as number) - at - rh) });
+    }
+    return out;
+  };
+  const drawStuck = (): void => {
+    if (!sticky) return;
+    stuck = stuckNow();
+    stuck.forEach(({ row, push }, d) => {
+      let s = stuckRows[d];
+      if (!s) {
+        const el = doc.createElement('div');
+        el.setAttribute('role', 'row');
+        stuckBox.append(el);
+        stuckRows.push((s = { el, cells: new Map(), group: null, stamp: -1 }));
+      }
+      s.el.hidden = false;
+      s.el.style.top = `${d * rh + push}px`;
+      s.el.style.zIndex = String(-d);
+      if (s.stamp === stamp && s.el.dataset.row === String(row)) return;
+      s.stamp = stamp;
+      s.el.dataset.row = String(row);
+      const r = derived.rows[row] as Extract<Row, { kind: 'group' }>;
+      const cls = rowClass?.(r, undefined);
+      s.el.className = cls ? `fs-grid-row ${cls}` : 'fs-grid-row';
+      drawGroup(s, r, false);
+    });
+    for (const s of stuckRows.slice(stuck.length)) s.el.hidden = true;
+  };
+
   /** Mounts the row window plus the focused row; draws rows that are new or stale. */
   const render = (): void => {
     if (range) {
@@ -1924,6 +1988,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     for (const i of rows) if (!win || (i >= win.start && i < win.end)) order.push((mounted.get(i) as Slot).el);
     placeInOrder([...order, pinBottom]);
     for (const at of [want.slice(0, pt), want.slice(want.length - pb)]) placeInOrder(at.map((i) => (mounted.get(i) as Slot).el));
+    drawStuck();
   };
 
   /** Reads scroll position and viewport size into the axes and re-renders when either window moved. */
@@ -1954,6 +2019,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     repositionRows();
     colAxis.setScroll(scrollX());
     if (rowAxis.range() !== rows0) render();
+    else drawStuck();
     if (colAxis.range() === cols0) return;
     drawHeaders();
     for (const [i, s] of mounted) {
@@ -2011,8 +2077,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const reveal = (f: CellFocus): void => {
     goal = f;
     if (f.row >= 0 && f.row < derived.rows.length && !isPinned(f.row)) {
-      const y = rowTop(f.row) - pinnedTop();
-      const h = rowSize(f.row);
+      const over = stuckOver(f.row);
+      const y = rowTop(f.row) - pinnedTop() - over;
+      const h = rowSize(f.row) + over;
       const vh = rowAxis.viewport - pinnedTop() - pinnedBottom();
       const at = rowPos();
       // A row taller than the viewport shows its top: there is no scroll position that shows all of it.
@@ -2164,7 +2231,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * pair comes back to the row it started on even though the rows between were measured on the way.
    */
   const pageRows = (key: NavKey): number => {
-    const vh = rowAxis.viewport - pinnedTop() - pinnedBottom();
+    const vh = rowAxis.viewport - pinnedTop() - pinnedBottom() - stuckOver(focus.row);
     if (rowAxis.axis.kind === 'fixed') return Math.floor(vh / rh);
     const i = Math.min(Math.max(focus.row, 0), Math.max(derived.rows.length - 1, 0));
     if (paged && paged.to === i && (key === 'PageUp') === paged.to > paged.from) return Math.max(1, Math.abs(i - paged.from));
@@ -4141,6 +4208,21 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     else apply(e.shiftKey ? shiftRows(at.row, anchor, mod) : mod ? flipRow(row.id) : selectOnly(sel, row.id));
   };
 
+  if (sticky) {
+    pinTop.append(stuckBox);
+    // The copy takes no focus. A press goes to the group row it stands for, which comes into view under its own groups.
+    for (const type of ['pointerdown', 'mousedown', 'dblclick', 'click'] as const)
+      stuckBox.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === 'mousedown') e.preventDefault();
+        const el = (e.target as Element).closest<HTMLElement>('[data-row]');
+        if (type !== 'click' || !el || session) return;
+        const row = Number(el.dataset.row);
+        if ((e.target as Element).closest('.fs-grid-toggle')) toggle(row);
+        setFocus({ row, col: focus.col }, true);
+      });
+  }
+
   body.addEventListener('pointerdown', (e) => {
     press = null;
     const t = e.target as Element;
@@ -4549,8 +4631,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** The rows on the screen now, the pinned ones too. */
   const seenRows = (): number[] => {
     const at = rowPos();
-    const [y0, y1] = [at + pinnedTop(), at + rowViewport() - pinnedBottom()];
-    return derived.rows.flatMap((_, i) => (isPinned(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
+    const kept = new Set(stuckNow().map((s) => s.row));
+    const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
+    return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
   STATE.set(api, () => [grid, lay, source, rh, placed, pview, refusal, foot, query, staleShown, msgs, open, options.locale, heights, over, seenRows] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;

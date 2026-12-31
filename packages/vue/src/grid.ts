@@ -146,6 +146,8 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
+    stickyGroups: { type: Boolean },
     /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
     pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
     /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */

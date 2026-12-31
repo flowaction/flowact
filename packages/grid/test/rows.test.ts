@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveRows } from '@flowact/data';
-import { placeRows } from '../src/rows.ts';
+import { groupSpans, placeRows } from '../src/rows.ts';
 
 const records = new Map(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, n: i }]));
 const source = { ids: () => [...records.keys()], get: (id: string | number) => records.get(String(id)) };
@@ -19,4 +19,19 @@ test('pinned records leave their place, a filtered one shows, and each shows onc
 test('with no pinned record the derived rows come back as they are', () => {
   const d = deriveRows(source, {});
   assert.equal(placeRows(d, { top: ['gone'] }, exists).rows, d);
+});
+
+test('each row knows its innermost group, and each group where it ends', () => {
+  const d = deriveRows(source, { groupBy: [{ value: (r) => r.n < 3 }, { value: (r) => r.n % 2 }] });
+  const { rows } = placeRows(d, { top: ['d'] }, exists);
+  const { own, end } = groupSpans(rows.rows);
+  rows.rows.forEach((r, i) => {
+    if (r.kind === 'group') assert.equal(own[i], i);
+    else assert.equal(own[i] === -1 ? null : (rows.rows[own[i] as number] as { key: string }).key, r.group);
+  });
+  const ends = rows.rows.flatMap((r, i) => (r.kind === 'group' ? [[r.depth, i, end[i] as number]] : []));
+  for (const [depth, i, to] of ends as [number, number, number][]) {
+    const next = rows.rows.findIndex((r, k) => k > i && r.kind === 'group' && r.depth <= depth);
+    assert.equal(to, next === -1 ? rows.rows.length : next);
+  }
 });

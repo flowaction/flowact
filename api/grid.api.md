@@ -319,6 +319,7 @@ export interface GridOptions<R> {
     readonly checkboxSelection?: boolean;
     readonly rowOrder?: RowOrder<R>;
     readonly pinnedRows?: PinnedRows;
+    readonly stickyGroups?: boolean;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
     readonly selection?: GridSelection | GridQuerySelection;

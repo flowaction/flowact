@@ -760,6 +760,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -883,6 +886,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -938,6 +944,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     headerFilters: boolean;
     rowSelection: boolean;
     checkboxSelection: boolean;
+    stickyGroups: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 

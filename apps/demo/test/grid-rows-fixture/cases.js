@@ -37,4 +37,12 @@ export const cases = {
       options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', cellSelection: true },
     };
   },
+  /** 400 records in 4 regions of 5 teams each. */
+  groups() {
+    const store = make(Array.from({ length: 400 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, region: `Region ${Math.floor(i / 100)}`, team: `Team ${Math.floor((i % 100) / 20)}` })));
+    return {
+      store,
+      options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', stickyGroups: true, query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] } },
+    };
+  },
 };

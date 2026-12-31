@@ -606,6 +606,14 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 - Range mode and a pivot pin no records. They take `totals` alone.
 - Pin fewer rows than fit in the height of the grid. The rows that scroll have only what is left.
 
+## Group headers that stay
+
+`stickyGroups: true` keeps the header of a group at the top of the rows while its records scroll under it. With several levels in `query.groupBy` the headers of the outer groups stay above it, one row each, and the next group pushes them away.
+
+- The header that stays is a copy for the eye. The group row keeps its own place, so `aria-rowindex`, the keyboard, and a screen reader see no second row. A press on the copy goes to the group row, and a press on its arrow opens or shuts the group.
+- A focused row never stands under the headers that stay.
+- A tree parent (`query.parent`) does not stay, and neither does anything in range mode or in a pivot.
+
 ## Column state
 
 ```ts

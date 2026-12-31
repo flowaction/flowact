@@ -22,6 +22,27 @@ export interface PlacedRows {
   readonly bottom: number;
 }
 
+/** Per display row the innermost group row it stands in (a group row: itself), the group around each group, and the index after the last row of each group. -1 outside every group. */
+export function groupSpans(rows: readonly Row[]): { readonly own: Int32Array; readonly outer: Int32Array; readonly end: Int32Array } {
+  const own = new Int32Array(rows.length).fill(-1);
+  const outer = new Int32Array(rows.length).fill(-1);
+  const end = new Int32Array(rows.length);
+  const open: number[] = [];
+  const shut = (depth: number, at: number): void => {
+    while (open.length > depth) end[open.pop() as number] = at;
+  };
+  rows.forEach((row, i) => {
+    if (row.kind === 'group') {
+      shut(row.depth, i);
+      outer[i] = open.at(-1) ?? -1;
+      open.push(i);
+    } else if (row.group === null) shut(0, i);
+    own[i] = open.at(-1) ?? -1;
+  });
+  shut(0, rows.length);
+  return { own, outer, end };
+}
+
 export function placeRows(d: DerivedRows, pins: PinnedRows, exists: (id: Id) => boolean): PlacedRows {
   const seen = new Set<Id>();
   const take = (ids: readonly Id[] = []): RecordRow[] =>
