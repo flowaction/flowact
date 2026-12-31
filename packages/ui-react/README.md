@@ -46,6 +46,8 @@ Below is every React component with an example and its props, generated from the
 
 ## Button
 
+Runs an action when it is pressed, such as save or delete.
+
 `onPress` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `onClick`.
 
 ```tsx
@@ -77,6 +79,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## IconButton
+
+An action shown as an icon alone, with a name that a screen reader reads.
 
 ```tsx
 import { IconButton } from 'flowact/react';
@@ -557,6 +561,8 @@ interface SplitButtonMessages {
 
 ## CopyButton
 
+Copies a text, and says that it did.
+
 ```tsx
 import { CopyButton } from 'flowact/react';
 
@@ -590,6 +596,8 @@ interface CopyButtonMessages {
 ```
 
 ## Form
+
+Checks its fields, says what is wrong, and sends them once.
 
 ```tsx
 import { Button, Field, FieldGroup, Form, Input, type FormValues } from 'flowact/react';
@@ -655,6 +663,8 @@ type FormValues = Record<string, unknown>;
 ```
 
 ## Field
+
+A label, a hint, and an error around one control.
 
 ```tsx
 import { Field, Input } from 'flowact/react';
@@ -751,6 +761,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## Input
+
+One line of text to type.
 
 ```tsx
 import { useState } from 'react';
@@ -861,6 +873,8 @@ interface InputClearMessages {
 
 ## PasswordInput
 
+A password field, with a button that shows what was typed.
+
 ```tsx
 import { useState } from 'react';
 import { PasswordInput } from 'flowact/react';
@@ -903,6 +917,8 @@ interface PasswordInputMessages {
 
 ## NativeSelect
 
+One choice from the list of the browser itself, which works best on a phone.
+
 ```tsx
 import { useState } from 'react';
 import { NativeSelect } from 'flowact/react';
@@ -936,6 +952,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## Select
+
+One or several choices from a short list.
 
 ```tsx
 import { useState } from 'react';
@@ -1011,6 +1029,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Combobox
+
+One or several choices from a long list, found by typing.
 
 ```tsx
 import { useState } from 'react';
@@ -1113,6 +1133,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Checkbox
+
+Turns one choice on or off, alone or in a group.
 
 ```tsx
 import { useState } from 'react';
@@ -1370,7 +1392,7 @@ interface PickerPreset<V> {
 
 ## Calendar
 
-The same calendar, open on the page.
+A month that stays on the page, to pick a day or, with `range`, a start and an end.
 
 ```tsx
 import { useState } from 'react';
@@ -1615,6 +1637,8 @@ interface MonthMessages {
 
 ## NumberInput
 
+A number, typed or stepped, in the format of the reader.
+
 `className` goes to the box, every other native attribute to the text input.
 
 ```tsx
@@ -1770,6 +1794,8 @@ interface RatingMessages {
 
 ## OtpInput
 
+A code of a few digits, with a box for each.
+
 `id` and `aria-*` go to the input over the boxes, the rest to the element around them.
 
 ```tsx
@@ -1808,6 +1834,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## TagsInput
+
+Several short words in one field.
 
 `className` goes to the box, every other native attribute to the text input.
 
@@ -2112,6 +2140,8 @@ interface ColorPickerMessages {
 ```
 
 ## FileUpload
+
+Takes files, dropped or chosen, within the limits you set.
 
 `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's.
 
@@ -2637,6 +2667,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## Tabs
 
+Shows one part of a page at a time, by its tab.
+
 The row of tabs from `items`, and a `TabPanel` for each as its children.
 
 ```tsx
@@ -2852,6 +2884,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## Stepper
 
+Shows the steps of a task, and which one a person is at.
+
 The row of steps from `items`, and a `StepPanel` for each as its children.
 
 ```tsx
@@ -2930,6 +2964,8 @@ interface StepperMessages {
 ```
 
 ## TreeView
+
+Rows inside rows, to open and to pick, such as folders and files.
 
 ```tsx
 import { useState } from 'react';
@@ -3039,6 +3075,8 @@ interface SkipLinkMessages {
 ```
 
 ## Sidebar
+
+The navigation of an app beside its content.
 
 ```tsx
 import { useState } from 'react';
@@ -3237,6 +3275,8 @@ interface SidebarMessages {
 ```
 
 ## NavigationMenu
+
+The links of a site, some with a panel under them.
 
 ```tsx
 import { NavigationMenu, type NavigationMenuItem } from 'flowact/react';
@@ -3696,6 +3736,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## Alert
 
+A message that stays on the page, such as a warning or an error.
+
 `live` reads it out when it appears: `assertive` for an error, `polite` for the rest. Draws `div`, or what `as` names: another element or a router's link.
 
 ```tsx
@@ -3949,6 +3991,11 @@ export function Example() {
 }
 ```
 
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'div'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
+
 ### EmptyIcon
 
 The picture. Draws `div`, or what `as` names: another element or a router's link.
@@ -3968,6 +4015,8 @@ The buttons. Draws `div`, or what `as` names: another element or a router's link
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## ProgressCircle
+
+A ring that shows how far work has come.
 
 Children stand in the middle instead of the value text.
 
@@ -3995,6 +4044,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## Indicator
+
+A count or a dot on the corner of an icon or a picture.
 
 The children are what the mark sits on.
 
@@ -4249,6 +4300,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## Avatar
 
+A picture of a person, or their initials.
+
 Children stand in for the initials, an icon for instance.
 
 ```tsx
@@ -4446,6 +4499,11 @@ export function Example() {
 }
 ```
 
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'div'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
+
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## Code
@@ -4463,6 +4521,11 @@ export function Example() {
   );
 }
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'code'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
 
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
@@ -4482,6 +4545,11 @@ export function Example() {
   );
 }
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'kbd'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
 
 ### KbdGroup
 
@@ -4786,6 +4854,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## Tag
 
+A word that can be picked or taken away.
+
 `icon` is SVG path data or trusted markup as text, or an element such as an icon component.
 
 ```tsx
@@ -4831,6 +4901,8 @@ interface TagMessages {
 
 ## Image
 
+A picture that keeps its place while it loads.
+
 `placeholder` shows while the picture loads and `fallback` when it fails, instead of a plain box and of the `alt` text.
 
 ```tsx
@@ -4858,6 +4930,8 @@ export function Example() {
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## Carousel
+
+Slides to go through, one or several at a time.
 
 `children` draws one slide from its item.
 
@@ -4920,6 +4994,8 @@ interface CarouselMessages {
 ```
 
 ## CodeBlock
+
+Shows code, with line numbers, marked lines, and a button that copies it.
 
 `actions` are buttons of the app beside the one that copies.
 
@@ -5027,6 +5103,8 @@ type ScrollAlign = 'auto' | 'start' | 'center' | 'end';
 ```
 
 ## Message
+
+What one side said in a talk, with a name and a time.
 
 `turn` starts a turn: a MessageScroller puts it near the top. `busy` while its text still comes in, so it is read out once and whole. Draws `article`, or what `as` names: another element or a router's link.
 
@@ -5181,6 +5259,8 @@ Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are
 
 ## MessageScroller
 
+Holds a talk, and stays at its last line while more comes in.
+
 Fills its parent, so give that one a height.
 
 ```tsx
@@ -5217,6 +5297,8 @@ interface MessageScrollerMessages {
 ```
 
 ## PromptInput
+
+A box to write a message in, with a send button.
 
 Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field.
 
@@ -5331,6 +5413,8 @@ interface PromptFileChange {
 
 ## Attachment
 
+A file in a talk, while it is sent and after.
+
 Children are buttons of the app, before the one that removes it.
 
 ```tsx
@@ -5388,7 +5472,9 @@ interface AttachmentMessages {
 
 ## Trace
 
-A list of TraceStep. Draws `ol`, or what `as` names: another element or a router's link.
+The steps an assistant took, each open or folded.
+
+It is a list of `TraceStep`. Draws `ol`, or what `as` names: another element or a router's link.
 
 ```tsx
 import { Trace, TraceStep } from 'flowact/react';
@@ -5402,6 +5488,11 @@ export function Example() {
   );
 }
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'ol'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
 
 ### TraceStep
 
@@ -5433,6 +5524,8 @@ type TraceState = 'pending' | 'running' | 'done' | 'error';
 ```
 
 ## Questionnaire
+
+Questions from an assistant, one at a time or all at once.
 
 ```tsx
 import { Questionnaire, type Question, type QuestionnaireAnswers } from 'flowact/react';
@@ -5534,6 +5627,11 @@ export function Example() {
 }
 ```
 
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'span'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
+
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 
 ## TypingIndicator
@@ -5634,6 +5732,8 @@ type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
 ```
 
 ## Container
+
+Keeps the content of a page at a width that reads well.
 
 Also the box the responsive values of `Stack` and `Columns` measure. Draws `div`, or what `as` names: another element or a router's link.
 
@@ -5861,6 +5961,11 @@ export function Example() {
   );
 }
 ```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `as` | `ElementType` | `'span'` | The element it draws, or a component in its place. |
+| `children` | `ReactNode` |  | The content. |
 
 Attributes of the element, such as `id`, `className`, `data-*` and `aria-*`, are passed on.
 

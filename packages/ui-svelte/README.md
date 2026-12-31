@@ -47,6 +47,8 @@ Below is every Svelte component with an example and its props, generated from th
 
 ## Button
 
+Runs an action when it is pressed, such as save or delete.
+
 `onPress` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `onClick`.
 
 ```svelte
@@ -74,6 +76,8 @@ Below is every Svelte component with an example and its props, generated from th
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## IconButton
+
+An action shown as an icon alone, with a name that a screen reader reads.
 
 ```svelte
 <script lang="ts">
@@ -568,6 +572,8 @@ interface SplitButtonMessages {
 
 ## CopyButton
 
+Copies a text, and says that it did.
+
 `onCopy` gets false where the browser refused.
 
 ```svelte
@@ -601,6 +607,8 @@ interface CopyButtonMessages {
 ```
 
 ## Form
+
+Checks its fields, says what is wrong, and sends them once.
 
 Typed by its schema: `onSubmit` gets what the schema gives out. The shape is the one Svelte writes for a component with generics.
 
@@ -671,6 +679,8 @@ type FormValues = Record<string, unknown>;
 ```
 
 ## Field
+
+A label, a hint, and an error around one control.
 
 `label` and `description` take a snippet for more than text.
 
@@ -764,6 +774,8 @@ The label of a control outside a Field, by `htmlFor` or around it. Inside a Fiel
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Input
+
+One line of text to type.
 
 ```svelte
 <script lang="ts">
@@ -870,6 +882,8 @@ interface InputClearMessages {
 
 ## PasswordInput
 
+A password field, with a button that shows what was typed.
+
 ```svelte
 <script lang="ts">
   import { PasswordInput } from 'flowact/svelte';
@@ -910,6 +924,8 @@ interface PasswordInputMessages {
 
 ## NativeSelect
 
+One choice from the list of the browser itself, which works best on a phone.
+
 ```svelte
 <script lang="ts">
   import { NativeSelect } from 'flowact/svelte';
@@ -940,6 +956,8 @@ interface PasswordInputMessages {
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Select
+
+One or several choices from a short list.
 
 ```svelte
 <script lang="ts">
@@ -1018,6 +1036,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Combobox
+
+One or several choices from a long list, found by typing.
 
 ```svelte
 <script lang="ts">
@@ -1117,6 +1137,8 @@ type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
 ## Checkbox
+
+Turns one choice on or off, alone or in a group.
 
 ```svelte
 <script lang="ts">
@@ -1362,7 +1384,7 @@ interface PickerPreset<V> {
 
 ## Calendar
 
-The same calendar, open on the page.
+A month that stays on the page, to pick a day or, with `range`, a start and an end.
 
 ```svelte
 <script lang="ts">
@@ -1606,6 +1628,8 @@ interface MonthMessages {
 
 ## NumberInput
 
+A number, typed or stepped, in the format of the reader.
+
 `className` goes to the box, every other native attribute to the text input.
 
 ```svelte
@@ -1756,6 +1780,8 @@ type IconSource = string | Component;
 
 ## OtpInput
 
+A code of a few digits, with a box for each.
+
 `id` and `aria-*` go to the input over the boxes, the rest to the element around them.
 
 ```svelte
@@ -1792,6 +1818,8 @@ type IconSource = string | Component;
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## TagsInput
+
+Several short words in one field.
 
 `className` goes to the box, every other native attribute to the text input.
 
@@ -2084,6 +2112,8 @@ interface ColorPickerMessages {
 ```
 
 ## FileUpload
+
+Takes files, dropped or chosen, within the limits you set.
 
 `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's.
 
@@ -2626,6 +2656,8 @@ type TriggerSnippet = Snippet<[props: Record<string, unknown>]>;
 
 ## Tabs
 
+Shows one part of a page at a time, by its tab.
+
 The row of tabs from `items`, and a `TabPanel` for each as its children.
 
 ```svelte
@@ -2845,6 +2877,8 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ## Stepper
 
+Shows the steps of a task, and which one a person is at.
+
 The row of steps from `items`, and a `StepPanel` for each as its children.
 
 ```svelte
@@ -2924,6 +2958,8 @@ interface StepperMessages {
 ```
 
 ## TreeView
+
+Rows inside rows, to open and to pick, such as folders and files.
 
 ```svelte
 <script lang="ts">
@@ -3029,6 +3065,8 @@ interface SkipLinkMessages {
 ```
 
 ## Sidebar
+
+The navigation of an app beside its content.
 
 ```svelte
 <script lang="ts">
@@ -3233,6 +3271,8 @@ interface SidebarState {
 ```
 
 ## NavigationMenu
+
+The links of a site, some with a panel under them.
 
 ```svelte
 <script lang="ts">
@@ -3683,6 +3723,8 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ## Alert
 
+A message that stays on the page, such as a warning or an error.
+
 `live` reads it out when it appears: `assertive` for an error, `polite` for the rest. Draws `div`, or the element `as` names.
 
 ```svelte
@@ -3984,6 +4026,8 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ## ProgressCircle
 
+A ring that shows how far work has come.
+
 Children stand in the middle instead of the value text.
 
 ```svelte
@@ -4009,6 +4053,8 @@ Children stand in the middle instead of the value text.
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Indicator
+
+A count or a dot on the corner of an icon or a picture.
 
 The children are what the mark sits on.
 
@@ -4310,6 +4356,8 @@ The closing rows. Draws `tfoot`, or the element `as` names.
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Avatar
+
+A picture of a person, or their initials.
 
 Children stand in for the initials, an icon for instance.
 
@@ -4929,6 +4977,8 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ## Tag
 
+A word that can be picked or taken away.
+
 `icon` is SVG path data or trusted markup as text, or an element such as an icon component.
 
 ```svelte
@@ -4972,6 +5022,8 @@ interface TagMessages {
 
 ## Image
 
+A picture that keeps its place while it loads.
+
 `placeholder` shows while the picture loads and `fallback` when it fails.
 
 ```svelte
@@ -4996,6 +5048,8 @@ interface TagMessages {
 Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
 ## Carousel
+
+Slides to go through, one or several at a time.
 
 `children` draws one slide from its item and its index. The shape is the one Svelte writes for a component with generics.
 
@@ -5061,6 +5115,8 @@ interface CarouselMessages {
 
 ## CodeBlock
 
+Shows code, with line numbers, marked lines, and a button that copies it.
+
 `actions` are buttons of the app beside the one that copies.
 
 ```svelte
@@ -5120,6 +5176,8 @@ interface CopyButtonMessages {
 
 ## VirtualScroller
 
+Thousands of rows of any height, with only those in view in the page.
+
 Typed by its items, in the shape Svelte writes for a component with generics.
 
 ```svelte
@@ -5167,6 +5225,8 @@ type ScrollAlign = 'auto' | 'start' | 'center' | 'end';
 ```
 
 ## Message
+
+What one side said in a talk, with a name and a time.
 
 `turn` starts a turn: a MessageScroller puts it near the top. `busy` while its text still comes in, so it is read out once and whole. Draws `article`, or the element `as` names.
 
@@ -5347,6 +5407,8 @@ Attributes of the element, such as `id`, `class`, `data-*` and `aria-*`, are pas
 
 ## MessageScroller
 
+Holds a talk, and stays at its last line while more comes in.
+
 Fills its parent, so give that one a height.
 
 ```svelte
@@ -5382,6 +5444,8 @@ interface MessageScrollerMessages {
 ```
 
 ## PromptInput
+
+A box to write a message in, with a send button.
 
 Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field.
 
@@ -5494,6 +5558,8 @@ interface PromptFileChange {
 
 ## Attachment
 
+A file in a talk, while it is sent and after.
+
 `onOpen` makes the whole card a button, and `onRemove` shows the button that takes it away.
 
 ```svelte
@@ -5550,7 +5616,9 @@ interface AttachmentMessages {
 
 ## Trace
 
-A list of TraceStep. Draws `ol`, or the element `as` names.
+The steps an assistant took, each open or folded.
+
+It is a list of `TraceStep`. Draws `ol`, or the element `as` names.
 
 ```svelte
 <script lang="ts">
@@ -5597,6 +5665,8 @@ type TraceState = 'pending' | 'running' | 'done' | 'error';
 ```
 
 ## Questionnaire
+
+Questions from an assistant, one at a time or all at once.
 
 ```svelte
 <script lang="ts">
@@ -5796,6 +5866,8 @@ type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
 ```
 
 ## Container
+
+Keeps the content of a page at a width that reads well.
 
 Also the box the responsive values of `Stack` and `Columns` measure. Draws `div`, or the element `as` names.
 
