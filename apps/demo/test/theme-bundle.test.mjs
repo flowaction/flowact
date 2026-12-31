@@ -113,7 +113,10 @@ const COMPONENTS = [
   // the band under each bar, the line, the texts of the bar name, and the rule that a finished bar does not drag.
   // +124 B: `segmentedInput` handed to the date editors: the grid's part above, and the task dialog's.
   // +33 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createGantt', 'gantt', 84_308, 127_175],
+  // +4,116 B: the collapsed state as data, critical by a measure, capacity over time, a second constraint and its marks
+  // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
+  // the menu gestures. A Gantt with none of these options still carries them.
+  ['createGantt', 'gantt', 84_308, 131_291],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -150,7 +153,8 @@ const COMPONENTS = [
   // +11 B: the quiet text of tabs and segments reads a color of its own, checked against the fill it is on.
   // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createScheduler', 'scheduler', 57_511, 84_396],
+  // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
+  ['createScheduler', 'scheduler', 57_511, 84_584],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -208,7 +212,8 @@ const COMPONENTS = [
   // same `drop` as any other place, with its own refusal, the drop box over the list, and the editor's button.
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimelineView', 'timeline-view', 24_717, 57_586],
+  // +195 B: the same capacity over time.
+  ['createTimelineView', 'timeline-view', 24_717, 57_781],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
