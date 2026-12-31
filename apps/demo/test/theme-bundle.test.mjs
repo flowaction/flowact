@@ -116,7 +116,8 @@ const COMPONENTS = [
   // +4,116 B: the collapsed state as data, critical by a measure, capacity over time, a second constraint and its marks
   // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
   // the menu gestures. A Gantt with none of these options still carries them.
-  ['createGantt', 'gantt', 84_308, 131_291],
+  // +606 B: a status date per project, over its own rows and in the scheduling pass.
+  ['createGantt', 'gantt', 84_308, 131_897],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
