@@ -1,7 +1,8 @@
-import type { Id, RowQuery } from '@flowact/data';
+import type { DerivedRows, Id, RowQuery } from '@flowact/data';
 import type { ColumnState } from './columns.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
+import type { GridPage } from './rows.ts';
 import type { GridPivot, PivotBand, pivotPlan, PivotView } from './pivot.ts';
 
 /** What a user made of a grid, as plain data: `JSON.stringify` it, and give it to a new grid as `view`. */
@@ -19,6 +20,7 @@ export interface GridView {
   readonly pivot?: GridPivot;
   /** Records whose detail is open. */
   readonly openDetails?: readonly Id[];
+  readonly page?: GridPage;
 }
 
 const FOLDS = ['collapsedGroups', 'expandedGroups', 'collapsed', 'expanded'] as const;
@@ -72,6 +74,8 @@ export type GridState<R> = readonly [
   over: number,
   /** The display indexes of the rows on screen. */
   seen: () => readonly number[],
+  /** The rows of every page. */
+  whole: DerivedRows,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

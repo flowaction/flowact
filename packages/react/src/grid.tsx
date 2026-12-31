@@ -134,7 +134,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
   const portals = usePortals();
   const columns = useMemo(() => cellColumns(props.columns, portals), [props.columns, portals]);
   /** What the grid shows now, so a render applies only the props that changed. */
-  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, openDetails: props.openDetails, pinnedRows: props.pinnedRows });
+  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, page: props.page, openDetails: props.openDetails, pinnedRows: props.pinnedRows });
   const recreate = useRecreate(CREATE.map((k) => props[k]));
 
   useLayoutEffect(() => {
@@ -155,11 +155,12 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
       onSelectionChange: (s) => latest.current.onSelectionChange?.(s),
       onOpen: (o) => latest.current.onOpen?.(o),
       onPaste: (r) => latest.current.onPaste?.(r),
+      onPageChange: (v) => latest.current.onPageChange?.(v),
       onOpenDetailsChange: (v) => latest.current.onOpenDetailsChange?.(v),
       onRowsChange: (r) => latest.current.onRowsChange?.(r),
       onQueryChange: (q) => latest.current.onQueryChange?.(q),
     });
-    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection, openDetails: p.openDetails, pinnedRows: p.pinnedRows };
+    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection, page: p.page, openDetails: p.openDetails, pinnedRows: p.pinnedRows };
     engine.current = grid;
     return () => {
       engine.current = null;
@@ -182,9 +183,10 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
     if (props.query !== a.query) grid.setQuery(props.query ?? {});
     if (props.columnState !== a.columnState && props.columnState) grid.setColumnState(props.columnState);
     if (props.selection !== a.selection && props.selection) grid.setSelection(props.selection);
+    if (props.page !== a.page) grid.setPage(props.page ?? null);
     if (props.openDetails !== a.openDetails) grid.setOpenDetails(props.openDetails ?? []);
     if (props.pinnedRows !== a.pinnedRows) grid.setPinnedRows(props.pinnedRows ?? {});
-    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, openDetails: props.openDetails, pinnedRows: props.pinnedRows };
+    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, page: props.page, openDetails: props.openDetails, pinnedRows: props.pinnedRows };
   });
 
   return (

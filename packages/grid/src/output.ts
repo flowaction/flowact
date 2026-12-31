@@ -26,7 +26,7 @@ export interface GridSceneBox {
  * and throws `RangeError` for a grid with no size on screen, hidden or detached.
  */
 export interface GridSceneOptions<R> extends SceneOptions {
-  /** Derived rows `from` (inclusive) to `to` (exclusive), by index into `getRows().rows`. */
+  /** Derived rows `from` (inclusive) to `to` (exclusive), by index into `getRows().rows`, the page shown when the grid has pages. Without it and without `visible`, every page. */
   readonly rows?: { readonly from: number; readonly to: number };
   /**
    * By column id: scene items for a record cell in place of its text, as `render` and `mount` draw it on screen. Clipped
@@ -76,7 +76,7 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
 export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridScene takes a Grid that createGrid made');
-  const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights, over, seen] = read();
+  const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights, over, seen, whole] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
@@ -92,7 +92,7 @@ export function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene
   const tree = root.getAttribute('role') === 'treegrid';
   const title = options.title ?? root.getAttribute('aria-label') ?? msgs.sheet;
   const lang = locale ?? (root.ownerDocument.documentElement.lang || Intl.DateTimeFormat().resolvedOptions().locale);
-  const derived = grid.getRows();
+  const derived = options.rows || options.visible ? grid.getRows() : whole;
   const sorted = grid.getColumnState().sort.filter((s) => lay.index.has(s.col));
   const scene = (items: SceneItem[], width: number, height: number, top: number, start: number, rows: number[], columns: number[]) => ({
     width,

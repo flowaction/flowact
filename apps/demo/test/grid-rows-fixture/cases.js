@@ -54,6 +54,41 @@ export const cases = {
     const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
     return { store, options: { source: store, connection, support, stickyGroups: true, label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
   },
+  /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
+  pages() {
+    const store = make(Array.from({ length: 95 }, (_, i) => ({ id: `r${i}`, region: ['East', 'North', 'South', 'West'][i % 4], n: i })));
+    const pages = [];
+    return {
+      store,
+      pages,
+      options: {
+        source: store,
+        columns: [id, { ...text('region', 'Region'), groupable: true }, { ...text('n', 'N'), type: 'number', aggregate: 'sum' }],
+        label: 'Rows',
+        checkboxSelection: true,
+        page: { page: 1, size: 20 },
+        onPageChange: (p) => pages.push([p.page, p.pages, p.total]),
+        rowOrder: { field: 'rank' },
+      },
+    };
+  },
+  /** A server with 300 records that never says how many it has; `window.asked` lists the first row of each request. */
+  blocks() {
+    const store = make([]);
+    const asked = [];
+    const connection = connect(
+      store,
+      {
+        async loadRows({ start, count }) {
+          asked.push(start);
+          return { end: start + count >= 300, records: Array.from({ length: Math.max(0, Math.min(300 - start, count)) }, (_, i) => ({ id: `r${start + i}`, region: 'East' })) };
+        },
+        save: async () => ({}),
+      },
+      { getId: (r) => r.id },
+    );
+    return { store, asked, options: { source: store, connection, support: { sort: [], maxSort: 0, filter: {} }, label: 'Rows', columns: [id, text('region', 'Region')], page: { page: 13, size: 20 } } };
+  },
   /** Runs of ten equal teams in 100 rows, the first two of them without one. */
   merge() {
     const store = make(Array.from({ length: 100 }, (_, i) => ({ id: `r${i}`, team: i < 2 ? null : `Team ${Math.floor(i / 10)}`, n: 1 })));

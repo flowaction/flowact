@@ -13,6 +13,56 @@ export interface PinnedRows {
   readonly totals?: 'top' | 'bottom' | undefined;
 }
 
+/** The page to show, counted from 1, and how many rows a page has. */
+export interface GridPage {
+  readonly page: number;
+  readonly size: number;
+}
+
+export interface GridPageInfo extends GridPage {
+  readonly pages: number;
+  /**
+   * Rows over all pages, in the rows a page counts: records, or outermost groups and tree roots. Until a server says
+   * how many it has, the rows received and one block more, so there is always a next page to go to.
+   */
+  readonly total: number;
+}
+
+/** The rows a page counts, among all rows. */
+export interface Tops {
+  readonly total: number;
+  /** False while a server has not said how many there are. */
+  readonly counted: boolean;
+  /** Where the k-th one is, or the index after the last row. */
+  at(k: number): number;
+  /** Which one row `i` is or stands under. */
+  of(i: number): number;
+}
+
+/** The outermost rows among rows [from, to). */
+export function topRows(rows: readonly Row[], from: number, to: number): Tops {
+  const at: number[] = [];
+  for (let i = from; i < to; i++) {
+    const r = rows[i] as Row;
+    if (r.kind === 'group' ? r.depth === 0 : r.group === null && r.level === 0) at.push(i);
+  }
+  return {
+    total: at.length,
+    counted: true,
+    at: (k) => at[k] ?? to,
+    of(i) {
+      let lo = 0;
+      let hi = at.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if ((at[mid] as number) <= i) lo = mid + 1;
+        else hi = mid;
+      }
+      return Math.max(0, lo - 1);
+    },
+  };
+}
+
 type RecordRow = Extract<Row, { kind: 'record' }>;
 
 /** `rows` with the pinned records at the two ends, and how many stand there. A pinned record shows once, whatever the filter or a shut parent hides. */

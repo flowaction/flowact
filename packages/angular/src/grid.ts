@@ -23,6 +23,7 @@ import {
   type GridOptions,
   type GridSearch,
   type GridPivot,
+  type GridPageInfo,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -276,6 +277,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() cellSelection?: boolean | undefined;
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridSelection | GridQuerySelection | undefined;
+  /** The page of rows shown. See `GridOptions.page`. */
+  @Input() page?: GridOptions<R>['page'];
   /** The records whose detail is open. See `GridOptions.openDetails`. */
   @Input() openDetails?: GridOptions<R>['openDetails'];
   /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
@@ -312,6 +315,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly pasted = new EventEmitter<PasteResult>();
   /** The user opened or shut a detail: every record whose detail is open now. */
   @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
+  /** The page shown or the number of pages changed. */
+  @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
   @Output() readonly queryChange = new EventEmitter<RowQuery<R>>();
 
@@ -345,6 +350,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     if (changes['query']) grid.setQuery(this.query ?? {});
     if (changes['columnState'] && this.columnState) grid.setColumnState(this.columnState);
     if (changes['selection'] && this.selection) grid.setSelection(this.selection);
+    if (changes['page']) grid.setPage(this.page ?? null);
     if (changes['openDetails']) grid.setOpenDetails(this.openDetails ?? []);
     if (changes['pinnedRows']) grid.setPinnedRows(this.pinnedRows ?? {});
   }
@@ -371,6 +377,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onSelectionChange: (s) => this.selectionChange.emit(s),
       onOpen: (o) => this.open.emit(o),
       onPaste: (r) => this.pasted.emit(r),
+      onPageChange: (v) => this.pageChange.emit(v),
       onOpenDetailsChange: (v) => this.openDetailsChange.emit(v),
       onRowsChange: (r) => this.rowsChange.emit(r),
       onQueryChange: (q) => this.queryChange.emit(q),

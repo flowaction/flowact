@@ -24,6 +24,7 @@ import {
   type GridOptions,
   type GridPivot,
   type GridSearch,
+  type GridPageInfo,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -151,6 +152,8 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** The page of rows shown. See `GridOptions.page`. */
+    page: { type: Object as PropType<GridOptions<AnyRecord>['page']> },
     /** The records whose detail is open. See `GridOptions.openDetails`. */
     openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
@@ -184,6 +187,7 @@ export const Grid = defineComponent({
     selectionChange: (_: GridSelection | GridQuerySelection) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
+    pageChange: (_: GridPageInfo) => true,
     openDetailsChange: (_: readonly Id[]) => true,
     rowsChange: (_: DerivedRows) => true,
     queryChange: (_: RowQuery<AnyRecord>) => true,
@@ -213,6 +217,7 @@ export const Grid = defineComponent({
         onSelectionChange: (s) => emit('selectionChange', s),
         onOpen: (o) => emit('open', o),
         onPaste: (r) => emit('paste', r),
+        onPageChange: (v) => emit('pageChange', v),
         onOpenDetailsChange: (v) => emit('openDetailsChange', v),
         onRowsChange: (r) => emit('rowsChange', r),
         onQueryChange: (q) => emit('queryChange', q),
@@ -242,6 +247,7 @@ export const Grid = defineComponent({
     watch(() => props.query, (q) => engine.value?.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.page, (v) => engine.value?.setPage(v ?? null));
     watch(() => props.openDetails, (v) => engine.value?.setOpenDetails(v ?? []));
     watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
     return { engine, host, teleports };

@@ -209,6 +209,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     cellSelection?: boolean | undefined;
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridSelection | GridQuerySelection | undefined;
+    page?: GridOptions<R>['page'];
     openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
@@ -231,6 +232,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
     readonly openDetailsChange: EventEmitter<readonly Id[]>;
+    readonly pageChange: EventEmitter<GridPageInfo>;
     readonly rowsChange: EventEmitter<DerivedRows>;
     readonly queryChange: EventEmitter<RowQuery<R>>;
     cells?: QueryList<GridCell<R>>;

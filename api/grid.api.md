@@ -174,6 +174,8 @@ export interface Grid<R> {
     setRowHeights(heights: RowHeights<R> | undefined): void;
     setPinnedRows(pinned: PinnedRows): void;
     setOpenDetails(ids: readonly Id[]): void;
+    setPage(page: GridPage | null): void;
+    getPage(): GridPageInfo | null;
     getOpenDetails(): readonly Id[];
     setSearch(search: GridSearch | null): boolean;
     findNext(step?: 1 | -1): boolean;
@@ -348,6 +350,8 @@ export interface GridOptions<R> {
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
+    readonly page?: GridPage;
+    readonly onPageChange?: (page: GridPageInfo) => void;
     readonly openDetails?: readonly Id[];
     readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
@@ -373,6 +377,16 @@ export interface GridOptions<R> {
     readonly pivot?: GridPivot;
     readonly loadComputed?: (request: ComputeRequest) => Promise<ComputeResult | null>;
     readonly pivotEngine?: GridPivotEngine;
+}
+
+export interface GridPage {
+    readonly page: number;
+    readonly size: number;
+}
+
+export interface GridPageInfo extends GridPage {
+    readonly pages: number;
+    readonly total: number;
 }
 
 export interface GridPivot {
@@ -457,6 +471,7 @@ export interface GridView {
     readonly expanded?: readonly Id[];
     readonly pivot?: GridPivot;
     readonly openDetails?: readonly Id[];
+    readonly page?: GridPage;
 }
 
 export declare const MOVE_COLUMN = "fs-move";

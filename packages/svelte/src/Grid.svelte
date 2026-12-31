@@ -52,6 +52,7 @@
         onSelectionChange: (s) => props.onSelectionChange?.(s),
         onOpen: (o) => props.onOpen?.(o),
         onPaste: (r) => props.onPaste?.(r),
+        onPageChange: (v) => props.onPageChange?.(v),
         onOpenDetailsChange: (v) => props.onOpenDetailsChange?.(v),
         onRowsChange: (r) => props.onRowsChange?.(r),
         onQueryChange: (q) => props.onQueryChange?.(q),
@@ -65,6 +66,7 @@
     watch(() => props.query, (q) => grid.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && grid.setColumnState(s));
     watch(() => props.selection, (s) => s && grid.setSelection(s));
+    watch(() => props.page, (v) => grid.setPage(v ?? null));
     watch(() => props.openDetails, (v) => grid.setOpenDetails(v ?? []));
     watch(() => props.pinnedRows, (v) => grid.setPinnedRows(v ?? {}));
     return () => {

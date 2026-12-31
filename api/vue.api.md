@@ -763,6 +763,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
     openDetails: {
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
@@ -821,6 +824,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
     queryChange: (_: RowQuery<AnyRecord>) => true;
@@ -896,6 +900,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
     openDetails: {
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
@@ -950,6 +957,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onPageChange?: (_: GridPageInfo) => any;
     onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;

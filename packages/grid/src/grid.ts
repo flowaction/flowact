@@ -38,7 +38,7 @@ import { MAX_CELLS, NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine,
 import { createPopup } from './popup.ts';
 import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions } from './sheet.ts';
 import { foldsOf, pivotOf, STATE, viewOf, type GridState, type GridView } from './state.ts';
-import { groupSpans, placeRows, type GroupSpan, type PinnedRows } from './rows.ts';
+import { groupSpans, placeRows, topRows, type GridPage, type GridPageInfo, type GroupSpan, type PinnedRows, type Tops } from './rows.ts';
 import { planRowMove, rankedIds, rankingOf, type RowOrder, type RowPlace } from './order.ts';
 import {
   EMPTY_SELECTION,
@@ -247,6 +247,15 @@ export interface GridOptions<R> {
    * nor on a pinned row. Exports leave it out.
    */
   readonly rowDetail?: RowDetailFactory<R>;
+  /**
+   * Shows the rows a page at a time: page `page`, from 1, of `size` rows each. A page counts records, or outermost
+   * groups and tree roots with everything in them. Sort, filters, groups, totals, the search, the header checkbox and
+   * exports work over every page; cell ranges, copy, paste and fill over the one shown. In range mode the grid asks the
+   * server for the page's rows only. A new sort, filter, search or grouping by the user goes back to page 1. Not in a pivot.
+   */
+  readonly page?: GridPage;
+  /** The page shown or the number of pages changed, by whatever: `setPage`, a filter, new data. Called once after creation too. */
+  readonly onPageChange?: (page: GridPageInfo) => void;
   /** The records whose detail is open. The user's changes come through `onOpenDetailsChange`. */
   readonly openDetails?: readonly Id[];
   readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
@@ -365,7 +374,7 @@ export interface GridOptions<R> {
 }
 
 export interface Grid<R> {
-  /** The rows as last derived, in display order. In range mode a row that has not arrived is a hole (undefined). */
+  /** The rows as last derived, in display order: those of the page shown when the grid has `page`. In range mode a row that has not arrived is a hole (undefined). */
   getRows(): DerivedRows;
   getSelection(): GridSelection | GridQuerySelection;
   /**
@@ -395,6 +404,10 @@ export interface Grid<R> {
   setPinnedRows(pinned: PinnedRows): void;
   /** Opens the details of these records and shuts the others. Does not call `onOpenDetailsChange`. */
   setOpenDetails(ids: readonly Id[]): void;
+  /** Shows a page from its top (`GridOptions.page`), or every row again with null. An open cell edit is written first. */
+  setPage(page: GridPage | null): void;
+  /** The page shown and how many there are, or null without `page`. */
+  getPage(): GridPageInfo | null;
   getOpenDetails(): readonly Id[];
   /**
    * Searches, or stops searching with null or an empty text. False when the grid refuses the search and announces
@@ -847,6 +860,13 @@ function windowRows(win: RowWindow, has: (id: Id) => boolean): Pick<DerivedRows,
   };
 }
 
+/** A page as the grid keeps it. A saved view can hold anything, so a page that is no number is the first. */
+const pageOf = (page: GridPage | null): GridPage | null => {
+  if (!page) return null;
+  if (!Number.isInteger(page.size) || page.size < 1) throw new RangeError(`page.size must be a whole number above 0, got ${page.size}`);
+  return { page: Math.max(1, Math.floor(page.page) || 1), size: page.size };
+};
+
 /** Why a pivot shows a message in place of its table. */
 type PivotRefused = 'partial-data' | 'too-large' | 'loading' | 'failed';
 
@@ -1052,6 +1072,15 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   let derived: DerivedRows = { rows: [], count: 0, totals: {}, indexOf: () => -1 };
   /** `derived` before the server's aggregates replaced its own. */
   let local = derived;
+  /** The rows of every page; `derived` itself without `page`. */
+  let whole = derived;
+  let paging: GridPage | null = pivot ? null : pageOf(view?.page ?? options.page ?? null);
+  let tops: Tops | null = null;
+  /** What a row of the page adds to its index to give its index in `whole`. */
+  let skipped = 0;
+  /** What the rows were last asked for with, and the page last reported. */
+  let shape: string | undefined;
+  let told = '';
   /** Range mode: the server window of the current sort and filters, its rows, and the query it was opened with. */
   let range: { readonly key: string; readonly rowsKey: string; readonly query: ServerQuery; readonly win: Branches['win']; readonly branches: Branches | null; readonly view: Pick<DerivedRows, 'rows' | 'indexOf'>; readonly stop: () => void } | null = null;
   let focus: CellFocus = { row: 0, col: 0 };
@@ -1257,8 +1286,20 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       if ((openAt[mid] as number) < i) lo = mid + 1;
       else hi = mid;
     }
-    return i + 1 + top + lo;
+    return toWhole(i) + 1 + top + lo;
   };
+  /** Display row `i`, or the index after the last, as an index into the rows of all pages; and back, -1 for a row of another page. */
+  const toWhole = (i: number): number => {
+    const n = derived.rows.length;
+    return i < pt ? i : i >= n - pb ? i - n + whole.rows.length : i + skipped;
+  };
+  const toPage = (w: number, n = derived.rows.length): number => {
+    if (w < pt) return w;
+    const last = whole.rows.length - pb;
+    return w >= last ? w - last + n - pb : w - skipped >= pt && w - skipped < n - pb ? w - skipped : -1;
+  };
+  /** Range mode: why the block of display row `i` failed. */
+  const errorAt = (i: number): unknown => (i >= 0 && i < derived.rows.length ? range?.win.error(Math.min(toWhole(i), whole.rows.length - 1)) : undefined);
   /** Top of row `i` in the body, in content px. `rowTop(count)` is the body height. */
   const rowTop = (i: number): number => itemStart(rowAxis.axis, Math.min(Math.max(i, 0), rowAxis.axis.count));
   const rowSize = (i: number): number => rowTop(i + 1) - rowTop(i);
@@ -1376,7 +1417,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const had = focusedIn();
     openIds = new Set(rowDetail ? ids : []);
     relayoutRows();
-    grid.setAttribute('aria-rowcount', rowCount(derived.rows.length));
+    grid.setAttribute('aria-rowcount', rowCount());
     restoreFocus(had);
   };
   const toggleDetail = (id: Id): void => {
@@ -1677,7 +1718,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       // Limit: range mode selects the rows received so far, read in one pass over the window per redraw. A server
       // side "select all" needs a selection that is a query rather than ids.
       const ids = range
-        ? derived.rows.flatMap((r) => (r?.kind === 'record' ? [r.id] : []))
+        ? whole.rows.flatMap((r) => (r?.kind === 'record' ? [r.id] : []))
         : f
         ? source.ids().filter((id) => {
             const r = source.get(id);
@@ -2076,7 +2117,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     g.style.paddingInlineStart = '8px';
     const parts = toggled.get(g)!;
     setToggle(parts.toggle, null);
-    const error = range?.win.error(i);
+    const error = errorAt(i);
     if (error === undefined) {
       delete g.dataset.error;
       setText(parts.label, msgs.loading);
@@ -2133,7 +2174,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const spansNow = (): ReturnType<typeof groupSpans> => (spans?.of === derived ? spans : (spans = { of: derived, at: groupSpans(derived.rows) })).at;
   /** The groups row `i` is in, itself when it is a group, outermost first: their rows, and where each ends. */
   const groupsOver = (i: number): readonly GroupSpan[] => {
-    if (open) return range?.branches?.groupsOver(i) ?? [];
+    if (open) return (range?.branches?.groupsOver(toWhole(i)) ?? []).map((g) => ({ row: g.row - skipped, end: g.end - skipped }));
     const { own, outer, end } = spansNow();
     const out: GroupSpan[] = [];
     for (let g = own[i] ?? -1; g >= 0; g = outer[g] as number) out.unshift({ row: g, end: end[g] as number });
@@ -2222,7 +2263,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   const render = (): void => {
     if (range) {
       const shown = rowAxis.range();
-      range.win.show(shown.start, shown.end);
+      // A page past the rows received so far asks for the next ones, until it is reached or the server has no more.
+      range.win.show(Math.max(0, Math.min(shown.start + skipped, whole.rows.length - 1)), Math.min(shown.end + skipped, whole.rows.length));
     }
     const n = derived.rows.length;
     const want = lay.cols.length ? mountIndices(rowAxis.range(), [...Array.from({ length: pt }, (_, i) => i), ...Array.from({ length: pb }, (_, i) => n - pb + i), focus.row < n ? focus.row : -1, editAt().row]) : [];
@@ -2539,7 +2581,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   };
 
   /** Display index of a row from an earlier derivation: the same record, or the group with the same key. */
-  const indexOfRow = (row: Row): number => (row.kind === 'record' ? derived.indexOf(row.id) : range?.branches ? range.branches.indexOfGroup(row.key) : derived.rows.findIndex((r) => r.kind === 'group' && r.key === row.key));
+  const indexOfRow = (row: Row): number => (row.kind === 'record' ? derived.indexOf(row.id) : range?.branches ? toPage(range.branches.indexOfGroup(row.key)) : derived.rows.findIndex((r) => r.kind === 'group' && r.key === row.key));
 
   /** The part of a query that decides which records answer it: the sort orders the same ones, so it is left out. */
   const rowsKeyOf = (q: ServerQuery): string => JSON.stringify([q.filters, q.where ?? null, q.search ?? '', q.zone]);
@@ -2588,7 +2630,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
    * attribute is for. In range mode the window's length is one empty block more than the rows received until then,
    * and a reader told that number reads it as the end of the table.
    */
-  const rowCount = (n: number): string => (range && !range.win.counted ? '-1' : String(n + openAt.length + top + foot));
+  const rowCount = (): string => (range && !range.win.counted ? '-1' : String(whole.rows.length + openAt.length + top + foot));
 
   /**
    * 1 while a visible column has an aggregate and the summary row shows (in range mode, once the server sent totals), or
@@ -2721,11 +2763,54 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** `local` as the grid lays it out: with the server's aggregates, and the pinned records at the two ends. */
   const laidOut = (): DerivedRows => {
     const d = withServer(local);
-    if (pivot || open) return d;
-    const p = placeRows(d, pins, (id) => source.get(id) !== undefined);
-    pt = p.top;
-    pb = p.bottom;
-    return p.rows;
+    whole = d;
+    if (!pivot && !open) {
+      const p = placeRows(d, pins, (id) => source.get(id) !== undefined);
+      pt = p.top;
+      pb = p.bottom;
+      whole = p.rows;
+    }
+    skipped = 0;
+    return paging ? onPage(whole, paging) : whole;
+  };
+  /** The rows of one page, with the pinned ones at its ends. A page past the last gives the last. */
+  const onPage = (d: DerivedRows, { page, size }: GridPage): DerivedRows => {
+    const { win, branches } = range ?? {};
+    const len = d.rows.length;
+    tops = !win ? topRows(d.rows, pt, len - pb) : (branches?.tops ?? { total: win.length, counted: win.counted, at: (k) => Math.min(k, win.length), of: (i) => i });
+    if (tops.counted && (page - 1) * size >= tops.total) paging = { page: (page = Math.max(1, Math.ceil(tops.total / size))), size };
+    const from = tops.at((page - 1) * size);
+    // Before the server has said how many rows there are, a page past those received holds one row that loads.
+    const to = Math.max(tops.at(page * size), tops.counted ? 0 : from + 1);
+    skipped = from - pt;
+    const n = to - from + pt + pb;
+    const rows = open ? lazyRows(() => n, (i) => d.rows[i + from]) : [...d.rows.slice(0, pt), ...d.rows.slice(from, to), ...d.rows.slice(len - pb)];
+    return { ...d, rows, indexOf: (id) => toPage(d.indexOf(id), n) };
+  };
+  const pageInfo = (): GridPageInfo | null => (paging && tops ? { ...paging, pages: Math.max(1, Math.ceil(tops.total / paging.size)), total: tops.total } : null);
+  const reportPage = (): void => {
+    const info = pageInfo();
+    const now = JSON.stringify(info);
+    if (!info || destroyed || now === told) return;
+    told = now;
+    options.onPageChange?.(info);
+  };
+  const turnTo = (next: GridPage | null): void => {
+    if (session) commitEdit(null);
+    paging = next;
+    if (focus.row >= 0 && focus.row < derived.rows.length) {
+      focus = { row: pt, col: focus.col };
+      focusRow = undefined;
+    }
+    goal = null;
+    scrollToY(0);
+    rowAxis.setScroll(0);
+    refresh();
+  };
+  /** Display index of row `w` of all pages, after turning to its page. */
+  const bring = (w: number): number => {
+    if (paging && tops && w >= 0 && toPage(w) < 0) turnTo({ ...paging, page: Math.floor(tops.of(w) / paging.size) + 1 });
+    return toPage(w);
   };
 
   /** Shows new server aggregates on the rows as derived. */
@@ -2745,6 +2830,13 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     // A pivot whose columns change lays out again and takes the row now at the focused index, so follow the row focused before.
     const was = focusRow;
     groupBy = levelsNow();
+    const asks = JSON.stringify([state.sort, state.filters, state.where, state.group, search?.filter ? search.words : null]);
+    if (paging && paging.page > 1 && shape !== undefined && asks !== shape) {
+      paging = { ...paging, page: 1 };
+      scrollToY(0);
+      rowAxis.setScroll(0);
+    }
+    shape = asks;
     if (plan) local = pivotRows(plan);
     else if (open) local = rangeRows(open);
     else {
@@ -2796,7 +2888,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     }
     grid.setAttribute('role', isTree() ? 'treegrid' : 'grid');
     rowAxis.setAxis(buildRowAxis(n));
-    grid.setAttribute('aria-rowcount', rowCount(n));
+    grid.setAttribute('aria-rowcount', rowCount());
     sizeBody();
     rowAxis.setViewport(rowViewport());
     stamp++;
@@ -2813,6 +2905,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (live) options.onRowsChange?.(derived);
     // Reported last: the handler can read or set the grid, which by now draws the rows it answers with.
     if (dropped) options.onSelectionChange?.(dropped);
+    if (live) reportPage();
   };
 
   /** Rebuilds every cell after the visible columns, their order, widths, or sides changed. Focus follows its column id. */
@@ -2830,7 +2923,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       placed = bandsOf(lay.cols, lay.left, lay.right, bands);
     }
     placeFoot();
-    grid.setAttribute('aria-rowcount', rowCount(derived.rows.length));
+    grid.setAttribute('aria-rowcount', rowCount());
     cancelFill(false);
     measure();
     remeasureCells();
@@ -2915,7 +3008,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   /** Display row of the current match now, -1 when there is none. */
   function foundRow(): number {
     if (!found) return -1;
-    const at = found.id === null ? found.row : derived.indexOf(found.id);
+    const at = found.id === null ? toPage(found.row) : derived.indexOf(found.id);
     return at >= 0 && at < derived.rows.length ? at : -1;
   }
 
@@ -2945,7 +3038,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
 
   const foundNow = (): GridFound | null => {
     if (!finder) return null;
-    if (open) return { at: foundRow() + 1, count: derived.rows.length };
+    if (open) return { at: foundRow() < 0 ? 0 : toWhole(foundRow()) + 1, count: whole.rows.length };
     const list = matchRows();
     const id = found?.id ?? null;
     return { at: id === null ? 0 : list.findIndex((r) => r.id === id) + 1, count: list.length };
@@ -2983,8 +3076,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     return false;
   };
   const groupOf = (id: Id): string | null | undefined => {
-    const row = derived.rows[derived.indexOf(id)];
+    const row = whole.rows[whole.indexOf(id)];
     return row?.kind === 'record' ? row.group : undefined;
+  };
+  const pinnedId = (id: Id): boolean => {
+    const w = whole.indexOf(id);
+    return w < pt || w >= whole.rows.length - pb;
   };
   /** Why `ids` cannot go beside or into `target`, as the text the reader hears. Null when they can. */
   const refusesMove = (ids: readonly Id[], target: Id, place: RowPlace): string | null => {
@@ -2992,7 +3089,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (still !== null) return still;
     const parent = place === 'into' ? target : parentOf(target);
     const may = (id: Id): boolean => {
-      if (!source.transact || !writable(id) || groupOf(id) !== groupOf(target) || isPinned(derived.indexOf(id)) || isPinned(derived.indexOf(target))) return false;
+      if (!source.transact || !writable(id) || groupOf(id) !== groupOf(target) || pinnedId(id) || pinnedId(target)) return false;
       if (parent === parentOf(id)) return true;
       return rowOrder?.parent !== undefined && query.parent !== undefined && rowOrder.canDrop?.({ record: source.get(id) as R, to: { parent } }) !== false;
     };
@@ -3018,7 +3115,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     }
     // A row that went into a shut one stays in view.
     if (plan.parent !== null && query.collapsed?.has(plan.parent)) toggle(derived.indexOf(plan.parent));
-    const at = derived.indexOf(lead);
+    const at = bring(whole.indexOf(lead));
     if (at >= 0) setFocus({ row: at, col: focus.col }, true);
     announce(msgs.rowsMoved(ids.length, place, name));
   };
@@ -3030,7 +3127,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const ids = movedWith(id);
     const [first, last] = [ids[0] as Id, ids.at(-1) as Id];
     const parent = parentOf(first);
-    const beside = derived.rows.slice(pt, derived.rows.length - pb).flatMap((r) => (r.kind === 'record' && (r.id === first || r.id === last || !ids.includes(r.id)) && parentOf(r.id) === parent && r.group === groupOf(first) ? [r.id] : []));
+    const beside = whole.rows.slice(pt, whole.rows.length - pb).flatMap((r) => (r.kind === 'record' && (r.id === first || r.id === last || !ids.includes(r.id)) && parentOf(r.id) === parent && r.group === groupOf(first) ? [r.id] : []));
     const prev = beside[beside.indexOf(first) - 1];
     const next = beside[beside.lastIndexOf(last) + 1];
     if (to === 'up' && prev !== undefined) moveRows(ids, prev, 'before');
@@ -3078,16 +3175,16 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     let at: number;
     let id: Id | null = null;
     if (open) {
-      const n = derived.rows.length;
+      const n = whole.rows.length;
       if (!n) {
         announce(msgs.found(null, '', ''));
         return false;
       }
       const from = foundRow();
-      at = from < 0 ? (step < 0 ? n - 1 : 0) : (from + step + n) % n;
+      at = from < 0 ? (step < 0 ? toWhole(derived.rows.length - 1) : toWhole(0)) : (toWhole(from) + step + n) % n;
       // A group row is no match: the next one that opens or a record row is.
-      for (let k = 0; k < n && derived.rows[at]?.kind === 'group'; k++) at = (at + step + n) % n;
-      if (derived.rows[at]?.kind === 'group') {
+      for (let k = 0; k < n && whole.rows[at]?.kind === 'group'; k++) at = (at + step + n) % n;
+      if (whole.rows[at]?.kind === 'group') {
         announce(msgs.found(null, '', ''));
         return false;
       }
@@ -3101,11 +3198,12 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       const k = was === null ? -1 : list.findIndex((r) => r.id === was);
       const row = list[k < 0 ? (step < 0 ? list.length - 1 : 0) : (k + step + list.length) % list.length] as Extract<Row, { kind: 'record' }>;
       id = row.id;
-      if (derived.indexOf(id) < 0) expandTo(row);
-      at = derived.indexOf(id);
+      if (whole.indexOf(id) < 0) expandTo(row);
+      at = whole.indexOf(id);
       if (at < 0) return false;
     }
     found = { row: at, id };
+    at = bring(at);
     const r = derived.rows[at];
     const record = r?.kind === 'record' ? source.get(r.id) : undefined;
     const hit = record === undefined ? [] : finder.found(record);
@@ -3187,7 +3285,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     if (!source.selectable) return 0;
     if (outCount?.of !== derived) {
       let n = 0;
-      for (const r of derived.rows) if (r?.kind === 'record' && !selectable(r.id)) n++;
+      for (const r of whole.rows) if (r?.kind === 'record' && !selectable(r.id)) n++;
       outCount = { of: derived, n };
     }
     return outCount.n;
@@ -4436,9 +4534,9 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       }
       if ((e.key === 'ArrowDown' && focusDetail(focus.row)) || (e.key === 'ArrowUp' && focusDetail(focus.row - 1))) return e.preventDefault();
     }
-    if ((e.key === 'Enter' || e.key === ' ') && !row && range?.win.error(focus.row) !== undefined) {
+    if ((e.key === 'Enter' || e.key === ' ') && !row && errorAt(focus.row) !== undefined) {
       e.preventDefault();
-      range.win.retry();
+      range?.win.retry();
       return;
     }
     let key = NAV[arrow(e.key)];
@@ -4873,6 +4971,8 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
   relayout();
   refresh();
   live = true;
+  // After `createGrid` returned, so the handler can reach the grid.
+  if (paging) queueMicrotask(reportPage);
 
   const api: Grid<R> = {
     getRows: () => derived,
@@ -4913,6 +5013,11 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       if (JSON.stringify(ids) !== JSON.stringify([...openIds])) setOpen(ids);
     },
     getOpenDetails: () => [...openIds],
+    setPage(next) {
+      const to = pivot ? null : pageOf(next);
+      if (to?.page !== paging?.page || to?.size !== paging?.size) turnTo(to);
+    },
+    getPage: pageInfo,
     setSearch,
     findNext,
     getFound: foundNow,
@@ -4927,7 +5032,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
       commitEdit(r && c ? { row: r, col: c.id } : null);
     },
     getColumnState: () => state,
-    getView: () => ({ ...viewOf(state, query, pivot), ...(rowDetail && { openDetails: [...openIds] }) }),
+    getView: () => ({ ...viewOf(state, query, pivot), ...(rowDetail && { openDetails: [...openIds] }), ...(paging && { page: paging }) }),
     setColumnState(next) {
       state = normalize(next);
       if (whereRefused) announce(msgs.whereRefused);
@@ -4954,7 +5059,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
             return col && setting ? [col, setting] : undefined;
           },
           treeId: treeId(),
-          derived,
+          derived: whole,
           totalsOnTop: over === 1,
           get: (id) => source.get(id) as R,
           groupBy,
@@ -5021,6 +5126,6 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
-  STATE.set(api, () => [grid, lay, source, rh, placed, pview, refusal, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, lay, source, rh, placed, pview, refusal, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }

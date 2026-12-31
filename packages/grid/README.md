@@ -604,6 +604,7 @@ createGrid(container, {
 - Alt+Up and Alt+Down move the row past its neighbor. With `parent`, Alt+Left moves it out one level and Alt+Right into the row above. In a right-to-left grid Left and Right swap.
 - A move writes the moved records alone, in one transaction, so one undo puts it back. The value is an order key, the same kind the Kanban uses (`keyBetween` in `flowact/kanban`). Records without a key stand last, in the order of the source, and the first move beside them gives every row of that parent a key. A service with another notation passes `field: { read, write, order }` (`RankField`).
 - While a column or `query.sort` sorts the rows, nothing moves and the live region says why (`messages.moveSorted`). A locked record (`editable` of the source), a place in another group, a row's own child, and a parent `canDrop` refuses are refused too (`messages.moveRefused`).
+- While the user groups the rows (`ColumnState.group`) no row moves either, and the grid says so.
 - In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
 
 ## Pinned rows
@@ -662,6 +663,36 @@ In React `rowDetail` is a render function, `rowDetail={(record) => <Note record=
 - Enter or Space on the button's cell opens and shuts it. The down arrow goes from an open row to its detail, and from there to the next row. Enter goes in to the first control and Escape comes back out. Inside, every other key belongs to the content.
 - A screen reader reads a detail as a row of its own, so an open one counts in `aria-rowcount` and `aria-rowindex`.
 - `getSheet`, `gridScene`, and copy leave details out. A pinned row and a pivot have none.
+
+## Pages
+
+`page` shows the rows a page at a time in place of one long scroll. The buttons are the app's own; `Pagination` of the UI kit takes the same numbers.
+
+```tsx
+const [page, setPage] = useState({ page: 1, size: 50 });   // page counts from 1
+const [total, setTotal] = useState(0);
+
+<Grid source={store} columns={columns} label="Orders" page={page}
+  onPageChange={(p) => { setPage({ page: p.page, size: p.size }); setTotal(p.total); }} />
+<Pagination page={page.page} pageSize={page.size} total={total} onPageChange={(n) => setPage({ ...page, page: n })} />
+```
+
+`grid.setPage({ page, size })` turns the page without a wrapper, `grid.setPage(null)` shows every row again, and `grid.getPage()` gives `page`, `size`, `pages`, and `total`. `onPageChange` gives the same once after creation and then whenever the page or the total changes.
+
+A page counts the outermost rows: records, the groups of the first level, or the roots of a tree, each with everything open in it. So a group is never cut in two, and a page of open groups holds more rows than `size`.
+
+| Works over | What |
+|---|---|
+| Every page | Sort, filters, groups, totals and the summary row, `findNext`, which turns to the page of the match, the header checkbox and the selected rows, `getSheet`, and `gridScene` |
+| The page shown | `getRows`, the keyboard, cell ranges and Ctrl/Cmd+A in a grid with `cellSelection`, copy, paste, fill, dragging a row, Shift for a range of rows, and `gridScene` with `rows` or `visible` |
+
+- A new sort, filter, search, or grouping by the user goes back to page 1. When the page shown no longer exists, the last one shows.
+- A new page starts at its top, with the first row as the active one. An open cell edit is written first.
+- Pinned rows and the summary row stand on every page and are not counted.
+- `aria-rowcount` counts the rows of all pages, and `aria-rowindex` gives a row's place among them.
+- Alt with an arrow key takes a row past the end of its page, and the grid turns to it.
+- In range mode the grid asks the server for the rows of the page shown. Without a `total` from the server, `total` is the rows received and one block more until the last page came, so it grows as the user goes on. The header checkbox takes the rows received so far, on whatever page, or the whole query with `selectAll: 'query'`.
+- `getView()` holds the page. A pivot has no pages.
 
 ## Merged cells
 
@@ -740,7 +771,7 @@ localStorage.setItem('orders', JSON.stringify(grid.getView()));
 createGrid(el, { ...options, view: JSON.parse(localStorage.getItem('orders')) });
 ```
 
-- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. With `rowDetail` it holds the open details. A search and a selection are not in it.
+- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. With `rowDetail` it holds the open details, and with `page` the page. A search and a selection are not in it.
 - `view` takes the place of `columnState`, `pivot`, and the folded rows of `query`. It is read when the grid is created, so the wrappers create the grid again when it changes.
 - A saved view is not trusted. The state is read by the rules above, and a pivot that no longer fits the columns is dropped. A view with a pivot needs `pivotEngine`, as the option does.
 

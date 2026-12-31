@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveRows } from '@flowact/data';
-import { groupSpans, placeRows } from '../src/rows.ts';
+import { groupSpans, placeRows, topRows } from '../src/rows.ts';
 
 const records = new Map(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, n: i }]));
 const source = { ids: () => [...records.keys()], get: (id: string | number) => records.get(String(id)) };
@@ -34,4 +34,11 @@ test('each row knows its innermost group, and each group where it ends', () => {
     const next = rows.rows.findIndex((r, k) => k > i && r.kind === 'group' && r.depth <= depth);
     assert.equal(to, next === -1 ? rows.rows.length : next);
   }
+});
+
+test('a page counts outermost rows, wherever their children stand', () => {
+  const d = deriveRows(source, { parent: (r) => (r.id === 'b' ? 'a' : null) });
+  const tops = topRows(d.rows, 0, d.rows.length);
+  assert.deepEqual([tops.total, tops.at(0), tops.at(1), tops.at(9)], [3, 0, 2, 4]);
+  assert.deepEqual([0, 1, 2, 3].map(tops.of), [0, 0, 1, 2]);
 });

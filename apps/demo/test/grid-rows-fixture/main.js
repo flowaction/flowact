@@ -45,8 +45,10 @@ if (params.get('wrapper') === 'react') {
       <ng-template fsGridDetail let-record><div class="detail"><h3>{{ record.name }}</h3><input aria-label="Note" /><div class="tall"><div></div></div></div></ng-template>
     </fs-grid>`,
   })(DetailPage);
+  const { onPageChange, ...inputs } = options;
   // An input `set` changes later has to be bound from the start.
-  const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options } : { pinnedRows: undefined, ...options });
+  const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options } : { pinnedRows: undefined, page: undefined, ...inputs });
+  if (onPageChange) app.instance.pageChange.subscribe(onPageChange);
   set = (next) => app.set(next);
   engine = () => (detail ? app.instance.grid : app.instance)?.engine;
 } else if (params.get('wrapper') === 'svelte') {

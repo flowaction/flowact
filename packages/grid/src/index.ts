@@ -4,7 +4,7 @@ export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './ed
 export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
 export { DETAIL_COLUMN, MOVE_COLUMN, SELECT_COLUMN, createGrid } from './grid.ts';
-export type { PinnedRows } from './rows.ts';
+export type { GridPage, GridPageInfo, PinnedRows } from './rows.ts';
 export type { RowOrder } from './order.ts';
 export type { RankField, RankOrder } from '@flowact/dom';
 export type { FilterPanelMessages, GridFound, GridMessages, PivotPanelMessages, PivotPanelZone } from './messages.ts';

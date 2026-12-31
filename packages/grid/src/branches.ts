@@ -2,7 +2,7 @@
  * The rows of a query the server groups or nests, over a window for each open branch. A closed branch keeps its window,
  * so opening it again asks for nothing. DOM-free: the grid reads it as it reads one window.
  */
-import type { GroupSpan } from './rows.ts';
+import type { GroupSpan, Tops } from './rows.ts';
 import type { DerivedRows, Id, Row, RowBranch, RowWindow, Scalar, ServerQuery } from '@flowact/data';
 
 /** The rows directly below one path. */
@@ -29,6 +29,8 @@ export interface Branches {
   readonly indexOfGroup: (key: string) => number;
   /** The groups shown row `i` is in, itself when it is a group row, outermost first. */
   readonly groupsOver: (i: number) => readonly GroupSpan[];
+  /** The rows of the outermost level. */
+  readonly tops: Tops;
   /** Lays the shown rows out again, with only these groups and records open. */
   layout(groups: ReadonlySet<string> | undefined, ids: ReadonlySet<Id> | undefined): void;
   /** Records under every group, once all of the top level has arrived; -1 until then, and for a tree. */
@@ -196,6 +198,22 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
       const g = own.win.group(k0);
       const isOpen = g !== undefined && open.groups.has(keyOf([...path, g.value]));
       return [...out, { row: i, end: isOpen ? (own.runs.find((r) => r.at > i)?.at ?? end) : i + 1 }];
+    },
+    tops: {
+      get total() {
+        return top.win.length;
+      },
+      get counted() {
+        return top.win.counted;
+      },
+      at(k) {
+        const run = top.runs.find((r) => k < r.from + r.n);
+        return run ? run.at + k - run.from : length;
+      },
+      of(i) {
+        const run = top.runs.findLast((r) => r.at <= i);
+        return run ? run.from + Math.min(i - run.at, run.n - 1) : 0;
+      },
     },
     layout(groups, ids) {
       open = { groups: groups ?? new Set(), ids: ids ?? new Set() };
