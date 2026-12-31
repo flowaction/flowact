@@ -33,6 +33,8 @@ In Vue the first three rows are `v-model` and the others `v-model:open` and `v-m
 
 A component that holds a value submits under its `name`. While it is empty it submits nothing. `onSubmit` of `Form` gets a list from a control that takes several values, also when it holds one, and an empty list when its `Field` has the `name`. A form reset brings back `defaultValue`. `required`, `disabled` and `readOnly` mean what they mean on a native input. A `Field` around a control ties the label, the description and the error to it, and a `Form` shows the errors of its `schema`, and those `onSubmit` returns, in the `Field` of the same name.
 
+`useForm` says which fields were changed and visited, goes back to the start, and holds the rows of a repeated part, such as the lines of an order. The values stay in the fields, so typing draws only what shows the state.
+
 With a form library you already use, leave out `Form`. The controls take a value and an `onChange`, and `error` of `Field` takes the text of an error, so no adapter is needed. With React Hook Form use `Controller`, not `register`: `onChange` of a control gives the value, not an event. Give Checkbox and Switch `checked` instead of `value`.
 
 ```tsx

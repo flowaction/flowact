@@ -1061,6 +1061,14 @@ export interface FileUploadProps {
 
 export type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
 
+export interface FormActions<Rows extends FormRows = FormRows> extends FormLink {
+    add<Name extends keyof Rows & string>(name: Name, value: Rows[Name][number], at?: number): void;
+    remove(name: keyof Rows & string, at: number): void;
+    move(name: keyof Rows & string, from: number, to: number): void;
+    reset(): void;
+    keep(): void;
+}
+
 export interface FormEntry {
     readonly root: HTMLElement;
     name(): string | undefined;
@@ -1070,9 +1078,19 @@ export interface FormEntry {
 
 export type FormErrors = Readonly<Record<string, string | readonly string[] | undefined>>;
 
+export type FormHandle<Rows extends FormRows = FormRows> = FormStatus<Rows> & FormActions<Rows>;
+
 export interface FormHub {
     readonly entries: Set<FormEntry>;
     paint?: () => void;
+}
+
+export interface FormLink {
+    attach(form: HTMLFormElement, moved: (name: string) => void): () => void;
+}
+
+export interface FormOptions<Rows extends FormRows = FormRows> {
+    rows?: Rows;
 }
 
 export interface FormProps<Output = FormValues> {
@@ -1081,11 +1099,33 @@ export interface FormProps<Output = FormValues> {
     validateOn?: 'submit' | 'blur' | 'change';
     onSubmit?: (values: Output, submit: FormSubmit) => FormErrors | void | Promise<FormErrors | void>;
     onBusyChange?: (busy: boolean) => void;
+    form?: FormLink;
 }
+
+export interface FormRow<Value = object> {
+    readonly key: string;
+    readonly value: Value;
+}
+
+export type FormRows = Readonly<Record<string, readonly object[]>>;
 
 export interface FormState {
     readonly busy: boolean;
     readonly rest: readonly string[];
+}
+
+export interface FormStatus<Rows extends FormRows = FormRows> {
+    readonly dirty: boolean;
+    readonly changed: readonly string[];
+    readonly visited: readonly string[];
+    readonly rows: {
+        readonly [Name in keyof Rows]: readonly FormRow<Rows[Name][number]>[];
+    };
+}
+
+export interface FormStore<Rows extends FormRows = FormRows> extends FormActions<Rows> {
+    read(): FormStatus<Rows>;
+    subscribe(changed: () => void): () => void;
 }
 
 export interface FormSubmit {
@@ -3143,6 +3183,8 @@ export declare function createCopier(read: () => {
     value: CopyButtonProps['value'];
     messages?: CopyButtonProps['messages'] | undefined;
 }, draw: (state: CopyState) => void, say: (text: string) => void, onCopy: (done: boolean) => void): Copier;
+
+export declare function createForm<Rows extends FormRows = FormRows>(options?: FormOptions<Rows>): FormStore<Rows>;
 
 export declare function createStore(root: HTMLElement, multiple: boolean, focus: () => void): HTMLSelectElement;
 

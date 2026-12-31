@@ -1,6 +1,7 @@
 // The whole Form, free of any framework: it listens to a native form, checks it, and hands each Field its errors.
 import { activeIn } from '@flowact/dom';
 import { asList, controlError, hubOf, type FormEntry, type FormErrors, type Mounted } from './field.ts';
+import type { FormLink } from './form-state.ts';
 import { keepsFocus } from './submit.ts';
 import { adoptWith } from './style.ts';
 
@@ -41,6 +42,8 @@ export interface FormProps<Output = FormValues> {
    */
   onSubmit?: (values: Output, submit: FormSubmit) => FormErrors | void | Promise<FormErrors | void>;
   onBusyChange?: (busy: boolean) => void;
+  /** What `useForm` gave: it then knows which fields were changed and visited, and the rows of a repeated part. */
+  form?: FormLink;
 }
 
 export const FORM_CLASS = { form: 'fs-form', errors: 'fs-form-errors' } as const;
@@ -376,6 +379,15 @@ export function mountForm<Output>(form: HTMLFormElement, read: () => FormProps<O
   doc.addEventListener('pointerup', onUp, true);
   doc.addEventListener('pointercancel', onUp, true);
 
+  /** The rows of a repeated part moved, so what was said about a place is no longer about the same row. */
+  const unlink = read().form?.attach(form, (list) => {
+    const others = (errors: FormErrors) => Object.fromEntries(Object.entries(errors).filter(([path]) => path !== list && !path.startsWith(`${list}.`)));
+    server = others(server);
+    found = others(found);
+    if (tried || touched.size > 0) recheck();
+    else paint();
+  });
+
   let started = false;
   const update = () => {
     const { errors } = read();
@@ -400,6 +412,7 @@ export function mountForm<Output>(form: HTMLFormElement, read: () => FormProps<O
     stop() {
       run++;
       gone = true;
+      unlink?.();
       delete hub.paint;
       form.removeEventListener('submit', onSubmit);
       form.removeEventListener('input', onEdit);

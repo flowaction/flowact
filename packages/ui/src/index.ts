@@ -122,6 +122,7 @@ export * from './input.ts';
 export * from './native-select.ts';
 export * from './field.ts';
 export * from './form.ts';
+export * from './form-state.ts';
 export { mountMinus, mountPlus, mountSvg } from './glyph.ts';
 export { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName } from './choice.ts';
 export { mountGrip, mountMore } from './glyph.ts';

@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.6.0 (unreleased)
+
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
+
 ## 0.2.1 (2026-12-31)
 
 - [`flowact/ui`](packages/ui/README.md): A long description in a grouped row of a `Command` ends in dots inside its row. Before, it was cut off.

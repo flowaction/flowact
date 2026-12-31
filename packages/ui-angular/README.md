@@ -72,7 +72,7 @@ The controls work with `formControlName`, `[formControl]`, `[(ngModel)]` and the
 Below is every Angular component with an example and its props, generated from the types and their doc comments.
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
-- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
+- Form controls: [Form](#form), [useForm](#useform), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
 - Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Trigger](#trigger)
 - Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
 - Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
@@ -719,6 +719,7 @@ export class FormExample {
 | `schema` | `StandardSchema<unknown, Output>` |  | Checks the values and turns them into what `onSubmit` gets. |
 | `errors` | `FormErrors` |  | Errors from the server by field name. Each goes away once its field is edited. |
 | `validateOn` | `'submit' \| 'blur' \| 'change'` |  | When a field is first checked. After that, and after a refused submit, it is checked on every change. |
+| `form` | `FormLink` |  | What [`useForm`](#useform) gave: it then knows which fields were changed and visited, and the rows of a repeated part. |
 | `onSubmit` | `(values: Output, submit: FormSubmit) => void \| Readonly<Record<string, string \| readonly string[] \| undefined>> \| Promise<void \| Readonly<Record<string, string \| readonly string[] \| undefined>>>` |  | Runs once every check passed. While the promise it returns is open the form is busy and refuses another submit. Errors it returns go to their fields, and one under a name no field has shows at the top of the form. Without it the browser sends the form as usual. When it throws or its promise fails, the form is no longer busy and says nothing: catch the failure and return an error. |
 | `(busyChange)` | `boolean` |  | Runs when `onSubmit` starts and ends. |
 | content | content |  | The content. |
@@ -757,6 +758,72 @@ interface FormSubmit {
 }
 
 type FormValues = Record<string, unknown>;
+```
+
+## useForm
+
+Says which fields of a [Form](#form) were changed and visited, resets it, and holds the rows of a repeated part. No other form library is needed.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Field, FieldGroup, Form, Input, NumberInput, useForm } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-form-example',
+  imports: [Button, Field, FieldGroup, Form, Input, NumberInput],
+  template: `
+    <form fsForm [form]="form" [onSubmit]="save">
+      <div fsFieldGroup>
+        @for (row of form.rows().lines; track row.key; let at = $index) {
+          <div fsFieldGroup>
+            <fs-field label="Title" [name]="'lines.' + at + '.title'" required><input fsInput [defaultValue]="row.value.title" /></fs-field>
+            <fs-field label="Count" [name]="'lines.' + at + '.count'"><fs-number-input [defaultValue]="row.value.count" /></fs-field>
+            <button fsButton [disabled]="at === 0" (press)="form.move('lines', at, at - 1)">Move up</button>
+            <button fsButton (press)="form.remove('lines', at)">Remove</button>
+          </div>
+        }
+        <button fsButton (press)="form.add('lines', { title: '', count: 1 })">Add a line</button>
+        <button fsButton type="submit" variant="primary" [disabled]="!form.dirty()">Save</button>
+        <button fsButton type="reset" [disabled]="!form.dirty()">Undo the changes</button>
+      </div>
+    </form>
+  `,
+})
+export class UseFormExample {
+  protected readonly form = useForm({ rows: { lines: [{ title: 'Oak frames', count: 4 }, { title: 'Glass', count: 8 }] } });
+  protected readonly save = () => this.form.keep();
+}
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `rows` | `Record<string, readonly object[]>` |  | The repeated parts by name, with the rows each starts with. Read once. |
+
+It gives back, with the first four as signals:
+
+| name | type | what it does |
+|---|---|---|
+| `dirty` | `boolean` | Something differs from how the form started. |
+| `changed` | `readonly string[]` | The names whose value differs from the first one. A repeated part is in it once its rows were added, removed or moved. |
+| `visited` | `readonly string[]` | The names of the fields the focus has left. |
+| `rows` | `Record<string, readonly FormRow[]>` | The rows of each repeated part in their order. `key` stays with a row wherever it moves, and `value` is what its fields start with. |
+| `add(name, value, at?)` | `() => void` | Puts a row at the end, or at a place, and focus into its first field. |
+| `remove(name, at)` | `() => void` | Takes a row out. Focus goes to the row in its place. |
+| `move(name, from, to)` | `() => void` | Moves a row to another place. What was typed goes with it. |
+| `reset()` | `() => void` | Every field and every row as they started, as a reset button does. |
+| `keep()` | `() => void` | Takes what the form holds now as its start, for after a save. |
+
+Name the fields of a row by place, `lines.0.title`: `onSubmit` and the `schema` then get a list of objects, and an error under that name shows in that field. A reset puts back the `defaultValue` of each field, so after `keep()` give the fields what was saved. The rows take it by themselves. Read the signals where they are used.
+
+Types in these tables:
+
+```ts
+interface FormRow<Value = object> {
+  /** Stays with the row wherever it moves. The key of the element that draws it. */
+  readonly key: string;
+  /** What its fields start with. What a person typed is in the fields, not here. */
+  readonly value: Value;
+}
 ```
 
 ## Field

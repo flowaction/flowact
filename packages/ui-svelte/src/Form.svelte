@@ -4,12 +4,12 @@
   import type { HTMLFormAttributes } from 'svelte/elements';
   import { given } from './given.ts';
 
-  const { schema, errors, validateOn, onSubmit, onBusyChange, children, class: extra, ...rest }: FormProps<Output> & { children: Snippet } & Omit<HTMLFormAttributes, 'children' | 'onsubmit'> = $props();
+  const { schema, errors, validateOn, onSubmit, onBusyChange, form: link, children, class: extra, ...rest }: FormProps<Output> & { children: Snippet } & Omit<HTMLFormAttributes, 'children' | 'onsubmit'> = $props();
   let drawn = $state.raw(FORM_START);
   let form: HTMLFormElement;
   let mounted: Mounted | undefined;
   onMount(() => {
-    mounted = mountForm<Output>(form, () => given({ schema, errors, validateOn, onSubmit, onBusyChange }) as FormProps<Output>, (next) => (drawn = next));
+    mounted = mountForm<Output>(form, () => given({ schema, errors, validateOn, onSubmit, onBusyChange, form: link }) as FormProps<Output>, (next) => (drawn = next));
     return () => mounted?.stop();
   });
   $effect(() => {

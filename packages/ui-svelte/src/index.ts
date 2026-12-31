@@ -59,8 +59,9 @@ import NativeSelectComponent from './NativeSelect.svelte';
 import PasswordInputComponent from './PasswordInput.svelte';
 import TextareaComponent from './Textarea.svelte';
 
-export type { Checked, FieldMessage, FieldMessages, FieldProps, FieldSetProps, FieldSize, FormErrors, FormProps, FormSubmit, FormValues, InputClearMessages, InputClearProps, InputGroupProps, InputProps, ItemGroup, NativeSelectProps, PasswordInputMessages, PasswordInputProps, StandardIssue, StandardResult, StandardSchema, TextareaProps } from '@flowact/ui';
+export type { Checked, FieldMessage, FieldMessages, FieldProps, FieldSetProps, FieldSize, FormErrors, FormProps, FormActions, FormHandle, FormLink, FormOptions, FormRow, FormRows, FormStatus, FormSubmit, FormValues, InputClearMessages, InputClearProps, InputGroupProps, InputProps, ItemGroup, NativeSelectProps, PasswordInputMessages, PasswordInputProps, StandardIssue, StandardResult, StandardSchema, TextareaProps } from '@flowact/ui';
 export { checkSchema, formValues } from '@flowact/ui';
+export { useForm } from './use-form.ts';
 
 interface Changes {
   onChange?: (value: string) => void;

@@ -1,4 +1,4 @@
-import { FORM_CLASS, FORM_START, mountForm, type FormErrors, type FormProps, type FormValues, type Mounted, type StandardSchema } from '@flowact/ui';
+import { FORM_CLASS, FORM_START, mountForm, type FormErrors, type FormLink, type FormProps, type FormValues, type Mounted, type StandardSchema } from '@flowact/ui';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, type SlotsType, shallowRef, watch } from 'vue';
 
 /** `@submit` may return a promise: the form is busy until it settles, and errors it returns go to their fields. */
@@ -25,6 +25,7 @@ export const Form = defineComponent(
       errors: { type: Object as PropType<FormErrors> },
       validateOn: { type: String as PropType<'submit' | 'blur' | 'change'> },
       onSubmit: { type: Function as PropType<never> },
+      form: { type: Object as PropType<FormLink> },
       onBusyChange: { type: Function as PropType<(busy: boolean) => void> },
     } as never,
     slots: Object as SlotsType<{ default?: (state: { busy: boolean }) => unknown }>,
