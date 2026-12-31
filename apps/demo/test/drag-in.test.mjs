@@ -295,6 +295,11 @@ for (const fw of ['react', 'vue', 'svelte', 'angular'])
     const lane = await box(t, '.fs-tl-lane[data-lane="1"]');
     await drag(t, 'job1', { x: 700, y: lane.y + 10 });
     assert.ok(await job(t, 'job1'));
-    assert.deepEqual([...s.errors, ...t.errors], []);
     await t.close();
+    const g = await open(`gantt-${fw}.html?tasks=40&dragin`);
+    const right = await box(g, '.fs-gantt-right');
+    await drag(g, 'job1', { x: right.x + 200, y: right.y + 150 });
+    assert.ok((await job(g, 'job1')).start > 0);
+    assert.deepEqual([...s.errors, ...t.errors, ...g.errors], []);
+    await g.close();
   });
