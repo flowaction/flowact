@@ -308,7 +308,7 @@ test('the license, the one version, and the absence of install scripts', () => {
     versions.add(manifest.version);
     for (const hook of ['preinstall', 'install', 'postinstall']) if (manifest.scripts?.[hook]) scripted.push(`${name}: ${hook}`);
   }
-  assert.deepEqual([...versions], ['0.1.1'], 'every package shares one version');
+  assert.deepEqual([...versions], ['0.1.2'], 'every package shares one version');
   assert.deepEqual(scripted, [], 'no package runs a script on install');
 });
 
