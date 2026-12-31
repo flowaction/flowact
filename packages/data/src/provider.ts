@@ -557,6 +557,8 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * holds now. An entry goes as soon as the record has nothing queued.
    */
   const confirmed = new Map<Id, R | undefined>();
+  /** `confirmed` as it was when the save in flight went out: once the server takes that save, those values are old. */
+  let heard: ReadonlyMap<Id, R | undefined> = confirmed;
   const waiting = (): Set<Id> => new Set(queue.flatMap((q) => q.changes.map((c) => c.id)));
   /** Drops what the server said about records that have no edit waiting any more: the saves since are the truth. */
   const settle = (): void => {
@@ -792,6 +794,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     try {
       // A refusal speaks for the save it answers: an id this save did not carry is not one of its records.
       const refused = (result.refused ?? []).filter((r) => carried.has(r.id));
+      for (const id of carried) if (heard.has(id) && confirmed.get(id) === heard.get(id) && !refused.some((r) => r.id === id)) confirmed.delete(id);
       applyResult(result, refused.length ? new Set(refused.map((r) => r.id)) : undefined);
       if (refused.length) refuse(items, refused);
       settle();
@@ -816,6 +819,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       const next = queue[0] as Queued<R>;
       let result: SaveResult<R>;
       sent = 1;
+      heard = new Map(confirmed);
       try {
         result = await provider.save(next.changes);
       } catch (error) {
@@ -882,6 +886,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     if (disposed || !queue.length) return;
     const items = [...queue];
     sent = items.length;
+    heard = new Map(confirmed);
     let result: SaveResult<R>;
     try {
       result = await provider.save([...net(items).values()].filter((c) => c !== null));

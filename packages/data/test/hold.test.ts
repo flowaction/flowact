@@ -133,3 +133,16 @@ test('hold: discard during a save takes back only the edits made since', async (
   await done;
   assert.deepEqual([h.store.get('a')!.n, h.connection.pending], [1, 0]);
 });
+
+test('hold: what the server said before it took a save is not what discard goes back to', async () => {
+  const h = held();
+  h.set('a', 1);
+  h.push({ records: [{ id: 'a', n: 50 }] });
+  const done = h.connection.flush();
+  await tick();
+  h.set('a', 2);
+  h.saves[0]!.resolve({});
+  await done;
+  h.connection.discard();
+  assert.equal(h.store.get('a')!.n, 1);
+});
