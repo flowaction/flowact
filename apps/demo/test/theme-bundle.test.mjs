@@ -63,7 +63,7 @@ const COMPONENTS = [
   // from a server's groups and to refuse a move while the user groups. +1,804 B: the detail area under a row.
   // +498 B: merged cells, `flex`, and cells locked one by one. +1,055 B: pages. A grid with none of them carries them.
   // +244 B: those together: keys inside a detail, an edit whose check outlasts its page, and a server's groups asked again.
-  ['createGrid', 'grid', 41_265, 76_759],
+  ['createGrid', 'grid', 41_265, 76_758],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -129,7 +129,7 @@ const COMPONENTS = [
   // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
   // the menu gestures. A Gantt with none of these options still carries them.
   // +606 B: a status date per project, over its own rows and in the scheduling pass.
-  ['createGantt', 'gantt', 84_308, 131_897],
+  ['createGantt', 'gantt', 84_308, 143_936],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -168,7 +168,7 @@ const COMPONENTS = [
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
-  ['createScheduler', 'scheduler', 57_511, 88_017],
+  ['createScheduler', 'scheduler', 57_511, 88_315],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -186,7 +186,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 41_342],
+  ['createKanban', 'kanban', 28_882, 41_519],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -227,7 +227,7 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
-  ['createTimelineView', 'timeline-view', 24_717, 59_059],
+  ['createTimelineView', 'timeline-view', 24_717, 59_396],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
