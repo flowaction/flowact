@@ -50,6 +50,10 @@ export interface RowQuery<R> {
   readonly parent?: (record: R) => Id | null | undefined;
   readonly collapsedGroups?: ReadonlySet<string>;
   readonly collapsed?: ReadonlySet<Id>;
+  /** The only groups open, by key, in place of `collapsedGroups`: for groups that start closed. */
+  readonly expandedGroups?: ReadonlySet<string>;
+  /** The only records open, in place of `collapsed`. */
+  readonly expanded?: ReadonlySet<Id>;
   /** `BucketAggregate`: `Aggregate`, a count of distinct values, or a function of a group's matching records. */
   readonly aggregates?: readonly BucketAggregate<R>[];
 }
@@ -246,7 +250,7 @@ export function deriveRows<R>(source: RowSource<R>, query: RowQuery<R> = {}): De
 
   const emitTree = (id: Id, group: string | null, level: number): void => {
     const kids = children.get(id) ?? [];
-    const expanded = !collapsed.has(id);
+    const expanded = query.expanded ? query.expanded.has(id) : !collapsed.has(id);
     index.set(id, rows.length);
     rows.push({ kind: 'record', id, group, level, hasChildren: kids.length > 0, expanded, context: !matches.has(id) });
     if (expanded) for (const k of kids) emitTree(k, group, level + 1);
@@ -273,7 +277,7 @@ export function deriveRows<R>(source: RowSource<R>, query: RowQuery<R> = {}): De
       const keyPath = [...path, value];
       const key = JSON.stringify(keyPath);
       const matched = matchedUnder(members);
-      const isCollapsed = collapsedGroups.has(key);
+      const isCollapsed = query.expandedGroups ? !query.expandedGroups.has(key) : collapsedGroups.has(key);
       rows.push({ kind: 'group', key, depth, value, count: matched.length, collapsed: isCollapsed, aggregates: aggregate(aggs, matched) });
       if (!isCollapsed) emitGroups(members, depth + 1, keyPath);
     }

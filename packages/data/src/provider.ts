@@ -182,6 +182,12 @@ export interface FilterGroup {
 
 export type FilterNode = FilterCondition | FilterGroup;
 
+/** One level the server groups rows by: the whole value of a key, or with `unit` the calendar cell its date falls in, by `weekStart` and `calendarSystem` as `bucketStart` reads them. */
+export interface GroupItem extends BucketOptions {
+  readonly col: string;
+  readonly unit?: BucketUnit;
+}
+
 /** The sort and filter for the server to apply. Keys are strings the consumer and the adapter agree on; Grid uses column ids. */
 export interface ServerQuery {
   /** By priority. */
@@ -197,10 +203,41 @@ export interface ServerQuery {
    * somewhere in the record, case ignored. Present only when `QuerySupport.search` is true.
    */
   readonly search?: string;
+  /** Group levels, the outermost first. Present only when `QuerySupport.group` takes every one of them. */
+  readonly group?: readonly GroupItem[];
+  /** Records are asked for as a tree, a branch at a time. Present only when `QuerySupport.tree` is true. */
+  readonly tree?: true;
+}
+
+/** One group of a server's answer: a row that opens into the rows below it. */
+export interface RowGroup {
+  /** The value its records share; for a level with a `unit`, the first day of the calendar cell as `YYYY-MM-DD`. Null for records without one. */
+  readonly value: Scalar;
+  /** Records in the group that pass the filter, at every depth below it. */
+  readonly count: number;
+  /** How many groups of the next level are in it, when the server knows. Not read on the last level, where `count` says it. */
+  readonly rows?: number;
+  /** The group's totals, keyed and valued as `RowPage.totals`. Shown as sent. */
+  readonly aggregates?: Aggregates;
+}
+
+/** The part of a grouped or tree query one window holds: the rows directly below `parent`. */
+export interface RowBranch {
+  /** `RowRequest.parent`. */
+  readonly parent: readonly Scalar[];
+  /** How many rows it holds, when the row above it said so. */
+  readonly count?: number;
 }
 
 export interface RowRequest {
   readonly query: ServerQuery;
+  /**
+   * Present with `query.group` or `query.tree`: the path to the rows asked for, empty at the top. The first values are
+   * those of `query.group`, one a level, and any after them are record ids of a tree, each the parent of the next.
+   * `start` and `count` count the rows directly below the path. While it is shorter than `query.group` the answer is
+   * `RowPage.groups` of the next level; from there on it is records.
+   */
+  readonly parent?: readonly Scalar[];
   /** Row index in the server's order for `query`, from 0. */
   readonly start: number;
   readonly count: number;
@@ -210,8 +247,12 @@ export interface RowRequest {
 }
 
 export interface RowPage<R> {
-  /** Rows from `start` in server order. May be fewer than `count`; the rest is asked for again. */
+  /** Rows from `start` in server order. May be fewer than `count`; the rest is asked for again. Empty when the answer is `groups`. */
   readonly records: readonly R[];
+  /** The groups below `RowRequest.parent`, in server order, in place of `records`, while that path is shorter than `query.group`. */
+  readonly groups?: readonly RowGroup[];
+  /** With `query.tree`, how many children each of `records` has, in their order. A record without a number has none. */
+  readonly children?: readonly number[];
   /** No rows follow. */
   readonly end: boolean;
   /** Continues from `start + records.length`. */
@@ -243,6 +284,18 @@ export interface QuerySupport {
    * before the key would ignore it and answer with rows that passed only the filters.
    */
   readonly search?: boolean;
+  /** What the server groups by. Without it the server gets no `ServerQuery.group` and no `RowRequest.parent`, so an adapter written before them is asked what it always was. */
+  readonly group?: GroupSupport;
+  /** The server answers records a branch at a time (`ServerQuery.tree`). */
+  readonly tree?: boolean;
+}
+
+/** What a server groups rows by. */
+export interface GroupSupport {
+  /** By key, whether the server groups by the whole value (`'value'`) and by which calendar units. */
+  readonly keys: Readonly<Record<string, readonly ('value' | BucketUnit)[]>>;
+  /** Most levels in one request. */
+  readonly depth: number;
 }
 
 /** The part of a filter tree a server applies. A condition's operators are its key's `QuerySupport.filter` list. */
@@ -332,8 +385,12 @@ export interface Connection<R> {
   dispose(): void;
   /** Aborts row and period requests in flight, forgets the rows and periods received, and asks again for what shows. The store keeps its records. */
   refresh(): void;
-  /** With `loadRows`: the rows of one query in server order. A new sort or filter is a new window; dispose the old one. */
-  rows?(query: ServerQuery): RowWindow;
+  /**
+   * With `loadRows`: the rows of one query in server order. A new sort or filter is a new window; dispose the old one.
+   * With `query.group` or `query.tree` a window holds the rows directly below one `branch`, the top one without it, so
+   * a group that opens is a window of its own that asks for nothing but what shows of it.
+   */
+  rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
   /**
    * With `loadPeriod`: `range` (half-open wall time of `zone`) shows. Asks only for the parts neither received nor in
    * flight; a new zone aborts and forgets them. A store record that overlaps an asked part but is missing from its
@@ -360,10 +417,16 @@ export interface RowWindow {
   readonly end: boolean;
   /** The `totals` of this query's latest page that sent them. */
   readonly totals: Aggregates | undefined;
-  /** `totals` came from a page asked for while an edit was queued, or an edit followed. Changes with the edit's store transaction. */
+  /** `totals`, or a group row's count and aggregates, came from a page asked for while an edit was queued, or an edit followed. Changes with the edit's store transaction. */
   readonly totalsStale: boolean;
-  /** The row's id, or undefined while the row has not arrived. */
+  /** The row's id, or undefined while the row has not arrived or is a group. */
   id(index: number): Id | undefined;
+  /** The row's group, or undefined while the row has not arrived or is a record. */
+  group(index: number): RowGroup | undefined;
+  /** Children of the row's record, as `RowPage.children` said. 0 for any other row. */
+  children(index: number): number;
+  /** Where a record is, by id, or a group, by the JSON text of its path (`Row.key`). -1 when it has not arrived here. */
+  indexOf(key: Id): number;
   /**
    * Why the request for the row's block failed: on its empty rows, or on every row of a block a rejected save marked
    * to be asked for again. Undefined otherwise.
@@ -561,9 +624,18 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
   };
 
   const loadRows = provider.loadRows?.bind(provider);
-  const rows = (query: ServerQuery): RowWindow => {
+  const rows = (query: ServerQuery, branch?: RowBranch): RowWindow => {
+    const parent = query.group || query.tree ? (branch?.parent ?? []) : undefined;
     const opened = openWindow<R>(
-      { store, getId, seen, edits: () => edits, loadIntoStore: (start, count, cursor, signal) => request(signal, () => loadRows!({ query, start, count, cursor, signal }), (page) => page.records) },
+      {
+        store,
+        getId,
+        seen,
+        edits: () => edits,
+        ...(parent && parent.length < (query.group?.length ?? 0) && { groupsBelow: parent }),
+        ...(branch?.count !== undefined && { count: branch.count }),
+        loadIntoStore: (start, count, cursor, signal) => request(signal, () => loadRows!({ query, ...(parent && { parent }), start, count, cursor, signal }), (page) => page.records),
+      },
       () => windows.delete(opened),
     );
     windows.add(opened);

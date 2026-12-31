@@ -74,6 +74,7 @@ const view = deriveRows(store, {
   parent: (t) => t.parent,                                       // tree mode
   collapsedGroups: new Set(['["EU"]']),                          // group Row.key
   collapsed: new Set(['t1']),                                    // collapsed record ids
+  expandedGroups: undefined,                                     // or a set: only these groups are open. `expanded` does the same for records
   aggregates: [{ key: 'cost', fn: 'sum', value: (t) => t.cost }], // fn is 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countUnique', or a function of the records with no value
 });
 view.rows;          // Row[]: group rows and record rows in expanded order
@@ -190,6 +191,32 @@ connection.dispose();     // stops syncing. queued saves are not sent and in-fli
 - Server aggregates are `ServerAggregates` (`totals`, `groups`). They are sent in `load`, save responses (`SaveResult`), and push.
 - Server history is read through the optional method `loadChanges(ChangeRequest)` in both modes. The result is the same `readonly FieldChange[]` as the recorder, in ascending `at`. `ChangeRequest` has optional `ids`, `fields`, `from`, and `to` (`Instant`, half-open [from, to)) and `signal`. The span the result fully covers is [`from`, `to ?? now`), and a field without history has 0 changes. A consumer or component calls it directly. `connect` does not call it or keep results.
 - Server-computed buckets and pivots come through the optional method `loadComputed(ComputeRequest)` in both modes. The result is `ComputeResult | null`. The members of both aliases are split by `kind`. `BucketRequest` (`kind: 'bucket'`, the time field key `time` to group by, `by` (`BucketBy`, `zone` wall-clock ms), `zone`, optional `query` (only the filters of `ServerQuery` are used), `aggregates` (`FieldAggregate[]`: result key `key`, field key `field`, `fn` is an `AggregateFn` or `'countUnique'`), `signal`) has the result `BucketResult` (the same shape as `deriveBuckets`). `PivotRequest` (`kind: 'pivot'`, `rows` and `columns` are `PivotFieldLevel[]`, `zone`, optional `query`, `aggregates`, `signal`) has the result `PivotResult` (the same shape as `derivePivot`). A `PivotFieldLevel` is a value level with a field key `field` instead of an accessor (optional `order`) or a date level (`by`). The structural checks Grid runs before drawing the result are in the server pivot item of the [grid README](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md). Custom aggregates are functions, so they are not sent. A received result is used as is and not recomputed (0 aggregate function calls). A key the server omits is an empty cell. null is not an error. It means the server does not compute this request, and if any part cannot be computed, the whole request gets null. In that case and when the method is missing, local rules apply: full load and local mode use `deriveBuckets` or `derivePivot`, and range mode uses the refusal reason `'partial-data'`. A reject is an error and is not replaced by a local computation. The components that use this without a public helper (chart, Grid pivot) apply these rules. `connect` does not call it.
+
+### Groups and trees the server makes
+
+A server that pages rows can also group or nest them. It says so in `support`, and gets the path of the branch with each request.
+
+```ts
+const provider: RangeProvider<Order> = {
+  support: { sort: ['cost'], maxSort: 1, filter: {}, group: { keys: { region: ['value'], due: ['month', 'year'] }, depth: 2 } },
+  async loadRows({ query, parent, start, count, signal }) {
+    if (query.group && parent!.length < query.group.length) {
+      // SELECT region, COUNT(*), SUM(cost) ... GROUP BY region, one page of groups
+      return { records: [], groups: [{ value: 'EU', count: 250_000, rows: 40, aggregates: { cost: 9_100_000 } }], end: true };
+    }
+    return { records, end }; // the records below parent, such as WHERE region = 'EU' AND due in March 2026
+  },
+  save,
+};
+```
+
+- `QuerySupport.group` (`GroupSupport`) lists the keys the server groups by, for each whether by the whole value (`'value'`) and by which calendar units, and how many levels at most (`depth`). `QuerySupport.tree: true` says it answers records by parent. Without them no request carries `query.group`, `query.tree`, or `parent`, so an adapter written before them works as it did.
+- `RowRequest.parent` is the path to the rows asked for, `[]` at the top: the values of `query.group` from the outermost level down, then, with `query.tree`, record ids, each the parent of the next. `start` and `count` count the rows directly below it.
+- While the path is shorter than `query.group`, the answer is `groups` (`RowGroup[]`) and `records` is empty. A group carries its `value`, the `count` of records in it at every depth, its `aggregates`, and `rows`, how many groups are directly below it, when the server knows. For a level with a `unit` the value is the first day of the cell, `YYYY-MM-DD`. A `GroupItem` carries `weekStart` and `calendarSystem` where they are not Monday and Gregorian.
+- In a tree, `children` gives the number of children of each record of the page, in the order of `records`. A record without a number opens nothing.
+- `connection.rows(query, { parent, count })` is the window of one branch, in blocks of 100 rows as any other, and `count` is what the row above said it holds. A closed branch keeps its window: call `show(0, 0)`, and opening it again asks for nothing it has. The Gantt loads a branch the same way, by the `parent` filter key.
+- Group rows read with `RowWindow.group(i)`, child counts with `children(i)`, and `indexOf(key)` finds a record by id or a group by `Row.key`. Counts and totals are the server's and are never added up here. After an edit `totalsStale` is true, and `refresh()` asks again.
+- A server that is asked for groups and answers with records only fails those rows with an error, rather than showing records as groups.
 
 ### Saving in batches
 

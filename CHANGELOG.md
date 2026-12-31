@@ -5,6 +5,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## Unreleased
 
 - [`flowact/data`](packages/data/README.md#saving-in-batches): `connect({ hold: true })` keeps edits until `flush()` sends them as one save or `discard()` puts back the server's values.
+- [`flowact/data`](packages/data/README.md#groups-and-trees-the-server-makes): A server can group and nest the rows it pages. It declares so in `QuerySupport.group` and `tree`, and `RowRequest.parent` names the branch. Adapters without them are asked what they always were.
 - [`flowact/grid`](packages/grid/README.md#column-state): A column takes `compare`, the order its values sort and group in, and `aggregate` takes a function of the records.
 - [`flowact/angular`](packages/ui-angular/README.md): A screen reader no longer reads an error of a Form a second time after a submit. A `Checkbox` or a `Switch` without a label takes no more height than in the other frameworks. A table head written with `scope="row"` keeps it.
 - [`flowact/vue`](packages/ui-vue/README.md): A Combobox shows the chosen value once. Before, a screen reader heard it twice.
