@@ -9,7 +9,7 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.1.x: easier to start
+## 0.2.x: easier to start
 
 No API changes.
 
@@ -19,7 +19,7 @@ No API changes.
 | Documentation for coding agents | Give an agent the docs, the props, and the examples of the version you installed, through a local MCP server that sends nothing out |
 | Starter examples | Start from an app that runs, one for each framework, and from one that places a Gantt and a Grid beside another UI kit |
 
-## 0.2: a more complete Grid
+## 0.3: a more complete Grid
 
 | Feature | What you can do with it |
 |---|---|
@@ -30,7 +30,7 @@ No API changes.
 | Group headers that stay | See which group you are in while you scroll through it |
 | Pages | Split a long Grid into pages, with local or server data |
 
-## 0.3: scheduling on every screen
+## 0.4: scheduling on every screen
 
 | Feature | What you can do with it |
 |---|---|
@@ -40,10 +40,9 @@ No API changes.
 | Resource groups | Nest people under teams, fold a team, and see its totals |
 | Progress line in the Gantt | See at a status date which tasks are ahead and which are behind |
 | Week and quarter pickers | Pick a week or a quarter, by the week rules of the locale |
-| Tree select | Pick one or several entries of a tree from a searchable list |
-| Mentions | Type `@` in a text area and pick a name from a list |
+| Search in a TreeSelect | Type to narrow a long tree to what matches |
 
-## 0.4: lighter, and ready for 1.0
+## 0.5: lighter, and ready for 1.0
 
 | Feature | What you can do with it |
 |---|---|
@@ -51,12 +50,11 @@ No API changes.
 | Primavera P6 import | Read the tasks, dependencies, calendars, and resources of an XER file in the browser |
 | API review | Settle the names that 1.0 will keep. Each change comes with a note on how to move |
 
-## 0.5: more building blocks
+## 0.6: more building blocks
 
 | Feature | What you can do with it |
 |---|---|
 | Form state | Know what was changed and visited, reset a form, and add, remove, and reorder repeated fields, with no separate form library |
-| Masked input | Guide the typing of codes, card numbers, and phone numbers with a pattern |
 | More charts | Draw bullet, waterfall, and sunburst charts |
 | Guided tour | Walk a user through a screen step by step |
 | Table of contents | Follow the headings of a long page |
@@ -68,7 +66,7 @@ No API changes.
 
 1.0 comes when all of these hold:
 
-- The Grid features of 0.2 work in every framework and in Chrome, Firefox, and Safari.
+- The Grid features of 0.3 work in every framework and in Chrome, Firefox, and Safari.
 - No row of the [accessibility report](accessibility-conformance.md) that a test can settle is left as Not Evaluated.
 - At least one minor release has gone out without a breaking change.
 
