@@ -5,13 +5,13 @@
  * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
  * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
  * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
- * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange`, `open` and `menu` are emitted; the Gantt instance is exposed
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `loadSelectionChange`, `collapsedChange`, `open` and `menu` are emitted; the Gantt instance is exposed
  * as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
 import { ganttFirstView } from '@flowact/first-view';
-import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
+import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext, type FirstViewOptions, type LoadSelection } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
@@ -59,6 +59,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     rowShading: { type: Boolean },
     stickyParents: { type: Boolean },
     linkSelection: { type: Boolean },
+    loadSelection: { type: Boolean },
     timeRange: { type: Object as PropType<Options['timeRange']> },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
@@ -107,6 +108,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     selectionChange: (_: SelectionChange) => true,
     collapsedChange: (_: CollapsedRows) => true,
     linkSelectionChange: (_: SelectionChange) => true,
+    loadSelectionChange: (_: LoadSelection | null) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
@@ -138,6 +140,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
         onSelectionChange: (c) => emit('selectionChange', c),
         onCollapsedChange: (c) => emit('collapsedChange', c),
         onLinkSelectionChange: (c) => emit('linkSelectionChange', c),
+        onLoadSelectionChange: (c) => emit('loadSelectionChange', c),
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });

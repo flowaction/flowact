@@ -72,6 +72,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
       onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onLinkSelectionChange: (c) => latest.current.onLinkSelectionChange?.(c),
+      onLoadSelectionChange: (c) => latest.current.onLoadSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });

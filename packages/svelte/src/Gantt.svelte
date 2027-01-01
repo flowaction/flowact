@@ -42,6 +42,7 @@
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onCollapsedChange: (c) => props.onCollapsedChange?.(c),
         onLinkSelectionChange: (c) => props.onLinkSelectionChange?.(c),
+        onLoadSelectionChange: (c) => props.onLoadSelectionChange?.(c),
         onOpen: (o) => props.onOpen?.(o),
         ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
       });

@@ -49,7 +49,7 @@ import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.
 import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
-import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
+import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { stickyParents, type StuckRow } from './sticky.ts';
@@ -317,6 +317,14 @@ export interface GanttOptions<R, U = unknown> {
    * link ids, `<successor id>:<index in its predecessors>`.
    */
   readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+  /**
+   * Lets the user choose a cell of the load panel (`resources`), which marks the bars of the tasks that book the
+   * resource in its period: a click or a tap, or the arrow keys and Enter in the panel. The same cell again or Escape
+   * lets it go. Default false.
+   */
+  readonly loadSelection?: boolean;
+  /** After the user chose a load cell or let it go (null), or an edit changed the load or the tasks of the chosen one. */
+  readonly onLoadSelectionChange?: (change: LoadSelection | null) => void;
   /**
    * Keeps an open parent, and the parents and groups it is in, at the top of both panes while its rows scroll under it.
    * The end of its branch pushes it away. Default false.
@@ -631,7 +639,7 @@ export interface GanttPreviewer<R> {
  * whole set may pass it on every change, and one that holds a single option may pass that key alone.
  */
 export type GanttUpdate<R = unknown> = {
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'loadSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
 export interface Gantt<R = unknown> {
@@ -701,6 +709,13 @@ export interface Gantt<R = unknown> {
   getLinkSelection(): readonly string[];
   /** Chooses these links; an id no link has is left out. Does not fire `onLinkSelectionChange`. */
   setLinkSelection(ids: readonly string[]): void;
+  /** The chosen load cell (`loadSelection`) with its tasks as they are now, or null. */
+  getLoadSelection(): LoadSelection | null;
+  /**
+   * Chooses a period of a resource, a cell of the panel or any other, or null for none. A resource not in `resources`
+   * chooses none. Does not fire `onLoadSelectionChange`.
+   */
+  setLoadSelection(period: Pick<LoadSelection, 'resource' | 'start' | 'end'> | null): void;
   /**
    * Replaces the status date line (`statusDate`), or with `projectKey` the one of that project (`statusDates`), or
    * clears it with null; the next frame draws it. Writes nothing.
@@ -883,6 +898,7 @@ const STYLE = `
 .fs-gantt-rollup[data-selected]{box-shadow:0 0 0 2px var(--fs-grid-focus,var(--fs-selection-line,#2563eb))}
 .fs-gantt-rollup[data-kind=milestone]{border-radius:var(--fs-radius-check,4px);transform:rotate(45deg);background:var(--fs-gantt-milestone,var(--fs-time-milestone,#7c3aed));border-color:var(--fs-gantt-milestone,var(--fs-time-milestone,#7c3aed))}
 .fs-gantt-bar[data-conflict]{border:2px solid var(--fs-grid-bg,var(--fs-bg,#fff));outline:2px dashed var(--fs-gantt-critical,var(--fs-time-critical,#dc2626));outline-offset:-2px}
+.fs-gantt-bar[data-load],.fs-gantt-rollup[data-load]{outline:2px solid var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626));outline-offset:2px}
 .fs-gantt-bar:focus{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:var(--fs-focus-offset,1px)}
 .fs-gantt-progress{position:absolute;pointer-events:none;inset-inline-start:0;top:0;bottom:0;border-start-start-radius:calc(var(--fs-radius-event,4px) - 1px);border-end-start-radius:calc(var(--fs-radius-event,4px) - 1px);background:var(--fs-gantt-progress,var(--fs-time-progress,#1d4ed8));background-image:var(--fs-time-progress-pattern,none);opacity:.45}
 .fs-gantt-group{left:0;top:0}
@@ -968,6 +984,9 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt[dir=rtl] .fs-gantt-name{text-align:right}
 .fs-gantt-bucket{position:absolute;box-sizing:border-box;border-inline-start:1px solid var(--fs-grid-bg,var(--fs-bg,#fff));background:linear-gradient(to top,var(--fs-gantt-load,var(--fs-primary,#60a5fa)) var(--fs-load),var(--fs-gantt-capacity,var(--fs-muted,#e2e8f0)) var(--fs-load))}
 .fs-gantt-bucket[data-over]{background:var(--fs-status-pattern,none),var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626))}
+.fs-gantt-bucket[role=button]{cursor:pointer}
+.fs-gantt-bucket[data-selected]{border:2px solid var(--fs-grid-fg,var(--fs-fg,#1f2328))}
+.fs-gantt-load:focus .fs-gantt-bucket[data-active]{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:1px;z-index:1}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
 /** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
@@ -1440,7 +1459,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     loadPane.className = 'fs-gantt-load';
     loadPane.setAttribute('role', 'group');
     loadPane.setAttribute('aria-label', msg.loadPanel);
-    // Its buckets take no focus, so the panel itself does, for keyboard scrolling.
+    // Its buckets take no focus, so the panel itself does, for keyboard scrolling and to name the cell the keys are on.
     loadPane.tabIndex = 0;
     loadBody.className = 'fs-gantt-loadbody';
     loadPane.append(loadBody);
@@ -1793,6 +1812,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let links: GanttLink[] = readLinks(store, reader);
   /** The chosen links by id (`linkSelection`). */
   let chosen = new Map<string, GanttLink>();
+  /** The chosen load cell (`loadSelection`) and its tasks, whose bars are marked. */
+  let loadChosen: LoadSelection | null = null;
+  let loadTasks: ReadonlySet<Id> = new Set();
+  const setLoad = (next: LoadSelection | null): void => {
+    loadChosen = next;
+    loadTasks = new Set(next?.ids);
+  };
+  /** The load cell the keys are on. */
+  let loadAt: { readonly row: number; readonly start: Minute } | undefined;
   /** Predecessors with no record, read with the links. The app is asked afresh each time, so a later answer shows. */
   let waiting = unloadedPredecessors(store, reader);
   const waitsFor = (id: Id): readonly UnloadedInfo[] | undefined =>
@@ -2246,16 +2274,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     el.style.height = el.style.lineHeight = `${rh}px`;
     return el;
   });
-  const buckets = pool(loadBody, () => {
-    const el = div('fs-gantt-bucket')();
-    el.setAttribute('role', 'img');
-    return el;
-  });
+  const buckets = pool(loadBody, div('fs-gantt-bucket'));
+  /** The load cell a bucket draws. */
+  const cellOf = new WeakMap<Element, { readonly row: number; readonly start: Minute; readonly end: Minute }>();
   /** The load rows in view, one bucket per bottom-row cell in the timeline's horizontal window. */
   const paintLoad = (): void => {
     if (!loads.length) return;
     const range = loadAxis.range();
     const cells = ticks(scale, xWin.left, xWin.right).at(-1)?.cells ?? [];
+    const choose = !!options.loadSelection;
+    let activeCell: string | null = null;
     for (let i = range.start; i < range.end; i++) {
       const row = loads[i]!;
       const nameEl = names.take(String(i));
@@ -2278,10 +2306,21 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         const fill = `${Math.round((available > 0 ? Math.min(1, load / available) : 1) * 1000) / 10}%`;
         if (el.style.getPropertyValue('--fs-load') !== fill) el.style.setProperty('--fs-load', fill);
         setAttr(el, 'aria-label', msg.load({ resource: row.name, start: c.start, end: c.end, load, available, over }));
+        cellOf.set(el, { row: i, start: c.start, end: c.end });
+        // Chosen by time, so after a zoom the cells of the same days stay marked.
+        const on = loadChosen?.resource === row.id && c.start < loadChosen.end && c.end > loadChosen.start;
+        const active = choose && loadAt?.row === i && c.start <= loadAt.start && c.end > loadAt.start;
+        if (active) activeCell = `${uid}-load-${i}-${c.start}`;
+        setAttr(el, 'role', choose ? 'button' : 'img');
+        setAttr(el, 'aria-pressed', choose ? String(on) : null);
+        setAttr(el, 'data-selected', on ? '' : null);
+        setAttr(el, 'data-active', active ? '' : null);
+        setAttr(el, 'id', active ? activeCell : null);
       });
     }
     names.end();
     buckets.end();
+    setAttr(loadPane, 'aria-activedescendant', activeCell);
   };
   /** The content y of the rows drawn off the window because they stay at the top. */
   let keptY: ReadonlySet<number> = new Set();
@@ -2559,6 +2598,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setAttr(el, 'data-late', info.late ? '' : null);
     setAttr(el, 'data-conflict', info.conflict ? '' : null);
     setAttr(el, 'data-selected', info.selected ? '' : null);
+    setAttr(el, 'data-load', loadTasks.has(id) ? '' : null);
     setAttr(el, 'data-editing', session?.id === id ? '' : null);
     setAttr(el, 'data-locked', locked(id) ? '' : null);
     setAttr(el, 'data-refused', session?.kind === 'item' && session.id === id && (session.shown?.result.ok === false || refusesDrop(id, session.at) || pushesLock(session) !== undefined) ? '' : null);
@@ -2844,6 +2884,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         setAttr(el, 'data-summary', String(sum));
         setAttr(el, 'data-kind', s.kind);
         setAttr(el, 'data-selected', selected.has(id) ? '' : null);
+        setAttr(el, 'data-load', loadTasks.has(id) ? '' : null);
         if (options.barColor) {
           const r = store.get(id) as R | undefined;
           if (r !== undefined) colorEl(el, r);
@@ -3006,6 +3047,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const l = [...next.values()].at(-1);
     if (l) announce(msg.linkSelected(nameOf(l.source), nameOf(l.target), l.type));
   };
+  const reportLoad = (): void => options.onLoadSelectionChange?.(loadChosen);
+  /** Reads the chosen load cell again after the store or the calendars changed. */
+  function followLoad(): void {
+    const row = loadChosen && loads.find((l) => l.id === loadChosen!.resource);
+    if (!row) return;
+    const was = JSON.stringify(loadChosen);
+    setLoad(loadOf(row, loadChosen!));
+    if (JSON.stringify(loadChosen) !== was) reportLoad();
+  }
   /** Deletes the chosen links in one undo step, or says which successor is read only and deletes none. */
   const removeChosen = (): void => {
     // Ids of links are places in a list, so a store change since the last frame is read first.
@@ -3038,6 +3088,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       rolled = new Map();
       rolledFor = new Set();
       fillLoad(loads, store, reader, spans, inactive);
+      followLoad();
     }
     if (s || m) {
       readMarks();
@@ -3202,6 +3253,22 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     loadPane.addEventListener('wheel', (e) => {
       if (e.deltaX && !e.ctrlKey) right.scrollLeft += e.deltaX;
     }, { passive: true });
+    loadPane.addEventListener('click', (e) => {
+      const cell = cellOf.get(e.target as Element);
+      if (options.loadSelection && cell) chooseLoad(cell);
+    });
+    loadPane.addEventListener('keydown', (e) => {
+      if (!options.loadSelection || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'Escape') {
+        if (!loadChosen) return;
+        chooseLoad(null);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const cell = loadAt && loadCellAt(loadAt.row, loadAt.start);
+        if (!cell) return;
+        chooseLoad(cell);
+      } else if (!e.key.startsWith('Arrow') || !stepLoad(e.key)) return;
+      e.preventDefault();
+    });
   }
 
   /** Zooms to level `i`, clamped; `byUser` reports the level it lands on through `onZoomChange`, as the Scheduler's `navigate` does. */
@@ -3283,6 +3350,67 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const over = stuck?.stuckOver(i) ?? 0;
     if (i * rh - over < at) scrollToY(i * rh - over);
     else if ((i + 1) * rh > at + viewH) scrollToY((i + 1) * rh - viewH);
+  };
+  /** The cells of load row `i` with a bucket that touch content x `a` to `b`, in time order. */
+  const loadCells = (i: number, a: number, b: number) => {
+    const cells = ticks(scale, Math.max(0, a), Math.min(scaleWidth(scale), b)).at(-1)?.cells ?? [];
+    const values = loadIn(loads[i]!, cells);
+    return cells.flatMap((c, k) => (values[k]!.load > 0 || values[k]!.available > 0 ? [{ ...c, row: i }] : []));
+  };
+  /** The cell of load row `i` at the time the keys are on. */
+  const loadCellAt = (i: number, t: Minute) => loadCells(i, xOf(scale, t) - 1, xOf(scale, t) + 1).find((c) => c.start <= t && c.end > t);
+  /** Moves the keys' load cell to the next one with a bucket, or, before any, onto the first in view, an overloaded one before others. False where there is none. */
+  const stepLoad = (key: string): boolean => {
+    const at = loadAt;
+    let next: { row: number; x: number; width: number; start: Minute } | undefined;
+    const W = scaleWidth(scale);
+    if (!at) {
+      const view = { x: viewX(), y: loadPane.scrollTop };
+      const shown = [...loadBody.children].flatMap((el) => {
+        const cell = cellOf.get(el)!;
+        const { x, width } = spanX(scale, cell.start, cell.end);
+        const y = cell.row * rh;
+        return x + width > view.x + 1 && x < view.x + right.clientWidth - 1 && y >= view.y - 1 && y + rh <= view.y + loadPane.clientHeight + 1 ? [{ ...cell, x, width, over: el.hasAttribute('data-over') }] : [];
+      });
+      next = shown.sort((a, b) => Number(b.over) - Number(a.over) || a.row - b.row || a.start - b.start)[0];
+    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const by = key === 'ArrowUp' ? -1 : 1;
+      for (let i = at.row + by; !next && i >= 0 && i < loads.length; i += by) next = loadCellAt(i, at.start);
+    } else {
+      // Screen sides, so the keys need no mirroring in `rtl`.
+      const by = key === 'ArrowLeft' ? -X_CHUNK_PX : X_CHUNK_PX;
+      const later = by > 0 !== rtl;
+      for (let x = xOf(scale, at.start); !next && x >= 0 && x <= W; x += by) {
+        const cells = loadCells(at.row, Math.min(x, x + by), Math.max(x, x + by)).filter((c) => (later ? c.start > at.start : c.end <= at.start));
+        next = later ? cells[0] : cells.at(-1);
+      }
+    }
+    if (!next) return false;
+    loadAt = { row: next.row, start: next.start };
+    const y = next.row * rh;
+    if (y < loadPane.scrollTop) loadPane.scrollTop = y;
+    else if (y + rh > loadPane.scrollTop + loadPane.clientHeight) loadPane.scrollTop = y + rh - loadPane.clientHeight;
+    const [x, w] = [next.x, right.clientWidth];
+    if (x < viewX() || next.width > w) scrollToX(x);
+    else if (x + next.width > viewX() + w) scrollToX(x + next.width - w);
+    readView();
+    paint();
+    return true;
+  };
+  /** Chooses the load cell for a gesture, or lets it go when it is the chosen one, and brings its first task into view where none is. */
+  const chooseLoad = (cell: { readonly row: number; readonly start: Minute; readonly end: Minute } | null): void => {
+    if (frame) flushNow();
+    const row = cell && loads[cell.row]!;
+    const again = loadChosen && row && cell && loadChosen.resource === row.id && loadChosen.start === cell.start && loadChosen.end === cell.end;
+    if (cell) loadAt = { row: cell.row, start: cell.start };
+    setLoad(row && cell && !again ? loadOf(row, cell) : null);
+    const at = (loadChosen?.ids ?? []).map(rowOf).filter((i) => i >= 0);
+    const seen = (i: number): boolean => i * rh >= rowCap.position && (i + 1) * rh <= rowCap.position + right.clientHeight - headH;
+    if (at.length && !at.some(seen)) bringRow(Math.min(...at));
+    readView();
+    paint();
+    reportLoad();
+    if (loadChosen) announce(msg.loadSelected(loadChosen.ids.map(nameOf), { ...loadChosen, resource: row!.name }));
   };
   const scrollToTask = (id: Id): boolean => {
     if (frame) flushNow();
@@ -5191,6 +5319,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
       if (options.hideNonWorking !== hideNonWorking || options.constraints !== constraints) dirty.marks = true;
       if (!options.linkSelection) chosen = new Map();
+      if (!options.loadSelection) {
+        setLoad(null);
+        loadAt = undefined;
+      }
       // A whole-view lock coming on ends the edit under way, so no gesture, long press or conflict choice writes
       // after it, as making the Gantt again used to stop them. A rule that now locks the edited task ends that edit
       // alone. Both by what the rule answers, not by its identity, so a new inline function every render ends nothing.
@@ -5295,6 +5427,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setLinkSelection(ids) {
       if (frame) flushNow();
       chosen = new Map(links.filter((l) => options.linkSelection && ids.includes(l.id)).map((l) => [l.id, l]));
+      paint();
+    },
+    getLoadSelection: () => {
+      if (frame) flushNow();
+      return loadChosen;
+    },
+    setLoadSelection(period) {
+      if (frame) flushNow();
+      const row = period && options.loadSelection ? loads.find((l) => l.id === period.resource) : undefined;
+      setLoad(row && period!.end > period!.start ? loadOf(row, period!) : null);
       paint();
     },
     setStatusDate(at, projectKey) {

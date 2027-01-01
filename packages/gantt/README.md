@@ -71,6 +71,7 @@ const gantt = createGantt(container, {
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
   stickyParents: true,                    // open parents stay at the top of both panes while their rows scroll (default false, see Parents that stay)
   linkSelection: true, onLinkSelectionChange: ({ ids }) => show(ids), // lets the user choose and delete links (default false, see Editing). ids are `<successor id>:<index in its predecessors>`. getLinkSelection and setLinkSelection read and set them
+  loadSelection: true, onLoadSelectionChange: (cell) => show(cell), // from a load cell to its tasks (default false, see The tasks of a load cell). `cell` is { resource, start, end, load, available, over, ids } or null. getLoadSelection and setLoadSelection
   collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
   onMenu: ({ record, part, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10. The app draws the menu
@@ -389,6 +390,48 @@ Given `resources` (`GanttResources`, the scheduling `ResourceSource` plus a disp
 With `inheritCalendar: true`, a task with neither its own calendar nor an assigned resource with a calendar walks up `parent` and draws and drags its bar with the calendar of the first ancestor summary that has its own `calendar` value. Intermediate summaries without a value are skipped. Giving the same value to `autoSchedule` on the same store makes the bars and the schedule use the same calendar. Ancestors are read from the store at that moment, and editing a summary's `calendar` or `parent` recomputes the bars. Off by default.
 
 The load panel attaches below the timeline and shares the timeline's ticks and horizontal scroll. One row per resource, one bucket per bottom tick cell. Bucket values come from `resourceLoad` (scheduling), and the input is the stored dates of tasks drawn as bars. If an assignment has range fields (`delay`, `duration`, `start` and `end`), the resource takes load only within that assignment range (`loadItems`). The range is computed on the task calendar. If the assignment has `phases`, each phase counts at its own units. Server-computed dates are counted as is, without realignment. Cells where load exceeds availability (`overAllocated`, so the float error of a sum of fractional units is not overallocation) get `data-over` and turn red, and each cell's accessible name (`messages.load`) reads the resource, the cell start, the load, and the availability. Rows are virtualized vertically, and only visible rows and visible cells are computed. The height is the CSS variable `--fs-gantt-load-h` (default 160px). A transaction that changes assignments or dates recomputes load in the redraw of the same frame.
+
+### The tasks of a load cell
+
+With `loadSelection: true` a cell of the load panel leads to the tasks behind it. Choosing a cell rings the bar of every task that books the resource in that period (`data-load` on the bar, in the colour of an overload), brings the first of them into view where none is, and says their names in the live region. The ring is on the screen alone, not in an output.
+
+| Input | What it does |
+|---|---|
+| Click or tap | Chooses the cell. The same cell again lets it go |
+| Arrow keys in the panel | Move from cell to cell, past days without one. The first press goes to the first overloaded cell in view, or the first cell |
+| Enter or Space | Chooses the cell the keys are on, or lets it go |
+| Escape | Lets the chosen cell go |
+
+The focus stays on the panel, which names the cell the keys are on (`aria-activedescendant`), and each cell is a button that says whether it is chosen. `onLoadSelectionChange` gets the cell after each of these, and again when an edit changes its load or its tasks. `ids` holds tasks in a collapsed branch or behind a filter too. `setLoadSelection` takes any period, so an app can show a whole month of a resource.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt } from 'flowact/gantt';
+import { asMinute, WorkCalendar } from 'flowact/scheduling';
+
+const at = (text) => asMinute(Date.parse(`${text}Z`) / 60_000);
+const day = [[480, 960]];
+const people = createStore({ getId: (r) => r.id, records: [{ id: 'kim', name: 'Kim' }] });
+const tasks = createStore({
+  getId: (r) => r.id,
+  records: [
+    { id: 'a', name: 'Dig', start: at('2027-03-01T08:00'), end: at('2027-03-03T16:00'), who: [{ resource: 'kim' }] },
+    { id: 'b', name: 'Pour', start: at('2027-03-03T08:00'), end: at('2027-03-04T16:00'), who: [{ resource: 'kim' }] },
+  ],
+});
+const gantt = createGantt(document.getElementById('plan'), {
+  store: tasks,
+  fields: { name: 'name', start: 'start', end: 'end', assignments: 'who' },
+  columns: [{ id: 'name', header: 'Task', value: (r) => r.name }],
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  resources: { records: people, name: (r) => r.name },
+  loadSelection: true,
+  onLoadSelectionChange: (cell) => console.log(cell?.over, cell?.ids),
+});
+gantt.setLoadSelection({ resource: 'kim', start: at('2027-03-03T00:00'), end: at('2027-03-04T00:00') }); // rings Dig and Pour
+```
+
+### Assignment columns
 
 `assignmentColumn(fields, resources, { header }?)` returns one grid column. It shows the first resource (with ` +N` if there are more) and changes it with a select editor. The chosen resource replaces the first assignment, keeping its units. An empty choice removes the first assignment. It reads and writes only through `fields.assignments`.
 

@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@flowact/grid';
 import type { Id, RowSource, Scalar } from '@flowact/data';
-import { assignmentField, loadItems, resourceLoad, type Assignment, type Capacity, type LoadItem, type Minute, type ResourceSource, type WorkCalendar } from '@flowact/scheduling';
+import { assignmentField, loadItems, overAllocated, resourceLoad, type Assignment, type Capacity, type LoadItem, type Minute, type ResourceSource, type WorkCalendar } from '@flowact/scheduling';
 import { indexIntervals, type IntervalIndex } from '@flowact/virtual';
 import { readInactive, type GanttFields, type TaskReader, type TaskSpan } from './tasks.ts';
 import { DEFAULT_MESSAGES, type GanttMessages } from './messages.ts';
@@ -19,7 +19,25 @@ export interface LoadRow {
   calendar: WorkCalendar;
   readonly capacity: Capacity;
   items: readonly LoadItem[];
+  /** The task of each of `items`. */
+  tasks: readonly Id[];
   index: IntervalIndex<number>;
+}
+
+/** What a resource has to do in one period, and the tasks that ask for it (`GanttOptions.loadSelection`). */
+export interface LoadSelection {
+  readonly resource: Id;
+  readonly start: Minute;
+  /** Exclusive. */
+  readonly end: Minute;
+  /** Booked work minutes, units included. */
+  readonly load: number;
+  /** Capacity times the resource's working minutes. */
+  readonly available: number;
+  /** `load` exceeds `available`. */
+  readonly over: boolean;
+  /** The tasks that book the resource in the period, in store order, those in a collapsed branch too. */
+  readonly ids: readonly Id[];
 }
 
 const EMPTY = indexIntervals<number>([]);
@@ -37,6 +55,7 @@ export function loadRows<U>(resources: GanttResources<U>, calendar: WorkCalendar
       calendar: (key === undefined ? undefined : calendars?.get(key)) ?? calendar,
       capacity: resources.capacity?.(r) ?? 1,
       items: [],
+      tasks: [],
       index: EMPTY,
     });
   }
@@ -51,6 +70,7 @@ export function loadRows<U>(resources: GanttResources<U>, calendar: WorkCalendar
 export function fillLoad<R>(rows: readonly LoadRow[], source: RowSource<R>, reader: TaskReader<R>, spans: ReadonlyMap<Id, TaskSpan>, inactive = readInactive(source, reader)): void {
   const at = new Map(rows.map((row, i) => [row.id, i]));
   const items: LoadItem[][] = rows.map(() => []);
+  const tasks: Id[][] = rows.map(() => []);
   for (const [id, span] of spans) {
     if (span.kind !== 'task' || span.end <= span.start || inactive.has(id)) continue;
     const r = source.get(id);
@@ -59,11 +79,16 @@ export function fillLoad<R>(rows: readonly LoadRow[], source: RowSource<R>, read
     const calendar = reader.calendarOf(r!);
     for (const a of list) {
       const i = at.get(a.resource);
-      if (i !== undefined) items[i]!.push(...loadItems(span, a, calendar));
+      if (i === undefined) continue;
+      for (const item of loadItems(span, a, calendar)) {
+        items[i]!.push(item);
+        tasks[i]!.push(id);
+      }
     }
   }
   rows.forEach((row, i) => {
     row.items = items[i]!;
+    row.tasks = tasks[i]!;
     row.index = indexIntervals(row.items.map((it, k) => ({ id: k, lo: it.start, hi: it.end })));
   });
 }
@@ -74,6 +99,14 @@ export function loadIn(row: LoadRow, periods: readonly { readonly start: Minute;
   const last = periods.at(-1);
   const items = first && last ? row.index.query({ start: first.start, end: last.end }).map((k) => row.items[k]!) : [];
   return resourceLoad(items, periods, row.calendar, row.capacity);
+}
+
+/** `row`'s load in the one period, with the tasks that book work in it. */
+export function loadOf(row: LoadRow, period: { readonly start: Minute; readonly end: Minute }): LoadSelection {
+  const { start, end } = period;
+  const { load, available } = loadIn(row, [{ start, end }])[0]!;
+  const asked = row.index.query({ start, end }).filter((k) => resourceLoad([row.items[k]!], [{ start, end }], row.calendar, row.capacity)[0]!.load > 0);
+  return { resource: row.id, start, end, load, available, over: overAllocated(load, available), ids: [...new Set(asked.sort((a, b) => a - b).map((k) => row.tasks[k]!))] };
 }
 
 export interface AssignmentListColumnOptions {
