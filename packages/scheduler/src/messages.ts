@@ -93,7 +93,7 @@ export interface SchedulerMessages {
   edge(side: 'start' | 'end', view: SchedulerView, title: string, when: string): string;
   readonly createCancelled: string;
   readonly moveCancelled: string;
-  /** A recurring event moved to another resource row. */
+  /** No longer said: an occurrence of a recurring event moves to another resource. Kept so that a translation with it still fits. */
   keepsResources(title: string): string;
   /** `refused` names the resource the event could not be assigned to. */
   created(when: string, resource?: string, refused?: string): string;

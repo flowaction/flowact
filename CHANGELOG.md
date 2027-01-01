@@ -13,6 +13,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
 - [`flowact/scheduler`](packages/scheduler/README.md#longer-resource-timelines): The resource timeline goes over two weeks (`resource-two-weeks`), a month (`resource-month`), and a range and cells of the app (`resource-period` with `resourcePeriod`). A short bar of a timeline can be moved by its middle: its two resize edges no longer cover it.
 - [`flowact/scheduler`](packages/scheduler/README.md#resource-headers): A resource can show more than its name. `resourceContent` draws it in its row or column header (`renderResource` in React, the `resource` slot in Vue, the `resource` snippet in Svelte, `fsSchedulerResource` in Angular), `resources.columns` puts text columns beside the names, and `minRowHeight` makes room. The PDF and the picture have the columns, and the `resource` option of `schedulerScene` draws the header there.
+- [`flowact/scheduler`](packages/scheduler/README.md#one-occurrence-on-another-resource): One occurrence of a repeating event can move to another resource, by drag, by key, and in the editor. It is written as an exception of the series, in one undo step. The text `keepsResources` is no longer said.
 
 ## 0.5.0 (2026-12-31)
 

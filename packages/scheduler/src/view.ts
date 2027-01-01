@@ -3386,10 +3386,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
 
   /**
    * The row a pointer at `x`, `y` drags a move to in the resource timeline, or the column in the units view. Other gestures,
-   * instances of a series, and the day timeline, whose rows are days `pointAt` reads, keep their row.
+   * and the day timeline, whose rows are days `pointAt` reads, keep their row.
    */
   const rowMove = (target: Target, x: number, y: number): { row?: number } =>
-    target.kind !== 'move' || target.occ.instance || timeline?.days ? {} : timeline ? { row: rowAt(y) } : units ? { row: cellAt(timeCols, x) } : {};
+    target.kind !== 'move' || timeline?.days ? {} : timeline ? { row: rowAt(y) } : units ? { row: cellAt(timeCols, x) } : {};
 
   /** The drop of a moved event on the other scheduler under `x`, `y`, drawn there; undefined over no other scheduler. */
   function peerDrop(g: Gesture, x: number, y: number): Drop | null | undefined {
@@ -3836,11 +3836,6 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
             dayStep = true;
             by(stepShown(start, dir) - start);
           } else if (timeline && lane) {
-            if (g.occ?.instance) {
-              e.preventDefault();
-              announce(msgs.keepsResources(titleOf(g.occ)));
-              return;
-            }
             lane = { from: lane.from, to: clamp(lane.to + dir, 0, timeline.rows.length - 1) };
           } else if (g.surface === 'time' && e.shiftKey) end = Math.max(start + step, keysRange(g).end + dir * step);
           else if (g.surface === 'time') by(dir * step);
@@ -3855,11 +3850,6 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         case 'ArrowRight': {
           const dir = e.key === back ? -1 : 1;
           if (units && lane) {
-            if (g.occ?.instance) {
-              e.preventDefault();
-              announce(msgs.keepsResources(titleOf(g.occ)));
-              return;
-            }
             lane = { from: lane.from, to: clamp(lane.to + dir, 0, units.length - 1) };
           } else if (timeline && g.surface === 'time') {
             if (e.shiftKey) end = Math.max(start + step, keysRange(g).end + dir * step);
@@ -4079,7 +4069,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     gesture = { kind: 'keys', occ, surface, start: occ.start, end: null, ...(row !== undefined && { lane: { from: row, to: row } }) };
     drawGhost(gesture);
     const resize = !occ.single;
-    const help = row !== undefined ? keys(surface === 'time' ? 'time' : 'days', true, !occ.instance, resize) : keys(surface === 'time' ? 'time' : view === 'month' ? 'month' : 'days', false, false, resize);
+    const help = row !== undefined ? keys(surface === 'time' ? 'time' : 'days', true, true, resize) : keys(surface === 'time' ? 'time' : view === 'month' ? 'month' : 'days', false, false, resize);
     // The pick-up says how many go, as the drop does: a move started on one of several selected events takes them all.
     announce(msgs.moving(namesOf(occ, editedWith(occ).length), help));
   }
