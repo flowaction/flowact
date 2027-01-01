@@ -11,6 +11,7 @@
 # Production error-message link builders in React and Base UI ("visit <url> for the full message").
 # They appear only inside thrown error text; the runtime gate shows they are never fetched.
 ^https://react\.dev/errors/$
+^https://reactjs\.org/docs/error-decoder\.html
 ^https://base-ui\.com/production-error$
 # Vue's production error text points at its error reference ("see <url>"). Thrown text only; the runtime gate shows no fetch.
 ^https://vuejs\.org/error-reference/#runtime-
