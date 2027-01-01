@@ -176,7 +176,7 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
     const ids = reads.get(id)!;
     const gone = ids.find((x) => !own.has(x) && !made.has(x));
     if (gone !== undefined) why = msgs.formulaFault('column', gone);
-    else if (ids.some((x) => leadsTo(x, id))) why = msgs.formulaFault('circle');
+    else if (ids.some((x) => leadsTo(x, id))) why = msgs.formulaFault('cycle');
     else why = ids.filter((x) => made.has(x)).map(problemOf).find((x) => x !== null) ?? null;
     problems.set(id, why);
     return why;

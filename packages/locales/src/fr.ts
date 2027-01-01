@@ -45,7 +45,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `Il n’y a pas de colonne ${text}`,
   function: (text) => `Il n’y a pas de fonction «\u00a0${text}\u00a0»`,
   arguments: (text) => `${text} a trop peu ou trop de valeurs`,
-  circle: (text) => `${text} est calculée à partir de cette colonne`,
+  cycle: (text) => `${text} est calculée à partir de cette colonne`,
   total: (text) => `«\u00a0${text}\u00a0» ne fonctionne que dans un tableau croisé`,
   single: (text) => `${text} demande une synthèse, comme dans sum(${text})`,
   size: () => 'La formule est trop longue',
@@ -69,7 +69,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `Première ligne\u00a0: ${value}`,
   formulaComplete: 'La formule est complète',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (caractère ${from + 1})`,
-  formulaFault: (fault, column) => (fault === 'column' ? `Pas de colonne «\u00a0${column}\u00a0»` : fault === 'circle' ? 'Calculée à partir d’elle-même' : 'Type de valeur incorrect'),
+  formulaFault: (fault, column) => (fault === 'column' ? `Pas de colonne «\u00a0${column}\u00a0»` : fault === 'cycle' ? 'Calculée à partir d’elle-même' : 'Type de valeur incorrect'),
   calculatedSaved: (name) => `${name}\u00a0: enregistrement effectué.`,
   calculatedRemoved: (name) => `${name}\u00a0: suppression effectuée.`,
 };

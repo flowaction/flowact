@@ -610,7 +610,7 @@ export interface CalculatedMessages {
   /** Under a formula with an error. `from` counts from 0. */
   formulaError(error: FormulaError): string;
   /** In place of a value: a column that is gone, with its id, a circle of columns, or a wrong kind of value. */
-  formulaFault(fault: 'column' | 'circle' | 'value', column?: string): string;
+  formulaFault(fault: 'column' | 'cycle' | 'value', column?: string): string;
   /** Announced after a change. */
   calculatedSaved(name: string): string;
   calculatedRemoved(name: string): string;
@@ -622,7 +622,7 @@ const ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> =
   column: (text) => `There is no column ${text}`,
   function: (text) => `There is no function "${text}"`,
   arguments: (text) => `${text} has too few or too many values`,
-  circle: (text) => `${text} is made of this column`,
+  cycle: (text) => `${text} is made of this column`,
   total: (text) => `"${text}" works only in a pivot`,
   single: (text) => `${text} needs an aggregate, as in sum(${text})`,
   size: () => 'The formula is too long',
@@ -647,7 +647,7 @@ export const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages = {
   firstRow: (value) => `First row: ${value}`,
   formulaComplete: 'The formula is complete',
   formulaError: ({ kind, from, text }) => `${ERRORS[kind](text)} (character ${from + 1})`,
-  formulaFault: (fault, column) => (fault === 'column' ? `No column "${column}"` : fault === 'circle' ? 'Made of itself' : 'Wrong kind of value'),
+  formulaFault: (fault, column) => (fault === 'column' ? `No column "${column}"` : fault === 'cycle' ? 'Made of itself' : 'Wrong kind of value'),
   calculatedSaved: (name) => `${name} saved.`,
   calculatedRemoved: (name) => `${name} removed.`,
 };

@@ -45,7 +45,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `No hay ninguna columna ${text}`,
   function: (text) => `No hay ninguna función «${text}»`,
   arguments: (text) => `${text} tiene muy pocos o demasiados valores`,
-  circle: (text) => `${text} se calcula a partir de esta columna`,
+  cycle: (text) => `${text} se calcula a partir de esta columna`,
   total: (text) => `«${text}» solo funciona en una tabla dinámica`,
   single: (text) => `${text} necesita un resumen, como en sum(${text})`,
   size: () => 'La fórmula es demasiado larga',
@@ -69,7 +69,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `Primera fila: ${value}`,
   formulaComplete: 'La fórmula está completa',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (carácter ${from + 1})`,
-  formulaFault: (fault, column) => (fault === 'column' ? `No hay ninguna columna «${column}»` : fault === 'circle' ? 'Calculada a partir de sí misma' : 'Tipo de valor incorrecto'),
+  formulaFault: (fault, column) => (fault === 'column' ? `No hay ninguna columna «${column}»` : fault === 'cycle' ? 'Calculada a partir de sí misma' : 'Tipo de valor incorrecto'),
   calculatedSaved: (name) => `${name}: guardado.`,
   calculatedRemoved: (name) => `${name}: eliminado.`,
 };

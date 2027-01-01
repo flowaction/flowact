@@ -50,7 +50,7 @@ export interface CalculatedMessages {
     firstRow(value: string): string;
     readonly formulaComplete: string;
     formulaError(error: FormulaError): string;
-    formulaFault(fault: 'column' | 'circle' | 'value', column?: string): string;
+    formulaFault(fault: 'column' | 'cycle' | 'value', column?: string): string;
     calculatedSaved(name: string): string;
     calculatedRemoved(name: string): string;
 }
@@ -234,7 +234,7 @@ export interface FilterPanelOptions<R> {
 }
 
 export interface FormulaError {
-    readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'circle' | 'total' | 'single' | 'size';
+    readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'cycle' | 'total' | 'single' | 'size';
     readonly from: number;
     readonly to: number;
     readonly text: string;
