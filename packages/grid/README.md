@@ -478,12 +478,50 @@ const grid = createGrid(el, {
 - The number of header rows comes from the longest `headerBands` of the definitions given, not of the columns shown, so hiding a column does not change the header's height. Only `setColumns` changes it.
 - One band is the columns that sit next to each other in display order, on the same pinned side, with the same names down to that level. Dragging another column between them splits the band, and pinning one of them splits it at the side boundary. Bands do not limit where a column can move.
 - A place with no name is blank: on a pinned side one `role="presentation"` cell that fills the row, and in the middle no element at all.
-- A band takes no focus and has no sort and no menu. The column header row is `focusCell(-1, col)` however many bands there are (`-2` with a header filter row), and `aria-rowindex` and `aria-rowcount` count the band rows.
+- A band takes no focus and has no sort and no menu, unless the grid has [`bands`](#collapsing-and-moving-bands). The column header row is `focusCell(-1, col)` however many bands there are (`-2` with a header filter row), and `aria-rowindex` and `aria-rowcount` count the band rows.
 - The header cell's accessible name carries its bands first (`Plan, Start`), so two columns with the same text read apart under different bands.
 - A band's name stays in view past the start-pinned columns while the grid scrolls sideways (on the right in RTL).
 - A pivot draws the bands of its own column levels and ignores `headerBands`.
 - Export. `gridSheet` writes the band rows in bold above the header row and merges a band of two or more columns. `freeze.rows` is the band rows + 1. Code that reads the CSV back as a table gets a single header row with `gridSheet(grid, { bands: false })`. The output scene (`gridScene`) repeats the band rows on every page.
 - Gantt. The chart head grows by the `headerBands` of the task table, so the first bar still lines up with the first row.
+
+### Collapsing and moving bands
+
+`bands: gridBands()` puts a button and a menu on each band. The button collapses the band to the columns that stand for it, and a drag, a key, or the menu moves the band with all its columns. `gridBands` is a separate import, so a grid without it has none of its code, and its bands are as above.
+
+```ts
+import { createGrid, gridBands } from 'flowact/grid';
+
+createGrid(el, {
+  source: store,
+  bands: gridBands(),
+  columns: [
+    { id: 'start', header: 'Start', value: (r) => r.start, headerBands: ['Plan'] },
+    { id: 'end', header: 'End', value: (r) => r.end, headerBands: ['Plan'] },
+    { id: 'days', header: 'Days', value: (r) => r.days, headerBands: ['Plan'], bandShow: 'always' },
+  ],
+  columnState: { columns: [], sort: [], filters: {}, collapsedBands: [['Plan']] },   // optional: starts with Plan collapsed
+  onColumnStateChange: save,
+});
+```
+
+| Action | Pointer | Keyboard |
+|---|---|---|
+| Collapse, expand | The button before the band's name, or the menu | Enter or Space on the band |
+| Move | Drag the band, or Move left / Move right in its menu | Ctrl+Shift+left/right arrow on the band |
+| Menu | The band's ⋮ button | Alt+Down arrow on the band |
+| Reach a band | Click it | Up arrow from a column header. Left and right arrows, Home, and End go along the row of bands |
+
+- `bandShow` says when a column shows: `'expanded'` (the default) while every band over it is open, `'collapsed'` while one of them is collapsed, such as a total, or `'always'`.
+- A collapsed band keeps its own `'collapsed'` and `'always'` columns. Without any, it keeps those of the bands inside it, and without these its first column, so a band never vanishes. A band inside a collapsed one has no button until that one opens.
+- `ColumnState.collapsedBands` holds the collapsed bands, each by its names from the outermost, as in `headerBands`. So `onColumnStateChange`, `getView`, and a saved view have them, and a name that no column has is dropped. Bands of the same names on one pinned side collapse together, also when a column stands between them.
+- Hidden by a band is not hidden by the user. `hidden` of a column stays as the user set it, an open band shows what the user left in it, and the list of `Manage columns` shows the same checkboxes either way.
+- The first view, `gridSheet`, `gridScene`, and the table of a Gantt (`bands` there too) have the columns on screen. `columns` of `gridSheet` still picks any column.
+- A move goes past a whole band or a single column beside it. A band stays inside the band over it and on its pinned side. A refused key or drag says why in the live region, the pointer shows it during a drag, and the menu leaves the move out.
+- A column moved past a collapsed band goes past the columns it hides too. A column of a collapsed band that is moved out of it takes the band along.
+- A band carries `aria-expanded`, and its cell is a stop of the arrow keys: `focusCell(-2, col)` with one band row and no filter row. A collapse and a move are announced.
+- The texts are `BandMessages`, with the defaults in `DEFAULT_BAND_MESSAGES`. They go in `messages`.
+- Not in a pivot, which has the bands of its column levels. It leaves `collapsedBands` out of its state.
 
 ## Export
 
@@ -1059,6 +1097,7 @@ interface ColumnState {
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
   group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
   calculated?: CalculatedColumn[];                                                           // columns the user made. Kept with calculatedColumns. No key at all when there is none
+  collapsedBands?: string[][];                                                               // collapsed header bands by their names. Kept with bands. No key at all when there is none
 }
 type FilterNode =
   | { kind: 'condition'; key: string; filter: ColumnFilter; not?: boolean }                  // key is a column id. not is the exact complement

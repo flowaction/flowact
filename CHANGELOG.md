@@ -17,6 +17,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#a-sheet-with-filters-lists-and-currencies): `gridSheet` takes `autoFilter`, `lists`, which offers the `options` of each column, and `currency`, which writes money in the grid's `locale`.
 - [`flowact/grid`](packages/grid/README.md#every-row-of-a-server): `loadAllRows` reads every row of a server grid's query for an export, with progress, a stop, and a limit, and leaves the grid and the store as they are. `gridSheet(grid, { rows })` writes them.
 - [`flowact/data`](packages/data/README.md#server-connection): `connection.loadRows` asks the server for one page past the store.
+- [`flowact/grid`](packages/grid/README.md#collapsing-and-moving-bands): `bands: gridBands()` lets a user collapse a header band to the columns that stand for it (`bandShow`) and move a band with its columns, by drag, by key, and from its menu. A saved view keeps what is collapsed, and exports follow the screen. A Gantt takes it for its table.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
 
 ## 1.1.0 (2027-01-01)
