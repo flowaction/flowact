@@ -233,6 +233,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     checkboxSelection?: boolean | undefined;
     cellSelection?: boolean | undefined;
     clipboard?: GridOptions<R>['clipboard'];
+    selectionSummary?: GridOptions<R>['selectionSummary'];
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridOptions<R>['selection'] | undefined;
     page?: GridOptions<R>['page'];
@@ -262,6 +263,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly menu: EventEmitter<MenuInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
     readonly openDetailsChange: EventEmitter<readonly Id[]>;
+    readonly selectionSummaryChange: EventEmitter<SelectionSummary | null>;
     readonly pageChange: EventEmitter<GridPageInfo>;
     readonly rowsChange: EventEmitter<DerivedRows>;
     readonly queryChange: EventEmitter<RowQuery<R>>;

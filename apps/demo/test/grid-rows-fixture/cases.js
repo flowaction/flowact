@@ -196,6 +196,23 @@ export const cases = {
       },
     };
   },
+  /** Prices and counts beside a name, with a line that adds up the selected cells. `window.sums` holds what the page is told. */
+  sums(params) {
+    const store = make(Array.from({ length: 50 }, (_, i) => ({ id: `r${i}`, name: `Part ${i}`, n: i % 5 === 4 ? null : i, price: i + 0.1 })));
+    const sums = [];
+    return {
+      store,
+      sums,
+      options: {
+        source: store,
+        columns: [id, text('name', 'Name'), { ...text('n', 'Count'), type: 'number', filterable: true }, { ...text('price', 'Price'), type: 'number', format: (v) => (v === null ? '' : `$${v}`) }],
+        label: 'Parts',
+        cellSelection: true,
+        ...(!params.has('plain') && { selectionSummary: true }),
+        onSelectionSummaryChange: (s) => sums.push(s),
+      },
+    };
+  },
   /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
   detail(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));

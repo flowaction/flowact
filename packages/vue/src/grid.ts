@@ -26,6 +26,7 @@ import {
   type GridPivot,
   type GridSearch,
   type GridPageInfo,
+  type SelectionSummary,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -157,6 +158,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     cellSelection: { type: Boolean },
     /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
     clipboard: { type: Object as PropType<GridOptions<AnyRecord>['clipboard']> },
+    /** Shows the count, sum, average, minimum and maximum of the selected cells under the rows. See `GridOptions.selectionSummary`. A change recreates the grid. */
+    selectionSummary: { type: Boolean },
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: [Array, Object] as PropType<GridOptions<AnyRecord>['selection']> },
@@ -202,6 +205,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
+    selectionSummaryChange: (_: SelectionSummary | null) => true,
     pageChange: (_: GridPageInfo) => true,
     openDetailsChange: (_: readonly Id[]) => true,
     rowsChange: (_: DerivedRows) => true,
@@ -236,6 +240,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         onPaste: (r) => emit('paste', r),
+        onSelectionSummaryChange: (v) => emit('selectionSummaryChange', v),
         onPageChange: (v) => emit('pageChange', v),
         onOpenDetailsChange: (v) => emit('openDetailsChange', v),
         onRowsChange: (r) => emit('rowsChange', r),

@@ -5,6 +5,7 @@ export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, PlainGrid, PlainGridOptions, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
 export { DETAIL_COLUMN, MOVE_COLUMN, SELECT_COLUMN, createGrid, createPlainGrid } from './grid.ts';
 export type { GridClipboard } from './parts/clipboard.ts';
+export type { SelectionSummary } from './parts/summary.ts';
 export type { GridPage, GridPageInfo, GroupTotals, PinnedRows } from './rows.ts';
 export { gridFirstView } from './first-view.ts';
 export type { FirstViewOptions } from '@flowact/dom';

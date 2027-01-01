@@ -26,6 +26,7 @@ import {
   type GridSearch,
   type GridPivot,
   type GridPageInfo,
+  type SelectionSummary,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -192,6 +193,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() cellSelection?: boolean | undefined;
   /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
   @Input() clipboard?: GridOptions<R>['clipboard'];
+  /** Shows the count, sum, average, minimum and maximum of the selected cells under the rows. See `GridOptions.selectionSummary`. A change recreates the grid. */
+  @Input() selectionSummary?: GridOptions<R>['selectionSummary'];
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridOptions<R>['selection'] | undefined;
   /** The page of rows shown. See `GridOptions.page`. */
@@ -241,6 +244,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   /** The user opened or shut a detail: every record whose detail is open now. */
   @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
   /** The page shown or the number of pages changed. */
+  @Output() readonly selectionSummaryChange = new EventEmitter<SelectionSummary | null>();
   @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
   @Output() readonly queryChange = new EventEmitter<RowQuery<R>>();
@@ -306,6 +310,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       onPaste: (r) => this.pasted.emit(r),
+      onSelectionSummaryChange: (v) => this.selectionSummaryChange.emit(v),
       onPageChange: (v) => this.pageChange.emit(v),
       onOpenDetailsChange: (v) => this.openDetailsChange.emit(v),
       onRowsChange: (r) => this.rowsChange.emit(r),

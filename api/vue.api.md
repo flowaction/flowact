@@ -891,6 +891,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     clipboard: {
         type: PropType<GridOptions<AnyRecord>["clipboard"]>;
     };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -968,6 +971,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    selectionSummaryChange: (_: SelectionSummary | null) => true;
     pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
@@ -1045,6 +1049,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     clipboard: {
         type: PropType<GridOptions<AnyRecord>["clipboard"]>;
     };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -1118,12 +1125,14 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onSelectionSummaryChange?: (_: SelectionSummary | null) => any;
     onPageChange?: (_: GridPageInfo) => any;
     onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
     rowEditing: boolean;
+    selectionSummary: boolean;
     headerWrap: boolean;
     headerFilters: boolean;
     rowSelection: boolean;

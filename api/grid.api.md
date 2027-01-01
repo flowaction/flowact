@@ -170,6 +170,7 @@ export interface Grid<R> {
     getSelection(): GridSelection | GridQuerySelection;
     setSelection(selection: GridSelectionInput): void;
     selectAll(): void;
+    getSelectionSummary(): SelectionSummary | null;
     copy(options?: GridClipboard): Promise<boolean>;
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
@@ -256,6 +257,7 @@ export interface GridMessages {
     rangeSelected(rows: number, cols: number): string;
     rangesSelected(ranges: number, cells: number): string;
     rowsSelected(rows: number): string;
+    selectionSummary?(summary: SelectionSummary, show: (n: number) => string): string;
     allSelected(except: number): string;
     filled(cells: number, rejected?: readonly {
         readonly message: string;
@@ -385,6 +387,8 @@ export interface GridOptions<R> {
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly clipboard?: GridClipboard;
+    readonly selectionSummary?: boolean;
+    readonly onSelectionSummaryChange?: (summary: SelectionSummary | null) => void;
     readonly onPaste?: (result: PasteResult) => void;
     readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
     readonly onRowsChange?: (rows: DerivedRows) => void;
@@ -586,9 +590,9 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
-export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;
@@ -619,6 +623,15 @@ export interface SelectedSeries<R> {
     readonly records: readonly R[];
     readonly time: Pick<TimeField<R>, 'read'>;
     readonly series: readonly SelectedLine<R>[];
+}
+
+export interface SelectionSummary {
+    readonly cells: number;
+    readonly numbers: number;
+    readonly sum: number;
+    readonly average: number | null;
+    readonly min: number | null;
+    readonly max: number | null;
 }
 
 export interface SheetCellContext<R> {

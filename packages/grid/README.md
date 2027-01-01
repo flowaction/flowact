@@ -1103,6 +1103,26 @@ link(); // right after creation. onRowsChange is not called on creation
 - When empty. No pivot, a refusal (`'partial-data'`, `'too-large'`), waiting for the first server answer, or a server error yields no points or lines. While asking again, the values of the previous table.
 - When to call it again. Filter, data, sort, collapse, and arrival of a server answer fire `onRowsChange`. A new `pivot` rebuilds the grid, so call it after the rebuild (wrappers: React `ref`, Vue `engine` watch, Angular after `ApplicationRef.tick()` following the input change, Svelte after `flushSync()`).
 
+## The sum of the selected cells
+
+```ts
+const grid = createGrid(container, {
+  source: store,
+  columns,
+  cellSelection: true,
+  selectionSummary: true,                            // a line under the rows
+  onSelectionSummaryChange: (s) => {                 // for a place of the app's own, with or without the line
+    footer.textContent = s?.numbers ? `${s.sum} in ${s.numbers} cells` : '';
+  },
+});
+grid.getSelectionSummary();                          // { cells, numbers, sum, average, min, max } or null
+```
+
+- Only numbers are added up. Text, dates, checkboxes, and empty cells count in `cells` and in nothing else, and the line says so: `Count 3 of 4 cells · Sum 12 · …`. Without one number it says `4 cells, no numbers`, and `average`, `min`, and `max` are null.
+- The cells are those of every range that are shown now, each of them once. A row a filter hides and a hidden column are left out, as in a copy. Selected rows are no cells, so without `cellSelection` there is no summary.
+- Numbers of one column are written as its cells are, by its `format` or the grid's `locale`. Numbers of several columns are written plain, or in the `locale`, with two decimals at most. `messages.selectionSummary` replaces the whole text.
+- The line takes 32 px from the height of the grid and is a `role="status"`, so a screen reader reads it after the size of the selection. With `autoHeight` it stands under the last row. It is worked out again when the selection, the data, or a filter changes, once a frame at most.
+
 ## Cell editing
 
 ```ts

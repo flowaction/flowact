@@ -1,5 +1,6 @@
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
+import type { SelectionSummary } from './parts/summary.ts';
 import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
@@ -80,6 +81,8 @@ export interface GridMessages {
   rangeSelected(rows: number, cols: number): string;
   rangesSelected(ranges: number, cells: number): string;
   rowsSelected(rows: number): string;
+  /** The line of `selectionSummary`. `show` writes a number as the cells it comes from do. */
+  selectionSummary?(summary: SelectionSummary, show: (n: number) => string): string;
   /** A query selection (`selectAll: 'query'`) while the grid does not know how many rows the query answers: `except` were taken out. */
   allSelected(except: number): string;
   /** `rejected` cells failed to parse or were refused by the column's `validate`, the first one's `message` naming why. */
@@ -260,6 +263,8 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rangeSelected: (rows, cols) => `${counted(rows, 'row')} by ${counted(cols, 'column')} selected`,
   rangesSelected: (ranges, cells) => `${counted(ranges, 'range')}, ${counted(cells, 'cell')} selected`,
   rowsSelected: (rows) => `${counted(rows, 'row')} selected`,
+  selectionSummary: ({ cells, numbers, sum, average, min, max }, show) =>
+    numbers ? `Count ${numbers}${numbers < cells ? ` of ${counted(cells, 'cell')}` : ''} · Sum ${show(sum)} · Average ${show(average!)} · Min ${show(min!)} · Max ${show(max!)}` : `${counted(cells, 'cell')}, no numbers`,
   allSelected: (except) => (except ? `All rows selected except ${counted(except, 'row')}` : 'All rows selected'),
   filled: (cells, rejected = []) => `Filled ${counted(cells, 'cell')}${refused(rejected)}`,
   cleared: (cells, rejected = []) => `Cleared ${counted(cells, 'cell')}${refused(rejected)}`,

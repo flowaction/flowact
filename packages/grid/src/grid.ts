@@ -38,6 +38,7 @@ import { gridSearch } from './parts/search.ts';
 import { serverRows } from './parts/server.ts';
 import { pageScroll } from './parts/page-scroll.ts';
 import { stickyGroups } from './parts/sticky.ts';
+import { selectionSummary, type SelectionSummary } from './parts/summary.ts';
 import { groupTotals } from './parts/totals.ts';
 import { adoptStyle, onThemeChange, readDensity, THEME_FONT } from './adopt-style.ts';
 import { BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -269,6 +270,13 @@ export interface GridOptions<R> {
   readonly onMenu?: (menu: MenuInfo<R>) => void;
   /** What a copy holds besides the cells, and whether cells can be cut. Default: a copy holds the cells, and nothing is cut. */
   readonly clipboard?: GridClipboard;
+  /**
+   * Shows the count, sum, average, minimum and maximum of the numbers in the selected cells in a line under the rows.
+   * The app can show them in a place of its own with `onSelectionSummaryChange`. For `cellSelection`.
+   */
+  readonly selectionSummary?: boolean;
+  /** The numbers in the selected cells changed, by the selection or by the data. Null when no cell is selected. Once a frame at most, with or without `selectionSummary`. */
+  readonly onSelectionSummaryChange?: (summary: SelectionSummary | null) => void;
   /** Fires after every paste with the cells written and the cells `parse` rejected. A paste whose write throws writes nothing and reports `written: 0`. */
   readonly onPaste?: (result: PasteResult) => void;
   /** Cell editors added to or replacing the built-in ones (`EDITORS`), by the name a column gives in `editor`. */
@@ -383,6 +391,8 @@ export interface Grid<R> {
    * the query itself with `selectAll: 'query'`. Does nothing without a selection mode.
    */
   selectAll(): void;
+  /** What the numbers in the selected cells add up to now. Null when no cell is selected. */
+  getSelectionSummary(): SelectionSummary | null;
   /**
    * Copies what Ctrl/Cmd+C copies, for a button of the app's own, which a user without a keyboard needs. `headers` is that
    * of `clipboard` unless given, and `cut` clears the cells once they are copied. Call it from a click: browsers
@@ -832,6 +842,7 @@ interface Parts {
   readonly pages?: typeof gridPages;
   readonly rowEdit?: typeof rowEditing;
   readonly clipboard?: typeof gridClipboard;
+  readonly summary?: typeof selectionSummary;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
@@ -1017,12 +1028,12 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
-export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
  * A grid without the parts that few grids turn on, for a view that stands on one, such as the task list of a Gantt, or
@@ -1073,6 +1084,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
+  let stats: ReturnType<typeof selectionSummary<R>> | undefined;
   let clip: ReturnType<typeof gridClipboard<R>> | undefined;
   let sticky: StickyRows | undefined;
   let totals: ReturnType<typeof groupTotals<R>> | undefined;
@@ -2716,6 +2728,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   function measure(): void {
     const last = sel.ranges.at(-1);
     activeRect = last ? rectOf(last, pos) : null;
+    stats?.look();
   }
 
   /**
@@ -4295,6 +4308,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   }
   finding = parts.search?.(core);
   clip = parts.clipboard?.(core);
+  stats = parts.summary?.(core);
 
   const unsubscribe = source.subscribe(refresh);
   const unsubscribeAggregates = connection?.subscribe(reaggregate);
@@ -4318,6 +4332,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       show(take.all ? { all: take.all, anchor: clipped.anchor, ranges: clipped.ranges } : clipped);
     },
     selectAll,
+    getSelectionSummary: () => stats?.summary() ?? null,
     copy: async (o) => clip?.copy(o) ?? false,
     setColumns(columns) {
       const next = withSelect(columns);
@@ -4403,6 +4418,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       details?.destroy();
       tall?.destroy();
       clip?.destroy();
+      stats?.destroy();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();
