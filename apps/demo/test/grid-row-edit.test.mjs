@@ -147,3 +147,34 @@ test('the buttons under the editor save and cancel, another row takes a press, a
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a cell that stops taking an edit loses its editor and is not counted as saved; the others keep their drafts', { skip }, async () => {
+  const tab = await open('edit');
+  const change = (id, patch) => tab.evaluate(([id, patch]) => window.store.transact((d) => d.update(id, (r) => ({ ...r, ...patch }))), [id, patch]);
+  await cell(tab, 'Task 1').dblclick();
+  await put(tab, 'Note', 'mine');
+  await put(tab, 'Count', '12');
+  await change('t1', { name: 'On hold', closed: true });
+  await frames(tab);
+  assert.deepEqual(await names(tab), ['Done', 'End', 'Name', 'Note']);
+  assert.match(await said(tab), /Edit of Count discarded/);
+  assert.equal(await active(tab), 'Name', 'the focus stays in the row');
+  await tab.keyboard.press('Enter');
+  await closed(tab);
+  assert.match(await said(tab), /Saved 1 cell/);
+  assert.deepEqual([(await record(tab, 't1')).n, (await record(tab, 't1')).note], [1, 'mine']);
+  // While the count is being checked.
+  await cell(tab, 'Task 3').dblclick();
+  await put(tab, 'Note', 'mine');
+  await put(tab, 'Count', '12');
+  await tab.evaluate(() => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    window.store.transact((d) => d.update('t3', (r) => ({ ...r, name: 'On hold' })));
+  });
+  await closed(tab);
+  await frames(tab);
+  assert.match(await said(tab), /Saved 1 cell/);
+  assert.deepEqual([(await record(tab, 't3')).n, (await record(tab, 't3')).note], [3, 'mine']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

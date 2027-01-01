@@ -157,7 +157,7 @@ export const cases = {
   /**
    * 30 tasks that open a row at a time, in a grid `?width` px wide (900) whose note leaves it first. The end is pinned and
    * cannot come before the start, a count over 1000 is refused after a while, t2 takes no edit, and the id never does.
-   * `?cells` opens one cell at a time.
+   * `?cells` opens one cell at a time. A task on hold has one cell over its name and its count, and a closed one keeps its start.
    */
   edit(params) {
     document.getElementById('root').style.width = `${params.get('width') ?? 900}px`;
@@ -169,9 +169,9 @@ export const cases = {
         source,
         columns: [
           { ...id, width: 80 },
-          { ...text('name', 'Name'), validate: (v) => (v ? null : 'Needs a name') },
+          { ...text('name', 'Name'), validate: (v) => (v ? null : 'Needs a name'), colSpan: (r) => (r.name === 'On hold' ? 2 : 1) },
           { ...text('n', 'Count'), type: 'number', width: 100, validate: async (v) => (await new Promise((r) => setTimeout(r, 50)), v > 1000 ? 'Too many' : null) },
-          { ...text('start', 'Start'), type: 'date' },
+          { ...text('start', 'Start'), type: 'date', editable: (r) => !r.closed },
           { ...text('done', 'Done'), editor: 'checkbox', width: 80 },
           { ...text('note', 'Note'), priority: 1 },
           { ...text('end', 'End'), type: 'date', pin: 'end', validate: (v, r) => (v >= r.start ? null : 'Ends before it starts') },
@@ -241,7 +241,7 @@ export const cases = {
     }
     return { store, options: { source: store, columns, label: 'Costs', pivot, pivotEngine: gridPivot, pivotResize: !params.has('fixed') } };
   },
-  /** Prices and counts beside a name, with a line that adds up the selected cells. `window.sums` holds what the page is told. */
+  /** Prices and counts beside a name, with a line that adds up the selected cells, two of them selected from the start with `?picked`. `window.sums` holds what the page is told. */
   sums(params) {
     const store = make(Array.from({ length: 50 }, (_, i) => ({ id: `r${i}`, name: `Part ${i}`, n: i % 5 === 4 ? null : i, price: i + 0.1 })));
     const sums = [];
@@ -254,6 +254,7 @@ export const cases = {
         label: 'Parts',
         cellSelection: true,
         ...(!params.has('plain') && { selectionSummary: true }),
+        ...(params.has('picked') && { selection: { ids: [], anchor: null, ranges: [{ rows: ['r2', 'r3'], cols: ['n'] }] } }),
         onSelectionSummaryChange: (s) => sums.push(s),
       },
     };

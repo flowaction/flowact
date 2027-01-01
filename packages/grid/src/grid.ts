@@ -2338,6 +2338,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       if (focused() !== had) (had as HTMLElement).focus({ preventScroll: true });
       return;
     }
+    // The cell that had it may hold another editor by now, or none, and the edit has handed the focus on.
+    if (had && !had.isConnected && inEditor(focused())) return;
     if (!had || (had.isConnected && had !== grid && !had.classList.contains('fs-grid-cell'))) return;
     (cellAt(focus) ?? grid).focus({ preventScroll: true });
   };
