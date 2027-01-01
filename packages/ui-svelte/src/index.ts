@@ -298,13 +298,14 @@ export const Rating = RatingComponent as unknown as Component<OnBox<RatingProps 
 export const Slider = SliderComponent as unknown as GenericSlider;
 export const TagsInput = TagsInputComponent as unknown as Component<OnText<TagsInputProps & { onChange?: (value: string[]) => void }>, NoExports, 'value'>;
 
-import type { MaskedInputProps, MentionEvents, MentionProps, SortableItem, SortableListProps, TreeSelectProps } from '@flowact/ui';
+import type { MaskedInputProps, MentionEvents, MentionProps, SortableItem, SortableListProps, TileItem, TileLayoutProps, TreeSelectProps } from '@flowact/ui';
 import MaskedInputComponent from './MaskedInput.svelte';
 import MentionComponent from './Mention.svelte';
 import SortableListComponent from './SortableList.svelte';
+import TileLayoutComponent from './TileLayout.svelte';
 import TreeSelectComponent from './TreeSelect.svelte';
 
-export type { MaskedInputProps, MentionMessages, MentionProps, SortableItem, SortableListMessages, SortableListProps, TreeSelectMessages, TreeSelectProps } from '@flowact/ui';
+export type { MaskedInputProps, MentionMessages, MentionProps, SortableItem, SortableListMessages, SortableListProps, TileItem, TileLayoutMessages, TileLayoutProps, TilePlace, TileSpot, TreeSelectMessages, TreeSelectProps } from '@flowact/ui';
 export { maskText, unmaskText } from '@flowact/ui';
 
 /** `onChange` gets the text as it shows. `unmaskText` leaves out what the field wrote. */
@@ -324,6 +325,13 @@ export const SortableList = SortableListComponent as unknown as {
   new <T extends SortableItem>(options: ComponentConstructorOptions<SortableOf<T>>): SvelteComponent<SortableOf<T>> & { $$bindings?: 'items' };
   <T extends SortableItem>(internals: unknown, props: SortableOf<T>): NoExports;
   z_$$bindings?: 'items';
+};
+type TilesOf<T extends TileItem> = TileLayoutProps<T> & { /** Draws the content of a card. */ children: Snippet<[item: T]> } & NativeBox<TileLayoutProps<T>>;
+/** Typed by its items, in the shape Svelte writes for a component with generics. */
+export const TileLayout = TileLayoutComponent as unknown as {
+  new <T extends TileItem>(options: ComponentConstructorOptions<TilesOf<T>>): SvelteComponent<TilesOf<T>> & { $$bindings?: 'layout' };
+  <T extends TileItem>(internals: unknown, props: TilesOf<T>): NoExports;
+  z_$$bindings?: 'layout';
 };
 export const TreeSelect = TreeSelectComponent as unknown as Component<OnText<TreeSelectProps<IconSource> & { onChange?: (value: string[]) => void }>, NoExports, 'value'>;
 import type { CommandDialogProps, CommandItem, CommandProps, DrawerProps, HoverCardProps, MenubarProps, NavigationLink as NavigationLinkOf, NavigationMenuItem as NavigationMenuItemOf, NavigationMenuProps, ResizableHandleProps, ResizablePanelProps, ResizableProps, ScrollAreaProps, SidebarEntry as SidebarEntryOf, SidebarGroup as SidebarGroupOf, SidebarItem as SidebarItemOf, SidebarProps, SidebarState, ToolbarButtonProps, ToolbarGroupProps, ToolbarProps } from '@flowact/ui';

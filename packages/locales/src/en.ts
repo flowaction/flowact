@@ -118,6 +118,7 @@ export const en = {
   stepper: ui.STEPPER_MESSAGES,
   tag: ui.TAG_MESSAGES,
   tagsInput: ui.TAGS_INPUT_MESSAGES,
+  tileLayout: ui.TILE_LAYOUT_MESSAGES,
   timePicker: ui.TIME_MESSAGES,
   toast: ui.TOAST_MESSAGES,
   tour: ui.TOUR_MESSAGES,
