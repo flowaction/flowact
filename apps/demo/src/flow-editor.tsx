@@ -43,12 +43,14 @@ const GAP = 56;
 
 const create = (kind: Kind): Step => ({ id: crypto.randomUUID(), kind, name: `New ${KINDS[kind].toLowerCase()}`, next: [] });
 
-/** The steps with the places a layout of the whole flow gives them. */
+/** The steps with the places a layout of the whole flow gives them. A group stands beside the first of its steps. */
 function laidOut(steps: readonly Step[]) {
-  const { nodes } = layered({
-    nodes: steps.map(({ id, parent }) => ({ id, ...SIZE, ...(parent !== undefined && { parent }) })),
-    edges: steps.flatMap((s) => s.next.map((n, i) => ({ id: `${s.id}-${i}`, source: s.id, target: n.source }))),
-  }, { layerGap: GAP, container: (id) => (steps.some((s) => s.id === id && s.kind === 'group') ? 'group' : undefined) });
+  const parent = new Map<Id, string | undefined>(steps.map((s) => [s.id, s.parent]));
+  const edges = steps.flatMap((s) => s.next.flatMap(({ source: target }) => {
+    const group = parent.get(target);
+    return [target, ...(group !== undefined && group !== s.parent ? [group] : [])].map((to) => ({ id: `${s.id} ${to}`, source: s.id, target: to }));
+  }));
+  const { nodes } = layered({ nodes: steps.map(({ id }) => ({ id, ...SIZE })), edges }, { layerGap: GAP });
   return steps.map((s) => ({ ...s, x: nodes.get(s.id)!.x, y: nodes.get(s.id)!.y }));
 }
 
@@ -82,6 +84,11 @@ function makeEditor() {
   const tidy = () => store.transact((d) => {
     for (const { id, x, y } of laidOut(store.ids().map((one) => store.get(one)!))) if (store.get(id)!.x !== x || store.get(id)!.y !== y) d.update(id, { x, y });
   });
+  /** What a step says under its name: its kind, its group, and that it leads to no end. */
+  const note = (id: Id) => {
+    const step = store.get(id);
+    return step ? [KINDS[step.kind], step.parent !== undefined && store.get(step.parent)?.name, stuck().has(id) && 'no way out'].filter(Boolean).join(', ') : '';
+  };
   const options = {
     store,
     fields: { id: (s) => s.id, kind: 'kind', parent: 'parent', position: { x: 'x', y: 'y' }, edges: listEdges(store, (s) => s.id, 'next', { points: 'out' }) },
@@ -89,11 +96,10 @@ function makeEditor() {
     marks: { node: (id) => (stuck().has(id) ? ['stuck'] : []) },
     nodeText(id) {
       const step = store.get(id);
-      return step && { name: step.name, values: [KINDS[step.kind], stuck().get(id)].filter(Boolean).join(', ') };
+      return step && { name: step.name, values: note(id) };
     },
     fit: true,
     nodeSize: SIZE,
-    container: (id) => (store.get(id)?.kind === 'group' ? 'group' : undefined),
     kinds: ['then', 'yes', 'no'],
     edgeLabel: ({ kind }) => (kind === 'then' ? undefined : kind),
     palette: ADD.map((kind) => ({ label: KINDS[kind], create: () => create(kind) })),
@@ -117,11 +123,11 @@ function makeEditor() {
     minimap: graphMinimap,
     animation: graphAnimation(),
   } satisfies Omit<GraphOptions<Step>, 'node'>;
-  return { store, stuck, tidy, options };
+  return { store, stuck, tidy, note, options };
 }
 
 export default function FlowEditor() {
-  const [{ store, stuck: check, tidy, options }] = useState(makeEditor);
+  const [{ store, stuck: check, tidy, note, options }] = useState(makeEditor);
   const graph = useRef<GraphEngine<Step> | null>(null);
   useSyncExternalStore((changed) => store.subscribe(changed), () => store.version);
   const stuck = check();
@@ -139,8 +145,8 @@ export default function FlowEditor() {
     const place = leads && from.x !== undefined && from.y !== undefined ? { x: from.x, y: from.y + SIZE.height + GAP } : undefined;
     // Beside what stands there already.
     const taken = () => store.ids().some((id) => {
-      const { kind, x = NaN, y = NaN } = store.get(id)!;
-      return kind !== 'group' && Math.abs(x - place!.x) < SIZE.width && Math.abs(y - place!.y) < SIZE.height;
+      const { x = NaN, y = NaN } = store.get(id)!;
+      return Math.abs(x - place!.x) < SIZE.width && Math.abs(y - place!.y) < SIZE.height;
     });
     while (place && taken()) place.x += SIZE.width + 24;
     store.transact((d) => {
@@ -168,7 +174,7 @@ export default function FlowEditor() {
       </Stack>
       <div className="flow-editor-work">
         <div className="flow-editor-graph">
-          <Graph<Step> {...options} ref={graph} renderNode={(step) => <StepView step={step} stuck={() => check().has(step.id)} subscribe={store.subscribe} />} />
+          <Graph<Step> {...options} ref={graph} renderNode={(step) => <StepView step={step} note={() => note(step.id)} subscribe={store.subscribe} />} />
         </div>
         <section className="flow-editor-check" aria-label="Check">
           <Stack gap={3}>
@@ -189,10 +195,9 @@ export default function FlowEditor() {
   );
 }
 
-function StepView({ step, stuck, subscribe }: { readonly step: Step; readonly stuck: () => boolean; readonly subscribe: Store<Step>['subscribe'] }) {
-  // Another step's change can close or open this one's way out.
-  const lost = useSyncExternalStore(subscribe, stuck);
-  return <><span>{step.name}</span><small>{lost ? `${KINDS[step.kind]}, no way out` : KINDS[step.kind]}</small></>;
+function StepView({ step, note, subscribe }: { readonly step: Step; readonly note: () => string; readonly subscribe: Store<Step>['subscribe'] }) {
+  // Another step's change can close or open this one's way out, or rename its group.
+  return <><span>{step.name}</span><small>{useSyncExternalStore(subscribe, note)}</small></>;
 }
 
 createRoot(document.getElementById('root')!).render(<FlowEditor />);

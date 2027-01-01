@@ -391,7 +391,7 @@ const graph = createGraph(host, { store, fields, node, layout });
 
 ## A whole flow editor
 
-`apps/demo/src/flow-editor.tsx` puts the parts together in React, on local data: buttons that add a step, the toolbar of a node, a step put into an edge, undo, copy, snapping, groups, the minimap, and Tidy up, which lays the whole flow out again. A check beside the graph names each step that leads to no end and goes to it. Copy that file and `flow-editor.css`, and put in your own records. Every step has a position value, so a drag moves that step alone. With positions on some nodes only, the nodes without one go below the others.
+`apps/demo/src/flow-editor.tsx` puts the parts together in React, on local data: buttons that add a step, the toolbar of a node, a step put into an edge, undo, copy, snapping, groups that fold, the minimap, and Tidy up, which lays the whole flow out again. A check beside the graph names each step that leads to no end and goes to it. Copy that file and `flow-editor.css`, and put in your own records. Every step has a position value, so a drag moves that step alone. That is also why a group is a node beside its steps and no box around them: `container` draws a box only around nodes that a layout places. With positions on some nodes only, the nodes without one go below the others.
 
 ## The minimap
 

@@ -9,6 +9,7 @@
 .flow-editor-check { overflow: auto; }
 .flow-editor .fs-graph-node:is([data-kind=start], [data-kind=end]) { border-radius: 24px; }
 .flow-editor .fs-graph-node[data-kind=ask] { border: 1px dashed var(--fs-border-strong, #8590a2); }
+.flow-editor .fs-graph-node[data-kind=group] { background: var(--fs-graph-container, var(--fs-muted, #f2f2f2)); }
 .flow-editor .fs-graph-node[data-stuck] { border: 2px solid var(--fs-danger, #c9372c); }
 .flow-editor .fs-graph-node small { color: var(--fs-muted-fg, #44546f); font-size: calc(12px * var(--fs-text-scale, 1)); }
 .flow-editor .fs-graph-node[data-stuck] small { color: var(--fs-danger, #c9372c); }
