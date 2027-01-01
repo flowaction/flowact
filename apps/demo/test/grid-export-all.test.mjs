@@ -51,6 +51,8 @@ const sheetOf = async (download) => (await readXlsx(await readFile(await downloa
 test('the file has every row of the view in its order, and the grid is as it was', { skip }, async () => {
   const state = { columns: [], sort: [{ col: 'm1', dir: 'desc' }], filters: { m1: { kind: 'number', min: 100 } } };
   const tab = await open(`?rows=2000&delay=10&state=${encodeURIComponent(JSON.stringify(state))}`);
+  // The grid asks for a block of 100 and the server answers 50 at a time: its own second page comes before the export.
+  await tab.waitForFunction(() => window.store.ids().length === 100);
   const before = await shown(tab);
   const download = tab.waitForEvent('download');
   await exportButton(tab).focus();
