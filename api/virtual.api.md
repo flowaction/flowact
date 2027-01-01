@@ -36,7 +36,7 @@ export interface IntervalIndex<Id> {
     query(window: IndexRange): readonly Id[];
 }
 
-export declare const MAX_EXTENT_PX = 16777216;
+export declare const MAX_EXTENT_PX = 8388608;
 
 export type NavKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End' | 'PageUp' | 'PageDown' | 'CtrlHome' | 'CtrlEnd';
 
