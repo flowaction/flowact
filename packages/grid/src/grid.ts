@@ -32,6 +32,7 @@ import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
 import { rowMoves } from './parts/moves.ts';
 import { flashing } from './parts/flash.ts';
+import type { GridNotes, NotesPart } from './parts/notes.ts';
 import { rowNumbers } from './parts/numbers.ts';
 import { cellSpans } from './parts/spans.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
@@ -229,6 +230,11 @@ export interface GridOptions<R> {
    * live region. Not in a pivot.
    */
   readonly flashChanges?: boolean;
+  /**
+   * Notes the user reads, writes, and deletes on single cells, kept in the record: pass `gridNotes({ read, write })`.
+   * A cell with a note has a mark in its corner. Not in a pivot. Read when the grid is created.
+   */
+  readonly notes?: GridNotes<R>;
   /**
    * Makes the grid as tall as its rows and leaves the scrolling to the page, or to the nearest element around the grid
    * that scrolls. The header sticks to the top of the page, `--fs-grid-page-top` under it, and the summary row to the
@@ -463,6 +469,12 @@ export interface Grid<R> {
    * takes an edit, no row shows the record, or the open edit holds a value its column refuses or still checks.
    */
   editRow(id: Id, col?: string): boolean;
+  /**
+   * Opens the note of a cell, as Shift+F2 does: for writing where it may be changed, else for reading. For a menu of the
+   * app's own, which a finger needs to put a note on a cell that has none. False without `notes`, when no cell shows
+   * the record and column, or when there is no note to read and none may be written.
+   */
+  openNote(id: Id, col: string): boolean;
   /** Moves the active cell (clamped), scrolls it into view, and focuses it. An open cell edit commits first; focus moves once the value is written. */
   focusCell(row: number, col: number): void;
   /**
@@ -1113,6 +1125,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
   let numbers: ReturnType<typeof rowNumbers<R>> | undefined;
   let flash: ReturnType<typeof flashing<R>> | undefined;
+  let notes: NotesPart<R> | undefined;
   /** While the grid's own write runs: the source tells of it in the same call. */
   let writing = false;
   let spans: ReturnType<typeof cellSpans<R>> | undefined;
@@ -2133,6 +2146,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
         c.className = cls ? `${base} ${cls}` : base;
       }
       drawValue(c, target, col, row.id, record);
+      notes?.draw(c, row.id, col.id, record);
       if (!cellSel) continue;
       ranges?.draw(c, i, d, fill);
     }
@@ -3827,7 +3841,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (details?.detailKey(e)) return;
     if (focus.row === HEAD && headerKey(e)) return;
     const row = derived.rows[focus.row];
-    if (moves?.key(e)) return;
+    if (moves?.key(e) || notes?.key(e)) return;
     if (row?.kind === 'record' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && details?.rowKey(e, row.id)) return;
     if ((e.key === 'Enter' || e.key === ' ') && !row && errorAt(focus.row) !== undefined) {
       e.preventDefault();
@@ -4057,7 +4071,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   if (options.onOpen) {
     const onOpen = options.onOpen;
     /** A gesture inside one of these opens nothing: it is typing, or a control the app or the grid drew in the cell. */
-    const INSIDE = 'input,select,textarea,button,a[href],.fs-grid-editor';
+    const INSIDE = 'input,select,textarea,button,a[href],.fs-grid-editor,.fs-grid-note';
     /** Reports the open, and keeps the gesture from the grid's own handlers for it once the app took it. */
     const open = (e: Event): void => {
       const t = e.target as HTMLElement;
@@ -4381,6 +4395,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (options.flashChanges && !pivot) flash = parts.flash?.(core);
     if (options.rowNumbers) numbers = parts.numbers?.(core);
     rows = parts.rowEdit?.(core);
+    notes = (options.notes as unknown as ((core: Core<R>) => NotesPart<R>) | undefined)?.(core);
   }
   finding = parts.search?.(core);
   clip = parts.clipboard?.(core);
@@ -4452,6 +4467,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       refresh();
     },
     editRow: (id, col) => rows?.edit(id, col) ?? false,
+    openNote: (id, col) => notes?.open(id, col) ?? false,
     focusCell(row, col) {
       if (!session) return setFocus({ row, col }, true);
       const r = derived.rows[row];
@@ -4496,6 +4512,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       clip?.destroy();
       stats?.destroy();
       flash?.destroy();
+      notes?.destroy();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();
@@ -4534,6 +4551,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     groupTotals: totals && options.groupTotals,
     get: (id) => source.get(id) as R,
     picked,
+    note: notes?.of,
     groupBy,
     messages: msgs,
   });

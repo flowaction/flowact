@@ -43,6 +43,7 @@ const COLORS = {
   '--fs-grid-head-bg': '#f4f4f5',
   '--fs-grid-group-bg': '#fafafa',
   '--fs-grid-line': '#e4e4e7',
+  '--fs-grid-note': '#2563eb',
 } as const;
 type ColorName = keyof typeof COLORS;
 /** The shared theme token each colour variable falls back to in the stylesheet, read when the variable itself is unset. */
@@ -52,6 +53,7 @@ const TOKENS: Readonly<Record<ColorName, string>> = {
   '--fs-grid-head-bg': '--fs-surface-1',
   '--fs-grid-group-bg': '--fs-surface-1',
   '--fs-grid-line': '--fs-border',
+  '--fs-grid-note': '--fs-primary',
 };
 /** Screen CSS: cell inline padding, tree indent and toggle width, header gap, sort mark size, wrapping cell leading. */
 const PAD = 8;
@@ -59,6 +61,8 @@ const INDENT = 16;
 const GAP = 4;
 const SORT_SIZE = 11;
 const WRAP_LEADING = 1.4;
+/** The corner of a cell with a note, px. */
+const NOTE = 8;
 /** The grid's own cap on a row's height. */
 const MAX_ROW = 100_000;
 /** The columns of controls the grid adds, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
@@ -294,6 +298,8 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
   const lines: SceneItem[] = [];
   const cols = shown.map((d) => lay.cols[d]!);
   const count = (to: number): number => shown.filter((d) => d < to).length;
+  const note = pview ? undefined : sheetView().note;
+  const ink = note && color('--fs-grid-note');
   /** Where groups show their totals, read at the first group row. */
   let mode: SheetView<unknown>['groupTotals'] | null = null;
   for (const [n, i] of list.entries()) {
@@ -325,7 +331,8 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       continue;
     }
     const record = source.get(row.id);
-    const cells = cellsOf(record).map(({ d, u, w }) => {
+    const at = cellsOf(record);
+    const drawn = at.map(({ d, u, w }) => {
       const col = lay.cols[d]!;
       const role = pview && d === lay.tree ? 'header' : 'cell';
       const [x] = mirror(u, u + w);
@@ -344,6 +351,13 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       const s = col.id === NUMBER ? number!(row.id) : col.screen ? col.screen(v) : col.format ? col.format(v, record) : text(v);
       if (col.wrap) return group(role, [...texts(toggle), ...sayWrapped(s, u0, u + w - PAD, y, anchor(col.align))]);
       return group(role, texts(toggle, say(s, u0, u + w - PAD, y, anchor(col.align), 400, size, true)));
+    });
+    const cells = drawn.map((g, k): SceneGroup => {
+      const { d, u, w } = at[k]!;
+      if (!ink || !note(record, lay.cols[d]!.id)) return g;
+      const [x0, x1] = mirror(u, u + w);
+      const [x, inner] = rtl ? [x0, x0 + NOTE] : [x1, x1 - NOTE];
+      return { ...g, items: [...g.items, { kind: 'path', d: `M ${inner} ${y} L ${x} ${y} L ${x} ${y + NOTE} Z`, fill: ink }] };
     });
     lines.push(group('row', cells));
   }
