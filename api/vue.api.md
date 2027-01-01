@@ -1172,7 +1172,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<KanbanMessages>>;
+        type: PropType<KanbanOptions<AnyRecord>["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1213,6 +1213,12 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     canDrop: {
         type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
     };
+    columnEdit: {
+        type: PropType<KanbanOptions<AnyRecord>["columnEdit"]>;
+    };
+    canChangeColumn: {
+        type: PropType<KanbanOptions<AnyRecord>["canChangeColumn"]>;
+    };
     now: {
         type: PropType<KanbanOptions<AnyRecord>["now"]>;
     };
@@ -1249,6 +1255,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     move: (_: KanbanEvents["move"]) => true;
     moveRefused: (_: KanbanEvents["moveRefused"]) => true;
     collapsedChange: (_: KanbanEvents["collapsedChange"]) => true;
+    columnChange: (_: KanbanEvents["columnChange"]) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -1297,7 +1304,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<KanbanMessages>>;
+        type: PropType<KanbanOptions<AnyRecord>["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1337,6 +1344,12 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     };
     canDrop: {
         type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
+    };
+    columnEdit: {
+        type: PropType<KanbanOptions<AnyRecord>["columnEdit"]>;
+    };
+    canChangeColumn: {
+        type: PropType<KanbanOptions<AnyRecord>["canChangeColumn"]>;
     };
     now: {
         type: PropType<KanbanOptions<AnyRecord>["now"]>;
@@ -1380,6 +1393,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
     onCollapsedChange?: (_: KanbanCollapsed) => any;
+    onColumnChange?: (_: import("@flowact/kanban").KanbanColumnChange) => any;
 }>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const PivotPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

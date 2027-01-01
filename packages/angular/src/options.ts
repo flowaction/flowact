@@ -372,6 +372,7 @@ export const KANBAN = {
   overdue: 'update',
   readOnly: 'live',
   canDrop: 'live',
+  canChangeColumn: 'live',
   now: 'live',
   locale: 'recreate',
   hourCycle: 'recreate',
@@ -379,6 +380,7 @@ export const KANBAN = {
   relations: 'recreate',
   column: 'recreate',
   columns: 'setter',
+  columnEdit: 'recreate',
   lane: 'recreate',
   lanes: 'setter',
   rank: 'recreate',
@@ -391,6 +393,7 @@ export const KANBAN = {
   onMove: 'callback',
   onMoveRefused: 'callback',
   onCollapsedChange: 'callback',
+  onColumnChange: 'callback',
 } as const satisfies Table<KanbanOptions<unknown>>;
 
 export const TIMELINE_VIEW = {

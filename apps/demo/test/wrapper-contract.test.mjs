@@ -335,7 +335,7 @@ const COMPONENTS = {
     recreate: { keys: 'messages', change: (tab) => tab.evaluate(() => window.demo.messages({})) },
     events: {
       // `?open=prevent` adds an open handler that stops the editor, so the double click below opens no modal dialog.
-      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass`,
+      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass&columns`,
       act: async (tab) => {
         await tab.evaluate(() => window.events.splice(0));
         await (await tab.$('.fs-kb-card[data-id="2"]')).click();
@@ -351,6 +351,9 @@ const COMPONENTS = {
         await tab.dblclick('.fs-kb-card[data-id="2"]');
         await tab.click('.fs-kb-card[data-id="2"]', { button: 'right' });
         await tab.click('button[aria-label="Collapse column Testing"]');
+        await tab.focus('button[aria-label="Collapse column Backlog"]');
+        await tab.keyboard.press('Control+Shift+ArrowRight');
+        await frames(tab);
         // Prop changes report nothing on the vanilla page; a wrapper must not add events for them.
         await tab.evaluate(() => window.demo.filter('Task'));
         await tab.evaluate(() => window.demo.cardHeight(80));
@@ -359,7 +362,7 @@ const COMPONENTS = {
         await frames(tab);
       },
       log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map(({ x, y, ...m }) => ["menu", m])]',
-      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapsedChange: 'collapsedChange', onOpen: 'open', onMenu: 'menu' },
+      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapsedChange: 'collapsedChange', onColumnChange: 'columnChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.kanban,

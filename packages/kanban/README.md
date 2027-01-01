@@ -158,6 +158,42 @@ kanban.setCardHeight('auto');           // or a number, on a board already on sc
 - On systems whose scrollbars take room, each cell keeps that room free, so the text does not wrap anew when the bar comes.
 - `setCardHeight` keeps the card at the top of each cell there, also from a number to `'auto'` and back.
 
+### Columns moved and renamed by hand
+
+`kanbanColumnEdit` lets the user put the columns in another order and rename them. It is an import of its own, so a board without it stays as small as it was. The columns stay yours: the board tells you of the change and shows it when you pass the new columns back.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createKanban, kanbanColumnEdit } from 'flowact/kanban';
+
+interface Task { id: string; title: string; status: string; order: string }
+
+const board = createKanban<Task>(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<Task>({ getId: (task) => task.id, records: [{ id: '1', title: 'Write the offer', status: 'todo', order: 'a0' }] }),
+  column: 'status',
+  columns: [{ id: 'todo', label: 'To do' }, { id: 'doing', label: 'Doing' }, { id: 'done', label: 'Done' }],
+  rank: 'order',
+  cardHeight: 56,
+  card: (el) => ({ update: (task) => void (el.textContent = task.title), destroy() {} }),
+  columnEdit: kanbanColumnEdit,
+  canChangeColumn: ({ kind, columns }) => kind === 'rename' || columns.at(-1)?.id === 'done' || 'Done stays last',
+  onColumnChange: ({ columns }) => board.setColumns(columns),
+});
+```
+
+| Part | What it does |
+|---|---|
+| Move by pointer | Drag a column header. A line shows where the column goes, and the board scrolls when the pointer is near its side. By touch, hold the header until it lifts, then drag. Escape cancels |
+| Move by keys | Ctrl+Shift+Left and Ctrl+Shift+Right on the collapse button of the column. They follow the screen, right to left too. The focus stays on the column |
+| Rename | Double click the header, press F2 on its button, or hold it by touch and lift without moving. Enter or leaving the field saves, Escape cancels. An empty name changes nothing |
+| `onColumnChange({ kind, id, columns })` | `kind` is `'move'` or `'rename'`, `id` the column, and `columns` the whole list after the change, limits included. Pass it to `setColumns`, or to the `columns` prop. Without that the board stays as it is. It is `columnChange` in Vue and Angular |
+| `canChangeColumn(change)` | Returns false, or a text that says why, to refuse. The line turns to the danger color, nothing is reported, and the board shows and reads out the reason |
+| Cards | No card is written or moved. A card names its column by `id`, which a rename does not change |
+| Collapsed columns, limits, lanes | They go along by `id`. A collapsed column is moved and renamed as any other |
+| Undo | The columns are not in the card store, so Ctrl/Cmd+Z on the board does not undo them. Keep them in your own store to undo each change in one step |
+| Turned off | `readOnly: true` turns it off. A column with no definition, made from a value of a card, cannot be moved or renamed |
+| Texts | `messages` also takes the entries of `DEFAULT_COLUMN_MESSAGES` |
+
 ### Default card
 
 `kanbanCard(parts)` returns a card view factory for the `card` option. The top row holds a key (12px muted tabular figures), a flag (an `img` with color and `aria-label`), and an edit button (xs ghost); below come a title clipped at two lines (14/500), label badges, a 4px progress bar, and a bottom row with a due chip (calendar icon, warning with `tone: 'warning'`), counts, and an avatar stack on the right. The board knows no field names, so each part takes a function of the record; a part whose function is missing or returns `undefined` is not drawn. `cardHeight` sets the card height, so give a value that holds the parts shown (about 164px with every part). With `cardHeight: 'auto'` the title and the labels are not clipped.
@@ -339,6 +375,7 @@ The option type is `KanbanOptions` (it includes `BoardConfig` and `KanbanCallbac
 | `moveRefused` | A refused drop (WIP `block`, columns and lanes not in the definitions, `stale` twice). `{ ids, via, to, refusal }`. The store is unchanged |
 | `dragCancel` | Escape, a drop outside an open cell, a drop at the original position, a collapse during the drag, a card or cell disappearing during the drag, or the store refusing the drop (a `beforeCommit` hook throws. Nothing is written, and the notice is `cannotMove`) |
 | `collapsedChange` | `{ columns, lanes }`, the ids of every collapsed one, when a header button collapses or expands. Save it and pass it back as `collapsed` |
+| `columnChange` | `{ kind, id, columns }` when the user moved or renamed a column. Only with `columnEdit`. See [Columns moved and renamed by hand](#columns-moved-and-renamed-by-hand) |
 
 | Rule | Behavior |
 |---|---|

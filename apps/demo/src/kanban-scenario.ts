@@ -10,7 +10,7 @@
  */
 import { createStore, type Id, type Relation } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { evenKeys, type CardEditorFactory, type CardField, type KanbanColumn, type KanbanCallbacks, type KanbanCollapsed, type KanbanMessages, type KanbanOptions, type KanbanLane } from '@flowact/kanban';
+import { evenKeys, kanbanColumnEdit, type CardEditorFactory, type CardField, type KanbanColumn, type KanbanColumnChange, type KanbanCallbacks, type KanbanCollapsed, type KanbanMessages, type KanbanOptions, type KanbanLane } from '@flowact/kanban';
 import { isoDateTime, isoLocalDateTime, keyField, type WallTime } from '@flowact/time';
 import { listContainer, listPopup } from './dialog-list.ts';
 import { CALENDAR, customMessages, KANBAN, TIME } from './messages.ts';
@@ -148,6 +148,10 @@ export const callbacks: KanbanCallbacks = {
   onMove: record('move'),
   onMoveRefused: record('moveRefused'),
   onCollapsedChange: record('collapsedChange'),
+  onColumnChange: (change) => {
+    record('columnChange')(change);
+    (window as unknown as { demo?: KanbanDemo }).demo?.columns(change.columns);
+  },
 };
 
 /** What every page passes besides its own data: the selection and open signals of the shared rules. */
@@ -180,6 +184,8 @@ export function boardOptions(): Omit<KanbanOptions<Task>, 'card' | 'editor' | 'f
     rank: 'order',
     cardHeight: autoHeight ? 'auto' : richCards ? 164 : withDates ? 72 : 56,
     label: 'Tasks',
+    // `?columns` lets the user move and rename the columns, which the page then passes back; `&fixed=<id>` refuses a change of that one.
+    ...(params.has('columns') && { columnEdit: kanbanColumnEdit, canChangeColumn: ({ id }: KanbanColumnChange) => id !== params.get('fixed') }),
     ...(customMessages && { messages: KANBAN, zone: 'Pacific/Auckland', calendar: CALENDAR, timeEditorMessages: TIME }),
     ...(withRelations && { relations: 'links' as const }),
     ...(withDates && {

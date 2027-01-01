@@ -210,7 +210,8 @@ const COMPONENTS = [
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +92 B: the collapsed columns and lanes as one state to save and hand back, less the event listeners of `on`.
   // +11 B: what a menu gesture hit can also be a place, for the marks of a chart.
-  ['createKanban', 'kanban', 28_882, 37_674],
+  // -98 B: the places where `columnEdit` hooks in, which pack no larger. The editing comes with `kanbanColumnEdit`.
+  ['createKanban', 'kanban', 28_882, 37_576],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.

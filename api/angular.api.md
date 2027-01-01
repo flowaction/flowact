@@ -331,6 +331,8 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     overdue?: KanbanOptions<R>['overdue'];
     readOnly?: KanbanOptions<R>['readOnly'];
     canDrop?: KanbanOptions<R>['canDrop'];
+    columnEdit?: KanbanOptions<R>['columnEdit'];
+    canChangeColumn?: KanbanOptions<R>['canChangeColumn'];
     now?: KanbanOptions<R>['now'];
     locale?: string | undefined;
     hourCycle?: KanbanOptions<R>['hourCycle'];
@@ -346,6 +348,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly move: EventEmitter<KanbanEvents['move']>;
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapsedChange: EventEmitter<KanbanEvents['collapsedChange']>;
+    readonly columnChange: EventEmitter<KanbanEvents['columnChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;

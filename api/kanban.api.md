@@ -148,6 +148,8 @@ export interface CardView<R> extends RowView<R> {
 
 export type CollapseKind = 'column' | 'lane';
 
+export declare const DEFAULT_COLUMN_MESSAGES: KanbanColumnMessages;
+
 export declare const DEFAULT_MESSAGES: Required<KanbanMessages>;
 
 export interface DragInfo {
@@ -190,6 +192,23 @@ export interface KanbanColumn {
     readonly limit?: WipLimit;
 }
 
+export interface KanbanColumnChange {
+    readonly kind: 'move' | 'rename';
+    readonly id: Scalar;
+    readonly columns: readonly KanbanColumn[];
+}
+
+export type KanbanColumnEdit = (context: KanbanColumnEditContext) => KanbanColumnEditPart;
+
+export interface KanbanColumnMessages {
+    readonly columnKeys: string;
+    columnName(label: string): string;
+    columnMoved(label: string, position: number, count: number): string;
+    columnNotMoved(label: string, position: number, count: number): string;
+    columnRenamed(from: string, to: string): string;
+    columnRefused(label: string, reason: string): string;
+}
+
 export interface KanbanEvents {
     readonly selectionChange: SelectionChange;
     readonly focusChange: {
@@ -206,6 +225,7 @@ export interface KanbanEvents {
         readonly refusal: MoveRefusal;
     };
     readonly collapsedChange: KanbanCollapsed;
+    readonly columnChange: KanbanColumnChange;
 }
 
 export interface KanbanFirstView<R> extends FirstViewOptions {
@@ -270,7 +290,9 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
     readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
-    readonly messages?: Partial<KanbanMessages>;
+    readonly columnEdit?: KanbanColumnEdit;
+    readonly canChangeColumn?: (change: KanbanColumnChange) => boolean | string;
+    readonly messages?: Partial<KanbanMessages & KanbanColumnMessages>;
     readonly icons?: IconMap;
     readonly fields?: readonly CardField<R>[];
     readonly collapsed?: KanbanCollapsed;
@@ -373,6 +395,8 @@ export declare function createKanban<R>(container: HTMLElement, options: KanbanO
 export declare function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): Board<R>;
 
 export declare function kanbanCard<R>(parts: CardParts<R>): (el: HTMLElement) => CardView<R>;
+
+export declare function kanbanColumnEdit(core: KanbanColumnEditContext): KanbanColumnEditPart;
 
 export declare function kanbanFirstView<R>(options: Omit<KanbanOptions<R>, 'card' | 'editor'>, first: KanbanFirstView<R>): string;
 
