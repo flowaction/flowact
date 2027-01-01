@@ -926,6 +926,10 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: '複製',
   selectMore: '追加で選択',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: '接続でNキーを押すと、その間にノードを追加。',
+  insertNode: (edge) => `${edge}の間にノードを追加`,
+  insertKind: '次のノードへの接続の種類',
+  inserted: (node, source, target) => `${source}と${target}の間に${node}を追加しました`,
 };
 
 const pert: LanguagePack['pert'] = {

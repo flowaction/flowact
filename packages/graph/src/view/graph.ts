@@ -18,6 +18,8 @@ import { cannotConnect, type GraphEditMessages } from '../edit-messages.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
 import type { GraphClipboard } from './clipboard.ts';
 import type { GraphHistory } from './history.ts';
+import type { GraphInsert } from './insert.ts';
+import type { GraphInsertMessages } from '../insert-messages.ts';
 import type { GraphMinimap } from './minimap.ts';
 import type { GraphPart, GraphPartContext } from './part.ts';
 import type { GraphPorts } from './ports.ts';
@@ -105,7 +107,7 @@ export interface GraphOptions<R> {
   /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
   readonly locale?: string;
   /** Texts replacing some of the defaults. */
-  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages>;
+  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages>;
   /**
    * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
    * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
@@ -236,6 +238,12 @@ export interface GraphOptions<R> {
    * there is none, and its code stays out of the bundle.
    */
   readonly nodeToolbar?: GraphToolbar<R>;
+  /**
+   * The user puts a node of `palette` into an edge: pass `graphInsert`. A button shows on the edge under the pointer and on
+   * the focused one, and `N` on a focused edge does the same. Without it there is none, and its code stays out of the
+   * bundle.
+   */
+  readonly insert?: GraphInsert<R>;
   /**
    * Whether an edge may join these two nodes: asked while a connect or a moved end is drawn, and again before it is
    * saved. False marks the node `data-refused` and writes nothing, and nodes no edge can go to are drawn faint
@@ -2815,10 +2823,16 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     movable,
     view,
     zoom: () => zoom,
+    at: under,
+    nodeSize: () => nodeSize,
+    label(id) {
+      const t = labels.get(id);
+      return t && { x: Number(t.getAttribute('x')) - scene.origin.x, y: Number(t.getAttribute('y')) - scene.origin.y, half: t.getComputedTextLength() / 2 };
+    },
     stage,
     side,
-    choose(title, choices, back) {
-      const picks: HTMLElement[] = [];
+    choose(title, choices, back, more) {
+      const picks: HTMLElement[] = more ? [more] : [];
       const { dialog, body } = openDialog(title, (button) => {
         picks.push(...choices.map(([text, run]) => button(text, 'button', () => {
           closeEditor();
@@ -2829,7 +2843,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       body.append(...picks);
       // A long list scrolls in a low window, with room for the focus ring.
       Object.assign(body.style, { maxHeight: 'max(88px,calc(100vh - 220px))', overflow: 'auto', padding: '4px', margin: '-4px' });
-      showDialog(dialog, title, () => true, back === undefined ? () => root.focus() : backTo(back));
+      showDialog(dialog, title, () => true, typeof back === 'function' ? back : back === undefined ? () => root.focus() : backTo(back));
     },
     step: (write) => (past ? past.step(write) : write()),
     get remove() {
@@ -2862,8 +2876,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     cancel,
     adding: (on = adding) => (adding = on),
   };
-  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), (clip = options.clipboard?.(core)), options.reconnect?.(core), (snap = options.snap?.(core)), options.nodeToolbar?.(core)].filter((p) => p !== undefined);
-  help.textContent = [msgs.help, ...(options.ports ? [msgs.portHelp] : []), ...parts.map((p) => p.help)].join(' ');
+  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), (clip = options.clipboard?.(core)), options.reconnect?.(core), (snap = options.snap?.(core)), options.insert?.(core), options.nodeToolbar?.(core)].filter((p) => p !== undefined);
+  help.textContent = [msgs.help, ...(options.ports ? [msgs.portHelp] : []), ...parts.map((p) => p.help)].filter(Boolean).join(' ');
   const stops = [store.subscribe(changed), ...(fields.edges ? [fields.edges.subscribe(changed)] : [])];
   // A density change lays out again: the default node height follows it, and so may the gaps a `layout` passes.
   let density = readDensity(container);

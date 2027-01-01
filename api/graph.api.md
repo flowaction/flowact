@@ -11,6 +11,8 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
+export declare const DEFAULT_INSERT_MESSAGES: GraphInsertMessages;
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
 export declare const DEFAULT_NODE_TOOLBAR_MESSAGES: GraphToolbarMessages;
@@ -142,6 +144,15 @@ export type GraphHistory<R> = (graph: GraphPartContext<R>) => GraphPart & {
     step(write: () => void): void;
 };
 
+export type GraphInsert<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphInsertMessages {
+    readonly insertHelp: string;
+    insertNode(edge: string): string;
+    readonly insertKind: string;
+    inserted(node: string, source: string, target: string): string;
+}
+
 export interface GraphLayout {
     readonly nodes: ReadonlyMap<Id, NodeBox>;
     readonly edges: ReadonlyMap<EdgeId, EdgePath>;
@@ -211,7 +222,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -240,6 +251,7 @@ export interface GraphOptions<R> {
     readonly reconnect?: GraphReconnect<R>;
     readonly snap?: GraphSnap<R>;
     readonly nodeToolbar?: GraphToolbar<R>;
+    readonly insert?: GraphInsert<R>;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -278,6 +290,8 @@ export interface GraphPartContext<R> {
         readonly node: Id;
     } | {
         readonly edge: EdgeId;
+        readonly from: Id;
+        readonly dir: 'out' | 'in';
     } | null;
     edgeName(id: EdgeId): string;
     moveEnd(at: {
@@ -301,12 +315,17 @@ export interface GraphPartContext<R> {
     movable(id: Id): boolean;
     view(): Rect;
     zoom(): number;
+    at(client: Point): Point;
+    nodeSize(): Size;
+    label(id: EdgeId): (Point & {
+        readonly half: number;
+    }) | undefined;
     readonly stage: HTMLElement;
     readonly side: 'left' | 'right';
     choose(title: string, choices: readonly (readonly [
         text: string,
         run: () => void
-    ])[], back: Id | undefined): void;
+    ])[], back: Id | undefined | (() => void), more?: HTMLElement): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
     readonly removal: ReturnType<GraphRemoval<R>> | undefined;
     readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
@@ -656,6 +675,8 @@ export declare function createGraph<R>(container: HTMLElement, options: GraphOpt
 export declare const graphClipboard: <R>({ copy }: GraphClipboardOptions<R>) => GraphClipboard<R>;
 
 export declare const graphHistory: <R>(graph: GraphPartContext<R>) => ReturnType<GraphHistory<R>>;
+
+export declare const graphInsert: <R>(graph: GraphPartContext<R>) => GraphPart;
 
 export declare const graphMinimap: GraphMinimap;
 

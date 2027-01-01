@@ -25,11 +25,12 @@
  * `?locked=5` makes those ids read only.
  * `?snap` lines nodes up, with `&grid=25` to a grid too; `?snap=grid` has no guides.
  * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
+ * `?insert` lets a node be put into an edge, and `?insert=one` with one entry in the palette and no kinds.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphSnap, graphToolbar, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphInsert, graphMinimap, graphPorts, graphReconnect, graphSnap, graphToolbar, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -158,6 +159,7 @@ const joins = {
       ? { actions: (own, records) => [...own.filter((a) => a.id !== 'duplicate'), { id: 'title', label: `Shout ${records.length}`, run: (ids) => grid!.transact((d) => ids.forEach((id) => d.update(id, (r) => ({ ...r, title: r.title.toUpperCase() }))), { origin: 'user' }) }] }
       : {}),
   }),
+  ...(params.has('insert') && { insert: graphInsert }),
   ...(params.has('locked') && { readOnly: (r: GridNode) => params.get('locked')!.split(',').includes(String(r.id)) }),
   ...(params.has('snap') && { snap: graphSnap({ guides: params.get('snap') !== 'grid', ...(params.has('grid') && { grid: Number(params.get('grid')) }) }) }),
   ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
@@ -188,10 +190,10 @@ export const options = (
         store: grid,
         fields: { id: (n: GridNode) => n.id, edges: links ? storeEdges(links, { id: (l) => l.id, source: 'from', target: 'to', kind: 'kind', create: ({ source, target, kind }, copied) => ({ note: '', ...copied, id: `l${linked++}`, from: source, to: target, ...(kind !== undefined && { kind }) }) }) : listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
         label: 'Task network',
-        kinds: ['up', 'next'],
+        ...(params.get('insert') !== 'one' && { kinds: ['up', 'next'] }),
         nodeText: (id: number) => grid.get(id) && { name: grid.get(id)!.title },
         // `?readonly` leaves both out, so the page has no editing for a selection or an open gesture to run into.
-        ...(params.has('readonly') ? {} : { nodeEditor, palette }),
+        ...(params.has('readonly') ? {} : { nodeEditor, palette: params.get('insert') === 'one' ? palette.slice(0, 1) : palette }),
         ...(groups && params.has('containers') && { container: () => 'group' as const }),
         ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
         ...edit,

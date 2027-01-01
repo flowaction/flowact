@@ -4,6 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.
 - [`TileLayout`](packages/ui-react/README.md#tilelayout) in `flowact/react`, `flowact/vue`, `flowact/svelte`, and `flowact/angular`: a dashboard whose cards a person moves and resizes by drag, from a menu, or by key, with a layout the app saves. Under 640 px the cards stand in one column. The language packs have its words.
 
 ## 1.2.0 (2027-01-01)

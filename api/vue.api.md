@@ -793,6 +793,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeToolbar: {
         type: PropType<Options["nodeToolbar"]>;
     };
+    insert: {
+        type: PropType<Options["insert"]>;
+    };
     canConnect: {
         type: PropType<Options["canConnect"]>;
     };
@@ -919,6 +922,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     nodeToolbar: {
         type: PropType<Options["nodeToolbar"]>;
+    };
+    insert: {
+        type: PropType<Options["insert"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;

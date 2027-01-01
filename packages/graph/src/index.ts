@@ -27,6 +27,10 @@ export type { GraphToolbar, GraphToolbarAction, GraphToolbarOptions } from './vi
 export { DEFAULT_NODE_TOOLBAR_MESSAGES } from './toolbar-messages.ts';
 export type { GraphPressKind, GraphToolbarMessages } from './toolbar-messages.ts';
 export type { NodeSize } from './view/sizes.ts';
+export { graphInsert } from './view/insert.ts';
+export type { GraphInsert } from './view/insert.ts';
+export { DEFAULT_INSERT_MESSAGES } from './insert-messages.ts';
+export type { GraphInsertMessages } from './insert-messages.ts';
 export { graphMinimap } from './view/minimap.ts';
 export type { GraphMinimap, MinimapView } from './view/minimap.ts';
 export { graphPorts } from './view/ports.ts';

@@ -938,6 +938,10 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: 'Dupliquer',
   selectMore: 'Sélectionner plusieurs',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: 'N sur un lien y insère un nœud.',
+  insertNode: (edge) => `Insérer un nœud dans ${edge}`,
+  insertKind: 'Type du lien vers le nœud suivant',
+  inserted: (node, source, target) => `${node} inséré entre ${source} et ${target}`,
 };
 
 const pert: LanguagePack['pert'] = {

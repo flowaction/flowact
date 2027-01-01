@@ -959,6 +959,10 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: 'Duplizieren',
   selectMore: 'Mehrere auswählen',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: 'N auf einer Verbindung fügt einen Knoten in sie ein.',
+  insertNode: (edge) => `Knoten in ${edge} einfügen`,
+  insertKind: 'Art der Verbindung zum nächsten Knoten',
+  inserted: (node, source, target) => `${node} zwischen ${source} und ${target} eingefügt`,
 };
 
 const pert: LanguagePack['pert'] = {

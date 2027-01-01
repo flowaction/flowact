@@ -933,6 +933,10 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: '复制一份',
   selectMore: '选择更多',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: '在连接上按 N 键可在其中插入节点。',
+  insertNode: (edge) => `在 ${edge} 中插入节点`,
+  insertKind: '到下一个节点的连接类型',
+  inserted: (node, source, target) => `已在 ${source} 和 ${target} 之间插入 ${node}`,
 };
 
 const pert: LanguagePack['pert'] = {
