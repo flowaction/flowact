@@ -57,7 +57,8 @@ import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRang
 import { stickyParents, type StuckRow } from './sticky.ts';
 import type { GanttTotals, GanttTotalsPart } from './totals.ts';
 import type { GanttOverview, GanttOverviewPart } from './overview.ts';
-import type { GanttOverviewMessages, GanttTotalMessages } from './plan-messages.ts';
+import type { GanttBarJumps, GanttBarJumpsPart } from './jumps.ts';
+import type { GanttJumpMessages, GanttOverviewMessages, GanttTotalMessages } from './plan-messages.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
@@ -560,8 +561,8 @@ export interface GanttOptions<R, U = unknown> {
    * column keeps its own `workDay`. Default: 8 hours and 5 days, and in the dialog the duration column's.
    */
   readonly workDay?: WorkDay;
-  /** Replaces some or all of `DEFAULT_MESSAGES`, and of `DEFAULT_TOTAL_MESSAGES` with `totals` and `DEFAULT_OVERVIEW_MESSAGES` with `overview`. */
-  readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages>;
+  /** Replaces some or all of `DEFAULT_MESSAGES`, and of `DEFAULT_TOTAL_MESSAGES` with `totals`, `DEFAULT_OVERVIEW_MESSAGES` with `overview` and `DEFAULT_JUMP_MESSAGES` with `barJumps`. */
+  readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages & GanttJumpMessages>;
   /** Replaces some or all of the task grid's messages, `DEFAULT_MESSAGES` of `@flowact/grid`. A cell edit the scheduler refuses shows `messages.refused`, not `writeFailed`. */
   readonly gridMessages?: GridOptions<R>['messages'];
   /**
@@ -634,6 +635,17 @@ export interface GanttOptions<R, U = unknown> {
    * `update()` draws the strip again.
    */
   readonly overview?: GanttOverview<R>;
+  /**
+   * A button at the edge of the timeline in each row whose bar is out of view, which goes to the bar, and Alt+G for the
+   * row with the focus: pass `ganttBarJumps` from this package. Without it the code stays out of the bundle. Read when
+   * the Gantt is created.
+   */
+  readonly barJumps?: GanttBarJumps;
+  /**
+   * Keeps what `barContent` draws in the part of a bar that is in view while the timeline scrolls, as the labels of the
+   * scale are kept. The content is then as wide as what is in it, not as the bar. Default false.
+   */
+  readonly stickyContent?: boolean;
   /**
    * Copy, cut and paste of whole tasks: pass `taskClipboard` from this package. Ctrl/Cmd+C, X and V then act on the
    * focused bar or the selected tasks, with everything under them and the links between them, and `copyTasks`,
@@ -950,6 +962,8 @@ const STYLE = `
 .fs-gantt-bar[data-conflict]{border:2px solid var(--fs-grid-bg,var(--fs-bg,#fff));outline:2px dashed var(--fs-gantt-critical,var(--fs-time-critical,#dc2626));outline-offset:-2px}
 .fs-gantt-bar[data-load],.fs-gantt-rollup[data-load]{outline:2px solid var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626));outline-offset:2px}
 .fs-gantt-bar:focus{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:var(--fs-focus-offset,1px)}
+.fs-gantt-sticky .fs-gantt-bar{overflow:clip}
+.fs-gantt-sticky .fs-gantt-bar:not([data-kind=milestone])>.fs-gantt-content{position:sticky;box-sizing:border-box;width:max-content;max-width:100%;height:100%}
 .fs-gantt-progress{position:absolute;pointer-events:none;inset-inline-start:0;top:0;bottom:0;border-start-start-radius:calc(var(--fs-radius-event,4px) - 1px);border-end-start-radius:calc(var(--fs-radius-event,4px) - 1px);background:var(--fs-gantt-progress,var(--fs-time-progress,#1d4ed8));background-image:var(--fs-time-progress-pattern,none);opacity:.45}
 .fs-gantt-group{left:0;top:0}
 .fs-gantt-group>*{position:absolute;box-sizing:border-box}
@@ -2679,6 +2693,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let clip: TaskClipboardPart | undefined;
   let totals: GanttTotalsPart | undefined;
   let overview: GanttOverviewPart | undefined;
+  let jumps: GanttBarJumpsPart | undefined;
 
   const paint = (): void => {
     if (destroyed) return;
@@ -3067,6 +3082,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     paintEdit();
     totals?.paint();
     overview?.paint();
+    jumps?.paint();
     tip?.sync();
   };
 
@@ -3260,6 +3276,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     else {
       placeStuck();
       overview?.paint();
+      jumps?.paint();
     }
     totals?.scroll();
   };
@@ -3570,6 +3587,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const markClasses = (): void => {
     root.classList.toggle('fs-gantt-readonly', !editable());
     root.classList.toggle('fs-gantt-critical', Boolean(options.critical));
+    root.classList.toggle('fs-gantt-sticky', Boolean(options.stickyContent));
   };
   markClasses();
   // The grid pane handles the same keys itself; here the timeline does, outside an edit in progress.
@@ -5387,6 +5405,20 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     showX,
     focusTable: () => grid.focusCell(Number(gridEl.getAttribute('aria-rowcount')) - options.totals!.rows.length - gridHead - 1, 0),
     focusLastBar: () => rows.rows.findLastIndex((r) => r.kind === 'record' && spans.has(r.id) && focusBar(r.id)) >= 0,
+  });
+  jumps = options.barJumps?.({
+    ...planned,
+    under: layer.links,
+    rh,
+    rows: () => rowAxis.range(),
+    idAt,
+    rowY: (i) => bodyY(i * rh),
+    taskOf: (el) => (layer.bars.contains(el) ? focusId : idAt(bodyRowIndex(el))),
+    reach: () => milestoneSize / 2,
+    nameOf,
+    focusBar,
+    scrollToTask,
+    announce,
   });
   overview = options.overview?.({
     ...planned,

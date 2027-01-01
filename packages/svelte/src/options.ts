@@ -293,6 +293,8 @@ export const GANTT = {
   defaultDuration: 'recreate',
   groupBy: 'recreate',
   create: 'live',
+  barJumps: 'recreate',
+  stickyContent: 'recreate',
   overview: 'recreate',
   totals: 'recreate',
   clipboard: 'recreate',

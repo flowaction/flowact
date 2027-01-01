@@ -48,3 +48,16 @@ export const DEFAULT_OVERVIEW_MESSAGES: GanttOverviewMessages = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };
+
+/** The texts of the buttons to bars out of view (`GanttOptions.barJumps`), part of `GanttOptions.messages`. */
+export interface GanttJumpMessages {
+  /** A button, from the task's name and its first day. */
+  jumpTo(name: string, from: string): string;
+  /** What Alt+G announces once the bar is in view: the task's name, its first day and its last. */
+  jumped(name: string, from: string, to: string): string;
+}
+
+export const DEFAULT_JUMP_MESSAGES: GanttJumpMessages = {
+  jumpTo: (name, from) => `Go to ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, ${from} to ${to}, in view`,
+};

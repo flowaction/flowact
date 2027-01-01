@@ -3,7 +3,7 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, ganttOverview, ganttTotals, predecessorColumn, taskClipboard, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, ganttBarJumps, ganttOverview, ganttTotals, predecessorColumn, taskClipboard, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import { dragInOption } from './drag-in-demo.ts';
 import { menuOption } from './menu-demo.ts';
@@ -422,6 +422,8 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(params.has('links') && { linkSelection: true, loadSelection: true }),
   ...menuOption,
   ...(creating && { create }),
+  /** `?jumps` has buttons to the bars out of view, and keeps the text of a long bar in view. */
+  ...(params.has('jumps') && { barJumps: ganttBarJumps, stickyContent: true }),
   /** `?overview` marks the milestones and draws the tasks of each period. */
   ...(params.has('overview') && { overview: ganttOverview<Row>({ marks: (r) => r.kind === 'milestone', bars: (list) => list.length }) }),
   /** `?totals`: the tasks of each period against a need of 3, and the name of a task that is alone in one; `?totals=all` counts the filtered out ones too. */

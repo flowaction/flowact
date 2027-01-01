@@ -431,6 +431,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     editor: {
         type: PropType<Options["editor"]>;
     };
+    barJumps: {
+        type: PropType<Options["barJumps"]>;
+    };
+    stickyContent: {
+        type: BooleanConstructor;
+    };
     overview: {
         type: PropType<Options["overview"]>;
     };
@@ -664,6 +670,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     editor: {
         type: PropType<Options["editor"]>;
     };
+    barJumps: {
+        type: PropType<Options["barJumps"]>;
+    };
+    stickyContent: {
+        type: BooleanConstructor;
+    };
     overview: {
         type: PropType<Options["overview"]>;
     };
@@ -704,6 +716,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     loadSelection: boolean;
     inheritCalendar: boolean;
     stickyParents: boolean;
+    stickyContent: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

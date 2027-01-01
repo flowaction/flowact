@@ -535,6 +535,8 @@ const gantt: LanguagePack['gantt'] = {
   shown: (from, to) => `${from} a ${to}`,
   zoomIn: 'Acercar',
   zoomOut: 'Alejar',
+  jumpTo: (name, from) => `Ir a ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, ${from} a ${to}, a la vista`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

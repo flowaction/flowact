@@ -112,6 +112,8 @@ const gantt = createGantt(container, {
   create: (values) => ({ id: newId(), ...values }), // optional. Builds a record from values typed in the input row at the end of the task grid (New task input row section)
   totals: ganttTotals([{ label: 'Tasks', value: (list) => list.length }]), // optional. A value per day, week, or month under the chart (Totals under the chart section)
   overview: ganttOverview(),              // optional. The whole plan small over the chart (Overview strip section)
+  barJumps: ganttBarJumps,                // optional. Buttons to the bars out of view (Bars out of view section)
+  stickyContent: true,                    // optional. Keeps barContent in the part of a bar in view. Default false
   clipboard: taskClipboard,               // optional. Copies, cuts, pastes, and duplicates tasks (Copying and moving tasks section)
   createCopy: (task) => ({ ...task, id: newId() }), // the record a paste of `clipboard` adds for a copied one
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
@@ -588,6 +590,43 @@ createGantt(document.querySelector<HTMLElement>('#app')!, {
 
 - A resize gives the zoom level a density of its own, as `gantt.fit` does, and `onZoomChange` reports a level it lands on.
 - `gantt.update()` draws the strip again when `marks` or `bars` depend on something else than the store. The texts are `DEFAULT_OVERVIEW_MESSAGES`, and the language packs have them. The strip is for the screen and is in no output.
+
+## Bars out of view
+
+`barJumps: ganttBarJumps` gives each row whose bar is out of view a button at the edge of the timeline that the bar is past. A press goes to the bar and gives it the focus. `stickyContent: true` keeps what `barContent` draws in the part of a long bar that is in view.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttBarJumps } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const at = (month: number, d: number, hour: number) => minuteFromCivil({ year: 2027, month, day: d, hour });
+const tasks = [
+  { id: 'design', name: 'Design', start: at(1, 4, 8), end: at(2, 26, 17) },
+  { id: 'build', name: 'Build', start: at(3, 1, 8), end: at(9, 30, 17) },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', start: 'start', end: 'end' },
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  barJumps: ganttBarJumps,
+  stickyContent: true,
+  barContent: (el) => ({
+    update: ({ record }) => {
+      el.textContent = record.name;
+    },
+    destroy: () => {},
+  }),
+});
+```
+
+- Alt+G does the same for the row with the focus, in the table or on a bar. The focus stays where it is, and the bar's name and dates are announced. The buttons are no Tab stops, so a long plan does not fill the Tab order.
+- A button is named after the task and its first day. The texts are `DEFAULT_JUMP_MESSAGES`, and the language packs have them. Without `barJumps` the code stays out of the bundle.
+- A task whose dates are outside `timeRange` has no button, since no scroll gets to its bar.
+- With `stickyContent` the content is as wide as what is in it, up to the bar. Where less of the bar is in view than that, the content ends with the bar. A milestone is not changed.
 
 ## WBS numbers
 
@@ -1105,6 +1144,7 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 | Totals, with `totals` | Click a cell | ArrowDown on the last row or the last bar (Totals under the chart section) |
 | Zoom | Ctrl+wheel (touchpad pinch). Pins the time under the pointer | On the timeline (a bar or the timeline pane), `+` or `=` zooms in and `-` zooms out. Pins the start of the focused bar if any (the segment start if a split task segment has focus), else the timeline center time. The live region gets `messages.zoom` (default `Zoom level week`). Ignored during keyboard edit mode, and passed to browser zoom with Ctrl, Cmd, or Alt. Keys in the grid pane are handled by the grid (including characters inside cell editors) |
 | Move and zoom in the whole plan, with `overview` | Drag the box of the strip or its ends, press beside it, or press the two buttons | The keys of the box (Overview strip section) |
+| Go to a bar out of view, with `barJumps` | The button at the edge of its row | Alt+G in the table or on a bar |
 | Pane width | Drag the splitter | ArrowLeft, ArrowRight on the splitter (16px, the splitter moves toward the pressed side), Home, End |
 
 - Bars are `role="button"`, named with the task name, start, end, duration, baseline (`baseline 2026-11-18 08:00 to 2026-11-24 17:00` when both `baselineStart` and `baselineEnd` exist), deadline, whether it is inactive (`inactive`) or manual (`manual`), and whether the task is critical. If the end is after the deadline, `late` is added to the name and a strip (`data-late`) appears below the bar. The deadline is drawn as a vertical line in that row. It is display only and does not change scheduling (the engine has no deadline concept. To constrain the schedule, use an `FNLT` constraint). Times are `YYYY-MM-DD HH:mm`, and durations are `2d 4h` based on 480 working minutes a day. A milestone has one time. `aria-describedby` reads the predecessor and successor tasks with link type and lag.

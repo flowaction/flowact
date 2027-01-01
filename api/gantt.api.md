@@ -85,6 +85,8 @@ export interface CollapsedRows {
     readonly groups?: readonly string[];
 }
 
+export declare const DEFAULT_JUMP_MESSAGES: GanttJumpMessages;
+
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
 export declare const DEFAULT_OVERVIEW_MESSAGES: GanttOverviewMessages;
@@ -146,6 +148,8 @@ export interface Gantt<R = unknown> {
     destroy(): void;
 }
 
+export type GanttBarJumps = (context: GanttBarJumpsContext) => GanttBarJumpsPart;
+
 export interface GanttBaseline {
     readonly key?: Id;
     readonly name?: string;
@@ -169,6 +173,11 @@ export type GanttFields<R> = TaskFieldMap<R> & {
     readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
     readonly hasUnloadedChildren?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
 };
+
+export interface GanttJumpMessages {
+    jumpTo(name: string, from: string): string;
+    jumped(name: string, from: string, to: string): string;
+}
 
 export interface GanttLayer {
     readonly after?: GanttLayerName;
@@ -364,7 +373,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly calendarSystem?: string;
     readonly decimalDuration?: 'd' | 'h';
     readonly workDay?: WorkDay;
-    readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages>;
+    readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages & GanttJumpMessages>;
     readonly gridMessages?: GridOptions<R>['messages'];
     readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
@@ -377,6 +386,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly create?: (values: Partial<R>) => R | null;
     readonly totals?: GanttTotals<R>;
     readonly overview?: GanttOverview<R>;
+    readonly barJumps?: GanttBarJumps;
+    readonly stickyContent?: boolean;
     readonly clipboard?: TaskClipboard<R>;
     readonly createCopy?: (task: R) => R | null;
     readonly connection?: Connection<R>;
@@ -618,6 +629,8 @@ export declare function formatDecimalDuration(work: number, unit: 'd' | 'h', min
 export declare function formatMinute(t: Minute): string;
 
 export declare function formatWorkDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
+
+export declare const ganttBarJumps: GanttBarJumps;
 
 export declare function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, first?: boolean | FirstViewOptions): string;
 

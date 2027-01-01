@@ -105,6 +105,10 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     create: { type: Function as PropType<Options['create']> },
     /** Fills the task detail dialog: `taskEditor`, or a factory of the app. See `GanttOptions.editor`. Read when the Gantt is created. */
     editor: { type: Function as PropType<Options['editor']> },
+    /** Buttons to the bars out of view: `ganttBarJumps`. See `GanttOptions.barJumps`. A change recreates the Gantt. */
+    barJumps: { type: Function as PropType<Options['barJumps']> },
+    /** Keeps the content of a long bar in view. See `GanttOptions.stickyContent`. A change recreates the Gantt. */
+    stickyContent: { type: Boolean },
     /** The whole plan small over the chart: `ganttOverview()`, made once. See `GanttOptions.overview`. A change recreates the Gantt. */
     overview: { type: Function as PropType<Options['overview']> },
     /** Rows of totals under the chart: `ganttTotals([...])`, made once. See `GanttOptions.totals`. A change recreates the Gantt. */

@@ -535,6 +535,8 @@ const gantt: LanguagePack['gantt'] = {
   shown: (from, to) => `${from} ~ ${to}`,
   zoomIn: '확대',
   zoomOut: '축소',
+  jumpTo: (name, from) => `${name}(${from}) 작업으로 이동`,
+  jumped: (name, from, to) => `${name}, ${from} ~ ${to}, 화면에 표시됨`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

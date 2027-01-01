@@ -3,7 +3,7 @@
 // S (summary) holds A, then B after A, then T (summary) with C after B.
 import { createStore } from '@flowact/data';
 import { paginate, readFont } from '@flowact/export';
-import { createGantt, ganttScene, ganttOverview, ganttTotals, ganttTotalsSheet } from '@flowact/gantt';
+import { createGantt, ganttBarJumps, ganttScene, ganttOverview, ganttTotals, ganttTotalsSheet } from '@flowact/gantt';
 import { autoSchedule, minuteFromCivil, WorkCalendar } from '@flowact/scheduling';
 import { isoDate, keyField } from '@flowact/time';
 import { valueLanes } from '@flowact/timeline';
@@ -61,7 +61,7 @@ window.makeDeep = (options = {}) => {
   return window.make({ store: (window.store = createStore({ getId: (r) => r.id, records: list, historyLimit: 20 })), scheduler: undefined, project: undefined, ...options });
 };
 window.at = at;
-window.lib = { ganttOverview, ganttTotals, ganttTotalsSheet };
+window.lib = { ganttBarJumps, ganttOverview, ganttTotals, ganttTotalsSheet };
 window.fields = fields;
 /** The items of the scene, flat, with a font the test gives. */
 window.scene = (font, options) => {

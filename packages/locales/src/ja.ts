@@ -527,6 +527,8 @@ const gantt: LanguagePack['gantt'] = {
   shown: (from, to) => `${from} から ${to}`,
   zoomIn: '拡大',
   zoomOut: '縮小',
+  jumpTo: (name, from) => `${name}（${from}）へ移動`,
+  jumped: (name, from, to) => `${name}、${from} から ${to}、表示中`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
