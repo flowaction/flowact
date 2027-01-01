@@ -339,8 +339,8 @@ const schedulerSnapshot = (tab) =>
       label: root.getAttribute('aria-label'),
       heading: root.querySelector('h2').textContent,
       pressed: root.querySelector('[data-view][aria-pressed=true]').dataset.view,
-      view: window.scheduler.view,
-      date: window.scheduler.date,
+      view: window.scheduler.getView(),
+      date: window.scheduler.getDate(),
       cells: [...root.querySelectorAll('[role=gridcell]')].map((c) => c.getAttribute('aria-label') ?? c.textContent),
       events,
     };
@@ -474,14 +474,14 @@ describe('scheduler', { skip }, () => {
       const tab = await open('scheduler', fw, '?content=app');
       const run = {};
       for (const view of ['week', 'month', 'agenda']) {
-        await tab.evaluate((view) => window.demo.show(view, window.scheduler.date), view);
+        await tab.evaluate((view) => window.demo.show(view, window.scheduler.getDate()), view);
         await frames(tab);
         run[view] = await eventContents(tab);
       }
       await tab.evaluate(() => (document.querySelector('.fs-sched [role=list]').scrollTop = 2000));
       await frames(tab);
       run.agendaScrolled = await eventContents(tab);
-      await tab.evaluate(() => window.demo.show('week', window.scheduler.date));
+      await tab.evaluate(() => window.demo.show('week', window.scheduler.getDate()));
       await frames(tab);
       await tab.evaluate(() => window.demo.unmount());
       await frames(tab);
@@ -508,10 +508,10 @@ describe('scheduler', { skip }, () => {
       await tab.click('.fs-sched-bar [aria-label="Next month"]');
       await tab.click('.fs-sched-bar button:text-is("Today")');
       await frames(tab);
-      const picked = await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date }));
+      const picked = await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate() }));
       await tab.evaluate((date) => window.demo.show('day', date), at(3));
       await frames(tab);
-      runs[fw] = { picked, log: await tab.evaluate(() => window.navLog), shown: await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date })) };
+      runs[fw] = { picked, log: await tab.evaluate(() => window.navLog), shown: await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate() })) };
       assert.deepEqual(await sameRoot(tab, '.fs-sched'), { same: true, added: 0 }, `${fw}: navigation kept the scheduler`);
       assert.deepEqual(tab.errors, [], fw);
       await tab.close();
@@ -712,13 +712,13 @@ describe('scheduler', { skip }, () => {
           run.month = await tab.evaluate(() => {
             const parts = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
             const part = (t) => Object.fromEntries(parts.formatToParts(t).map((p) => [p.type, p.value]));
-            const { from } = window.scheduler.range;
-            const month = part(window.scheduler.date).month;
+            const { from } = window.scheduler.getRange();
+            const month = part(window.scheduler.getDate()).month;
             const cells = [...document.querySelectorAll('.fs-sched-cell')].map((c, i) => {
               const p = part(from + i * 86_400_000);
               return [c.querySelector('.fs-sched-num [aria-hidden]').textContent, c.hasAttribute('data-out'), p.day, p.month !== month];
             });
-            return { title: document.querySelector('.fs-sched h2').textContent, want: new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', month: 'long', year: 'numeric' }).format(window.scheduler.date), cells };
+            return { title: document.querySelector('.fs-sched h2').textContent, want: new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', month: 'long', year: 'numeric' }).format(window.scheduler.getDate()), cells };
           });
           await tab.evaluate((d) => window.demo.show('year', d), at(0));
           await frames(tab);
@@ -732,7 +732,7 @@ describe('scheduler', { skip }, () => {
               const last = Number([...box.querySelectorAll('[data-day]')].at(-1).dataset.day);
               return { head: [box.querySelector('h3').textContent, name.format(first)], days, before: part(first - 86_400_000).month, after: part(last + 86_400_000).day };
             });
-            const year = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric' }).format(window.scheduler.range.from);
+            const year = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric' }).format(window.scheduler.getRange().from);
             return { title: document.querySelector('.fs-sched h2').textContent, want: year, months };
           });
         }
@@ -1066,7 +1066,7 @@ describe('scheduler', { skip }, () => {
 
   test('a view change that fails leaves the view, date, and range as they were; period and grid need their options', async () => {
     const tab = await open('scheduler', 'vanilla', '?events=0');
-    const was = await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched h2').textContent }));
+    const was = await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched h2').textContent }));
     for (const view of ['period', 'grid']) {
       const after = await tab.evaluate((v) => {
         let error = null;
@@ -1075,7 +1075,7 @@ describe('scheduler', { skip }, () => {
         } catch (e) {
           error = e.constructor.name;
         }
-        return { error, view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched h2').textContent };
+        return { error, view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched h2').textContent };
       }, view);
       assert.deepEqual(after, { error: 'TypeError', ...was }, view);
     }

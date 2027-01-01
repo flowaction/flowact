@@ -250,13 +250,13 @@ test('`now` places the today line, which the scene draws where the screen does, 
       const screen = [at('.fs-tl-today'), at('.fs-tl-today-dot')];
       window.timeline.next();
       const away = [document.querySelector('.fs-tl-today').hidden, (await window.output.draw(new Uint8Array(font))).scene.items[0].items.some((i) => i.fill === fill)];
-      return { screen, drawn, away, range: window.timeline.range.from };
+      return { screen, drawn, away, range: window.timeline.getRange().from };
     }, FONT);
     assert.equal(got.drawn.length, 2, `${search}: the line and its dot`);
     got.screen.forEach((box, i) => assert.ok(near(got.drawn[i], box), `${search}: ${fmt(box)}, scene ${fmt(got.drawn[i])}`));
     assert.deepEqual(got.away, [true, false], `${search}: neither in the next range`);
     await tab.getByRole('button', { name: 'Today' }).click();
-    const [from, to] = await tab.evaluate(() => [window.timeline.range.from, window.timeline.range.to]);
+    const [from, to] = await tab.evaluate(() => [window.timeline.getRange().from, window.timeline.getRange().to]);
     const now = Date.parse(`${/now=([^&]+)/.exec(search)[1]}Z`);
     assert.ok(from <= now && now < to && from !== got.range, `${search}: Today shows the range of now`);
     await tab.close();

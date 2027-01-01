@@ -79,8 +79,8 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
     const a = applied.current;
     if (!view) return;
     // A prop that follows the user's navigation through onPresetChange or onDateChange is already shown.
-    if (props.preset !== a.preset && props.preset !== undefined && props.preset !== view.preset) view.setPreset(props.preset);
-    if (props.date !== a.date && props.date !== undefined && props.date !== view.date) view.setDate(props.date);
+    if (props.preset !== a.preset && props.preset !== undefined && props.preset !== view.getPreset()) view.setPreset(props.preset);
+    if (props.date !== a.date && props.date !== undefined && props.date !== view.getDate()) view.setDate(props.date);
     if (props.selection !== a.selection && props.selection) view.setSelection(props.selection);
     applied.current = { preset: props.preset, date: props.date, selection: props.selection };
     // Every render, as a render that builds the same calendar again passes a new object; the view reads what it holds.

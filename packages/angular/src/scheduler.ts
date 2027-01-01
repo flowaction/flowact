@@ -185,8 +185,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
     // One draw for a change of an option or a new inline function; none for any other change detection.
     if (LIVE.some((k) => changes[k])) scheduler.update();
     // An input that follows the user's navigation through viewChange or dateChange is already shown.
-    if (changes['view'] && this.view !== undefined && this.view !== scheduler.view) scheduler.setView(this.view);
-    if (changes['date'] && this.date !== undefined && this.date !== scheduler.date) scheduler.setDate(this.date);
+    if (changes['view'] && this.view !== undefined && this.view !== scheduler.getView()) scheduler.setView(this.view);
+    if (changes['date'] && this.date !== undefined && this.date !== scheduler.getDate()) scheduler.setDate(this.date);
     // A change that builds the same calendar again passes a new object; the scheduler reads what it holds.
     // The resource calendars come with `resources`, which recreates.
     if (changes['calendar'] || changes['resources']) scheduler.setCalendars({ ...(this.calendar && { calendar: this.calendar }), ...(this.resources?.calendars && { calendars: this.resources.calendars }) });

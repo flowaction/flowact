@@ -488,7 +488,7 @@ test('"This and following events" on a VTIMEZONE-only TZID series ends it with a
   await tab.done();
 });
 
-test("the default editor's date grid shows the scheduler's locale, calendarSystem and weekStart, a Weekday or 'MO' by default, and a pick saves the same time in any of them", { skip }, async () => {
+test("the default editor's date grid shows the scheduler's locale, calendarSystem and weekStart, Monday by default, and a pick saves the same time in any of them", { skip }, async () => {
   const at = (day, hour) => Date.UTC(2026, 2, day, hour);
   let saved;
   for (const [i, { search, locale, calendar }] of HOSTS.entries()) {

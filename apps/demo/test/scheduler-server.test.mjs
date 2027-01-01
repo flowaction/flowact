@@ -74,10 +74,10 @@ async function assertShown(tab, sent, view, what) {
       }
       wide.scrollLeft = 0;
       await new Promise((r) => requestAnimationFrame(r));
-      return { range: window.scheduler.range, keys: [...events.values()], plus: [...more.values()].reduce((n, k) => n + k, 0) };
+      return { range: window.scheduler.getRange(), keys: [...events.values()], plus: [...more.values()].reduce((n, k) => n + k, 0) };
     }
     return {
-      range: window.scheduler.range,
+      range: window.scheduler.getRange(),
       keys: keys(document),
       plus: plus(document),
       year: [...document.querySelectorAll('.fs-sched-ycell[data-day]')].map((c) => [Number(c.dataset.day), Number(c.dataset.count ?? 0)]),
@@ -120,7 +120,7 @@ async function walk(tab, sent, view) {
   let drawn = 0;
   for (;;) {
     drawn += await assertShown(tab, sent, view, view);
-    if ((await tab.evaluate(() => window.scheduler.range.to)) >= end) return drawn;
+    if ((await tab.evaluate(() => window.scheduler.getRange().to)) >= end) return drawn;
     await tab.evaluate(() => window.scheduler.next());
     await frames(tab);
   }
@@ -170,7 +170,7 @@ async function keyboardNoop(tab, view) {
   }
   // An event that starts before the range cannot step back once stepped forward.
   const inRange = await tab.evaluate(async () => {
-    const at = () => [...document.querySelectorAll('.fs-sched-ev[data-key]')].findIndex((e) => Number(e.dataset.key.split('@')[1]) >= window.scheduler.range.from);
+    const at = () => [...document.querySelectorAll('.fs-sched-ev[data-key]')].findIndex((e) => Number(e.dataset.key.split('@')[1]) >= window.scheduler.getRange().from);
     // A units view too wide for the pane draws only the columns in sight: scroll across to one that has such an event.
     const wide = document.querySelector('.fs-sched-tg[data-wide]');
     for (let x = 0; wide && at() < 0 && x <= wide.scrollWidth; x += wide.clientWidth / 2) {
@@ -227,7 +227,7 @@ for (const variant of VARIANTS) {
       const records = load(variant);
       const tab = await open(`?variant=${variant}&view=${view}`);
       assert.equal(await tab.evaluate(() => window.store.ids().length), records.length);
-      const first = await tab.evaluate(() => window.scheduler.date);
+      const first = await tab.evaluate(() => window.scheduler.getDate());
       assert.ok((await walk(tab, records, view)) > 0, 'events drawn');
 
       await tab.evaluate((d) => window.scheduler.setDate(d), first);
@@ -301,7 +301,7 @@ test('on the last day of year 9999 and the first day of year 1, next and previou
     await tab.waitForFunction(() => !document.querySelector('.fs-sched-main[aria-busy]'));
     await frames(tab);
   };
-  const state = () => tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched-bar h2').textContent }));
+  const state = () => tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched-bar h2').textContent }));
   // Date.UTC maps years 0-99 to 1900-1999.
   const midnight = (y, m, d) => new Date(0).setUTCFullYear(y, m - 1, d);
   for (const [day, side, key] of [[midnight(9999, 12, 31), 'Next', 'PageDown'], [midnight(1, 1, 1), 'Previous', 'PageUp']]) {
@@ -347,7 +347,7 @@ test('at the end of year 9999 and the start of year 1, next and previous, by but
       await tab.evaluate((c) => window.scheduler[c](), call);
       await settle();
       assert.equal(await tab.evaluate(() => (window.observer.disconnect(), window.mutations)), 0, `${what}: no redraw, load, or announcement`);
-      assert.equal(await tab.evaluate(() => window.scheduler.date), day + 10 * 3_600_000, `${what}: the date stays`);
+      assert.equal(await tab.evaluate(() => window.scheduler.getDate()), day + 10 * 3_600_000, `${what}: the date stays`);
       assert.deepEqual(tab.errors, [], `${what}: page errors`);
     }
   }
@@ -393,10 +393,10 @@ test('at the range end the previous and next buttons are disabled in every calen
         await tab.evaluate((c) => window.at[c](), call);
         await frames(tab);
         assert.equal(await tab.evaluate(() => (window.observer.disconnect(), window.mutations)), 0, `${what}: no redraw or announcement`);
-        assert.equal(await tab.evaluate(() => window.at.date), end, `${what}: the date stays`);
+        assert.equal(await tab.evaluate(() => window.at.getDate()), end, `${what}: the date stays`);
         if (view === 'month' && dir === 1) assert.deepEqual(await axe(tab), [], `${what}: axe serious/critical`);
         await tab.click(`#end .fs-sched-bar button[aria-label^="${back}"]`);
-        assert.notEqual(await tab.evaluate(() => window.at.date), end, `${what}: ${back} moves away from the end`);
+        assert.notEqual(await tab.evaluate(() => window.at.getDate()), end, `${what}: ${back} moves away from the end`);
         assert.equal(await disabled(side), null, `${what}: one step back the ${side} button is on again`);
         assert.deepEqual(tab.errors, [], `${what}: page errors`);
         await tab.evaluate(() => (window.at.destroy(), document.getElementById('end').remove()));

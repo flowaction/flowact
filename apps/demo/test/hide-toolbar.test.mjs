@@ -1,8 +1,8 @@
-// SchedulerOptions.toolbar and TimelineViewOptions.toolbar, with Scheduler.rangeTitle, TimelineView.rangeTitle and
+// SchedulerOptions.toolbar and TimelineViewOptions.toolbar, with Scheduler.getRangeTitle, TimelineView.getRangeTitle and
 // Scheduler.createEvent: what an app that draws its own toolbar gets. With the option left out the bar is the bar as
 // it is today; with `toolbar: false` it draws no control, keeps the range title as the grid's accessible name, keeps
 // the load line, takes no height, and leaves the keyboard and the scene alone. The navigation callbacks stay the
-// user's, so an app that writes back what it was told does not loop. `rangeTitle` follows every call at once, in RTL
+// user's, so an app that writes back what it was told does not loop. `getRangeTitle()` follows every call at once, in RTL
 // and in another locale, calendar system and week start. The period load line with the toolbar hidden is in
 // scheduler-detail.test.mjs, which drives a period server answer by answer.
 // Runs on scheduler.html, scheduler-rtl.html, timeline-view.html, their output pages and outside-toolbar.html.
@@ -104,7 +104,7 @@ test('scheduler: toolbar false draws no control, keeps the grid name, takes no h
   const name = await gridName(shown, '.fs-sched');
   assert.ok(name.trim().length > 0, 'the grid is named');
   assert.equal(await gridName(hidden, '.fs-sched'), name, 'the hidden title still names the grid');
-  assert.equal(await hidden.evaluate(() => window.scheduler.rangeTitle), name, 'rangeTitle is that title');
+  assert.equal(await hidden.evaluate(() => window.scheduler.getRangeTitle()), name, 'rangeTitle is that title');
 
   const bar = await height(shown, '.fs-sched-bar');
   assert.equal(await height(hidden, '.fs-sched'), await height(shown, '.fs-sched'), 'the scheduler is the same size');
@@ -167,7 +167,7 @@ test('scheduler: no outside call is reported back, and writing the value back do
   const log = () => tab.evaluate(() => window.navLog.slice());
   await tab.evaluate(() => {
     window.scheduler.setView('month');
-    window.scheduler.setDate(window.scheduler.date + 86_400_000);
+    window.scheduler.setDate(window.scheduler.getDate() + 86_400_000);
     window.scheduler.today();
     window.scheduler.next();
     window.scheduler.previous();
@@ -205,13 +205,13 @@ test('scheduler: no outside call is reported back, and writing the value back do
   await app.click('.fs-sched-bar [data-view=month]');
   await frames(app);
   assert.deepEqual(await logged(), ['view month'], 'the view the user picked is reported once, and the write back is silent');
-  assert.equal(await app.evaluate(() => window.scheduler.view), 'month', 'writing the same value back leaves it shown');
+  assert.equal(await app.evaluate(() => window.scheduler.getView()), 'month', 'writing the same value back leaves it shown');
 
   await app.evaluate(() => void ((window.refuse = true), (window.navLog.length = 0)));
   await app.click('.fs-sched-bar [data-view=day]');
   await frames(app);
   assert.deepEqual(await logged(), ['view day'], 'an app that refuses the change is told once');
-  assert.equal(await app.evaluate(() => window.scheduler.view), 'week', 'and the view it wrote back is what shows');
+  assert.equal(await app.evaluate(() => window.scheduler.getView()), 'week', 'and the view it wrote back is what shows');
 
   await app.evaluate(() => void (window.navLog.length = 0));
   await app.click('.fs-sched-bar [aria-label^="Next"]');
@@ -225,13 +225,13 @@ test('scheduler: no outside call is reported back, and writing the value back do
   await close(app);
 });
 
-/** One run of outside calls, read back through `rangeTitle` after each. */
+/** One run of outside calls, read back through `getRangeTitle()` after each. */
 const CALLS = ['setView month', 'setDate +40d', 'today', 'next', 'previous', 'setView day', 'next', 'setView year', 'previous', 'setView week'];
 const call = (tab, step) =>
   tab.evaluate((step) => {
     const s = window.scheduler;
     if (step.startsWith('setView ')) s.setView(step.slice('setView '.length));
-    else if (step === 'setDate +40d') s.setDate(s.date + 40 * 86_400_000);
+    else if (step === 'setDate +40d') s.setDate(s.getDate() + 40 * 86_400_000);
     else s[step]();
   }, step);
 
@@ -249,7 +249,7 @@ for (const [name, page, search] of [
       await frames(hidden);
       const title = await shown.$eval('.fs-sched-bar h2', (e) => e.textContent);
       assert.ok(title.trim().length > 0, `the toolbar has a title after ${step}`);
-      assert.equal(await hidden.evaluate(() => window.scheduler.rangeTitle), title, `rangeTitle after ${step}`);
+      assert.equal(await hidden.evaluate(() => window.scheduler.getRangeTitle()), title, `rangeTitle after ${step}`);
     }
     await close(shown);
     await close(hidden);
@@ -258,7 +258,7 @@ for (const [name, page, search] of [
 test('scheduler: outside calls during a move, an open editor and an open list move the title, and an undo does not', { skip }, async () => {
   const tab = await open('scheduler.html', '?events=0&view=week&toolbar=0');
   await add(tab, EVENT);
-  const title = () => tab.evaluate(() => window.scheduler.rangeTitle);
+  const title = () => tab.evaluate(() => window.scheduler.getRangeTitle());
   const start = await title();
 
   // A keyboard move in progress.
@@ -312,10 +312,10 @@ test('scheduler: createEvent opens the editor in every view, and says no when it
   };
 
   // A range outside the shown dates opens the editor there and leaves the view where it was.
-  const was = await tab.evaluate(() => [window.scheduler.date, window.scheduler.range.from, window.scheduler.range.to]);
+  const was = await tab.evaluate(() => [window.scheduler.getDate(), window.scheduler.getRange().from, window.scheduler.getRange().to]);
   assert.equal(await tab.evaluate((t) => window.scheduler.createEvent({ start: t, end: t + 3_600_000, allDay: false }), was[2] + 30 * DAY), true, 'a range past the shown dates still opens');
   assert.equal(await open1(), 1, 'the editor is open');
-  assert.deepEqual(await tab.evaluate(() => [window.scheduler.date, window.scheduler.range.from, window.scheduler.range.to]), was, 'the view did not move');
+  assert.deepEqual(await tab.evaluate(() => [window.scheduler.getDate(), window.scheduler.getRange().from, window.scheduler.getRange().to]), was, 'the view did not move');
   assert.equal(await tab.evaluate(() => window.txLog.length), 0, 'nothing was written before Save');
 
   assert.equal(await tab.evaluate(() => window.scheduler.createEvent()), false, 'false while an editor is open');
@@ -350,7 +350,7 @@ test('timeline view: toolbar false draws no control, keeps the grid name and tak
   const name = await gridName(shown, '.fs-tl');
   assert.ok(name.trim().length > 0, 'the grid is named');
   assert.equal(await gridName(hidden, '.fs-tl'), name, 'the hidden title still names the grid');
-  assert.equal(await hidden.evaluate(() => window.timeline.rangeTitle), name, 'rangeTitle is that title');
+  assert.equal(await hidden.evaluate(() => window.timeline.getRangeTitle()), name, 'rangeTitle is that title');
 
   const bar = await outerHeight(shown, '.fs-tl-bar');
   assert.ok(bar > 0, 'the shown bar takes height');
@@ -365,7 +365,7 @@ test('timeline view: toolbar false keeps the preset keys and their callback, and
   await tab.evaluate(() => void (window.changes.length = 0));
   await tab.evaluate(() => {
     window.timeline.setPreset('week');
-    window.timeline.setDate(window.timeline.date + 7 * 86_400_000);
+    window.timeline.setDate(window.timeline.getDate() + 7 * 86_400_000);
     window.timeline.today();
     window.timeline.next();
     window.timeline.previous();
@@ -373,12 +373,12 @@ test('timeline view: toolbar false keeps the preset keys and their callback, and
   await frames(tab);
   assert.deepEqual(await tab.evaluate(() => window.changes.slice()), [], 'no call from outside is reported back');
 
-  const before = await tab.evaluate(() => [window.timeline.preset, window.timeline.rangeTitle]);
+  const before = await tab.evaluate(() => [window.timeline.getPreset(), window.timeline.getRangeTitle()]);
   await tab.$eval('.fs-tl-grid', (e) => e.focus());
   await tab.keyboard.press('-');
   await frames(tab);
   assert.equal(await tab.evaluate(() => window.changes.filter(([k]) => k === 'preset').length), 1, 'the preset key the user pressed is reported once');
-  const now = await tab.evaluate(() => [window.timeline.preset, window.timeline.rangeTitle]);
+  const now = await tab.evaluate(() => [window.timeline.getPreset(), window.timeline.getRangeTitle()]);
   assert.notEqual(now[0], before[0], 'the preset changed');
   assert.notEqual(now[1], before[1], 'and rangeTitle followed it');
   await close(tab);
@@ -399,7 +399,7 @@ test('outside-toolbar.html: the page toolbar drives both components and reads th
 
   const title = () => tab.$eval('#sched-title', (e) => e.textContent);
   const first = await title();
-  assert.equal(first, await tab.evaluate(() => window.scheduler.rangeTitle), 'the page shows the range title');
+  assert.equal(first, await tab.evaluate(() => window.scheduler.getRangeTitle()), 'the page shows the range title');
 
   await tab.click('#sched-next');
   assert.notEqual(await title(), first, 'Next moves it');
@@ -410,8 +410,8 @@ test('outside-toolbar.html: the page toolbar drives both components and reads th
 
   await tab.selectOption('#sched-view', 'month');
   await frames(tab);
-  assert.equal(await tab.evaluate(() => window.scheduler.view), 'month', 'the select changes the view');
-  assert.equal(await title(), await tab.evaluate(() => window.scheduler.rangeTitle), 'and the title follows');
+  assert.equal(await tab.evaluate(() => window.scheduler.getView()), 'month', 'the select changes the view');
+  assert.equal(await title(), await tab.evaluate(() => window.scheduler.getRangeTitle()), 'and the title follows');
 
   await tab.click('#sched-new');
   await frames(tab);
@@ -421,13 +421,13 @@ test('outside-toolbar.html: the page toolbar drives both components and reads th
 
   const tl = () => tab.$eval('#tl-title', (e) => e.textContent);
   const tlFirst = await tl();
-  assert.equal(tlFirst, await tab.evaluate(() => window.timeline.rangeTitle), 'the page shows the view range title');
+  assert.equal(tlFirst, await tab.evaluate(() => window.timeline.getRangeTitle()), 'the page shows the view range title');
   await tab.click('#tl-next');
   assert.notEqual(await tl(), tlFirst, 'Next moves it');
   await tab.selectOption('#tl-preset', 'week');
   await frames(tab);
-  assert.equal(await tab.evaluate(() => window.timeline.preset), 'week', 'the select changes the preset');
-  assert.equal(await tl(), await tab.evaluate(() => window.timeline.rangeTitle), 'and the title follows');
+  assert.equal(await tab.evaluate(() => window.timeline.getPreset()), 'week', 'the select changes the preset');
+  assert.equal(await tl(), await tab.evaluate(() => window.timeline.getRangeTitle()), 'and the title follows');
   await close(tab);
 });
 

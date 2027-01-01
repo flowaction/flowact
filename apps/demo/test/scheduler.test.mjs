@@ -276,7 +276,7 @@ async function localeCalendar(locale) {
   const month = await read();
   await tab.evaluate(() => window.scheduler.next());
   const next = await read();
-  await tab.evaluate(() => window.demo.show('year', window.scheduler.date));
+  await tab.evaluate(() => window.demo.show('year', window.scheduler.getDate()));
   await tab.waitForFunction(() => document.querySelector('.fs-sched-ycell[data-day]'));
   const year = await read();
   await close(tab);
@@ -413,7 +413,7 @@ test('header navigates by view length, switches views, scrolls the time grid to 
 
 test('views: setView of a view left out throws before anything changes; the list, view, and default view are checked on creation', { skip }, async () => {
   const tab = await open('?events=0&views=month,day&view=day');
-  const state = () => tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched-bar h2').textContent, pressed: document.querySelector('[aria-pressed=true]').dataset.view }));
+  const state = () => tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched-bar h2').textContent, pressed: document.querySelector('[aria-pressed=true]').dataset.view }));
   const was = await state();
   const refused = await tab.evaluate(() => {
     try {
@@ -1479,7 +1479,7 @@ test('blocked: spans the function gives anew show after setView or setDate', { s
   assert.deepEqual(await hatch(), [[10, 11]], 'setView: Monday shows the new span');
   await tab.evaluate((spans) => {
     window.spans = spans;
-    window.scheduler.setDate(window.scheduler.date);
+    window.scheduler.setDate(window.scheduler.getDate());
   }, [{ from: at(0, 12), to: at(0, 13) }]);
   assert.deepEqual(await hatch(), [[12, 13]], 'setDate to the same day shows the next change');
   await close(tab);

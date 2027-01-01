@@ -828,7 +828,7 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
   if (!state) throw new TypeError('schedulerScene needs a scheduler made by createScheduler');
   if (!options.fonts.length) throw new RangeError('schedulerScene needs at least one font');
   const [opts, source, shows, , fmt, , , , , , , , , , , , rtl, root] = state;
-  const view = scheduler.view;
+  const view = scheduler.getView();
   const { groups } = opts;
   const store = source.records;
   const groupOf = (o: Occurrence) => {
@@ -838,7 +838,7 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
   // As on screen: a view that draws strips also takes the events the range holds through a buffer alone. They reach
   // only `timeGrid`, which gives them a strip and no box; the timeline scene reads the layout the screen made.
   const held = drawsBuffers(view) && (source.fields.bufferBefore !== undefined || source.fields.bufferAfter !== undefined);
-  const occs = occurrences(source, scheduler.range, { held }).filter(shows);
+  const occs = occurrences(source, scheduler.getRange(), { held }).filter(shows);
   const theme = options.theme ?? 'screen';
   const css = theme === 'screen' ? root.ownerDocument.defaultView!.getComputedStyle(root) : null;
   const plain = sceneColor(root);
@@ -882,8 +882,8 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
   const c: Ctx = {
     state,
     view,
-    date: scheduler.date,
-    range: scheduler.range,
+    date: scheduler.getDate(),
+    range: scheduler.getRange(),
     occs,
     color,
     token,
@@ -917,7 +917,7 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
     repeat,
     direction: rtl ? 'rtl' : 'ltr',
     lang: opts.locale ?? new Intl.DateTimeFormat().resolvedOptions().locale,
-    title: options.title ?? fmt.title(view, scheduler.range),
+    title: options.title ?? fmt.title(view, scheduler.getRange()),
     fonts: options.fonts,
     missing: [...c.missing.values()],
   };

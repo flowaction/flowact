@@ -483,15 +483,15 @@ export interface EventRange {
   readonly allDay: boolean;
 }
 
-export interface Scheduler {
-  readonly view: SchedulerView;
-  readonly date: WallTime;
-  readonly range: WallRange;
+export interface Scheduler<R = unknown> {
+  getView(): SchedulerView;
+  getDate(): WallTime;
+  getRange(): WallRange;
   /**
    * The toolbar's range title as it reads now, such as `March 2026`: what an app that hides the toolbar draws in its
    * own. Read it again after each call that moves the view or the date, which it follows at once.
    */
-  readonly rangeTitle: string;
+  getRangeTitle(): string;
   /**
    * Draws the scheduler again from the options it has, keeping its scroll, selection, focus and an open editor: what
    * an app whose `title`, `blocked` or `eventContent` now answers differently needs. `blocked` is asked again.
@@ -5043,18 +5043,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       blockMemo = null;
       render();
     },
-    get view() {
-      return view;
-    },
-    get date() {
-      return date;
-    },
-    get range() {
-      return range;
-    },
-    get rangeTitle() {
-      return titleEl.textContent ?? '';
-    },
+    getView: () => view,
+    getDate: () => date,
+    getRange: () => range,
+    getRangeTitle: () => titleEl.textContent ?? '',
     setView: (v) => navigate(date, v),
     setDate: (d) => navigate(d),
     setCalendars,

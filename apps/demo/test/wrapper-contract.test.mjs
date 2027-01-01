@@ -481,8 +481,8 @@ const COMPONENTS = {
     root: '.fs-sched',
     instance: 'scheduler',
     setters: {
-      view: { change: (tab) => tab.evaluate(() => window.demo.show('month', window.scheduler.date)), shows: (tab) => tab.evaluate(() => window.scheduler.view), expect: 'month' },
-      date: { change: (tab) => tab.evaluate((d) => (window.movedTo = window.scheduler.date + 35 * d) && window.demo.show(window.scheduler.view, window.movedTo), DAY), shows: (tab) => tab.evaluate(() => window.scheduler.date === window.movedTo), expect: true },
+      view: { change: (tab) => tab.evaluate(() => window.demo.show('month', window.scheduler.getDate())), shows: (tab) => tab.evaluate(() => window.scheduler.getView()), expect: 'month' },
+      date: { change: (tab) => tab.evaluate((d) => (window.movedTo = window.scheduler.getDate() + 35 * d) && window.demo.show(window.scheduler.getView(), window.movedTo), DAY), shows: (tab) => tab.evaluate(() => window.scheduler.getDate() === window.movedTo), expect: true },
       // The page starts with no calendar, which `change` asserts, so a shade proves the prop reached the scheduler.
       // Passing an equal but new calendar after it must leave those shades alone, not draw the grid again.
       calendar: {
@@ -545,7 +545,7 @@ const COMPONENTS = {
         await tab.click('.fs-sched-bar [aria-label="Next month"]');
         await tab.click('.fs-sched-bar button:text-is("Today")');
         await frames(tab);
-        await tab.evaluate((d) => window.demo.show('resource-week', window.scheduler.date + 3 * d), DAY);
+        await tab.evaluate((d) => window.demo.show('resource-week', window.scheduler.getDate() + 3 * d), DAY);
         await frames(tab);
         await tab.click('.fs-sched-fold');
         await frames(tab);
@@ -557,7 +557,7 @@ const COMPONENTS = {
     template: {
       log: templates.scheduler,
       context: '.fs-sched span[data-parent]',
-      reuse: (tab) => tab.evaluate(() => window.demo.show('week', window.scheduler.date)),
+      reuse: (tab) => tab.evaluate(() => window.demo.show('week', window.scheduler.getDate())),
       unmounted: (tab) => tab.evaluate(() => ({ alive: window.contentLog.mounted - window.contentLog.unmounted })),
       none: { alive: 0 },
     },
@@ -590,8 +590,8 @@ const COMPONENTS = {
         }),
         expect: true,
       },
-      preset: { change: (tab) => tab.evaluate(() => window.demo.show('quarter', window.timeline.date)), shows: (tab) => tab.evaluate(() => window.timeline.preset), expect: 'quarter' },
-      date: { change: (tab) => tab.evaluate((d) => (window.movedFrom = window.timeline.date) && window.demo.show(window.timeline.preset, window.timeline.date + 120 * d), DAY), shows: (tab) => tab.evaluate(() => window.timeline.date > window.movedFrom), expect: true },
+      preset: { change: (tab) => tab.evaluate(() => window.demo.show('quarter', window.timeline.getDate())), shows: (tab) => tab.evaluate(() => window.timeline.getPreset()), expect: 'quarter' },
+      date: { change: (tab) => tab.evaluate((d) => (window.movedFrom = window.timeline.getDate()) && window.demo.show(window.timeline.getPreset(), window.timeline.getDate() + 120 * d), DAY), shows: (tab) => tab.evaluate(() => window.timeline.getDate() > window.movedFrom), expect: true },
       // Read from the instance: the steps before this one filter and move the view, so what is drawn here says
       // nothing. That every box of a record shows it is in timeline-selection.test.mjs.
       selection: {
@@ -623,7 +623,7 @@ const COMPONENTS = {
         await tab.click('.fs-tl button[aria-label="Next week"]');
         await tab.click('.fs-tl button[aria-label="Next week"]');
         await frames(tab);
-        await tab.evaluate((d) => window.demo.show('day', window.timeline.date + 3 * d), DAY);
+        await tab.evaluate((d) => window.demo.show('day', window.timeline.getDate() + 3 * d), DAY);
         await frames(tab);
       },
       log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
@@ -1306,7 +1306,7 @@ async function scenes(component, fw, fn = SCENES[component].scene) {
   const drawn = [];
   for (const view of spec.views ?? [null]) {
     if (view) {
-      await tab.evaluate((view) => window.demo.show(view, window.scheduler.date), view);
+      await tab.evaluate((view) => window.demo.show(view, window.scheduler.getDate()), view);
       await frames(tab);
     }
     drawn.push(

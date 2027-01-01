@@ -52,8 +52,8 @@
     // One draw for a render that passed a new inline `title`, `create`, `now` or `blocked`; none for any other render.
     watch(() => LIVE.map((k) => props[k]), () => scheduler.update());
     // A prop that follows the user's navigation through onViewChange or onDateChange is already shown.
-    watch(() => props.view, (v) => v !== undefined && v !== scheduler.view && scheduler.setView(v));
-    watch(() => props.date, (d) => d !== undefined && d !== scheduler.date && scheduler.setDate(d));
+    watch(() => props.view, (v) => v !== undefined && v !== scheduler.getView() && scheduler.setView(v));
+    watch(() => props.date, (d) => d !== undefined && d !== scheduler.getDate() && scheduler.setDate(d));
     watch(() => props.selection, (ids) => ids && scheduler.setSelection(ids));
     watch(() => props.collapsed, (c) => c && scheduler.setCollapsed(c));
     watch(() => props.filter, (f) => scheduler.setFilter(f));

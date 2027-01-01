@@ -123,8 +123,8 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
     // One draw for a change of an option or a new inline function; none for any other change detection.
     if ([...UPDATE, ...LIVE].some((k) => changes[k])) view.update(picked(this, UPDATE));
     // An input that follows the user's navigation through presetChange or dateChange is already shown.
-    if (changes['preset'] && this.preset !== undefined && this.preset !== view.preset) view.setPreset(this.preset);
-    if (changes['date'] && this.date !== undefined && this.date !== view.date) view.setDate(this.date);
+    if (changes['preset'] && this.preset !== undefined && this.preset !== view.getPreset()) view.setPreset(this.preset);
+    if (changes['date'] && this.date !== undefined && this.date !== view.getDate()) view.setDate(this.date);
     // A change that builds the same calendar again passes a new object; the view reads what it holds.
     if (changes['calendar']) view.setCalendars({ ...(this.calendar && { calendar: this.calendar }) });
     if (changes['filter']) view.setFilter(this.filter);

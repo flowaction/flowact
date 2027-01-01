@@ -51,8 +51,8 @@
     watch(
       () => ({ preset: props.preset, date: props.date }),
       (next) => {
-        if (next.preset !== applied.preset && next.preset !== undefined && next.preset !== view.preset) view.setPreset(next.preset);
-        if (next.date !== applied.date && next.date !== undefined && next.date !== view.date) view.setDate(next.date);
+        if (next.preset !== applied.preset && next.preset !== undefined && next.preset !== view.getPreset()) view.setPreset(next.preset);
+        if (next.date !== applied.date && next.date !== undefined && next.date !== view.getDate()) view.setDate(next.date);
         applied = next;
       },
     );

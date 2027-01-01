@@ -78,7 +78,7 @@ const lanePoint = (tab, row, t, lane = 0) =>
   tab.evaluate(([row, t, lane]) => {
     const cell = document.querySelector(`.fs-sched-lane[data-row="${row}"]`);
     const r = cell.getBoundingClientRect();
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     return { x: r.left + ((t - from) / (to - from)) * r.width, y: r.top + 2 + lane * 22 + 10 };
   }, [row, t, lane]);
 

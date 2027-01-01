@@ -287,15 +287,15 @@ export interface TimelineCalendars {
 /** The options `TimelineView.update` changes on a view already on screen. */
 export type TimelineViewUpdate = { readonly [K in 'hideNonWorking']?: TimelineViewOptions<unknown>[K] | undefined };
 
-export interface TimelineView {
-  readonly preset: TimelinePreset;
-  readonly date: WallTime;
-  readonly range: WallRange;
+export interface TimelineView<R = unknown> {
+  getPreset(): TimelinePreset;
+  getDate(): WallTime;
+  getRange(): WallRange;
   /**
    * The toolbar's range title as it reads now, such as `March 2026`: what an app that hides the toolbar draws in its
    * own. Read it again after each call that moves the preset or the date, which it follows at once.
    */
-  readonly rangeTitle: string;
+  getRangeTitle(): string;
   /**
    * Applies `next` and draws the view again, keeping its scroll and focus: what an app that toggles `hideNonWorking`,
    * or whose `title` or `tooltip` now answers differently, needs. With no argument it only draws again. A key `next`
@@ -2767,18 +2767,10 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       if (next) options = { ...options, ...next } as typeof options;
       render();
     },
-    get preset() {
-      return preset;
-    },
-    get date() {
-      return date;
-    },
-    get range() {
-      return range;
-    },
-    get rangeTitle() {
-      return title.textContent ?? '';
-    },
+    getPreset: () => preset,
+    getDate: () => date,
+    getRange: () => range,
+    getRangeTitle: () => title.textContent ?? '',
     setPreset: (p) => showPreset(p),
     setDate: (d) => go(d),
     setCalendars(next) {

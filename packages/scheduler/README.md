@@ -168,10 +168,10 @@ const scheduler = createScheduler(container, {
     slots: true, need: 1, refuseOverlap: true, // free time display and refusal of overlapping moves. Same keys and computation as Timeline view TimelineLoad
   },
 });
-scheduler.setView('month'); scheduler.next(); scheduler.today(); scheduler.range; scheduler.destroy();
-scheduler.view; scheduler.date; scheduler.setDate(date); scheduler.previous();
+scheduler.setView('month'); scheduler.next(); scheduler.today(); scheduler.getRange(); scheduler.destroy();
+scheduler.getView(); scheduler.getDate(); scheduler.setDate(date); scheduler.previous();
 scheduler.setCalendars({ calendar: office, calendars });  // changes the work calendars. The argument type is SchedulerCalendars
-scheduler.rangeTitle; scheduler.createEvent(); scheduler.createEvent({ start, end, allDay: false });  // the title text and the new event editor for a toolbar drawn outside
+scheduler.getRangeTitle(); scheduler.createEvent(); scheduler.createEvent({ start, end, allDay: false });  // the title text and the new event editor for a toolbar drawn outside
 scheduler.getCollapsed(); scheduler.setCollapsed(rows);  // the folded resource groups as plain data, and back. setCollapsed(id, true) folds one
 scheduler.getSelection(); scheduler.setSelection(ids);   // the picked records. setSelection drops ids it does not hold and does not call onSelectionChange
 ```
@@ -425,7 +425,7 @@ const scheduler = createScheduler(container, options);
 const xlsx = await toXlsx({ sheets: [schedulerSheet(scheduler)] });  // Uint8Array
 ```
 
-- `schedulerSheet(scheduler, options?)` returns the occurrences in the range that an instance created by `createScheduler` currently shows (`scheduler.range`) as a `Sheet` of `flowact/export`. It is a separately exported function, not a component option, so bundles that use only `createScheduler` do not include the table function and writer. Passing another instance throws `TypeError`.
+- `schedulerSheet(scheduler, options?)` returns the occurrences in the range that an instance created by `createScheduler` currently shows (`scheduler.getRange()`) as a `Sheet` of `flowact/export`. It is a separately exported function, not a component option, so bundles that use only `createScheduler` do not include the table function and writer. Passing another instance throws `TypeError`.
 - Rows. A bold header row, then one row per occurrence in ascending start order. Occurrences come from the same `occurrences` expansion as the screen minus what the screen excludes (hidden groups, other `member` keys, occurrences only on weekdays the current view hides), so the row count equals the screen's occurrence count. Occurrences folded into "+K" and "+N more" on screen also become rows. The grid view (`view: 'grid'`) shows one row per record on screen and applies column filters and sort, but the table, as for other views, has one row per occurrence and does not follow the grid view filter and sort.
 - Columns. Title, start, end, zone, recurrence rule. Headers are `titleField`, `startField`, `endField`, `zoneField` (default `Time zone`, used only in this table) and `recurrenceField` from `messages`.
 - Output text rules. Name cells (header, recurrence rule) are screen text, and start and end are values. The recurrence rule is the text the screen appends to event names (`messages.repeats`, reflects `locale`), and non-recurring events have an empty cell. The title is `title(record)`.
