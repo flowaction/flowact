@@ -35,12 +35,15 @@ const minute = (t: number) => Math.floor(t / MINUTE) as Minute;
 /**
  * The one calendar of the dates shown and the month and quarter presets: `calendarSystem`, else the default calendar of
  * `locale` (the runtime's when undefined), as Intl names it. Undefined for Gregorian (`gregory`, `iso8601`), which the
- * timeline functions take as no calendar. Throws RangeError for a `calendarSystem` Intl does not know.
+ * timeline functions take as no calendar. Throws RangeError for a `calendarSystem` Intl does not know, and for a
+ * `fiscalYearStart` outside 1..12 or past 1 with another calendar.
  */
-export function presetCalendar(text: Pick<DateTextOptions, 'locale' | 'calendarSystem'>): string | undefined {
+export function presetCalendar(text: Pick<DateTextOptions, 'locale' | 'calendarSystem'> & { readonly fiscalYearStart?: number }): string | undefined {
   if (text.calendarSystem !== undefined) unitStart({ unit: 'month' }, 0 as Minute, 1, text.calendarSystem);
   const id = dateText(text, {}).resolvedOptions().calendar;
-  return id === 'gregory' || id === 'iso8601' ? undefined : id;
+  const calendar = id === 'gregory' || id === 'iso8601' ? undefined : id;
+  if ((text.fiscalYearStart ?? 1) !== 1) unitStart({ unit: 'quarter', fiscalYearStart: text.fiscalYearStart! }, 0 as Minute, 1, calendar);
+  return calendar;
 }
 
 /** The presets of `calendar` (`presetCalendar`): every one, but the quarter for a calendar with no quarters (`@flowact/data` `bucketStart`). */
@@ -56,10 +59,10 @@ export function presetsOf(calendar: string | undefined): readonly TimelinePreset
 }
 
 /**
- * The range of `preset` around `date`: the day, the week from its `weekStart` day, the month, or the quarter. With `calendarSystem` (`presetCalendar`), the month and the quarter of that calendar.
+ * The range of `preset` around `date`: the day, the week from its `weekStart` day, the month, or the quarter. With `calendarSystem` (`presetCalendar`), the month and the quarter of that calendar; with `fiscalYearStart`, the quarter of a year that starts that month.
  */
-export function presetRange(preset: TimelinePreset, date: WallTime, weekStart = 1, calendarSystem?: string): WallRange {
-  const { range } = PRESETS[preset];
+export function presetRange(preset: TimelinePreset, date: WallTime, weekStart = 1, calendarSystem?: string, fiscalYearStart = 1): WallRange {
+  const range = { ...PRESETS[preset].range, fiscalYearStart };
   const from = unitStart(range, minute(date), weekStart, calendarSystem);
   return { from: (from * MINUTE) as WallTime, to: (addUnits(range, from, 1, calendarSystem) * MINUTE) as WallTime };
 }

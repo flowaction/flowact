@@ -201,6 +201,10 @@ export interface ScaleOptions {
     readonly direction?: Direction;
 }
 
+export interface ScaleTextCell extends UnitStep, TimeSpan {
+    readonly text: string;
+}
+
 export interface TickCell extends TimeSpan {
     readonly x: number;
     readonly width: number;
@@ -231,6 +235,7 @@ export type TimeUnit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' 
 export interface UnitStep {
     readonly unit: TimeUnit;
     readonly step?: number;
+    readonly fiscalYearStart?: number;
 }
 
 export interface Viewport {

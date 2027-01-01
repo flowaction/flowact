@@ -5,7 +5,7 @@ export { ganttFirstView } from './first-view.ts';
 export type { FirstViewOptions } from '@flowact/dom';
 export type { GanttMessages, LegendPart } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
-export type { AssignmentListColumnOptions, GanttResources } from './load.ts';
+export type { AssignmentListColumnOptions, GanttResources, LoadSelection } from './load.ts';
 export { assignmentColumn, assignmentListColumn } from './load.ts';
 export type { BaselineColumnOptions, BaselineInfo, BaselineSide, CalendarColumn, GanttBaseline, TaskBaseline } from './baseline.ts';
 export { baselineColumn } from './baseline.ts';

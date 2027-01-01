@@ -66,7 +66,7 @@ const workMinutes = (text: string | undefined): number | undefined => {
   const m = /^PT(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(text?.trim() ?? '');
   return m ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) + Number(m[3] ?? 0) / 60 : undefined;
 };
-const workText = (minutes: number) => `PT${Math.floor(minutes / 60)}H${Math.floor(minutes % 60)}M0S`;
+export const workText = (minutes: number) => `PT${Math.floor(minutes / 60)}H${Math.floor(minutes % 60)}M0S`;
 
 /**
  * `task` with the elements that follow from its date edits: an elapsed `Duration` from the new wall

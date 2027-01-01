@@ -22,7 +22,7 @@ export function timelineViewFirstView<R, L = unknown, P = unknown>(options: Time
   const fmt = formats(options);
   const times = itemTimes(options.fields, zone);
   const preset = options.preset ?? 'month';
-  const range = presetRange(preset, options.date ?? options.now?.() ?? wallNow(zone), options.weekStart ?? 1, presetCalendar(options));
+  const range = presetRange(preset, options.date ?? options.now?.() ?? wallNow(zone), options.weekStart ?? 1, presetCalendar(options), options.fiscalYearStart);
   const columns = lanes.columns ?? [];
   const limit = firstViewRows(first);
   const some = (texts: readonly string[]): readonly string[] => (texts.length > limit ? [...texts.slice(0, limit), `+${texts.length - limit}`] : texts);

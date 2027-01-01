@@ -90,7 +90,7 @@ view.getSelection(); view.setSelection(ids);           // the picked records. se
 | `day` | 00:00 that day to 00:00 the next day | Hour | None | 40px | 15 minutes |
 | `week` | 7 days from the `weekStart` weekday (default 1, Monday) | Day | None | 48px | One day, time of day kept |
 | `month` (default) | The 1st of the month to the 1st of the next month | Day | Week (starting on `weekStart`) | 32px | One day, time of day kept |
-| `quarter` | 3 months from the 1st of the quarter's first month | Week (starting on `weekStart`) | Month | 40px | One day, time of day kept |
+| `quarter` | 3 months from the 1st of the quarter's first month (quarters count from `fiscalYearStart`) | Week (starting on `weekStart`) | Month | 40px | One day, time of day kept |
 
 - Growing unions. `TimelinePreset` may gain members in a minor release. Give a `switch` over one a `default` branch that refuses or skips what it does not know ([Compatibility and versioning](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md), growing unions).
 - The axis is linear in wall clock minutes. Cell width is proportional to wall clock length. A daylight saving day still has 24 cells, and the repeated 01:00 hour is one cell.
@@ -116,6 +116,23 @@ createTimelineView(container, { store, fields, title, lanes, locale: 'de-DE', ho
 - Calendars whose months are not always 1 to 12 (`hebrew`, `chinese`, `dangi`, `ethiopic`, `ethioaa`, `coptic`, and others) have no quarter preset. It is left out of the preset button group and the `+` and `-` steps, and `preset: 'quarter'` (at creation) and `setPreset('quarter')` throw RangeError. An id that Intl does not know (for example `foo`) throws RangeError at creation.
 - Stored values stay Gregorian ISO. The three options change only text and the visible range, and the values that drag and keyboard move write are the same. In the wrappers, a change to any of the three options recreates the view.
 - The `calendar` option is the work calendar (`WorkCalendar`), not the calendar system.
+
+## Header text and fiscal year
+
+```ts
+import { minuteFromCivil } from 'flowact/scheduling';
+
+const kickoff = minuteFromCivil({ year: 2026, month: 3, day: 2 }); // a Monday, as the week cells start
+createTimelineView(container, {
+  store, fields, title, lanes, preset: 'quarter',
+  fiscalYearStart: 2,                                              // the quarter preset shows February to April, May to July, ...
+  scaleText: ({ unit, start, end }) =>
+    unit === 'week' && start >= kickoff ? `Week ${(start - kickoff) / (end - start) + 1}` : undefined,
+});
+```
+
+- `scaleText` writes a header cell, upper row and tick cells, in the app's words. It is called with `{ unit, start, end, text }`: the whole cell in minutes (`Minute` of `flowact/scheduling`, as `minuteFromCivil` gives them) and the text the view would show. Undefined keeps that text. A load cell is named by the same text, and the output writes it. The range title does not change. A new function takes effect with `update({ scaleText })`, and the wrappers do that for you.
+- `fiscalYearStart` is the month, 1 to 12, the quarters of the quarter preset count from. Another value, and any value past 1 with a calendar that is not Gregorian, throws a RangeError at creation.
 
 ## Icons
 

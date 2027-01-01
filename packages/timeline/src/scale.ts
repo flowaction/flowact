@@ -7,6 +7,16 @@ export type TimeUnit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' 
 export interface UnitStep {
   readonly unit: TimeUnit;
   readonly step?: number;
+  /**
+   * The month a fiscal year starts with, 1 January to 12 December: quarter and year cells, and month cells of a step
+   * past 1, start from it. Gregorian only. Default 1.
+   */
+  readonly fiscalYearStart?: number;
+}
+
+/** What a `scaleText` option is asked about: a header cell, its whole time even where the axis cuts it, and the text it shows without the option. */
+export interface ScaleTextCell extends UnitStep, TimeSpan {
+  readonly text: string;
 }
 
 /** A zoom level: header rows from the widest unit down, and the horizontal density. */
@@ -192,7 +202,8 @@ export function spanX(scale: TimeScale, start: number, end: number): { readonly 
 /** Stepped units nested in a parent must tile it, so a cell never straddles the parent boundary. */
 const PARENT_SPAN: Partial<Record<TimeUnit, number>> = { minute: 60, hour: 24, month: 12, quarter: 4 };
 
-function stepOf({ unit, step = 1 }: UnitStep): number {
+function stepOf({ unit, step = 1, fiscalYearStart = 1 }: UnitStep): number {
+  if (!Number.isInteger(fiscalYearStart) || fiscalYearStart < 1 || fiscalYearStart > 12) throw new RangeError(`fiscalYearStart must be 1..12: ${fiscalYearStart}`);
   if (!Number.isInteger(step) || step < 1) throw new RangeError(`step must be a positive integer: ${unit} ${step}`);
   const parent = PARENT_SPAN[unit];
   if (parent !== undefined && parent % step !== 0) throw new RangeError(`${unit} step ${step} must divide ${parent}`);
@@ -207,6 +218,7 @@ const MS_PER_MINUTE = 60_000;
 /** The `bucketStart` unit and options when `calendarSystem` sets the cells of `u`: month, quarter and year, step 1 only. */
 function inCalendar(u: UnitStep, calendarSystem: string | undefined): { unit: 'month' | 'quarter' | 'year'; options: BucketOptions } | undefined {
   if (calendarSystem === undefined || (u.unit !== 'month' && u.unit !== 'quarter' && u.unit !== 'year')) return undefined;
+  if ((u.fiscalYearStart ?? 1) !== 1) throw new RangeError(`fiscalYearStart needs the Gregorian calendar, not ${calendarSystem}`);
   if ((u.step ?? 1) !== 1) throw new RangeError(`calendarSystem takes ${u.unit} step 1 only: ${u.step}`);
   return { unit: u.unit, options: { calendarSystem } };
 }
@@ -231,13 +243,14 @@ export function unitStart(u: UnitStep, t: Minute, weekStart = 1, calendarSystem?
       return ((first - ((Math.floor(first / 7) % step) + step) % step * 7) * MINUTES_PER_DAY) as Minute;
     }
     case 'month':
-    case 'quarter': {
-      const months = u.unit === 'quarter' ? 3 * step : step;
+    case 'quarter':
+    case 'year': {
+      const months = (u.unit === 'year' ? 12 : u.unit === 'quarter' ? 3 : 1) * step;
       const c = civilFromMinute(t);
-      return minuteFromCivil({ year: c.year, month: floorTo(c.month - 1, months) + 1, day: 1 });
+      const from = (u.fiscalYearStart ?? 1) - 1;
+      const first = floorTo(c.year * 12 + c.month - 1 - from, months) + from;
+      return minuteFromCivil({ year: Math.floor(first / 12), month: first - floorTo(first, 12) + 1, day: 1 });
     }
-    case 'year':
-      return minuteFromCivil({ year: floorTo(civilFromMinute(t).year, step), month: 1, day: 1 });
   }
 }
 

@@ -103,6 +103,7 @@ export interface Gantt<R = unknown> {
     zoomIn(clientX?: number): void;
     zoomOut(clientX?: number): void;
     getZoom(): string;
+    fit(ids?: readonly Id[]): boolean;
     setCollapsed(id: Id, collapsed: boolean): void;
     setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
@@ -294,6 +295,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly linkSelection?: boolean;
     readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+    readonly stickyParents?: boolean;
     readonly collapsed?: CollapsedRows;
     readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
@@ -304,6 +306,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly zoom?: string;
     readonly zoomLevels?: readonly ZoomLevel[];
     readonly onZoomChange?: (zoom: string) => void;
+    readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+    readonly fiscalYearStart?: number;
     readonly weekStart?: number;
     readonly dateGrid?: TimeEditorOptions['dateGrid'];
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];

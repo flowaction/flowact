@@ -152,3 +152,21 @@ test('non-working runs: the merged cells with no working minute (oracle: minute 
     for (const s of runs) assert.ok(s.x === xOf(scale, s.start) && Math.abs(s.x + s.width - xOf(scale, s.end)) < 1e-9);
   }
 });
+
+test('a fiscal year starts quarters, years and stepped months at its first month', () => {
+  const start = (u: UnitStep, t: Minute) => civilFromMinute(unitStart(u, t));
+  const ym = (u: UnitStep, t: Minute) => [start(u, t).year, start(u, t).month, start(u, t).day];
+  assert.deepEqual(ym({ unit: 'year', fiscalYearStart: 10 }, at(2026, 9, 30, 23)), [2025, 10, 1]);
+  assert.deepEqual(ym({ unit: 'year', fiscalYearStart: 10 }, at(2026, 10, 1)), [2026, 10, 1]);
+  assert.deepEqual(ym({ unit: 'quarter', fiscalYearStart: 2 }, at(2026, 1, 31)), [2025, 11, 1]);
+  assert.deepEqual(ym({ unit: 'month', step: 6, fiscalYearStart: 4 }, at(2026, 2, 1)), [2025, 10, 1]);
+  assert.deepEqual(ym({ unit: 'year', step: 5, fiscalYearStart: 4 }, at(2026, 2, 1)), [2025, 4, 1]);
+  // 1 is the calendar year, before year 0 too.
+  for (const unit of ['month', 'quarter', 'year'] as const) for (const t of [at(2026, 2, 28), at(-3, 12, 31)]) assert.equal(unitStart({ unit, fiscalYearStart: 1 }, t), unitStart({ unit }, t));
+  const zoom: ZoomLevel = { name: 'y', rows: [{ unit: 'year', fiscalYearStart: 4 }, { unit: 'quarter', fiscalYearStart: 4 }], pxPerDay: 2 };
+  const [years, quarters] = ticks(timeScale({ start: at(2026, 1, 1), end: at(2027, 1, 1), zoom }), 0, 730);
+  assert.deepEqual(years!.cells.map((c) => civilFromMinute(c.start).month), [4, 4]);
+  assert.equal(quarters!.cells.length, 4);
+  for (const fiscalYearStart of [0, 13, 1.5]) assert.throws(() => timeScale({ start: at(2026, 1, 1), end: at(2027, 1, 1), zoom: { ...zoom, rows: [{ unit: 'year', fiscalYearStart }] } }), RangeError);
+  assert.throws(() => unitStart({ unit: 'year', fiscalYearStart: 4 }, at(2026, 1, 1), 1, 'persian'), RangeError);
+});

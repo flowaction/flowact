@@ -69,13 +69,17 @@ const gantt = createGantt(container, {
   columnState: saved, onColumnStateChange: (state) => save(state), // restores left grid column state and reports changes (grid column state section)
   selection: ['t1', 't2'],                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
+  stickyParents: true,                    // open parents stay at the top of both panes while their rows scroll (default false, see Parents that stay)
   linkSelection: true, onLinkSelectionChange: ({ ids }) => show(ids), // lets the user choose and delete links (default false, see Editing). ids are `<successor id>:<index in its predecessors>`. getLinkSelection and setLinkSelection read and set them
+  loadSelection: true, onLoadSelectionChange: (cell) => show(cell), // from a load cell to its tasks (default false, see The tasks of a load cell). `cell` is { resource, start, end, load, available, over, ids } or null. getLoadSelection and setLoadSelection
   collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
   onMenu: ({ record, part, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10. The app draws the menu
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'row' for a grid row, 'item' for a bar
   zoom: 'day',                            // a name in zoomLevels. The default list ZOOM_LEVELS is hour, day, week, month, quarter, year
   zoomLevels: ZOOM_LEVELS,                // ZoomLevel list from flowact/timeline, finest first. Default ZOOM_LEVELS (quarter is removed for calendars without quarters)
+  scaleText: (cell) => undefined,         // optional. The app's own text of a header cell (Header text and fiscal year section)
+  fiscalYearStart: 1,                     // month quarters and years start from, 1 to 12. Default 1 (January)
   weekStart: 1,                           // weekday where week cells and task grid date grid rows start. 0 is Sunday, default 1 (Monday)
   dateGrid,                               // optional. dateGrid from flowact/time-editor. Adds a date grid button to task grid date and time editors (Task grid time editing section)
   segmentedInput,                         // optional. segmentedInput from flowact/time-editor. The suite's own date sections in the task grid and in taskEditor
@@ -112,6 +116,7 @@ const gantt = createGantt(container, {
 gantt.setZoom('week', clientX);           // keeps the time at clientX in place. If omitted, the timeline center
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
 gantt.getZoom();                          // current zoom level name
+gantt.fit(); gantt.fit(ids);              // the whole plan, or these tasks, across the whole timeline (Zoom to fit section)
 gantt.setCollapsed(id, true); gantt.isCollapsed(id);
 gantt.getCollapsed(); gantt.setCollapsed(rows); // every collapsed row as plain data, and back
 gantt.collapseAll(); gantt.expandAll();
@@ -144,6 +149,20 @@ ganttSheet(gantt, options);              // task grid as a Sheet from flowact/ex
 - The reason for refusing an edit is `GanttRefusal`. It adds `{ kind: 'duplicate' }` (a link of the same type already exists), `{ kind: 'self' }` (a link to itself), and `{ kind: 'subtree' }` (moving a row under itself) to the scheduling `Refusal`. `messages.refused(refusal, name)` turns it into text. The `kind` of `GanttRefusal` may gain members in a minor release. Give a `switch` over one a `default` branch that refuses or skips what it does not know ([Compatibility and versioning](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md), growing unions).
 - The shapes message functions receive are `BarInfo` (one bar), `SegmentInfo` (one split task segment), `LinkInfo` (one link's name, type, and lag, `lagUnit` where it is not work, and `unscheduled` if the task at the other end has no dates), `LoadInfo` (one load cell), and `RowPlace` (`'before'`, `'after'`, `'into'`, a row move position).
 
+## Zoom to fit
+
+`fit()` shows every dated task across the whole timeline, and `fit(ids)` shows the tasks you name.
+
+```ts
+document.querySelector('#fit').onclick = () => gantt.fit();
+document.querySelector('#fit-selected').onclick = () => gantt.fit(gantt.getSelection());
+```
+
+- It takes the finest level of `zoomLevels` the tasks fit at and widens its cells until they fill the pane, with 24px free at each side. A span too long for the last level narrows that level's cells. Nothing is wider than at the first level, so one short task stands in the middle.
+- `getZoom()` then names that level. `zoomIn`, `zoomOut`, `+`, `-` and Ctrl+wheel go to the next level out of the fitted width, and `setZoom` with the same name gives the level its own width back. An output without a `zoom` of its own draws the width on screen.
+- With `ids`, the first of those tasks in the rows comes into view. A fixed `timeRange` cuts what lies outside it.
+- It returns false and moves nothing when none of the tasks has dates. It does not call `onZoomChange`, and it does not follow a later resize or edit: call it again.
+
 ## Date and time text
 
 - If any of `locale`, `hourCycle`, `calendarSystem` is given, scale header text and task grid date and time cells without `format` (`time` columns, `type: 'date'` columns) become `Intl` text. With none of the three, text is numeric (`2026-11`, `08`) and cells are ISO 8601. A missing locale falls back to the runtime default. A missing hour cycle falls back to the locale default.
@@ -153,6 +172,43 @@ ganttSheet(gantt, options);              // task grid as a Sheet from flowact/ex
 - Calendars outside the quarter list (`hebrew`, `chinese`, `dangi`, `ethiopic`, `ethioaa`, `coptic`, and others, from `calendarSystem` or from a locale default such as `he-IL-u-ca-hebrew`). The `quarter` level is removed from the default `ZOOM_LEVELS`. If the consumer `zoomLevels` has a quarter row or the initial `zoom` is `'quarter'`, creation throws a RangeError (a `zoom` name not in `zoomLevels` throws a RangeError at creation in any calendar). An id Intl does not know, and a step of 2 or more on a calendar row, also throw a RangeError at creation, not when the zoom changes.
 - Only screen text changes. Stored values, copy and paste text, accessible names, and live messages (`messages`, default `formatMinute`) stay the same. The same day-zoom edit saves the same record with or without the options.
 - Formatters are built at creation. All three are options that recreate the Gantt when changed (wrapper table `recreate`). The `calendar` and `calendars` options are work calendars (`WorkCalendar`), not this calendar system.
+
+## Header text and fiscal year
+
+`scaleText` writes a header cell in the app's words, and `fiscalYearStart` starts quarters and years at another month.
+
+```ts
+import { minuteFromCivil } from 'flowact/scheduling';
+
+const kickoff = minuteFromCivil({ year: 2026, month: 3, day: 2 }); // a Monday, as the week cells start
+createGantt(container, {
+  store, fields, calendar,
+  zoom: 'quarter',
+  fiscalYearStart: 4,                                              // 2026/27 Q1 is April to June 2026
+  scaleText: ({ unit, start, end }) =>
+    unit === 'week' && start >= kickoff ? `Week ${(start - kickoff) / (end - start) + 1}` : undefined,
+});
+```
+
+- `scaleText` is called for each header cell on screen with `{ unit, step, start, end, text }`. `start` and `end` are the whole cell, also where the axis cuts it, and `text` is what the Gantt would show. Undefined keeps that text, and an empty string leaves the cell blank. It writes the output too. Return the same text for the same cell. A new function takes effect with `update({ scaleText })`, and the wrappers do that for you.
+- `fiscalYearStart` moves the quarter and year cells, and month cells of a `step` past 1, in the header, in what a drag snaps to when such a row is the bottom one, and in the output. Month, week and day cells stay. The text names both years a fiscal year touches: `2026/27`, `2026/27 Q1`. Use `scaleText` for another form, such as `FY27`.
+- A row of `zoomLevels` can carry a `fiscalYearStart` of its own, for a level with calendar years beside one with fiscal years.
+- A value that is not a whole number from 1 to 12, and any value past 1 with a calendar that is not Gregorian, throws a RangeError at creation.
+- The [Timeline view](https://github.com/flowaction/flowact/blob/main/packages/timeline-view/README.md#header-text-and-fiscal-year) takes the same two options.
+
+## Parents that stay
+
+`stickyParents: true` keeps an open parent at the top of the task grid and the timeline while its tasks scroll under it. With several levels the outer parents stay above it, one row each, and the end of a branch pushes its parent away.
+
+```ts
+createGantt(container, { store, fields, calendar, stickyParents: true });
+```
+
+- Group rows of `groupBy` stay the same way, above the parents in them.
+- The row that stays is a copy for the eye, hidden from a screen reader. The row itself keeps its place, its `aria-rowindex`, and its edits. A press on a copy goes to the row: its bar takes the focus from the timeline, its cell from the task grid. A press on the arrow in the task grid shuts the branch.
+- A focused row, a focused bar, and a task brought into view never stand under the parents that stay. They take at most half the height of the rows, outer parents first.
+- In the timeline a copy shows what the row draws: its bar, baselines, deadlines, and shading. Links and the app's own `layers` are left out, and `barContent` is copied as plain elements, so what a `canvas` holds is missing there.
+- A row or a link dropped on a copy goes to the parent it stands for. The output does not change.
 
 ## Icons
 
@@ -292,6 +348,53 @@ store.transact((d) => {
 });
 ```
 
+### An S-curve from the baseline
+
+An S-curve compares the work the baseline planned with the work earned up to a status date. It is not a part of the Gantt: a line plot of `flowact/chart` draws it from the same records. The planned work of a task is the working time of its baseline, and what it has earned is its progress of that. The records hold no progress of earlier days, so the earned line spreads it over the working time from the start of the task to its end or the status date. An app that keeps daily progress draws that in its place.
+
+```ts
+import { createPlot, line, referenceLine, timeAxis } from 'flowact/chart';
+import { createStore } from 'flowact/data';
+import { asMinute, WorkCalendar } from 'flowact/scheduling';
+
+const at = (text) => asMinute(Date.parse(`${text}Z`) / 60_000);
+const hours = [[480, 960]];
+const calendar = new WorkCalendar({ week: [[], hours, hours, hours, hours, hours, []] });
+const store = createStore({
+  getId: (t) => t.id,
+  records: [
+    { id: 'a', plannedStart: at('2027-03-01T08:00'), plannedEnd: at('2027-03-05T16:00'), start: at('2027-03-01T08:00'), end: at('2027-03-09T16:00'), progress: 0.6 },
+    { id: 'b', plannedStart: at('2027-03-04T08:00'), plannedEnd: at('2027-03-12T16:00'), start: at('2027-03-08T08:00'), end: at('2027-03-16T16:00'), progress: 0.1 },
+  ],
+});
+const statusDate = at('2027-03-09T00:00');
+
+function curve(days) {
+  const tasks = store.ids().map((id) => store.get(id));
+  const until = (t, a, b) => Math.max(0, calendar.workBetween(a, t < b ? t : b)); // the working time of a to b that is over at t
+  const work = (t) => calendar.workBetween(t.plannedStart, t.plannedEnd);
+  const share = (of) => tasks.reduce((n, t) => n + of(t), 0) / tasks.reduce((n, t) => n + work(t), 0);
+  const earned = (now) =>
+    share((t) => {
+      const spent = until(statusDate, t.start, t.end);
+      return t.progress * work(t) * (spent ? until(now, t.start, t.end) / spent : Number(now >= statusDate));
+    });
+  return days.map((day) => ({ day, planned: share((t) => until(day, t.plannedStart, t.plannedEnd)), earned: day <= statusDate ? earned(day) : null }));
+}
+const days = Array.from({ length: 17 }, (_, i) => at('2027-03-01T00:00') + i * 1440);
+const plot = createPlot(document.getElementById('curve'), {
+  label: 'Planned and earned work',
+  dataset: curve(days),
+  x: [timeAxis({ time: { read: (p) => ({ wall: p.day * 60_000, dateOnly: true }) }, zone: 'UTC' })],
+  y: [{ label: 'Work', max: 1, format: (v) => `${Math.round(v * 100)}%` }],
+  series: [line({ value: 'planned', label: 'Planned', marks: false }), line({ value: 'earned', label: 'Earned', marks: false })],
+  references: [referenceLine({ x: statusDate * 60_000, label: 'Status date' })],
+});
+store.subscribe(() => plot.setDataset(curve(days)));
+```
+
+The demo page `gantt-s-curve.html` shows the plot above the Gantt it reads.
+
 ## What has happened and the status date
 
 ```ts
@@ -334,6 +437,48 @@ Given `resources` (`GanttResources`, the scheduling `ResourceSource` plus a disp
 With `inheritCalendar: true`, a task with neither its own calendar nor an assigned resource with a calendar walks up `parent` and draws and drags its bar with the calendar of the first ancestor summary that has its own `calendar` value. Intermediate summaries without a value are skipped. Giving the same value to `autoSchedule` on the same store makes the bars and the schedule use the same calendar. Ancestors are read from the store at that moment, and editing a summary's `calendar` or `parent` recomputes the bars. Off by default.
 
 The load panel attaches below the timeline and shares the timeline's ticks and horizontal scroll. One row per resource, one bucket per bottom tick cell. Bucket values come from `resourceLoad` (scheduling), and the input is the stored dates of tasks drawn as bars. If an assignment has range fields (`delay`, `duration`, `start` and `end`), the resource takes load only within that assignment range (`loadItems`). The range is computed on the task calendar. If the assignment has `phases`, each phase counts at its own units. Server-computed dates are counted as is, without realignment. Cells where load exceeds availability (`overAllocated`, so the float error of a sum of fractional units is not overallocation) get `data-over` and turn red, and each cell's accessible name (`messages.load`) reads the resource, the cell start, the load, and the availability. Rows are virtualized vertically, and only visible rows and visible cells are computed. The height is the CSS variable `--fs-gantt-load-h` (default 160px). A transaction that changes assignments or dates recomputes load in the redraw of the same frame.
+
+### The tasks of a load cell
+
+With `loadSelection: true` a cell of the load panel leads to the tasks behind it. Choosing a cell rings the bar of every task that books the resource in that period (`data-load` on the bar, in the colour of an overload), brings the first of them into view where none is, and says their names in the live region. The ring is on the screen alone, not in an output.
+
+| Input | What it does |
+|---|---|
+| Click or tap | Chooses the cell. The same cell again lets it go |
+| Arrow keys in the panel | Move from cell to cell, past days without one. The first press goes to the first overloaded cell in view, or the first cell |
+| Enter or Space | Chooses the cell the keys are on, or lets it go |
+| Escape | Lets the chosen cell go |
+
+The focus stays on the panel, which names the cell the keys are on (`aria-activedescendant`), and each cell is a button that says whether it is chosen. `onLoadSelectionChange` gets the cell after each of these, and again when an edit changes its load or its tasks. `ids` holds tasks in a collapsed branch or behind a filter too. `setLoadSelection` takes any period, so an app can show a whole month of a resource.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt } from 'flowact/gantt';
+import { asMinute, WorkCalendar } from 'flowact/scheduling';
+
+const at = (text) => asMinute(Date.parse(`${text}Z`) / 60_000);
+const day = [[480, 960]];
+const people = createStore({ getId: (r) => r.id, records: [{ id: 'kim', name: 'Kim' }] });
+const tasks = createStore({
+  getId: (r) => r.id,
+  records: [
+    { id: 'a', name: 'Dig', start: at('2027-03-01T08:00'), end: at('2027-03-03T16:00'), who: [{ resource: 'kim' }] },
+    { id: 'b', name: 'Pour', start: at('2027-03-03T08:00'), end: at('2027-03-04T16:00'), who: [{ resource: 'kim' }] },
+  ],
+});
+const gantt = createGantt(document.getElementById('plan'), {
+  store: tasks,
+  fields: { name: 'name', start: 'start', end: 'end', assignments: 'who' },
+  columns: [{ id: 'name', header: 'Task', value: (r) => r.name }],
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  resources: { records: people, name: (r) => r.name },
+  loadSelection: true,
+  onLoadSelectionChange: (cell) => console.log(cell?.over, cell?.ids),
+});
+gantt.setLoadSelection({ resource: 'kim', start: at('2027-03-03T00:00'), end: at('2027-03-04T00:00') }); // rings Dig and Pour
+```
+
+### Assignment columns
 
 `assignmentColumn(fields, resources, { header }?)` returns one grid column. It shows the first resource (with ` +N` if there are more) and changes it with a select editor. The chosen resource replaces the first assignment, keeping its units. An empty choice removes the first assignment. It reads and writes only through `fields.assignments`.
 

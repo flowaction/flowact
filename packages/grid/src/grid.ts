@@ -479,6 +479,8 @@ export interface Slot {
   group: HTMLElement | null;
   /** Value of the grid's `stamp` when last drawn. */
   stamp: number;
+  /** A second drawing of a row that is also in its place, which takes no editor. */
+  readonly copy?: true;
 }
 
 /** A cell element's mounted content: the record it shows and the view the column's `mount` returned. */
@@ -778,6 +780,7 @@ export interface Core<R> {
   readonly doc: Document;
   readonly drawGroup: (slot: Slot, row: Extract<Row, { kind: 'group' }>, active: boolean) => void;
   readonly drawHeaders: () => void;
+  readonly drawRecord: (slot: Slot, row: Extract<Row, { kind: 'record' }>, i: number, active: boolean, onlyNew?: boolean) => void;
   readonly edgeScroll: (x: number, y: number) => void;
   readonly errorAt: (i: number) => unknown;
   readonly failed: (error: unknown) => string;
@@ -885,6 +888,17 @@ export interface Core<R> {
  */
 const ROW_CAP = Symbol.for('flowact.grid.rowCap');
 
+/** The key of another option for the Gantt alone, not public API: its own rows that stay at the top, in place of `stickyGroups`. */
+const STICKY = Symbol.for('flowact.grid.sticky');
+
+/** Rows kept at the top of the others. `drawStuck(true)` after the column window alone moved. */
+interface StickyRows {
+  readonly stuckOver: (i: number) => number;
+  readonly stuckNow: () => readonly { readonly row: number; readonly push: number }[];
+  readonly drawStuck: (cols?: boolean) => void;
+  readonly stuck: () => readonly { readonly row: number; readonly push: number }[];
+}
+
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
   return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
@@ -941,7 +955,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   // The parts, made at the end, once everything they read is there.
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
-  let sticky: ReturnType<typeof stickyGroups<R>> | undefined;
+  let sticky: StickyRows | undefined;
   let pages: ReturnType<typeof gridPages<R>> | undefined;
   let ranges: ReturnType<typeof cellRanges<R>> | undefined;
   let finding: ReturnType<typeof gridSearch<R>> | undefined;
@@ -1852,7 +1866,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const fill = cellSel ? actOn() : null;
     /** A record the source keeps out of editing: every cell of it is read-only, whatever its column allows. */
     const locked = !writable(row.id);
-    const editCol = session && edit.kind !== 'idle' && edit.cell.row === row.id ? (lay.index.get(edit.cell.col) ?? -1) : -1;
+    const editCol = session && !slot.copy && edit.kind !== 'idle' && edit.cell.row === row.id ? (lay.index.get(edit.cell.col) ?? -1) : -1;
     const added = onlyNew ? new Set<HTMLElement>() : null;
     const make = (d: number): HTMLElement => {
       const c = makeBodyCell(d);
@@ -2067,6 +2081,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       const row = derived.rows[i];
       if (row?.kind === 'record') drawRecord(s, row, i, i === focus.row, true);
     }
+    sticky?.drawStuck(true);
     drawMerged();
   };
 
@@ -3923,7 +3938,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   });
 
   const core: Core<R> = {
-    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, body, bodyTop, branched, bring, cellAtPoint, cellSel, commitEdit, connection, container, dataCols, defOf, doc, drawGroup, drawHeaders, edgeScroll, errorAt, failed, fill, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, menuItem, message, mounted, msgs, nameOf, open, opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, refresh, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, writable, writeChecked, zone,
+    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, body, bodyTop, branched, bring, cellAtPoint, cellSel, commitEdit, connection, container, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, edgeScroll, errorAt, failed, fill, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, menuItem, message, mounted, msgs, nameOf, open, opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, refresh, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, writable, writeChecked, zone,
     get defs() {
       return defs;
     },
@@ -4055,7 +4070,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   else {
     if (rowDetail) details = parts.details?.(core, rowDetail);
     if (rowOrder) moves = parts.moves?.(core, rowOrder);
-    if (options.stickyGroups === true) sticky = parts.sticky?.(core);
+    sticky = options.stickyGroups === true ? parts.sticky?.(core) : (options as { [STICKY]?: (core: Core<R>) => StickyRows })[STICKY]?.(core);
     if (open) server = parts.server?.(core);
     pages = parts.pages?.(core, page);
     ranges = parts.ranges?.(core);
@@ -4202,7 +4217,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** The rows on the screen now, the pinned ones too. */
   const seenRows = (): number[] => {
     const at = rowPos();
-    const kept = new Set(sticky?.stuckNow().map((s) => s.row));
+    // A Gantt's own rows that stay are not in its output, which writes the rows both its panes are scrolled to.
+    const kept = new Set(options.stickyGroups ? sticky?.stuckNow().map((s) => s.row) : []);
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };

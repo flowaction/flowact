@@ -4,13 +4,13 @@
  * `conflictChoices`, `hideNonWorking`, `readOnly`, `today` and `project` go through its `update`, and `barColor` and
  * `create` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at
  * most; a change of an input with none of those, `columns` included, recreates the Gantt. An `<ng-template fsGridCell="<column id>">` child
- * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange`, `open` and `menu` are
+ * renders that column's cells of the task grid, as in `fs-grid`. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `loadSelectionChange`, `collapsedChange`, `open` and `menu` are
  * outputs; the Gantt instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { ganttFirstView } from '@flowact/first-view';
-import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
+import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext, type FirstViewOptions, type LoadSelection } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import {
   ApplicationRef,
@@ -93,6 +93,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() rowHeight?: number | undefined;
   @Input() zoom?: string | undefined;
   @Input() zoomLevels?: GanttOptions<R, U>['zoomLevels'];
+  @Input() scaleText?: GanttOptions<R>['scaleText'];
+  @Input() fiscalYearStart?: number | undefined;
   @Input() weekStart?: number | undefined;
   /** The task grid's date grid. See `GanttOptions.dateGrid`. A change recreates the Gantt. */
   @Input() dateGrid?: GanttOptions<R, U>['dateGrid'];
@@ -101,7 +103,9 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() hideNonWorking?: boolean | undefined;
   @Input() progressLine?: boolean | undefined;
   @Input() statusDates?: GanttOptions<R>['statusDates'] | undefined;
+  @Input() stickyParents?: boolean | undefined;
   @Input() linkSelection?: boolean | undefined;
+  @Input() loadSelection?: boolean | undefined;
   @Input() rowShading?: boolean | undefined;
   @Input() timeRange?: GanttOptions<R>['timeRange'] | undefined;
   @Input() decimalDuration?: GanttOptions<R, U>['decimalDuration'];
@@ -148,6 +152,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Output() readonly zoomChange = new EventEmitter<string>();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly linkSelectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly loadSelectionChange = new EventEmitter<LoadSelection | null>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   /** A right click, a long press, or Shift+F10 on a task. Whether it is bound is read when the view is created. */
@@ -223,6 +228,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onLinkSelectionChange: (c) => this.linkSelectionChange.emit(c),
+      onLoadSelectionChange: (c) => this.loadSelectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });

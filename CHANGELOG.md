@@ -13,6 +13,12 @@ The library is released as one package, `flowact`, with one version; the parts b
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
+- [`flowact/gantt`](packages/gantt/README.md#zoom-to-fit): `fit()` shows the whole plan across the timeline, and `fit(ids)` the tasks it names.
+- [`flowact/gantt`](packages/gantt/README.md#header-text-and-fiscal-year), [`flowact/timeline-view`](packages/timeline-view/README.md#header-text-and-fiscal-year): `scaleText` writes a header cell in the app's words, such as a project week, and `fiscalYearStart` starts quarters and years at another month, in the output too.
+- [`flowact/gantt`](packages/gantt/README.md#parents-that-stay): `stickyParents` keeps open parents at the top of both panes while their tasks scroll under them.
+- [`flowact/gantt`](packages/gantt/README.md#the-tasks-of-a-load-cell): `loadSelection` goes from a cell of the load panel to the tasks behind it, by click, tap, or keys: their bars are marked, and `onLoadSelectionChange` gives the app the cell, its load, and the tasks.
+- [`flowact/mspdi`](packages/mspdi/README.md#gantt-task-export): `mspdiTasks` writes the whole plan of an app's own records: task calendars, resources with their assignments, split parts, and baselines, from the options the Gantt has.
+- [`flowact/gantt`](packages/gantt/README.md#an-s-curve-from-the-baseline): an example draws the S-curve of a plan, planned and earned, from a line plot and the baseline of the Gantt.
 
 ## 0.5.0 (2026-12-31)
 

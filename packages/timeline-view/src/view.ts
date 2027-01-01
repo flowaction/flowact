@@ -7,7 +7,7 @@ import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKEN
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
 import { createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
-import { addUnits, cellsIn, dragStep, IDLE, minuteAt, nonWorkingRuns, scaleWidth, spanX, timeAt, timeScale, unitStart, xOf, type DragConfig, type DragState, type ItemDragMode, type ItemGrab, type LaneField, type TickCell, type TimeScale, type UnitStep } from '@flowact/timeline';
+import { addUnits, cellsIn, dragStep, IDLE, minuteAt, nonWorkingRuns, scaleWidth, spanX, timeAt, timeScale, unitStart, xOf, type DragConfig, type DragState, type ItemDragMode, type ItemGrab, type LaneField, type ScaleTextCell, type TickCell, type TimeScale, type TimeSpan, type UnitStep } from '@flowact/timeline';
 import { clearTimes, dropSpan, itemGrab, stepSpan, undatedTimes, writeSpan, type Span } from './edit.ts';
 import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, linkLines, MIN_ITEM_PX, NARROW_PX, placeLanes, readLinks, stackRows, type Item, type ItemLink, type ItemTimes, type LaneLayout, type LaneSize, type LinkLine, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
@@ -141,6 +141,17 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
   readonly date?: WallTime;
   /** 0 is Sunday. The week preset and week cells start on this day. Default 1. */
   readonly weekStart?: number;
+  /**
+   * The text of a header cell in place of the view's own, for a project week or a sprint: called with the cell's unit,
+   * its start and end in minutes, and the text it would show. Undefined keeps that text. A load cell is named by the
+   * same text, and the output writes it too.
+   */
+  readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+  /**
+   * The month the fiscal year starts with, 1 January to 12 December: the quarter preset shows a quarter of that year.
+   * Default 1. Past 1 it takes the Gregorian calendar only and throws RangeError with another.
+   */
+  readonly fiscalYearStart?: number;
   /** The zone times are read and shown in. Default the browser's. */
   readonly zone?: string;
   /** The current wall time, for the today line, the Today button and the first range. Default: the clock, in `zone`. */
@@ -536,7 +547,7 @@ export function wallNow(zone: string): WallTime {
 }
 
 /** Formatters read wall times on the UTC axis, which is how WallTime is defined. */
-export function formats(text: Omit<DateTextOptions, 'timeZone'>) {
+export function formats(text: Omit<DateTextOptions, 'timeZone'>, scaleText?: TimelineViewOptions<never>['scaleText']) {
   const f = (o: DateFields) => dateText(text, o);
   /** Per preset: the title, over the range when `span`, and the header cell text. */
   const shown: Record<TimelinePreset, { title: Intl.DateTimeFormat; span: boolean; cell: Intl.DateTimeFormat }> = {
@@ -551,15 +562,17 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'>) {
   const dateTime = f({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   // Limit: unbounded, one entry per distinct span drawn; formatRange is the slowest step of drawing an item.
   const spans = new Map<string, string>();
+  /** `own`, or the app's text for the cell. */
+  const cellText = ({ unit }: UnitStep, { start, end }: TimeSpan, own: string): string => scaleText?.({ unit, start, end, text: own }) ?? own;
   return {
     /** The shown range, its last day for a range. */
     title(preset: TimelinePreset, r: WallRange): string {
       const s = shown[preset];
       return s.span ? s.title.formatRange(r.from, r.to - DAY) : s.title.format(r.from);
     },
-    cell: (preset: TimelinePreset, t: number) => shown[preset].cell.format(t),
+    cell: (preset: TimelinePreset, u: UnitStep, c: TimeSpan) => cellText(u, c, shown[preset].cell.format(c.start * MINUTE)),
     /** An upper header cell's text: a month's name, or a week's first and last day. */
-    upper: (u: UnitStep, from: number, to: number) => (u.unit === 'month' ? monthName.format(from) : shown.quarter.cell.formatRange(from, to - DAY)),
+    upper: (u: UnitStep, c: TimeSpan) => cellText(u, c, u.unit === 'month' ? monthName.format(c.start * MINUTE) : shown.quarter.cell.formatRange(c.start * MINUTE, c.end * MINUTE - DAY)),
     number: (n: number) => number.format(n),
     /** An item's dates as the record has them: a date-only end is the last day it covers. */
     when(t: ItemTimes): string {
@@ -683,7 +696,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
   const msgs = { ...DEFAULT_MESSAGES, ...options.messages };
   const zone = options.zone ?? localZone();
   const calendarSystem = presetCalendar(options);
-  const fmt = formats(options);
+  const fmt = formats(options, (cell) => options.scaleText?.(cell));
   const times = itemTimes(options.fields, zone);
   const id = ++instances;
   const weekStart = options.weekStart ?? 1;
@@ -696,7 +709,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
   let preset = checked(options.preset ?? 'month');
   const nowAt = options.now ?? (() => wallNow(zone));
   let date = options.date ?? nowAt();
-  let range = presetRange(preset, date, weekStart, calendarSystem);
+  let range = presetRange(preset, date, weekStart, calendarSystem, options.fiscalYearStart);
   let snap = presetSnap(preset);
 
   const root = el(doc, 'div', 'fs-tl');
@@ -1181,7 +1194,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       list.setCount(undatedIds.length);
       placeListStop(list);
     }
-    range = presetRange(preset, date, weekStart, calendarSystem);
+    range = presetRange(preset, date, weekStart, calendarSystem, options.fiscalYearStart);
     snap = presetSnap(preset);
     paneWidth = grid.clientWidth;
     const start = (range.from / MINUTE) as Minute;
@@ -1320,7 +1333,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       ticksAt = [scale, tiles];
       const cells = cellsIn(scale, scale.rows.at(-1)!, left, right);
       tickEls = patch(ticks, tickEls, cells.map((c) => [String(c.start), c] as const), () => el(doc, 'div', 'fs-tl-tick'), (t, c) => {
-        t.textContent = fmt.cell(preset, c.start * MINUTE);
+        t.textContent = fmt.cell(preset, scale.rows.at(-1)!, c);
         t.style.cssText = `left:${c.x}px;width:${c.width}px`;
       });
       const up = scale.rows.length > 1 ? scale.rows[0]! : undefined;
@@ -1332,7 +1345,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
         return u;
       };
       upperEls = patch(upper, upperEls, ups.map((c) => [String(c.start), c] as const), upCell, (u, c) => {
-        u.firstChild!.textContent = fmt.upper(up!, c.start * MINUTE, c.end * MINUTE);
+        u.firstChild!.textContent = fmt.upper(up!, c);
         u.style.cssText = `left:${c.x}px;width:${c.width}px`;
       });
     }
@@ -1543,7 +1556,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     e.dataset.start = String(c.start);
     e.dataset.end = String(c.end);
     e.dataset.nav = cellNav(lane.i, c.start);
-    const when = fmt.cell(preset, c.start * MINUTE);
+    const when = fmt.cell(preset, scale.rows.at(-1)!, c);
     if ('sum' in c) {
       const text = fmt.number(c.sum);
       e.style.cssText = `left:${c.x}px;width:${c.width}px;--fs-tl-fill:0`;
@@ -2730,8 +2743,8 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       () => {
         if (!current()) return;
         showLoad({ kind: 'idle' });
-        const from = presetRange(preset, shiftDate(preset, date, -1, calendarSystem), weekStart, calendarSystem).from;
-        const to = presetRange(preset, shiftDate(preset, date, 1, calendarSystem), weekStart, calendarSystem).to;
+        const from = presetRange(preset, shiftDate(preset, date, -1, calendarSystem), weekStart, calendarSystem, options.fiscalYearStart).from;
+        const to = presetRange(preset, shiftDate(preset, date, 1, calendarSystem), weekStart, calendarSystem, options.fiscalYearStart).to;
         // A failed side is asked for again when it shows.
         period({ from, to }, zone, overlaps).catch(() => {});
       },
@@ -2768,6 +2781,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
+      ticksAt = undefined;
       render();
     },
     getPreset: () => preset,

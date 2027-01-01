@@ -35,7 +35,7 @@ import {
 import type { TaskBaseline } from './baseline.ts';
 import { dateText, type DateFields, type DateTextOptions, type TimeField } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, formatSignedDuration, type DurationUnits } from '@flowact/time-editor';
-import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type ScaleOptions, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { shiftWork } from './edit.ts';
 
 /**
@@ -706,9 +706,22 @@ export function formatDecimalDuration(work: number, unit: 'd' | 'h', minutesPerD
   return `${whole && work < 0 ? '-' : ''}${(whole / per).toFixed(k)}${units[unit]}`;
 }
 
-/** Header cell text by unit, numeric and locale-neutral: `2026`, `2026 Q4`, `2026-11`, `11-02` (week start), `02`, `08`, `08:15`. */
-export function scaleLabel(unit: TimeUnit, start: Minute): string {
+/** The fiscal year and quarter a cell at `start` is in, the year as the calendar year it starts in. */
+function fiscalAt(start: Minute, yearStart: number): { readonly year: number; readonly quarter: number } {
+  const { year, month } = civilFromMinute(start);
+  return { year: month < yearStart ? year - 1 : year, quarter: Math.floor(((month - yearStart + 12) % 12) / 3) + 1 };
+}
+
+/**
+ * Header cell text by unit, numeric and locale-neutral: `2026`, `2026 Q4`, `2026-11`, `11-02` (week start), `02`, `08`,
+ * `08:15`. A fiscal year that starts past January names both its years: `2026/27`, `2026/27 Q1`.
+ */
+export function scaleLabel(unit: TimeUnit, start: Minute, yearStart = 1): string {
   const c = civilFromMinute(start);
+  if (yearStart !== 1 && (unit === 'year' || unit === 'quarter')) {
+    const f = fiscalAt(start, yearStart);
+    return `${f.year}/${pad((f.year + 1) % 100)}${unit === 'quarter' ? ` Q${f.quarter}` : ''}`;
+  }
   switch (unit) {
     case 'year':
       return String(c.year);
@@ -742,12 +755,17 @@ const SCALE_FIELDS: Readonly<Record<TimeUnit, DateFields>> = {
  * Header cell text in `o`'s locale, hour cycle and calendar, by unit: the `Intl` text of the cell start (`Nov 2026`,
  * `8 AM`), and for a quarter its year, `Q` and its number in that calendar. No calendar is Gregorian, as the cells are.
  */
-export function scaleText(o: Omit<DateTextOptions, 'timeZone'>): (unit: TimeUnit, start: Minute) => string {
+export function scaleText(o: Omit<DateTextOptions, 'timeZone'>): (unit: TimeUnit, start: Minute, yearStart?: number) => string {
   const t = { ...o, calendarSystem: o.calendarSystem ?? 'gregory' };
   const formats: Partial<Record<TimeUnit, Intl.DateTimeFormat>> = {};
   const month = dateText({ locale: 'en-US', calendarSystem: t.calendarSystem }, { month: 'numeric' });
   const number = new Intl.NumberFormat(o.locale);
-  return (unit, start) => {
+  const digits = (n: number, minimumIntegerDigits: number): string => new Intl.NumberFormat(o.locale, { useGrouping: false, minimumIntegerDigits }).format(n);
+  return (unit, start, yearStart = 1) => {
+    if (yearStart !== 1 && (unit === 'year' || unit === 'quarter')) {
+      const f = fiscalAt(start, yearStart);
+      return `${digits(f.year, 1)}/${digits((f.year + 1) % 100, 2)}${unit === 'quarter' ? ` Q${digits(f.quarter, 1)}` : ''}`;
+    }
     const ms = start * 60_000;
     const text = (formats[unit] ??= dateText(t, SCALE_FIELDS[unit])).format(ms);
     return unit === 'quarter' ? `${text} Q${number.format(Math.ceil(Number.parseInt(month.format(ms), 10) / 3))}` : text;
@@ -757,9 +775,13 @@ export function scaleText(o: Omit<DateTextOptions, 'timeZone'>): (unit: TimeUnit
 /**
  * The zoom levels a Gantt on `calendarSystem` shows. With a calendar each is drawn by `timeScale` once here, so a level it
  * cannot draw throws RangeError at creation and not on zoom, and the default levels leave out `quarter` on a calendar
- * without quarters; a quarter row in `given` throws.
+ * without quarters; a quarter row in `given` throws. `fiscalYearStart` goes into the rows that read it and do not say
+ * their own, so whatever cuts or snaps to a cell reads the same year.
  */
-export function zoomLevelsOn(given: readonly ZoomLevel[] | undefined, calendarSystem: string | undefined): readonly ZoomLevel[] {
+export function zoomLevelsOn(given: readonly ZoomLevel[] | undefined, calendarSystem: string | undefined, fiscalYearStart?: number): readonly ZoomLevel[] {
+  if (fiscalYearStart !== undefined && fiscalYearStart !== 1) {
+    given = (given ?? ZOOM_LEVELS).map((z) => ({ ...z, rows: z.rows.map((u) => ({ fiscalYearStart, ...u })) }));
+  }
   if (calendarSystem === undefined) return given ?? ZOOM_LEVELS;
   const draw = (zoom: ZoomLevel): unknown => timeScale({ start: 0 as Minute, end: 1 as Minute, zoom, calendarSystem });
   const drawn = (zoom: ZoomLevel): boolean => {
@@ -772,6 +794,21 @@ export function zoomLevelsOn(given: readonly ZoomLevel[] | undefined, calendarSy
   const levels = given ?? ZOOM_LEVELS.filter((z) => z.name !== 'quarter' || drawn(z));
   levels.forEach(draw);
   return levels;
+}
+
+/**
+ * The zoom that shows `span` across `room` px: the finest of `levels` (finest first) the span fits at, its density raised
+ * until the span fills the room, but never past the finest level's. A span too wide for the last level squeezes that one.
+ */
+export function fitZoom(levels: readonly ZoomLevel[], span: Omit<ScaleOptions, 'zoom'>, room: number): { readonly level: number; readonly pxPerDay: number } {
+  const finest = levels[0]!.pxPerDay;
+  for (let level = 0; ; level++) {
+    const zoom = levels[level]!;
+    // Measured on the level's own cells: which time `hideNonWorking` folds away depends on them.
+    const width = span.end > span.start ? scaleWidth(timeScale({ ...span, zoom })) : 0;
+    const pxPerDay = Math.min(finest, width > 0 ? (zoom.pxPerDay * room) / width : Infinity);
+    if (pxPerDay >= zoom.pxPerDay || level === levels.length - 1) return { level, pxPerDay };
+  }
 }
 
 /**

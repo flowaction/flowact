@@ -270,6 +270,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -289,6 +295,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["statusDates"]>;
     };
     rowShading: {
+        type: BooleanConstructor;
+    };
+    stickyParents: {
         type: BooleanConstructor;
     };
     linkSelection: {
@@ -468,6 +477,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -487,6 +502,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["statusDates"]>;
     };
     rowShading: {
+        type: BooleanConstructor;
+    };
+    stickyParents: {
         type: BooleanConstructor;
     };
     linkSelection: {
@@ -623,6 +641,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: boolean;
     linkSelection: boolean;
     inheritCalendar: boolean;
+    stickyParents: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -2329,6 +2348,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     date: {
         type: PropType<Options["date"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -2447,6 +2472,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     };
     date: {
         type: PropType<Options["date"]>;
+    };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
     };
     weekStart: {
         type: NumberConstructor;
