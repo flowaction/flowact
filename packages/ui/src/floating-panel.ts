@@ -196,9 +196,11 @@ export function createFloating(read: () => FloatingState): { mount(slot: HTMLEle
           e.stopPropagation();
           return end(false);
         }
-        const sizing = e.target === size;
+        // In a shadow root the page sees the host as the target.
+        const on = e.composedPath()[0];
+        const sizing = on === size;
         const by = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
-        if (!by || (!sizing && e.target !== move) || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!by || (!sizing && on !== move) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
         const step = e.shiftKey ? STEP * 5 : STEP;
         shift(settle(), sizing, by[0] * step, by[1] * step, root.getBoundingClientRect().height);
