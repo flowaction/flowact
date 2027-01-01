@@ -57,8 +57,10 @@ const watch = (tab, act, ms = 600) => tab.evaluate(async ([source, time]) => {
     for (const p of document.querySelectorAll('.fs-graph-edges path[data-id]')) {
       const [from, to] = ends(p.dataset.id), [a, b] = [boxes[from], boxes[to]];
       if (!a || !b) continue;
-      const m = p.getScreenCTM();
-      const off = (q, r) => { const s = new DOMPoint(q.x, q.y).matrixTransform(m); return Math.max(r.left - s.x, s.x - r.right, r.top - s.y, s.y - r.bottom, 0); };
+      const m = p.getScreenCTM(), b0 = p.getBBox(), r0 = p.getBoundingClientRect();
+      // By where the edge is painted: WebKit gives another place for an svg that scrolls right to left.
+      const by = r0.left + r0.width / 2 - new DOMPoint(b0.x + b0.width / 2, b0.y).matrixTransform(m).x;
+      const off = (q, r) => { const s = new DOMPoint(q.x, q.y).matrixTransform(m); s.x += by; return Math.max(r.left - s.x, s.x - r.right, r.top - s.y, s.y - r.bottom, 0); };
       loose = Math.max(loose, off(p.getPointAtLength(0), a), off(p.getPointAtLength(p.getTotalLength()), b));
     }
     const r = document.querySelector('.fs-graph').getBoundingClientRect(), f = document.activeElement.getBoundingClientRect();
