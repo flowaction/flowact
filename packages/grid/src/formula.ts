@@ -9,10 +9,10 @@ export type FormulaKind = 'number' | 'text' | 'date' | 'boolean';
 export interface FormulaError {
   /**
    * `empty`: no text. `syntax`: the text stops making sense at `from`. `column`, `function`: a name nobody has.
-   * `arguments`: too few or too many for the function. `circle`: the column would be made of itself. `total`: an
+   * `arguments`: too few or too many for the function. `cycle`: the column would be made of itself. `total`: an
    * aggregate in a column, which reads one record. `single`: a column outside an aggregate in a pivot value. `size`: too long or too deep.
    */
-  readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'circle' | 'total' | 'single' | 'size';
+  readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'cycle' | 'total' | 'single' | 'size';
   readonly from: number;
   readonly to: number;
   /** That part of the text. */
@@ -298,7 +298,7 @@ export function readFormula(text: string, names: Names, totals: boolean, circula
     if (t.is === 'text') return node({ kind: 'value', value: t.text.replaceAll('""', '"') });
     if (t.is === 'column') {
       const id = names.find(t.text.replaceAll(']]', ']')) ?? refuse('column', t.from, t.to);
-      if (circular(id)) refuse('circle', t.from, t.to);
+      if (circular(id)) refuse('cycle', t.from, t.to);
       if (totals && !total) refuse('single', t.from, t.to);
       return node({ kind: 'column', id });
     }

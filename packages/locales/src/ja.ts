@@ -42,7 +42,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `列${text}はありません`,
   function: (text) => `関数「${text}」はありません`,
   arguments: (text) => `${text}の値の数が正しくありません`,
-  circle: (text) => `${text}はこの列から計算されています`,
+  cycle: (text) => `${text}はこの列から計算されています`,
   total: (text) => `「${text}」はピボットでのみ使えます`,
   single: (text) => `${text}は集計が必要です。例: sum(${text})`,
   size: () => '数式が長すぎます',
@@ -66,7 +66,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `最初の行: ${value}`,
   formulaComplete: '数式は完成しています',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（${from + 1}文字目）`,
-  formulaFault: (fault, column) => (fault === 'column' ? `列「${column}」がありません` : fault === 'circle' ? '自分自身から計算されています' : '値の種類が違います'),
+  formulaFault: (fault, column) => (fault === 'column' ? `列「${column}」がありません` : fault === 'cycle' ? '自分自身から計算されています' : '値の種類が違います'),
   calculatedSaved: (name) => `${name}を保存しました。`,
   calculatedRemoved: (name) => `${name}を削除しました。`,
 };

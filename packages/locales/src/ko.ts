@@ -52,7 +52,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `없는 열: ${text}`,
   function: (text) => `없는 함수: ${text}`,
   arguments: (text) => `값의 개수가 맞지 않음: ${text}`,
-  circle: (text) => `이 열로 계산하는 열: ${text}`,
+  cycle: (text) => `이 열로 계산하는 열: ${text}`,
   total: (text) => `피벗에서만 쓸 수 있음: ${text}`,
   single: (text) => `집계가 필요함: ${text}. 예: sum(${text})`,
   size: () => '수식이 너무 깁니다',
@@ -76,7 +76,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `첫 행: ${value}`,
   formulaComplete: '수식이 완성되었습니다',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (${from + 1}번째 글자)`,
-  formulaFault: (fault, column) => (fault === 'column' ? `없는 열: ${column}` : fault === 'circle' ? '자기 자신으로 계산하는 열' : '값의 종류가 맞지 않음'),
+  formulaFault: (fault, column) => (fault === 'column' ? `없는 열: ${column}` : fault === 'cycle' ? '자기 자신으로 계산하는 열' : '값의 종류가 맞지 않음'),
   calculatedSaved: (name) => `저장됨: ${name}`,
   calculatedRemoved: (name) => `삭제됨: ${name}`,
 };

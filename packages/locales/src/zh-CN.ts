@@ -42,7 +42,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `没有列 ${text}`,
   function: (text) => `没有函数“${text}”`,
   arguments: (text) => `${text} 的参数个数不对`,
-  circle: (text) => `${text} 是由此列计算得出的`,
+  cycle: (text) => `${text} 是由此列计算得出的`,
   total: (text) => `“${text}”只能用于数据透视表`,
   single: (text) => `${text} 需要汇总，例如 sum(${text})`,
   size: () => '公式过长',
@@ -66,7 +66,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `第一行：${value}`,
   formulaComplete: '公式已完整',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（第 ${from + 1} 个字符）`,
-  formulaFault: (fault, column) => (fault === 'column' ? `没有列“${column}”` : fault === 'circle' ? '由自身计算得出' : '值的类型不对'),
+  formulaFault: (fault, column) => (fault === 'column' ? `没有列“${column}”` : fault === 'cycle' ? '由自身计算得出' : '值的类型不对'),
   calculatedSaved: (name) => `已保存“${name}”。`,
   calculatedRemoved: (name) => `已移除“${name}”。`,
 };

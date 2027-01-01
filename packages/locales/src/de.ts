@@ -53,7 +53,7 @@ const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => st
   column: (text) => `Es gibt keine Spalte ${text}`,
   function: (text) => `Es gibt keine Funktion „${text}“`,
   arguments: (text) => `${text} hat zu wenige oder zu viele Werte`,
-  circle: (text) => `${text} wird aus dieser Spalte berechnet`,
+  cycle: (text) => `${text} wird aus dieser Spalte berechnet`,
   total: (text) => `„${text}“ geht nur in einer Pivot-Tabelle`,
   single: (text) => `${text} braucht eine Zusammenfassung, wie in sum(${text})`,
   size: () => 'Die Formel ist zu lang',
@@ -77,7 +77,7 @@ const calculated: CalculatedMessages = {
   firstRow: (value) => `Erste Zeile: ${value}`,
   formulaComplete: 'Die Formel ist vollständig',
   formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (Zeichen ${from + 1})`,
-  formulaFault: (fault, column) => (fault === 'column' ? `Keine Spalte „${column}“` : fault === 'circle' ? 'Aus sich selbst berechnet' : 'Falsche Art von Wert'),
+  formulaFault: (fault, column) => (fault === 'column' ? `Keine Spalte „${column}“` : fault === 'cycle' ? 'Aus sich selbst berechnet' : 'Falsche Art von Wert'),
   calculatedSaved: (name) => `${name} gespeichert.`,
   calculatedRemoved: (name) => `${name} entfernt.`,
 };
