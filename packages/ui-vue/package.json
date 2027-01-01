@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@flowact/ui": "workspace:*",
+    "@flowact/vue": "workspace:*",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/vue": "0.1.0-beta.26"
   },
@@ -36,7 +37,8 @@
   },
   "flowact": {
     "allow": [
-      "@flowact/ui"
+      "@flowact/ui",
+      "@flowact/vue"
     ],
     "forbid": [
       "@mui/*",

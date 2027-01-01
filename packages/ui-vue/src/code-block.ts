@@ -1,5 +1,6 @@
 import type { CodeBlockMessages, CodeLines, CodeToken } from '@flowact/ui';
 import { CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, type PropType } from 'vue';
 import { CopyButton } from './copy-button.ts';
 import { ref, useStyle } from './item-icon.ts';
@@ -27,7 +28,8 @@ export const CodeBlock = /* @__PURE__ */ defineComponent({
     copy: { type: Boolean, default: true },
     messages: Object as PropType<Partial<CodeBlockMessages>>,
   },
-  setup(props, { slots }) {
+  setup(asked, { slots }) {
+    const props = useInLanguage('codeBlock', asked);
     useStyle(CODE_BLOCK_STYLE);
     return () => {
       const view = codeView(props);

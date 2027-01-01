@@ -1,5 +1,6 @@
 import { CLASS, type Question, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
 import { mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Loose, type QuestionnaireHandle } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, shallowRef, useId } from 'vue';
 import { elementOf } from './input.ts';
 import { useStyle } from './item-icon.ts';
@@ -20,7 +21,8 @@ export const Questionnaire = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<QuestionnaireMessages>>,
   },
   emits: { 'update:modelValue': (_answers: QuestionnaireAnswers) => true, 'update:step': (_name: string) => true, submit: (_answers: QuestionnaireAnswers) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('questionnaire', asked);
     const id = useId();
     const el = elementOf();
     const read = (): Loose<QuestionnaireProps> => {

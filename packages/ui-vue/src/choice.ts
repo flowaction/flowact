@@ -1,5 +1,6 @@
 import { mountCheck, type Attrs, type CheckboxGroupMessages, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type SwitchIcons } from '@flowact/ui';
 import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Checkbox as CheckboxRoot, CheckboxGroup as CheckboxGroupRoot } from '@ui-sdk/vue/checkbox';
 import { Radio, RadioGroup as RadioGroupRoot } from '@ui-sdk/vue/radio';
 import { Switch as SwitchRoot } from '@ui-sdk/vue/switch';
@@ -139,7 +140,8 @@ export const CheckboxGroup = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { modelValue: { type: Array as PropType<readonly string[]>, default: undefined }, defaultValue: { type: Array as PropType<readonly string[]>, default: undefined }, selectAll: Boolean, messages: Object as PropType<Partial<CheckboxGroupMessages>>, ...group },
   emits: { 'update:modelValue': (_value: string[]) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('checkboxGroup', asked);
     const id = useId();
     useStyle(CHOICE_STYLE);
     return () => {

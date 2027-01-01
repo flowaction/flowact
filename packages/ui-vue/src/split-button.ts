@@ -1,5 +1,6 @@
 import { mountChevron, type ButtonSize, type ButtonVariant, type MenuActionEntry, type MenuEntry, type MenuItemContent, type SplitButtonMessages } from '@flowact/ui';
 import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
+import { useMessages } from '@flowact/vue/language';
 import { defineComponent, h, type PropType } from 'vue';
 import type { MaybeSlots } from './slots.ts';
 import { Button, IconButton } from './button.ts';
@@ -33,6 +34,7 @@ export const SplitButton = /* @__PURE__ */ defineComponent({
     const { class: extra, ...rest } = attrs;
     const { variant, size, tone, type, disabled, loading } = props;
     const look = { variant, size, tone };
+    const words = useMessages('splitButton', props.messages);
     return h('div', { role: 'group', class: [SPLIT_CLASS.group, extra], ref: adopt }, [
       h(Button as never, { ...rest, ...look, type, disabled, loading, onPress: () => emit('press') }, () => slots.default?.({})),
       h(
@@ -51,7 +53,7 @@ export const SplitButton = /* @__PURE__ */ defineComponent({
           trigger: (given: object) =>
             h(
               IconButton as never,
-              { ...given, ...look, label: props.messages?.more ?? SPLIT_BUTTON_MESSAGES.more, class: SPLIT_CLASS.more, disabled: disabled || loading || props.menuDisabled },
+              { ...given, ...look, label: words?.more ?? SPLIT_BUTTON_MESSAGES.more, class: SPLIT_CLASS.more, disabled: disabled || loading || props.menuDisabled },
               () => h('span', { class: 'fs-icon fs-icon-slot', ref: ref(mountChevron) }),
             ),
           ...(slots.item && { item: slots.item }),

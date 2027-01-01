@@ -1,5 +1,6 @@
 import { mountChevron, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
 import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Input as LibInput } from '@ui-sdk/vue/input';
 import { computed, defineComponent, h, type PropType, ref as signal, watch } from 'vue';
 import { flag, formProps, given, useMounted } from './given.ts';
@@ -34,7 +35,8 @@ export const TreeSelect = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<TreeSelectMessages>>,
   },
   emits: { 'update:modelValue': (_value: string[]) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('treeSelect', asked);
     const kept = signal<readonly string[]>(props.defaultValue ?? []);
     const open = signal(false);
     const query = signal('');

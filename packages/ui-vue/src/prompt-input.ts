@@ -1,5 +1,6 @@
 import type { PromptInputMessages, PromptInputProps, RejectedFile } from '@flowact/ui';
 import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
 import { createInputController, Textarea } from '@ui-sdk/vue/textarea';
 import { defineComponent, h, onMounted, onUpdated, type PropType, shallowRef } from 'vue';
@@ -36,7 +37,8 @@ export const PromptInput = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<PromptInputMessages>>,
   },
   emits: { 'update:modelValue': (_value: string) => true, 'update:files': (_files: File[]) => true, stop: () => true, reject: (_rejected: readonly RejectedFile[]) => true },
-  setup(props, { attrs, slots, emit }) {
+  setup(asked, { attrs, slots, emit }) {
+    const props = useInLanguage('promptInput', asked);
     const text = createInputController();
     const picked = createFileInputController();
     const typed = shallowRef(props.defaultValue ?? '');

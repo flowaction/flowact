@@ -1,5 +1,6 @@
 import { buttonAttrs, CLASS, type ToastApi, type ToastMessages, type ToastPosition } from '@flowact/ui';
 import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
+import { useMessages } from '@flowact/vue/language';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/vue/toast';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 
@@ -35,7 +36,7 @@ export const Toaster = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<ToastMessages>>,
   },
   setup: (props) => () => {
-    const texts = { ...TOAST_MESSAGES, ...props.messages };
+    const texts = { ...TOAST_MESSAGES, ...useMessages('toast', props.messages) };
     return h(
       ToastRegion as never,
       {

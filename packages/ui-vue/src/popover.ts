@@ -1,5 +1,6 @@
 import type { CloseMessages, OpenChangeDetails, OverlayAlign, OverlayAnchor, OverlaySide, PlacementProps } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/vue/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/vue/tooltip';
 import { defineComponent, h, type PropType } from 'vue';
@@ -29,7 +30,8 @@ export const Popover = /* @__PURE__ */ defineComponent({
   },
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true },
   slots: Object as MaybeSlots<{ trigger: TriggerSlot; default: { close: () => void } }>,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('close', asked);
     const controller = createPopoverController();
     const scope = { close: () => void controller.close() };
     return () =>

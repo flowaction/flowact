@@ -1,5 +1,6 @@
 import type { Item, MentionMessages } from '@flowact/ui';
 import { MENTION_CLASS, mountMention, type MentionHandle, type MentionState } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, watch } from 'vue';
 import { flag, given } from './given.ts';
 import { elementOf, Textarea } from './input.ts';
@@ -29,7 +30,8 @@ export const Mention = /* @__PURE__ */ defineComponent({
     resize: String as PropType<'none' | 'vertical'>,
   },
   emits: { 'update:modelValue': (_value: string) => true, mention: (_item: Item) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('mention', asked);
     const el = elementOf();
     let handle: MentionHandle | undefined;
     const state = (): MentionState => {

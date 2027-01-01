@@ -1,5 +1,6 @@
 import type { DrawerMessages, DrawerSnapPoint, OpenChangeDetails, OverlaySize, SheetSide } from '@flowact/ui';
 import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { createDrawerController, Drawer as DrawerRoot, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/vue/drawer';
 import { defineComponent, h, type PropType } from 'vue';
 import { asRef, drawTrigger, focusProps, maybe, openProps, type OverlaySlots } from './dialog.ts';
@@ -31,7 +32,8 @@ export const Drawer = /* @__PURE__ */ defineComponent({
   },
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true, 'update:snapPoint': (_snapPoint: DrawerSnapPoint) => true, dismissAttempt: () => true },
   slots: Object as OverlaySlots,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('drawer', asked);
     const controller = createDrawerController();
     const scope = { close: () => void controller.close() };
     return () =>

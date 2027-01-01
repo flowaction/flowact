@@ -1,5 +1,6 @@
 import type { CarouselMessages, CarouselProps, Gap } from '@flowact/ui';
 import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Carousel as Root, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/vue/carousel';
 import { defineComponent, h, type PropType } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
@@ -31,7 +32,8 @@ export const Carousel = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<CarouselMessages>>,
   },
   emits: { 'update:page': (_page: number) => true },
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('carousel', asked);
     useStyle(CAROUSEL_STYLE);
     return () => {
       const texts = { ...CAROUSEL_MESSAGES, ...props.messages };

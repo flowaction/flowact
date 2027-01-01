@@ -1,5 +1,6 @@
 import type { FileStatus, FileUploadMessages, RejectedFile } from '@flowact/ui';
 import { checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
 import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
 import { defineComponent, h, shallowRef, type PropType } from 'vue';
@@ -38,7 +39,8 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
   },
   /** `reject` has the files that were left out, and why. */
   emits: { 'update:modelValue': (_value: File[]) => true, reject: (_rejected: readonly RejectedFile[]) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('fileUpload', asked);
     useStyle(CSS);
     useMounted(submitFilled);
     const controller = createFileInputController();

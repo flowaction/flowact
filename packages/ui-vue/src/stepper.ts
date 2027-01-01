@@ -1,5 +1,6 @@
 import { mountCheck, type StepItem as Item, type StepperMessages } from '@flowact/ui';
 import { buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/vue/stepper';
 import { computed, defineComponent, h, inject, type InjectionKey, type PropType, provide, ref as box, type Ref } from 'vue';
 import { type IconSource, itemIcon, ref, useStyle } from './item-icon.ts';
@@ -34,7 +35,8 @@ export const Stepper = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<StepperMessages>>,
   },
   emits: { 'update:modelValue': (_value: string) => true },
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('stepper', asked);
     provide(Kept, computed(() => props.keepMounted));
     useStyle(STEPPER_STYLE);
     const step = (item: StepItem, index: number) => {

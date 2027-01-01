@@ -1,5 +1,6 @@
 import type { FieldSize, SearchMessages } from '@flowact/ui';
 import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, onBeforeUnmount, type PropType } from 'vue';
 import { Input, InputClear, InputGroup } from './input.ts';
 import { maybe, ref } from './item-icon.ts';
@@ -26,7 +27,8 @@ export const SearchInput = /* @__PURE__ */ defineComponent({
   },
   /** `search`: Enter, or the text emptied. With `delay` also once typing pauses. */
   emits: { 'update:modelValue': (_value: string) => true, search: (_value: string) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('search', asked);
     const search = searcher(() => ({ delay: props.delay, clearable: props.clearable, onSearch: (value) => emit('search', value) }));
     onBeforeUnmount(search.stop);
     return () => {

@@ -1,5 +1,6 @@
 import type { SliderMark, SliderMessages, SliderProps, SliderValue } from '@flowact/ui';
 import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Slider as LibSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue as LibValue } from '@ui-sdk/vue/slider';
 import { defineComponent, h, type PropType } from 'vue';
 import { formProps, given, useMounted } from './given.ts';
@@ -32,7 +33,8 @@ export const Slider = /* @__PURE__ */ defineComponent({
   },
   // Never, so `v-model` takes a ref of a number and a ref of a list alike.
   emits: { 'update:modelValue': (_value: never) => true, changeEnd: (_value: never) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('slider', asked);
     useStyle(CSS);
     useMounted((el) => submitAs(el, sliderEntries));
     return () => {

@@ -1,5 +1,6 @@
 import type { FloatingPanelMessages, FloatingPlace, OpenChangeDetails } from '@flowact/ui';
 import { createFloating } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, type PropType } from 'vue';
 import { Dialog, focusProps, maybe, openProps, type OverlaySlots } from './dialog.ts';
 import { Held } from './held.ts';
@@ -21,7 +22,8 @@ export const FloatingPanel = defineComponent({
   },
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true, placeChangeEnd: (_place: FloatingPlace) => true },
   slots: Object as OverlaySlots,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('floatingPanel', asked);
     const floating = createFloating(() => ({ ...props, onPlaceChangeEnd: (place) => emit('placeChangeEnd', place) }));
     return () => {
       const { open, defaultOpen, initialFocus, finalFocus, title, description, messages } = props;

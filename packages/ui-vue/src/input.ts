@@ -1,5 +1,6 @@
 import type { FieldSize, InputClearMessages, PasswordInputMessages } from '@flowact/ui';
 import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, adoptWith, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
+import { useInLanguage, useMessages } from '@flowact/vue/language';
 import { Input as LibInput, InputClear as LibClear, InputGroup as LibGroup } from '@ui-sdk/vue/input';
 import { PasswordInput as LibPassword, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/vue/password-input';
 import { Textarea as LibTextarea } from '@ui-sdk/vue/textarea';
@@ -64,7 +65,7 @@ export const InputClear = /* @__PURE__ */ defineComponent({
   name: 'FsInputClear',
   props: { messages: Object as PropType<Partial<InputClearMessages>> },
   setup: (props) => () =>
-    h(LibClear as never, { class: INPUT_CLASS.button, 'aria-label': props.messages?.clear ?? INPUT_CLEAR_MESSAGES.clear, ...INNER_BUTTON }, () => h('span', { class: 'fs-select-chev', ref: mountClear as never })),
+    h(LibClear as never, { class: INPUT_CLASS.button, 'aria-label': useMessages('inputClear', props.messages)?.clear ?? INPUT_CLEAR_MESSAGES.clear, ...INNER_BUTTON }, () => h('span', { class: 'fs-select-chev', ref: mountClear as never })),
 });
 
 export const PasswordInput = /* @__PURE__ */ defineComponent({
@@ -73,7 +74,8 @@ export const PasswordInput = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { ...base, size, name: String, autoComplete: String as PropType<'current-password' | 'new-password' | 'off'>, visible: flag, defaultVisible: flag, messages: Object as PropType<Partial<PasswordInputMessages>> },
   emits: { 'update:modelValue': (_value: string) => true, 'update:visible': (_visible: boolean) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('passwordInput', asked);
     const el = elementOf();
     onMounted(() => group(el()));
     const own = computed(() => {

@@ -1,5 +1,6 @@
 import type { FieldSize, TagsInputMessages } from '@flowact/ui';
 import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Input as LibInput } from '@ui-sdk/vue/input';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, type PropType } from 'vue';
 import { flag, formProps, given } from './given.ts';
@@ -28,7 +29,8 @@ export const TagsInput = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<TagsInputMessages>>,
   },
   emits: { 'update:modelValue': (_value: string[]) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('tagsInput', asked);
     const el = elementOf();
     let handle: TagsHandle | undefined;
     const state = (): TagsInputState => {
