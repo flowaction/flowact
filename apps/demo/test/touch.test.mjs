@@ -305,7 +305,9 @@ async function savedDiff(c, input) {
       window.saved = [];
       addEventListener('pointerdown', () => (window.pressedAt = performance.now()), { capture: true });
       addEventListener('touchmove', (e) => (window.firstMoveCancelable ??= e.cancelable), { capture: true, passive: true });
-      window.kanban?.on('dragStart', () => (window.liftMs = performance.now() - window.pressedAt));
+      // The board's page lists its events as they come.
+      const heard = window.kanban && window.events;
+      if (heard) heard.push = (e) => (e[0] === 'dragStart' && (window.liftMs = performance.now() - window.pressedAt), Array.prototype.push.call(heard, e));
       window.store.subscribe((tx) => window.saved.push(tx.changes.map(({ id, before, after }) => ({ id, before, after }))));
     }, c.seed);
     // Touch emulation makes the page's pointer coarse, so a touch press point is measured on the coarse layout.
