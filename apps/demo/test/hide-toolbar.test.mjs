@@ -95,7 +95,7 @@ test('scheduler: toolbar false draws no control, keeps the grid name, takes no h
   const shown = await open('scheduler.html', '?events=0&view=week');
   const hidden = await open('scheduler.html', '?events=0&view=week&toolbar=0');
 
-  assert.equal(await hidden.$$eval('.fs-sched [role=toolbar]', (els) => els.length), 0, 'no toolbar');
+  assert.equal(await hidden.$$eval('.fs-sched-bar', (els) => els.length), 0, 'no toolbar');
   assert.equal(await hidden.$$eval('.fs-sched-bar :is(button, input, select)', (els) => els.length), 0, 'no control in the bar');
   assert.deepEqual(await hidden.$eval('.fs-sched-bar', (e) => [...e.children].map((c) => c.className)), ['fs-toolbar-title fs-sched-sr', 'fs-sched-load'], 'the range title, hidden, and the load line');
   assert.equal(await height(hidden, '.fs-sched-bar'), 0, 'the bar takes no height');
