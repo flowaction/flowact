@@ -3,7 +3,8 @@
 import type { PaginationProps } from '@flowact/ui';
 import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
 import { Pagination as Root, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/react/pagination';
-import { createElement, type ComponentPropsWithoutRef, type ElementType, type MouseEvent } from 'react';
+import type { ComponentPropsWithoutRef, ElementType, MouseEvent } from 'react';
+import { createElement } from './compat.ts';
 
 const adopt = adoptWith(PAGINATION_CSS);
 type Native = Omit<ComponentPropsWithoutRef<'nav'>, keyof PaginationProps | 'children' | 'onChange'>;

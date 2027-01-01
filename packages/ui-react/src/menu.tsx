@@ -20,7 +20,8 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from '@ui-sdk/react/menu';
-import { createElement, type ElementType, type ReactElement, type ReactNode } from 'react';
+import type { ElementType, ReactElement, ReactNode } from 'react';
+import { createElement, takesRef } from './compat.ts';
 import { classes, type OverlayAttributes } from './dialog.tsx';
 
 interface Slots extends OverlayAttributes {
@@ -133,7 +134,11 @@ function MenuBase({ context, trigger, items, onSelect, renderItem, linkAs, disab
 }
 
 /** Actions and settings from a button. */
-export const DropdownMenu = (props: MenuProps & Slots) => <MenuBase {...props} context={false} />;
+export const DropdownMenu = /* @__PURE__ */ takesRef(function DropdownMenu(props: MenuProps & Slots) {
+  return <MenuBase {...props} context={false} />;
+});
 
 /** The same menu at the pointer, on a right click, a long press, or Shift+F10 on an area that takes focus. */
-export const ContextMenu = (props: Omit<MenuProps, 'side' | 'align' | 'sideOffset'> & Slots) => <MenuBase {...props} context />;
+export const ContextMenu = /* @__PURE__ */ takesRef(function ContextMenu(props: Omit<MenuProps, 'side' | 'align' | 'sideOffset'> & Slots) {
+  return <MenuBase {...props} context />;
+});

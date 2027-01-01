@@ -3,7 +3,8 @@
 import { mountCheck, type StepItem as Item, type StepperProps } from '@flowact/ui';
 import { buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/react/stepper';
-import { type ComponentPropsWithRef, createContext, type ReactNode, use } from 'react';
+import { type ComponentPropsWithRef, createContext, type ReactNode, useContext } from 'react';
+import { takesRef } from './compat.ts';
 import { ItemIcon } from './item-icon.tsx';
 import { useAdopt } from './part.tsx';
 
@@ -14,7 +15,7 @@ type Native<P> = Omit<ComponentPropsWithRef<'div'>, keyof P | 'defaultValue'> & 
 const Kept = createContext(false);
 
 /** The row of steps from `items`, and a `StepPanel` for each as its children. */
-export function Stepper({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>) {
+export const Stepper = /* @__PURE__ */ takesRef(function Stepper({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>) {
   const texts = { ...STEPPER_MESSAGES, ...messages };
   const cls = stepperClass({ ...(orientation && { orientation }), ...(labelPlacement && { labelPlacement }) });
   return (
@@ -81,9 +82,9 @@ export function Stepper({ items, label, value, defaultValue, onChange, orientati
       </Root>
     </Kept>
   );
-}
+});
 
 /** The content of the step with the same `value`. */
-export function StepPanel({ value, className, ...rest }: { value: string } & Native<{ value: string }>) {
-  return <StepperPanel {...(rest as object)} value={value} keepMounted={use(Kept)} className={className ? `fs-step-panel ${className}` : 'fs-step-panel'} />;
-}
+export const StepPanel = /* @__PURE__ */ takesRef(function StepPanel({ value, className, ...rest }: { value: string } & Native<{ value: string }>) {
+  return <StepperPanel {...(rest as object)} value={value} keepMounted={useContext(Kept)} className={className ? `fs-step-panel ${className}` : 'fs-step-panel'} />;
+});

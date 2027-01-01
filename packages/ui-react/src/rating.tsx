@@ -4,6 +4,7 @@ import type { RatingProps } from '@flowact/ui';
 import { inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
 import { Rating as LibRating, RatingItem } from '@ui-sdk/react/rating';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { takesRef } from './compat.ts';
 import { given } from './given.ts';
 import { ItemIcon } from './item-icon.tsx';
 import { useAdopt } from './part.tsx';
@@ -16,7 +17,7 @@ interface Changes {
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof RatingProps | keyof Changes | 'children'>;
 const CSS = [RATING_CSS];
 
-export function Rating({ value, defaultValue, onChange, icon = STAR, max, step, clearable, size, name, form, required, disabled, readOnly, messages, className, ref, ...rest }: RatingProps & Changes & Native) {
+export const Rating = /* @__PURE__ */ takesRef(function Rating({ value, defaultValue, onChange, icon = STAR, max, step, clearable, size, name, form, required, disabled, readOnly, messages, className, ref, ...rest }: RatingProps & Changes & Native) {
   const names = ratingNames({ messages, readOnly }, rest);
   return (
     <LibRating
@@ -38,4 +39,4 @@ export function Rating({ value, defaultValue, onChange, icon = STAR, max, step, 
       </RatingItem>
     </LibRating>
   );
-}
+});

@@ -4,11 +4,12 @@ import type { TourProps } from '@flowact/ui';
 import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './button.tsx';
+import { takesRef } from './compat.ts';
 import { classes, type OverlayAttributes } from './dialog.tsx';
 import { Popover } from './popover.tsx';
 
 /** Leads through a screen, one part at a time. */
-export function Tour({ steps, step, defaultStep = 0, onStepChange, onFinish, messages, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps & OverlayAttributes) {
+export const Tour = /* @__PURE__ */ takesRef(function Tour({ steps, step, defaultStep = 0, onStepChange, onFinish, messages, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps & OverlayAttributes) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const [ownStep, setOwnStep] = useState(defaultStep);
   const view = tourView(steps, step ?? ownStep, messages);
@@ -58,4 +59,4 @@ export function Tour({ steps, step, defaultStep = 0, onStepChange, onFinish, mes
       </div>
     </Popover>
   );
-}
+});

@@ -2,7 +2,8 @@
 
 import type { Attrs } from '@flowact/ui';
 import { adoptWith, focusInside, type Part, partAttrs, partRest } from '@flowact/ui/internal';
-import { type ComponentPropsWithRef, createElement, type ElementType, type Ref, useCallback } from 'react';
+import { type ComponentPropsWithRef, type ElementType, type Ref, useCallback } from 'react';
+import { createElement, takesRef } from './compat.ts';
 
 type Data = { [prop: `data-${string}`]: unknown };
 /** The part's own props and those of its element. `as` draws another element or a router's link, and takes the props of that one. */
@@ -33,5 +34,5 @@ export function part<P extends object, Tag extends keyof React.JSX.IntrinsicElem
   const Component = ({ as, className, ref, ...props }: { as?: ElementType; className?: string; ref?: Ref<never> }) =>
     createElement(as ?? spec.tag, { ...reactAttrs(partAttrs(spec, props as P)), ...partRest(spec, props as P), className: className ? `${spec.class} ${className}` : spec.class, ref: useAdopt(spec.css, ref) });
   Component.displayName = name;
-  return Component as unknown as PartComponent<P, Tag>;
+  return takesRef(Component) as unknown as PartComponent<P, Tag>;
 }

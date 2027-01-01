@@ -3,11 +3,12 @@
 import type { SearchInputProps } from '@flowact/ui';
 import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { Input, InputClear, InputGroup } from './input.tsx';
 import { InputGroupAddon, Spinner } from './parts.tsx';
 
 /** A box to search with. Attributes go to the input, `className` to the box around it. */
-export function SearchInput({ onSearch, delay, loading, clearable, messages, size, className, onChange, onKeyDown, ...rest }: SearchInputProps & { onChange?: (value: string) => void } & Omit<ComponentPropsWithRef<'input'>, keyof SearchInputProps | 'onChange' | 'type'>) {
+export const SearchInput = /* @__PURE__ */ takesRef(function SearchInput({ onSearch, delay, loading, clearable, messages, size, className, onChange, onKeyDown, ...rest }: SearchInputProps & { onChange?: (value: string) => void } & Omit<ComponentPropsWithRef<'input'>, keyof SearchInputProps | 'onChange' | 'type'>) {
   const latest = useRef<Parameters<typeof searcher>[0]>(() => ({}));
   latest.current = () => ({ onSearch, delay, clearable });
   const [search] = useState(() => searcher(() => latest.current()));
@@ -31,4 +32,4 @@ export function SearchInput({ onSearch, delay, loading, clearable, messages, siz
       {clearable !== false && <InputClear messages={{ clear: messages?.clear ?? SEARCH_MESSAGES.clear }} />}
     </InputGroup>
   );
-}
+});

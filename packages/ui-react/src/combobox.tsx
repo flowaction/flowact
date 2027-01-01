@@ -7,6 +7,7 @@ import {
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
 } from '@ui-sdk/react/combobox';
 import { type ComponentPropsWithRef, Fragment, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 
 /** Attributes of the input. `className` and `style` go to the box around it. */
 type Native = Omit<ComponentPropsWithRef<'input'>, keyof ComboboxManyProps | 'type' | 'children'>;
@@ -29,7 +30,7 @@ function Option({ item }: { item: Item }) {
   );
 }
 
-export function Combobox(props: ComboboxProps & Native) {
+export const Combobox = /* @__PURE__ */ takesRef(function Combobox(props: ComboboxProps & Native) {
   const {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open, defaultOpen, onOpenChange,
     multiple, value, defaultValue, onChange, query, onQueryChange, onSearch, filter, status, onLoadMore, onCreate, freeText, messages, maxSelected, keepQuery, className, style, ...rest
@@ -160,4 +161,4 @@ export function Combobox(props: ComboboxProps & Native) {
       </ComboboxRoot>
     </span>
   );
-}
+});

@@ -3,12 +3,13 @@
 import type { ProgressProps } from '@flowact/ui';
 import { PROGRESS_CSS, progressView, splitControl } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof ProgressProps | 'children'>;
 const CSS = [PROGRESS_CSS];
 
-export function Progress({ label, value, max, tone, size, hideLabel, showValue, formatValue, className, ref, ...native }: ProgressProps & Native) {
+export const Progress = /* @__PURE__ */ takesRef(function Progress({ label, value, max, tone, size, hideLabel, showValue, formatValue, className, ref, ...native }: ProgressProps & Native) {
   const { bar, text, head } = progressView({ label, value, ...(max !== undefined && { max }), ...(tone && { tone }), ...(size && { size }), ...(hideLabel && { hideLabel }), ...(showValue && { showValue }), ...(formatValue && { formatValue }) });
   const { control, root } = splitControl(native);
   return (
@@ -22,4 +23,4 @@ export function Progress({ label, value, max, tone, size, hideLabel, showValue, 
       <progress {...bar} {...control} className="fs-progress-bar" />
     </div>
   );
-}
+});

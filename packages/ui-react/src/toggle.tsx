@@ -4,6 +4,7 @@ import { mountCheck, type ToggleGroupProps, type ToggleItem as Item, type Toggle
 import { TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/react/toggle';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { takesRef } from './compat.ts';
 import { ItemIcon } from './item-icon.tsx';
 import { useAdopt } from './part.tsx';
 
@@ -12,7 +13,7 @@ export type ToggleItem = Item<ReactNode>;
 
 type Native<Tag extends 'button' | 'div', P> = Omit<ComponentPropsWithRef<Tag>, keyof P | 'type' | 'value' | 'defaultValue'> & { [data: `data-${string}`]: unknown };
 
-export function Toggle({ pressed, defaultPressed, onChange, variant, size, label, className, ref, children, ...rest }: ToggleProps & Native<'button', ToggleProps>) {
+export const Toggle = /* @__PURE__ */ takesRef(function Toggle({ pressed, defaultPressed, onChange, variant, size, label, className, ref, children, ...rest }: ToggleProps & Native<'button', ToggleProps>) {
   return (
     <ToggleRoot
       {...(rest as object)}
@@ -25,9 +26,9 @@ export function Toggle({ pressed, defaultPressed, onChange, variant, size, label
       {children}
     </ToggleRoot>
   );
-}
+});
 
-export function ToggleGroup({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<'div', ToggleGroupProps>, 'children'>) {
+export const ToggleGroup = /* @__PURE__ */ takesRef(function ToggleGroup({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<'div', ToggleGroupProps>, 'children'>) {
   const look = { label, ...(variant && { variant }), ...(size && { size }), ...(gap && { gap }), iconOnly: iconOnly === true };
   const cls = toggleGroupClass(look);
   return (
@@ -51,4 +52,4 @@ export function ToggleGroup({ items, label, value, defaultValue, onChange, multi
       ))}
     </ToggleGroupRoot>
   );
-}
+});

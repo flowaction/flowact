@@ -12,7 +12,8 @@ import {
   NavigationMenuTrigger,
   NavigationMenuViewport,
 } from '@ui-sdk/react/navigation-menu';
-import { type ComponentPropsWithRef, createContext, createElement, type ElementType, type ReactNode, use, useEffect, useState } from 'react';
+import { type ComponentPropsWithRef, createContext, type ElementType, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createElement, takesRef } from './compat.ts';
 import { classes } from './dialog.tsx';
 import { ItemIcon } from './item-icon.tsx';
 import { useAdopt } from './part.tsx';
@@ -27,8 +28,8 @@ const adopt = adoptWith(...NAVIGATION_STYLE);
 type LinkProps = { href: string; value?: string; label?: string; description?: string; icon?: ReactNode; /** A router's link. */ as?: ElementType } & Omit<ComponentPropsWithRef<'a'>, 'href' | 'value'> & { [data: `data-${string}`]: unknown };
 
 /** A link of a panel the app draws. Following it closes the panel. Its children stand in for `label` and `description`. */
-export function NavigationMenuLink({ value, label, description, icon, as, className, onClick, children, ...rest }: LinkProps) {
-  const around = use(Around);
+export const NavigationMenuLink = /* @__PURE__ */ takesRef(function NavigationMenuLink({ value, label, description, icon, as, className, onClick, children, ...rest }: LinkProps) {
+  const around = useContext(Around);
   const key = value ?? rest.href;
   const element = as ?? around.linkAs;
   return (
@@ -52,7 +53,7 @@ export function NavigationMenuLink({ value, label, description, icon, as, classN
       )}
     </Anchor>
   );
-}
+});
 
 interface Slots {
   /** What the panel of an item with `panel` shows. */
@@ -61,7 +62,7 @@ interface Slots {
   linkAs?: ElementType;
 }
 
-export function NavigationMenu({
+export const NavigationMenu = /* @__PURE__ */ takesRef(function NavigationMenu({
   items,
   label,
   value,
@@ -168,4 +169,4 @@ export function NavigationMenu({
       </Root>
     </Around>
   );
-}
+});

@@ -4,6 +4,7 @@ import type { OtpInputProps } from '@flowact/ui';
 import { inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled } from '@flowact/ui/internal';
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/react/otp-input';
 import { type ComponentPropsWithRef, Fragment, useCallback } from 'react';
+import { takesRef } from './compat.ts';
 import { given } from './given.ts';
 import { useAdopt } from './part.tsx';
 
@@ -16,7 +17,7 @@ type Native = Omit<ComponentPropsWithRef<'div'>, keyof OtpInputProps | keyof Cha
 const CSS = [OTP_INPUT_CSS];
 
 /** `id` and `aria-*` go to the input over the boxes, the rest to the element around them. */
-export function OtpInput({ value, defaultValue, onChange, onComplete, length, groups, separator, pattern, masked, placeholder, size, autoComplete, name, form, required, disabled, readOnly, invalid, className, ref, ...rest }: OtpInputProps & Changes & Native) {
+export const OtpInput = /* @__PURE__ */ takesRef(function OtpInput({ value, defaultValue, onChange, onComplete, length, groups, separator, pattern, masked, placeholder, size, autoComplete, name, form, required, disabled, readOnly, invalid, className, ref, ...rest }: OtpInputProps & Changes & Native) {
   const adopt = useAdopt(CSS, ref as never, true);
   const hold = useCallback(
     (el: HTMLDivElement | null) => {
@@ -61,4 +62,4 @@ export function OtpInput({ value, defaultValue, onChange, onComplete, length, gr
       ))}
     </OTPInput>
   );
-}
+});

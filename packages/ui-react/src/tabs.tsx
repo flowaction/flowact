@@ -3,7 +3,8 @@
 import type { TabItem as Item, TabNavItem as NavItem, TabNavProps, TabsProps } from '@flowact/ui';
 import { mountTabNav, pressTabLink, TABS_STYLE, tabLinkAttrs, tabsAttrs, tabsClass } from '@flowact/ui/internal';
 import { Tabs as TabsRoot, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import { type ComponentPropsWithRef, createContext, type ReactNode, type Ref, use, useCallback } from 'react';
+import { type ComponentPropsWithRef, createContext, type ReactNode, type Ref, useCallback, useContext } from 'react';
+import { takesRef } from './compat.ts';
 import { ItemIcon } from './item-icon.tsx';
 import { useAdopt } from './part.tsx';
 
@@ -13,7 +14,7 @@ export type TabNavItem = NavItem<ReactNode>;
 
 type Native<Tag extends 'div' | 'nav', P> = Omit<ComponentPropsWithRef<Tag>, keyof P | 'defaultValue'> & { [data: `data-${string}`]: unknown };
 
-/** React 19 runs what a ref returns when the element leaves. */
+/** What a ref returns runs when the element leaves. */
 const useMount = (ref: Ref<HTMLElement> | undefined) =>
   useCallback(
     (nav: HTMLElement) => {
@@ -41,7 +42,7 @@ const content = (item: TabItem) => (
 );
 
 /** The row of tabs from `items`, and a `TabPanel` for each as its children. */
-export function Tabs({ items, label, value, defaultValue, onChange, orientation, activation, keepMounted, loop, variant, size, className, ref, children, ...rest }: TabsProps<ReactNode> & Native<'div', TabsProps>) {
+export const Tabs = /* @__PURE__ */ takesRef(function Tabs({ items, label, value, defaultValue, onChange, orientation, activation, keepMounted, loop, variant, size, className, ref, children, ...rest }: TabsProps<ReactNode> & Native<'div', TabsProps>) {
   const cls = tabsClass(orientation);
   return (
     <Kept value={keepMounted === true}>
@@ -66,13 +67,13 @@ export function Tabs({ items, label, value, defaultValue, onChange, orientation,
       </TabsRoot>
     </Kept>
   );
-}
+});
 
-export function TabPanel({ value, className, ...rest }: { value: string } & Native<'div', { value: string }>) {
-  return <TabsPanel {...(rest as object)} value={value} keepMounted={use(Kept)} className={className ? `fs-tab-panel ${className}` : 'fs-tab-panel'} />;
-}
+export const TabPanel = /* @__PURE__ */ takesRef(function TabPanel({ value, className, ...rest }: { value: string } & Native<'div', { value: string }>) {
+  return <TabsPanel {...(rest as object)} value={value} keepMounted={useContext(Kept)} className={className ? `fs-tab-panel ${className}` : 'fs-tab-panel'} />;
+});
 
-export function TabNav({ items, label, value, onNavigate, variant, size, className, ref, ...rest }: TabNavProps<ReactNode> & Omit<Native<'nav', TabNavProps>, 'children'>) {
+export const TabNav = /* @__PURE__ */ takesRef(function TabNav({ items, label, value, onNavigate, variant, size, className, ref, ...rest }: TabNavProps<ReactNode> & Omit<Native<'nav', TabNavProps>, 'children'>) {
   return (
     <nav {...rest} {...tabsAttrs({ label, ...(variant && { variant }), ...(size && { size }) })} className={className ? `fs-tabs ${className}` : 'fs-tabs'} ref={useMount(ref)}>
       {items.map((item) => (
@@ -82,4 +83,4 @@ export function TabNav({ items, label, value, onNavigate, variant, size, classNa
       ))}
     </nav>
   );
-}
+});

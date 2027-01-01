@@ -14,6 +14,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { publishable } from './check-pack.mjs';
 import { writeDocs } from './mcp/docs.mjs';
+import { react18 } from './react18.mjs';
 import { BOM, buildBom } from './sbom.mjs';
 import { markChanged, vendor } from './vendor.mjs';
 
@@ -163,13 +164,16 @@ export function assemble({ out, packages, version }) {
 	const rel = (file, from) => { const r = relative(from, file); return r.startsWith('.') ? r : `./${r}`; };
 	const bare = quoted([...packages.map((p) => p.name), ...names]);
 	let rewritten = 0;
+	// The basic UI and the library under it are written for React 19; compat.js is where React 18 differs.
+	const compat = join(out, 'p/ui-react/dist/compat.js');
+	const forReact = (f) => f.endsWith('.js') && f !== compat && [join(out, 'p/ui-react/dist/'), join(out, 'v/react/')].some((d) => f.startsWith(d));
 	for (const f of globSync(join(out, '{p,v}/*/**/*.{js,d.ts,svelte}'))) {
 		const text = readFileSync(f, 'utf8');
-		const next = text.replace(bare, (m, q, spec) =>
+		const next = (forReact(f) ? react18(text, rel(compat, dirname(f))) : text).replace(bare, (m, q, spec) =>
 			`${q}${spec.startsWith(`${SCOPE}/`) ? resolveInner(spec, dirname(f), out, packages) : rel(ui.target(spec), dirname(f))}${q}`);
 		// What is left is prose: doc comments an editor shows, and messages.
 		if (next !== text) rewritten++;
-		const named = f.startsWith(join(out, 'v')) ? (next === text ? text : markChanged(next, f)) : publicNames(next, packages);
+		const named = f.startsWith(join(out, 'v')) ? (next === text ? text : markChanged(next, f, forReact(f) ? 'import paths, and the calls React 18 answers in another way' : undefined)) : publicNames(next, packages);
 		if (named !== text) writeFileSync(f, named);
 	}
 

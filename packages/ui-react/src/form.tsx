@@ -3,8 +3,9 @@
 import type { FormProps, FormValues } from '@flowact/ui';
 import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 
-export function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>) {
+export const Form = /* @__PURE__ */ takesRef(function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>) {
   const [state, show] = useState(FORM_START);
   const root = useRef<HTMLFormElement | null>(null);
   const mounted = useRef<Mounted>(undefined);
@@ -46,4 +47,4 @@ export function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit
       {children}
     </form>
   );
-}
+});

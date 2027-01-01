@@ -25,11 +25,12 @@ import {
   type RowDetailFactory,
   type FirstViewOptions,
 } from '@flowact/grid';
-import { createElement, useImperativeHandle, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { createElement, useImperativeHandle, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface GridColumn<R> extends ColumnDef<R> {
   /** Renders the cell as React content, in place of `render`. Copy still uses `format`. */
@@ -133,7 +134,7 @@ export function cellColumns<R>(columns: readonly GridColumn<R>[], portals: Porta
   });
 }
 
-export function Grid<R>(props: GridProps<R>): ReactNode {
+export const Grid = /* @__PURE__ */ takesRef(function Grid<R>(props: GridProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GridEngine<R> | null>(null);
   const latest = useRef(props);
@@ -205,7 +206,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
       {portals.nodes()}
     </>
   );
-}
+});
 
 export interface PivotPanelProps<R> extends PivotPanelOptions<R> {
   readonly className?: string;
@@ -220,7 +221,7 @@ const PANEL_CREATE = keysOf(PIVOT_PANEL, 'recreate');
  * so the panel and its focus survive them; pass the grid the same `pivot` and `columnState`, and pass back what
  * `onPivotChange` and `onColumnStateChange` give.
  */
-export function PivotPanel<R>(props: PivotPanelProps<R>): ReactNode {
+export const PivotPanel = /* @__PURE__ */ takesRef(function PivotPanel<R>(props: PivotPanelProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<PivotPanelEngine<R> | null>(null);
   const latest = useRef(props);
@@ -257,7 +258,7 @@ export function PivotPanel<R>(props: PivotPanelProps<R>): ReactNode {
   });
 
   return <div ref={host} className={props.className} style={props.style} />;
-}
+});
 
 export interface FilterPanelProps<R> extends FilterPanelOptions<R> {
   readonly className?: string;
@@ -272,7 +273,7 @@ const FILTER_CREATE = keysOf(FILTER_PANEL, 'recreate');
  * its focus survive them; put what `onWhereChange` gives into the grid's column state as `where`, and read `where`
  * back from the grid's state, which drops a tree it cannot apply.
  */
-export function FilterPanel<R>(props: FilterPanelProps<R>): ReactNode {
+export const FilterPanel = /* @__PURE__ */ takesRef(function FilterPanel<R>(props: FilterPanelProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<FilterPanelEngine<R> | null>(null);
   const latest = useRef(props);
@@ -304,4 +305,4 @@ export function FilterPanel<R>(props: FilterPanelProps<R>): ReactNode {
   });
 
   return <div ref={host} className={props.className} style={props.style} />;
-}
+});

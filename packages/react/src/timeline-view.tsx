@@ -10,11 +10,12 @@
 import type { TooltipFactory } from '@flowact/dom';
 import { timelineViewFirstView } from '@flowact/first-view';
 import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { given, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'> {
   /** Renders an item's content in its box, in place of its title. Whether it is set is read when the view is created. */
@@ -34,7 +35,7 @@ const CREATE = keysOf(TIMELINE_VIEW, 'recreate');
 const LIVE = keysOf(TIMELINE_VIEW, 'live');
 const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 
-export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode {
+export const TimelineView = /* @__PURE__ */ takesRef(function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<TimelineEngine<R> | null>(null);
   const latest = useRef(props);
@@ -104,4 +105,4 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
       {portals.nodes()}
     </>
   );
-}
+});
