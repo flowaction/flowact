@@ -24,7 +24,8 @@ repository, and `tools/check-conformance.test.mjs` fails when a named test does 
 
 What was not done:
 
-- **No person has used the library with a screen reader.** NVDA, JAWS, VoiceOver, and TalkBack have not been run. The
+- **No person has used the library with a screen reader.** JAWS, VoiceOver, and TalkBack have not been run. NVDA
+  was run by a script in Chrome on Windows (`tools/nvda.mjs`), which moves through the views and moves an item. The
   tests read roles, names, and announcements from the page and from the browser's accessibility tree.
 - **No person has used it on an iPhone or on any other touch device.** Touch was tested by emulation in Chrome.
 - No user with a disability has tested it, and no outside auditor has.
