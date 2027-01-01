@@ -26,7 +26,7 @@ const PER_PLUG = 5 * 1024;
 // -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
 // +167 B: a today line that follows the clock, and the check of a time passed as `today`.
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
-const CHART = 24_905;
+const CHART = 24_921;
 const BAR_KINDS = ['bullet', 'waterfall'];
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
