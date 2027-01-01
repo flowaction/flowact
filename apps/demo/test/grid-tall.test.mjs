@@ -17,7 +17,7 @@ const skip = browserSkip();
 const ROWS = 2_000_000;
 const ROW = 32;
 const LAST = ROWS - 1;
-const CAP = 16_777_216;
+const CAP = 8_388_608;
 
 let server, browser, base;
 before(async () => {
@@ -107,6 +107,8 @@ test('a grid past the cap reaches its last row by the scrollbar', { skip }, asyn
     assert.equal(out.last.i, LAST, `the bar at its end shows up to row ${out.last.i}, not ${LAST}`);
     assert.equal(out.last.text, makeItem(LAST).name);
     assert.ok(out.visible.includes(LAST), `row ${LAST} is mounted but not on screen: ${JSON.stringify(out.visible.slice(-3))}`);
+    // Firefox lets go of a sticky element far down a long page.
+    assert.equal(await tab.evaluate(() => document.querySelector('.fs-grid-head').getBoundingClientRect().top - document.querySelector('.fs-grid').getBoundingClientRect().top), 0, 'the header stays');
   } finally {
     await tab.done();
   }
@@ -323,13 +325,13 @@ test('a list that fits keeps the canvas, the scroll position and the row places 
 });
 
 test('a filter that brings a scrolled grid back under the cap leaves rows on screen, and so does taking it away', { skip }, async () => {
-  const tab = await open('grid.html?rows=600000');
+  const tab = await open('grid.html?rows=300000');
   try {
     await tab.waitForFunction(() => window.grid?.getRows().rows.length > 0, null, { timeout: 60_000 });
-    await tab.evaluate(() => void (document.querySelector('.fs-grid').scrollTop = 12_000_000));
+    await tab.evaluate(() => void (document.querySelector('.fs-grid').scrollTop = 6_000_000));
     await tab.frames2();
     await tab.evaluate(() => {
-      // Two of every three records, 400,000 rows: the bar's own place still exists on the shorter body, so the
+      // Two of every three records, 200,000 rows: the bar's own place still exists on the shorter body, so the
       // browser moves nothing and sends no scroll event.
       const order = new Map();
       const nth = (record) => order.get(record) ?? order.set(record, order.size).get(record);

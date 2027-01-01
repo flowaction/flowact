@@ -48,7 +48,7 @@ links.query({ start: 0, end: 10 });                 // ids whose [lo, hi] overla
 | `ROW_OVERSCAN_PX` | 400. One wheel step. With this much overscan there is no blank frame between renders |
 | `COLUMN_OVERSCAN_PX` | 150. Horizontal scroll is rare and cells are wide, so this keeps the DOM cell count down |
 | `ScrollCap` | `extent`, `offset`, `position`, `element`, `resize`, `read`, `go`. `createScrollCap(maxExtent?)` |
-| `MAX_EXTENT_PX` | 16,777,216. Under the length a browser lays out along one axis (17,895,688 px in Firefox, the lowest). At a 32 px row that is 524,288 rows |
+| `MAX_EXTENT_PX` | 8,388,608. Under the length at which a browser stops laying out an element (17,895,688 px in Firefox, the lowest) or keeping a sticky one in place (8,947,848 px in Firefox). At a 32 px row that is 262,144 rows |
 
 Full signatures are in [`api/virtual.api.md`](https://github.com/flowaction/flowact/blob/main/api/virtual.api.md).
 

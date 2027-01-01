@@ -186,9 +186,9 @@ test('the wheel reaches the last item, and the first, from a place a drag left n
   const cap = tall();
   const end = MAX_EXTENT_PX - VIEW;
   cap.read(end - 5000);
-  for (let k = 0; k < 20; k++) cap.read(Math.min(end, cap.element + 1000));
+  for (let k = 0; k < 50; k++) cap.read(Math.min(end, cap.element + 1000));
   assert.ok(TALL - VIEW - cap.position < 1, `${TALL - VIEW - cap.position} px short`);
   cap.read(5000);
-  for (let k = 0; k < 20; k++) cap.read(Math.max(0, cap.element - 1000));
+  for (let k = 0; k < 50; k++) cap.read(Math.max(0, cap.element - 1000));
   assert.ok(cap.position < 1, `${cap.position} px short`);
 });

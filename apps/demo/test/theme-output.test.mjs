@@ -223,7 +223,7 @@ test('the print Gantt draws no shadow and its scene stripes non-working time as 
     const cs = getComputedStyle(root);
     const shadows = [];
     for (const el of root.querySelectorAll('*')) {
-      if (!el.checkVisibility()) continue;
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
       for (const s of getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/)) {
         // `inset` bars (a critical bar's top edge) are fills, not shadows: a shadow blurs or spreads outside.
         if (s !== 'none' && !/inset/.test(s) && !/rgba\(0, 0, 0, 0\)/.test(s)) shadows.push(`${el.className}: ${s}`);
