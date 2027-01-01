@@ -37,3 +37,16 @@
 # Error texts of marked and ProseMirror, which only the demo's guide examples load. Thrown text; the runtime gate shows no fetch.
 ^https://github\.com/markedjs/marked\.$
 ^https://prosemirror\.net/docs/guide/#generatable$
+# pdf.js, which only the demo's PDF page (ui-pdf) loads: its license header, names of XML vocabularies it reads in a file, bases
+# it gives to `new URL` and throws away, and `www.` addresses it finds in a file and makes links of. The runtime gate shows no fetch.
+^http://www\.apache\.org/licenses/LICENSE-2\.0$
+^http://(www\.xfa\.org/schema|ns\.adobe\.com)/[\w/.-]+$
+^http://www\.w3\.org/(2000/09/xmldsig#|1999/XSL/Transform)$
+^http://www\.mozilla\.org/keymaster/gatekeeper/there\.is\.only\.xul$
+^http://example\.com$
+^https://foo\.bar$
+^http://\$\{\w\}$
+# License comments inside the SVG pictures of its stylesheet.
+^http://mozilla\.org/MPL/2\.0/\.
+# Names of XML vocabularies that an XLSX file with data bars holds. Names, not addresses that are opened.
+^http://schemas\.microsoft\.com/office/(spreadsheetml/2009/9|excel/2006)/main$

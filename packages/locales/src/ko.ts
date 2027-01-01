@@ -256,6 +256,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: '먼저 적용', later: '나중에 적용', delete: '규칙 삭제' }[act]}: ${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `규칙 삭제됨: ${rule}. 남은 규칙 ${count}개.` : `규칙 ${act === 'added' ? '추가됨' : '이동됨'}: ${rule}. ${count}개 중 ${position}번째.`),
   formatRefused: (why, max) => (why === 'value' ? '찾을 값을 입력하세요.' : why === 'count' ? `1부터 ${max}까지의 숫자를 입력하세요.` : `표 하나에 규칙을 ${max}개까지 둘 수 있습니다.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: 필터 없음` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '조건 없음' : `조건: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `${column}: ${filter} 제외` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' 그리고 ' : ' 또는 ')})`),
+  viewSorted: (columns) => (columns.length ? `정렬: ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '오름차순' : '내림차순'}`).join(', ')}` : '정렬 없음'),
+  viewGrouped: (columns) => (columns.length ? `그룹: ${columns.map(({ column, unit }) => (unit ? `${column}(${{ day: '일', week: '주', month: '월', quarter: '분기', year: '연도' }[unit]}별)` : column)).join(', ')}` : '그룹 없음'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '숨긴 열' : '표시한 열'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '서식 규칙' : '삭제한 서식 규칙'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: '서식 규칙의 순서가 바뀜', layout: '열의 순서, 고정 또는 너비가 바뀜', calculated: '계산 열이 바뀜' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '답', sort: '정렬', filters: '필터', where: '조건', group: '그룹', columns: '열 표시', formatRules: '서식 규칙' }[part];
+    if (why === 'column') return `"${column ?? ''}" 열이 없습니다`;
+    if (why === 'value') return `${column ?? ''}에 없는 값입니다`;
+    if (why === 'many') return `한 번에 쓸 수 있는 수를 넘음: ${name}`;
+    if (why === 'shape' || column === null) return `이해하지 못함: ${name}`;
+    return `${why === 'server' ? '서버가 지원하지 않음' : '이 열에 쓸 수 없음'}: ${column}, ${name}`;
+  },
 };
 
 const REST = { group: '기타 하나로 묶음', hide: '숨김, 합계에는 포함', drop: '합계에서도 제외' } as const;

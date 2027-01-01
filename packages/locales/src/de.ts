@@ -257,6 +257,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: 'Früher anwenden', later: 'Später anwenden', delete: 'Regel löschen' }[act]}: ${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Regel gelöscht: ${rule}. ${counted(count, 'Regel', 'Regeln')}.` : `Regel ${act === 'added' ? 'hinzugefügt' : 'verschoben'}: ${rule}. Regel ${position} von ${count}.`),
   formatRefused: (why, max) => (why === 'value' ? 'Geben Sie einen gesuchten Wert ein.' : why === 'count' ? `Geben Sie eine Zahl von 1 bis ${max} ein.` : `Eine Tabelle hat höchstens ${max} Regeln.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: kein Filter` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Keine Bedingungen' : `Bedingungen: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `nicht (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' und ' : ' oder ')})`),
+  viewSorted: (columns) => (columns.length ? `Sortiert nach ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'aufsteigend' : 'absteigend'}`).join(', dann ')}` : 'Nicht sortiert'),
+  viewGrouped: (columns) => (columns.length ? `Gruppiert nach ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal', year: 'Jahr' }[unit]})` : column)).join(', dann ')}` : 'Nicht gruppiert'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Ausgeblendet' : 'Eingeblendet'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Formatregel' : 'Formatregel gelöscht'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Formatregeln in anderer Reihenfolge', layout: 'Spalten verschoben, fixiert oder in der Breite geändert', calculated: 'Berechnete Spalten geändert' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'die Antwort', sort: 'Sortierung', filters: 'Filter', where: 'Bedingungen', group: 'Gruppierung', columns: 'Spalten', formatRules: 'Formatregel' }[part];
+    if (why === 'column') return `Es gibt keine Spalte „${column ?? ''}“`;
+    if (why === 'value') return `Diesen Wert gibt es in ${column ?? ''} nicht`;
+    if (why === 'many') return `Zu viele auf einmal: ${name}`;
+    if (why === 'shape' || column === null) return `Nicht verstanden: ${name}`;
+    return `${why === 'server' ? 'Vom Server nicht unterstützt' : 'Für diese Spalte nicht möglich'}: ${column}, ${name}`;
+  },
 };
 
 const REST = { group: 'Als ein Element „Übrige“', hide: 'Ausgeblendet, in Gesamtwerten enthalten', drop: 'Auch nicht in Gesamtwerten enthalten' } as const;

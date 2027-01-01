@@ -1,0 +1,175 @@
+---
+title: PDF, signature, QR code, and phone number
+description: How to show a PDF, take a signature, draw a QR code, and take a phone number with free libraries and the controls of the kit.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { outside } from '../../../outside-examples.ts';
+import { href } from '../../../../site.config.mjs';
+
+`flowact` contains none of these four, so an app that does not need them carries nothing for them. Each example on this
+page is one free library and a few short files to copy. Each has a file without a framework and a small component for
+React, Vue, Svelte, and Angular.
+
+| Example | Library | License | Adds, compressed |
+|---|---|---|---|
+| [PDF viewer](#pdf-viewer) | `pdfjs-dist` | Apache-2.0 | About 190 kB, and a worker of 380 kB |
+| [Signature](#signature) | `signature_pad` | MIT | 7 kB |
+| [QR code](#qr-code) | `uqr` | MIT | 7 kB |
+| [Phone number](#phone-number) | `libphonenumber-js` | MIT | 42 kB |
+
+## PDF viewer
+
+<Example
+  page="ui-pdf"
+  title="A PDF with pages, find, zoom, and pictures of the pages"
+  height={820}
+  note="Search for frames and press Enter. Page 5 is a picture without text, as a scan is, and says so."
+/>
+
+```sh
+npm install pdfjs-dist
+```
+
+<Code code={outside.pdf.shared} lang="ts" title="pdf.ts" />
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.pdf.react} lang="tsx" title="PdfViewer.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.pdf.vue} lang="vue" title="PdfViewer.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.pdf.svelte} lang="svelte" title="PdfViewer.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.pdf.angular} lang="ts" title="pdf-angular.ts" /></TabItem>
+</Tabs>
+
+<Code code={outside.pdf.css} lang="css" title="pdf.css" />
+
+The library is large. Load the component with a dynamic `import()`, so that only whoever opens a PDF waits for it.
+
+### The files of the library
+
+The library reads a PDF in a worker. Serve that file yourself and give its address as `worker`. With Vite this is:
+
+```ts
+import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+```
+
+With another build, copy the file to your public folder, and copy it again whenever you update the library: the two must
+have the same version.
+
+`files` is the address of a folder with copies of `cmaps`, `iccs`, `standard_fonts`, and `wasm` from `pdfjs-dist`. It is
+asked for only when a PDF needs it, for East Asian text or for fonts that are not in the file, for instance.
+
+### What it needs of a content security policy
+
+| Directive | Why |
+|---|---|
+| `worker-src 'self'` | The worker. Without this directive `script-src` decides |
+| `connect-src 'self'` | The PDF, when `src` is an address, and `files` |
+| `script-src 'wasm-unsafe-eval'` | Optional. Two rare kinds of pictures are read faster with it |
+| `trusted-types pdf-worker` | Only if your policy lists names. The example makes this policy for the address of the worker |
+
+It needs no `unsafe-eval` and no `unsafe-inline`. A script inside a PDF never runs.
+
+### Keys
+
+| Key | What it does |
+|---|---|
+| Ctrl or Cmd with F, anywhere in the viewer | To the find box |
+| Enter, Shift with Enter in the find box | To the next match, to the one before |
+| Enter in the page box | To that page |
+| Page Up, Page Down, Home, End, and the arrows on the pages | Scroll |
+| Up, Down, Home, End on the pictures of the pages | Walk along them. Enter goes to the page |
+
+The browser's own find sees only the pages that are drawn, which is why the viewer has one.
+
+A screen reader reads the text of each page. A scan has no text, and then the viewer says so. Offer such a file in
+another form too, or let a text recognizer add the text before you store it.
+
+### Limits
+
+The viewer shows a file and downloads it. It does not print, turn pages, fill in forms, or add notes, and it asks for no
+password. Links in the file open in a new tab.
+
+## Signature
+
+<Example
+  page="ui-documents"
+  title="A form with a phone number and a signature, and a QR code"
+  height={1020}
+  note="Draw with a mouse, a pen, or a finger, or type a name. Then type an address at the end of the page."
+/>
+
+```sh
+npm install signature_pad
+```
+
+<Code code={outside.signature.shared} lang="ts" title="signature.ts" />
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.signature.react} lang="tsx" title="SignatureBox.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.signature.vue} lang="vue" title="SignatureBox.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.signature.svelte} lang="svelte" title="SignatureBox.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.signature.angular} lang="ts" title="signature-angular.ts" /></TabItem>
+</Tabs>
+
+<Code code={outside.signature.css} lang="css" title="signature.css" />
+
+Put it in a `Field`: `<Field label="Signature" name="signature" required><SignatureBox /></Field>`. The form sends the
+signature as SVG text, and an empty one is refused. How it becomes part of the form is told in
+<a href={href('/guides/outside-controls/')}>Controls of other libraries</a>.
+
+- **It is not an electronic signature in law.** It is a picture of a name, and does not prove who signed or that a
+  document stayed as it was. Where the law asks for more, use a signing service. The component says so under the box.
+- **Not everybody can draw.** A typed name is a signature with the same value, and the label of the field leads to it.
+  Keep it if you change the component.
+- **The strokes stay** when the window changes its size. They are drawn again, as large as the box now is.
+- **The ink is dark in every theme**, and so the box is light in every theme.
+- **Show a stored signature with an image**: `<img src={signatureImage(svg)} alt="Signature of Ada Lane" />`. An SVG can
+  carry a script, which does not run in an image. Never put the SVG itself in your page, and check on the server that it
+  is one before you store it.
+
+## QR code
+
+```sh
+npm install uqr
+```
+
+<Code code={outside.qr} lang="ts" title="qr.ts" />
+
+The result is the `src` of an image, so no component is needed:
+
+```tsx
+<img src={qrImage(address)} width={160} height={160} alt="QR code of the address beside it" />
+<Link href={address}>{address}</Link>
+```
+
+- Keep the address beside the code as a link. Somebody who reads the page on a phone cannot scan it, and a screen reader
+  cannot either.
+- The light ground is part of the image, so the code also scans on a dark page.
+- If people give the address, take it through `webAddress` before you make a link of it.
+- The image needs `img-src data:` in a content security policy.
+
+## Phone number
+
+```sh
+npm install libphonenumber-js
+```
+
+<Code code={outside.phone.shared} lang="ts" title="phone.ts" />
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.phone.react} lang="tsx" title="PhoneNumber.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.phone.vue} lang="vue" title="PhoneNumber.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.phone.svelte} lang="svelte" title="PhoneNumber.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.phone.angular} lang="ts" title="phone-angular.ts" /></TabItem>
+</Tabs>
+
+<Code code={outside.phone.css} lang="css" title="phone.css" />
+
+- The form sends one text in the E.164 format, such as `+821012345678`, whatever the box shows.
+- A country is found by its name, its calling code, or its two letters. It is told in words, because a flag alone says
+  nothing to a screen reader, and little to many readers.
+- A number that is pasted with its `+` sets the country.
+- A number that is too short is refused before the form is sent. Whether it exists, only a call or a message can tell.
+- `countries({ locale, preferred, only })` gives the names in the language of the page, puts some on top, or offers only
+  those you serve.

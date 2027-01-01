@@ -246,6 +246,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: '提前应用', later: '推后应用', delete: '删除规则' }[act]}：${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `规则已删除：${rule}。剩余 ${count} 条。` : `规则已${act === 'added' ? '添加' : '移动'}：${rule}。第 ${position} 条，共 ${count} 条。`),
   formatRefused: (why, max) => (why === 'value' ? '请输入要查找的值。' : why === 'count' ? `请输入 1 到 ${max} 之间的数字。` : `一个表格最多 ${max} 条规则。`),
+  viewFilter: (column, filter) => (filter === null ? `${column}：无筛选` : `${column}：${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '无条件' : `条件：${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `非（${column}：${filter}）` : `${column}：${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `（${conditions.join(kind === 'and' ? ' 且 ' : ' 或 ')}）`),
+  viewSorted: (columns) => (columns.length ? `排序：${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '升序' : '降序'}`).join('，')}` : '无排序'),
+  viewGrouped: (columns) => (columns.length ? `分组：${columns.map(({ column, unit }) => (unit ? `${column}（按${{ day: '日', week: '周', month: '月', quarter: '季度', year: '年' }[unit]}）` : column)).join('，')}` : '无分组'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '已隐藏的列' : '已显示的列'}：${columns.join('、')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '格式规则' : '已删除的格式规则'}：${column}，${rule}`,
+  viewOther: (what) => ({ rules: '格式规则的顺序已更改', layout: '列的位置、固定或宽度已更改', calculated: '计算列已更改' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '回答', sort: '排序', filters: '筛选', where: '条件', group: '分组', columns: '列的显示', formatRules: '格式规则' }[part];
+    if (why === 'column') return `没有名为“${column ?? ''}”的列`;
+    if (why === 'value') return `${column ?? ''}中没有该值`;
+    if (why === 'many') return `一次使用过多：${name}`;
+    if (why === 'shape' || column === null) return `无法理解：${name}`;
+    return `${why === 'server' ? '服务器不支持' : '该列不支持'}：${column}，${name}`;
+  },
 };
 
 const REST = { group: '合并为“其他”', hide: '隐藏，但计入总计', drop: '也不计入总计' } as const;

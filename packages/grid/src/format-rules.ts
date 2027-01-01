@@ -77,7 +77,7 @@ const STYLE = `
 
 const isColor = (v: unknown): v is FormatColor => typeof v === 'string' && (Object.hasOwn(TONES, v) || /^#[0-9a-f]{6}$/i.test(v));
 
-function parseRule(input: unknown): FormatRule | null {
+export function parseRule(input: unknown): FormatRule | null {
   const o = (typeof input === 'object' && input !== null ? input : {}) as Readonly<Record<string, unknown>>;
   if (typeof o.col !== 'string') return null;
   const head = { col: o.col, ...(typeof o.name === 'string' && o.name.trim() && { name: o.name.trim().slice(0, MAX_NAME) }) };
@@ -231,7 +231,7 @@ export interface FormatDialog {
 }
 
 /** What a filter looks for, in words. */
-function filterText<R>(f: ColumnFilter, col: Column<R>, msgs: Required<GridMessages> & FormatMessages): string {
+export function filterText<R>(f: ColumnFilter, col: Column<R>, msgs: Required<GridMessages> & FormatMessages): string {
   const show = (v: Scalar): string => (v === null || v === '' ? msgs.empty : col.screen && v !== undefined ? col.screen(v) || String(v) : optionText(col, v));
   const range = (a: Scalar | undefined, b: Scalar | undefined): string => msgs.formatRange(a === undefined ? null : show(a), b === undefined ? null : show(b));
   switch (f.kind) {
@@ -251,6 +251,10 @@ function filterText<R>(f: ColumnFilter, col: Column<R>, msgs: Required<GridMessa
       return msgs.relativeDates(f.unit, f.from, f.to);
   }
 }
+
+/** What a rule looks for, in words. */
+export const ruleText = <R>(rule: FormatRule, col: Column<R>, msgs: Required<GridMessages> & FormatMessages): string =>
+  rule.kind === 'match' ? filterText(rule.filter, col, msgs) : rule.kind === 'rank' ? msgs.formatRank(rule.count, rule.pick ?? 'largest') : rule.kind === 'average' ? msgs.formatAverage(rule.side) : rule.kind === 'scale' ? msgs.formatScale : msgs.formatBar;
 
 function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
   let core!: Core<R>;
@@ -298,8 +302,6 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
     return all;
   };
   const msgsNow = (): Required<GridMessages> & FormatMessages => ({ ...DEFAULT_FORMAT_MESSAGES, ...core.msgs });
-  const textOf = (rule: FormatRule, col: Column<R>, msgs = msgsNow()): string =>
-    rule.kind === 'match' ? filterText(rule.filter, col, msgs) : rule.kind === 'rank' ? msgs.formatRank(rule.count, rule.pick ?? 'largest') : rule.kind === 'average' ? msgs.formatAverage(rule.side) : rule.kind === 'scale' ? msgs.formatScale : msgs.formatBar;
   const marksOf = (col: Column<R>): readonly ((record: R) => Mark | null)[] => {
     fresh();
     let own = marks.get(col.id);
@@ -311,7 +313,7 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
         .filter((r) => r.col === key && (r.kind === 'match' || !core.open || core.pivot !== undefined))
         .map((r) => {
           const rule = r.kind === 'match' && r.filter.kind === 'relative' ? { ...r, filter: relativeDates(r.filter, { zone: core.zone, ...datesOf(core.groupText) }) } : r;
-          return markOf(rule, col, () => numbersOf(r.col), textOf(r, col, msgs), msgs);
+          return markOf(rule, col, () => numbersOf(r.col), ruleText(r, col, msgs), msgs);
         });
       marks.set(col.id, own);
     }
@@ -355,7 +357,7 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
       const def = core.pivot ? (core.pview?.columns.find((c) => c.id === id) as Column<R> | undefined) : core.defOf(id);
       const key = def && keyOf(def);
       if (!dialog || !def || !key) return [];
-      return [[dialog.label(core.msgs), () => dialog.open({ core, part: this, key, def, anchor, text: (rule) => textOf(rule, def) })]];
+      return [[dialog.label(core.msgs), () => dialog.open({ core, part: this, key, def, anchor, text: (rule) => ruleText(rule, def, msgsNow()) })]];
     },
     paint(col, id, record, { x, y, width, height }, bg, read) {
       const h = hit(col, id, record);

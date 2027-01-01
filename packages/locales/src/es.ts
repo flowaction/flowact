@@ -249,6 +249,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: 'Aplicar antes', later: 'Aplicar después', delete: 'Eliminar regla' }[act]}: ${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Regla eliminada: ${rule}. ${count} ${count === 1 ? 'regla' : 'reglas'}.` : `Regla ${act === 'added' ? 'añadida' : 'movida'}: ${rule}. Regla ${position} de ${count}.`),
   formatRefused: (why, max) => (why === 'value' ? 'Escriba el valor que se busca.' : why === 'count' ? `Escriba un número del 1 al ${max}.` : `Una tabla admite como máximo ${max} reglas.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: sin filtro` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Sin condiciones' : `Condiciones: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `no (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' y ' : ' o ')})`),
+  viewSorted: (columns) => (columns.length ? `Ordenado por ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'ascendente' : 'descendente'}`).join(', después ')}` : 'Sin ordenar'),
+  viewGrouped: (columns) => (columns.length ? `Agrupado por ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'día', week: 'semana', month: 'mes', quarter: 'trimestre', year: 'año' }[unit]})` : column)).join(', después ')}` : 'Sin agrupar'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Columnas ocultas' : 'Columnas visibles'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Regla de formato' : 'Regla de formato eliminada'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Reglas de formato en otro orden', layout: 'Columnas movidas, fijadas o con otro ancho', calculated: 'Columnas calculadas modificadas' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'la respuesta', sort: 'ordenación', filters: 'filtro', where: 'condiciones', group: 'agrupación', columns: 'columnas', formatRules: 'regla de formato' }[part];
+    if (why === 'column') return `No hay ninguna columna «${column ?? ''}»`;
+    if (why === 'value') return `${column ?? ''} no tiene ese valor`;
+    if (why === 'many') return `Demasiados a la vez: ${name}`;
+    if (why === 'shape' || column === null) return `No se ha entendido: ${name}`;
+    return `${why === 'server' ? 'El servidor no lo admite' : 'No es posible en esta columna'}: ${column}, ${name}`;
+  },
 };
 
 const REST = { group: 'En un solo elemento, Otros', hide: 'Ocultos, incluidos en los totales', drop: 'Excluidos también de los totales' } as const;
