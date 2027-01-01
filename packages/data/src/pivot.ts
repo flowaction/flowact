@@ -8,7 +8,7 @@ import { aggregate, compareScalar, type Aggregates, type GroupLevel, type Scalar
 
 /** One level of a pivot axis. The first level of an axis is the outermost. */
 export type PivotLevel<R> =
-  | ({ readonly kind: 'value' } & Omit<GroupLevel<R>, 'label'>)
+  | ({ readonly kind: 'value' } & Omit<GroupLevel<R>, 'label' | 'compare'>)
   | {
       readonly kind: 'date';
       /** Wall-clock ms grouped by. Null is an empty date, undefined an unreadable one. */

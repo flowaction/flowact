@@ -618,3 +618,17 @@ test('server values: 1,000 tasks in five variants load through 100-row blocks an
   assert.deepEqual(changed(), ['t0']);
   assert.deepEqual(store.get('t0'), { id: 't0', start: '2026-01-06', end: '2026-01-12', duration: 5 }, 'the server value as sent');
 });
+
+test('refresh: a query that had no rows is asked again', async () => {
+  const store = createStore<Task>({ getId: (t) => t.id });
+  let answer: Task[] = [];
+  const c = connect(store, { loadRows: async () => ({ records: answer, end: true }), save: async () => ({}) }, { getId: (t) => t.id });
+  const w = c.rows!(query);
+  w.show(0, 20);
+  await until(() => w.end);
+  assert.equal(w.length, 0);
+  answer = [{ id: 't0', start: '2026-01-06', end: '2026-01-07', duration: 1 }];
+  c.refresh();
+  await until(() => w.end);
+  assert.equal(w.length, 1);
+});

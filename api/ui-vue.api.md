@@ -342,6 +342,7 @@ export declare const Calendar: import("vue").DefineComponent<import("vue").Extra
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -370,6 +371,7 @@ export declare const Calendar: import("vue").DefineComponent<import("vue").Extra
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -515,8 +517,8 @@ export declare const Carousel: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:page"?: (_page: number) => any;
 }>, {
     drag: boolean;
-    orientation: "vertical" | "horizontal";
     interval: number;
+    orientation: "vertical" | "horizontal";
     align: "start" | "end" | "center";
     page: number;
     step: number | "auto";
@@ -1184,6 +1186,7 @@ export declare const DatePicker: import("vue").DefineComponent<import("vue").Ext
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -1218,6 +1221,7 @@ export declare const DatePicker: import("vue").DefineComponent<import("vue").Ext
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -2330,6 +2334,7 @@ export declare const MessageStatus: import("./part.ts").PartComponent<{
 export declare const MessageTime: import("./part.ts").PartComponent<object>;
 
 export declare const MonthPicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    unit: PropType<"month" | "quarter">;
     isMonthDisabled: PropType<(month: string) => boolean>;
     placeholder: StringConstructor;
     messages: PropType<Partial<MonthMessages>>;
@@ -2358,6 +2363,7 @@ export declare const MonthPicker: import("vue").DefineComponent<import("vue").Ex
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:modelValue': (_value: string | null) => boolean;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    unit: PropType<"month" | "quarter">;
     isMonthDisabled: PropType<(month: string) => boolean>;
     placeholder: StringConstructor;
     messages: PropType<Partial<MonthMessages>>;
@@ -4928,6 +4934,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -4974,6 +4981,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -4998,6 +5006,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     defaultExpanded: readonly string[];
     lines: boolean;
     modelValue: readonly string[];
+    searchable: boolean;
     leavesOnly: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

@@ -3,6 +3,19 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export interface DragItem {
+    readonly data: unknown;
+    readonly duration?: number;
+    readonly label?: string;
+    readonly onDrop?: () => void;
+}
+
+export interface DropIn {
+    readonly data: unknown;
+    readonly to: DropPlace;
+    readonly allDay: boolean;
+}
+
 export interface DropPlace {
     readonly start?: number;
     readonly end?: number;
@@ -16,6 +29,13 @@ export interface DropQuery<R> {
     readonly to: DropPlace;
 }
 
+export interface DropZone {
+    readonly root: HTMLElement;
+    over(item: DragItem, x: number, y: number): void;
+    leave(): void;
+    drop(item: DragItem, x: number, y: number): void;
+}
+
 export interface EdgeScroll {
     readonly move: (x: number, y: number) => void;
     readonly stop: () => void;
@@ -24,6 +44,13 @@ export interface EdgeScroll {
 export declare const LONG_PRESS_MS = 500;
 
 export declare const LONG_PRESS_TOLERANCE_PX = 15;
+
+export interface MenuInfo<R> extends OpenInfo<R> {
+    readonly x: number;
+    readonly y: number;
+}
+
+export declare const ORDER_KEYS: RankOrder;
 
 export interface OpenInfo<R> {
     readonly id: Id;
@@ -37,6 +64,17 @@ export type OpenPart = 'item' | 'row' | 'undated' | 'more' | 'card' | 'node';
 
 export interface PngOptions {
     readonly scale?: number;
+}
+
+export interface RankField<R> extends RecordField<R, string> {
+    readonly order?: RankOrder;
+}
+
+export interface RankOrder {
+    valid(rank: string): boolean;
+    compare(a: string, b: string): number;
+    between(a: string | null, b: string | null, n: number): string[];
+    even(n: number): string[];
 }
 
 export type ReadOnly<R> = boolean | ((record: R) => boolean);
@@ -103,7 +141,7 @@ export interface VirtualList {
 
 export interface VirtualListOptions<T> {
     readonly count: number;
-    readonly rowHeight: number;
+    readonly rowHeight: number | ((index: number) => number);
     readonly item: (index: number) => T;
     readonly row: RowFactory<T>;
     readonly overscanPx?: number;
@@ -121,15 +159,27 @@ export declare function createTooltip<C>(root: HTMLElement, host: TooltipHost<C>
 
 export declare function createVirtualList<T>(container: HTMLElement, options: VirtualListOptions<T>): VirtualList;
 
+export declare function dragSource(el: HTMLElement, item: DragItem | (() => DragItem | null)): () => void;
+
+export declare function dropZone(zone: DropZone): () => void;
+
 export declare function edgeScroll(el: HTMLElement, onScroll: () => void, inset?: () => number): EdgeScroll;
 
+export declare function evenKeys(n: number): string[];
+
 export declare function holdPan(el: HTMLElement, pointer: number, dragging: () => boolean, also?: EventTarget | null): void;
+
+export declare function isOrderKey(key: unknown): key is string;
+
+export declare function keyBetween(a: string | null, b: string | null): string;
+
+export declare function keysBetween(a: string | null, b: string | null, n: number): string[];
 
 export declare function onThemeChange(el: Element, fn: () => void): () => void;
 
 export declare function paintedColor(el: Element): ((color: string, over: string) => string) | null;
 
-export declare function placeInOrder(els: Iterable<Element>): void;
+export declare function placeInOrder(els: Iterable<Element>, stays?: (el: Element) => boolean): void;
 
 export declare function placeTooltip(anchor: TooltipAnchor, w: number, h: number, width: number, height: number, rtl: boolean): {
     x: number;
@@ -137,6 +187,8 @@ export declare function placeTooltip(anchor: TooltipAnchor, w: number, h: number
 };
 
 export declare function printPages(pages: readonly Scene[]): Promise<void>;
+
+export declare function ranksBetween(order: RankOrder, left: string | null | undefined, right: string | null | undefined, n: number): string[] | null;
 
 export declare function readDensity(el: Element): number;
 
@@ -151,4 +203,6 @@ export declare function screenTextWidth(el: Element): ((s: string, size: number,
 export declare function toPng(scene: Scene, options?: PngOptions): Promise<Blob>;
 
 export declare function toSvgElement(scene: Scene, options?: SvgOptions): SVGSVGElement;
+
+export declare function watchMenu<R>(root: HTMLElement, hit: (target: Element) => Omit<OpenInfo<R>, 'event'> | null, onMenu: (menu: MenuInfo<R>) => void): () => void;
 ```

@@ -258,7 +258,7 @@ export declare class Carousel<T> {
     readonly itemLabel: import("@angular/core").InputSignal<((item: T, index: number) => string) | undefined>;
     readonly page: import("@angular/core").InputSignal<number | undefined>;
     readonly defaultPage: import("@angular/core").InputSignal<number | undefined>;
-    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 4 | 5 | 6> | undefined>;
+    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 6 | 5 | 4> | undefined>;
     readonly step: import("@angular/core").InputSignal<number | "auto">;
     readonly align: import("@angular/core").InputSignal<"start" | "end" | "center">;
     readonly gap: import("@angular/core").InputSignal<Gap | undefined>;
@@ -979,7 +979,7 @@ export declare class Link {
 }
 
 export declare class Marker {
-    readonly variant: import("@angular/core").InputSignal<"plain" | "border" | undefined>;
+    readonly variant: import("@angular/core").InputSignal<"border" | "plain" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"primary" | "danger" | undefined>;
     readonly live: import("@angular/core").InputSignal<"polite" | "assertive" | undefined>;
     constructor();
@@ -1092,6 +1092,7 @@ export declare class MessageTime {
 }
 
 export declare class MonthPicker extends Sized<MonthMessages> {
+    readonly unit: import("@angular/core").InputSignal<"month" | "quarter" | undefined>;
     readonly isMonthDisabled: import("@angular/core").InputSignal<((month: string) => boolean) | undefined>;
     readonly placeholder: import("@angular/core").InputSignal<string | undefined>;
     protected mount(root: HTMLElement, state: DateState): DateHandle;
@@ -2068,7 +2069,7 @@ export declare class Text {
     readonly size: import("@angular/core").InputSignal<"xs" | "sm" | "md" | "lg" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | "muted" | undefined>;
     readonly weight: import("@angular/core").InputSignal<"bold" | "medium" | undefined>;
-    readonly clamp: import("@angular/core").InputSignal<1 | 2 | 3 | 4 | 5 | 6 | undefined>;
+    readonly clamp: import("@angular/core").InputSignal<1 | 2 | 3 | 6 | 5 | 4 | undefined>;
     constructor();
 }
 
@@ -2250,6 +2251,7 @@ export declare class TreeSelect extends FormControlInputs {
     readonly valueChange: import("@angular/core").OutputEmitterRef<string[]>;
     readonly multiple: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly checkStrategy: import("@angular/core").InputSignal<NonNullable<"leaf" | "trunk" | "branch" | "independent" | undefined>>;
+    readonly searchable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly leavesOnly: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly labelFor: import("@angular/core").InputSignal<((value: string) => string | undefined) | undefined>;
     readonly defaultExpanded: import("@angular/core").InputSignal<readonly string[] | undefined>;
@@ -2265,11 +2267,20 @@ export declare class TreeSelect extends FormControlInputs {
     private readonly now;
     private readonly kept;
     protected readonly open: import("@angular/core").WritableSignal<boolean>;
+    protected readonly query: import("@angular/core").WritableSignal<string>;
+    protected readonly found: import("@angular/core").Signal<import("@flowact/ui").TreeSearch<import("./item-icon.ts").IconSource> | undefined>;
+    protected readonly merges: import("@angular/core").Signal<boolean>;
+    protected readonly status: import("@angular/core").Signal<string>;
+    protected readonly keys: typeof mountTreeSearch;
+    protected readonly glass: (el: Element | null | undefined) => void;
     protected readonly current: import("@angular/core").Signal<readonly string[]>;
     protected readonly words: import("@angular/core").Signal<{
         placeholder: string;
         options: string;
         clear: string;
+        search: string;
+        results: (count: number) => string;
+        empty: string;
         expanded?: string;
         collapsed?: string;
         loading?: (label: string) => string;
@@ -2292,6 +2303,7 @@ export declare class TreeSelect extends FormControlInputs {
     constructor();
     protected expanded(): string[];
     protected put(next: readonly string[]): void;
+    protected check(next: string[]): void;
     protected choose(next: string[]): void;
     protected act(one: string): void;
     protected clear(): void;

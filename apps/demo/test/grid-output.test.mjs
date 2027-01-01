@@ -499,3 +499,17 @@ test('PNG and print helpers take the paged scene', { skip, timeout: 180_000 }, a
   assert.equal(got.left, 0, 'the print root is removed after printing');
   await context.close();
 });
+
+test('a grid with pages and merged cells gives every row its value, and `rows` the page shown', { skip }, async () => {
+  const { tab, context } = await open('rows=25&cols=3&page=10&merge');
+  await tab.evaluate(TABLE);
+  const got = await tab.evaluate(async () => {
+    const read = (options) => window.tableOf(window.output.gridScene(window.grid, { fonts: window.fonts, ...options })).slice(1).map((row) => row.slice(0, 2).map((c) => c.texts.map((t) => t.text).join('')).join(' '));
+    window.grid.setPage({ page: 2, size: 10 });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return [read({}), read({ rows: { from: 0, to: 2 } })];
+  });
+  const row = (id) => `r${id}c0 g${Math.floor(id / 3)}`;
+  assert.deepEqual(got, [Array.from({ length: 25 }, (_, id) => row(id)), [row(10), row(11)]]);
+  await context.close();
+});

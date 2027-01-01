@@ -6,9 +6,9 @@
  * the keyboard focuses, both as Teleport children of this component. `presetChange`, `dateChange`, `selectionChange` and `open` are emitted; the view instance is exposed as `engine`.
  */
 import type { Connection, Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
 import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { defined, given, keep, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -41,6 +41,7 @@ export const TimelineView = defineComponent({
     itemColor: { type: Function as PropType<Options['itemColor']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    dropIn: { type: Function as PropType<Options['dropIn']> },
     filter: { type: Function as PropType<Options['filter']> },
     /** Default true, as in the core, so an absent prop is not false. */
     undated: { type: Boolean as PropType<boolean | undefined>, default: undefined },
@@ -69,8 +70,10 @@ export const TimelineView = defineComponent({
     dateChange: (_: TimelineEngine['date']) => true,
     selectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const contents = createTeleports();
     const engine = shallowRef<TimelineEngine | null>(null);
@@ -95,6 +98,7 @@ export const TimelineView = defineComponent({
         onDateChange: (d) => emit('dateChange', d),
         onSelectionChange: (c) => emit('selectionChange', c),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });
     };
     const destroy = (): void => {

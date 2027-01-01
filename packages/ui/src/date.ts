@@ -6,6 +6,7 @@ import { FIELD_CLASS } from './field.ts';
 import { FIELD_NAMES, focusInside } from './page.ts';
 import { adoptWith } from './style.ts';
 import type { Attrs } from './types.ts';
+import { weekOf, weekRules } from './week.ts';
 
 /** Both ends as `YYYY-MM-DD`, the last day included; null for an end that is not set. */
 export interface DateRange {
@@ -23,6 +24,8 @@ export type DateMessages = Pick<
 > & {
   /** Names a picker nothing else names. */
   date: string;
+  /** Shown in a DatePicker of weeks, after the first day of the week. */
+  weekOf: (week: number, year: number) => string;
   /** Shown, and keeps the form from being sent, while the entered date is one that cannot be picked. */
   unavailable: string;
 };
@@ -45,9 +48,9 @@ export interface DateOptions {
   endName?: string;
   /** BCP 47 locale of the texts, the order of the parts and the calendar. Default: the browser's. */
   locale?: string;
-  /** First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1. */
+  /** First day of a week, whatever the locale: 1 for Monday, 0 for Sunday, up to 6 for Saturday. Default: 1, and with `unit="week"` the locale's. */
   weekStart?: number;
-  /** Shows ISO week numbers. */
+  /** Shows ISO week numbers. With `unit="week"` they are always there, and numbered as the locale does. */
   weekNumbers?: boolean;
   /** Months side by side, for a range only. Default: 2 in a DatePicker, 1 in a Calendar. */
   months?: number;
@@ -56,8 +59,17 @@ export interface DateOptions {
 
 /** The value of one date or, with `range`, of a start and an end. Leave `value` out to let the component keep it. */
 export type DateBinding =
-  | { range?: false; value?: string | null; defaultValue?: string | null; onChange?: (value: string | null) => void }
-  | { range: true; value?: DateRange | null; defaultValue?: DateRange | null; onChange?: (value: DateRange | null) => void };
+  | {
+      range?: false;
+      /**
+       * With `'week'` a pick takes the whole week, as `locale` starts and numbers it. The value is the first day of that
+       * week, and any other day of it is read as that one. `min` and `max` let in the weeks that hold them, and
+       * `isDateDisabled` is asked about the first day. Default: `'day'`.
+       */
+      unit?: 'day' | 'week';
+      value?: string | null; defaultValue?: string | null; onChange?: (value: string | null) => void;
+    }
+  | { range: true; unit?: undefined; value?: DateRange | null; defaultValue?: DateRange | null; onChange?: (value: DateRange | null) => void };
 
 export interface DatePickerOptions extends DateOptions {
   size?: 'sm' | 'md' | 'lg';
@@ -77,6 +89,8 @@ export type CalendarProps = DateOptions & DateBinding;
 /** What a framework package hands over on every render. */
 export interface DateState extends DatePickerOptions {
   range?: boolean;
+  /** `'week'` in a DatePicker or a Calendar, `'quarter'` in a MonthPicker. */
+  unit?: 'day' | 'week' | 'month' | 'quarter' | undefined;
   value?: DateValue | undefined;
   defaultValue?: DateValue | undefined;
   onChange?: ((value: DateValue) => void) | undefined;
@@ -93,12 +107,12 @@ export interface DateHandle {
 
 /** The props the wrappers read. The rest goes to the root element, `id` and ARIA to the control. */
 export const DATE_PROPS = [
-  'range', 'value', 'defaultValue', 'onChange', 'min', 'max', 'isDateDisabled', 'unbroken', 'disabled', 'readOnly', 'required', 'name', 'endName', 'locale', 'weekStart', 'weekNumbers', 'months', 'messages', 'size', 'clearable', 'presets',
+  'range', 'unit', 'value', 'defaultValue', 'onChange', 'min', 'max', 'isDateDisabled', 'unbroken', 'disabled', 'readOnly', 'required', 'name', 'endName', 'locale', 'weekStart', 'weekNumbers', 'months', 'messages', 'size', 'clearable', 'presets',
   // TimePicker, DateTimePicker and MonthPicker go through the same wrappers.
   'step', 'seconds', 'hourCycle', 'picker', 'isTimeDisabled', 'isMonthDisabled', 'placeholder',
 ] as const;
 
-const OWN: Pick<DateMessages, 'date' | 'unavailable'> = { date: 'Date', unavailable: 'This date is not available' };
+const OWN: Pick<DateMessages, 'date' | 'weekOf' | 'unavailable'> = { date: 'Date', weekOf: (week, year) => `Week ${week}, ${year}`, unavailable: 'This date is not available' };
 export const DATE_MESSAGES: DateMessages = { ...DEFAULT_MESSAGES, ...OWN };
 
 /** Splits what is left of the props into the control's (`id`, `aria-*`) and the root element's. */
@@ -119,7 +133,7 @@ const DATE_CSS =
   '.fs-date-picker .fs-date-fixed .fs-time-clear{display:none}.fs-date-picker .fs-time-field.is-disabled > .fs-btn:disabled{opacity:1}' +
   // The length of a range is read out with the group. As a line of text it would move what is below on every pick.
   '.fs-date-picker .fs-time-range-length{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
-  '.fs-date-note:empty{display:none}' +
+  '.fs-date-note:empty{display:none}.fs-date-week{color:var(--fs-muted-fg);white-space:nowrap}.fs-date-week:empty{display:none}' +
   // The basic picker takes days. Picking a whole month belongs to the schedule views.
   ':is(.fs-date-picker,.fs-calendar) .fs-date-grid > .fs-date-grid-head{display:none}' +
   // The popover's lists: presets and times.
@@ -137,6 +151,18 @@ const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / DAY;
 const isoOf = (day: number): string => new Date(day * DAY).toISOString().slice(0, 10);
 /** A `YYYY-MM-DD` that names a day, else null: an app's value may be any text. */
 const checked = (iso: string | null | undefined): string | null => (iso && /^\d{4}-\d\d-\d\d$/.test(iso) && !Number.isNaN(dayOf(iso)) && isoOf(dayOf(iso)) === iso ? iso : null);
+const byWeek = (state: DateState): boolean => state.unit === 'week' && state.range !== true;
+/** As `checked`, and with weeks the first day of the week that day is in. */
+const dayText = (iso: string | null | undefined, state: DateState): string | null => {
+  const day = checked(iso);
+  return day !== null && byWeek(state) ? isoOf(weekOf(dayOf(day), weekRules(state.locale, state.weekStart)).start) : day;
+};
+/** What a grid of weeks takes more than one of days. */
+const weekGrid = (state: DateState) => {
+  if (!byWeek(state)) return { weekNumbers: state.weekNumbers === true };
+  const weekNumbering = weekRules(state.locale, state.weekStart);
+  return { unit: 'week', weekStart: weekNumbering.firstDay, weekNumbering } as const;
+};
 const EMPTY: DateRange = { start: null, end: null };
 type Check = (text: string | null | undefined, state: DateState) => string | null;
 declare const process: { env: Record<string, string | undefined> };
@@ -246,7 +272,7 @@ export function guardOptions(list: HTMLElement | null, blocked: (index: number) 
 }
 
 /** The value both components keep over their native date inputs, the one a form reads. */
-export function store(root: HTMLElement, first: DateState, written: (byApp: boolean) => void, accepted: () => DateRange | undefined, typing: () => boolean = () => false, valid: Check = checked, form = 'YYYY-MM-DD') {
+export function store(root: HTMLElement, first: DateState, written: (byApp: boolean) => void, accepted: () => DateRange | undefined, typing: () => boolean = () => false, valid: Check = dayText, form = 'YYYY-MM-DD') {
   const take = (text: string | null | undefined, of: DateState): string | null => {
     const taken = valid(text, of);
     if (text && taken === null) misread(text, form);
@@ -318,6 +344,11 @@ export function store(root: HTMLElement, first: DateState, written: (byApp: bool
       return current;
     },
     read: readAs,
+    /** Writes the value where the text says another day of its week. */
+    settle() {
+      const text = inputs[0]?.value;
+      if (text && text !== current.start && valid(text, state) === current.start) write(current);
+    },
     /** Takes over new inputs that already show `current`. */
     adopt(next: readonly HTMLInputElement[]) {
       inputs = next;
@@ -374,12 +405,12 @@ const DATE: PickerKind = {
   type: 'date',
   messages: DATE_MESSAGES,
   word: (state) => state.messages?.date ?? OWN.date,
-  check: checked,
+  check: dayText,
   form: 'YYYY-MM-DD',
   value: (iso) => dayOf(iso) * DAY,
   blocked: unavailable,
   options: (state, dateGrid) => ({ dateOnly: true, dateGrid, weekStart: state.weekStart ?? 1 }),
-  shape: (state) => [state.weekStart, state.weekNumbers, state.months],
+  shape: (state) => [state.unit, state.weekStart, state.weekNumbers, state.months],
 };
 
 /** Fills `root` with the date editor. Client only: the server draws the root empty. */
@@ -391,9 +422,11 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
   let guard: { mark(): void } | undefined;
   let limitsChanged: (() => void) | undefined;
   const grid: DateGrid = (context) =>
-    dateGrid({ ...context, weekNumbers: kept.state.weekNumbers === true, limits: () => limitsOf(kept.state), watchLimits: (changed) => void (limitsChanged = changed) });
+    dateGrid({ ...context, ...weekGrid(kept.state), limits: () => limitsOf(kept.state), watchLimits: (changed) => void (limitsChanged = changed) });
   let inputs: HTMLInputElement[] = [];
   let notes: HTMLElement[] = [];
+  /** The number of the week, after the date in a picker of weeks. */
+  let week: HTMLElement | undefined;
   let flagged: string[] = [];
   let shape = '';
   /** From the first key in the text of the date until focus leaves that text. */
@@ -411,6 +444,12 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
   /** Marks a complete date that cannot be picked. A part-typed one is the editor's own business. */
   function check() {
     const text = kept.state.messages?.unavailable ?? kind.messages.unavailable;
+    if (week) {
+      const first = kind.check(inputs[0]!.value, kept.state);
+      const { number, year } = first === null ? { number: 0, year: 0 } : weekOf(dayOf(first), weekRules(kept.state.locale, kept.state.weekStart));
+      const words = first === null ? '' : (kept.state.messages?.weekOf ?? OWN.weekOf)(number, year);
+      if (week.textContent !== words) week.textContent = words;
+    }
     inputs.forEach((input, i) => {
       const iso = kind.check(input.value, kept.state);
       const bad = iso !== null && (kind.blocked(kept.state, iso) || (i === 1 && broken(kept.state, kind.check(inputs[0]!.value, kept.state), iso)));
@@ -453,7 +492,7 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
       input.min = kind.check(state.min, state) ?? '';
       input.max = kind.check(state.max, state) ?? (kind.type === 'date' ? '9999-12-31' : '');
       const own = input.dataset['fsNote'] ??= input.getAttribute('aria-describedby') ?? '';
-      const ids = [described, own, notes[i]!.id].filter(Boolean).join(' ');
+      const ids = [described, own, week?.id, notes[i]!.id].filter(Boolean).join(' ');
       if (input.getAttribute('aria-describedby') !== ids) input.setAttribute('aria-describedby', ids);
       // The app took its mark back.
       if (marked && aria['aria-invalid'] === undefined && !flagged[i] && !input.validity.customError) input.removeAttribute('aria-invalid');
@@ -472,7 +511,7 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
     const at = (iso: string | null) => (iso === null ? null : ({ wall: kind.value(iso), dateOnly: kind.type === 'date' } as TimeEditorOptions['value']));
     const options = {
       label: nameOf(root, state, kind.word(state)),
-      segmentedInput,
+      segmentedInput: kind === DATE && byWeek(state) ? (context: Parameters<typeof segmentedInput>[0]) => segmentedInput({ ...context, dayStep: 7 }) : segmentedInput,
       readOnly: state.readOnly === true,
       locale: state.locale,
       messages: messagesFor(() => kept.state, kind.messages),
@@ -506,6 +545,13 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
       editor.element.append(note);
       return note;
     });
+    week = undefined;
+    if (kind === DATE && byWeek(state)) {
+      week = root.ownerDocument.createElement('span');
+      week.className = 'fs-date-week';
+      week.id = `fs-date${++serial}-week`;
+      editor.element.querySelector('.fs-segments')!.after(week);
+    }
     kept.adopt(inputs);
     guard = kind.guard?.(editor.element, () => kept.state);
     dress();
@@ -515,11 +561,13 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
     const text = (e.target as HTMLElement).closest('.fs-segments');
     if (typing && text && !text.contains(e.relatedTarget as Node | null)) {
       typing = false;
-      kept.update(kept.state);
+      if (!kept.update(kept.state) && week) kept.settle();
     }
     check();
   };
   const onKey = (e: KeyboardEvent) => {
+    // Enter may send the form with the text as it stands, and an arrow goes on from the first day of the week.
+    if (week && ['Enter', 'ArrowUp', 'ArrowDown'].includes(e.key)) kept.settle();
     if (e.key !== 'Tab' && (e.target as HTMLElement).closest('.fs-segments')) typing = true;
   };
   // WebKit does not focus a button that was clicked, and a popover that closes gives focus back to whatever had it.
@@ -570,14 +618,14 @@ export function mountCalendar(root: HTMLElement, first: DateState): DateHandle {
   let inputs: HTMLInputElement[] = [];
   let grid: InlineDateGrid | undefined;
   let shape = '';
-  const shapeOf = (s: DateState) => JSON.stringify([s.range, s.locale, s.weekStart, s.weekNumbers, s.months, nameOf(root, s), textsOf(s)]);
+  const shapeOf = (s: DateState) => JSON.stringify([s.range, s.unit, s.locale, s.weekStart, s.weekNumbers, s.months, nameOf(root, s), textsOf(s)]);
   const kept = store(
     root,
     first,
     (byApp) => {
       if (byApp) grid?.update();
     },
-    () => ({ start: checked(inputs[0]!.value), end: checked(inputs[1]?.value) }),
+    () => ({ start: dayText(inputs[0]!.value, kept.state), end: dayText(inputs[1]?.value, kept.state) }),
   );
 
   const dress = () => {
@@ -618,7 +666,7 @@ export function mountCalendar(root: HTMLElement, first: DateState): DateHandle {
       label: nameOf(root, state),
       locale: state.locale,
       weekStart: state.weekStart ?? 1,
-      weekNumbers: state.weekNumbers === true,
+      ...weekGrid(state),
       months: state.months ?? 1,
       messages: messagesFor(() => kept.state),
     });

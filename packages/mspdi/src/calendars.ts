@@ -1,4 +1,4 @@
-import { WorkCalendar, type CalendarSpec, type DayHours, type ResourceSource } from '@flowact/scheduling';
+import { WorkCalendar, type CalendarSpec, type Capacity, type CapacityInterval, type DayHours, type Minute, type ResourceSource } from '@flowact/scheduling';
 import { put } from './fields.ts';
 import { slot } from './order.ts';
 import { integer, mspdiText, truthy, type MspdiElement, type MspdiFile, type MspdiRecord } from './read.ts';
@@ -11,7 +11,10 @@ export interface MspdiCalendars {
   readonly calendar: WorkCalendar;
   /** Every `Calendar` by id, each with what it inherits from its base calendar. */
   readonly calendars: ReadonlyMap<string, WorkCalendar>;
-  /** A resource's `CalendarUID` when `calendars` holds it, and its `MaxUnits` (1 is 100%). */
+  /**
+   * A resource's `CalendarUID` when `calendars` holds it, and its units (1 is 100%): the intervals of its
+   * `AvailabilityPeriods` when they change over time, else its `MaxUnits`.
+   */
   readonly resources: Required<Pick<ResourceSource<MspdiRecord>, 'calendar' | 'capacity'>>;
 }
 
@@ -298,12 +301,56 @@ export function mspdiCalendars(file: MspdiFile): MspdiCalendars {
         return id !== undefined && calendars.has(id) ? id : undefined;
       },
       capacity(r) {
+        const periods = availability(r);
+        if (periods.length > 1 || periods.some((p) => p.start !== undefined || p.end !== undefined)) return periods;
         const text = mspdiText(r, 'MaxUnits')?.trim();
         const n = text ? Number(text) : NaN;
-        return Number.isFinite(n) && n >= 0 ? n : undefined;
+        return Number.isFinite(n) && n >= 0 ? n : periods[0]?.units;
       },
     },
   };
+}
+
+/** An `AvailableFrom` up to the first of these and an `AvailableTo` from the second on are open sides. */
+const OPEN = ['1984-01-01T00:00:00', '2049-12-31T23:59:00'] as const;
+
+/** The `AvailabilityPeriods` of `r` with units and dates in order. An `AvailableTo` of 23:59 is the end of that day. */
+function availability(r: MspdiRecord): CapacityInterval[] {
+  const at = (e: MspdiElement, name: string) => {
+    const text = mspdiText(e, name)?.trim();
+    const v = text === undefined ? undefined : readTime(text, 'UTC');
+    return v && { text: text!, minute: Math.floor(v.wall / 60_000) };
+  };
+  return childrenNamed(child(r, 'AvailabilityPeriods'), 'AvailabilityPeriod').flatMap((p) => {
+    const from = at(p, 'AvailableFrom');
+    const to = at(p, 'AvailableTo');
+    const units = Number(mspdiText(p, 'AvailableUnits')?.trim() || NaN);
+    if (!Number.isFinite(units) || units < 0) return [];
+    const start = from && from.text > OPEN[0] ? (from.minute as Minute) : undefined;
+    const end = to && to.text < OPEN[1] ? ((to.minute + (to.text.slice(11, 16) === '23:59' ? 1 : 0)) as Minute) : undefined;
+    if (start !== undefined && end !== undefined && end <= start) return [];
+    return [{ ...(start !== undefined && { start }), ...(end !== undefined && { end }), units }];
+  });
+}
+
+/**
+ * The resource record `r` with the units of `capacity`, for a store edit that `writeMspdi` writes: a number as its
+ * `MaxUnits`, intervals as `AvailabilityPeriods` with their most units as `MaxUnits`. RangeError when units are not a
+ * number from 0 up, an interval ends before it starts, or two intervals overlap, which the file cannot hold.
+ */
+export function setMspdiCapacity(r: MspdiRecord, capacity: Capacity): MspdiRecord {
+  const list = typeof capacity === 'number' ? [{ units: capacity }] : [...capacity].sort((a, b) => (a.start ?? -Infinity) - (b.start ?? -Infinity));
+  if (list.some((c) => !(c.units >= 0 && Number.isFinite(c.units)))) throw new RangeError('MSPDI: capacity units must be a number from 0 up');
+  if (list.some((c, i) => (c.end ?? Infinity) <= (c.start ?? -Infinity) || (i > 0 && (list[i - 1]!.end ?? Infinity) > (c.start ?? -Infinity)))) throw new RangeError('MSPDI: capacity intervals must end after they start and not overlap');
+  const most = put(r as Parent & MspdiRecord, 'MaxUnits', String(Math.max(0, ...list.map((c) => c.units))));
+  if (typeof capacity === 'number') return putChild(most as Parent & MspdiRecord, 'AvailabilityPeriods', undefined);
+  // An end at midnight is written as the last minute of the day before, as the format holds a day's end.
+  const text = (t: number) => `${isoDay(Math.floor(t / 1440))}T${clockText(((t % 1440) + 1440) % 1440)}`;
+  const periods = list.map((c) => ({
+    name: 'AvailabilityPeriod',
+    children: [textElement('AvailableFrom', c.start === undefined ? OPEN[0] : text(c.start)), textElement('AvailableTo', c.end === undefined ? OPEN[1] : text(c.end % 1440 === 0 ? c.end - 1 : c.end)), textElement('AvailableUnits', String(c.units))],
+  }));
+  return putChild(most as Parent & MspdiRecord, 'AvailabilityPeriods', { name: 'AvailabilityPeriods', children: periods });
 }
 
 // Writing. An edit is a diff against what the reader found here, so every element it does not speak for keeps its

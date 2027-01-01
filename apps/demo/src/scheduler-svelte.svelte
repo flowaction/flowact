@@ -8,7 +8,7 @@
 <script lang="ts">
   import type { Id } from '@flowact/data';
   import type { WallTime } from '@flowact/recurrence';
-  import type { EventContentContext, Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
+  import type { CollapsedRows, EventContentContext, Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
   import { Scheduler, type SchedulerExports } from '@flowact/svelte';
   import { setContext } from 'svelte';
   import EventContent from './event-content.svelte';
@@ -28,6 +28,7 @@
   let calendar = $state.raw(options.calendar);
   let toolbar = $state.raw(options.toolbar);
   let selection = $state.raw(options.selection);
+  let collapsed = $state.raw(options.collapsed);
   let filter = $state.raw(options.filter);
   let tick = $state(0);
   // `?inline`: the same views and hours in a new array and a new object on every render, read with `tick` so `bump` passes them. Each is its own prop: a spread of a fresh object makes every prop read that object.
@@ -41,6 +42,7 @@
   };
   export const setCalendar = (same?: boolean): void => void (calendar = same ? lunchAgain() : LUNCH);
   export const setSelection = (ids: readonly Id[]): void => void (selection = ids);
+  export const setCollapsed = (rows: CollapsedRows): void => void (collapsed = rows);
   export const setFilter = (text?: string): void => void (filter = titleHas(text));
   export const shout = (): void => void (resources = shoutedResources);
   export const setTimeEditorMessages = (m: typeof timeEditorMessages): void => void (timeEditorMessages = m);
@@ -72,6 +74,7 @@
   {calendar}
   {toolbar}
   {selection}
+  {collapsed}
   {filter}
   views={inlineViewsProp}
   hours={inlineHoursProp}

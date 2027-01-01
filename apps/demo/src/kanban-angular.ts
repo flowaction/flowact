@@ -10,6 +10,7 @@ import { createApplication } from '@angular/platform-browser';
 import { Kanban, KanbanCard } from '@flowact/angular';
 import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
 import { boardOptions, callbacks, cardFields, customEditor, editorLog, events, log, meta, opens, readOnly, selections, signals, titleFilter, type KanbanDemo, type KanbanTime, type Task, type TaskSort } from './kanban-scenario.ts';
+import { menuHandler } from './menu-demo.ts';
 
 const PARENT = new InjectionToken<string>('parent-value');
 
@@ -66,7 +67,7 @@ performance.mark('fs:render-start');
                [cardDate]="o.cardDate" [cardEnd]="o.cardEnd" [overdue]="o.overdue" [now]="o.now" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                (selectionChange)="report($event)" (focusChange)="on.onFocusChange!($event)" (dragStart)="on.onDragStart!($event)"
                (dragCancel)="on.onDragCancel!($event)" (move)="on.onMove!($event)" (moveRefused)="on.onMoveRefused!($event)" (collapseChange)="on.onCollapseChange!($event)"
-               (open)="opened($event)">
+               (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsKanbanCard let-record><fs-card [task]="record" /></ng-template>
       <span class="projected">not drawn</span>
     </fs-kanban>
@@ -77,6 +78,7 @@ class App {
   readonly on = callbacks;
   readonly report = signals.onSelectionChange;
   readonly opened = signals.onOpen ?? ((): void => {});
+  readonly onMenu = menuHandler;
   readonly fields = readOnly ? undefined : cardFields(options);
   readonly editor = customEditor || late ? TitleEditor : undefined;
   readonly columns = signal<readonly ColumnDef[]>(options.columns);

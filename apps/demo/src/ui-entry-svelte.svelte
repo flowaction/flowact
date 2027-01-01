@@ -2,7 +2,7 @@
 <script lang="ts">
   import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, MaskedInput, Mention, SortableList, TreeSelect, type SelectItem } from '@flowact/ui-svelte';
   import { change } from './ui-basics-setup.ts';
-  import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
+  import { FAR, findPeople, FIXED, loadFar, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM } from './ui-entry-setup.ts';
   import { sent } from './ui-inputs-setup.ts';
 
   let phone = $state('0212345678');
@@ -11,6 +11,7 @@
   let busy = $state(false);
   let rooms = $state.raw(ROOMS);
   let place = $state.raw<readonly string[]>(['lyon']);
+  let far = $state.raw(FAR);
   let places = $state.raw<readonly string[]>([]);
   const search = (query: string) => (change('search', query), (busy = true), findPeople(query, (next) => ((found = next), (busy = false))));
 </script>
@@ -52,6 +53,9 @@
     <h2>TreeSelect</h2>
     <TreeSelect aria-label="Place" items={PLACES} bind:value={place} onChange={(next) => change('place', next.join('+'))} clearable />
     <TreeSelect aria-label="Places" items={PLACES} multiple bind:value={places} onChange={(next) => change('places', next.join('+'))} placeholder="Anywhere" />
+    <TreeSelect aria-label="Find a place" items={PLACES} searchable onChange={(next) => change('found', next.join('+'))} />
+    <TreeSelect aria-label="Find places" items={PLACES} searchable multiple checkStrategy="trunk" defaultValue={['moon']} onChange={(next) => change('founds', next.join('+'))} />
+    <TreeSelect aria-label="Find far" items={far} loadChildren={loadFar((next) => (far = next))} searchable multiple onChange={(next) => change('far', next.join('+'))} />
     <TreeSelect aria-label="Leaf only" items={PLACES} leavesOnly onChange={(next) => change('leaf', next.join('+'))} size="sm" />
     <TreeSelect aria-label="Unknown" items={PLACES} defaultValue={['mars']} labelFor={(value) => (value === 'mars' ? 'Mars' : undefined)} readOnly />
     <TreeSelect aria-label="Tree off" items={PLACES} defaultValue={['moon']} disabled />

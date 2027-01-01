@@ -6,6 +6,8 @@ const shared = {
   modelValue: { type: [String, Object] as PropType<DateValue>, default: undefined },
   defaultValue: { type: [String, Object] as PropType<DateValue>, default: undefined },
   range: Boolean,
+  /** With `'week'` a pick takes the whole week and the value is its first day. */
+  unit: String as PropType<'day' | 'week'>,
   min: String,
   max: String,
   isDateDisabled: Function as PropType<(date: string) => boolean>,

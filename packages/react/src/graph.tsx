@@ -36,6 +36,7 @@ export function Graph<R>(props: GraphProps<R>): ReactNode {
       ...options,
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       node: (el) => ({
         update: (record, index) => portals.set(el, () => latest.current.renderNode(record, index)),
         destroy: () => portals.delete(el),

@@ -120,6 +120,14 @@ export interface SceneRepeat {
   readonly start: number;
 }
 
+/** One mark of the drawing and what it means. `border` is the outline of a `bar`, its `color` without one. */
+export interface LegendEntry {
+  readonly label: string;
+  readonly mark: 'bar' | 'line' | 'diamond';
+  readonly color: string;
+  readonly border?: string;
+}
+
 /** A scene, or one page of it after `paginate`. */
 export interface Scene {
   readonly width: number;
@@ -133,6 +141,8 @@ export interface Scene {
   readonly items: readonly SceneItem[];
   readonly bands: SceneBands;
   readonly repeat: SceneRepeat;
+  /** What the marks of the drawing mean, for the legend of `pageFrame`. */
+  readonly legend?: readonly LegendEntry[];
   /** Characters no font has, from `layoutText`. A page from `paginate` carries the whole scene's list. */
   readonly missing: readonly MissingGlyph[];
 }

@@ -5,7 +5,7 @@
  * grid, its scroll position, and its focus survive them. Cells of columns with `cell` and editors
  * named in `editors` render through portals, inside the caller's React tree.
  */
-import type { Scalar } from '@flowact/data';
+import type { Id, Scalar } from '@flowact/data';
 import {
   createFilterPanel,
   createGrid,
@@ -21,6 +21,7 @@ import {
   type Grid as GridEngine,
   type PivotPanel as PivotPanelEngine,
   type PivotPanelOptions,
+  type RowDetailFactory,
 } from '@flowact/grid';
 import { createElement, useImperativeHandle, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
@@ -53,10 +54,12 @@ export interface GridEditor<R> {
   readonly ownsFocus?: (el: Element) => boolean;
 }
 
-export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors'> {
+export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors' | 'rowDetail'> {
   readonly columns: readonly GridColumn<R>[];
   /** React editors by the name a column gives in `editor`. Names are read when the grid is created. */
   readonly editors?: Readonly<Record<string, GridEditor<R>>>;
+  /** Draws the detail area of a record. See `GridOptions.rowDetail`. Whether the grid has one is read when it is created. */
+  readonly rowDetail?: (record: R, id: Id) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<GridEngine<R>>;
@@ -131,25 +134,33 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
   const portals = usePortals();
   const columns = useMemo(() => cellColumns(props.columns, portals), [props.columns, portals]);
   /** What the grid shows now, so a render applies only the props that changed. */
-  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection });
+  const applied = useRef({ columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, page: props.page, openDetails: props.openDetails, pinnedRows: props.pinnedRows });
   const recreate = useRecreate(CREATE.map((k) => props[k]));
 
   useLayoutEffect(() => {
     const p = latest.current;
-    const { className: _c, style: _s, ref: _r, editors, ...options } = p;
+    const { className: _c, style: _s, ref: _r, editors, rowDetail, ...options } = p;
+    const detail: RowDetailFactory<R> = (el, at) => {
+      const show = (next: typeof at): void => portals.set(el, () => latest.current.rowDetail?.(next.record, next.id));
+      show(at);
+      return { update: show, unmount: () => portals.delete(el) };
+    };
     const grid = createGrid<R>(host.current as HTMLDivElement, {
       ...options,
       columns,
+      ...(rowDetail && { rowDetail: detail }),
       editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, reactEditor(portals, () => latest.current.editors?.[name])])),
       onColumnStateChange: (s) => latest.current.onColumnStateChange?.(s),
       onFocusChange: (f) => latest.current.onFocusChange?.(f),
       onSelectionChange: (s) => latest.current.onSelectionChange?.(s),
       onOpen: (o) => latest.current.onOpen?.(o),
       onPaste: (r) => latest.current.onPaste?.(r),
+      onPageChange: (v) => latest.current.onPageChange?.(v),
+      onOpenDetailsChange: (v) => latest.current.onOpenDetailsChange?.(v),
       onRowsChange: (r) => latest.current.onRowsChange?.(r),
       onQueryChange: (q) => latest.current.onQueryChange?.(q),
     });
-    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection };
+    applied.current = { columns, rowClass: p.rowClass, rowHeights: p.rowHeights, search: p.search, query: p.query, columnState: p.columnState, selection: p.selection, page: p.page, openDetails: p.openDetails, pinnedRows: p.pinnedRows };
     engine.current = grid;
     return () => {
       engine.current = null;
@@ -172,7 +183,10 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
     if (props.query !== a.query) grid.setQuery(props.query ?? {});
     if (props.columnState !== a.columnState && props.columnState) grid.setColumnState(props.columnState);
     if (props.selection !== a.selection && props.selection) grid.setSelection(props.selection);
-    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection };
+    if (props.page !== a.page) grid.setPage(props.page ?? null);
+    if (props.openDetails !== a.openDetails) grid.setOpenDetails(props.openDetails ?? []);
+    if (props.pinnedRows !== a.pinnedRows) grid.setPinnedRows(props.pinnedRows ?? {});
+    applied.current = { columns, rowClass: props.rowClass, rowHeights: props.rowHeights, search: props.search, query: props.query, columnState: props.columnState, selection: props.selection, page: props.page, openDetails: props.openDetails, pinnedRows: props.pinnedRows };
   });
 
   return (

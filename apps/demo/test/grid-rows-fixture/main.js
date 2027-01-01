@@ -1,0 +1,82 @@
+// The row features of the Grid, for the grid-row-*.test.mjs files: `?case=<name>` picks the records and options of
+// cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
+// passes changed options, through the engine's setters without a wrapper. `?rows=<n>` is how many records a case makes.
+import { connect, createStore } from '@flowact/data';
+import { createGrid } from '@flowact/grid';
+import { cases } from './cases.js';
+
+const params = new URLSearchParams(location.search);
+const { store, options, detail, ...extra } = cases[params.get('case')](params);
+const root = document.getElementById('root');
+let set;
+let engine;
+
+if (params.get('wrapper') === 'react') {
+  const [{ createElement, useState }, { flushSync }, { createRoot }, { Grid }] = await Promise.all([import('react'), import('react-dom'), import('react-dom/client'), import('@flowact/react')]);
+  let ref = null;
+  function Page() {
+    const [given, give] = useState(options);
+    set = (next) => flushSync(() => give((g) => ({ ...g, ...next })));
+    const rowDetail = (r) => createElement('div', { className: 'detail' }, createElement('h3', null, r.name), createElement('input', { 'aria-label': 'Note' }), createElement('div', { className: 'tall' }, createElement('div')));
+    return createElement(Grid, { ...given, ...(detail && { rowDetail }), ref: (g) => void (ref = g) });
+  }
+  flushSync(() => createRoot(root).render(createElement(Page)));
+  engine = () => ref;
+} else if (params.get('wrapper') === 'vue') {
+  const [{ createApp, h, nextTick, shallowRef }, { Grid }] = await Promise.all([import('vue'), import('@flowact/vue')]);
+  const given = shallowRef(options);
+  const grid = shallowRef(null);
+  createApp({ setup: () => () => h(Grid, { ...given.value, ref: grid }, detail && { rowDetail: ({ record }) => h('div', { class: 'detail' }, [h('h3', record.name), h('input', { 'aria-label': 'Note' }), h('div', { class: 'tall' }, h('div'))]) }) }).mount(root);
+  set = (next) => {
+    given.value = { ...given.value, ...next };
+    return nextTick();
+  };
+  engine = () => grid.value?.engine;
+} else if (params.get('wrapper') === 'angular') {
+  const [{ mountAngular }, { Grid, GridDetail }, { Component, ViewChild }] = await Promise.all([import('../angular-mount.js'), import('@flowact/angular'), import('@angular/core')]);
+  /** The template a detail needs, compiled here: a page in JavaScript has no decorators. */
+  class DetailPage {
+    static propDecorators = { grid: [{ type: ViewChild, args: [Grid] }] };
+  }
+  Component({
+    selector: 'detail-page',
+    inputs: ['given', 'openDetails'],
+    imports: [Grid, GridDetail],
+    template: `<fs-grid [source]="given.source" [columns]="given.columns" [label]="given.label" [openDetails]="openDetails" (openDetailsChange)="given.onOpenDetailsChange($event)">
+      <ng-template fsGridDetail let-record><div class="detail"><h3>{{ record.name }}</h3><input aria-label="Note" /><div class="tall"><div></div></div></div></ng-template>
+    </fs-grid>`,
+  })(DetailPage);
+  const { onPageChange, ...inputs } = options;
+  // An input `set` changes later has to be bound from the start.
+  const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options, openDetails: undefined } : { pinnedRows: undefined, page: undefined, ...inputs });
+  if (onPageChange) app.instance.pageChange.subscribe(onPageChange);
+  set = (next) => app.set(next);
+  engine = () => (detail ? app.instance.grid : app.instance)?.engine;
+} else if (params.get('wrapper') === 'svelte') {
+  const [{ flushSync, mount }, { default: Page }] = await Promise.all([import('svelte'), import('./grid.svelte')]);
+  const app = mount(Page, { target: root, props: { options, detail } });
+  flushSync();
+  set = (next) => {
+    app.set(next);
+    flushSync();
+  };
+  engine = () => app.engine();
+} else {
+  const rowDetail = (el, { record }) => {
+    const box = Object.assign(document.createElement('div'), { className: 'detail', innerHTML: '<h3></h3><input aria-label="Note"><div class="tall"><div></div></div>' });
+    const show = (r) => void (box.firstChild.textContent = r.name);
+    show(record);
+    el.append(box);
+    return { update: (next) => show(next.record), unmount: () => void (window.unmounted = (window.unmounted ?? 0) + 1) };
+  };
+  const grid = createGrid(root, { ...options, ...(detail && { rowDetail }) });
+  set = (next) => {
+    for (const [k, v] of Object.entries(next)) grid[`set${k[0].toUpperCase()}${k.slice(1)}`](v);
+  };
+  engine = () => grid;
+}
+
+Object.defineProperty(window, 'grid', { get: engine });
+Object.assign(window, { store, set, ...extra, first: engine() });
+// For a test that builds its own grid on the page.
+window.lib = { connect, createGrid, createStore };

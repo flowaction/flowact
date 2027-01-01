@@ -57,7 +57,7 @@ export const DateTimePicker = defineComponent({
 export const MonthPicker = defineComponent({
   name: 'FsMonthPicker',
   inheritAttrs: false,
-  props: { ...shared, isMonthDisabled: Function as PropType<(month: string) => boolean>, placeholder: String, messages: Object as PropType<Partial<MonthMessages>> },
+  props: { ...shared, unit: String as PropType<'month' | 'quarter'>, isMonthDisabled: Function as PropType<(month: string) => boolean>, placeholder: String, messages: Object as PropType<Partial<MonthMessages>> },
   emits,
   setup: (props, { attrs, emit }) => dateSetup(mountMonthPicker, 'fs-month-picker', props, attrs, said(emit)),
 });

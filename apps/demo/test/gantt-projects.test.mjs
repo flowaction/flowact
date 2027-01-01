@@ -54,3 +54,21 @@ for (const page of PAGES) {
     assert.ok(critical > 0 && critical < bars, `${critical} of ${bars} bars on screen are critical`);
   });
 }
+
+test('a change of project alone measures the critical path again', { skip }, async () => {
+  const tab = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await tab.goto(`${base}/gantt.html?tasks=300&projects`);
+  await tab.waitForFunction(() => window.gantt);
+  await tab.evaluate(() => {
+    const { ganttOptions: o } = window;
+    window.gantt.destroy();
+    window.gantt = window.createGantt(document.getElementById('root'), { ...o, fields: { ...o.fields, projectKey: (r) => r.project ?? o.fields.projectKey(r) } });
+  });
+  await tab.waitForFunction(() => document.querySelector('.fs-gantt-bar[data-critical]'));
+  // The first project joins the last, which ends the schedule far below, so nothing on screen is critical any more.
+  await tab.evaluate(() => window.store.transact((d) => d.update('p0', (r) => ({ ...r, project: 'p2' }))));
+  await tab.waitForFunction(() => !document.querySelector('.fs-gantt-bar[data-critical]'), null, { timeout: 5000 });
+  await tab.evaluate(() => window.store.undo());
+  await tab.waitForFunction(() => document.querySelector('.fs-gantt-bar[data-critical]'), null, { timeout: 5000 });
+  await tab.close();
+});

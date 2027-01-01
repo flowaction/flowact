@@ -20,6 +20,7 @@
   let layers = $state.raw(options.layers);
   let alternative = $state.raw(options.alternative ?? null);
   let baselines = $state.raw(options.baselines);
+  let collapsed = $state.raw(options.collapsed);
   let cals = $state.raw<ScheduleCalendars>({ calendar: options.calendar, ...(options.calendars && { calendars: options.calendars }) });
   let columns = $state.raw(options.columns);
   let timeEditorMessages = $state.raw(options.timeEditorMessages);
@@ -49,6 +50,7 @@
   export const setLayers = (l: typeof layers): void => void (layers = l);
   export const setAlternative = (a: typeof alternative): void => void (alternative = a);
   export const setBaselines = (b: typeof baselines): void => void (baselines = b);
+  export const setCollapsed = (rows: typeof collapsed): void => void (collapsed = rows);
   export const setCalendars = (c: ScheduleCalendars): void => void (cals = c);
   export const setColumns = (n: number): void => void (columns = options.columns.slice(0, n));
   export const setTimeEditorMessages = (m: typeof timeEditorMessages): void => void (timeEditorMessages = m);
@@ -75,4 +77,4 @@
   <span data-parent={parentValue}>{tooltipText(ctx)}</span>
 {/snippet}
 
-<Gantt bind:this={gantt} {...rest} {...(coreBar ? { bar } : {})} {...(coreTooltip ? { tooltip } : {})} {zoom} {columnState} {selection} {markers} {statusDate} {layers} {alternative} {baselines} {columns} {timeEditorMessages} {messages} calendar={cals.calendar} calendars={cals.calendars} cells={{ duration: days }} critical={livePage ? critical : rest.critical} hideNonWorking={livePage ? hideNonWorking : rest.hideNonWorking} barColor={liveColorProp} readOnly={liveLockProp} zoomLevels={inlineLevels} />
+<Gantt bind:this={gantt} {...rest} {...(coreBar ? { bar } : {})} {...(coreTooltip ? { tooltip } : {})} {zoom} {columnState} {selection} {markers} {statusDate} {layers} {alternative} {baselines} {collapsed} {columns} {timeEditorMessages} {messages} calendar={cals.calendar} calendars={cals.calendars} cells={{ duration: days }} critical={livePage ? critical : rest.critical} hideNonWorking={livePage ? hideNonWorking : rest.hideNonWorking} barColor={liveColorProp} readOnly={liveLockProp} zoomLevels={inlineLevels} />

@@ -66,6 +66,7 @@
   {...callbacks}
   onSelectionChange={signals.onSelectionChange}
   onOpen={signals.onOpen}
+  onMenu={signals.onMenu}
   {selection}
   {zone}
   {calendar}

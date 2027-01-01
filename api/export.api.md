@@ -63,6 +63,13 @@ export declare class ImportError extends Error {
 
 export type ImportErrorCode = 'max-bytes' | 'max-rows' | 'max-cells' | 'max-uncompressed' | 'unterminated-quote' | 'corrupt-zip' | 'zip64' | 'encrypted' | 'unsupported-compression' | 'not-xlsx' | 'doctype' | 'bad-xml';
 
+export interface LegendEntry {
+    readonly label: string;
+    readonly mark: 'bar' | 'line' | 'diamond';
+    readonly color: string;
+    readonly border?: string;
+}
+
 export interface MergeRange {
     readonly row: number;
     readonly col: number;
@@ -87,14 +94,34 @@ export declare class OutputError extends Error {
 
 export type OutputErrorCode = 'font-format' | 'color' | 'image' | 'rtl-direction' | 'rtl-text';
 
+export interface PageFrame {
+    height(scene: Scene, width: number): number;
+    draw(scene: Scene, width: number, page: number, pages: number): {
+        readonly items: readonly SceneItem[];
+        readonly missing?: readonly MissingGlyph[];
+    };
+}
+
+export interface PageFrameOptions {
+    readonly title?: readonly {
+        readonly label: string;
+        readonly value: string;
+    }[];
+    readonly pageNumber?: boolean | ((page: number, pages: number) => string);
+    readonly legend?: boolean | readonly LegendEntry[];
+}
+
 export interface PageOptions {
     readonly size?: PageSize;
     readonly orientation?: 'portrait' | 'landscape';
     readonly margin?: number;
-    readonly scale?: number | 'fit-width';
+    readonly scale?: number | 'fit-width' | {
+        readonly pages: number;
+    };
+    readonly frame?: PageFrame;
 }
 
-export type PageSize = 'A4' | 'Letter' | {
+export type PageSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0' | 'Letter' | 'Tabloid' | 'ANSI C' | 'ANSI D' | 'ANSI E' | {
     readonly width: number;
     readonly height: number;
 };
@@ -150,6 +177,7 @@ export interface Scene {
     readonly items: readonly SceneItem[];
     readonly bands: SceneBands;
     readonly repeat: SceneRepeat;
+    readonly legend?: readonly LegendEntry[];
     readonly missing: readonly MissingGlyph[];
 }
 
@@ -371,6 +399,8 @@ export declare function dateSerial(date: DateParts): number | null;
 export declare function decodeXml(s: string): string;
 
 export declare function layoutText(text: string, fonts: readonly Font[], options: TextOptions): TextLayout;
+
+export declare function pageFrame({ title, pageNumber, legend }: PageFrameOptions): PageFrame;
 
 export declare function paginate(scene: Scene, options?: PageOptions): Scene[];
 

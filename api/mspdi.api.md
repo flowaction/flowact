@@ -151,5 +151,7 @@ export declare function newMspdiTask(file: MspdiFile, tasks: readonly MspdiRecor
 
 export declare function readMspdi(input: string | Uint8Array): MspdiFile;
 
+export declare function setMspdiCapacity(r: MspdiRecord, capacity: Capacity): MspdiRecord;
+
 export declare function writeMspdi(file: MspdiFile, edits?: MspdiEdits): string;
 ```

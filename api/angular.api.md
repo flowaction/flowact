@@ -68,6 +68,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
     selection?: readonly Id[] | undefined;
+    collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
     rowHeight?: number | undefined;
     zoom?: string | undefined;
@@ -76,10 +77,15 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     dateGrid?: GanttOptions<R, U>['dateGrid'];
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
     hideNonWorking?: boolean | undefined;
+    progressLine?: boolean | undefined;
+    statusDates?: GanttOptions<R>['statusDates'] | undefined;
+    linkSelection?: boolean | undefined;
+    rowShading?: boolean | undefined;
+    timeRange?: GanttOptions<R>['timeRange'] | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
     workDay?: GanttOptions<R, U>['workDay'];
     gridWidth?: number | undefined;
-    critical?: boolean | undefined;
+    critical?: GanttOptions<R, U>['critical'];
     slack?: boolean | undefined;
     constraints?: boolean | undefined;
     unloaded?: GanttOptions<R, U>['unloaded'];
@@ -101,6 +107,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     timeEditorMessages?: GanttOptions<R, U>['timeEditorMessages'];
     readOnly?: GanttOptions<R, U>['readOnly'];
     canDrop?: GanttOptions<R, U>['canDrop'];
+    dropIn?: GanttOptions<R, U>['dropIn'];
     barColor?: GanttOptions<R, U>['barColor'];
     scheduler?: GanttOptions<R, U>['scheduler'];
     summaryDates?: GanttOptions<R, U>['summaryDates'];
@@ -111,7 +118,10 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     cells?: QueryList<GridCell<R>>;
     bar?: GanttBar<R>;
     tooltip?: GanttTooltip<R>;
@@ -164,6 +174,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     selection?: readonly Id[] | undefined;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     node?: GraphNode<R>;
     engine: GraphEngine<R> | null;
     private readonly host;
@@ -192,6 +203,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     pivot?: GridOptions<R>['pivot'];
     pivotEngine?: GridOptions<R>['pivotEngine'];
     loadComputed?: GridOptions<R>['loadComputed'];
+    view?: GridOptions<R>['view'];
     columns: readonly ColumnDef<R>[];
     query?: RowQuery<R> | undefined;
     rowHeight?: number | undefined;
@@ -208,6 +220,11 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     cellSelection?: boolean | undefined;
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridSelection | GridQuerySelection | undefined;
+    page?: GridOptions<R>['page'];
+    openDetails?: GridOptions<R>['openDetails'];
+    stickyGroups?: GridOptions<R>['stickyGroups'];
+    pinnedRows?: GridOptions<R>['pinnedRows'];
+    rowOrder?: GridOptions<R>['rowOrder'];
     zone?: string | undefined;
     calendar?: GridOptions<R>['calendar'];
     locale?: string | undefined;
@@ -225,9 +242,12 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly selectionChange: EventEmitter<GridSelection | GridQuerySelection>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
+    readonly openDetailsChange: EventEmitter<readonly Id[]>;
+    readonly pageChange: EventEmitter<GridPageInfo>;
     readonly rowsChange: EventEmitter<DerivedRows>;
     readonly queryChange: EventEmitter<RowQuery<R>>;
     cells?: QueryList<GridCell<R>>;
+    detail?: GridDetail<R>;
     engine: GridEngine<R> | null;
     private readonly host;
     private readonly browser;
@@ -250,6 +270,14 @@ export interface GridCellContext<R> {
     readonly value: Scalar;
     readonly record: R;
     readonly column: ColumnDef<R>;
+}
+
+export declare class GridDetail<R = unknown> {
+    readonly template: TemplateRef<GridDetailContext<R>>;
+}
+
+export interface GridDetailContext<R> extends RowDetailContext<R> {
+    readonly $implicit: R;
 }
 
 export interface GridEditor {
@@ -300,6 +328,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapseChange: EventEmitter<KanbanEvents['collapseChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;
     engine: KanbanEngine<R> | null;
     private readonly host;
@@ -430,10 +459,12 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     minEventWidth?: number | undefined;
     scrollHour?: number | undefined;
     hours?: SchedulerOptions<R, U>['hours'];
+    narrow?: SchedulerOptions<R, U>['narrow'];
     calendar?: SchedulerOptions<R, U>['calendar'];
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
@@ -449,6 +480,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     dateGrid?: SchedulerOptions<R, U>['dateGrid'];
     segmentedInput?: SchedulerOptions<R, U>['segmentedInput'];
     resources?: SchedulerOptions<R, U>['resources'];
+    collapsed?: SchedulerOptions<R, U>['collapsed'];
     groups?: SchedulerOptions<R, U>['groups'];
     member?: SchedulerOptions<R, U>['member'];
     filter?: SchedulerOptions<R, U>['filter'];
@@ -459,7 +491,9 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly viewChange: EventEmitter<SchedulerView>;
     readonly dateChange: EventEmitter<SchedulerEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;
     tooltip?: SchedulerTooltip<R>;
     engine: SchedulerEngine | null;
@@ -559,6 +593,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     itemColor?: TimelineViewOptions<R, L, P>['itemColor'];
     readOnly?: TimelineViewOptions<R, L, P>['readOnly'];
     canDrop?: TimelineViewOptions<R, L, P>['canDrop'];
+    dropIn?: TimelineViewOptions<R, L, P>['dropIn'];
     filter?: TimelineViewOptions<R, L, P>['filter'];
     undated?: boolean | undefined;
     connection?: TimelineViewOptions<R, L, P>['connection'];
@@ -577,6 +612,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     readonly dateChange: EventEmitter<TimelineEngine['date']>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     item?: TimelineViewItem<R>;
     tooltip?: TimelineViewTooltip<R>;
     engine: TimelineEngine | null;

@@ -1,15 +1,16 @@
 /**
- * Angular wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the
+ * Angular wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
  * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at most;
  * a change of an input with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest input. An
  * `<ng-template fsSchedulerEvent let-record>` child renders each event's content as a view
  * attached to the application, and an `editor` component renders in the event editor dialog. `viewChange` and
- * `dateChange`, with `selectionChange` and `open`, are outputs; the scheduler instance is `engine`.
+ * `dateChange`, with `selectionChange`, `collapsedChange` and `open`, are outputs; the scheduler instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import {
   createScheduler,
+  type CollapsedRows,
   type EventContentContext,
   type EventEditorContext,
   type EventEditorFactory,
@@ -105,10 +106,12 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() minEventWidth?: number | undefined;
   @Input() scrollHour?: number | undefined;
   @Input() hours?: SchedulerOptions<R, U>['hours'];
+  @Input() narrow?: SchedulerOptions<R, U>['narrow'];
   @Input() calendar?: SchedulerOptions<R, U>['calendar'];
   @Input() blocked?: SchedulerOptions<R, U>['blocked'];
   @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];
   @Input() canDrop?: SchedulerOptions<R, U>['canDrop'];
+  @Input() dropIn?: SchedulerOptions<R, U>['dropIn'];
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;
@@ -129,6 +132,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   /** The date and time inputs as the suite's own sections. See `SchedulerOptions.segmentedInput`. A change recreates the scheduler. */
   @Input() segmentedInput?: SchedulerOptions<R, U>['segmentedInput'];
   @Input() resources?: SchedulerOptions<R, U>['resources'];
+  /** The folded resource groups. See `SchedulerOptions.collapsed`. */
+  @Input() collapsed?: SchedulerOptions<R, U>['collapsed'];
   @Input() groups?: SchedulerOptions<R, U>['groups'];
   @Input() member?: SchedulerOptions<R, U>['member'];
   /** Shows only the records it answers true for. See `SchedulerOptions.filter`. */
@@ -148,7 +153,9 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Output() readonly viewChange = new EventEmitter<SchedulerView>();
   @Output() readonly dateChange: EventEmitter<SchedulerEngine['date']> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   /** Read when the scheduler is created. */
   @ContentChild(SchedulerEvent) event?: SchedulerEvent<R>;
@@ -184,6 +191,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
     // The resource calendars come with `resources`, which recreates.
     if (changes['calendar'] || changes['resources']) scheduler.setCalendars({ ...(this.calendar && { calendar: this.calendar }), ...(this.resources?.calendars && { calendars: this.resources.calendars }) });
     if (changes['selection'] && this.selection) scheduler.setSelection(this.selection);
+    if (changes['collapsed'] && this.collapsed) scheduler.setCollapsed(this.collapsed);
     if (changes['filter']) scheduler.setFilter(this.filter);
   }
 
@@ -217,7 +225,9 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
       onViewChange: (v) => this.viewChange.emit(v),
       onDateChange: (d) => this.dateChange.emit(d),
       onSelectionChange: (c) => this.selectionChange.emit(c),
+      onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });
   }
 }

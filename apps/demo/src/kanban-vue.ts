@@ -8,6 +8,7 @@ import { Kanban } from '@flowact/vue';
 import { createApp, defineComponent, h, inject, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, type PropType } from 'vue';
 import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
 import { boardOptions, callbacks, cardFields, customEditor, editorLog, events, log, meta, opens, readOnly, selections, signals, titleFilter, type KanbanDemo, type KanbanTime, type Task, type TaskSort } from './kanban-scenario.ts';
+import { menuOption } from './menu-demo.ts';
 
 const Card = defineComponent({
   props: { task: { type: Object as PropType<Task>, required: true } },
@@ -66,6 +67,7 @@ const app = createApp({
           ...callbacks,
           onSelectionChange: signals.onSelectionChange,
           ...(signals.onOpen && { onOpen: signals.onOpen }),
+          ...menuOption,
           ...(selection.value && { selection: selection.value }),
           columns: columns.value,
           lanes: lanes.value,

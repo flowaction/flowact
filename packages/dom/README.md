@@ -11,7 +11,7 @@ The list is used by the Scheduler agenda and resource timeline and by the React 
 ```ts
 const list = createVirtualList(container, {
   count: 10_000,
-  rowHeight: 32,                     // fixed row height (px)
+  rowHeight: 32,                     // row height (px), or (index) => px for rows of their own heights
   item: (index) => records[index],
   row: (el) => ({                    // RowFactory. el is already in the DOM
     update(item, index) { el.textContent = item.title; }, // on first draw, and on every reuse and refresh
@@ -70,6 +70,20 @@ type OpenPart = 'item' | 'row' | 'undated' | 'more' | 'card' | 'node';
 - `OpenInfo.start` is the starting minute of the box that was hit, in a view that draws one record as several boxes (a repeating Scheduler event). A view with one box per record leaves it out.
 - `OpenInfo.event` is the gesture's `dblclick` or `keydown`. Calling `preventDefault()` on it inside the handler stops what the view itself does with that gesture. Without `onOpen` nothing changes.
 
+### A menu the app draws
+
+```ts
+interface MenuInfo<R> extends OpenInfo<R> { x: number; y: number } // what onMenu is given
+```
+
+- `onMenu` is asked by a right click, by a long press lifted in place, and by Shift+F10 or the menu key on the focused record. It gets the same `id`, `record`, `part`, and `start` as `onOpen`.
+- `x` and `y` are client pixels, ready for `position: fixed`: under the pointer, or for a key at the lower inline start corner of the focused record.
+- `event` is a `contextmenu`, a `touchend`, or a `keydown`. `preventDefault()` on it keeps the browser's menu, or the view's own, from opening. Without it, and without `onMenu`, that menu opens as before.
+- A long press also picks a record up for a drag, so it is reported as the finger lifts, and only when the finger did not move. A text field inside a record keeps the browser's menu.
+- The app draws the menu, puts the focus in it, and gives the focus back to the record when it closes.
+
+`watchMenu(root, hit, onMenu)` is the listener the views share: `hit(element)` answers what is under an element, or null, and the call returns what takes the listeners off.
+
 ## Locking edits
 
 Locking one record and refusing one place to drop on also has the same shape in every view, so an app can pass one function to all four. Only the types live here; the option names and rules are in the view READMEs (for example [Gantt](https://github.com/flowaction/flowact/blob/main/packages/gantt/README.md#locking-edits)).
@@ -81,10 +95,34 @@ interface DropQuery<R> { record: R; to: DropPlace }             // what canDrop 
 ```
 
 - `true` locks the whole view; a function locks the records it answers true for. A locked record draws no handles, and no pointer, finger or keyboard gesture moves it, resizes it, deletes it, links it or opens an in-place editor on it. A keyboard attempt is read out by the view's live region. Selecting, opening and copying still work. The view asks once per shown record while it draws, so the cost follows what is on screen, not what is stored.
-- `DropPlace` is filled in only on the axes the view lays records out on, so every member is optional. `start` and `end` are the wall-clock minutes the record would take, filled in by Gantt, Scheduler and Timeline view. `lane` is what would hold the record (the Scheduler resource, the Timeline view lane, the Kanban lane), with `null` for the view's unnamed lane. `column` is Kanban's alone. `parent` is the tree parent the record would hang under, `null` for the top level, filled in by the Gantt alone and only by the two gestures that change a parent (a row drag and Alt+Arrow). So one test such as `to.lane === 'ann'` or `to.parent === 'p2'` means the same thing whichever view asks.
+- `DropPlace` is filled in only on the axes the view lays records out on, so every member is optional. `start` and `end` are the wall-clock minutes the record would take, filled in by Gantt, Scheduler and Timeline view. `lane` is what would hold the record (the Scheduler resource, the Timeline view lane, the Kanban lane), with `null` for the view's unnamed lane. `column` is Kanban's alone. `parent` is the tree parent the record would hang under, `null` for the top level, filled in by the Gantt alone and only by the gestures that change a parent (a row drag, Alt+Arrow, and a drop from outside). So one test such as `to.lane === 'ann'` or `to.parent === 'p2'` means the same thing whichever view asks.
 - One gesture fills in only the axes it writes, so an app reads what it was given (`'parent' in to`). A time rule and a parent rule live in one function, told apart by that.
 - When `canDrop` answers false, the place is shown as blocked while the drag runs (not by colour alone: the border shape and the cursor change too), releasing there writes nothing, and a keyboard step reads why. The view asks **only when the place changes**, not on every pointer move.
 - The app holds the rule. Permissions, status flows and qualifications have no meaning in the view, only the answer of the function.
+
+## Dragging in from outside
+
+An element of the app, such as a card of work with no dates, can be dragged into a Scheduler, a Timeline view, or a Gantt. The app makes the element a source and gives the view `dropIn`, which makes the record.
+
+```ts
+import { dragSource } from 'flowact/dom';
+
+const item = { data: job, duration: 90, label: job.title, onDrop: () => removeFromList(job) };
+const stop = dragSource(card, item); // stop() takes the listeners off
+card.addEventListener('click', () => scheduler.dropIn(item)); // the way without a drag
+
+createScheduler(el, { store, fields, dropIn: ({ data, to, allDay }) => ({ id: newId(), title: data.title }) });
+```
+
+- `dragSource(element, item)` follows pointer events, so a mouse, a pen, and a finger all work. A mouse drags at once. A finger holds for half a second first, so a list of sources still scrolls. Escape gives up. `item` can be a function, read as each drag starts; null from it starts none.
+- A copy of the element follows the pointer, and the element has `data-dragging` while it is dragged, for a style of the app's own.
+- `duration` is in wall-clock minutes, and in work minutes for a Gantt. Without it the view uses its own default length. `label` is what a refusal calls the item. `onDrop` is called once a view has written the record.
+- `dropIn({ data, to, allDay })` returns the record, or null for something that cannot go there. The view writes the times and the lane, or in a Gantt the start, the parent and the place among the rows, into it and stores it, in one undo step. It is asked for each place the drag comes over, so it stores nothing itself.
+- A record the view's store already holds, returned as it is, moves instead of being added.
+- `canDrop` and `readOnly` of the view judge the place as they do for its own records. A refused place is drawn dashed with the reason, and a drop there writes nothing.
+- The view's `dropIn(item)` method opens its editor on the same record, and Save writes it. A Gantt without an `editor` writes it at once. Call it from a click, which the Enter key also sends on a button, so nobody has to drag.
+
+A view takes part by calling `dropZone({ root, over, leave, drop })`.
 
 ## PNG and print
 
@@ -111,7 +149,7 @@ Full signatures are in [`api/dom.api.md`](https://github.com/flowaction/flowact/
 
 ## Known limitations
 
-- All rows have the same height. Rows of different heights need a custom renderer with `measuredAxis` from `flowact/virtual`.
+- Row heights are given, not measured from the rows' content. `setCount` reads a `rowHeight` function again.
 - Printing uses installed fonts. If you pass the bytes of a font that is not installed, the browser fallback font stretches or shrinks a single-font line to the scene width (`textLength`), and a multi-font LTR line is drawn glyph by glyph at scene positions.
 - WebKit does not stretch to `textLength` for an RTL line with two or more fonts or for a single-font line in a font with kerning, so the end of that line can differ from the scene. A multi-font LTR line has an `x` per glyph, so it is at scene positions.
 - In an environment where `beforeprint` comes but `afterprint` does not (`print()` in headless Chrome), the print elements stay until the next `beforeprint` (a user print), the Promise does not settle, and calls in between get `InvalidStateError`. They are not visible in screen media. After a real `print()`, headless Chrome also rejects `page.pdf()` with "Page is already being printed". The next `beforeprint` removes them and resolves, so that print captures the app screen. There is no timeout (a real dialog can stay open for any length of time).

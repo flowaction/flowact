@@ -65,6 +65,8 @@ export abstract class PickerField<Value extends DateValue, Messages> extends For
 @Directive()
 abstract class DateField extends PickerField<NonNullable<DateValue>, DateMessages> {
   readonly range = input(false, { transform: booleanAttribute });
+  /** With `'week'` a pick takes the whole week and the value is its first day. */
+  readonly unit = input<'day' | 'week'>();
   readonly isDateDisabled = input<(date: string) => boolean>();
   readonly unbroken = input(false, { transform: booleanAttribute });
   readonly endName = input<string>();
@@ -73,7 +75,7 @@ abstract class DateField extends PickerField<NonNullable<DateValue>, DateMessage
   readonly months = input<number>();
 
   protected more(): DateState {
-    return { ...given({ isDateDisabled: this.isDateDisabled(), endName: this.endName(), weekStart: this.weekStart(), months: this.months() }), range: this.range(), unbroken: this.unbroken(), weekNumbers: this.weekNumbers() };
+    return { ...given({ unit: this.unit(), isDateDisabled: this.isDateDisabled(), endName: this.endName(), weekStart: this.weekStart(), months: this.months() }), range: this.range(), unbroken: this.unbroken(), weekNumbers: this.weekNumbers() };
   }
 }
 

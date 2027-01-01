@@ -1,6 +1,6 @@
 <!--
   Svelte wrapper over the framework-free grid. Prop changes go through the grid's setters, so the grid,
-  its scroll position, and its focus survive them. Snippets in `cells` render that column's cells, and
+  its scroll position, and its focus survive them. Snippets in `cells` render that column's cells, the `rowDetail` snippet draws the detail area of a record, and
   components in `editors` render cell editors, both mounted with the contexts of this component.
 -->
 <script module lang="ts">
@@ -20,7 +20,7 @@
 <script lang="ts" generics="R">
   import { createGrid, type Grid as GridEngine } from '@flowact/grid';
   import { getAllContexts } from 'svelte';
-  import { CREATE, cellColumns, OPTIONS, svelteEditor, type GridProps } from './grid.ts';
+  import { CREATE, cellColumns, OPTIONS, snippetDetail, svelteEditor, type GridProps } from './grid.ts';
   import { defined, keep } from './options.ts';
 
   const props: GridProps<R> = $props();
@@ -45,12 +45,15 @@
       return createGrid(host, {
         ...defined(props, OPTIONS),
         columns: cellColumns(props.columns, props.cells, context),
+        ...(props.rowDetail && { rowDetail: snippetDetail(props.rowDetail, context) }),
         editors: Object.fromEntries(Object.keys(editors).map((name) => [name, svelteEditor(() => props.editors?.[name], context)])),
         onFocusChange: (f) => props.onFocusChange?.(f),
         onColumnStateChange: (s) => props.onColumnStateChange?.(s),
         onSelectionChange: (s) => props.onSelectionChange?.(s),
         onOpen: (o) => props.onOpen?.(o),
         onPaste: (r) => props.onPaste?.(r),
+        onPageChange: (v) => props.onPageChange?.(v),
+        onOpenDetailsChange: (v) => props.onOpenDetailsChange?.(v),
         onRowsChange: (r) => props.onRowsChange?.(r),
         onQueryChange: (q) => props.onQueryChange?.(q),
       });
@@ -63,6 +66,9 @@
     watch(() => props.query, (q) => grid.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && grid.setColumnState(s));
     watch(() => props.selection, (s) => s && grid.setSelection(s));
+    watch(() => props.page, (v) => grid.setPage(v ?? null));
+    watch(() => props.openDetails, (v) => grid.setOpenDetails(v ?? []));
+    watch(() => props.pinnedRows, (v) => grid.setPinnedRows(v ?? {}));
     return () => {
       grid.destroy();
       current = null;

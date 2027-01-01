@@ -1,6 +1,6 @@
 import { abortable } from './abort.ts';
-import type { RowPage, RowWindow } from './provider.ts';
-import type { Aggregates } from './rows.ts';
+import type { RowGroup, RowPage, RowWindow } from './provider.ts';
+import type { Aggregates, Scalar } from './rows.ts';
 import type { Id, Store } from './store.ts';
 
 export const BLOCK = 100;
@@ -17,6 +17,10 @@ export interface WindowHost<R> {
   /** What `Connection` counts edits with: the edits a request sent now would reflect (-1 while one is queued), and all so far. */
   readonly seen: () => number;
   readonly edits: () => number;
+  /** Set when the rows are groups: the path above them. */
+  readonly groupsBelow?: readonly Scalar[];
+  /** How many rows there are, when it is known before the first page. */
+  readonly count?: number;
   readonly loadIntoStore: (start: number, count: number, cursor: unknown, signal: AbortSignal) => Promise<RowPage<R> | null>;
 }
 
@@ -32,10 +36,15 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
   const removedFrom = new Map<Id, number>();
   const errors = new Map<number, unknown>();
   const listeners = new Set<() => void>();
-  let serverCount: number | undefined;
+  /** Groups by key, and records' child counts. A group's key stands in `Block.ids` where a record's id does. */
+  const groups = new Map<Id, RowGroup>();
+  const children = new Map<Id, number>();
+  let serverCount = host.count;
   let end = false;
   let totals: Aggregates | undefined;
   let totalsSeen = 0;
+  /** The least `host.seen()` of the pages the group rows came from. */
+  let groupsSeen = Infinity;
   let cursor: { at: number; value: unknown } | undefined;
   let shown = { start: 0, end: 0 };
   let flight: AbortController | undefined;
@@ -119,7 +128,8 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
     host.loadIntoStore(start, count, sent, controller.signal).then(
       (page) => {
         if (done() || !page) return;
-        const stuck = !page.records.length && !page.end && page.cursor === sent;
+        if (host.groupsBelow && !page.groups) return fail(new Error('loadRows answered no groups for a grouped query'));
+        const stuck = !(page.groups ?? page.records).length && !page.end && page.cursor === sent;
         if (stuck) return fail(new Error('loadRows answered no rows before the end'));
         place(k, start, reask, page, seen);
         askNext();
@@ -132,12 +142,20 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
 
   function place(k: number, start: number, reask: boolean, page: RowPage<R>, seen: number): void {
     const b = block(k);
-    const n = page.records.length;
+    const above = host.groupsBelow;
+    const items = above ? page.groups! : page.records;
+    const n = items.length;
     b.serverRows = start - k * BLOCK + n;
-    page.records.forEach((r, i) => {
-      const id = host.getId(r);
-      if (!host.store.has(id)) removedFrom.set(id, k);
-      if (!host.store.has(id) || blockOf.has(id)) return;
+    if (above) groupsSeen = Math.min(groupsSeen, seen);
+    items.forEach((item, i) => {
+      const id = above ? JSON.stringify([...above, (item as RowGroup).value]) : host.getId(item as R);
+      if (above) groups.set(id, item as RowGroup);
+      else {
+        if (!host.store.has(id)) removedFrom.set(id, k);
+        if (page.children) children.set(id, page.children[i] ?? 0);
+        if (!host.store.has(id)) return;
+      }
+      if (blockOf.has(id)) return;
       if (reask) b.ids.splice(Math.min(i, b.ids.length), 0, id);
       else b.ids.push(id);
       blockOf.set(id, k);
@@ -162,7 +180,7 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
   const unsubscribe = host.store.subscribe((tx) => {
     let removed = false;
     for (const c of tx.changes) {
-      const k = c.after === undefined ? blockOf.get(c.id) : undefined;
+      const k = c.after === undefined && !host.groupsBelow ? blockOf.get(c.id) : undefined;
       if (k === undefined) continue;
       const b = blocks.get(k) as Block;
       b.ids.splice(b.ids.indexOf(c.id), 1);
@@ -172,6 +190,12 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
     }
     if (removed) changed();
   });
+
+  /** The record's id or the group's key at `index`. */
+  const keyAt = (index: number): Id | undefined => {
+    const at = locate(index);
+    return at && blocks.get(at.k)?.ids[at.offset];
+  };
 
   const rows: RowWindow = {
     get length() {
@@ -187,11 +211,20 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
       return totals;
     },
     get totalsStale() {
-      return totals !== undefined && totalsSeen !== host.edits();
+      return (totals !== undefined && totalsSeen !== host.edits()) || (groups.size > 0 && groupsSeen !== host.edits());
     },
-    id(index) {
-      const at = locate(index);
-      return at && blocks.get(at.k)?.ids[at.offset];
+    id: (index) => (host.groupsBelow ? undefined : keyAt(index)),
+    group(index) {
+      const key = keyAt(index);
+      return key === undefined ? undefined : groups.get(key);
+    },
+    children(index) {
+      const id = keyAt(index);
+      return (id !== undefined && children.get(id)) || 0;
+    },
+    indexOf(key) {
+      const k = blockOf.get(key);
+      return k === undefined ? -1 : (layout().starts[k] as number) + (blocks.get(k) as Block).ids.indexOf(key);
     },
     error(index) {
       const at = locate(index);
@@ -248,6 +281,11 @@ export function openWindow<R>(host: WindowHost<R>, onDispose: () => void): OpenW
       blockOf.clear();
       removedFrom.clear();
       errors.clear();
+      groups.clear();
+      children.clear();
+      groupsSeen = Infinity;
+      // A count kept from before holds the scroll place. Of none it would leave no row to ask for.
+      serverCount ||= undefined;
       cursor = undefined;
       end = false;
       changed();

@@ -27,6 +27,7 @@ const demo: GanttDemo = {
   layers: (l) => now(() => app.setLayers(l)),
   alternative: (a) => now(() => app.setAlternative(a)),
   baselines: (b) => now(() => app.setBaselines(b)),
+  collapsed: (rows) => now(() => app.setCollapsed(rows)),
   calendars: (c) => now(() => app.setCalendars(c)),
   columns: (n) => now(() => app.setColumns(n)),
   timeEditorMessages: (m) => now(() => app.setTimeEditorMessages(m)),

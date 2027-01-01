@@ -61,6 +61,7 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
       onDateChange: (d) => latest.current.onDateChange?.(d),
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
     applied.current = { preset: options.preset, date: options.date, selection: options.selection };
     engine.current = view;

@@ -29,13 +29,14 @@
     host.style.height = '100%';
     void remake;
     const board = untrack(() => {
-      return createKanban(host, {
+      return createKanban<R>(host, {
         ...defined(props, OPTIONS),
         ...liveOf(() => props, LIVE),
         card: snippetCards(() => props.card, context),
         ...(props.editor && { editor: dialogEditor<CardEditorContext<R>>(props.editor, context) }),
         onSelectionChange: (e) => props.onSelectionChange?.(e),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
         onFocusChange: (e) => props.onFocusChange?.(e),
         onDragStart: (e) => props.onDragStart?.(e),
         onDragCancel: (e) => props.onDragCancel?.(e),

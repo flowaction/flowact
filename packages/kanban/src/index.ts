@@ -1,9 +1,10 @@
-export type { ApplyResult, Board, BoardCell, BoardColumn, BoardConfig, BoardLane, BoardSource, CardPatch, ColumnDef, LaneDef, MovePlan, MoveRefusal, MoveTarget, RankField, RankOrder, WipBreach, WipLimit, WipState } from './board.ts';
+export type { ApplyResult, Board, BoardCell, BoardColumn, BoardConfig, BoardLane, BoardSource, CardPatch, ColumnDef, LaneDef, MovePlan, MoveRefusal, MoveTarget, WipBreach, WipLimit, WipState } from './board.ts';
 export { applyMove, deriveBoard } from './board.ts';
 export type { CardIcon, CardParts, CardTone } from './card.ts';
 export { kanbanCard } from './card.ts';
 export type { CardEditor, CardEditorContext, CardEditorFactory, CardField } from './editor.ts';
-export { evenKeys, isOrderKey, keyBetween, keysBetween } from './key.ts';
+export type { RankField, RankOrder } from '@flowact/dom';
+export { evenKeys, isOrderKey, keyBetween, keysBetween } from '@flowact/dom';
 export type { CardPlace, CardView, CollapseKind, DragInfo, Kanban, KanbanCallbacks, KanbanEvents, KanbanOptions, KanbanUpdate } from './view.ts';
 export { createKanban } from './view.ts';
 export type { KanbanMessages } from './messages.ts';
