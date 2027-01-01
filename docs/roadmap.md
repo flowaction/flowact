@@ -11,10 +11,12 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **Your own content in a graph node.** Today a node shows text. A node will hold what your app draws in it.
+- **Dates and people side by side.** A scheduler view whose columns are the days of a week and the people of each day, in either order.
+- **More editing in a graph.** Copy, paste, and delete nodes, undo by key, and move one end of a link to another node.
+- **Copy and paste in the Gantt.** Tasks come with the tasks under them and the links between them.
 - **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
 - **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
-- **An example with a rich text editor.** It connects an editor you choose to a form and a grid. The kit brings no editor of its own.
+- **Your own controls in a form field.** A documented way to connect an editor or another control, with its label, help, and error, and an example with a rich text editor. The kit brings no editor of its own.
 
 ## Have a say
 
