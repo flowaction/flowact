@@ -48,6 +48,8 @@ export interface GraphMessages {
   moving(node: string, x: string, y: string): string;
   /** A node move was saved at `x`, `y`. */
   moved(node: string, x: string, y: string): string;
+  /** Several nodes a move takes together, in the `node` slot of `moving`, `moved` and `refused`. `count` is formatted. */
+  nodes(count: string): string;
   /** What a node move that saves nothing announces: Escape, keyboard focus leaving the node, or a store change removing it. */
   readonly moveCancelled: string;
   /** Space collapsed the group node named `group`, hiding `hidden` nodes inside it. */
@@ -98,7 +100,10 @@ export interface GraphMessages {
   readOnly(node: string): string;
   /** The description of a selected node, which a screen reader reads after its name. */
   readonly selected: string;
-  /** What a pick by key announces: whether the node it was on is now selected, and how many nodes are. */
+  /**
+   * What a pick by key announces: whether the node it was on is now selected, and how many nodes are. A pick of many
+   * nodes at once (a drawn box, Ctrl/Cmd+A) or of none (Escape) gives whether any is.
+   */
   selection(selected: boolean, count: number): string;
 }
 
@@ -122,7 +127,7 @@ const REASONS: Record<GraphRefusal['kind'], string> = {
 };
 
 export const DEFAULT_MESSAGES: GraphMessages = {
-  help: 'Arrow keys move to the nearest node in that direction, Home and End to the first and last node. ] and [ go to the outgoing and incoming edges; on an edge, Enter goes to its other end and Escape back. Plus and minus zoom. L on a node starts a connection: arrow keys choose the target, K the kind, Enter connects, Escape cancels. On an edge, K changes its kind, Delete removes it, and F2 opens its editor where there is one. Enter on a movable node starts a move: arrow keys move it, Enter saves, Escape cancels. R on a resizable node starts a resize the same way. F2 on a node opens its editor where there is one, and N adds a node where nodes can be added. Space adds a node to the selection or drops it, Shift Space the run from the last one; on a group node Space collapses or expands it and Control Space selects it. Control Enter on a node asks the app to open it. P on a node chooses its parent: arrow keys choose, Enter saves, Delete removes the parent, Escape cancels.',
+  help: 'Arrow keys move to the nearest node in that direction, Home and End to the first and last node. ] and [ go to the outgoing and incoming edges; on an edge, Enter goes to its other end and Escape back. Plus and minus zoom. L on a node starts a connection: arrow keys choose the target, K the kind, Enter connects, Escape cancels. On an edge, K changes its kind, Delete removes it, and F2 opens its editor where there is one. Enter on a movable node starts a move: arrow keys move it, Enter saves, Escape cancels. R on a resizable node starts a resize the same way. F2 on a node opens its editor where there is one, and N adds a node where nodes can be added. Space adds a node to the selection or drops it, Shift Space the run from the last one; on a group node Space collapses or expands it and Control Space selects it. Where a box can select nodes, Control A selects every node and Escape clears the selection. A move of a selected node moves every selected node. Control Enter on a node asks the app to open it. P on a node chooses its parent: arrow keys choose, Enter saves, Delete removes the parent, Escape cancels.',
   zoom: (percent) => `Zoom ${percent}`,
   edge: (source, target, kind, marks = []) => `${source} to ${target}${kind === undefined ? '' : `, ${kind}`}${marks.map((m) => `, ${m}`).join('')}`,
   connectFrom: (source) => `Connecting from ${source}`,
@@ -150,6 +155,7 @@ export const DEFAULT_MESSAGES: GraphMessages = {
   cancel: 'Cancel',
   moving: (node, x, y) => `Moving ${node}, ${x}, ${y}`,
   moved: (node, x, y) => `Moved ${node} to ${x}, ${y}`,
+  nodes: (count) => `${count} nodes`,
   moveCancelled: 'Move cancelled',
   collapsed: (group, hidden) => `Collapsed ${group}, ${hidden} nodes inside`,
   expanded: (group) => `Expanded ${group}`,

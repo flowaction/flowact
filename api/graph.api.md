@@ -52,7 +52,12 @@ export interface EdgeStoreFields<E> {
 export type EdgeWrite = GraphRefusal | null;
 
 export interface Graph<R> {
-    fit(): void;
+    fit(ids?: readonly Id[]): void;
+    getView(): GraphView;
+    setView(view: GraphView): void;
+    setFilter(filter: ((record: R) => boolean) | undefined): void;
+    scrollToNode(id: Id): boolean;
+    focusNode(id: Id): boolean;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
     destroy(): void;
@@ -102,6 +107,7 @@ export interface GraphMessages {
     readonly cancel: string;
     moving(node: string, x: string, y: string): string;
     moved(node: string, x: string, y: string): string;
+    nodes(count: string): string;
     readonly moveCancelled: string;
     collapsed(group: string, hidden: string): string;
     expanded(group: string): string;
@@ -149,6 +155,10 @@ export interface GraphOptions<R> {
     readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
     readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
     readonly selection?: readonly Id[];
+    readonly boxSelection?: boolean;
+    readonly filter?: (record: R) => boolean;
+    readonly view?: GraphView;
+    readonly onViewChange?: (view: GraphView) => void;
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
@@ -174,6 +184,12 @@ export type GraphRefusal = {
 
 export interface GraphSceneOptions<R = unknown> extends SceneOptions {
     readonly node?: (id: Id, record: R, box: NodeBox) => readonly SceneItem[];
+}
+
+export interface GraphView {
+    readonly zoom: number;
+    readonly x: number;
+    readonly y: number;
 }
 
 export interface LayeredOptions {

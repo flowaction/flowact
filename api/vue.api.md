@@ -664,12 +664,22 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>, {
     engine: import("vue").ShallowRef<GraphEngine<any> | null, GraphEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     nodes: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
+    viewChange: (_: GraphView) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -735,12 +745,23 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>> & Readonly<{
     onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onViewChange?: (_: GraphView) => any;
 }>, {
     fit: boolean;
+    boxSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

@@ -1,0 +1,213 @@
+// The Graph's view as data, its filter, the selection box, and a move of several nodes, on the grid page: node i at
+// x = (i % 100) * 240 and y = floor(i / 100) * 120, 160 x 48 each. The wrapper pages run the props that go through a
+// setter. Builds the demo first. Needs Chrome for the touch check.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { browserSkip, cdpGate, launch } from '../../../tools/browser-gate.mjs';
+import { serve } from '../../../tools/check-external-urls.mjs';
+import { demoDist } from './demo-dist.mjs';
+
+const skip = browserSkip();
+
+let server, browser, base;
+before(async () => {
+  if (skip) return;
+  server = await serve(demoDist());
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+const frames = (tab) => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+async function open(page, options = {}) {
+  const tab = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'en-US', ...options });
+  const errors = [];
+  tab.on('pageerror', (e) => errors.push(e.message));
+  tab.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('/favicon.ico') && errors.push(m.text()));
+  await tab.goto(`${base}/${page}`);
+  await tab.waitForFunction(() => window.graph && document.querySelector('.fs-graph-node'));
+  await frames(tab);
+  tab.errors = errors;
+  return tab;
+}
+
+const view = (tab) => tab.evaluate(() => window.graph.getView());
+const views = (tab) => tab.evaluate(() => window.views.slice());
+const held = (tab) => tab.evaluate(() => [...window.graph.getSelection()]);
+const status = (tab) => tab.$eval('.fs-graph-live', (e) => e.textContent);
+const at = (tab, id) => tab.evaluate((i) => (({ x, y }) => [x, y])(window.store.get(i)), id);
+/** The client point of the layout point (`x`, `y`). */
+const point = (tab, x, y) =>
+  tab.evaluate(([px, py]) => {
+    const s = document.querySelector('.fs-graph-stage').getBoundingClientRect();
+    const z = window.graph.getView().zoom;
+    return [(document.dir === 'rtl' ? s.right - px * z : s.left + px * z), s.top + py * z];
+  }, [x, y]);
+/** Whether all of node `id` is in the scrollport. */
+const inView = (tab, id) =>
+  tab.evaluate((i) => {
+    const n = document.querySelector(`.fs-graph-node[data-id="${i}"]`)?.getBoundingClientRect();
+    const r = document.querySelector('.fs-graph').getBoundingClientRect();
+    return !!n && n.left >= r.left && n.top >= r.top && n.right <= r.right && n.bottom <= r.bottom;
+  }, id);
+async function drag(tab, from, to) {
+  await tab.mouse.move(...from);
+  await tab.mouse.down();
+  for (let k = 1; k <= 5; k++) await tab.mouse.move(from[0] + ((to[0] - from[0]) * k) / 5, from[1] + ((to[1] - from[1]) * k) / 5);
+  await tab.mouse.up();
+  await frames(tab);
+}
+
+for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-svelte.html', 'graph-angular.html', 'graph.html?dir=rtl']) {
+  test(`${page}: the view is read, set, heard and followed, and filter hides nodes with their links`, { skip }, async () => {
+    const tab = await open(page);
+    assert.deepEqual(await view(tab), { zoom: 1, x: 0, y: 0 });
+    assert.deepEqual(await views(tab), [], 'creating the graph reports no view');
+
+    // Set and read back, the same numbers and no report.
+    await tab.evaluate(() => window.demo.set({ view: { zoom: 0.5, x: 1200, y: 600 } }));
+    await frames(tab);
+    assert.deepEqual(await view(tab), { zoom: 0.5, x: 1200, y: 600 });
+    assert.deepEqual(await views(tab), []);
+
+    // A scroll of the user is heard. The app handing the reported view back, or its old one built again, moves nothing.
+    await tab.evaluate(() => (document.querySelector('.fs-graph').scrollTop += 50));
+    await frames(tab);
+    const now = { zoom: 0.5, x: 1200, y: 700 };
+    assert.deepEqual(await views(tab), [now]);
+    await tab.evaluate(() => window.demo.set({ view: { ...window.views.at(-1) } }));
+    await frames(tab);
+    assert.deepEqual([await view(tab), (await views(tab)).length], [now, 1]);
+
+    // Bringing a node into view keeps the zoom; fitting two nodes shows both.
+    assert.equal(await tab.evaluate(() => window.graph.scrollToNode(5050)), true);
+    await frames(tab);
+    assert.ok(await inView(tab, 5050));
+    assert.equal((await view(tab)).zoom, 0.5);
+    assert.equal(await tab.evaluate(() => window.graph.scrollToNode('nobody')), false);
+    await tab.evaluate(() => window.graph.fit([3030, 3233]));
+    await frames(tab);
+    assert.ok((await inView(tab, 3030)) && (await inView(tab, 3233)));
+    assert.deepEqual((await views(tab)).at(-1), await view(tab), 'the app is told where a fit ended');
+    assert.equal(await tab.evaluate(() => window.graph.focusNode(1)), true);
+    assert.equal(await tab.evaluate(() => document.activeElement.dataset.id), '1');
+
+    // Odd nodes go, and each link with one: what is left are the vertical links between even nodes.
+    await tab.evaluate(() => (window.graph.setSelection([1, 2]), window.demo.set({ filter: (n) => n.id % 2 === 0 })));
+    await frames(tab);
+    const drawn = await tab.$$eval('.fs-graph-node', (l) => l.map((n) => Number(n.dataset.id)));
+    assert.ok(drawn.length > 2 && drawn.every((id) => id % 2 === 0), String(drawn));
+    assert.deepEqual(await tab.$$eval('.fs-graph-edges g>path', (l) => [...new Set(l.map((p) => p.dataset.kind))]), ['up']);
+    assert.deepEqual(await held(tab), [1, 2], 'a hidden node stays selected');
+    assert.equal(await tab.evaluate(() => document.activeElement.className), 'fs-graph', 'the hidden node hands focus to the graph');
+    assert.equal(await tab.evaluate(() => window.graph.scrollToNode(1)), false);
+    await tab.evaluate(() => window.demo.set({ filter: undefined }));
+    await frames(tab);
+    assert.equal(await tab.evaluate(() => window.graph.scrollToNode(1)), true);
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+  });
+}
+
+test('a selection box, by mouse and by key, and one undo step for a move of several nodes', { skip }, async () => {
+  for (const rtl of ['', '&dir=rtl']) {
+    const tab = await open(`graph.html?box&lock=101${rtl}`);
+    const p = (x, y) => point(tab, x, y);
+    // Without Shift the drag pans; with it a box from the gap under row 1 up to the middle of node 0.
+    await tab.keyboard.down('Shift');
+    await drag(tab, await p(420, 190), await p(80, 24));
+    await tab.keyboard.up('Shift');
+    assert.deepEqual(await held(tab), [0, 1, 100, 101]);
+    assert.equal(await status(tab), 'Selected, 4 in selection.');
+    assert.equal(await tab.$('.fs-graph-box'), null);
+
+    // Dragging one of them moves all but the locked one, in one undo step.
+    await drag(tab, await p(80, 24), await p(110, 64));
+    assert.deepEqual([await at(tab, 0), await at(tab, 1), await at(tab, 100), await at(tab, 101)], [[30, 40], [270, 40], [30, 160], [240, 120]]);
+    assert.equal(await status(tab), 'Moved 3 nodes to 30, 40');
+    assert.deepEqual(await held(tab), [0, 1, 100, 101], 'the drag keeps the selection');
+    await tab.evaluate(() => window.store.undo());
+    await frames(tab);
+    assert.deepEqual([await at(tab, 0), await at(tab, 1), await at(tab, 100)], [[0, 0], [240, 0], [0, 120]]);
+    assert.equal(await tab.evaluate(() => window.store.canUndo), false);
+
+    // By key the same move, from a node of the selection. The arrow goes the way it points.
+    await tab.evaluate(() => window.graph.focusNode(1));
+    await tab.keyboard.press('Enter');
+    await tab.keyboard.press('ArrowDown');
+    assert.equal(await tab.$$eval('.fs-graph-node[data-moving]', (l) => l.length), 3);
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    assert.deepEqual([await at(tab, 0), await at(tab, 1), await at(tab, 100)], [[0, 10], [240, 10], [0, 130]]);
+
+    // Ctrl/Cmd with Shift adds a box; Escape during one drops it; a click on one of several selects it alone.
+    await tab.keyboard.down('Shift');
+    await tab.keyboard.down('ControlOrMeta');
+    await drag(tab, await p(470, 100), await p(490, 20));
+    assert.deepEqual(await held(tab), [0, 1, 100, 101, 2]);
+    await tab.keyboard.up('ControlOrMeta');
+    await tab.mouse.move(...(await p(420, 190)));
+    await tab.mouse.down();
+    await tab.mouse.move(...(await p(300, 100)));
+    assert.equal(await tab.$$eval('.fs-graph-box', (l) => l.length), 1);
+    await tab.keyboard.press('Escape');
+    await tab.mouse.up();
+    await tab.keyboard.up('Shift');
+    assert.deepEqual(await held(tab), [0, 1, 100, 101, 2]);
+    await tab.mouse.click(...(await p(300, 30)));
+    assert.deepEqual(await held(tab), [1]);
+
+    // Every node and none, by key, and none by a press off the nodes.
+    await tab.keyboard.press('ControlOrMeta+a');
+    assert.equal((await held(tab)).length, 10000);
+    await tab.keyboard.press('Escape');
+    assert.deepEqual(await held(tab), []);
+    await tab.evaluate(() => window.graph.setSelection([0, 1]));
+    await tab.mouse.click(...(await p(200, 90)));
+    assert.deepEqual(await held(tab), []);
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+  }
+});
+
+test('without boxSelection a Shift drag pans and Ctrl+A, Escape and a press off the nodes leave the selection', { skip }, async () => {
+  const tab = await open('graph.html');
+  await tab.evaluate(() => (window.graph.focusNode(1), window.graph.setSelection([0, 1])));
+  await tab.keyboard.press('ControlOrMeta+a');
+  await tab.keyboard.press('Escape');
+  await tab.mouse.click(...(await point(tab, 200, 90)));
+  await tab.keyboard.down('Shift');
+  await drag(tab, await point(tab, 420, 190), await point(tab, 380, 170));
+  await tab.keyboard.up('Shift');
+  assert.deepEqual(await held(tab), [0, 1]);
+  assert.deepEqual(await view(tab), { zoom: 1, x: 40, y: 20 });
+  await tab.close();
+});
+
+test('a finger held off the nodes draws a box, and one that moves at once scrolls', { skip }, async (t) => {
+  if (!cdpGate(t)) return;
+  const tab = await open('graph.html?box', { hasTouch: true });
+  const cdp = await tab.context().newCDPSession(tab);
+  const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 0 }] : [] });
+  const [from, to] = [await point(tab, 420, 190), await point(tab, 300, 130)];
+  const swipe = async (wait) => {
+    await touch('touchStart', from);
+    await tab.waitForTimeout(wait);
+    for (let k = 1; k <= 6; k++) await touch('touchMove', [from[0] + ((to[0] - from[0]) * k) / 6, from[1] + ((to[1] - from[1]) * k) / 6]);
+    await touch('touchEnd');
+    await frames(tab);
+  };
+  await tab.evaluate(() => window.graph.setSelection([0]));
+  await swipe(700);
+  assert.deepEqual(await held(tab), [0, 101], 'the box adds to the selection');
+  assert.deepEqual(await view(tab), { zoom: 1, x: 0, y: 0 }, 'and does not scroll');
+  await swipe(0);
+  assert.deepEqual(await held(tab), [0, 101]);
+  assert.notDeepEqual(await view(tab), { zoom: 1, x: 0, y: 0 });
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

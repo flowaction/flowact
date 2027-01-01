@@ -1,15 +1,15 @@
 /**
  * Angular wrapper over the framework-free graph view. An `<ng-template fsGraphNode let-record>` child renders each
  * drawn node as a view attached to the application; a node leaving the drawn area destroys its view. A change of
- * `selection` goes through the view's setter; a change of any other input recreates the view. `selectionChange` and
- * `open` are outputs; the view instance is `engine`.
+ * `selection`, `filter` or `view` goes through the view's setter; a change of any other input recreates the view.
+ * `selectionChange`, `viewChange` and `open` are outputs; the view instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
-import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
+import { createGraph, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate } from './templates.ts';
-import { defined, GRAPH, keysOf } from './options.ts';
+import { defined, GRAPH, keysOf, same } from './options.ts';
 
 /** What an `fsGraphNode` template gets: the node's record as the implicit `let-record`, and by name. */
 export interface GraphNodeContext<R> {
@@ -60,7 +60,15 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
 
+  /** Lets the user draw a box over nodes to select them. See `GraphOptions.boxSelection`. */
+  @Input() boxSelection?: boolean | undefined;
+  /** Which records are shown. See `GraphOptions.filter`. */
+  @Input() filter?: GraphOptions<R>['filter'];
+  /** The part of the graph shown. See `GraphOptions.view`. */
+  @Input() view?: GraphView | undefined;
+
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly viewChange: EventEmitter<GraphView> = new EventEmitter();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
@@ -82,7 +90,12 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     if (CREATE.some((k) => createChanged(changes[k]))) {
       this.ngOnDestroy();
       this.create();
-    } else if (changes['selection'] && this.selection) this.engine.setSelection(this.selection);
+      return;
+    }
+    if (changes['filter']) this.engine.setFilter(this.filter);
+    if (changes['selection'] && this.selection) this.engine.setSelection(this.selection);
+    // By content: a view written inline is a new object on every check.
+    if (changes['view'] && this.view && !same(this.view, changes['view'].previousValue)) this.engine.setView(this.view);
   }
 
   ngOnDestroy(): void {
@@ -94,6 +107,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     this.engine = createGraph<R>(this.host, {
       ...defined(this, OPTIONS),
       onSelectionChange: (c) => this.selectionChange.emit(c),
+      onViewChange: (v) => this.viewChange.emit(v),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       node: (el) => {

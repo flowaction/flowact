@@ -172,7 +172,11 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     layout?: GraphOptions<R>['layout'];
     edgeLabel?: GraphOptions<R>['edgeLabel'];
     selection?: readonly Id[] | undefined;
+    boxSelection?: boolean | undefined;
+    filter?: GraphOptions<R>['filter'];
+    view?: GraphView | undefined;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly viewChange: EventEmitter<GraphView>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     node?: GraphNode<R>;
