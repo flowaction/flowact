@@ -83,6 +83,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     hideNonWorking?: boolean | undefined;
     progressLine?: boolean | undefined;
     statusDates?: GanttOptions<R>['statusDates'] | undefined;
+    stickyParents?: boolean | undefined;
     linkSelection?: boolean | undefined;
     rowShading?: boolean | undefined;
     timeRange?: GanttOptions<R>['timeRange'] | undefined;

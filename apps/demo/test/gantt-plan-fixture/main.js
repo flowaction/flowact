@@ -28,7 +28,7 @@ window.calls = [];
 const log = (name) => (value) => window.calls.push({ name, value });
 window.make = (options = {}) => {
   window.gantt?.destroy();
-  window.store = createStore({ getId: (r) => r.id, records: records(), historyLimit: 20 });
+  if (!options.store) window.store = createStore({ getId: (r) => r.id, records: records(), historyLimit: 20 });
   const scheduler = autoSchedule(window.store, fields, { project, calendar, calendars });
   window.gantt = createGantt(document.getElementById('root'), {
     store: window.store,
@@ -47,6 +47,18 @@ window.make = (options = {}) => {
     ...options,
   });
   return window.gantt;
+};
+/** A plan of four phases, each of three stages of twelve tasks, 160 rows: P0, P0-0, P0-0-0. */
+window.makeDeep = (options = {}) => {
+  const list = [];
+  for (let p = 0; p < 4; p++) {
+    list.push({ id: `P${p}`, name: `Phase ${p}`, kind: 'summary' });
+    for (let s = 0; s < 3; s++) {
+      list.push({ id: `P${p}-${s}`, name: `Stage ${p}.${s}`, parent: `P${p}`, kind: 'summary' });
+      for (let t = 0; t < 12; t++) list.push({ id: `P${p}-${s}-${t}`, name: `Task ${p}.${s}.${t}`, parent: `P${p}-${s}`, start: at(2 + ((p + s + t) % 4)), end: at(3 + ((p + s + t) % 4), 17), duration: 2 * DAY, progress: 0.5 });
+    }
+  }
+  return window.make({ store: (window.store = createStore({ getId: (r) => r.id, records: list, historyLimit: 20 })), scheduler: undefined, project: undefined, ...options });
 };
 window.at = at;
 window.fields = fields;

@@ -12,6 +12,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/gantt`](packages/gantt/README.md#zoom-to-fit): `fit()` shows the whole plan across the timeline, and `fit(ids)` the tasks it names.
 - [`flowact/gantt`](packages/gantt/README.md#header-text-and-fiscal-year), [`flowact/timeline-view`](packages/timeline-view/README.md#header-text-and-fiscal-year): `scaleText` writes a header cell in the app's words, such as a project week, and `fiscalYearStart` starts quarters and years at another month, in the output too.
+- [`flowact/gantt`](packages/gantt/README.md#parents-that-stay): `stickyParents` keeps open parents at the top of both panes while their tasks scroll under them.
 
 ## 0.5.0 (2026-12-31)
 

@@ -57,6 +57,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     progressLine: { type: Boolean },
     statusDates: { type: Object as PropType<Options['statusDates']> },
     rowShading: { type: Boolean },
+    stickyParents: { type: Boolean },
     linkSelection: { type: Boolean },
     timeRange: { type: Object as PropType<Options['timeRange']> },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },

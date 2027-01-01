@@ -52,6 +52,7 @@ import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorO
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView } from '@flowact/dom/internal';
@@ -316,6 +317,11 @@ export interface GanttOptions<R, U = unknown> {
    * link ids, `<successor id>:<index in its predecessors>`.
    */
   readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+  /**
+   * Keeps an open parent, and the parents and groups it is in, at the top of both panes while its rows scroll under it.
+   * The end of its branch pushes it away. Default false.
+   */
+  readonly stickyParents?: boolean;
   /**
    * The rows collapsed at creation, as `getCollapsed` gave them. Every other branch is open, and one whose children
    * the store does not hold yet (`connection`) loads them. Changed with `setCollapsed`.
@@ -810,6 +816,9 @@ const STYLE = `
 .fs-gantt-layer>*{position:absolute;box-sizing:border-box}
 .fs-gantt-rows{left:0;width:100%}
 .fs-gantt-rows>*{position:absolute;box-sizing:border-box}
+.fs-gantt-stuck{position:sticky;top:var(--fs-gantt-head);height:0}
+.fs-gantt-stuck>div{position:absolute;left:0;width:100%;box-sizing:border-box;overflow:clip;background:var(--fs-grid-bg,var(--fs-bg,#fff));border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
+.fs-gantt-stuck>div>*{position:absolute;box-sizing:border-box}
 .fs-gantt-off{text-decoration:line-through}
 .fs-gantt-new,.fs-gantt-more{color:var(--fs-gantt-new,var(--fs-muted-fg,#475569));font-style:italic}
 .fs-gantt-fixed .fs-gantt-body{overflow:clip}
@@ -1018,6 +1027,7 @@ function pool<E extends Element>(parent: Element, make: () => E, lost?: (el: Ele
 type Box = 'left' | 'top' | 'width' | 'height';
 /** Last written px per element; the CSSOM rounds what it reads back, so it cannot tell an unchanged value. */
 const written = new WeakMap<Element, Partial<Record<Box, number>>>();
+const topOf = (el: Element): number | undefined => written.get(el)?.top;
 /** Writes a style only when it changed, so an unchanged bar costs no DOM write. */
 function setStyle(el: HTMLElement | SVGElement, prop: Box, px: number): void {
   let w = written.get(el);
@@ -1681,6 +1691,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       },
     };
   }
+  let stuck: ReturnType<typeof stickyParents> | undefined;
   const grid: PlainGrid<R> = createPlainGrid(gridBox, {
     source: gridSource,
     // `groupBy` alone groups a Gantt, since its group rows draw spans: a state that groups, or a menu item that would, is off.
@@ -1690,6 +1701,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // The timeline pane draws the same rows beside the grid's, so the two slide them by the one cap's offset and
     // show the same rows at every scroll position.
     [Symbol.for('flowact.grid.rowCap')]: rowCap,
+    ...(options.stickyParents && { [Symbol.for('flowact.grid.sticky')]: (core: Parameters<typeof stickyParents>[0]) => (stuck = stickyParents(core)) }),
     zone,
     ...dates,
     weekStart,
@@ -2271,6 +2283,71 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     names.end();
     buckets.end();
   };
+  /** The content y of the rows drawn off the window because they stay at the top. */
+  let keptY: ReadonlySet<number> = new Set();
+  // The parents that stay, over the bars and the links and under the today line: copies of what their rows draw.
+  const stuckBox = div('fs-gantt-stuck')();
+  stuckBox.setAttribute('aria-hidden', 'true');
+  let copied: readonly StuckRow[] = [];
+  const copyStuck = (): void => {
+    if (!stuck) return;
+    copied = stuck.stuckNow();
+    stuckBox.replaceChildren(
+      ...copied.map(({ row }) => {
+        const el = div('')();
+        el.dataset.row = String(row);
+        el.style.height = `${rh}px`;
+        /** Copies those of `from` that were drawn in the row whose top is `top` there, less that top. */
+        const copyRow = (from: Iterable<Element>, top: number): void => {
+          for (const e of from) {
+            // An element carries its own place, or is a split task's group, whose bars do.
+            const placed = topOf(e) === undefined ? [...e.children] : [e];
+            const at = topOf(placed[0] ?? e);
+            if (at === undefined || at < top || at >= top + rh) continue;
+            const to = e.cloneNode(true) as HTMLElement;
+            placed.forEach((p, k) => ((p === e ? to : (to.children[k] as HTMLElement)).style.top = `${topOf(p)! - top}px`));
+            for (const c of [to, ...to.querySelectorAll('[id],[data-id]')]) for (const name of ['id', 'data-id']) c.removeAttribute(name);
+            to.inert = true;
+            el.append(to);
+          }
+        };
+        const y = bodyY(row * rh);
+        el.append(...[...shadeBox.children].map((c) => c.cloneNode()));
+        copyRow([...rowBox.children].filter((c) => c !== todayBand), y - topOf(shadeBox)!);
+        if (todayBand.parentElement) el.append(todayBand.cloneNode());
+        el.append(...[...lineBox.children].map((c) => c.cloneNode()));
+        for (const name of ['baselines', 'slacks', 'bars', 'deadlines'] as const) copyRow(layer[name].children, y);
+        return el;
+      }),
+    );
+    placeStuck();
+  };
+  /** Moves the copies with the scroll, and draws again once other rows stay. */
+  const placeStuck = (): void => {
+    if (!stuck) return;
+    const now = stuck.stuckNow();
+    if (now.length !== copied.length || now.some((s, d) => s.row !== copied[d]!.row)) return paint();
+    now.forEach(({ push }, d) => {
+      const el = stuckBox.children[d] as HTMLElement;
+      el.style.top = `${d * rh + push}px`;
+      el.style.zIndex = String(now.length - d);
+    });
+  };
+  if (stuck) layer.links.after(stuckBox);
+  stuckBox.addEventListener('click', (e) => {
+    const row = Number((e.target as Element).closest<HTMLElement>('[data-row]')?.dataset.row);
+    const id = idAt(row);
+    if (session || Number.isNaN(row) || (id !== undefined && focusBar(id))) return;
+    bringRow(row);
+    readView();
+    paint();
+  });
+  /** Content y `y`, or under a parent that stays the same place in that parent's row. */
+  const underStuck = (y: number): number => {
+    const at = y - rowCap.position;
+    const d = copied.findIndex(({ push }, k) => at >= k * rh + push && at < (k + 1) * rh + push);
+    return at < 0 || d < 0 ? y : copied[d]!.row * rh + at - d * rh - copied[d]!.push;
+  };
   const ghosts = pool(layer.edit, div('fs-gantt-ghost'));
   const badge = div('fs-gantt-badge')();
   badge.setAttribute('aria-hidden', 'true');
@@ -2430,7 +2507,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // A bar kept mounted outside the window, to hold focus or a drag, goes above the body: its own place is one the
     // browser does not lay out, and a place past the body would lengthen the scrollbar. Above the body it stays
     // behind the sticky scale, whatever the reader has scrolled to. Under the caps the body holds every bar.
-    const off = (longX() && cut.width <= 0) || !holdsY(b.top);
+    const off = (longX() && cut.width <= 0) || !(holdsY(b.top) || keptY.has(y));
     setStyle(el, 'left', off ? 0 : cut.left);
     setStyle(el, 'top', off ? -b.height - 1 : bodyY(b.top));
     setStyle(el, 'width', off ? 0 : cut.width);
@@ -2525,6 +2602,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const { left: L, right: Rx } = xWin;
     const top = range.start * rh;
     const height = (range.end - range.start) * rh;
+    // The rows that stay are drawn in their places too, wherever those are, for `copyStuck` to copy.
+    const kept = (stuck?.stuckNow() ?? []).map((s) => s.row).filter((i) => i < range.start || i >= range.end);
+    keptY = new Set(kept.map((i) => i * rh));
+    const drawnRows = [...kept, ...Array.from({ length: range.end - range.start }, (_, k) => range.start + k)];
 
     const tickRows = ticks(scale, L, Rx);
     const rowH = headH / tickRows.length;
@@ -2572,7 +2653,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     shades.end();
     if (options.rowShading) {
       const runs = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const r = idAt(i) === undefined ? undefined : store.get(idAt(i)!);
         const own = r === undefined ? calendar : reader.calendarOf(r as R);
         if (own === calendar) continue;
@@ -2642,7 +2723,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (baselines.length > 0 || alternative) {
       // One bar of the alternative, or one per drawn baseline, stacked under the task bar in list order.
       const drawn: readonly (GanttBaseline | null)[] = alternative ? [null] : baselines;
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const r = id === undefined ? undefined : store.get(id);
         if (r === undefined) continue;
@@ -2671,7 +2752,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     baseEls.end();
 
     if (fields.deadline !== undefined) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const r = id === undefined ? undefined : store.get(id);
         const t = r === undefined ? undefined : reader.times.minute(fields.deadline, r, true);
@@ -2688,7 +2769,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     deadlineEls.end();
 
     if (options.constraints) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         if (id === undefined || inactive.has(id)) continue;
         constraintFields.forEach((f, k) => {
@@ -2708,7 +2789,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     constraintEls.end();
 
     if (waiting.size) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const list = id === undefined ? undefined : waitsFor(id);
         if (!list?.length) continue;
@@ -2731,8 +2812,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     }
     unloadedEls.end();
 
-    const shown = barsInView(items, scale, rowAxis.axis, { rows: range, left: L, right: Rx });
-    if (activeId === undefined || rowOf(activeId) < 0) activeId = shown[0]?.id;
+    const inView = barsInView(items, scale, rowAxis.axis, { rows: range, left: L, right: Rx });
+    const shown = [...inView, ...kept.flatMap((i) => (idAt(i) !== undefined && spans.has(idAt(i)!) ? [{ id: idAt(i)!, y: i * rh }] : []))];
+    if (activeId === undefined || rowOf(activeId) < 0) activeId = inView[0]?.id;
     // The summaries this paint draws, the two kept bars below included, so `rolledOf` counts the tasks under those alone.
     const summaries = new Set<Id>();
     for (const b of shown) if (spanOf(b.id)?.kind === 'summary') summaries.add(b.id);
@@ -2748,7 +2830,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     painting = undefined;
     bars.end();
     groups.end();
-    for (let i = range.start; i < range.end; i++) {
+    for (const i of drawnRows) {
       const sum = idAt(i);
       for (const id of (sum !== undefined && rollups.get(sum)) || []) {
         const s = spanOf(id);
@@ -2770,7 +2852,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
     }
     rollupEls.end();
-    for (let i = range.start; groupBy && i < range.end; i++) {
+    for (const i of groupBy ? drawnRows : []) {
       const row = rows.rows[i];
       if (row?.kind !== 'group') continue;
       const g = groupSpanOf(row.key);
@@ -2787,7 +2869,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     groupEls.end();
     // Without a bar to tab to, the scrolling pane itself is the tab stop.
     // The attribute, not the property, which reads -1 on a div without one: WebKit focuses no element without it.
-    const tab = shown.length ? '-1' : '0';
+    const tab = inView.length ? '-1' : '0';
     if (right.getAttribute('tabindex') !== tab) right.setAttribute('tabindex', tab);
 
     // What each bar has done: a band under it from the actual start to where the work reaches. A finished task
@@ -2886,7 +2968,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (!progressPath.parentElement) svg.append(progressPath);
     } else progressPath.remove();
     if (layers.length) {
-      const tasks = shown.map(({ id, y }): GanttLayerTask => {
+      const tasks = inView.map(({ id, y }): GanttLayerTask => {
         const s = spans.get(id)!;
         const b = barBox(s.kind, s.start, s.end, y, s.single);
         return { id, x: b.x, width: b.width, barTop: b.top, barHeight: b.height, rowTop: y };
@@ -2895,6 +2977,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const ctx = { tasks, range: { from: Math.min(a, b) as Minute, to: Math.max(a, b) as Minute }, xOf: (t: Minute) => xOf(scale, t) };
       layers.forEach((l, k) => l.render({ ...ctx, el: userLayers[k]! }));
     }
+    copyStuck();
     paintLoad();
     paintEdit();
     tip?.sync();
@@ -3083,6 +3166,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (Math.abs(gridEl.scrollTop - rowCap.element) >= 1) gridEl.scrollTop = rowCap.element;
     if (loads.length && loadPane.scrollLeft !== right.scrollLeft) loadPane.scrollLeft = right.scrollLeft;
     if (readView()) paint();
+    else placeStuck();
   };
   // The grid read its own scroll into the cap before this ran, so the pane follows the cap and not the element.
   const onGridScroll = (): void => {
@@ -3196,7 +3280,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const bringRow = (i: number): void => {
     const viewH = right.clientHeight - headH;
     const at = rowCap.position;
-    if (i * rh < at) scrollToY(i * rh);
+    const over = stuck?.stuckOver(i) ?? 0;
+    if (i * rh - over < at) scrollToY(i * rh - over);
     else if ((i + 1) * rh > at + viewH) scrollToY((i + 1) * rh - viewH);
   };
   const scrollToTask = (id: Id): boolean => {
@@ -3376,7 +3461,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   /** The link end under content point (x, y): the near half of the bar in that row, handles included. */
   const handleAt = (x: number, y: number): LinkHandle<Id> | null => {
-    const id = idAt(Math.floor(y / rh));
+    const id = idAt(Math.floor(underStuck(y) / rh));
     const e = id === undefined ? null : extent(id);
     if (id === undefined || !e || x < e.x0 - handlePx() || x > e.x1 + handlePx()) return null;
     return { id, side: x < (e.x0 + e.x1) / 2 !== rtl ? 'start' : 'end' };
@@ -4207,7 +4292,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * upper quarter as before and the rest as into, so a row can enter a collapsed or empty summary. Below the last
    * row is after the last top-level row.
    */
-  const rowSpotAt = (y: number): RowSpot | null => {
+  const rowSpotAt = (at: number): RowSpot | null => {
+    const y = underStuck(at);
     // A drop on the input row goes after the last top-level row, as one below it does.
     const n = rows.rows.length - (rows.indexOf(newRow) >= 0 ? 1 : 0);
     const i = Math.min(Math.max(Math.floor(y / rh), 0), n - 1);
@@ -4225,7 +4311,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       place = summary ? (frac < 0.25 ? 'before' : 'into') : frac < 0.5 ? 'before' : 'after';
       markY = (place === 'after' ? i + 1 : i) * rh;
     }
-    return { target, place, y: markY };
+    return { target, place, y: markY + at - y };
   };
   const rowDropAt = (id: Id, y: number): RowDrop | null => {
     const spot = rowSpotAt(y);

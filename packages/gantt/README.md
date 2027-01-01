@@ -69,6 +69,7 @@ const gantt = createGantt(container, {
   columnState: saved, onColumnStateChange: (state) => save(state), // restores left grid column state and reports changes (grid column state section)
   selection: ['t1', 't2'],                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
+  stickyParents: true,                    // open parents stay at the top of both panes while their rows scroll (default false, see Parents that stay)
   linkSelection: true, onLinkSelectionChange: ({ ids }) => show(ids), // lets the user choose and delete links (default false, see Editing). ids are `<successor id>:<index in its predecessors>`. getLinkSelection and setLinkSelection read and set them
   collapsed: saved, onCollapsedChange: (rows) => save(rows), // the rows collapsed at creation, and each collapse or expand by the user (Collapsed rows section)
   editor: taskEditor,                     // task detail dialog (Task detail editor section). Without it, none opens
@@ -193,6 +194,20 @@ createGantt(container, {
 - A row of `zoomLevels` can carry a `fiscalYearStart` of its own, for a level with calendar years beside one with fiscal years.
 - A value that is not a whole number from 1 to 12, and any value past 1 with a calendar that is not Gregorian, throws a RangeError at creation.
 - The [Timeline view](https://github.com/flowaction/flowact/blob/main/packages/timeline-view/README.md#header-text-and-fiscal-year) takes the same two options.
+
+## Parents that stay
+
+`stickyParents: true` keeps an open parent at the top of the task grid and the timeline while its tasks scroll under it. With several levels the outer parents stay above it, one row each, and the end of a branch pushes its parent away.
+
+```ts
+createGantt(container, { store, fields, calendar, stickyParents: true });
+```
+
+- Group rows of `groupBy` stay the same way, above the parents in them.
+- The row that stays is a copy for the eye, hidden from a screen reader. The row itself keeps its place, its `aria-rowindex`, and its edits. A press on a copy goes to the row: its bar takes the focus from the timeline, its cell from the task grid. A press on the arrow in the task grid shuts the branch.
+- A focused row, a focused bar, and a task brought into view never stand under the parents that stay. They take at most half the height of the rows, outer parents first.
+- In the timeline a copy shows what the row draws: its bar, baselines, deadlines, and shading. Links and the app's own `layers` are left out, and `barContent` is copied as plain elements, so what a `canvas` holds is missing there.
+- A row or a link dropped on a copy goes to the parent it stands for. The output does not change.
 
 ## Icons
 

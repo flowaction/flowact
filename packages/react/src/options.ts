@@ -251,6 +251,7 @@ export const GANTT = {
   progressLine: 'update',
   rowShading: 'update',
   timeRange: 'update',
+  stickyParents: 'recreate',
   linkSelection: 'update',
   markers: 'setter',
   layers: 'setter',

@@ -297,6 +297,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: {
         type: BooleanConstructor;
     };
+    stickyParents: {
+        type: BooleanConstructor;
+    };
     linkSelection: {
         type: BooleanConstructor;
     };
@@ -501,6 +504,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: {
         type: BooleanConstructor;
     };
+    stickyParents: {
+        type: BooleanConstructor;
+    };
     linkSelection: {
         type: BooleanConstructor;
     };
@@ -635,6 +641,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: boolean;
     linkSelection: boolean;
     inheritCalendar: boolean;
+    stickyParents: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

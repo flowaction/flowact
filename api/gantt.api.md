@@ -295,6 +295,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly linkSelection?: boolean;
     readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+    readonly stickyParents?: boolean;
     readonly collapsed?: CollapsedRows;
     readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
