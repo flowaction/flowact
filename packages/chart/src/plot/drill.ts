@@ -272,9 +272,10 @@ function control(h: DrillHost, o: PlotDrillOptions<never>): DrillControl {
       return step !== null;
     },
     key(e) {
-      if (e.key !== 'Backspace' || e.ctrlKey || e.altKey || e.metaKey || path.length === 0) return false;
+      if (e.key !== 'Backspace' || e.ctrlKey || e.altKey || e.metaKey) return false;
+      // On the first level too: some browsers leave the page for the one before it.
       e.preventDefault();
-      go(path.slice(0, -1));
+      if (path.length > 0) go(path.slice(0, -1));
       return true;
     },
     say: (mark, text) => (mark && o.into(mark as never, path) ? msgs.opens(text) : text),
