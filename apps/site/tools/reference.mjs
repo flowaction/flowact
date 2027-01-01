@@ -28,7 +28,7 @@ const BUDGET = 3500;
 // stay out of the reference.
 const GROUPS = [
   ['Views', { gantt: 'Gantt', scheduler: 'Scheduler', kanban: 'Kanban', 'timeline-view': 'Timeline', grid: 'Grid', chart: 'Charts', graph: 'Diagrams', 'time-editor': 'Time editors' }],
-  ['Theme and shared rules', { theme: 'Presets and tokens', ui: 'What every component follows', 'ui-css': 'Control styles' }],
+  ['Theme and shared rules', { theme: 'Presets and tokens', ui: 'What every component follows', locales: 'Language packs', 'ui-css': 'Control styles' }],
   ['Data and calculation', { data: 'Store and server data', scheduling: 'Scheduling engine', time: 'Dates and times', recurrence: 'Recurrence', timeline: 'Time axis', dom: 'Virtual list', virtual: 'Virtual window', 'first-view': 'First view from the server' }],
   ['Import and export', { export: 'CSV, XLSX, PDF, and PNG', icalendar: 'iCalendar', mspdi: 'Project XML (MSPDI)' }],
 ];

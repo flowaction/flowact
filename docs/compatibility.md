@@ -65,7 +65,7 @@ When several bundles on one page use the library, let them share one copy.
 Find the parts of a view by role and accessible name, as a screen reader does. Each line below is held by the tests it
 names, and `tools/check-conformance.test.mjs` fails when one of them is gone. A role or a name in this table changes only
 in a release that may break something, which is a minor release while the version is 0.x and a major one from `1.0.0`,
-and the changelog says so. Words in quotes are the English defaults. An app that replaces them through `messages` finds
+and the changelog says so. Words in quotes are the English defaults. An app that replaces them through `messages` or a language pack finds
 its own words instead.
 
 | View | Role | Accessible name | Test |

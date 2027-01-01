@@ -66,6 +66,7 @@ The library installs as one package, `flowact`. This repository keeps its parts 
 | [`grid`](packages/grid/README.md), [`gantt`](packages/gantt/README.md), [`scheduler`](packages/scheduler/README.md), [`kanban`](packages/kanban/README.md), [`timeline-view`](packages/timeline-view/README.md), [`chart`](packages/chart/README.md), [`graph`](packages/graph/README.md), [`time-editor`](packages/time-editor/README.md) | the views |
 | [`first-view`](packages/first-view/README.md) | the rows of the views as a table in a page a server sends |
 | [`theme`](packages/theme/README.md), [`ui-css`](packages/ui-css/README.md) | presets and tokens, and the CSS of buttons, fields, menus, and calendars |
+| [`locales`](packages/locales/README.md) | language packs: every text of the views and the basic UI in one language |
 | [`mspdi`](packages/mspdi/README.md), [`icalendar`](packages/icalendar/README.md) | Microsoft Project XML and iCalendar files |
 | [`react`](packages/react/README.md), [`vue`](packages/vue/README.md), [`svelte`](packages/svelte/README.md), [`angular`](packages/angular/README.md) | the views as components of a framework |
 | [`ui`](packages/ui/README.md) and `ui-react`, `ui-vue`, `ui-svelte`, `ui-angular` | the basic UI: buttons, forms, dates, dialogs, menus, navigation, layout, and chat |
@@ -74,7 +75,7 @@ The library installs as one package, `flowact`. This repository keeps its parts 
 
 `examples` holds a starter for each framework. They install the published package, so they are not part of the workspace; `pnpm check:one` builds and uses them with the packed one. `tools/mcp` holds the server that `npx flowact mcp` runs and what writes its documentation from the READMEs and `api/`.
 
-Out of scope: cell formulas, translated text, maps, animation effects, and anything that needs a server or belongs to one project management service. Those stay in the app.
+Out of scope: cell formulas, maps, animation effects, and anything that needs a server or belongs to one project management service. Those stay in the app.
 
 ## Pictures
 
