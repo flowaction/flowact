@@ -313,7 +313,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     rank: KanbanOptions<R>['rank'];
     filter?: ((record: R) => boolean) | undefined;
     sort?: KanbanOptions<R>['sort'];
-    cardHeight: number;
+    cardHeight: KanbanOptions<R>['cardHeight'];
     laneHeight?: number | undefined;
     columnWidth?: number | undefined;
     label?: string | undefined;

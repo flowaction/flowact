@@ -54,7 +54,7 @@
     watch(() => props.lanes, (l) => board.setLanes(l ?? []));
     watch(() => props.filter, (f) => board.setFilter(f));
     watch(() => props.sort, (k) => board.setSort(k ?? null));
-    watch(() => props.cardHeight, (px) => board.setCardHeight(px));
+    watch(() => props.cardHeight, (height) => board.setCardHeight(height));
     watch(() => props.selection, (s) => s && board.setSelection(s));
     watch(() => props.collapsed, (c) => c && board.setCollapsed(c));
     return () => {

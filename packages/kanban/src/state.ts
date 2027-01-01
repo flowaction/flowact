@@ -14,7 +14,7 @@ import type { Kanban, KanbanOptions } from './view.ts';
 export type KanbanState<R> = readonly [
   options: KanbanOptions<R>,
   defs: ReadonlyMap<unknown, KanbanColumn>,
-  cardHeight: number,
+  cardHeight: number | 'auto',
   laneHeight: number,
   dateOf: ((record: R) => CardDate) | undefined,
   related: ReadonlyMap<Id, ReadonlySet<Id>>,

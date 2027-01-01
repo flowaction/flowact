@@ -1159,7 +1159,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<KanbanOptions<AnyRecord>["sort"]>;
     };
     cardHeight: {
-        type: NumberConstructor;
+        type: PropType<KanbanOptions<AnyRecord>["cardHeight"]>;
         required: true;
     };
     laneHeight: {
@@ -1284,7 +1284,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<KanbanOptions<AnyRecord>["sort"]>;
     };
     cardHeight: {
-        type: NumberConstructor;
+        type: PropType<KanbanOptions<AnyRecord>["cardHeight"]>;
         required: true;
     };
     laneHeight: {
