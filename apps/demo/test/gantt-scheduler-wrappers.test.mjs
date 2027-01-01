@@ -410,6 +410,17 @@ describe('scheduler', { skip }, () => {
     assert.deepEqual(runs.vanilla, { a: { ...a, start: at(2, 11.25), end: at(2, 12.25) }, k: { ...k, start: at(1, 14.5), end: at(1, 15.5) }, transactions: 2, focus: `k@${at(1, 14.5)}` });
   });
 
+  test('every Gantt page hands `editor` on: F2 on a bar opens the task dialog', async () => {
+    for (const fw of WRAPPERS) {
+      const tab = await open('gantt', fw, '?editor');
+      await tab.locator('.fs-gantt-bar').first().focus();
+      await tab.keyboard.press('F2');
+      await tab.locator('dialog[open]').waitFor({ timeout: 5000 }).catch(() => assert.fail(`${fw}: no dialog`));
+      assert.deepEqual(tab.errors, [], fw);
+      await tab.close();
+    }
+  });
+
   test('every page opens the custom editor of ?editor=custom, as a component and as a core factory, writes its draft in one transaction, and releases it once per open and on unmount', async () => {
     const runs = {};
     const a = { id: 'a', title: 'Planning', start: at(0, 9), end: at(0, 10) };

@@ -12,6 +12,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - `flowact/svelte`: `{@attach ...}` on the plain parts of the basic UI, such as `Prose` and `Card`, runs.
 - [`flowact/scheduler`](packages/scheduler/README.md#days-and-resources-as-columns): `unitsPeriod` adds the `units-period` view, a time grid with a column for each resource on each day, in either order. A drag goes to another day and another resource in one step.
 - [`flowact/gantt`](packages/gantt/README.md#copying-and-moving-tasks): `clipboard: taskClipboard` with `createCopy` copies, cuts, and pastes whole tasks by key on the bars and in the table, with everything under them and the links between them. `copyTasks`, `pasteTasks`, and `duplicateTasks` do it from a menu. A Gantt without it does not bundle it.
+- Fixed: `editor` of the Gantt, which fills the task detail dialog, now works in `flowact/vue`, `flowact/svelte`, and `flowact/angular`. Only React and plain JavaScript had it.
 - `flowact/data`: `add` of a transaction's draft returns the id of the record.
 
 ## 1.0.0 (2027-01-01)

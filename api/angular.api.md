@@ -125,6 +125,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     groupBy?: GanttOptions<R, U>['groupBy'];
     defaultDuration?: number | undefined;
     create?: GanttOptions<R, U>['create'];
+    editor?: GanttOptions<R, U>['editor'];
     clipboard?: GanttOptions<R, U>['clipboard'];
     createCopy?: GanttOptions<R, U>['createCopy'];
     connection?: GanttOptions<R, U>['connection'];

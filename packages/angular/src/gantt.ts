@@ -146,6 +146,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() groupBy?: GanttOptions<R, U>['groupBy'];
   @Input() defaultDuration?: number | undefined;
   @Input() create?: GanttOptions<R, U>['create'];
+  /** Fills the task detail dialog: `taskEditor`, or a factory of the app. See `GanttOptions.editor`. Read when the Gantt is created. */
+  @Input() editor?: GanttOptions<R, U>['editor'];
   /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
   @Input() clipboard?: GanttOptions<R, U>['clipboard'];
   @Input() createCopy?: GanttOptions<R, U>['createCopy'];
@@ -231,6 +233,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
           return { update: (next: GanttTooltipContext<R>) => view.update(tooltipContext(next)), destroy: view.destroy };
         },
       }),
+      ...(this.editor && { editor: this.editor }),
       columns: templateColumns(this.appRef, this.columns, this.cells),
       onColumnStateChange: (s) => this.columnStateChange.emit(s),
       onZoomChange: (z) => this.zoomChange.emit(z),

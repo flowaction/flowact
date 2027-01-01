@@ -414,6 +414,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     create: {
         type: PropType<Options["create"]>;
     };
+    editor: {
+        type: PropType<Options["editor"]>;
+    };
     clipboard: {
         type: PropType<Options["clipboard"]>;
     };
@@ -631,6 +634,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     create: {
         type: PropType<Options["create"]>;
+    };
+    editor: {
+        type: PropType<Options["editor"]>;
     };
     clipboard: {
         type: PropType<Options["clipboard"]>;

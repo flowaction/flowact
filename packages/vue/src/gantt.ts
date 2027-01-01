@@ -99,6 +99,8 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     inheritCalendar: { type: Boolean },
     defaultDuration: { type: Number },
     create: { type: Function as PropType<Options['create']> },
+    /** Fills the task detail dialog: `taskEditor`, or a factory of the app. See `GanttOptions.editor`. Read when the Gantt is created. */
+    editor: { type: Function as PropType<Options['editor']> },
     /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
     clipboard: { type: Function as PropType<Options['clipboard']> },
     createCopy: { type: Function as PropType<Options['createCopy']> },
@@ -139,6 +141,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
         ...liveOf(() => props, LIVE),
         ...(slots.bar && { barContent }),
         ...(slots.tooltip && { tooltip }),
+        ...(props.editor && { editor: props.editor }),
         columns: slotColumns(props.columns, slots, cells),
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onZoomChange: (z) => emit('zoomChange', z),
