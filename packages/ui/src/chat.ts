@@ -167,13 +167,14 @@ export function mountMessageScroller(root: HTMLElement, api: ScrollApi, say: Say
 
   // New messages. A row waits here while it is busy.
   const seen = new WeakSet<Element>([...items(), ...rows.querySelectorAll(TURNS)]);
-  const waiting = new Set<Element>();
+  const busy = (row: Element) => row.matches('[aria-busy="true"]') || row.querySelector('[aria-busy="true"]') !== null;
+  const waiting = new Set<Element>(items().filter(busy));
   let lines: string[] = [];
   let timer = 0;
   const own = rows.ownerDocument.defaultView!;
   const speak = () => {
     for (const row of waiting) {
-      if (row.isConnected && (row.matches('[aria-busy="true"]') || row.querySelector('[aria-busy="true"]'))) continue;
+      if (row.isConnected && busy(row)) continue;
       waiting.delete(row);
       const text = row.isConnected ? spoken(row) : '';
       if (text) lines.push(text);
@@ -199,7 +200,8 @@ export function mountMessageScroller(root: HTMLElement, api: ScrollApi, say: Say
     filled = all.length > 0;
     keep();
     if (makeRoom() && !turned && following()) api.scrollToEnd({ behavior: 'instant' });
-    // What fills an empty scroller is the conversation so far, not news.
+    // What fills an empty scroller is the conversation so far, not news. An answer that still comes in is.
+    if (first) for (const row of fresh.filter(busy)) waiting.add(row);
     if (first || fresh.length === 0) return speak();
     if (turned && read().follow !== false) api.scrollToEnd({ behavior: 'smooth' });
     else if (!following()) {
