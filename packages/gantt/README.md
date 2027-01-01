@@ -348,6 +348,53 @@ store.transact((d) => {
 });
 ```
 
+### An S-curve from the baseline
+
+An S-curve compares the work the baseline planned with the work earned up to a status date. It is not a part of the Gantt: a line plot of `flowact/chart` draws it from the same records. The planned work of a task is the working time of its baseline, and what it has earned is its progress of that. The records hold no progress of earlier days, so the earned line spreads it over the working time from the start of the task to its end or the status date. An app that keeps daily progress draws that in its place.
+
+```ts
+import { createPlot, line, referenceLine, timeAxis } from 'flowact/chart';
+import { createStore } from 'flowact/data';
+import { asMinute, WorkCalendar } from 'flowact/scheduling';
+
+const at = (text) => asMinute(Date.parse(`${text}Z`) / 60_000);
+const hours = [[480, 960]];
+const calendar = new WorkCalendar({ week: [[], hours, hours, hours, hours, hours, []] });
+const store = createStore({
+  getId: (t) => t.id,
+  records: [
+    { id: 'a', plannedStart: at('2027-03-01T08:00'), plannedEnd: at('2027-03-05T16:00'), start: at('2027-03-01T08:00'), end: at('2027-03-09T16:00'), progress: 0.6 },
+    { id: 'b', plannedStart: at('2027-03-04T08:00'), plannedEnd: at('2027-03-12T16:00'), start: at('2027-03-08T08:00'), end: at('2027-03-16T16:00'), progress: 0.1 },
+  ],
+});
+const statusDate = at('2027-03-09T00:00');
+
+function curve(days) {
+  const tasks = store.ids().map((id) => store.get(id));
+  const until = (t, a, b) => Math.max(0, calendar.workBetween(a, t < b ? t : b)); // the working time of a to b that is over at t
+  const work = (t) => calendar.workBetween(t.plannedStart, t.plannedEnd);
+  const share = (of) => tasks.reduce((n, t) => n + of(t), 0) / tasks.reduce((n, t) => n + work(t), 0);
+  const earned = (now) =>
+    share((t) => {
+      const spent = until(statusDate, t.start, t.end);
+      return t.progress * work(t) * (spent ? until(now, t.start, t.end) / spent : Number(now >= statusDate));
+    });
+  return days.map((day) => ({ day, planned: share((t) => until(day, t.plannedStart, t.plannedEnd)), earned: day <= statusDate ? earned(day) : null }));
+}
+const days = Array.from({ length: 17 }, (_, i) => at('2027-03-01T00:00') + i * 1440);
+const plot = createPlot(document.getElementById('curve'), {
+  label: 'Planned and earned work',
+  dataset: curve(days),
+  x: [timeAxis({ time: { read: (p) => ({ wall: p.day * 60_000, dateOnly: true }) }, zone: 'UTC' })],
+  y: [{ label: 'Work', max: 1, format: (v) => `${Math.round(v * 100)}%` }],
+  series: [line({ value: 'planned', label: 'Planned', marks: false }), line({ value: 'earned', label: 'Earned', marks: false })],
+  references: [referenceLine({ x: statusDate * 60_000, label: 'Status date' })],
+});
+store.subscribe(() => plot.setDataset(curve(days)));
+```
+
+The demo page `gantt-s-curve.html` shows the plot above the Gantt it reads.
+
 ## What has happened and the status date
 
 ```ts

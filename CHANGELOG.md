@@ -15,6 +15,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/gantt`](packages/gantt/README.md#parents-that-stay): `stickyParents` keeps open parents at the top of both panes while their tasks scroll under them.
 - [`flowact/gantt`](packages/gantt/README.md#the-tasks-of-a-load-cell): `loadSelection` goes from a cell of the load panel to the tasks behind it, by click, tap, or keys: their bars are marked, and `onLoadSelectionChange` gives the app the cell, its load, and the tasks.
 - [`flowact/mspdi`](packages/mspdi/README.md#gantt-task-export): `mspdiTasks` writes the whole plan of an app's own records: task calendars, resources with their assignments, split parts, and baselines, from the options the Gantt has.
+- [`flowact/gantt`](packages/gantt/README.md#an-s-curve-from-the-baseline): an example draws the S-curve of a plan, planned and earned, from a line plot and the baseline of the Gantt.
 
 ## 0.5.0 (2026-12-31)
 

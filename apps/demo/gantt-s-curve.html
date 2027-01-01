@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>gantt with its S-curve, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<script type="module" src="/src/shell.ts"></script>
+<body class="demo-fill">
+<header class="demo-head">
+<div class="demo-title"><h1>S-curve over the Gantt</h1><p>The work the baseline planned, and the work earned by the status date. Change a progress and the curve follows.</p></div>
+<div class="demo-toolbar">
+<span id="curve-status" class="demo-status" role="status"></span>
+</div>
+</header>
+<main class="with-chart"><div id="chart"></div><div id="root"></div></main>
+<script type="module" src="/src/gantt-s-curve.ts"></script>
+</html>
