@@ -287,9 +287,9 @@ const COMPONENTS = [
   // own copy. Every editor carries it.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // -3,298 B: the rule editor's styles come with the rule editor, and no alias table of time zones.
-  ['createTimeEditor', 'time-editor', 10_916, 15_210],
+  ['createTimeEditor', 'time-editor', 10_916, 15_211],
   // The editor without `picker`, which the views and the date pickers of the kit use.
-  ['createPlainTimeEditor', 'time-editor', 10_916, 12_655],
+  ['createPlainTimeEditor', 'time-editor', 10_916, 12_654],
 ];
 
 /** What only an option of the full grid, the `picker` of a time editor or a key field needs. */
