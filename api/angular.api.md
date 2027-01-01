@@ -463,6 +463,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     weekStart?: SchedulerOptions<R, U>['weekStart'];
     hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
     period?: SchedulerOptions<R, U>['period'];
+    resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
     zone?: string | undefined;
     now?: SchedulerOptions<R, U>['now'];
     snapMinutes?: number | undefined;

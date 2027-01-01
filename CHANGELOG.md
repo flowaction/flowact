@@ -11,6 +11,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
+- [`flowact/scheduler`](packages/scheduler/README.md#longer-resource-timelines): The resource timeline goes over two weeks (`resource-two-weeks`), a month (`resource-month`), and a range and cells of the app (`resource-period` with `resourcePeriod`). A short bar of a timeline can be moved by its middle: its two resize edges no longer cover it.
 
 ## 0.5.0 (2026-12-31)
 

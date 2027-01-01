@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilFromMinute, epochDayOf, minuteFromCivil, weekdayOf, WorkCalendar, type DayHours, type Minute } from '@flowact/scheduling';
-import { addUnits, nonWorkingRuns, roundTo, scaleWidth, ticks, timeAt, timeScale, unitStart, xOf, ZOOM_LEVELS, type TickCell, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, fitZoom, nonWorkingRuns, roundTo, scaleWidth, ticks, timeAt, timeScale, unitStart, xOf, ZOOM_LEVELS, type TickCell, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { int, rng } from './rng.ts';
 
 const at = (year: number, month: number, day: number, hour = 0, minute = 0) => minuteFromCivil({ year, month, day, hour, minute });
@@ -151,4 +151,13 @@ test('non-working runs: the merged cells with no working minute (oracle: minute 
     assert.deepEqual(runs.map((s) => [s.start, s.end]), expected, `case ${k} ${cell.unit}`);
     for (const s of runs) assert.ok(s.x === xOf(scale, s.start) && Math.abs(s.x + s.width - xOf(scale, s.end)) < 1e-9);
   }
+});
+
+test('fitZoom fits the days into the pane, and keeps a cell at its least width past it', () => {
+  const rows = [{ unit: 'day' }] as const;
+  assert.deepEqual(fitZoom('two', rows, 48, 14, 1400), { name: 'two', rows, pxPerDay: 100 });
+  assert.equal(fitZoom('two', rows, 48, 14, 300).pxPerDay, 48, 'scrolls across');
+  assert.equal(fitZoom('q', [{ unit: 'month' }, { unit: 'week' }], 70, 91, 0).pxPerDay, 10);
+  assert.equal(fitZoom('h', [{ unit: 'hour', step: 6 }], 40, 7, 0).pxPerDay, 160);
+  assert.equal(fitZoom('w', rows, 10, 7, 1000, 2).pxPerDay, 200, 'hidden days take no room');
 });

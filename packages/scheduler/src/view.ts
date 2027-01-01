@@ -11,7 +11,7 @@ import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } fr
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
 import { AmbiguousTimeError, dateText, type DateFields, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
-import { assignmentLanes, cellsIn, dragStep, IDLE, nonWorkingRuns, timeAt, timeScale, xOf, type DragConfig, type DragState, type ItemPreview, type LaneField, type TickCell, type TimeScale, type UnitStep } from '@flowact/timeline';
+import { assignmentLanes, cellsIn, dragStep, fitZoom, IDLE, nonWorkingRuns, timeAt, timeScale, xOf, type DragConfig, type DragState, type ItemPreview, type LaneField, type TickCell, type TimeScale, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { applyPatch, deleteOccurrence, editOccurrence, type SchedulerRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
 import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, type EventEditorContext, type EventEditorFactory } from './editor.ts';
 import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
@@ -19,7 +19,7 @@ import type { SchedulerGridView } from './grid-view.ts';
 import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
-import { drawsBuffers, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerView } from './nav.ts';
+import { byDays, drawsBuffers, laneCells, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerResourcePeriod, type SchedulerView } from './nav.ts';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
 import { axisExtent, fixedAxis, itemAt, itemStart, measuredAxis, type Axis } from '@flowact/virtual';
 import { adoptStyle, BASE_CSS, FIELD_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -104,7 +104,7 @@ export interface SchedulerTooltipContext<R> extends EventContentContext<R> {
 }
 
 /**
- * The rows of the `resource-day` and `resource-week` views, the columns of the `units` view, and how events are assigned
+ * The rows of the resource timeline views, the columns of the `units` view, and how events are assigned
  * to them. The same `ResourceSource` works with `autoSchedule`. Resources are read at each redraw; an event redraws on its
  * store's changes.
  */
@@ -136,9 +136,9 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
   /** The units `slots` leaves free. Default 1. */
   readonly need?: number;
   /**
-   * In `resource-week`, draws an event over the whole of every day it touches, so an event of a few hours has room for
-   * its text; two events that touch one day take two lanes. Its times stay its own: the text and the accessible name
-   * give them, a move keeps the time of day, and a resize moves an end by whole days. Buffers are not drawn. Default false.
+   * In the resource timelines whose cells are days or longer, draws an event over the whole of every day it touches, so
+   * an event of a few hours has room for its text; two events that touch one day take two lanes. Its times stay its own:
+   * the text and the accessible name give them, a move keeps the time of day, and a resize moves an end by whole days. Buffers are not drawn. Default false.
    */
   readonly fillDays?: boolean;
   /**
@@ -279,8 +279,9 @@ export interface SchedulerOptions<R, U = unknown> {
    */
   readonly narrow?: { readonly width: number; readonly view: SchedulerView };
   /**
-   * The view buttons to show, in this order. Default: every view the scheduler has. A listed view needs its option
-   * (`gridView`, `period`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
+   * The view buttons to show, in this order. Default: every view the scheduler has, the `resource-two-weeks` and
+   * `resource-month` views only when `view` or `narrow` names them. A listed view needs its option
+   * (`gridView`, `period`, `resourcePeriod`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
    */
   readonly views?: readonly SchedulerView[];
   /** A wall time inside the range to show. Default: now. */
@@ -294,6 +295,8 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly hiddenWeekdays?: readonly number[];
   /** The days the `period` view shows for a date, drawn as a time grid. Without it, there is no `period` view. */
   readonly period?: SchedulerPeriod;
+  /** The range and the cells of the `resource-period` view. Without it, there is no `resource-period` view. */
+  readonly resourcePeriod?: SchedulerResourcePeriod;
   /**
    * IANA zone for "now", for RRULEs with a UTC UNTIL, and that `TimeField` times are shown and written in. Default: the
    * browser's zone. People who edit the same data from different zones should fix it, so they see the same wall clock.
@@ -646,10 +649,10 @@ const STYLE = `
 .fs-sched-times :is(.fs-sched-ev,.fs-sched-overflow){display:flex;flex-direction:column}
 .fs-sched-times .fs-sched-ev:not([data-short])>[dir=auto]{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--fs-sched-lines,1)}
 .fs-sched-rs{position:absolute;inset-inline:0;bottom:0;height:6px;cursor:ns-resize}
-.fs-sched-ev:is([data-surface=days],[data-surface=timeline])>.fs-sched-rs{inset-inline-start:auto;top:0;width:6px;height:auto;cursor:ew-resize}
+.fs-sched-ev:is([data-surface=days],[data-surface=timeline])>.fs-sched-rs{inset-inline-start:auto;top:0;width:min(6px,25%);height:auto;cursor:ew-resize}
 .fs-sched-rs[data-edge=start]{top:0;bottom:auto}
 .fs-sched-ev:is([data-surface=days],[data-surface=timeline])>.fs-sched-rs[data-edge=start]{inset-inline:0 auto;bottom:0}
-@media (pointer:coarse){.fs-sched-rs{height:clamp(6px,25%,var(--fs-sched-rs-coarse,24px))}.fs-sched-ev:is([data-surface=days],[data-surface=timeline])>.fs-sched-rs{width:clamp(6px,25%,var(--fs-sched-rs-coarse,24px))}}
+@media (pointer:coarse){.fs-sched-rs{height:clamp(6px,25%,var(--fs-sched-rs-coarse,24px))}.fs-sched-ev:is([data-surface=days],[data-surface=timeline])>.fs-sched-rs{width:min(25%,var(--fs-sched-rs-coarse,24px))}}
 .fs-sched-cell:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-sched-ev-line));outline-offset:calc(-1 * var(--fs-focus-width,2px))}
 .fs-sched-ghost{position:absolute;box-sizing:border-box;border:2px dashed var(--fs-time-drop,var(--fs-sched-ev-line));border-radius:var(--fs-radius-event,3px);background:color-mix(in srgb,var(--fs-time-drop,var(--fs-sched-ev-line)) 12%,transparent);font-size:11px;padding:1px 4px;pointer-events:none;z-index:4;overflow:hidden;white-space:nowrap}
 .fs-sched-now{position:absolute;left:0;right:0;height:0;border-top:var(--fs-time-today-width,2px) solid var(--fs-time-today,#d1242f);z-index:2;pointer-events:none}
@@ -718,6 +721,9 @@ dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-lane{background:repeating-linear-gradient(to right,var(--fs-sched-line) 0 1px,transparent 1px var(--fs-sched-cw))}
 .fs-sched[dir=rtl] .fs-sched-lane{background-image:repeating-linear-gradient(to left,var(--fs-sched-line) 0 1px,transparent 1px var(--fs-sched-cw))}
 .fs-sched-tick{position:absolute;top:0;bottom:0;box-sizing:border-box;padding:6px 4px;overflow:hidden;border-inline-start:1px solid var(--fs-sched-line);font-size:11px;white-space:nowrap}
+/* The row over the cells: its label sticks past the resource names, so the cell clips without being a scroll container. */
+.fs-sched-up{bottom:auto;height:${TICKS_PX}px;overflow:clip;border-bottom:1px solid var(--fs-sched-line);font-weight:600}
+.fs-sched-up>span{position:sticky;inset-inline-start:${NAME_PX + 5}px}
 .fs-sched .fs-sched-ev[data-before]{--_bar:0px;padding-inline-start:4px;border-start-start-radius:0;border-end-start-radius:0;border-inline-start:var(--fs-event-bar,3px) dashed var(--fs-sched-ev-line)}
 .fs-sched-ev[data-after]{border-inline-end:3px dashed var(--fs-sched-ev-line);border-start-end-radius:0;border-end-end-radius:0}
 .fs-sched-ev[data-above]{border-top:2px dashed var(--fs-sched-ev-line);border-start-start-radius:0;border-start-end-radius:0}
@@ -782,7 +788,7 @@ const gutterFor = (gutter: HTMLElement): number => {
 const firstShown = (cells: readonly HTMLElement[]): HTMLElement | undefined => cells.find((c) => c !== undefined && !c.hidden);
 /** A bar placed in the cell of its first day, `span` cells wide including the 1px cell borders it crosses, inset 2px from both ends. */
 const spanStyle = (span: number, top: number, lane: number): string => `inset-inline-start:1px;top:${top}px;height:${lane - 2}px;width:calc(${span * 100}% + ${span - 4}px)`;
-const isTimeline = (v: SchedulerView): boolean => v === 'resource-day' || v === 'resource-week';
+const isTimeline = (v: SchedulerView): boolean => v.startsWith('resource-');
 let instances = 0;
 const midnight = (t: number): WallTime => (Math.floor(t / DAY) * DAY) as WallTime;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -808,6 +814,8 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: Schedu
   const dayShort = f({ weekday: 'short', month: 'short', day: 'numeric' });
   const monthYear = f({ month: 'long', year: 'numeric' });
   const monthName = f({ month: 'long' });
+  const monthShort = f({ month: 'short' });
+  const monthDay = f({ month: 'short', day: 'numeric' });
   const yearOnly = f({ year: 'numeric' });
   const span = f({ month: 'short', day: 'numeric', year: 'numeric' });
   const date = f({ month: 'long', day: 'numeric', year: 'numeric' });
@@ -824,11 +832,32 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: Schedu
     weekdayLong: (t: number) => weekdayLong.format(t),
     dayShort: (t: number) => dayShort.format(t),
     monthName: (t: number) => monthName.format(t),
+    /** The text of a lane view's time cell `[from, to)`. */
+    cell(u: UnitStep, from: number, to: number): string {
+      switch (u.unit) {
+        case 'minute':
+          return time.format(from);
+        case 'hour':
+          return hour.format(from);
+        case 'day':
+          return `${weekdayShort.format(from)} ${dayOfMonth.format(from)}`;
+        case 'week':
+          return monthDay.format(from);
+        case 'month':
+          return monthShort.format(from);
+        case 'quarter':
+          return monthShort.formatRange(from, to - DAY);
+        case 'year':
+          return yearOnly.format(from);
+      }
+    },
+    /** The text of the cell over those, which says what they leave out. */
+    upper: (u: UnitStep, from: number) => (u.unit === 'day' ? dayShort : u.unit === 'month' ? monthYear : yearOnly).format(from),
     /** The number of a month view or year view day cell: its day part in the boundary `calendarSystem`, Gregorian without one. */
     dayNumber: (t: number) => (calendarSystem === undefined ? String(wallFields(t as WallTime).day) : (dayOfMonth.formatToParts(t).find((p) => p.type === 'day')?.value ?? '')),
     title(view: SchedulerView, r: WallRange): string {
       if (view === 'day' || view === 'resource-day' || view === 'units') return dayFull.format(r.from);
-      if (view === 'month' || view === 'grid') return monthYear.format(r.from + 15 * DAY);
+      if (view === 'month' || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
       if (view === 'year') return yearOnly.format(r.from);
       return span.formatRange(r.from, r.to - DAY);
     },
@@ -938,11 +967,24 @@ type Span = { readonly start: Minute; readonly end: Minute };
 /** A keyboard target in a resource timeline row: `data-nav` of an event or "+K", and its x on the time axis. */
 type LaneNav = { readonly id: string; readonly x: number };
 
+/** A header cell of a lane view: its box on the time axis, its wall times, and its text. */
+interface LaneTick {
+  readonly x: number;
+  readonly width: number;
+  readonly from: number;
+  readonly to: number;
+  readonly text: string;
+}
+
 /** The resource timeline or the day timeline drawn now. */
 interface Timeline {
-  /** 'time' by hours (`resource-day`, `day-timeline`), 'days' by days (`resource-week`): how gestures snap. */
+  /** 'time' under cells shorter than a day (`resource-day`, `day-timeline`), else 'days': how gestures snap. */
   readonly surface: Surface;
-  readonly cell: UnitStep;
+  /** The time cells, cut to the range, and the header row over them, empty when they say enough. */
+  readonly ticks: readonly LaneTick[];
+  readonly upper: readonly LaneTick[];
+  /** Height of the header. */
+  readonly top: number;
   readonly scale: TimeScale;
   /** px of a wall time on the time axis. */
   readonly x: (t: number) => number;
@@ -1063,7 +1105,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** One calendar for text and month and year boundaries: the option, else the locale's default; Gregorian ones are undefined. */
   const textCalendar = options.calendarSystem ?? dateText(options, {}).resolvedOptions().calendar;
   const calendarSystem = textCalendar === 'gregory' || textCalendar === 'iso8601' ? undefined : textCalendar;
-  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
   const zone = options.zone ?? localZone();
   const source: EventSource<R> = { records: store, fields, zone };
   /** Whether any event can hold time around itself, so the strip views read a wider window. */
@@ -1079,7 +1121,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     days: { scale, snap: { unit: 'day' }, threshold: 0 },
   };
 
-  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', 'resource-day', 'resource-week'] as const) : [])];
+  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', 'resource-day', 'resource-week', 'resource-two-weeks', 'resource-month', ...(options.resourcePeriod ? (['resource-period'] as const) : [])] as const) : [])];
   const listed = options.views && [...new Set(options.views)];
   if (listed && (!listed.length || !listed.every((v) => allViews.includes(v)))) throw new TypeError('views must list one or more views the scheduler has');
   const viewOk = (v: SchedulerView): void => {
@@ -1455,7 +1497,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   prevButton.dataset.icon = nextButton.dataset.icon = '';
   const nav = el('div', 'fs-group');
   nav.append(prevButton, button(msgs.today, () => navigate(now(), view, true), undefined, 'outline'), nextButton);
-  const viewButtons = (listed ?? allViews).map((v) => {
+  /** The longer resource views came later: without `views`, a screen that does not name one keeps the buttons it had. */
+  const offered = (v: SchedulerView): boolean => (v !== 'resource-two-weeks' && v !== 'resource-month') || v === options.view || v === narrow?.view;
+  const viewButtons = (listed ?? allViews.filter(offered)).map((v) => {
     const b = button(msgs.view(v), () => navigate(date, v, true), undefined, undefined, '');
     b.className = 'fs-seg-item';
     b.dataset.view = v;
@@ -2580,8 +2624,14 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     agendaRow(i)?.focus();
   }
 
-  /** The resource timeline's time axis width: the pane's, at least 40 px an hour or 100 px a day. */
-  const laneWidth = (hours: boolean): number => Math.max(main.clientWidth - NAME_PX - SCROLLBAR_PX, hours ? 24 * 40 : 7 * 100);
+  /** The header rows of the lane view, the width of its time axis, `span` ms long, and the zoom that gives it. */
+  const laneZoom = (span: number): { readonly width: number; readonly zoom: ZoomLevel } => {
+    const { rows, minCellPx } = laneCells(view, range, options.resourcePeriod);
+    const days = span / DAY;
+    const fitted = fitZoom(view, rows, minCellPx, days, main.clientWidth - NAME_PX - SCROLLBAR_PX);
+    const width = Math.round(fitted.pxPerDay * days);
+    return { width, zoom: { ...fitted, pxPerDay: width / days } };
+  };
   /**
    * The agenda's or resource timeline's list element, or the scrolling units view grid, the Tab stop while no drawn row or
    * column holds it. Read through a call, as `render` replaces it in calls that type narrowing does not see.
@@ -2605,7 +2655,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (!g || !timeline) return;
     const top = itemStart(timeline.axis, row);
     const bottom = itemStart(timeline.axis, row + 1);
-    const height = g.clientHeight - TICKS_PX;
+    const height = g.clientHeight - timeline.top;
     if (top >= g.scrollTop && bottom <= g.scrollTop + height) return;
     g.scrollTop = top < g.scrollTop ? top : bottom - height;
     // The list redraws on scroll events, which come a frame later.
@@ -2764,25 +2814,25 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (next.size !== collapsed.size || rows.ids.some((id) => !collapsed.has(id))) foldTo(next);
   }
 
-  const fillsDays = (): boolean => view === 'resource-week' && options.resources?.fillDays === true;
+  const fillsDays = (): boolean => res?.fillDays === true && isTimeline(view) && byDays(laneCells(view, range, options.resourcePeriod).rows.at(-1)!);
 
   /**
-   * Resource timeline: one row per resource after an "Unassigned" row, virtualized; time across, by hours for a day or by
-   * days for a week. A grid of a row header and one cell per row, with the time grid's keyboard model turned on its side.
+   * Resource timeline: one row per resource after an "Unassigned" row, virtualized; time across, by the
+   * cells of `laneCells`. A grid of a row header and one cell per row, with the time grid's keyboard model turned on its side.
    * The day timeline is the same grid with a row per shown day of the week, each across its own day by hours:
    * an event has a part in each row it overlaps, and a move or resize there changes days, not resources.
    */
   function renderLanes(occs: readonly Occurrence[]): HTMLElement {
-    const hours = view !== 'resource-week';
     const blocks = blockedSpans(range.from, range.to);
-    const cell: UnitStep = { unit: hours ? 'hour' : 'day' };
     const host = el('div');
     host.style.height = '100%';
     main.replaceChildren(host);
-    const width = laneWidth(hours);
     const shownDays = view === 'day-timeline' ? Array.from({ length: (range.to - range.from) / DAY }, (_, i) => range.from + i * DAY).filter(shown) : null;
     const axis = shownDays ? DAY : range.to - range.from;
-    const scale = timeScale({ start: (range.from / MINUTE) as Minute, end: ((range.from + axis) / MINUTE) as Minute, zoom: { name: view, rows: [cell], pxPerDay: (width * DAY) / axis } });
+    const { width, zoom } = laneZoom(axis);
+    const cell = zoom.rows.at(-1)!;
+    const hours = !byDays(cell);
+    const scale = timeScale({ start: (range.from / MINUTE) as Minute, end: ((range.from + axis) / MINUTE) as Minute, zoom, weekStart: rangeOptions.weekStart, ...(calendarSystem !== undefined && { calendarSystem }) });
     const x = (t: number): number => xOf(scale, (t / MINUTE) as Minute);
     const fit = { width, minWidth: MIN_BAR_PX, maxLanes };
     const one = [0];
@@ -2807,11 +2857,23 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       return own + Math.min(own && !r.items.length ? r.lanes : Math.max(1, r.lanes), maxLanes) * laneH + (r.more.length ? MORE_PX : 0) + 5;
     };
     const heights = grouped ? measuredAxis(rows.map((_, i) => heightOf(i))) : fixedAxis(rows.length, lanes * laneH + (more ? MORE_PX : 0) + 5);
-    const ticksAt = cellsIn(scale, cell, 0, width);
+    /** The cells of `u`, a week that starts before the range cut to it. */
+    const cellsOf = (u: UnitStep, text: (from: number, to: number) => string): LaneTick[] =>
+      cellsIn(scale, u, 0, width).map((c) => {
+        const from = Math.max(c.start * MINUTE, range.from);
+        const to = Math.min(c.end * MINUTE, range.from + axis);
+        return { x: x(from), width: x(to) - x(from), from, to, text: text(from, to) };
+      });
+    const ticksAt = cellsOf(cell, (from, to) => fmt.cell(cell, from, to));
+    const over = zoom.rows.length > 1 ? zoom.rows[0]! : undefined;
+    const upper = over ? cellsOf(over, (from) => fmt.upper(over, from)) : [];
+    const headPx = TICKS_PX * zoom.rows.length;
     const totalOf = res?.total?.bind(res) ?? ((records: readonly R[]): string => (records.length ? String(records.length) : ''));
     const tl: Timeline = {
       surface: hours ? 'time' : 'days',
-      cell,
+      ticks: ticksAt,
+      upper,
+      top: headPx,
       scale,
       x,
       width,
@@ -2823,12 +2885,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       totals: (i) => {
         const g = rows[i]?.group;
         if (!g?.children) return [];
-        return ticksAt.flatMap((c) => {
-          const [from, to] = [c.start * MINUTE, c.end * MINUTE];
+        return ticksAt.flatMap(({ x, width, from, to }) => {
           // A point event counts in the cell it starts in.
           const records = g.events.filter((o) => o.start < to && (o.end > from || o.start >= from)).flatMap((o) => store.get(o.id) ?? []);
           const text = totalOf(records, { from: from as WallTime, to: to as WallTime });
-          return text ? [{ x: c.x, width: c.width, from, to, text }] : [];
+          return text ? [{ x, width, from, to, text }] : [];
         });
       },
       nav: [],
@@ -2836,7 +2897,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     };
     timeline = tl;
     host.style.setProperty('--fs-sched-lw', `${NAME_PX + width}px`);
-    host.style.setProperty('--fs-sched-cw', `${(width * (hours ? HOUR : DAY)) / axis}px`);
+    host.style.setProperty('--fs-sched-cw', `${ticksAt[0]!.width}px`);
+    // Months and a cut week are not as wide as the others, so their lines are each placed.
+    const lines = ticksAt.some((c) => Math.abs(c.width - ticksAt[0]!.width) > 0.5) ? `linear-gradient(to ${rtl ? 'left' : 'right'},${ticksAt.map((c) => `transparent ${c.x}px,var(--fs-sched-line) ${c.x}px ${c.x + 1}px,transparent ${c.x + 1}px`).join()})` : '';
     if (slotRow >= rows.length) slotRow = 0;
     if (!(slotAt >= range.from && slotAt < range.to)) {
       const today = midnight(now());
@@ -2856,11 +2919,19 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
 
     const head = roleEl('row', 'fs-sched-lhead');
     head.setAttribute('aria-rowindex', '1');
+    head.style.height = `${headPx}px`;
     const ticks = roleEl('columnheader', 'fs-sched-ticks');
     for (const c of ticksAt) {
-      const t = el('div', 'fs-sched-tick', hours ? fmt.hour(c.start * MINUTE) : fmt.dayHead(c.start * MINUTE));
+      const t = el('div', 'fs-sched-tick', c.text);
+      t.setAttribute('aria-hidden', 'true');
+      t.style.cssText = `inset-inline-start:${c.x}px;width:${c.width}px${over ? `;top:${TICKS_PX}px` : ''}`;
+      ticks.append(t);
+    }
+    for (const c of upper) {
+      const t = el('div', 'fs-sched-tick fs-sched-up');
       t.setAttribute('aria-hidden', 'true');
       t.style.cssText = `inset-inline-start:${c.x}px;width:${c.width}px`;
+      t.append(el('span', undefined, c.text));
       ticks.append(t);
     }
     ticks.append(el('span', 'fs-sched-sr', fmt.title(view, range)));
@@ -2885,6 +2956,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         foldButton.append(icon(root, 'chevron-down', options.icons));
       }
       const lane = gridcell('fs-sched-lane');
+      if (lines) lane.style.background = lines;
       rowEl.append(name, lane);
       return {
         update(row, i) {
@@ -2988,7 +3060,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
     // A target focused under the sticky row headers or the sticky scale scrolls out beside them.
     grid.style.scrollPaddingInlineStart = `${NAME_PX}px`;
-    grid.style.scrollPaddingBlockStart = `${TICKS_PX}px`;
+    grid.style.scrollPaddingBlockStart = `${headPx}px`;
     grid.setAttribute('aria-labelledby', titleEl.id);
     grid.setAttribute('aria-describedby', help.id);
     grid.setAttribute('aria-rowcount', String(rows.length + 1));
@@ -3169,7 +3241,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function rowAt(y: number): number {
     const tl = timeline as Timeline;
     const g = (laneList as VirtualList).element;
-    return itemAt(tl.axis, y - g.getBoundingClientRect().top - TICKS_PX + g.scrollTop);
+    return itemAt(tl.axis, y - g.getBoundingClientRect().top - tl.top + g.scrollTop);
   }
 
   /**
@@ -4934,7 +5006,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     fitView();
     unitCols?.resize();
     const width = firstShown(timeCols)?.clientWidth;
-    if ((width !== undefined && fitIn(width) !== fit) || (timeline && laneWidth(timeline.surface === 'time') !== timeline.width) || (view === 'month' && monthFit() !== monthLanes)) render();
+    if ((width !== undefined && fitIn(width) !== fit) || (timeline && laneZoom(timeline.days ? DAY : range.to - range.from).width !== timeline.width) || (view === 'month' && monthFit() !== monthLanes)) render();
   });
   resized.observe(main);
   // Limit: the now line moves within its day column only; at midnight it stays put until the next render.

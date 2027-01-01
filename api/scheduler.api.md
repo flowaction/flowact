@@ -180,6 +180,7 @@ export interface RangeOptions {
     readonly weekStart?: number;
     readonly agendaDays?: number;
     readonly period?: SchedulerPeriod;
+    readonly resourcePeriod?: SchedulerResourcePeriod;
     readonly calendarSystem?: string;
 }
 
@@ -391,6 +392,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly weekStart?: number;
     readonly hiddenWeekdays?: readonly number[];
     readonly period?: SchedulerPeriod;
+    readonly resourcePeriod?: SchedulerResourcePeriod;
     readonly zone?: string;
     readonly now?: () => WallTime;
     readonly snapMinutes?: number;
@@ -439,6 +441,12 @@ export interface SchedulerRefusal {
     readonly kind: 'unshiftable-rule' | 'rdate';
 }
 
+export interface SchedulerResourcePeriod {
+    readonly range: SchedulerPeriod;
+    readonly step: UnitStep;
+    readonly minCellWidth?: number;
+}
+
 export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly records: RowSource<U> & {
         subscribe?(listener: () => void): () => void;
@@ -473,7 +481,7 @@ export interface SchedulerTooltipContext<R> extends EventContentContext<R> {
     readonly anchor: HTMLElement;
 }
 
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'units' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'period';
 
 export interface TimeGrid {
     readonly allDay: readonly DaySegment[];

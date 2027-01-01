@@ -11,7 +11,7 @@ import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom/internal
 import { gridScene } from '@flowact/grid';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';
-import { assignmentLanes, cellsIn } from '@flowact/timeline';
+import { assignmentLanes } from '@flowact/timeline';
 import { axisExtent, itemStart } from '@flowact/virtual';
 import { eventBuffers, eventOccurrences, type Occurrence } from './events.ts';
 import { agenda, calendarCell, columnShade, cutSides, monthGrid, offDay, shownHours, startOfWeek, timeGrid, type DaySegment, type TimeGrid } from './layout.ts';
@@ -410,7 +410,7 @@ function unitsGrid(c: Ctx, rows: readonly LaneRow[], fit: number): TimeGrid {
 }
 
 /**
- * Timeline rows: a row per resource (resource-day by hours, resource-week by days) or per shown day (day timeline, each
+ * Timeline rows: a row per resource (over the cells of the view) or per shown day (day timeline, each
  * across its own day by hours). The screen's last row layout, lane width and row height, every row drawn.
  */
 function laneRows(c: Ctx): Body {
@@ -420,25 +420,27 @@ function laneRows(c: Ctx): Body {
   const days = c.view === 'day-timeline';
   if (!tl || !tl.days !== !days) throw new RangeError('schedulerScene needs the timeline drawn on screen');
   const { range } = c;
-  const hours = c.view !== 'resource-week';
+  const head = tl.top;
   const width = NAME_PX + tl.width;
-  const height = TICKS_PX + axisExtent(tl.axis);
+  const height = head + axisExtent(tl.axis);
   const p = painter(c, width);
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
-  const cw = (tl.width * (hours ? HOUR : DAY)) / (days ? DAY : range.to - range.from);
-  const ticks = cellsIn(tl.scale, tl.cell, 0, tl.width);
+  const { ticks, upper } = tl;
+  /** Top of the row of the cells' own labels, under the row that says their day or month. */
+  const cellsY = head - TICKS_PX;
 
   const blocks = c.state[0].blocked?.(range) ?? [];
-  const decor: SceneItem[] = [p.rect(0, 0, width, height, c.color('--fs-sched-bg')), p.rect(0, TICKS_PX - 1, width, 1, lineColor)];
-  for (const t of ticks) decor.push(p.rect(NAME_PX + t.x, 0, 1, TICKS_PX - 1, lineColor));
+  const decor: SceneItem[] = [p.rect(0, 0, width, height, c.color('--fs-sched-bg')), p.rect(0, head - 1, width, 1, lineColor)];
+  for (const t of ticks) decor.push(p.rect(NAME_PX + t.x, cellsY, 1, TICKS_PX - 1, lineColor));
+  for (const t of upper) decor.push(p.rect(NAME_PX + t.x, 0, 1, TICKS_PX, lineColor), p.rect(NAME_PX + t.x, TICKS_PX - 1, t.width, 1, lineColor));
   const rows = tl.rows.map((row, i): SceneItem => {
-    const y = TICKS_PX + itemStart(tl.axis, i);
+    const y = head + itemStart(tl.axis, i);
     const rowHeight = itemStart(tl.axis, i + 1) - itemStart(tl.axis, i);
     const top = y + 2 + tl.head(i);
     if (tl.head(i)) decor.push(p.rect(0, y, width, rowHeight - 1, c.token('--fs-surface-1', DAY_ROW)));
     decor.push(p.rect(0, y + rowHeight - 1, width, 1, lineColor));
-    for (let a = 0; a < tl.width; a += cw) decor.push(p.rect(NAME_PX + a, y, 1, rowHeight - 1, lineColor));
+    for (const t of ticks) decor.push(p.rect(NAME_PX + t.x, y, 1, rowHeight - 1, lineColor));
     for (const s of row.shade) decor.push(...p.shade(NAME_PX + s.x, y, s.width, rowHeight - 1));
     for (const f of row.free?.() ?? []) decor.push(p.rect(NAME_PX + tl.x(f.start * MINUTE), y, tl.x(f.end * MINUTE) - tl.x(f.start * MINUTE), rowHeight - 1, c.color('--fs-sched-free')));
     const indent = (row.group?.level ?? 0) * 14;
@@ -467,21 +469,21 @@ function laneRows(c: Ctx): Body {
     return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.text(row.name, 8 + indent, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 - indent, auto: true }) }, { kind: 'group', role: 'cell', items: cell }] };
   });
   decor.push(p.rect(NAME_PX - 1, 0, 1, height, lineColor));
-  const head: SceneItem = {
+  const headRow: SceneItem = {
     kind: 'group',
     role: 'row',
     items: [
       { kind: 'group', role: 'header', items: p.text(days ? msgs.view('day') : msgs.resource, 8, 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 }) },
-      { kind: 'group', role: 'header', name: fmt.title(c.view, range), items: ticks.flatMap((t) => p.text(hours ? fmt.hour(t.start * MINUTE) : fmt.dayHead(t.start * MINUTE), NAME_PX + t.x + 5, 6, { size: 11, fill: fg, maxWidth: t.width - 9 })) },
+      { kind: 'group', role: 'header', name: fmt.title(c.view, range), items: [...upper.flatMap((t) => p.text(t.text, NAME_PX + t.x + 5, 6, { size: 11, weight: 600, fill: fg, maxWidth: t.width - 9 })), ...ticks.flatMap((t) => p.text(t.text, NAME_PX + t.x + 5, cellsY + 6, { size: 11, fill: fg, maxWidth: t.width - 9 }))] },
     ],
   };
   return {
     width,
     height,
-    items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [head, ...rows] }],
-    bands: { rows: tl.rows.map((_, i) => TICKS_PX + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(NAME_PX + t.x)) },
-    repeat: { top: TICKS_PX, start: NAME_PX },
-    pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, TICKS_PX],
+    items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [headRow, ...rows] }],
+    bands: { rows: tl.rows.map((_, i) => head + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(NAME_PX + t.x)) },
+    repeat: { top: head, start: NAME_PX },
+    pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, head],
   };
 }
 
@@ -764,6 +766,9 @@ const DRAW: Record<SchedulerView, (c: Ctx) => Body> = {
   units: timeColumns,
   'resource-day': laneRows,
   'resource-week': laneRows,
+  'resource-two-weeks': laneRows,
+  'resource-month': laneRows,
+  'resource-period': laneRows,
   'day-timeline': laneRows,
   month,
   'week-agenda': weekAgenda,

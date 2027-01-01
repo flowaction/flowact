@@ -106,6 +106,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() weekStart?: SchedulerOptions<R, U>['weekStart'];
   @Input() hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
   @Input() period?: SchedulerOptions<R, U>['period'];
+  /** The range and the cells of the `resource-period` view. See `SchedulerOptions.resourcePeriod`. */
+  @Input() resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
   @Input() zone?: string | undefined;
   @Input() now?: SchedulerOptions<R, U>['now'];
   @Input() snapMinutes?: number | undefined;

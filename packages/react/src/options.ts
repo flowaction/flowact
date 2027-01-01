@@ -294,6 +294,7 @@ export const SCHEDULER = {
   weekStart: 'recreate',
   hiddenWeekdays: 'recreate',
   period: 'recreate',
+  resourcePeriod: 'recreate',
   zone: 'recreate',
   now: 'live',
   snapMinutes: 'recreate',

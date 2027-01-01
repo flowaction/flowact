@@ -5,7 +5,7 @@ export { applyPatch, deleteOccurrence, editOccurrence } from './edit.ts';
 export type { EventEditor, EventEditorContext, EventEditorFactory } from './editor.ts';
 export type { AgendaDay, DaySegment, LaneBuffer, LaneItem, LaneMore, MonthGridOptions, MonthWeek, ResourceRow, ResourceRowsOptions, TimedBuffer, TimedItem, TimedMore, TimeGrid, TimeGridOptions } from './layout.ts';
 export { agenda, monthGrid, resourceRows, startOfWeek, timeGrid } from './layout.ts';
-export type { RangeOptions, SchedulerPeriod, SchedulerView } from './nav.ts';
+export type { RangeOptions, SchedulerPeriod, SchedulerResourcePeriod, SchedulerView } from './nav.ts';
 export { stepDate, viewRange } from './nav.ts';
 export type { CollapsedRows, EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResources, SchedulerTooltipContext } from './view.ts';
 export { createScheduler } from './view.ts';

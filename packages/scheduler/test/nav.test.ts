@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { wallFields, type WallTime } from '@flowact/recurrence';
 import { monthGrid, startOfWeek, stepDate, viewRange, type SchedulerPeriod, type SchedulerView } from '@flowact/scheduler';
+import type { UnitStep } from '@flowact/timeline';
+import { laneCells } from '../src/nav.ts';
 import { DAY, HOUR, at, fmt, int, pick, prng } from './helpers.ts';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -165,4 +167,45 @@ test('a step that would leave the contract range keeps the date in the persian, 
       }
     }
   }
+});
+
+const weeks = (n: number): SchedulerPeriod => (date, weekStart) => ({ from: startOfWeek(date, weekStart), to: (startOfWeek(date, weekStart) + n * 7 * DAY) as WallTime });
+
+test('the longer resource timelines: two weeks from a week start, a calendar month, and a range of the app', () => {
+  const date = at('2026-03-18 09:00');
+  const show = (view: SchedulerView, options = {}) => {
+    const r = viewRange(view, date, options);
+    return [fmt(r.from), fmt(r.to)];
+  };
+  assert.deepEqual(show('resource-two-weeks'), ['2026-03-16 00:00', '2026-03-30 00:00']);
+  assert.deepEqual(show('resource-two-weeks', { weekStart: 0 }), ['2026-03-15 00:00', '2026-03-29 00:00']);
+  assert.deepEqual(show('resource-month'), ['2026-03-01 00:00', '2026-04-01 00:00'], 'the month alone, not its whole weeks');
+  assert.deepEqual(viewRange('resource-month', date, { calendarSystem: 'persian' }), viewRange('grid', date, { calendarSystem: 'persian' }));
+  const resourcePeriod = { range: weeks(4), step: { unit: 'hour', step: 6 } } as const;
+  assert.deepEqual(show('resource-period', { resourcePeriod }), ['2026-03-16 00:00', '2026-04-13 00:00']);
+  assert.throws(() => viewRange('resource-period', date), { name: 'TypeError', message: /resourcePeriod/ });
+  assert.throws(() => viewRange('resource-period', date, { resourcePeriod: { ...resourcePeriod, range: (d) => ({ from: d, to: d }) } }), RangeError);
+
+  assert.equal(fmt(stepDate('resource-two-weeks', date, 1)), '2026-04-01 09:00');
+  assert.equal(fmt(stepDate('resource-month', at('2026-03-31'), -1)), '2026-02-28 00:00');
+  assert.equal(fmt(stepDate('resource-period', date, 1, { resourcePeriod })), '2026-04-13 00:00');
+  assert.equal(fmt(stepDate('resource-period', date, -1, { resourcePeriod })), '2026-02-16 00:00');
+});
+
+test('a lane view has a header row over its cells only where their own labels leave something out', () => {
+  const rows = (view: SchedulerView, days: number, step?: UnitStep, minCellWidth?: number) => {
+    const from = at('2026-03-01');
+    const { rows: r, minCellPx } = laneCells(view, { from, to: (from + days * DAY) as WallTime }, step && { range: weeks(1), step, ...(minCellWidth && { minCellWidth }) });
+    return [...r.map((u) => `${u.unit}${u.step ?? ''}`), minCellPx];
+  };
+  assert.deepEqual(rows('resource-day', 1), ['hour', 40]);
+  assert.deepEqual(rows('day-timeline', 7), ['hour', 40]);
+  assert.deepEqual(rows('resource-week', 7), ['day', 100]);
+  assert.deepEqual(rows('resource-two-weeks', 14), ['day', 48]);
+  assert.deepEqual(rows('resource-month', 31), ['day', 48]);
+  assert.deepEqual(rows('resource-period', 1, { unit: 'minute', step: 30 }), ['minute30', 48]);
+  assert.deepEqual(rows('resource-period', 3, { unit: 'hour', step: 6 }), ['day', 'hour6', 40]);
+  assert.deepEqual(rows('resource-period', 90, { unit: 'day' }, 24), ['month', 'day', 24]);
+  assert.deepEqual(rows('resource-period', 90, { unit: 'week' }), ['month', 'week', 48]);
+  assert.deepEqual(rows('resource-period', 365, { unit: 'month' }), ['year', 'month', 48]);
 });

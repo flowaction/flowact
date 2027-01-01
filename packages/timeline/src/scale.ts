@@ -26,6 +26,15 @@ export const ZOOM_LEVELS: readonly ZoomLevel[] = [
   { name: 'year', rows: [{ unit: 'year' }], pxPerDay: 0.5 },
 ];
 
+/**
+ * A zoom for `rows` that fits `days` into a pane `paneWidth` px wide and never makes a cell of the last row narrower than
+ * `minCellPx`, so the axis scrolls across past it. Of `days`, `hidden` are drawn zero wide.
+ */
+export function fitZoom(name: string, rows: readonly UnitStep[], minCellPx: number, days: number, paneWidth: number, hidden = 0): ZoomLevel {
+  const cellDays = addUnits(rows.at(-1)!, 0 as Minute, 1) / MINUTES_PER_DAY;
+  return { name, rows, pxPerDay: Math.max(minCellPx / cellDays, paneWidth / (days > hidden ? days - hidden : days)) };
+}
+
 /** A time axis, linear between hidden spans: x = (t - origin - hidden minutes before t) * pxPerMinute. */
 export interface TimeScale {
   readonly origin: Minute;

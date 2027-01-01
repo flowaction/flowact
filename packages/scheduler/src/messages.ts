@@ -155,8 +155,8 @@ export interface SchedulerMessages {
   readonly zoneField: string;
 }
 
-const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', units: 'Units', period: 'Period' };
-const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view.replace(/resource-|-agenda/, ''));
+const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', 'resource-two-weeks': 'Resource 2 weeks', 'resource-month': 'Resource month', 'resource-period': 'Resource period', units: 'Units', period: 'Period' };
+const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view === 'resource-two-weeks' ? '2 weeks' : view.replace(/resource-|-agenda/, ''));
 const FREQ: Record<Rule['freq'], readonly [string, string]> = {
   YEARLY: ['yearly', 'years'],
   MONTHLY: ['monthly', 'months'],

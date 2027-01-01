@@ -58,6 +58,8 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     weekStart: { type: Number },
     hiddenWeekdays: { type: Array as PropType<Options['hiddenWeekdays']> },
     period: { type: Function as PropType<Options['period']> },
+    /** The range and the cells of the `resource-period` view. See `SchedulerOptions.resourcePeriod`. */
+    resourcePeriod: { type: Object as PropType<Options['resourcePeriod']> },
     zone: { type: String },
     now: { type: Function as PropType<Options['now']> },
     snapMinutes: { type: Number },

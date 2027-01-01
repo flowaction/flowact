@@ -33,6 +33,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
     weekStart: options.weekStart ?? 1,
     agendaDays: options.agendaDays ?? 12,
     ...(options.period && { period: options.period }),
+    ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }),
     ...(calendarSystem !== undefined && { calendarSystem }),
   });
   const weekday = shownDay(options.hiddenWeekdays);
@@ -44,7 +45,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
     const group = keys && groups!.list.find((g) => keys.includes(g.key));
     return !group || !hidden.has(group.key);
   };
-  const named = resources && (view === 'resource-day' || view === 'resource-week' || view === 'units') ? resources : undefined;
+  const named = resources && (view.startsWith('resource-') || view === 'units') ? resources : undefined;
   const assigned = named && assignmentField(named.assignments);
   const names = (r: R): string =>
     assigned!
