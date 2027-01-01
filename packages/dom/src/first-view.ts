@@ -21,6 +21,8 @@ export interface FirstViewRow {
   /** px before the text of column `at`: the depth of a tree or group row. */
   readonly indent?: number;
   readonly at?: number;
+  /** How many columns the cell at `at` covers. The row is drawn as a group's. */
+  readonly span?: number;
 }
 
 export interface FirstViewColumn {
@@ -78,7 +80,9 @@ export function firstViewHtml(table: FirstViewTable, first?: boolean | FirstView
   const row = (r: FirstViewRow): string => {
     if (r.indent) indents.add(r.indent);
     const at = r.indent ? ` data-indent="${Number(r.indent)}"` : '';
-    return `<tr>${r.cells.map((c, d) => cell(c, r.group ? -1 : d, `${r.group ? ` colspan="${columns.length}" data-group` : ''}${d === (r.at ?? 0) ? at : ''}`)).join('')}</tr>`;
+    const own = r.at ?? 0;
+    const wide = r.group ? columns.length : r.span;
+    return `<tr>${r.cells.map((c, d) => cell(c, wide && d === own ? -1 : d > own ? d + (r.span ?? 1) - 1 : d, `${wide && d === own ? ` colspan="${wide}"` : ''}${wide ? ' data-group' : ''}${d === own ? at : ''}`)).join('')}</tr>`;
   };
   const band = (cells: NonNullable<FirstViewTable['bands']>[number]): string => {
     let html = '';

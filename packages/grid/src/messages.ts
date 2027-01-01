@@ -39,6 +39,8 @@ export interface GridMessages {
   aggregate(fn: AggregateFn): string;
   /** Text and title of a group row. `label` is its value, count, and aggregates, as in `North (12) · Cost sum 340`. */
   groupRow(label: string, row: Extract<Row, { kind: 'group' }>): string;
+  /** Name of the row after a group under `groupTotals`. `group` is the text of the group's value. */
+  groupTotal?(group: string): string;
   /** Added to the title of server aggregates that do not include the user's latest edits yet. */
   readonly staleAggregates: string;
   /** Range mode: a row whose block is loading. */
@@ -218,6 +220,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   sheet: 'Sheet1',
   aggregate: (fn) => fn,
   groupRow: (label) => label,
+  groupTotal: (group) => `${group} total`,
   staleAggregates: 'not yet updated for unsaved edits',
   loading: 'Loading…',
   loadError: (message) => `Rows did not load: ${message}`,

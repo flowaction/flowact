@@ -198,6 +198,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() openDetails?: GridOptions<R>['openDetails'];
   /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
   @Input() stickyGroups?: GridOptions<R>['stickyGroups'];
+  /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
+  @Input() groupTotals?: GridOptions<R>['groupTotals'];
   /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
   @Input() pinnedRows?: GridOptions<R>['pinnedRows'];
   /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */

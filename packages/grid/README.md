@@ -98,7 +98,7 @@ import { createPlainGrid } from 'flowact/grid';
 const grid = createPlainGrid(container, { source, columns });
 ```
 
-`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
+`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `groupTotals`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
 
 `gridSheet` and `gridScene` take it as they take any grid.
 
@@ -248,7 +248,7 @@ createGrid(container, {
 - `aggregate` also takes a function of the group's records, for a total none of the five gives, such as a weighted average: `aggregate: (records) => weighted(records)`. The number shows as a value of the column with no function name before it (minutes in a `duration` column, wall-clock ms in a `time` column), and null shows nothing. A function is not sent to a server: where the server gives the totals, its own value for that column shows, or none.
 - Time columns accept only `'min'`, `'max'`, `'count'`, and a function, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
 - A column's `format` writes its aggregates too. The group row, the summary row, a pivot value, the screen, a copy, and the PNG, PDF and print scene all read as the cells do (`1470 h`). One line stands for several records, so `format` is given no record: as for a value-level pivot member, a `format` that gives empty text or throws reading the record it was not given leaves the total as a column with no `format` writes it (`1,470` for a number, `72h` for a duration). `'count'` counts records rather than holding a value of the column, so it follows no `format`. The totals of group rows and the summary row in `gridSheet` stay number cells (export section).
-- A group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
+- Without `groupTotals` ([below](#group-totals-under-their-columns)) a group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
 - If any visible column has an `aggregate`, a summary row sits below the body. CSS sticky keeps it at the bottom during vertical scroll. Its cells follow pinned columns and the horizontal column window like body cells. The tree column cell without an aggregation shows `Total`.
 - Summary cells follow the column's `align`. When the column is narrow, the function name (`sum`) shrinks to an ellipsis first and the value stays fully visible. The value is cut only when it alone overflows. The cell's `title` and accessible name are always the full text (`sum 4995000`).
 - The summary row is the grid's last row (`aria-rowindex` equals `aria-rowcount`) and is reachable with arrow keys, Ctrl+End, and `focusCell`. It is not a target for editing, selection, or paste. `data` in `onFocusChange` is null.
@@ -258,6 +258,27 @@ createGrid(container, {
 - `aggregates` in a response replaces the previous aggregation as a whole. There is no per-key merge. A response missing `totals` or `groups` clears that side. So a provider that sends aggregations must send `groups` in every response too.
 - When a user edit (including undo and redo) enters the store, `connection.aggregatesStale` becomes true. The grid adds the `fs-grid-stale` class (italic) to the summary row and group rows and appends `messages.staleAggregates` to the end of the `title` of aggregation cells and group labels. Aggregations in a save response or push that arrives with no pending edits clear the staleness. The grid does not request aggregations separately.
 - Per-record values from the server (rollup fields) show as is, like other fields.
+
+### Group totals under their columns
+
+```ts
+createGrid(container, {
+  source: store,
+  query: { groupBy: [{ value: (r) => r.region }] },
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name },
+    { id: 'cost', header: 'Cost', value: (r) => r.cost, type: 'number', align: 'end', aggregate: 'sum' },
+  ],
+  groupTotals: 'both',             // 'header', 'footer', or 'both'
+});
+```
+
+- `'header'` puts each aggregate of a group row into its column's own cell. `'footer'` adds a row after the last row of each open group with the totals in it, and the group row shows them only while the group is shut. `'both'` shows them in both. Without the option a group row is the one text above.
+- The name covers the columns before the next one with an aggregate, on the side its first column is pinned to. An aggregate of a column under the name stays in the name's text, so give the first column none.
+- The keyboard. The arrows, Home, and End cross the cells of these rows, where the one cell of a plain group row keeps them out. Enter and Space open and shut the group from any cell of its row, and do nothing on the row after it.
+- A screen reader reads each total as the cell of its column. The name says how many columns it covers (`aria-colspan`), and the row after a group stands at the level of its records.
+- `getRows().rows` and `rowClass` get the row after a group as a `group` row with `footer: true` and the group's `key`. It counts in `aria-rowcount` and not in the rows of a page, and a group with no records has none. Its name is `messages.groupTotal(group)`, `North total`.
+- It works with `stickyGroups`, pinned columns, pages, and the groups of a server. `gridSheet`, `gridScene`, and `gridFirstView` write the rows as the screen shows them.
 
 ## Pivot
 

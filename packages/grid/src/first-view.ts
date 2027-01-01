@@ -8,8 +8,8 @@ import { groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import { rankedIds, rankingOf } from './order.ts';
 import type { PivotLine, PivotView, pivotPlan } from './pivot.ts';
-import { placeRows, topRows } from './rows.ts';
-import { aggText, groupLabel } from './sheet.ts';
+import { placeRows, topRows, withFooters } from './rows.ts';
+import { aggText, footLabel, groupLabel, nameSpan, showsTotals } from './sheet.ts';
 import { foldsOf, pivotOf } from './state.ts';
 
 const INDENT_PX = 16;
@@ -84,6 +84,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
     const partial = connection?.complete === false;
     totals = agg ? (agg.totals ?? {}) : partial ? undefined : derived.totals;
     if (agg || partial) derived = { ...derived, rows: derived.rows.map((r) => (r.kind === 'group' ? { ...r, aggregates: (!state.group?.length && agg?.groups?.[r.key]) || {} } : r)) };
+    if (options.groupTotals && options.groupTotals !== 'header') derived = withFooters(derived);
     const placed = placeRows(derived, options.pinnedRows ?? {}, (id) => source.get(id) !== undefined);
     rows = placed.rows.rows;
     const page = view?.page ?? options.page;
@@ -104,14 +105,23 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
       ? [{ cells: cols.map((c, d) => (c.agg ? aggText(c, totals[c.id], msgs.aggregate) : d === tree ? msgs.total : '')) }]
       : [];
   const onTop = options.pinnedRows?.totals === 'top';
+  const left = settings.filter((c) => c.pin === 'start').length;
+  const right = cols.length - settings.filter((c) => c.pin === 'end').length;
+  const mode = options.groupTotals;
+  const [from, to] = mode ? nameSpan(cols, left, right) : [0, 0];
   const drawn = rows.slice(0, limit).map((row): FirstViewRow => {
+    if (row.kind === 'group' && mode) {
+      const shown = showsTotals(row, mode);
+      const own = shown ? cols.slice(from, to) : [];
+      const label = row.footer ? footLabel(row, groupBy, own, msgs) : msgs.groupRow(groupLabel(row, groupBy, own, msgs.aggregate), row);
+      const cells = cols.map((c, d) => (d === from ? label : shown && (d < from || d >= to) ? aggText(c, row.aggregates[c.id], msgs.aggregate) : ''));
+      return { cells: [...cells.slice(0, from + 1), ...cells.slice(to)], at: from, span: to - from, indent: 8 + (row.depth + (row.footer ? 1 : 0)) * INDENT_PX };
+    }
     if (row.kind === 'group') return { cells: [msgs.groupRow(groupLabel(row, groupBy, cols, msgs.aggregate), row)], group: true, indent: 8 + row.depth * INDENT_PX };
     const r = read(row.id) as R;
     const level = (row.group === null ? 0 : (groupBy?.length ?? 0)) + row.level;
     return { cells: cols.map((c) => (r === undefined ? '' : text(c, r))), ...(level > 0 && { indent: 8 + level * INDENT_PX, at: Math.max(0, tree) }) };
   });
-  const left = settings.filter((c) => c.pin === 'start').length;
-  const right = cols.length - settings.filter((c) => c.pin === 'end').length;
   const at = new Map(cols.map((c, d) => [c.id, d]));
   return firstViewHtml(
     {

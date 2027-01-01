@@ -8,7 +8,8 @@ import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flo
 import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
 import type { PlainGrid } from './grid.ts';
-import type { GridMessages } from './messages.ts';
+import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
+import type { GroupTotals } from './rows.ts';
 import { STATE } from './state.ts';
 
 /**
@@ -59,9 +60,28 @@ export const text = (v: Scalar): string => (v === null ? '' : String(v));
 /** An aggregate with its function, as in `sum 42`, or alone when the app computes it; empty when there is no value to aggregate. */
 export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${col.agg.fn ? `${name(col.agg.fn)} ` : ''}${(col.agg.screen ?? col.agg.show)(v)}` : '');
 
+type GroupRow = Extract<Row, { kind: 'group' }>;
+const valueText = <R>(row: GroupRow, levels: readonly GroupLevel<R>[] | undefined): string => levels?.[row.depth]?.label?.(row.value) ?? text(row.value);
 /** A group row's text: its value, record count, and each aggregate, as in `North (12) · Cost sum 340`. */
-export function groupLabel<R>(row: Extract<Row, { kind: 'group' }>, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string {
-  let label = `${levels?.[row.depth]?.label?.(row.value) ?? text(row.value)} (${row.count})`;
+export const groupLabel = <R>(row: GroupRow, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string =>
+  withAggs(`${valueText(row, levels)} (${row.count})`, row, cols, name);
+/** The text of the row after a group, as in `North total`, with the aggregates of `cols`. */
+export const footLabel = <R>(row: GroupRow, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], msgs: Pick<GridMessages, 'aggregate' | 'groupTotal'>): string =>
+  withAggs((msgs.groupTotal ?? DEFAULT_MESSAGES.groupTotal)(valueText(row, levels)), row, cols, msgs.aggregate);
+
+/** Whether a group row shows its aggregates: the one before a group gives them up to an open group's row after it. */
+export const showsTotals = (row: GroupRow, mode: GroupTotals): boolean => mode !== 'footer' || row.footer === true || row.collapsed;
+
+/** The display columns [from, to) that the name of a group row with totals covers: the columns before the next one with an aggregate, on the side its first data column is on. */
+export function nameSpan<R>(cols: readonly Column<R>[], left: number, right: number): readonly [number, number] {
+  const first = Math.max(0, cols.findIndex((c) => !/^fs-(?:select|move|detail)$/.test(c.id)));
+  const side = first < left ? left : first < right ? right : cols.length;
+  let to = first + 1;
+  while (to < side && !cols[to]!.agg) to++;
+  return [first < left ? 0 : first, to];
+}
+
+function withAggs<R>(label: string, row: GroupRow, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string {
   for (const col of cols) {
     const agg = aggText(col, row.aggregates[col.id], name);
     if (agg) label += ` · ${col.header} ${agg}`;
@@ -113,7 +133,8 @@ export interface SheetView<R> {
   readonly picked?: (id: Id) => boolean;
   /** The query's group levels, above every grouped record. */
   readonly groupBy: readonly GroupLevel<R>[] | undefined;
-  readonly messages: Pick<GridMessages, 'total' | 'aggregate' | 'groupRow'>;
+  readonly groupTotals?: GroupTotals | undefined;
+  readonly messages: Pick<GridMessages, 'total' | 'aggregate' | 'groupRow' | 'groupTotal'>;
 }
 
 interface Out<R> extends SheetColumn {
@@ -175,9 +196,11 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     if (flat && !(row.kind === 'record' && view.picked?.(row.id))) continue;
     if (row.kind === 'group') {
       // The first cell is the group's name, so only the first column's own aggregate stays in its text.
-      const label = groupLabel(row, view.groupBy, cols.slice(0, 1), view.messages.aggregate);
-      const totals = out.slice(1).map((o, i) => aggCell(o, i + 1, row.aggregates));
-      rows.push({ cells: [bold(view.messages.groupRow(label, row)), ...totals.map((c) => (c === null ? null : bold(c)))], level: Math.min(row.depth, MAX_LEVEL) });
+      const shown = !view.groupTotals || showsTotals(row, view.groupTotals);
+      const own = shown ? cols.slice(0, 1) : [];
+      const label = row.footer ? footLabel(row, view.groupBy, own, view.messages) : view.messages.groupRow(groupLabel(row, view.groupBy, own, view.messages.aggregate), row);
+      const totals = out.slice(1).map((o, i) => (shown ? aggCell(o, i + 1, row.aggregates) : null));
+      rows.push({ cells: [bold(label), ...totals.map((c) => (c === null ? null : bold(c)))], level: Math.min(row.depth + (row.footer ? 1 : 0), MAX_LEVEL) });
       continue;
     }
     const record = view.get(row.id);

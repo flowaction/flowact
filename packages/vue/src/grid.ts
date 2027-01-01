@@ -164,6 +164,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
     stickyGroups: { type: Boolean },
+    /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
+    groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
     pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
     /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */

@@ -13,6 +13,9 @@ export interface PinnedRows {
   readonly totals?: 'top' | 'bottom' | undefined;
 }
 
+/** Where a group shows its aggregates under their columns (`GridOptions.groupTotals`). */
+export type GroupTotals = 'header' | 'footer' | 'both';
+
 /** The page to show, counted from 1, and how many rows a page has. */
 export interface GridPage {
   readonly page: number;
@@ -44,7 +47,7 @@ export function topRows(rows: readonly Row[], from: number, to: number): Tops {
   const at: number[] = [];
   for (let i = from; i < to; i++) {
     const r = rows[i] as Row;
-    if (r.kind === 'group' ? r.depth === 0 : r.group === null && r.level === 0) at.push(i);
+    if (r.kind === 'group' ? r.depth === 0 && !r.footer : r.group === null && r.level === 0) at.push(i);
   }
   return {
     total: at.length,
@@ -88,7 +91,8 @@ export function groupSpans(rows: readonly Row[]): { readonly own: Int32Array; re
     while (open.length > depth) end[open.pop() as number] = at;
   };
   rows.forEach((row, i) => {
-    if (row.kind === 'group') {
+    if (row.kind === 'group' && row.footer) shut(row.depth + 1, i);
+    else if (row.kind === 'group') {
       shut(row.depth, i);
       outer[i] = open.at(-1) ?? -1;
       open.push(i);
@@ -97,6 +101,27 @@ export function groupSpans(rows: readonly Row[]): { readonly own: Int32Array; re
   });
   shut(0, rows.length);
   return { own, outer, end };
+}
+
+/** `d` with a row after the last row of each open group that has records. */
+export function withFooters(d: DerivedRows): DerivedRows {
+  const rows: Row[] = [];
+  const open: Extract<Row, { kind: 'group' }>[] = [];
+  const shut = (depth: number): void => {
+    while (open.length > depth) {
+      const g = open.pop()!;
+      if (g.count) rows.push({ ...g, footer: true });
+    }
+  };
+  const at = new Map<Id, number>();
+  for (const r of d.rows) {
+    if (r.kind === 'group') shut(r.depth);
+    else at.set(r.id, rows.length);
+    rows.push(r);
+    if (r.kind === 'group' && !r.collapsed) open.push(r);
+  }
+  shut(0);
+  return { ...d, rows, indexOf: (id) => at.get(id) ?? -1 };
 }
 
 export function placeRows(d: DerivedRows, pins: PinnedRows, exists: (id: Id) => boolean): PlacedRows {

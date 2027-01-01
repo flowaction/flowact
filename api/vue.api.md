@@ -875,6 +875,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -1016,6 +1019,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     stickyGroups: {
         type: BooleanConstructor;
+    };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;

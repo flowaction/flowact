@@ -37,14 +37,14 @@ export const cases = {
       options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }, { ...text('n', 'Odd'), id: 'odd', type: 'number', aggregate: (rows) => rows.filter((r) => r.n % 2).length }], label: 'Rows', cellSelection: true },
     };
   },
-  /** Two regions of 300 records that a server groups and pages. */
-  server() {
+  /** Two regions of 300 records that a server groups and pages. `?totals` is `groupTotals`. */
+  server(params) {
     const store = make([]);
     const connection = connect(
       store,
       {
         async loadRows({ parent, start, count }) {
-          if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300, aggregates: {} })) };
+          if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300, aggregates: { n: 44850 } })) };
           return { end: start + count >= 300, records: Array.from({ length: Math.max(0, Math.min(300 - start, count)) }, (_, i) => ({ id: `${parent[0]}${start + i}`, region: parent[0] })) };
         },
         save: async () => ({}),
@@ -52,7 +52,7 @@ export const cases = {
       { getId: (r) => r.id },
     );
     const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
-    return { store, options: { source: store, connection, support, stickyGroups: true, label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
+    return { store, options: { source: store, connection, support, stickyGroups: true, ...(params.has('totals') && { groupTotals: params.get('totals') }), label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }, ...(params.has('totals') ? [{ ...text('n', 'N'), type: 'number', aggregate: 'sum' }] : [])], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
   },
   /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
   pages() {
@@ -114,7 +114,10 @@ export const cases = {
     const opened = [];
     return { store, detail: true, opened, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', onOpenDetailsChange: (ids) => opened.push(ids) } };
   },
-  /** `?rows` orders (12) in 3 regions of 2 teams, each with a quantity and a cost. */
+  /**
+   * `?rows` orders (12) in 3 regions of 2 teams, each with a quantity and a cost. `?totals` is `groupTotals`, `?pin` pins
+   * the name at the start and the cost at the end, and `?wide` puts 20 more columns between them.
+   */
   report(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 12) }, (_, i) => ({ id: `r${i}`, name: `Order ${i}`, region: ['East', 'North', 'West'][i % 3], team: `Team ${i % 2}`, qty: i, cost: 10 * i })));
     return {
@@ -123,9 +126,16 @@ export const cases = {
       readFont,
       options: {
         source: store,
-        columns: [id, text('name', 'Name'), { ...text('qty', 'Qty'), type: 'number', aggregate: 'sum' }, { ...text('cost', 'Cost'), type: 'number', aggregate: 'sum' }],
+        columns: [
+          { ...id, ...(params.has('pin') && { pin: 'start' }) },
+          { ...text('name', 'Name'), ...(params.has('pin') && { pin: 'start' }) },
+          { ...text('qty', 'Qty'), type: 'number', align: 'end', aggregate: 'sum' },
+          ...Array.from({ length: params.has('wide') ? 20 : 0 }, (_, i) => ({ id: `c${i}`, header: `C${i}`, value: (r) => r.qty * i, type: 'number', width: 90, aggregate: 'max' })),
+          { ...text('cost', 'Cost'), type: 'number', align: 'end', aggregate: 'sum', ...(params.has('pin') && { pin: 'end' }) },
+        ],
         label: 'Orders',
         rowSelection: true,
+        ...(params.has('totals') && { groupTotals: params.get('totals'), stickyGroups: true }),
         query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] },
       },
     };

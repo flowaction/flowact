@@ -219,6 +219,7 @@ export interface GridMessages {
     groupRow(label: string, row: Extract<Row, {
         kind: 'group';
     }>): string;
+    groupTotal?(group: string): string;
     readonly staleAggregates: string;
     readonly loading: string;
     loadError(message: string): string;
@@ -348,6 +349,7 @@ export interface GridOptions<R> {
     readonly rowOrder?: RowOrder<R>;
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
+    readonly groupTotals?: GroupTotals;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
     readonly onPageChange?: (page: GridPageInfo) => void;
@@ -475,6 +477,8 @@ export interface GridView {
     readonly page?: GridPage;
 }
 
+export type GroupTotals = 'header' | 'footer' | 'both';
+
 export declare const MOVE_COLUMN = "fs-move";
 
 export interface PasteResult {
@@ -560,7 +564,7 @@ export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-colu
 
 export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

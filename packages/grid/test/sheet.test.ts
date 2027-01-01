@@ -10,6 +10,7 @@ import { isoDate, keyField } from '@flowact/time';
 import { localText, resolveColumn, type ColumnDef, type ColumnSetting } from '../src/columns.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from '../src/messages.ts';
 import { pivotPlan, type PivotView } from '../src/pivot.ts';
+import { withFooters } from '../src/rows.ts';
 import { sheetOf, type SheetFormat } from '../src/sheet.ts';
 
 interface Rec {
@@ -230,6 +231,8 @@ test('a group row holds its name and each total in its own column, as the summar
     groupBy,
     messages: DEFAULT_MESSAGES,
   };
+  const feet = { ...view, derived: withFooters(view.derived), groupTotals: 'footer' as const };
+  assert.deepEqual(sheetValues(sheetOf(feet, 'csv').rows).slice(1, 5), [['2026-03 (2)', null, null, null], ['Dig', 1200, '2026-03-02', 0], ['Pour', 80, '2026-03-09', 1], ['2026-03 total · Name count 2', 1280, '2026-03-09', null]]);
   const groups = (rows: readonly unknown[]) => sheetValues(rows).filter((r) => String(r[0]).startsWith('2026'));
   assert.deepEqual(groups(sheetOf(view, 'csv').rows), [
     ['2026-03 (2) · Name count 2', 1280, '2026-03-09', null],

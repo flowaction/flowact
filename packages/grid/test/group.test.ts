@@ -87,3 +87,30 @@ test('a tree below a server group: the rows, their places, and one request a bra
   assert.deepEqual(await read(['["x"]'], ['p']), all);
   assert.deepEqual(requests.map((q) => q.parent), [[], ['x'], ['x', 'p']]);
 });
+
+test('a server group has a row after it while it is open', async () => {
+  const connection = connect(
+    createStore<Rec>({ getId: (r) => r.id, records: [] }),
+    {
+      async loadRows({ parent, start, count }: RowRequest) {
+        if (parent!.length < 2) return { records: [], end: true, groups: ['x', 'y'].map((value) => ({ value, count: 2, rows: parent!.length ? 2 : undefined, aggregates: { n: parent!.length + 1 } })) } as never;
+        return { end: true, records: [0, 1].slice(start, start + count).map((i) => ({ id: `${parent!.join('')}${i}`, size: 'S', due: '' })) };
+      },
+      save: async () => ({}),
+    },
+    { getId: (r) => r.id },
+  );
+  const b = openBranches(connection.rows!, { sort: [], filters: {}, zone: 'UTC', group: [{ col: 'g' }, { col: 'h' }] }, () => true, () => {}, true);
+  const open = new Set(['["x"]', '["x","y"]']);
+  for (let k = 0; k < 4; k++) {
+    b.layout(open, undefined);
+    b.win.show(0, b.win.length);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  b.layout(open, undefined);
+  const rows = Array.from({ length: b.win.length }, (_, i) => b.rowAt(i)).map((r) => (r?.kind === 'group' ? `${r.footer ? '/' : ''}${r.key}` : r?.id));
+  assert.deepEqual(rows, ['["x"]', '["x","x"]', '["x","y"]', 'xy0', 'xy1', '/["x","y"]', '/["x"]', '["y"]']);
+  assert.deepEqual([b.indexOfGroup('["x"]', true), b.indexOfGroup('["y"]', true), b.indexOfGroup('["x","y"]'), b.indexOf('xy1')], [6, -1, 2, 4]);
+  assert.deepEqual([2, 4, 5, 6, 1].map((i) => b.groupsOver(i).map((g) => [g.row, g.end])), [[[0, 7], [2, 6]], [[0, 7], [2, 6]], [[0, 7], [2, 6]], [[0, 7]], [[0, 7], [1, 2]]]);
+  assert.deepEqual([b.tops.total, b.tops.at(1), b.tops.of(6), b.tops.of(7)], [2, 7, 0, 1]);
+});

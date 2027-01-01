@@ -17,7 +17,7 @@ export function stickyGroups<R>(core: Core<R>) {
   const stuckBox = doc.createElement('div');
   stuckBox.className = 'fs-grid-stuck';
   stuckBox.setAttribute('aria-hidden', 'true');
-  const stuckRows: Slot[] = [];
+  const stuckRows: (Slot & { cols?: unknown })[] = [];
   /** The groups whose header stays now, outermost first, with how far the next group pushed it up. */
   let stuck: readonly { readonly row: number; readonly push: number }[] = [];
   let spans: { readonly of: DerivedRows; readonly at: ReturnType<typeof groupSpans> } | null = null;
@@ -57,8 +57,10 @@ export function stickyGroups<R>(core: Core<R>) {
       s.el.hidden = false;
       s.el.style.top = `${d * core.rh + push}px`;
       s.el.style.zIndex = String(-d);
-      if (s.stamp === core.stamp && s.el.dataset.row === String(row)) return;
+      const cols = core.colAxis.range();
+      if (s.stamp === core.stamp && s.cols === cols && s.el.dataset.row === String(row)) return;
       s.stamp = core.stamp;
+      s.cols = cols;
       s.el.dataset.row = String(row);
       const r = core.derived.rows[row] as Extract<Row, { kind: 'group' }>;
       const cls = core.rowClass?.(r, undefined);

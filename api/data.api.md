@@ -353,6 +353,7 @@ export type Row = {
     readonly count: number;
     readonly collapsed: boolean;
     readonly aggregates: Aggregates;
+    readonly footer?: true;
 } | {
     readonly kind: 'record';
     readonly id: Id;
