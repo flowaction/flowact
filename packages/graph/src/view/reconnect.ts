@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 import type { Id } from '@flowact/data';
-import { portsOf, refusal, writeField, type EdgeAccessor, type EdgeHome, type EdgeId, type EdgeWrite, type GraphEdge } from '../contract.ts';
+import { portsOf, refusal, type EdgeAccessor, type EdgeHome, type EdgeId, type EdgeWrite, type GraphEdge } from '../contract.ts';
 import { adoptStyle } from '../adopt-style.ts';
-import { edgeHome, editMessages, type GraphPart, type GraphPartContext } from './part.ts';
+import { edgeHome, editMessages, moveEdge, type GraphPart, type GraphPartContext } from './part.ts';
 
 /** What `GraphOptions.canConnect` is asked about: the two records, and the edge that would join them. */
 export interface GraphConnectQuery<R> {
@@ -50,29 +50,11 @@ const STYLE = `
 
 const same = (a: MovedEdge, b: MovedEdge): boolean => a.source === b.source && a.target === b.target && a.kind === b.kind && a.sourcePort === b.sourcePort && a.targetPort === b.targetPort;
 
-/** Writes edge `was` as `next`, its other values kept, in one transaction. A list entry goes to the list of its new owner. */
+/** Writes edge `was` as `next`, its other values kept, in one transaction. */
 function rewrite(home: EdgeHome, edges: readonly GraphEdge[], was: GraphEdge, next: MovedEdge): EdgeWrite {
   const no = refusal(edges.filter((e) => e.id !== was.id), next.source, next.target, next.kind, next, home.acyclic);
   if (no) return no;
-  const { owner, index } = home.at().get(was.id)!;
-  const { list, fields, out } = home;
-  home.store.transact((d) => {
-    if (!list) {
-      return d.update(owner, (r) => {
-        for (const key of ['source', 'target', 'sourcePort', 'targetPort'] as const) {
-          const field = fields![key];
-          if (field !== undefined && next[key] !== was[key]) r = writeField<unknown, unknown>(r, field as never, next[key]);
-        }
-        return r;
-      });
-    }
-    const [to, source] = out ? [next.source, next.target] : [next.target, next.source];
-    const { sourcePort: _, targetPort: __, ...entry } = list.read(d.get(owner))[index] as GraphEdge;
-    const moved = { ...entry, source, ...portsOf(next) };
-    if (to === owner) return d.update(owner, (r) => list.write(r, list.read(r).map((rel, i) => (i === index ? moved : rel))));
-    d.update(owner, (r) => list.write(r, list.read(r).filter((___, i) => i !== index)));
-    d.update(to, (r) => list.write(r, [...list.read(r), moved]));
-  }, { origin: 'user' });
+  home.store.transact((d) => moveEdge(home, d, was, next), { origin: 'user' });
   return null;
 }
 

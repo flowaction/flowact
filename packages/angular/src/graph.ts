@@ -85,6 +85,10 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() snap?: GraphOptions<R>['snap'];
   /** A toolbar on the selected node: pass `graphToolbar()`. See `GraphOptions.nodeToolbar`. */
   @Input() nodeToolbar?: GraphOptions<R>['nodeToolbar'];
+  /** Putting a node into an edge: pass `graphInsert`. See `GraphOptions.insert`. */
+  @Input() insert?: GraphOptions<R>['insert'];
+  /** Slides nodes and edges to their places after a layout: pass `graphAnimation()`. See `GraphOptions.animation`. */
+  @Input() animation?: GraphOptions<R>['animation'];
   /** Whether an edge may join two nodes. See `GraphOptions.canConnect`. */
   @Input() canConnect?: GraphOptions<R>['canConnect'];
   /** Controlled selection. See `GraphOptions.selection`. */

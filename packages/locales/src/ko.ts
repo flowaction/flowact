@@ -959,6 +959,14 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: '복제',
   selectMore: '더 선택',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: '연결에서 N으로 그 사이에 노드 추가.',
+  insertNode: (edge) => `${edge} 사이에 노드 추가`,
+  insertKind: '다음 노드로 가는 연결의 종류',
+  inserted: (node, source, target) => `추가됨: ${node} (${source}, ${target} 사이)`,
+  arranging: '그래프 배치 중…',
+  arranged: '그래프 배치 완료',
+  arrangeFailed: (error) => `그래프를 배치할 수 없음: ${reason(error)}`,
+  retry: '다시 시도',
 };
 
 const pert: LanguagePack['pert'] = {

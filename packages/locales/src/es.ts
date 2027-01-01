@@ -965,6 +965,14 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: 'Duplicar',
   selectMore: 'Seleccionar más',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: 'N en un vínculo inserta un nodo en él.',
+  insertNode: (edge) => `Insertar un nodo en ${edge}`,
+  insertKind: 'Tipo del vínculo al nodo siguiente',
+  inserted: (node, source, target) => `${node} insertado entre ${source} y ${target}`,
+  arranging: 'Organizando el grafo…',
+  arranged: 'El grafo está organizado',
+  arrangeFailed: (error) => `No se pudo organizar el grafo: ${reason(error)}`,
+  retry: 'Reintentar',
 };
 
 const pert: LanguagePack['pert'] = {
