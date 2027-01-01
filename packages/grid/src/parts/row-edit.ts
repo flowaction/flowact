@@ -225,6 +225,8 @@ export function rowEditing<R>(core: Core<R>) {
           }
           const had = i.own.wrap.contains(focused());
           const was = i.own;
+          // What was wrong with the value that is gone says nothing of this one.
+          delete i.error;
           Object.assign(i, open(def, null));
           was.control.destroy?.();
           was.wrap.replaceWith(i.own.wrap);

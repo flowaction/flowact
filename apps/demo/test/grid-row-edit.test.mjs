@@ -178,3 +178,23 @@ test('a cell that stops taking an edit loses its editor and is not counted as sa
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a write from elsewhere takes the error of the value it replaces, and the focus stays in the editor', { skip }, async () => {
+  const tab = await open('edit');
+  await cell(tab, 'Task 4').dblclick();
+  await put(tab, 'Start', '2026-04-01');
+  await tab.keyboard.press('Enter');
+  await tab.waitForFunction(() => document.activeElement.getAttribute('aria-invalid') === 'true');
+  assert.equal(await active(tab), 'End');
+  await tab.evaluate(() => window.store.transact((d) => d.update('t4', (r) => ({ ...r, end: '2026-04-10' }))));
+  await frames(tab);
+  assert.equal((await names(tab)).length, 6, 'the row stays open');
+  assert.equal(await active(tab), 'End');
+  await put(tab, 'Name', 'Later');
+  assert.equal(await tab.locator('.fs-grid-editor [aria-invalid=true]').count(), 0);
+  await tab.keyboard.press('Enter');
+  await closed(tab);
+  assert.deepEqual([(await record(tab, 't4')).start, (await record(tab, 't4')).end], ['2026-04-01', '2026-04-10']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
