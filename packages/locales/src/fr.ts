@@ -577,6 +577,17 @@ const gantt: LanguagePack['gantt'] = {
       range: 'ne trouve pas de place libre dans la période nivelée',
       pushed: 'se termine maintenant après la période nivelée',
     }[reason]}`,
+  totals: 'Totaux',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` au ${t.to}` : ''}${t.value && ` : ${t.value}`}${t.need ? ` sur ${t.need}` : ''}${t.short ? `, il manque ${t.short}` : ''}`,
+  totalFrom: 'Du',
+  totalTo: 'Au',
+  totalNeed: (label) => `${label}, besoin`,
+  shownRange: 'Plage affichée',
+  shown: (from, to) => `${from} au ${to}`,
+  zoomIn: 'Zoom avant',
+  zoomOut: 'Zoom arrière',
+  jumpTo: (name, from) => `Aller à ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, du ${from} au ${to}, affiché`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

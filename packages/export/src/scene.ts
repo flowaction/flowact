@@ -113,11 +113,13 @@ export interface SceneBands {
 /**
  * Headers every page repeats: `top` is the height of the band at the scene top (column header, time
  * axis), `start` the width of the band at the start edge (frozen columns, lane names), which is the
- * right edge in an RTL scene.
+ * right edge in an RTL scene. `bottom` is the height of the band at the scene end, such as totals, which every page
+ * shows under its rows.
  */
 export interface SceneRepeat {
   readonly top: number;
   readonly start: number;
+  readonly bottom?: number;
 }
 
 /** One mark of the drawing and what it means. `border` is the outline of a `bar`, its `color` without one. */

@@ -20,7 +20,7 @@ export { assignmentSection, calendarSection, generalSection, linkSection, TaskFi
 export type { PredecessorColumnOptions, PredecessorProblem, PredecessorRefs, WorkDay } from './predecessors.ts';
 export { predecessorColumn } from './predecessors.ts';
 export { wbsCodes, wbsColumn } from './wbs.ts';
-export { ganttSheet } from './sheet.ts';
+export { ganttSheet, ganttTotalsSheet } from './sheet.ts';
 export type { GanttSceneBarContext, GanttSceneBox, GanttSceneOptions } from './output.ts';
 export { ganttScene } from './output.ts';
 export type { TaskClipboard, TaskCopy, TaskPlace } from './clipboard.ts';
@@ -31,3 +31,11 @@ export type { PlanChange, PlanChangeKind, PlanField, PlanFieldChange, PlanLeft, 
 export { planDiff, planRestore, planSpans, planTable } from './plan-versions.ts';
 export type { PlanLeftText, PlanMessages } from './plan-messages.ts';
 export { DEFAULT_PLAN_MESSAGES } from './plan-messages.ts';
+export type { GanttTotal, GanttTotals } from './totals.ts';
+export { ganttTotals } from './totals.ts';
+export type { GanttOverview, GanttOverviewOptions } from './overview.ts';
+export { ganttOverview } from './overview.ts';
+export type { GanttBarJumps } from './jumps.ts';
+export { ganttBarJumps } from './jumps.ts';
+export type { GanttJumpMessages, GanttOverviewMessages, GanttTotalMessages, TotalInfo } from './strip-messages.ts';
+export { DEFAULT_JUMP_MESSAGES, DEFAULT_OVERVIEW_MESSAGES, DEFAULT_TOTAL_MESSAGES } from './strip-messages.ts';

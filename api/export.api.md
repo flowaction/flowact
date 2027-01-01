@@ -285,6 +285,7 @@ export interface SceneRect {
 export interface SceneRepeat {
     readonly top: number;
     readonly start: number;
+    readonly bottom?: number;
 }
 
 export type SceneRole = 'table' | 'row' | 'cell' | 'header' | 'figure' | 'paragraph' | 'artifact';

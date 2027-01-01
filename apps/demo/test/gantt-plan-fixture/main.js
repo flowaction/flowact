@@ -2,8 +2,8 @@
 // answers the Gantt, so a test needs no query switch. `window.calls` holds what the callbacks were given.
 // S (summary) holds A, then B after A, then T (summary) with C after B.
 import { createStore } from '@flowact/data';
-import { readFont } from '@flowact/export';
-import { createGantt, ganttScene } from '@flowact/gantt';
+import { paginate, readFont } from '@flowact/export';
+import { createGantt, ganttBarJumps, ganttScene, ganttOverview, ganttTotals, ganttTotalsSheet } from '@flowact/gantt';
 import { autoSchedule, minuteFromCivil, WorkCalendar } from '@flowact/scheduling';
 import { isoDate, keyField } from '@flowact/time';
 import { valueLanes } from '@flowact/timeline';
@@ -61,12 +61,19 @@ window.makeDeep = (options = {}) => {
   return window.make({ store: (window.store = createStore({ getId: (r) => r.id, records: list, historyLimit: 20 })), scheduler: undefined, project: undefined, ...options });
 };
 window.at = at;
+window.lib = { ganttBarJumps, ganttOverview, ganttTotals, ganttTotalsSheet };
 window.fields = fields;
 /** The items of the scene, flat, with a font the test gives. */
 window.scene = (font, options) => {
   const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))], ...options });
   const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
   return { width: scene.width, start: scene.repeat.start, legend: scene.legend, items: flat(scene.items) };
+};
+/** The texts of each page of the scene on a landscape A5 sheet of `height` px, in reading order, with their y. */
+window.pages = (font, height) => {
+  const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))] });
+  const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
+  return paginate(scene, { size: { width: 560, height }, margin: 20 }).map((p) => flat(p.items).filter((i) => i.kind === 'text').map((t) => ({ text: t.text, y: t.y, weight: t.weight })));
 };
 /** A Timeline view of one record in place of the Gantt, and its scene. */
 window.timeline = (options) => {

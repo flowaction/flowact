@@ -85,9 +85,15 @@ export interface CollapsedRows {
     readonly groups?: readonly string[];
 }
 
+export declare const DEFAULT_JUMP_MESSAGES: GanttJumpMessages;
+
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
+export declare const DEFAULT_OVERVIEW_MESSAGES: GanttOverviewMessages;
+
 export declare const DEFAULT_PLAN_MESSAGES: PlanMessages;
+
+export declare const DEFAULT_TOTAL_MESSAGES: GanttTotalMessages;
 
 export type DurationColumn<R> = ColumnDef<R> & {
     sortValue(record: R): number | null;
@@ -144,6 +150,8 @@ export interface Gantt<R = unknown> {
     destroy(): void;
 }
 
+export type GanttBarJumps = (context: GanttBarJumpsContext) => GanttBarJumpsPart;
+
 export interface GanttBaseline {
     readonly key?: Id;
     readonly name?: string;
@@ -167,6 +175,11 @@ export type GanttFields<R> = TaskFieldMap<R> & {
     readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
     readonly hasUnloadedChildren?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
 };
+
+export interface GanttJumpMessages {
+    jumpTo(name: string, from: string): string;
+    jumped(name: string, from: string, to: string): string;
+}
 
 export interface GanttLayer {
     readonly after?: GanttLayerName;
@@ -383,7 +396,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly calendarSystem?: string;
     readonly decimalDuration?: 'd' | 'h';
     readonly workDay?: WorkDay;
-    readonly messages?: Partial<GanttMessages>;
+    readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages & GanttJumpMessages>;
     readonly gridMessages?: GridOptions<R>['messages'];
     readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
@@ -394,9 +407,28 @@ export interface GanttOptions<R, U = unknown> {
     readonly defaultDuration?: number;
     readonly groupBy?: readonly GroupLevel<R>[];
     readonly create?: (values: Partial<R>) => R | null;
+    readonly totals?: GanttTotals<R>;
+    readonly overview?: GanttOverview<R>;
+    readonly barJumps?: GanttBarJumps;
+    readonly stickyContent?: boolean;
     readonly clipboard?: TaskClipboard<R>;
     readonly createCopy?: (task: R) => R | null;
     readonly connection?: Connection<R>;
+}
+
+export type GanttOverview<R> = (context: GanttOverviewContext<R>) => GanttOverviewPart;
+
+export interface GanttOverviewMessages {
+    readonly shownRange: string;
+    shown(from: string, to: string): string;
+    readonly zoomIn: string;
+    readonly zoomOut: string;
+}
+
+export interface GanttOverviewOptions<R> {
+    marks?(record: R): boolean | string;
+    bars?(records: readonly R[], range: TimeSpan): number;
+    readonly height?: number;
 }
 
 export interface GanttPreviewer<R> {
@@ -442,6 +474,26 @@ export interface GanttSceneOptions<R = unknown> extends SceneOptions {
 
 export interface GanttTooltipContext<R> extends BarContentContext<R> {
     readonly anchor: HTMLElement;
+}
+
+export interface GanttTotal<R> {
+    readonly label: string;
+    value(records: readonly R[], range: TimeSpan): number | string | null;
+    readonly need?: number | ((range: TimeSpan) => number | null);
+    format?(value: number): string;
+}
+
+export interface GanttTotalMessages {
+    readonly totals: string;
+    total(info: TotalInfo): string;
+    readonly totalFrom: string;
+    readonly totalTo: string;
+    totalNeed(label: string): string;
+}
+
+export interface GanttTotals<R> {
+    readonly rows: readonly GanttTotal<R>[];
+    mount(context: GanttTotalsContext<R>): GanttTotalsPart;
 }
 
 export type GanttUpdate<R = unknown> = {
@@ -704,6 +756,15 @@ export interface TaskSpan {
     readonly segments?: readonly Segment[];
 }
 
+export interface TotalInfo {
+    readonly label: string;
+    readonly from: string;
+    readonly to?: string;
+    readonly value: string;
+    readonly need?: string;
+    readonly short?: string;
+}
+
 export interface UnloadedInfo extends UnloadedTask {
     readonly id: Id;
     readonly type: LinkType;
@@ -785,11 +846,21 @@ export declare function formatMinute(t: Minute): string;
 
 export declare function formatWorkDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
 
+export declare const ganttBarJumps: GanttBarJumps;
+
 export declare function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, first?: boolean | FirstViewOptions): string;
+
+export declare function ganttOverview<R>(options?: GanttOverviewOptions<R>): GanttOverview<R>;
 
 export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene;
 
 export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>): Sheet;
+
+export declare function ganttTotals<R>(rows: readonly GanttTotal<R>[], { all }?: {
+    readonly all?: boolean;
+}): GanttTotals<R>;
+
+export declare function ganttTotalsSheet<R>(gantt: Gantt<R>): Sheet;
 
 export declare function generalSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R>;
 

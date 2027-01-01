@@ -572,6 +572,17 @@ const gantt: LanguagePack['gantt'] = {
       range: '在平衡的时间范围内没有空闲位置',
       pushed: '现在的结束时间晚于平衡的时间范围',
     }[reason]}`,
+  totals: '合计',
+  total: (t) => `${t.label}，${t.from}${t.to ? ` 至 ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 需要 ${t.need}` : ''}${t.short ? `，缺 ${t.short}` : ''}`,
+  totalFrom: '开始',
+  totalTo: '结束',
+  totalNeed: (label) => `${label}（需要）`,
+  shownRange: '显示范围',
+  shown: (from, to) => `${from} 至 ${to}`,
+  zoomIn: '放大',
+  zoomOut: '缩小',
+  jumpTo: (name, from) => `转到 ${name}，${from}`,
+  jumped: (name, from, to) => `${name}，${from} 至 ${to}，已显示`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

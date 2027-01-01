@@ -570,6 +570,17 @@ const gantt: LanguagePack['gantt'] = {
       range: '平準化の期間に空きがありません',
       pushed: '平準化の期間より後に終わるようになりました',
     }[reason]}`,
+  totals: '合計',
+  total: (t) => `${t.label}、${t.from}${t.to ? ` から ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 必要 ${t.need}` : ''}${t.short ? `、${t.short} 不足` : ''}`,
+  totalFrom: '開始',
+  totalTo: '終了',
+  totalNeed: (label) => `${label}（必要数）`,
+  shownRange: '表示範囲',
+  shown: (from, to) => `${from} から ${to}`,
+  zoomIn: '拡大',
+  zoomOut: '縮小',
+  jumpTo: (name, from) => `${name}（${from}）へ移動`,
+  jumped: (name, from, to) => `${name}、${from} から ${to}、表示中`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

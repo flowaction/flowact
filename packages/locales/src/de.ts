@@ -593,6 +593,17 @@ const gantt: LanguagePack['gantt'] = {
       range: 'findet im abgeglichenen Zeitraum keinen freien Platz',
       pushed: 'endet jetzt nach dem abgeglichenen Zeitraum',
     }[reason]}`,
+  totals: 'Summen',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` bis ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` von ${t.need}` : ''}${t.short ? `, ${t.short} fehlen` : ''}`,
+  totalFrom: 'Von',
+  totalTo: 'Bis',
+  totalNeed: (label) => `${label}, Bedarf`,
+  shownRange: 'Angezeigter Bereich',
+  shown: (from, to) => `${from} bis ${to}`,
+  zoomIn: 'Vergrößern',
+  zoomOut: 'Verkleinern',
+  jumpTo: (name, from) => `Zu ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, ${from} bis ${to}, sichtbar`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

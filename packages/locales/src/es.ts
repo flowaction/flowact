@@ -578,6 +578,17 @@ const gantt: LanguagePack['gantt'] = {
       range: 'no encuentra un hueco libre en el periodo nivelado',
       pushed: 'termina ahora después del periodo nivelado',
     }[reason]}`,
+  totals: 'Totales',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` a ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` de ${t.need}` : ''}${t.short ? `, faltan ${t.short}` : ''}`,
+  totalFrom: 'Desde',
+  totalTo: 'Hasta',
+  totalNeed: (label) => `${label}, necesario`,
+  shownRange: 'Rango visible',
+  shown: (from, to) => `${from} a ${to}`,
+  zoomIn: 'Acercar',
+  zoomOut: 'Alejar',
+  jumpTo: (name, from) => `Ir a ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, ${from} a ${to}, a la vista`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

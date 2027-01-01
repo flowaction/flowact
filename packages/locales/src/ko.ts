@@ -578,6 +578,17 @@ const gantt: LanguagePack['gantt'] = {
       range: '평준화 기간에 빈자리가 없음',
       pushed: '이제 평준화 기간보다 늦게 끝남',
     }[reason]}`,
+  totals: '합계',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` ~ ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` / 필요 ${t.need}` : ''}${t.short ? `, ${t.short} 부족` : ''}`,
+  totalFrom: '시작',
+  totalTo: '끝',
+  totalNeed: (label) => `${label} 필요량`,
+  shownRange: '표시 범위',
+  shown: (from, to) => `${from} ~ ${to}`,
+  zoomIn: '확대',
+  zoomOut: '축소',
+  jumpTo: (name, from) => `${name}(${from}) 작업으로 이동`,
+  jumped: (name, from, to) => `${name}, ${from} ~ ${to}, 화면에 표시됨`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
