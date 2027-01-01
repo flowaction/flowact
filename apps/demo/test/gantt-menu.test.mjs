@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { LONG_PRESS_MS } from '@flowact/dom/internal';
-import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
 
@@ -50,22 +50,25 @@ test('the menu gestures report the task, the part, and the place', { skip }, asy
   await tab.keyboard.press('Shift+F10');
   assert.deepEqual(await last(3), { id: 'B', part: 'item', type: 'keydown', x: Math.round(box.x), y: Math.round(box.y + box.height) });
 
-  const cdp = await tab.context().newCDPSession(tab);
-  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-  const version = () => tab.evaluate(() => window.store.version);
-  const before = await version();
-  await touch('touchStart', [p]);
-  await tab.waitForTimeout(LONG_PRESS_MS + 100);
-  await last(3);
-  await touch('touchEnd', []);
-  assert.deepEqual(await last(4), { id: 'B', part: 'item', type: 'touchend', ...p });
-  assert.equal(await version(), before, 'the press moved nothing');
-  await touch('touchStart', [p]);
-  await tab.waitForTimeout(LONG_PRESS_MS + 100);
-  for (const dx of [40, 80, 120]) await touch('touchMove', [{ x: p.x + dx, y: p.y }]);
-  await touch('touchEnd', []);
-  await last(4);
-  assert.notEqual(await version(), before, 'a press that moved was a drag');
+  // Touch input needs CDP.
+  if (browserName() === 'chromium') {
+    const cdp = await tab.context().newCDPSession(tab);
+    const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    const version = () => tab.evaluate(() => window.store.version);
+    const before = await version();
+    await touch('touchStart', [p]);
+    await tab.waitForTimeout(LONG_PRESS_MS + 100);
+    await last(3);
+    await touch('touchEnd', []);
+    assert.deepEqual(await last(4), { id: 'B', part: 'item', type: 'touchend', ...p });
+    assert.equal(await version(), before, 'the press moved nothing');
+    await touch('touchStart', [p]);
+    await tab.waitForTimeout(LONG_PRESS_MS + 100);
+    for (const dx of [40, 80, 120]) await touch('touchMove', [{ x: p.x + dx, y: p.y }]);
+    await touch('touchEnd', []);
+    await last(4);
+    assert.notEqual(await version(), before, 'a press that moved was a drag');
+  }
   assert.deepEqual(errors, []);
   await tab.close();
 });

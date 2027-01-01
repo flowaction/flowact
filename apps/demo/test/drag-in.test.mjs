@@ -24,7 +24,8 @@ after(async () => {
 
 const frames = (tab) => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 async function open(page) {
-  const tab = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+  // With touch on, Firefox sends no pointer events for the mouse.
+  const tab = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: browserName() === 'chromium' });
   tab.errors = [];
   tab.on('pageerror', (e) => tab.errors.push(e.message));
   await tab.goto(`${base}/${page}`);

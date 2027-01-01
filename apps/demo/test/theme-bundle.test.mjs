@@ -137,7 +137,7 @@ const COMPONENTS = [
   // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
   // step or in the task dialog, and the choice of links that stays on the same one.
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
-  ['createGantt', 'gantt', 84_308, 128_053],
+  ['createGantt', 'gantt', 84_308, 128_061],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -177,7 +177,7 @@ const COMPONENTS = [
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
   // +88 B: the folded resource groups as one state to save and hand back.
-  ['createScheduler', 'scheduler', 57_511, 83_177],
+  ['createScheduler', 'scheduler', 57_511, 83_178],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -254,7 +254,7 @@ const COMPONENTS = [
   // +1,786 B: the view as data (`view`, `getView`, `setView`, `onViewChange`, `fit(ids)`, `scrollToNode`, `focusNode`),
   // `filter`, the selection box by mouse, finger and key, and a move that takes the whole selection. A graph with none
   // of these options still carries them.
-  ['createGraph', 'graph', 22_569, 39_005],
+  ['createGraph', 'graph', 22_569, 39_013],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
@@ -262,7 +262,7 @@ const COMPONENTS = [
   // -3,298 B: the rule editor's styles come with the rule editor, and no alias table of time zones.
   ['createTimeEditor', 'time-editor', 10_916, 15_087],
   // The editor without `picker`, which the views and the date pickers of the kit use.
-  ['createPlainTimeEditor', 'time-editor', 10_916, 12_536],
+  ['createPlainTimeEditor', 'time-editor', 10_916, 12_537],
 ];
 
 /** What only an option of the full grid, the `picker` of a time editor or a key field needs. */

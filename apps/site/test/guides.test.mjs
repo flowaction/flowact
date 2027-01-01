@@ -317,7 +317,7 @@ test('the size of each view is the recorded one', () => {
   const page = readFileSync(join(site, 'src/content/docs/guides/license.mdx'), 'utf8');
   const said = Object.fromEntries([...page.matchAll(/^\| (.+?) \| (\d+) kB \|$/gm)].map(([, view, size]) => [view.toLowerCase().replace(' ', '-'), Number(size)]));
   const gate = readFileSync(join(repo, 'apps/demo/test/theme-bundle.test.mjs'), 'utf8');
-  const recorded = Object.fromEntries([...gate.matchAll(/^ {2}\['create\w+', '([\w-]+)', [\d_]+, ([\d_]+)\]/gm)].map(([, name, bytes]) => [name, Number(bytes.replaceAll('_', '')) / 1000]));
+  const recorded = Object.fromEntries([...gate.matchAll(/^ {2}\['create(?!Plain)\w+', '([\w-]+)', [\d_]+, ([\d_]+)\]/gm)].map(([, name, bytes]) => [name, Number(bytes.replaceAll('_', '')) / 1000]));
   assert.deepEqual(Object.keys(said).sort(), Object.keys(recorded).sort());
   for (const [view, size] of Object.entries(said)) assert.ok(Math.abs(size - recorded[view]) <= size * 0.05, `${view}: the page says ${size} kB, the gate records ${recorded[view]} kB`);
 });
