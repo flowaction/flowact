@@ -106,7 +106,7 @@ test('the units view draws the header over each column, and its slot does not st
   await tab.addStyleTag({ content: '.fs-sched-dayhead [data-parent]{display:block;height:60px}' });
   await frames(tab);
   await frames(tab);
-  const [pad, head] = await tab.evaluate(() => [parseFloat(document.querySelector('.fs-sched-tg').style.scrollPaddingBlockStart), document.querySelector('.fs-sched-head').offsetHeight]);
+  const [pad, head] = await tab.evaluate(() => [parseFloat(getComputedStyle(document.querySelector('.fs-sched-col > .fs-sched-ev')).scrollMarginBlockStart), document.querySelector('.fs-sched-head').offsetHeight]);
   assert.equal(pad, head);
   assert.deepEqual(tab.errors, []);
   await tab.close();

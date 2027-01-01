@@ -748,6 +748,7 @@ dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-actions>.fs-sched-delete{margin-inline-end:auto;--_fg:color-mix(in oklab,var(--fs-danger,#b91c1c) 80%,var(--fs-fg,#000))}
 .fs-sched-overflow{position:absolute;box-sizing:border-box;margin:0;padding:0 2px;border:0;border-radius:var(--fs-radius-event,3px);background:color-mix(in srgb,var(--fs-sched-ev-line) var(--fs-event-mix,16%),var(--fs-sched-ev));color:var(--fs-sched-ev-fg);font:inherit;font-size:12px;font-weight:600;line-height:${EVENT_LINE_PX}px;text-align:center;overflow:hidden;cursor:pointer;z-index:1}
 .fs-sched-overflow:focus-visible,.fs-sched-pop button:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-sched-ev-line));outline-offset:var(--fs-focus-offset,1px);z-index:2}
+.fs-sched-col>*{scroll-margin-block-start:var(--fs-sched-headh,0px)}
 .fs-sched-slot{position:absolute;inset-inline:0 2px;box-sizing:border-box;margin:0;padding:0;border:2px solid var(--fs-time-drop,var(--fs-sched-ev-line));border-radius:var(--fs-radius-sm,3px);background:color-mix(in srgb,var(--fs-time-drop,var(--fs-sched-ev-line)) 8%,transparent);opacity:0;pointer-events:none;z-index:2}
 .fs-sched-slot:focus{opacity:1;outline:none}
 .fs-sched-pop button{display:block;width:100%;padding:4px 8px;border:0;border-radius:var(--fs-radius-item,2px);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
@@ -1932,7 +1933,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const headContents = new Map<number, SchedulerResourceContent<U>>();
     if (units && options.resourceContent) {
       // Content a framework draws after this render makes the head taller than it is now.
-      const grown = new ResizeObserver(() => void (grid.style.scrollPaddingBlockStart = `${head.offsetHeight}px`));
+      const grown = new ResizeObserver(() => void (grid.style.setProperty('--fs-sched-headh', `${head.offsetHeight}px`)));
       grown.observe(head);
       contents.push({
         update() {},
@@ -2133,8 +2134,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     for (let d = from; d < to; d++) fill(d, layout);
     // The row header stretches the all-day row, so every column has its height whichever is drawn.
     allHead.style.height = `${Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * laneH + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2}px`;
-    // A slot or an event focused under the sticky day names and all-day row scrolls out below them.
-    grid.style.scrollPaddingBlockStart = `${head.offsetHeight}px`;
+    // A slot or an event focused under the sticky day names and all-day row scrolls out below them. A margin on those and
+    // not a padding on the grid: an all-day event is in the sticky part, and a padding scrolls the grid to its top.
+    grid.style.setProperty('--fs-sched-headh', `${head.offsetHeight}px`);
     dayRows = [{ first: range.from, cells: allCells, top: 1 }];
     placeTabStop(grid, range.from);
     grid.tabIndex = grid.querySelector('[data-nav][tabindex="0"]') ? -1 : 0;
