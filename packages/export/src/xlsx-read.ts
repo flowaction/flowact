@@ -7,6 +7,7 @@ import {
   EMU_PER_PX,
   ImportError,
   isPng,
+  isStyled,
   type Cell,
   type CellStyle,
   type CellValue,
@@ -129,7 +130,7 @@ function includes(bytes: Uint8Array, needle: readonly number[]): boolean {
 
 /**
  * The workbook in a .xlsx file, in the shape `toXlsx` writes, so writing and reading back gives the
- * same values, formats, merges, outline levels, column widths, frozen panes, and PNG images. Text from cells
+ * same values, formats, merges, outline levels, column widths, frozen panes, PNG images, and notes. Text from cells
  * comes back as text, never as a formula; a formula cell gives its cached value.
  */
 export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {}): Promise<Workbook> {
@@ -171,9 +172,12 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
     const xml = await part(rel.target);
     if (xml === undefined) throw notXlsx(`sheet "${name}" has no part ${rel.target}`);
     const sheet = parseWorksheet(name, xml, { strings, xfs, date1904, budget });
-    const drawing = [...(await relationships(part, rel.target)).values()].find((r) => r.type.endsWith('/drawing'))?.target;
+    const parts = [...(await relationships(part, rel.target)).values()];
+    const drawing = parts.find((r) => r.type.endsWith('/drawing'))?.target;
+    const comments = parts.find((r) => r.type.endsWith('/comments'))?.target;
     const images = drawing ? await readImages(drawing, part, (path) => archive.read(path)) : [];
-    sheets.push(images.length ? { ...sheet, images } : sheet);
+    const rows = comments ? withNotes(sheet, (await part(comments)) ?? '', budget) : sheet.rows;
+    sheets.push({ ...sheet, rows, ...(images.length && { images }) });
   }
   return { sheets };
 }
@@ -245,6 +249,41 @@ async function readImages(
     }
   }
   return images;
+}
+
+/** The rows of `sheet` with the notes of a comments part on their cells. A cell the sheet lacks is made, and counts in `budget`. */
+function withNotes(sheet: Sheet, xml: string, budget: SheetContext['budget']): Row[] {
+  const rows = [...sheet.rows];
+  const authors: string[] = [];
+  let inAuthor = false;
+  let at: readonly [row: number, col: number, author: string | undefined] | null = null;
+  const scanner = new XmlScanner(xml);
+  for (let token = scanner.next(); token !== 'end'; token = scanner.next()) {
+    if (token === 'text') {
+      if (inAuthor) authors[authors.length - 1] += unescapeOoxml(scanner.text);
+    } else if (scanner.name === 'author') {
+      inAuthor = token === 'open';
+      if (inAuthor) authors.push('');
+    } else if (token === 'open' && scanner.name === 'comment') at = [...cellRef(scanner.attr('ref') ?? ''), authors[Number(scanner.attr('authorId'))]];
+    else if (token === 'open' && scanner.name === 'text' && at) {
+      const [r, c, author] = at;
+      at = null;
+      const text = readStringItem(scanner, 'text');
+      if (!text) continue;
+      budget.cells -= Math.max(0, r + 1 - rows.length);
+      if (budget.cells < 0) throw overCells(budget.max, sheet.name, r + 1);
+      while (rows.length <= r) rows.push([]);
+      const row = rows[r]!;
+      const cells = [...('cells' in row ? row.cells : row)];
+      budget.cells -= Math.max(0, c + 1 - cells.length);
+      if (budget.cells < 0) throw overCells(budget.max, sheet.name, r + 1);
+      while (cells.length <= c) cells.push(null);
+      const cell = cells[c]!;
+      cells[c] = { ...(isStyled(cell) ? cell : { value: cell }), note: { text, ...(author && { author }) } };
+      rows[r] = 'cells' in row ? { ...row, cells } : cells;
+    }
+  }
+  return rows;
 }
 
 /** Bytes of a worksheet part read for its `<dimension>`, which follows only the root tag and `<sheetPr>`. */

@@ -41,9 +41,16 @@ export interface CellStyle {
   readonly color?: HexColor;
 }
 
+/** A note on a cell, which `toXlsx` writes as a cell note and `toCsv` leaves out. */
+export interface SheetNote {
+  readonly text: string;
+  readonly author?: string;
+}
+
 export interface StyledCell {
   readonly value: CellValue;
   readonly style?: CellStyle;
+  readonly note?: SheetNote;
 }
 
 export type Cell = CellValue | StyledCell;
