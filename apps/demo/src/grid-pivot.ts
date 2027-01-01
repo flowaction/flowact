@@ -17,6 +17,6 @@ const demo: GridPivotDemo = {
     grid = createGrid(root, { ...options, ...more, pivot: next });
   },
 };
-exportControl({ getSheet: (format) => grid.getSheet(format) }, 'pivot');
+exportControl(() => grid, 'pivot');
 Object.defineProperty(window, 'grid', { get: () => grid, configurable: true });
 Object.assign(window, { store, demo, columns: options.columns, options, createGrid });

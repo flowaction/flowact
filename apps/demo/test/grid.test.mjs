@@ -259,7 +259,7 @@ test('group by due month shows month names and an empty April group from order',
   const names = ['January 2026', 'February 2026', 'March 2026', 'April 2026'];
   const shown = await tab.evaluate(() => [...document.querySelectorAll('.fs-grid-body [role=row][aria-expanded]:not([hidden])')].filter((r) => r.querySelector('[aria-colspan]')).map((r) => r.querySelector('[role=gridcell]').lastChild.textContent));
   assert.deepEqual(shown, names.map((n, i) => `${n} (${counts[i]})`));
-  const sheet = await tab.evaluate(() => window.grid.getSheet('csv').rows.map((r) => String((r.cells ?? r)[0]?.value ?? (r.cells ?? r)[0])));
+  const sheet = await tab.evaluate(() => window.gridSheet(window.grid, { format: 'csv' }).rows.map((r) => String((r.cells ?? r)[0]?.value ?? (r.cells ?? r)[0])));
   assert.deepEqual(sheet.filter((c) => names.some((n) => c.startsWith(n))), shown, 'the sheet group text is the screen text');
   await tab.close();
 });

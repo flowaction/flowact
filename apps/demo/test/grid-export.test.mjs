@@ -4,7 +4,7 @@
 // and date or date-time cells in the XLSX, both in the grid's display zone. On grid-pivot.html a filtered, sorted,
 // pinned, and folded pivot reads back as its band rows (merged in the XLSX), header row, lines with their tree level,
 // and total row, and a refused pivot as its refusal. Group cells hold the messages.groupRow text the page shows.
-// getSheet options pick a hidden column, reorder and rename columns, format one, and colour its cells in the XLSX.
+// gridSheet options pick a hidden column, reorder and rename columns, format one, and colour its cells in the XLSX.
 // A work duration column goes to the CSV as its screen text and to the XLSX as minutes / 1440 under [h]:mm.
 // Builds the demo first. Needs Chrome.
 import assert from 'node:assert/strict';
@@ -187,14 +187,14 @@ test('grid.html: xlsx group cells use the messages.groupRow text', { skip }, asy
   await tab.done();
 });
 
-test('getSheet options choose, order and rename columns', { skip }, async () => {
+test('gridSheet options choose, order and rename columns', { skip }, async () => {
   const tab = await open('grid.html?aggregate&rows=40');
   const HIGH = { fill: '#ffeb9c', color: '#9c5700' };
   const { plain, sheet, records } = await tab.evaluate((high) => {
     const state = window.grid.getColumnState();
     window.grid.setColumnState({ ...state, columns: state.columns.map((c) => (c.id === 'm2' ? { ...c, hidden: true } : c)) });
-    const plain = window.grid.getSheet('xlsx');
-    const sheet = window.grid.getSheet('xlsx', {
+    const plain = window.gridSheet(window.grid);
+    const sheet = window.gridSheet(window.grid, {
       columns: [{ id: 'id' }, { id: 'name', header: 'Item' }, { id: 'm2', header: 'Second' }, { id: 'm1', format: 'thousands' }],
       style: ({ column, value }) => (column === 'm1' && value >= 500 ? high : undefined),
     });
@@ -382,7 +382,7 @@ test('grid-pivot.html: a pivot of 20,000 day columns exports to xlsx column band
 
   const xlsx = await download(tab, 'Export XLSX');
   const book = await readXlsx(new Uint8Array(xlsx.bytes));
-  const whole = await tab.evaluate(() => window.grid.getSheet('xlsx'));
+  const whole = await tab.evaluate(() => window.gridSheet(window.grid));
   const frozen = whole.freeze.cols;
   assert.equal(frozen, 1, 'the pivot freezes its row header column');
   assert.deepEqual(book.sheets.map((s) => s.name), [`${whole.name} 1`, `${whole.name} 2`], 'two column bands, numbered');

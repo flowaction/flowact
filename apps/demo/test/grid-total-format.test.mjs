@@ -1,6 +1,6 @@
 // E15: a column that writes its own cell text (`format`) writes its totals the same way. On
 // grid-output.html?sum=format&group the summed column's group rows and summary row read as its cells do, on screen,
-// in the sheet `getSheet` gives and in the scene a PNG, a PDF and the print page are drawn from; on
+// in the sheet `gridSheet` gives and in the scene a PNG, a PDF and the print page are drawn from; on
 // grid-pivot.html?money a pivot value of that column does too, while its count, which is not a value of the column,
 // stays a plain number. Builds the demo first. Needs a browser.
 import assert from 'node:assert/strict';
@@ -59,7 +59,7 @@ test('a column format writes its group rows and summary row, on screen, in the s
     return {
       groups: [...g.querySelectorAll('.fs-grid-body [role=row]:not([hidden]) .fs-grid-group')].map((c) => c.textContent),
       summary: cells(g.querySelector('.fs-grid-foot')).at(-1),
-      sheet: window.grid.getSheet('csv').rows.map((r) => (Array.isArray(r) ? r : r.cells).map((c) => (c !== null && typeof c === 'object' && 'value' in c ? c.value : c))),
+      sheet: window.gridSheet(window.grid, { format: 'csv' }).rows.map((r) => (Array.isArray(r) ? r : r.cells).map((c) => (c !== null && typeof c === 'object' && 'value' in c ? c.value : c))),
       scene: table.items.map((row) => row.items.map((cell) => textsOf(cell).join(''))),
     };
   });

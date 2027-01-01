@@ -8,7 +8,7 @@
  * `?days` buckets the start by day, so a long start filter makes a pivot past the grid's 1,000,000-cell cap.
  */
 import { connect, createStore, derivePivot, type BucketAggregate, type ComputeRequest, type ComputeResult, type DataProvider, type PivotFieldLevel, type PivotLevel, type Scalar } from '@flowact/data';
-import { createGrid, gridPivot, type ColumnDef } from '@flowact/grid';
+import { createGrid, gridPivot, gridSheet, type ColumnDef } from '@flowact/grid';
 import { isoDate, isoDateTime, keyField, type TimeValue } from '@flowact/time';
 
 interface Item {
@@ -115,4 +115,4 @@ const grid = createGrid(document.getElementById('root') as HTMLElement, {
 });
 performance.mark('fs:first-render');
 
-Object.assign(window, { grid, store, connection, server, reads: () => reads });
+Object.assign(window, { grid, gridSheet, store, connection, server, reads: () => reads });

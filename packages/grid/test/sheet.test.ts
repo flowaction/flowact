@@ -53,7 +53,7 @@ const pinned: Record<string, ColumnSetting> = {
 };
 const pinView = { name: 'T', shown: ['a', 'c'], column: (id: string) => (pinned[id] ? ([at, pinned[id]] as const) : undefined), treeId: undefined, derived, get: source.get, groupBy: undefined, messages: DEFAULT_MESSAGES };
 
-test('getSheet refuses an empty column list', () => {
+test('gridSheet refuses an empty column list', () => {
   assert.throws(() => sheetOf(pinView, 'xlsx', { columns: [] }), (e: unknown) => e instanceof RangeError && /no columns/.test(e.message));
   assert.equal(sheetOf(pinView, 'xlsx', { columns: [{ id: 'a' }] }).rows.length, 1 + records.length, 'one column still writes every row');
 });

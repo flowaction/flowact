@@ -277,9 +277,9 @@ test('the four wrappers and a shadow root draw the same bands as the vanilla pag
 test('the sheet writes the bands as merged rows above the header, and bands false writes the sheet without them', { skip }, async () => {
   const tab = await open('grid.html', '?bands=2');
   const got = await tab.evaluate(() => {
-    const s = window.grid.getSheet('xlsx');
+    const s = window.gridSheet(window.grid);
     const value = (c) => (c !== null && typeof c === 'object' && 'value' in c ? c.value : c);
-    return { rows: s.rows.slice(0, 3).map((r) => (Array.isArray(r) ? r : r.cells).slice(0, 8).map(value)), merges: s.merges, freeze: s.freeze, off: window.grid.getSheet('xlsx', { bands: false }) };
+    return { rows: s.rows.slice(0, 3).map((r) => (Array.isArray(r) ? r : r.cells).slice(0, 8).map(value)), merges: s.merges, freeze: s.freeze, off: window.gridSheet(window.grid, { bands: false }) };
   });
   assert.deepEqual(got.rows[0].slice(3, 7), ['Plan', null, 'Actual', 'Plan'], 'the outer band row');
   assert.deepEqual(got.rows[1].slice(3, 7), ['Dates', null, null, 'Totals'], 'the level the Actual column leaves blank');
@@ -294,8 +294,8 @@ test('the sheet writes the bands as merged rows above the header, and bands fals
   assert.deepEqual(got.off.freeze, { rows: 1, cols: got.freeze.cols }, 'and freezes the header row alone');
 
   const plain = await open('grid.html', '');
-  const same = await plain.evaluate(() => JSON.stringify(window.grid.getSheet('csv')));
-  const off = await tab.evaluate(() => JSON.stringify(window.grid.getSheet('csv', { bands: false })));
+  const same = await plain.evaluate(() => JSON.stringify(window.gridSheet(window.grid, { format: 'csv' })));
+  const off = await tab.evaluate(() => JSON.stringify(window.gridSheet(window.grid, { format: 'csv', bands: false })));
   assert.equal(off, same, 'with bands off the sheet is the one the page writes without them');
   await plain.done();
   await tab.done();

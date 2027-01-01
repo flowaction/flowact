@@ -1654,7 +1654,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     rowHeight: rh,
     // The timeline pane draws the same rows beside the grid's, so the two slide them by the one cap's offset and
     // show the same rows at every scroll position.
-    rowCap,
+    [Symbol.for('flowact.grid.rowCap')]: rowCap,
     zone,
     ...dates,
     weekStart,
@@ -3152,8 +3152,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const focusBar = (id: Id): boolean => {
     if (frame) flushNow();
     const row = rowOf(id);
-    const s = spans.get(id);
-    if (row < 0 || !s) return false;
+    if (row < 0) return false;
     const viewH = right.clientHeight - headH;
     const at = rowCap.position;
     if (row * rh < at) scrollToY(row * rh);
@@ -3162,7 +3161,6 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const view = viewX();
     if (x < view || x + width > view + right.clientWidth) scrollEdgeTo(xOf(scale, s.start), 'start');
     focusId = activeId = id;
-    readView();
     paint();
     bars.peek(String(id))?.focus({ preventScroll: true });
     return true;

@@ -133,14 +133,6 @@ export interface GridOptions<R> {
    */
   readonly headerWrap?: boolean;
   /**
-   * A cap to slide the rows with, instead of one of the grid's own. For a view that puts a pane of its own beside
-   * the grid and draws the same rows (the Gantt timeline): both panes then place their rows by the one `offset` and
-   * agree at every scroll position. The grid alone resizes, reads and moves it; the other pane reads `offset` and
-   * `position` and writes `element` to its own scroller. Its `maxExtent` must be `MAX_EXTENT_PX`, the length every
-   * browser lays out, which `createScrollCap()` gives.
-   */
-  readonly rowCap?: ScrollCap;
-  /**
    * Lets record rows be taller than `rowHeight` (`setRowHeights`). Without it every row is `rowHeight` tall. Measured
    * rows need at least one column with `wrap`; a row with no wrapping content stays at `rowHeight`. Promised up to
    * 100,000 rows. The Gantt does not take it: its chart draws on a fixed row height.
@@ -405,25 +397,6 @@ export interface Grid<R> {
   /** Restores a saved state. Does not fire `onColumnStateChange`. */
   setColumnState(state: ColumnState): void;
   pinColumn(id: string, pin: Pin | null): void;
-  /**
-   * What the grid shows, as a `@flowact/export` sheet for `toCsv(sheet.rows)` or `toXlsx({ sheets: [sheet] })`:
-   * a bold header row, every derived row in display order (sort, filter, and collapse applied, scrolled out or not)
-   * over the visible columns, and the summary row. Record cells hold the value (the `format` text when the column has
-   * one); a date column's ISO value becomes ISO 8601 text for 'csv' and a date or date-time cell for 'xlsx', in the
-   * grid's zone. A group row holds its label in the first cell and its outline level; the summary row holds each
-   * aggregate as a value. The sheet is named after `label`, freezes the header row and the start-pinned columns, and
-   * takes the column widths. Throws in range mode, where the grid holds only the loaded rows.
-   *
-   * `options.columns` picks the columns, visible or hidden, in its order, each with its own header text and number
-   * format; the freeze then covers the leading columns pinned at the start on screen. `options.style` styles each record cell,
-   * such as a fill and a text colour. Group rows keep the label the grid shows. Throws a RangeError for an unknown id.
-   *
-   * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
-   * lines in display order with their tree level, and the total line. Row header cells hold the labels on screen; value
-   * cells hold each aggregate as the summary row does. A pivot refused as too large gives one cell, the refusal. A
-   * pivot's sheet takes no options.
-   */
-  getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
   /**
    * Why a pivot shows a message in place of its table: 'partial-data' when it needs records the store does not hold
    * and the server does not compute it, 'too-large' past 1,000,000 cells. Null otherwise, also while the server's
@@ -774,7 +747,6 @@ interface Parts {
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
   readonly server?: typeof serverRows;
-  readonly sheet?: typeof sheetOf;
 }
 
 /** What a grid's parts read and call of it. The values that change are read through it each time. */
@@ -898,13 +870,22 @@ export interface Core<R> {
   readonly whole: DerivedRows;
 }
 
+/**
+ * The key of an option for the Gantt alone, not public API: a cap to slide the rows with, instead of one of the grid's own. For a view that puts a pane of its own beside
+ * the grid and draws the same rows (the Gantt timeline): both panes then place their rows by the one `offset` and
+ * agree at every scroll position. The grid alone resizes, reads and moves it; the other pane reads `offset` and
+ * `position` and writes `element` to its own scroller. Its `maxExtent` must be `MAX_EXTENT_PX`, the length every
+ * browser lays out, which `createScrollCap()` gives.
+ */
+const ROW_CAP = Symbol.for('flowact.grid.rowCap');
+
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows, sheet: sheetOf });
+  return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
 export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
-export type PlainGrid<R> = Omit<Grid<R>, 'getSheet' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
  * A grid without the parts that few grids turn on, for a view that stands on one, such as the task list of a Gantt, or
@@ -1291,7 +1272,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
    * Rows past what a browser lays out: the body holds a window of them and `rowCap.offset` slides it. Under the
    * cap the offset stays 0, the body is as tall as the rows, and every row keeps the place it had.
    */
-  const rowCap = options.rowCap ?? createScrollCap();
+  const rowCap = (options as { readonly [ROW_CAP]?: ScrollCap })[ROW_CAP] ?? createScrollCap();
   /** True while the rows are taller than the body may be. Everything below is the plain path while it is false. */
   const capped = (): boolean => axisExtent(rowAxis.axis) > MAX_EXTENT_PX;
   /** The heights of the pinned rows at the top and at the bottom, which cover that much of the scrollport. */
@@ -4150,11 +4131,6 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     pinColumn(id, pin) {
       commit(setPin(state, id, pin));
     },
-    getSheet(format, sheetOptions) {
-      if (open) throw new Error('getSheet is not available in range mode: the grid holds only the loaded rows');
-      if (pivoting) return pivoting.sheet(options.label ?? msgs.sheet, placed, format);
-      return parts.sheet!(sheetView(), format, sheetOptions);
-    },
     getPivotRefusal: () => (refused === 'partial-data' || refused === 'too-large' ? refused : null),
     getPivotSeries: () => pivoting?.series() ?? NO_SERIES,
     getPivotFilter: (row, col) => pivoting?.filter(row, col) ?? null,
@@ -4185,6 +4161,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
   // A Gantt conflict question that saves a refused cell edit ends its editor; not public API.
   Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: () => void dispatch({ type: 'cancel' }) });
+  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. */
+  const sheetNow = (format: SheetFormat): Sheet | SheetView<R> => {
+    if (open) throw new Error('gridSheet is not available in range mode: the grid holds only the loaded rows');
+    return pivoting?.sheet(options.label ?? msgs.sheet, placed, format) ?? sheetView();
+  };
   const sheetView = (): SheetView<R> => ({
     name: options.label ?? msgs.sheet,
     shown: lay.cols.flatMap((c) => (TOOLS.has(c.id) ? [] : [c.id])),
@@ -4207,6 +4188,6 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
-  STATE.set(api, () => [grid, lay, source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetView] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, lay, source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }

@@ -153,7 +153,7 @@ export interface PivotView {
    */
   place(at: (id: string) => number, left: number, right: number): readonly (readonly PivotBand[])[];
   /**
-   * The view as the grid shows it, for `getSheet`: a row per band row, `shown.bands` merged over their columns, the bold
+   * The view as the grid shows it, for `gridSheet`: a row per band row, `shown.bands` merged over their columns, the bold
    * header row, the body rows in `shown.rows` order with their tree level, and the bold total line. A row header cell
    * holds the line's label; a value cell holds the aggregate as a value, a date column's min or max as a date cell.
    */

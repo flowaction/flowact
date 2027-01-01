@@ -136,7 +136,6 @@ export const GRID = {
   rowHeight: 'recreate',
   headerWrap: 'recreate',
   // A cap the host shares with a pane of its own beside the grid, as the Gantt does: no wrapper passes one.
-  rowCap: 'initial',
   label: 'recreate',
   messages: 'recreate',
   icons: 'recreate',

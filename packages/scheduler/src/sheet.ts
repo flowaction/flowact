@@ -36,11 +36,11 @@ type ColumnId = keyof typeof COLUMNS;
  * start and end in the display zone, the zone, and the repeat rule as the scheduler words it (ids `title`, `start`,
  * `end`, `zone`, `rrule`). Timed start and end are date-time cells; an all-day event's are date cells of its first and
  * last day, and its zone cell is empty. `options` picks, orders, renames, and formats those columns and styles the
- * occurrence cells as the grid's `getSheet` options do: the style callback gets the occurrence's record (`R`, the record
+ * occurrence cells as the grid's `gridSheet` options do: the style callback gets the occurrence's record (`R`, the record
  * type given to `createScheduler`) and the cell's value before any format (the start or end as display-zone ISO 8601
  * text, the zone name, the series' RRULE).
  */
-export function schedulerSheet<R>(scheduler: Scheduler<R>, options: SheetOptions<R> = {}): Sheet {
+export function schedulerSheet<R>(scheduler: Scheduler<R>, options: Omit<SheetOptions<R>, 'format'> = {}): Sheet {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerSheet needs a scheduler made by createScheduler');
   const [opts, source, shows, , fmt, msgs, , , , , shown] = state;

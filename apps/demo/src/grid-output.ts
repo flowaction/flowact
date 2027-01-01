@@ -10,7 +10,7 @@
 import { createStore, type Scalar } from '@flowact/data';
 import * as dom from '@flowact/dom';
 import { paginate, readFont, toPdf, toSvg, type Font } from '@flowact/export';
-import { createGrid, gridScene, type ColumnDef, type Grid, type GridOptions } from '@flowact/grid';
+import { createGrid, gridScene, gridSheet, type ColumnDef, type Grid, type GridOptions } from '@flowact/grid';
 import { isoDateTime, keyField } from '@flowact/time';
 import { options as pivotOptions } from './grid-pivot-setup.ts';
 import { LOCALE } from './messages.ts';
@@ -98,4 +98,4 @@ document.getElementById('font')!.addEventListener('change', async (e) => {
   );
 });
 
-Object.assign(window, { grid, store, output: { gridScene, paginate, readFont, toPdf, toSvg, toPng, printPages } });
+Object.assign(window, { grid, gridSheet, store, output: { gridScene, paginate, readFont, toPdf, toSvg, toPng, printPages } });

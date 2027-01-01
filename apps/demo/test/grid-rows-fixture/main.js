@@ -2,7 +2,7 @@
 // cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
 // passes changed options, through the engine's setters without a wrapper. `?rows=<n>` is how many records a case makes.
 import { connect, createStore } from '@flowact/data';
-import { createGrid } from '@flowact/grid';
+import { createGrid, gridSheet } from '@flowact/grid';
 import { cases } from './cases.js';
 
 const params = new URLSearchParams(location.search);
@@ -77,6 +77,6 @@ if (params.get('wrapper') === 'react') {
 }
 
 Object.defineProperty(window, 'grid', { get: engine });
-Object.assign(window, { store, set, ...extra, first: engine() });
+Object.assign(window, { gridSheet, store, set, ...extra, first: engine() });
 // For a test that builds its own grid on the page.
 window.lib = { connect, createGrid, createStore };

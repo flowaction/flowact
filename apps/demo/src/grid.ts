@@ -132,6 +132,6 @@ const demo: GridDemo = {
   unmount: () => grid.destroy(),
 };
 
-exportControl(grid, 'items');
+exportControl(() => grid, 'items');
 searchBox(demo.search, () => grid);
 Object.assign(window, { grid, store, gridEvents, focusLog, stateLog, selectionLog, pasteLog, rowsLog, queryLog, columns: shown, query, demo, log });
