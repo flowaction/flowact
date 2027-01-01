@@ -6,6 +6,7 @@ import { ATTACHMENT_CSS } from './attachment.ts';
 import { BUBBLE_CSS, MARKER_CSS, MESSAGE_CSS, SHIMMER_CSS, TRACE_CSS, type BubbleVariant, type Side } from './chat.ts';
 import { FORM_FIELD_CSS } from './field.ts';
 import { INPUT_GROUP_CSS } from './input.ts';
+import { LABEL_MESSAGES, type LabelMessages } from './labels.ts';
 import { ICON_SLOT_CSS } from './style.ts';
 import type { Attrs, ButtonSize, ButtonVariant, Tone } from './types.ts';
 
@@ -24,6 +25,8 @@ export interface Part<P extends object = object> {
   readonly own: readonly (keyof P & string)[];
   readonly css: readonly string[];
   readonly attrs?: (props: P) => Attrs;
+  /** What its `label` says without one. */
+  readonly word?: keyof LabelMessages;
 }
 
 /** The props of a part, `PartProps<typeof BadgePart>`. */
@@ -161,7 +164,7 @@ const EVENT_CSS = /* @__PURE__ */ (() =>
   '@media (forced-colors:active){.fs-evt::before,.fs-evt-mark:empty{forced-color-adjust:none;background:CanvasText}}')();
 
 
-type Options<P extends object> = Partial<Pick<Part<P>, 'data' | 'own' | 'css' | 'attrs'>>;
+type Options<P extends object> = Partial<Pick<Part<P>, 'data' | 'own' | 'css' | 'attrs' | 'word'>>;
 /** `part<Props>()('span', 'fs-badge', …)`: the props come first, the rest is inferred. */
 const part =
   <P extends object = object>() =>
@@ -194,7 +197,8 @@ export const SpinnerPart = /* @__PURE__ */ part<{ size?: 'sm' | 'md' | 'lg'; lab
   own: ['label'],
   css: [SPINNER_CSS],
   // `label=""` hides it, for a spinner beside a text that already says so.
-  attrs: (props) => named({ label: props.label ?? 'Loading' }),
+  word: 'loading',
+  attrs: (props) => named({ label: props.label ?? LABEL_MESSAGES.loading }),
 });
 export const SeparatorPart = /* @__PURE__ */ part<{ orientation?: 'horizontal' | 'vertical'; decorative?: boolean; dashed?: boolean }>()('div', 'fs-separator', {
   data: ['orientation', 'dashed'],
@@ -274,7 +278,7 @@ export const TableHeadPart = /* @__PURE__ */ part<Align & { sort?: 'ascending' |
 export const TableCellPart = /* @__PURE__ */ part<Align>()('td', 'fs-table-cell', { data: ['align'], css: [TABLE_CSS] });
 
 // Way back
-export const BreadcrumbPart = /* @__PURE__ */ part<{ label?: string }>()('nav', 'fs-breadcrumb', { own: ['label'], css: [CRUMB_CSS], attrs: (props) => ({ 'aria-label': props.label ?? 'Breadcrumb' }) });
+export const BreadcrumbPart = /* @__PURE__ */ part<{ label?: string }>()('nav', 'fs-breadcrumb', { own: ['label'], css: [CRUMB_CSS], word: 'breadcrumb', attrs: (props) => ({ 'aria-label': props.label ?? LABEL_MESSAGES.breadcrumb }) });
 export const BreadcrumbListPart = /* @__PURE__ */ part()('ol', 'fs-crumbs', { css: [CRUMB_CSS] });
 export const BreadcrumbItemPart = /* @__PURE__ */ part()('li', 'fs-crumb', { css: [CRUMB_CSS] });
 
@@ -356,7 +360,7 @@ export const MarkerPart = /* @__PURE__ */ part<{ variant?: 'plain' | 'border'; t
 /** A text that shines while work goes on. */
 export const ShimmerPart = /* @__PURE__ */ part()('span', 'fs-shimmer', { css: [SHIMMER_CSS] });
 /** Three dots while someone writes. */
-export const TypingIndicatorPart = /* @__PURE__ */ part<{ label?: string }>()('span', 'fs-typing', { own: ['label'], css: [SHIMMER_CSS], attrs: (props) => named({ label: props.label ?? 'Typing' }) });
+export const TypingIndicatorPart = /* @__PURE__ */ part<{ label?: string }>()('span', 'fs-typing', { own: ['label'], css: [SHIMMER_CSS], word: 'typing', attrs: (props) => named({ label: props.label ?? LABEL_MESSAGES.typing }) });
 /** A row of attachments that scrolls, or wraps. */
 export const AttachmentGroupPart = /* @__PURE__ */ part<{ wrap?: boolean; label?: string }>()('div', 'fs-attachments', { data: ['wrap'], own: ['label'], css: [ATTACHMENT_CSS], attrs: (props) => ({ role: 'group', 'aria-label': props.label }) });
 /** A list of TraceStep. */
@@ -377,8 +381,9 @@ export function buttonLook(props: { variant?: ButtonVariant; size?: ButtonSize; 
 const written = (value: unknown): string | true | undefined => (value === undefined || value === null || value === false ? undefined : value === true || value === '' ? true : String(value));
 
 /** What the element of a part carries, without its class. */
-export function partAttrs<P extends object>(spec: Part<P>, props: P): Attrs {
-  const out: Record<string, string | true | undefined> = { ...spec.attrs?.(props) };
+export function partAttrs<P extends object>(spec: Part<P>, props: P, words?: Partial<LabelMessages>): Attrs {
+  const label = spec.word && words?.[spec.word];
+  const out: Record<string, string | true | undefined> = { ...spec.attrs?.(label !== undefined && (props as { label?: string }).label === undefined ? { ...props, label } : props) };
   for (const name of spec.data) {
     const value: unknown = props[name];
     if (typeof value === 'object' && value !== null) for (const [width, one] of Object.entries(value)) out[width === 'base' ? `data-${name}` : `data-${name}-${width}`] = written(one);

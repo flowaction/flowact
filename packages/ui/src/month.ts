@@ -35,7 +35,7 @@ export const MONTH_MESSAGES: MonthMessages = {
   unavailable: 'This month is not available',
 };
 /** What a picker of quarters says in other words. */
-const QUARTER_MESSAGES: Partial<MonthMessages> = { month: 'Quarter', placeholder: 'Choose a quarter', unavailable: 'This quarter is not available' };
+export const QUARTER_MESSAGES: Pick<MonthMessages, 'month' | 'placeholder' | 'unavailable'> = { month: 'Quarter', placeholder: 'Choose a quarter', unavailable: 'This quarter is not available' };
 
 /**
  * Values are `YYYY-MM`, null for none: a month of the Gregorian calendar, which is the one shown. The years are counted

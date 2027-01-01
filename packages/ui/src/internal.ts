@@ -44,7 +44,7 @@ export { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAtt
 export { fromTreeValue, mountTreeForm, toTreeValue, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, treeAnnouncement, treeClass } from './tree-view.ts';
 export { mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from './stepper.ts';
 export { DATE_TIME_MESSAGES, mountDateTimePicker, mountTimePicker, TIME_MESSAGES } from './time.ts';
-export { MONTH_MESSAGES, mountMonthPicker } from './month.ts';
+export { MONTH_MESSAGES, mountMonthPicker, QUARTER_MESSAGES } from './month.ts';
 export { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, VIRTUAL_PROPS, virtualAttrs } from './virtual-scroller.ts';
 export type { VirtualHandle } from './virtual-scroller.ts';
 export { mountSearch, SEARCH_MESSAGES, searcher } from './search.ts';
@@ -58,7 +58,8 @@ export { adoptAttachment, ATTACHMENT_CSS, ATTACHMENT_MESSAGES, ATTACHMENT_STYLE,
 export type { AttachmentView } from './attachment.ts';
 export { COPY_BUTTON_MESSAGES, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from './copy-button.ts';
 export type { Copier } from './copy-button.ts';
-export { CODE_BLOCK_STYLE, codeView, fitCode } from './code-block.ts';
+export { LABEL_MESSAGES } from './labels.ts';
+export { CODE_BLOCK_MESSAGES, CODE_BLOCK_STYLE, codeView, fitCode } from './code-block.ts';
 export type { CodeLine, CodeView } from './code-block.ts';
 export { mountTraceMark, TRACE_MESSAGES, traceOpen, traceStepClass, traceWord } from './trace.ts';
 export { mountQuestionnaire, QUESTIONNAIRE_MESSAGES, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView } from './questionnaire.ts';
