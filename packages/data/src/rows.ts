@@ -108,8 +108,8 @@ export function compareScalar(a: Scalar, b: Scalar): number {
   return typeof a < typeof b ? -1 : 1;
 }
 
-/** `compare` for values that are not empty, else `compareScalar`. */
-const orderBy = (compare: ((a: Scalar, b: Scalar) => number) | undefined): typeof compareScalar =>
+/** `compare` for values that are not empty, else `compareScalar`. Not public: the pivot reads it. */
+export const orderBy = (compare: ((a: Scalar, b: Scalar) => number) | undefined): typeof compareScalar =>
   compare ? (a, b) => (a === null || b === null ? compareScalar(a, b) : compare(a, b)) : compareScalar;
 
 /** `emptySum` is a `sum` over no values: null for row groups, 0 for buckets so bucket sums add up to the total. */

@@ -217,6 +217,20 @@ test('sorting by a value column orders siblings by their cell, empty cells last 
   assert.deepEqual(rowsOf(v, [{ col: min!, dir: 'desc' }], [bob]), ['Ann', '  Jan 2026', '  Mar 2026', 'Cy', '  (unreadable)', 'Bob', 'Dee', '  Jan 2026']);
 });
 
+test('a level on a column with compare stands in that order on both axes, and sorting by the row header reverses it', () => {
+  const ranks = ['Low', 'Medium', 'High'];
+  const ranked = defs.map((d) => (d.id === 'owner' ? { ...d, compare: (a: unknown, b: unknown) => ranks.indexOf(String(a)) - ranks.indexOf(String(b)) } : d));
+  const records = [task('High', '2026-01-10'), task('Low', '2026-01-10'), task('Medium', '2026-01-10')];
+  const view = (d: readonly ColumnDef<Task>[], pivot: GridPivot) => pivotPlan(pivot, d, { zone: 'UTC', msgs: DEFAULT_MESSAGES, text: EN, loc: undefined }).view(records, {}) as PivotView;
+  const rows = { rows: ['owner'], columns: [] };
+  assert.deepEqual(view(ranked, rows).lines.map((l) => l.label), ranks);
+  assert.deepEqual(view(ranked, { rows: [], columns: ['owner'] }).bands[0]!.map((b) => b.label), ['Owner', ...ranks, 'Total']);
+  assert.deepEqual(view(defs, rows).lines.map((l) => l.label), ['High', 'Low', 'Medium'], 'without compare the order of 1.0');
+  const v = view(ranked, rows);
+  const sorted = deriveRows({ ids: () => v.lines.map((l) => l.id), get: (id) => v.lines.find((l) => l.id === id) }, queryOf(v.columns, { columns: [], sort: [{ col: PIVOT_ROWS, dir: 'desc' }], filters: {} }, {}));
+  assert.deepEqual(sorted.rows.map((r) => (r.kind === 'record' ? v.lines.find((l) => l.id === r.id)?.label : null)), [...ranks].reverse());
+});
+
 test('null, NaN, and infinite values are distinct members with distinct line and column ids', () => {
   const records = [task('Ann', null, null), task('Ann', null, Number.NaN), task('Ann', null, Infinity), task('Ann', null, -Infinity), task('Ann', null, 1)];
   const v = viewOf({ rows: ['cost'], columns: ['cost'] }, records);

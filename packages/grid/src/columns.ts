@@ -82,9 +82,10 @@ export interface ColumnDef<R> {
   /** Default true. */
   readonly sortable?: boolean;
   /**
-   * Orders two values of the column, ascending, where their own order says nothing, such as Low, Medium, High. Sorting
-   * and grouping by the column use it. Never given an empty value: those come last both ways. A server cannot be sent
-   * a function, so in range mode the column does not sort and says why.
+   * Orders two values of the column, ascending, where their own order says nothing, such as Low, Medium, High. Sorting,
+   * grouping and the members of a pivot level on the column use it. Never given an empty value: those come last both
+   * ways. A server cannot be sent a function, so in range mode the column does not sort and says why, and a pivot the
+   * server computed keeps the server's order.
    */
   readonly compare?: (a: Scalar, b: Scalar) => number;
   /**

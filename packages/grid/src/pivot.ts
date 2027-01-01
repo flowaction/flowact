@@ -384,7 +384,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
   const axisOf = (l: GridPivotLevel): Axis<R> => {
     if (typeof l === 'string') {
       const { def, col } = columnOf(l);
-      const level: PivotLevel<R> = { kind: 'value', value: col.value };
+      const level: PivotLevel<R> = { kind: 'value', value: col.value, ...(def.compare && { compare: def.compare }) };
       return { column: l, date: false, header: col.header, width: def.width ?? VALUE_WIDTH, level: () => level, label: (m) => (m.kind === 'value' && m.value !== null ? optionText(def, m.value) : msgs.empty), where: whereOf(l) };
     }
     const { def, col, date } = columnOf(l.column);
