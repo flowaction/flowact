@@ -399,6 +399,7 @@ createScheduler<Shift, Person>(document.querySelector<HTMLElement>('#app')!, {
 - The name cell is 160px wide, and it and the columns stay in place while the time axis scrolls. On a narrow screen they cover that much of the axis, so use fewer columns there.
 - `minRowHeight` is the least height of a resource timeline row. Without it a row is as high as its events need, and taller content is cut. A head of the units view grows with its content.
 - "Unassigned" keeps its text and has empty column cells.
+- The box has the direction of the page, so a picture stands at its start. In a right-to-left page a long name in Latin letters would lose its beginning: give the element of the name `dir="auto"`, `display: block`, `overflow: hidden` and `text-overflow: ellipsis`, and it loses its end.
 - In the output, the columns are drawn as on screen. A scene holds no HTML, so a resource is its name there, or what the `resource` option of `schedulerScene` draws: it gets `{ resource, id, surface, box }` and returns scene items, as `event` does.
 
 ## Recurring event exceptions
