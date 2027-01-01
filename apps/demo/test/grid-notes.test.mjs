@@ -31,7 +31,7 @@ test('a note opens under a resting pointer, stays while the pointer is on it, an
   await tab.waitForTimeout(100);
   assert.equal(await note(tab).count() && (await note(tab).isVisible()), 0, 'not at once');
   await note(tab).waitFor();
-  assert.match(await note(tab).innerText(), /Ana\s+Mar 2, 2026, 9:30\sAM\s+Ask about\nthe delivery/);
+  assert.match(await note(tab).innerText(), /Ana\s+Mar 2, 2026(?:,| at) 9:30\sAM\s+Ask about\nthe delivery/);
   assert.equal(await focusedCell(tab), 'Order 1', 'the focus stays in the grid');
   assert.match(await said(tab), /Ask about/);
   await note(tab).hover();

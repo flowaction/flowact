@@ -305,7 +305,9 @@ const COMPONENTS = [
   // +25 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // +2,242 B: layered layout and routing that follow the ports of a node, a link that names its ports, and the places the
   // minimap, the resize handles and the ports plug into. Each of the three is its own import and is not in here.
-  ['createGraph', 'graph', 22_569, 41_495],
+  // +1,059 B: folded nodes as data, and the places where history, removal, the clipboard and moving an end of an edge
+  // plug in. Each of the four is its own import and is not in here.
+  ['createGraph', 'graph', 22_569, 42_554],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
