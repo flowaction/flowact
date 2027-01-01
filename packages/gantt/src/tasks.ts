@@ -753,9 +753,9 @@ const SCALE_FIELDS: Readonly<Record<TimeUnit, DateFields>> = {
 
 /**
  * Header cell text in `o`'s locale, hour cycle and calendar, by unit: the `Intl` text of the cell start (`Nov 2026`,
- * `8 AM`), and for a quarter its year, `Q` and its number in that calendar. No calendar is Gregorian, as the cells are.
+ * `8 AM`), and for a quarter `quarterText` of its number and its year in that calendar. No calendar is Gregorian, as the cells are.
  */
-export function scaleText(o: Omit<DateTextOptions, 'timeZone'>): (unit: TimeUnit, start: Minute, yearStart?: number) => string {
+export function scaleText(o: Omit<DateTextOptions, 'timeZone'>, quarterText = (quarter: string, year: string): string => `${year} Q${quarter}`): (unit: TimeUnit, start: Minute, yearStart?: number) => string {
   const t = { ...o, calendarSystem: o.calendarSystem ?? 'gregory' };
   const formats: Partial<Record<TimeUnit, Intl.DateTimeFormat>> = {};
   const month = dateText({ locale: 'en-US', calendarSystem: t.calendarSystem }, { month: 'numeric' });
@@ -764,11 +764,12 @@ export function scaleText(o: Omit<DateTextOptions, 'timeZone'>): (unit: TimeUnit
   return (unit, start, yearStart = 1) => {
     if (yearStart !== 1 && (unit === 'year' || unit === 'quarter')) {
       const f = fiscalAt(start, yearStart);
-      return `${digits(f.year, 1)}/${digits((f.year + 1) % 100, 2)}${unit === 'quarter' ? ` Q${digits(f.quarter, 1)}` : ''}`;
+      const year = `${digits(f.year, 1)}/${digits((f.year + 1) % 100, 2)}`;
+      return unit === 'quarter' ? quarterText(digits(f.quarter, 1), year) : year;
     }
     const ms = start * 60_000;
     const text = (formats[unit] ??= dateText(t, SCALE_FIELDS[unit])).format(ms);
-    return unit === 'quarter' ? `${text} Q${number.format(Math.ceil(Number.parseInt(month.format(ms), 10) / 3))}` : text;
+    return unit === 'quarter' ? quarterText(number.format(Math.ceil(Number.parseInt(month.format(ms), 10) / 3)), text) : text;
   };
 }
 

@@ -29,20 +29,28 @@ const LEGEND: Record<LegendPart, string> = {
   progressLine: 'Progress line',
 };
 
+/** How the Gantt writes lengths, for the messages that hold one: after `workDay`, `decimalDuration` and `units`. */
+export interface LengthText {
+  /** Work minutes, in days of `workDay`. */
+  work(minutes: number): string;
+  /** Clock minutes of elapsed time, in days of 24 hours. */
+  clock(minutes: number): string;
+}
+
 export interface GanttMessages {
   readonly timeline: string;
   readonly splitter: string;
-  bar(info: BarInfo): string;
+  bar(info: BarInfo, lengths?: LengthText): string;
   /** Accessible name of one segment of a split task, inside the group named after the task. Optional like `moved`. */
-  segment?(info: SegmentInfo): string;
+  segment?(info: SegmentInfo, lengths?: LengthText): string;
   /** Description of a bar's dependencies; empty for none. */
-  links(predecessors: readonly LinkInfo[], successors: readonly LinkInfo[]): string;
+  links(predecessors: readonly LinkInfo[], successors: readonly LinkInfo[], lengths?: LengthText): string;
   /** Badge beside a dragged bar: how many other tasks the edit moves. */
   affected(count: number): string;
   /** Live-region texts of an edit. `affected` counts the other tasks it moves. */
   moveMode(bar: BarInfo): string;
   /** `mode` is the edge that moved: a `resize-end` names the end first, a `resize-start` the start with the duration. */
-  editAt(bar: BarInfo, affected: number, mode: ItemDragMode): string;
+  editAt(bar: BarInfo, affected: number, mode: ItemDragMode, lengths?: LengthText): string;
   saved(bar: BarInfo, affected: number): string;
   /**
    * Appended to a keyboard move step and to a saved edit's text when the edit moves the project finish, the latest end
@@ -93,7 +101,9 @@ export interface GanttMessages {
   /** Accessible name of the resource load panel. Optional like `moved`. */
   loadPanel?: string;
   /** Accessible name of one load bucket. Optional like `moved`. */
-  load?(info: LoadInfo): string;
+  load?(info: LoadInfo, lengths?: LengthText): string;
+  /** A quarter cell of the scale: its number, and its year, a fiscal one as `2026/27`, both in the scale's digits. Optional like `moved`. */
+  quarter?(quarter: string, year: string): string;
   /** Appended to a group row's text and title: the span of its dated members. Optional like `moved`. */
   groupDates?(start: Minute, end: Minute): string;
   /** Default header of `assignmentColumn`. Optional like `moved`. */
@@ -192,12 +202,12 @@ const datesText = (b: BarInfo): string => (b.single ? `${b.single} ${b.single ==
 const lacks = (b: BarInfo): string => (b.single === 'end' ? 'start' : 'end');
 const deadlineText = (b: BarInfo): string => (b.deadline === undefined ? '' : `, deadline ${dateText(b, b.deadline, true)}${b.late ? ', late' : ''}`);
 /** What has happened: a finished task names both of its actual dates, one under way its start and the work it has left. */
-const actualText = (b: BarInfo, duration: (work: number) => string): string =>
+const actualText = (b: BarInfo, write: LengthText): string =>
   b.actualStart === undefined
     ? ''
     : b.actualEnd !== undefined
       ? `, started ${dateText(b, b.actualStart)}, finished ${dateText(b, b.actualEnd, true)}`
-      : `, started ${dateText(b, b.actualStart)}${b.remaining === undefined ? '' : `, ${duration(b.remaining)} remaining`}`;
+      : `, started ${dateText(b, b.actualStart)}${b.remaining === undefined ? '' : `, ${write.work(b.remaining)} remaining`}`;
 const CONSTRAINT_WORDS = { ASAP: 'as soon as possible', ALAP: 'as late as possible', SNET: 'start no earlier than', SNLT: 'start no later than', FNET: 'finish no earlier than', FNLT: 'finish no later than', MSO: 'must start on', MFO: 'must finish on' } as const;
 const constraintText = (b: BarInfo): string =>
   `${[b.constraint, b.secondConstraint]
@@ -228,35 +238,37 @@ const unloadedText = (b: BarInfo): string =>
 const stateText = (b: BarInfo): string => `${b.inactive ? ', inactive' : ''}${b.manual ? ', manual' : ''}${b.critical ? ', critical' : ''}${unloadedText(b)}${b.selected ? ', selected' : ''}`;
 const percent = (p: number): string => `${Math.round(p * 100)}%`;
 /** A lag in its own unit: work as a work length, elapsed as a clock length said to be one, a percentage as a percentage. */
-const lagText = (l: LinkInfo, duration: (work: number) => string, clock: (minutes: number) => string): string =>
-  l.lagUnit === 'percent' ? `${l.lag}%` : l.lagUnit === 'elapsed' ? `${clock(l.lag)} elapsed` : duration(l.lag);
+const lagText = (l: LinkInfo, write: LengthText): string =>
+  l.lagUnit === 'percent' ? `${l.lag}%` : l.lagUnit === 'elapsed' ? `${write.clock(l.lag)} elapsed` : write.work(l.lag);
 /** A length in its own unit, as a lag's is: a work length, or a clock length said to be one. */
-const lengthText = (b: Pick<BarInfo, 'duration' | 'elapsed'>, duration: (work: number) => string, clock: (minutes: number) => string): string =>
-  b.elapsed ? `${clock(b.duration)} elapsed` : duration(b.duration);
+const lengthText = (b: Pick<BarInfo, 'duration' | 'elapsed'>, write: LengthText): string =>
+  b.elapsed ? `${write.clock(b.duration)} elapsed` : write.work(b.duration);
 /** How much of the bar's own time the axis folds away under `hideNonWorking`; nothing where it shows all of it. */
-const hiddenText = (b: BarInfo, clock: (minutes: number) => string): string => (b.hidden ? `, ${clock(b.hidden)} not shown` : '');
-const linkText = (l: LinkInfo, duration: (work: number) => string, clock: (minutes: number) => string): string =>
-  `${l.name} (${LINK_WORDS[l.type]}${l.lag ? `, lag ${lagText(l, duration, clock)}` : ''}${l.unscheduled ? ', not scheduled' : ''})`;
+const hiddenText = (b: BarInfo, write: LengthText): string => (b.hidden ? `, ${write.clock(b.hidden)} not shown` : '');
+const linkText = (l: LinkInfo, write: LengthText): string =>
+  `${l.name} (${LINK_WORDS[l.type]}${l.lag ? `, lag ${lagText(l, write)}` : ''}${l.unscheduled ? ', not scheduled' : ''})`;
 
-/** The default texts, with work lengths written by `duration` and elapsed lags by `clock`. */
-export const messagesWith = (duration: (work: number) => string, clock: (minutes: number) => string = (m) => formatWorkDuration(m, 24 * 60)): Required<GanttMessages> => ({
+/** Lengths as they are without a Gantt around them: a day of 8 working hours, and English letters. */
+const LENGTHS: LengthText = { work: (m) => formatWorkDuration(m), clock: (m) => formatWorkDuration(m, 24 * 60) };
+
+export const DEFAULT_MESSAGES: Required<GanttMessages> = {
   timeline: 'Timeline',
   splitter: 'Resize grid and timeline',
-  bar: (b) =>
+  bar: (b, write = LENGTHS) =>
     b.single
-      ? `${b.name}, ${b.kind === 'milestone' ? 'milestone, ' : ''}${datesText(b)}, no ${lacks(b)}${actualText(b, duration)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}`
+      ? `${b.name}, ${b.kind === 'milestone' ? 'milestone, ' : ''}${datesText(b)}, no ${lacks(b)}${actualText(b, write)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}`
       : b.kind === 'milestone'
-      ? `${b.name}, milestone, ${startText(b)}${actualText(b, duration)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}`
-      : `${b.name}, ${b.kind === 'summary' ? 'summary, ' : ''}start ${startText(b)}, end ${endText(b)}, duration ${lengthText(b, duration, clock)}${hiddenText(b, clock)}${b.segments ? `, ${b.segments} segments` : ''}${actualText(b, duration)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}${rollupText(b)}`,
-  segment: (s) => `Segment ${s.index} of ${s.count}, start ${formatMinute(s.start)}, end ${formatMinute(s.end)}, duration ${lengthText(s, duration, clock)}`,
-  links: (p, s) => [p.length ? `Depends on ${p.map((l) => linkText(l, duration, clock)).join(', ')}.` : '', s.length ? `Followed by ${s.map((l) => linkText(l, duration, clock)).join(', ')}.` : ''].filter(Boolean).join(' '),
+      ? `${b.name}, milestone, ${startText(b)}${actualText(b, write)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}`
+      : `${b.name}, ${b.kind === 'summary' ? 'summary, ' : ''}start ${startText(b)}, end ${endText(b)}, duration ${lengthText(b, write)}${hiddenText(b, write)}${b.segments ? `, ${b.segments} segments` : ''}${actualText(b, write)}${baselineText(b)}${deadlineText(b)}${constraintText(b)}${stateText(b)}${rollupText(b)}`,
+  segment: (s, write = LENGTHS) => `Segment ${s.index} of ${s.count}, start ${formatMinute(s.start)}, end ${formatMinute(s.end)}, duration ${lengthText(s, write)}`,
+  links: (p, s, write = LENGTHS) => [p.length ? `Depends on ${p.map((l) => linkText(l, write)).join(', ')}.` : '', s.length ? `Followed by ${s.map((l) => linkText(l, write)).join(', ')}.` : ''].filter(Boolean).join(' '),
   affected: (n) => `${n} ${n === 1 ? 'task moves' : 'tasks move'}`,
   moveMode: (b) =>
     b.single
       ? `Moving ${b.name}, which has no ${lacks(b)}. Arrow keys move its ${b.single} by one step, Enter saves, Escape cancels.`
       : `Moving ${b.name}. Arrow keys move by one step, Shift with arrow keys changes the end, Alt with arrow keys changes the start, Enter saves, Escape cancels.`,
-  editAt: (b, n, mode) =>
-    `${mode === 'resize-end' ? `end ${endText(b)}, duration ${lengthText(b, duration, clock)}` : mode === 'resize-start' ? `start ${startText(b)}, duration ${lengthText(b, duration, clock)}` : datesText(b)}${n ? `, ${n} other ${n === 1 ? 'task moves' : 'tasks move'}` : ''}`,
+  editAt: (b, n, mode, write = LENGTHS) =>
+    `${mode === 'resize-end' ? `end ${endText(b)}, duration ${lengthText(b, write)}` : mode === 'resize-start' ? `start ${startText(b)}, duration ${lengthText(b, write)}` : datesText(b)}${n ? `, ${n} other ${n === 1 ? 'task moves' : 'tasks move'}` : ''}`,
   saved: (b, n) => `Saved ${b.name}, ${datesText(b)}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
   finishMoved: (before, after) => `project finish from ${before} to ${after}`,
   linked: (a, b, t) => `Linked ${a} to ${b}, ${LINK_WORDS[t]}`,
@@ -294,8 +306,9 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
     `Item ${item}, ${text}: ${problem === 'task' ? 'no task has that name' : problem === 'type' ? 'the type is not FS, SS, FF or SF' : 'the lag is not a length such as +1d or -4h'}`,
   unknownResource: (name) => `No resource is called ${name}`,
   notUnits: (text) => `${text} is not units such as 50%`,
+  quarter: (quarter, year) => `${year} Q${quarter}`,
   groupDates: (start, end) => `${formatMinute(start)} to ${formatMinute(end)}`,
-  load: (l) => `${l.resource}, ${formatMinute(l.start)}, ${duration(l.load)} of ${duration(l.available)}${l.over ? ', over-allocated' : ''}`,
+  load: (l, write = LENGTHS) => `${l.resource}, ${formatMinute(l.start)}, ${write.work(l.load)} of ${write.work(l.available)}${l.over ? ', over-allocated' : ''}`,
   loadSelected: (tasks) => `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${tasks.length ? ': ' : ''}${tasks.slice(0, 5).join(', ')}${tasks.length > 5 ? `, and ${tasks.length - 5} more` : ''}`,
   units: TIME_MESSAGES.units,
   elapsed: 'e',
@@ -338,6 +351,4 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
         return `Not saved: ${r.tasks.map(name).join(', ')} ${r.tasks.length === 1 ? 'has' : 'have'} already started or finished`;
     }
   },
-});
-
-export const DEFAULT_MESSAGES: Required<GanttMessages> = messagesWith((work) => formatWorkDuration(work));
+};

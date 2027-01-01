@@ -51,7 +51,7 @@ import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, type Gant
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
-import { messagesWith, type GanttMessages } from './messages.ts';
+import { DEFAULT_MESSAGES, type GanttMessages, type LengthText } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
@@ -1218,7 +1218,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** That calendar as timeline takes it: none for Gregorian dates, whose cells start and step as without one. */
   const calendarSystem = dates?.calendarSystem === 'gregory' || dates?.calendarSystem === 'iso8601' ? undefined : dates?.calendarSystem;
   const levels = zoomLevelsOn(options.zoomLevels, calendarSystem, options.fiscalYearStart);
-  const cellText = dates ? scaleText(dates) : scaleLabel;
+  const cellText = dates ? scaleText(dates, options.messages?.quarter) : scaleLabel;
   const headText = ({ unit, step, fiscalYearStart }: UnitStep, { start, end }: TimeSpan): string => {
     const text = cellText(unit, start, fiscalYearStart);
     return options.scaleText?.({ unit, ...(step && { step }), ...(fiscalYearStart && { fiscalYearStart }), start, end, text }) ?? text;
@@ -1230,9 +1230,18 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** The letters of every work length the Gantt shows, given in either table. */
   const units = options.messages?.units ?? options.timeEditorMessages?.units;
   const dayMinutes = (options.workDay?.hoursPerDay ?? 8) * 60;
+  const lengths: LengthText = {
+    work: decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatWorkDuration(work, dayMinutes, units),
+    clock: (m) => formatWorkDuration(m, 24 * 60, units),
+  };
+  const texts: Required<GanttMessages> = { ...DEFAULT_MESSAGES, ...options.messages };
   const msg: Required<GanttMessages> = {
-    ...messagesWith(decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatWorkDuration(work, dayMinutes, units), (m) => formatWorkDuration(m, 24 * 60, units)),
-    ...options.messages,
+    ...texts,
+    bar: (b) => texts.bar(b, lengths),
+    segment: (s) => texts.segment(s, lengths),
+    links: (p, s) => texts.links(p, s, lengths),
+    editAt: (b, n, mode) => texts.editAt(b, n, mode, lengths),
+    load: (l) => texts.load(l, lengths),
   };
   const weekStart = options.weekStart ?? 1;
   const timeEditorMessages = units || options.timeEditorMessages ? { ...(units && { units }), ...options.timeEditorMessages } : undefined;
