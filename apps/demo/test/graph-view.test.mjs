@@ -325,7 +325,7 @@ test('a finger drags the handle of the node it tapped, and a graph without the o
   await tab.close();
   const plain = await open('graph.html');
   await plain.hover('.fs-graph-node[data-id="101"]');
-  assert.equal(await plain.$('.fs-graph-resize'), null);
+  assert.equal(await plain.$$eval('.fs-graph-resize', (e) => e.length), 0);
   await plain.close();
 });
 
@@ -393,7 +393,7 @@ for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-s
     await tab.mouse.up();
     await frames(tab);
     near((await ends('102:0'))[1], await port(102, 'in'), 'after it');
-    assert.equal(await tab.$('.fs-graph-handle'), null, 'the ports take the place of the connect handle');
+    assert.equal(await tab.$$eval('.fs-graph-handle', (e) => e.length), 0, 'the ports take the place of the connect handle');
     assert.deepEqual(tab.errors, []);
     await tab.close();
   });
