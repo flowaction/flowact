@@ -531,6 +531,10 @@ const gantt: LanguagePack['gantt'] = {
   totalFrom: 'Desde',
   totalTo: 'Hasta',
   totalNeed: (label) => `${label}, necesario`,
+  shownRange: 'Rango visible',
+  shown: (from, to) => `${from} a ${to}`,
+  zoomIn: 'Acercar',
+  zoomOut: 'Alejar',
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

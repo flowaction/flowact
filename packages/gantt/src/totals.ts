@@ -1,11 +1,10 @@
 /** Rows of totals per period under the chart (`GanttOptions.totals`). */
-import type { Id, Store } from '@flowact/data';
 import { activeIn, adoptStyle } from '@flowact/dom/internal';
 import type { Minute } from '@flowact/scheduling';
 import { scaleWidth, ticks, xOf, type TickCell, type TimeScale, type TimeSpan } from '@flowact/timeline';
-import { indexIntervals, type IntervalIndex } from '@flowact/virtual';
 import { DEFAULT_TOTAL_MESSAGES, type GanttTotalMessages } from './plan-messages.ts';
-import { formatMinute, type TaskSpan } from './tasks.ts';
+import { periodRecords, same, type PeriodSource } from './periods.ts';
+import { formatMinute } from './tasks.ts';
 
 /** One row of totals. */
 export interface GanttTotal<R> {
@@ -32,20 +31,15 @@ export interface TotalCell {
 }
 
 /** What the Gantt hands its totals. */
-export interface GanttTotalsContext<R> {
+export interface GanttTotalsContext<R> extends PeriodSource<R> {
   readonly root: HTMLElement;
   readonly gridEl: HTMLElement;
   readonly right: HTMLElement;
   readonly uid: string;
   readonly rh: number;
   readonly rtl: boolean;
-  readonly store: Store<R>;
   readonly messages: Partial<GanttTotalMessages> | undefined;
   readonly locale: string | undefined;
-  spans(): ReadonlyMap<Id, TaskSpan>;
-  inactive(): ReadonlySet<Id>;
-  /** The filters of the task table, undefined with none. */
-  filter(): ((record: R) => boolean) | undefined;
   scale(): TimeScale;
   /** The part of the scale to draw, in content px, and where a span of it sits in the body. */
   window(): { readonly left: number; readonly right: number };
@@ -112,7 +106,7 @@ const setAttr = (el: Element, name: string, value: string): void => void (el.get
 const DAY = 1440;
 
 function mount<R>(rows: readonly GanttTotal<R>[], all: boolean, core: GanttTotalsContext<R>): GanttTotalsPart {
-  const { root, gridEl, right, rh, rtl, store } = core;
+  const { root, gridEl, right, rh, rtl } = core;
   const msg = { ...DEFAULT_TOTAL_MESSAGES, ...core.messages };
   const doc = root.ownerDocument;
   const number = new Intl.NumberFormat(core.locale, { maximumFractionDigits: 2 });
@@ -149,28 +143,7 @@ function mount<R>(rows: readonly GanttTotal<R>[], all: boolean, core: GanttTotal
 
   /** What the values were counted from. A store or scale of another version forgets them. */
   let of: readonly unknown[] = [];
-  let index: { readonly of: readonly unknown[]; readonly ids: readonly Id[]; readonly at: IntervalIndex<number> } | undefined;
-  const same = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
-  const source = (): readonly unknown[] => [store.version, core.spans(), all ? undefined : core.filter()];
-  const records = (range: TimeSpan): R[] => {
-    const now = source();
-    if (!index || !same(index.of, now)) {
-      const filter = now[2] as ((r: R) => boolean) | undefined;
-      const inactive = core.inactive();
-      const ids: Id[] = [];
-      const spans: { id: number; lo: number; hi: number }[] = [];
-      for (const [id, span] of core.spans()) {
-        const r = store.get(id);
-        if (r === undefined || span.kind === 'summary' || inactive.has(id) || (filter && !filter(r))) continue;
-        // A moment, such as a milestone, is in the period it starts.
-        for (const s of span.segments ?? [span]) spans.push({ id: ids.length, lo: s.start, hi: Math.max(s.end, s.start + 1) });
-        ids.push(id);
-      }
-      index = { of: now, ids, at: indexIntervals(spans) };
-    }
-    const found = [...new Set(index.at.query(range))].sort((a, b) => a - b);
-    return found.flatMap((k) => store.get(index!.ids[k]!) ?? []);
-  };
+  const { now: source, in: records } = periodRecords(core, all);
   const cellOf = (row: GanttTotal<R>, range: TimeSpan, list: readonly R[]): TotalCell => {
     const { start, end } = range;
     const value = row.value(list, { start, end });

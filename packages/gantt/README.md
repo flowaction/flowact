@@ -111,6 +111,7 @@ const gantt = createGantt(container, {
   groupBy: [{ value: (r) => r.team ?? null }], // optional. Groups rows in the same form as Grid `query.groupBy`. Read only
   create: (values) => ({ id: newId(), ...values }), // optional. Builds a record from values typed in the input row at the end of the task grid (New task input row section)
   totals: ganttTotals([{ label: 'Tasks', value: (list) => list.length }]), // optional. A value per day, week, or month under the chart (Totals under the chart section)
+  overview: ganttOverview(),              // optional. The whole plan small over the chart (Overview strip section)
   clipboard: taskClipboard,               // optional. Copies, cuts, pastes, and duplicates tasks (Copying and moving tasks section)
   createCopy: (task) => ({ ...task, id: newId() }), // the record a paste of `clipboard` adds for a copied one
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
@@ -541,6 +542,52 @@ createGantt(document.querySelector<HTMLElement>('#app')!, {
 - For a screen reader the rows are the last rows of the table. ArrowDown goes from the last row of the table to the label of the first one, and from the last bar to the period the bar starts in. From there the arrow keys go between the periods and the rows, Home goes to the label, End to the last period, and ArrowUp goes back. They add no Tab stop.
 - `ganttScene` draws the rows at the end of the picture, and a PDF or a print repeats them on every page (`repeat.bottom`). `ganttTotalsSheet(gantt)` gives a sheet with one line per period, to put beside the one of the tasks: `toXlsx({ sheets: [ganttSheet(gantt), ganttTotalsSheet(gantt)] })`.
 - The texts are `DEFAULT_TOTAL_MESSAGES`. Give others in `messages`; the language packs have them.
+
+## Overview strip
+
+`overview: ganttOverview()` puts a strip over the chart with the whole plan in it. A box is around the part on the screen, so a planner sees where that is in a long plan. Moving the box scrolls the chart, and resizing it zooms. Without the option the code stays out of the bundle.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttOverview } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const at = (month: number, d: number, hour: number) => minuteFromCivil({ year: 2027, month, day: d, hour });
+const tasks = [
+  { id: 'design', name: 'Design', kind: 'task', start: at(1, 4, 8), end: at(2, 26, 17) },
+  { id: 'permit', name: 'Permit', kind: 'milestone', start: at(3, 1, 8), end: at(3, 1, 8) },
+  { id: 'build', name: 'Build', kind: 'task', start: at(3, 1, 8), end: at(9, 30, 17) },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', kind: (task) => task.kind as 'task' | 'milestone', start: 'start', end: 'end' },
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  overview: ganttOverview({
+    marks: (task) => task.kind === 'milestone',
+    bars: (list) => list.length,
+  }),
+});
+```
+
+- `marks(record)` picks what is marked at its dates: true for the color of a milestone, or a CSS color. `bars(records, { start, end })` gives the height of one bar per period, from the tasks with a bar in it. The strip takes days, weeks, months, or years, whichever it has room for. Both follow the filters of the table. Without them the strip shows the periods and today.
+- `height` is the height of the strip in px, 48 by default. The color of the box is `--fs-gantt-overview`, else `--fs-primary`.
+- The strip covers the dates of the plan, inside `timeRange`.
+- Drag the box to move it, or one of its ends to resize it. A press beside the box centers it there, and two buttons zoom in and out, so nothing needs a drag.
+- The box is a slider named `Shown range`, with the days on the screen as its value. Its keys are those of the zoom slider of `flowact/chart`:
+
+| Key on the box | Action |
+|---|---|
+| ArrowLeft, ArrowRight | Moves it by a tenth of its width |
+| PageUp, PageDown | Moves it by its width, later or earlier |
+| Home, End | Goes to the start or the end of the plan |
+| `+`, `-` | Zooms in or out around the middle |
+| `0` | Shows the whole plan |
+
+- A resize gives the zoom level a density of its own, as `gantt.fit` does, and `onZoomChange` reports a level it lands on.
+- `gantt.update()` draws the strip again when `marks` or `bars` depend on something else than the store. The texts are `DEFAULT_OVERVIEW_MESSAGES`, and the language packs have them. The strip is for the screen and is in no output.
 
 ## WBS numbers
 
@@ -1057,6 +1104,7 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 | Bar to grid | | ArrowLeft (ArrowRight in RTL). The last column of the same row |
 | Totals, with `totals` | Click a cell | ArrowDown on the last row or the last bar (Totals under the chart section) |
 | Zoom | Ctrl+wheel (touchpad pinch). Pins the time under the pointer | On the timeline (a bar or the timeline pane), `+` or `=` zooms in and `-` zooms out. Pins the start of the focused bar if any (the segment start if a split task segment has focus), else the timeline center time. The live region gets `messages.zoom` (default `Zoom level week`). Ignored during keyboard edit mode, and passed to browser zoom with Ctrl, Cmd, or Alt. Keys in the grid pane are handled by the grid (including characters inside cell editors) |
+| Move and zoom in the whole plan, with `overview` | Drag the box of the strip or its ends, press beside it, or press the two buttons | The keys of the box (Overview strip section) |
 | Pane width | Drag the splitter | ArrowLeft, ArrowRight on the splitter (16px, the splitter moves toward the pressed side), Home, End |
 
 - Bars are `role="button"`, named with the task name, start, end, duration, baseline (`baseline 2026-11-18 08:00 to 2026-11-24 17:00` when both `baselineStart` and `baselineEnd` exist), deadline, whether it is inactive (`inactive`) or manual (`manual`), and whether the task is critical. If the end is after the deadline, `late` is added to the name and a strip (`data-late`) appears below the bar. The deadline is drawn as a vertical line in that row. It is display only and does not change scheduling (the engine has no deadline concept. To constrain the schedule, use an `FNLT` constraint). Times are `YYYY-MM-DD HH:mm`, and durations are `2d 4h` based on 480 working minutes a day. A milestone has one time. `aria-describedby` reads the predecessor and successor tasks with link type and lag.

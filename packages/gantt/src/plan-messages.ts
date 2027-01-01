@@ -31,3 +31,20 @@ export const DEFAULT_TOTAL_MESSAGES: GanttTotalMessages = {
   totalTo: 'To',
   totalNeed: (label) => `${label}, needed`,
 };
+
+/** The texts of the overview strip (`GanttOptions.overview`), part of `GanttOptions.messages`. */
+export interface GanttOverviewMessages {
+  /** The name of the strip's slider and of its buttons as a group. */
+  readonly shownRange: string;
+  /** The part of the plan on the screen, from its first to its last day, or minute under two days: the slider's value, and what a zoom announces. */
+  shown(from: string, to: string): string;
+  readonly zoomIn: string;
+  readonly zoomOut: string;
+}
+
+export const DEFAULT_OVERVIEW_MESSAGES: GanttOverviewMessages = {
+  shownRange: 'Shown range',
+  shown: (from, to) => `${from} to ${to}`,
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+};

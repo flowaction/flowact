@@ -523,6 +523,10 @@ const gantt: LanguagePack['gantt'] = {
   totalFrom: '開始',
   totalTo: '終了',
   totalNeed: (label) => `${label}（必要数）`,
+  shownRange: '表示範囲',
+  shown: (from, to) => `${from} から ${to}`,
+  zoomIn: '拡大',
+  zoomOut: '縮小',
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

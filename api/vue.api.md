@@ -431,6 +431,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     editor: {
         type: PropType<Options["editor"]>;
     };
+    overview: {
+        type: PropType<Options["overview"]>;
+    };
     totals: {
         type: PropType<Options["totals"]>;
     };
@@ -660,6 +663,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     editor: {
         type: PropType<Options["editor"]>;
+    };
+    overview: {
+        type: PropType<Options["overview"]>;
     };
     totals: {
         type: PropType<Options["totals"]>;

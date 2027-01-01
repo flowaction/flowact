@@ -531,6 +531,10 @@ const gantt: LanguagePack['gantt'] = {
   totalFrom: '시작',
   totalTo: '끝',
   totalNeed: (label) => `${label} 필요량`,
+  shownRange: '표시 범위',
+  shown: (from, to) => `${from} ~ ${to}`,
+  zoomIn: '확대',
+  zoomOut: '축소',
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

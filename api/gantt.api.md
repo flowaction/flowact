@@ -87,6 +87,8 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
+export declare const DEFAULT_OVERVIEW_MESSAGES: GanttOverviewMessages;
+
 export declare const DEFAULT_TOTAL_MESSAGES: GanttTotalMessages;
 
 export type DurationColumn<R> = ColumnDef<R> & {
@@ -362,7 +364,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly calendarSystem?: string;
     readonly decimalDuration?: 'd' | 'h';
     readonly workDay?: WorkDay;
-    readonly messages?: Partial<GanttMessages & GanttTotalMessages>;
+    readonly messages?: Partial<GanttMessages & GanttTotalMessages & GanttOverviewMessages>;
     readonly gridMessages?: GridOptions<R>['messages'];
     readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
@@ -374,9 +376,25 @@ export interface GanttOptions<R, U = unknown> {
     readonly groupBy?: readonly GroupLevel<R>[];
     readonly create?: (values: Partial<R>) => R | null;
     readonly totals?: GanttTotals<R>;
+    readonly overview?: GanttOverview<R>;
     readonly clipboard?: TaskClipboard<R>;
     readonly createCopy?: (task: R) => R | null;
     readonly connection?: Connection<R>;
+}
+
+export type GanttOverview<R> = (context: GanttOverviewContext<R>) => GanttOverviewPart;
+
+export interface GanttOverviewMessages {
+    readonly shownRange: string;
+    shown(from: string, to: string): string;
+    readonly zoomIn: string;
+    readonly zoomOut: string;
+}
+
+export interface GanttOverviewOptions<R> {
+    marks?(record: R): boolean | string;
+    bars?(records: readonly R[], range: TimeSpan): number;
+    readonly height?: number;
 }
 
 export interface GanttPreviewer<R> {
@@ -602,6 +620,8 @@ export declare function formatMinute(t: Minute): string;
 export declare function formatWorkDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
 
 export declare function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, first?: boolean | FirstViewOptions): string;
+
+export declare function ganttOverview<R>(options?: GanttOverviewOptions<R>): GanttOverview<R>;
 
 export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene;
 
