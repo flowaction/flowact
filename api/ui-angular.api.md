@@ -814,7 +814,7 @@ export declare class FileUpload extends FormControlInputs {
 
 export declare class FloatingPanel extends Window {
     readonly defaultPlace: import("@angular/core").InputSignal<Partial<FloatingPlace> | undefined>;
-    readonly placeChange: import("@angular/core").OutputEmitterRef<FloatingPlace>;
+    readonly placeChangeEnd: import("@angular/core").OutputEmitterRef<FloatingPlace>;
     readonly resizable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly minWidth: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly minHeight: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;

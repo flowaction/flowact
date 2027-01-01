@@ -38,7 +38,7 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
     <section id="panel">
       <h2>Floating panel</h2>
       <button fsButton [fsTrigger]="notes">Notes</button>
-      <fs-floating-panel #notes title="Notes" [defaultPlace]="PLACE" (placeChange)="placed($event)"><input fsInput aria-label="Note" /></fs-floating-panel>
+      <fs-floating-panel #notes title="Notes" [defaultPlace]="PLACE" (placeChangeEnd)="placed($event)"><input fsInput aria-label="Note" /></fs-floating-panel>
     </section>
     <section id="helpers">
       <h2>Helpers</h2>

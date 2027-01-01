@@ -43,7 +43,7 @@
   </section>
   <section id="panel">
     <h2>Floating panel</h2>
-    <FloatingPanel title="Notes" defaultPlace={PLACE} onPlaceChange={placed}>
+    <FloatingPanel title="Notes" defaultPlace={PLACE} onPlaceChangeEnd={placed}>
       {#snippet trigger(props)}<Button {...props}>Notes</Button>{/snippet}
       <Input aria-label="Note" />
     </FloatingPanel>

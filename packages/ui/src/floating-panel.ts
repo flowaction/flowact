@@ -40,7 +40,7 @@ export interface FloatingPanelProps extends WindowOpenProps {
   /** Where it opens first. What is left out follows: the bottom corner at the end side, 360 px wide, as high as its content. */
   defaultPlace?: Partial<FloatingPlace>;
   /** Runs once a move or a resize ends, for an app that keeps the place. */
-  onPlaceChange?: (place: FloatingPlace) => void;
+  onPlaceChangeEnd?: (place: FloatingPlace) => void;
   /** On unless `false`. */
   resizable?: boolean;
   /** 200 unless said. */
@@ -53,7 +53,7 @@ export interface FloatingPanelProps extends WindowOpenProps {
   messages?: Partial<FloatingPanelMessages>;
 }
 /** What a framework package hands over on every read. */
-export type FloatingState = { readonly [K in 'defaultPlace' | 'onPlaceChange' | 'resizable' | 'minWidth' | 'minHeight' | 'messages']?: FloatingPanelProps[K] | undefined };
+export type FloatingState = { readonly [K in 'defaultPlace' | 'onPlaceChangeEnd' | 'resizable' | 'minWidth' | 'minHeight' | 'messages']?: FloatingPanelProps[K] | undefined };
 
 const GAP = 24;
 const STEP = 10;
@@ -157,7 +157,7 @@ export function createFloating(read: () => FloatingState): { mount(slot: HTMLEle
       };
       const done = () => {
         settle();
-        read().onPlaceChange?.(place());
+        read().onPlaceChangeEnd?.(place());
       };
 
       let drag: { id: number; el: Element; sizing: boolean; x: number; y: number; from: Box; high: number; moved: boolean } | undefined;

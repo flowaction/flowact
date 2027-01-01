@@ -5,9 +5,9 @@
   import { type Snippet, untrack } from 'svelte';
   import Dialog from './Dialog.svelte';
 
-  let { children: content, defaultPlace, onPlaceChange, resizable, minWidth, minHeight, messages, open = $bindable(), ...rest }: FloatingPanelProps & { class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet<[() => void]>; footer?: Snippet<[() => void]> } = $props();
+  let { children: content, defaultPlace, onPlaceChangeEnd, resizable, minWidth, minHeight, messages, open = $bindable(), ...rest }: FloatingPanelProps & { class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet<[() => void]>; footer?: Snippet<[() => void]> } = $props();
 
-  const floating = createFloating(() => ({ defaultPlace, onPlaceChange, resizable, minWidth, minHeight, messages }));
+  const floating = createFloating(() => ({ defaultPlace, onPlaceChangeEnd, resizable, minWidth, minHeight, messages }));
 </script>
 
 <Dialog {...rest} {...{ messages } as object} modal={false} closeOnOutsidePress={false} bind:open={() => open as boolean, (next: boolean) => (open = next)}>

@@ -71,7 +71,7 @@ const Page = () => (
     </section>
     <section id="panel">
       <h2>Floating panel</h2>
-      <FloatingPanel trigger={<Button>Notes</Button>} title="Notes" defaultPlace={PLACE} onPlaceChange={placed}><Input aria-label="Note" /></FloatingPanel>
+      <FloatingPanel trigger={<Button>Notes</Button>} title="Notes" defaultPlace={PLACE} onPlaceChangeEnd={placed}><Input aria-label="Note" /></FloatingPanel>
     </section>
     <section id="helpers">
       <h2>Helpers</h2>

@@ -2820,7 +2820,7 @@ import { Button, FloatingPanel, Textarea } from 'flowact/vue';
 | `title` | `string` | required | Names the panel. It is also what the panel is dragged by. |
 | `description` | `string` |  | A line of help under the name, read out with it. |
 | `defaultPlace` | `Partial<FloatingPlace>` |  | Where it opens first. What is left out follows: the bottom corner at the end side, 360 px wide, as high as its content. Opened again, it stands where it was left. |
-| `@place-change` | `(place: FloatingPlace) => void` |  | Runs once a move or a resize ends, for an app that keeps the place. |
+| `@place-change-end` | `(place: FloatingPlace) => void` |  | Runs once a move or a resize ends, for an app that keeps the place. |
 | `resizable` | `boolean` | `true` | The corner that sizes it. On unless `false`. |
 | `minWidth` | `number` | `200` | The narrowest it gets, in px. |
 | `minHeight` | `number` | `120` | The lowest it gets, in px. |

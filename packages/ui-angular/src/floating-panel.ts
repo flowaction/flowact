@@ -11,7 +11,7 @@ import { maybe } from './overlay.ts';
 export class FloatingPanel extends Window {
   readonly defaultPlace = input<Partial<FloatingPlace>>();
   /** Runs once a move or a resize ends, for an app that keeps the place. */
-  readonly placeChange = output<FloatingPlace>();
+  readonly placeChangeEnd = output<FloatingPlace>();
   readonly resizable = input(true, { transform: booleanAttribute });
   readonly minWidth = input(undefined, { transform: maybeNumber });
   readonly minHeight = input(undefined, { transform: maybeNumber });
@@ -22,7 +22,7 @@ export class FloatingPanel extends Window {
   readonly root: Signal<unknown> = viewChild(DialogRoot);
   protected override readonly tools: ((el: HTMLElement) => () => void) | undefined = createFloating(() => ({
     defaultPlace: this.defaultPlace(),
-    onPlaceChange: (place) => this.placeChange.emit(place),
+    onPlaceChangeEnd: (place) => this.placeChangeEnd.emit(place),
     resizable: this.resizable(),
     minWidth: this.minWidth(),
     minHeight: this.minHeight(),

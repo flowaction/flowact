@@ -66,7 +66,7 @@ const Page = defineComponent({
       h('section', { id: 'tour' }, [h('h2', 'Tour'), h(Guide)]),
       h('section', { id: 'panel' }, [
         h('h2', 'Floating panel'),
-        h(FloatingPanel, { title: 'Notes', defaultPlace: PLACE, onPlaceChange: placed }, { trigger: (props: object) => h(Button, props, () => 'Notes'), default: () => h(Input, { 'aria-label': 'Note' }) }),
+        h(FloatingPanel, { title: 'Notes', defaultPlace: PLACE, onPlaceChangeEnd: placed }, { trigger: (props: object) => h(Button, props, () => 'Notes'), default: () => h(Input, { 'aria-label': 'Note' }) }),
       ]),
       h('section', { id: 'helpers' }, [h('h2', 'Helpers'), h(Helpers)]),
       h('section', { id: 'contents' }, [

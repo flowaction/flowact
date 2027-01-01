@@ -231,7 +231,7 @@ export declare function FieldSet({ legend, description, disabled, className, chi
 
 export declare function FileUpload({ value, defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant, list, preview, fileStatus, description, name, form, required, disabled, messages, className, id, ref, ...rest }: FileUploadProps & Changes & Native): import("react").JSX.Element;
 
-export declare function FloatingPanel({ children, defaultPlace, onPlaceChange, resizable, minWidth, minHeight, messages, ...rest }: FloatingPanelProps & TriggerProps & OverlayAttributes & {
+export declare function FloatingPanel({ children, defaultPlace, onPlaceChangeEnd, resizable, minWidth, minHeight, messages, ...rest }: FloatingPanelProps & TriggerProps & OverlayAttributes & {
     children?: OverlayContent;
     footer?: OverlayContent;
 }): import("react").JSX.Element;

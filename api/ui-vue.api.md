@@ -1797,7 +1797,7 @@ export declare const FloatingPanel: import("vue").DefineComponent<import("vue").
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:open': (_open: boolean, _details: OpenChangeDetails) => true;
-    placeChange: (_place: FloatingPlace) => true;
+    placeChangeEnd: (_place: FloatingPlace) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     title: {
         type: StringConstructor;
@@ -1824,7 +1824,7 @@ export declare const FloatingPanel: import("vue").DefineComponent<import("vue").
     };
 }>> & Readonly<{
     "onUpdate:open"?: (_open: boolean, _details: OpenChangeDetails) => any;
-    onPlaceChange?: (_place: FloatingPlace) => any;
+    onPlaceChangeEnd?: (_place: FloatingPlace) => any;
 }>, {
     open: boolean;
     defaultOpen: boolean;

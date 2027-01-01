@@ -675,7 +675,7 @@ export interface FloatingPanelProps extends WindowOpenProps {
     title: string;
     description?: string;
     defaultPlace?: Partial<FloatingPlace>;
-    onPlaceChange?: (place: FloatingPlace) => void;
+    onPlaceChangeEnd?: (place: FloatingPlace) => void;
     resizable?: boolean;
     minWidth?: number;
     minHeight?: number;

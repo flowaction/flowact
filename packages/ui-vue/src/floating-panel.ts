@@ -19,10 +19,10 @@ export const FloatingPanel = defineComponent({
     minHeight: Number,
     messages: Object as PropType<Partial<FloatingPanelMessages>>,
   },
-  emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true, placeChange: (_place: FloatingPlace) => true },
+  emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true, placeChangeEnd: (_place: FloatingPlace) => true },
   slots: Object as OverlaySlots,
   setup(props, { slots, emit, attrs }) {
-    const floating = createFloating(() => ({ ...props, onPlaceChange: (place) => emit('placeChange', place) }));
+    const floating = createFloating(() => ({ ...props, onPlaceChangeEnd: (place) => emit('placeChangeEnd', place) }));
     return () => {
       const { open, defaultOpen, initialFocus, finalFocus, title, description, messages } = props;
       return h(
