@@ -187,7 +187,8 @@ const COMPONENTS = [
   // +923 B: the resource timeline over two weeks, a month and a range and cells of the app: the header row over the
   // cells, the texts of each unit and the lines of cells that differ in width.
   // +4 B: what a menu gesture hit can also be a place, for the marks of a chart.
-  ['createScheduler', 'scheduler', 57_511, 85_047],
+  // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
+  ['createScheduler', 'scheduler', 57_511, 85_078],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
