@@ -8,7 +8,7 @@ When a vulnerability is fixed, a GitHub security advisory is published on the sa
 
 ## Supported versions
 
-The latest major version receives security fixes, and the major version before it does too for 12 months from the day the new one is published. The 0.x versions receive none: 1.0 takes their place without a breaking change from 0.5 on.
+The latest major version receives security fixes, and the major version before it does too for 12 months from the day the new one is published. The 0.x versions receive none: 1.0 takes their place, with every export and option of 0.5.
 
 ## What the packages do not do
 
