@@ -1,6 +1,6 @@
 /**
- * The two things every scrolling view owes a screen reader: rows in the page in the order they are on screen
- * (WCAG 1.3.2), and a message read again when it is said again (WCAG 4.1.3).
+ * The three things a view owes a screen reader: rows in the page in the order they are on screen (WCAG 1.3.2), a
+ * message read again when it is said again (WCAG 4.1.3), and the keys of what has focus (WCAG 2.1.1).
  */
 import { activeIn } from './focus.ts';
 
@@ -75,4 +75,15 @@ function rising(xs: readonly number[]): readonly number[] {
  */
 export function announce(region: Element, text: string): void {
   region.textContent = text && region.textContent === text ? `${text}\u200B` : text;
+}
+
+/**
+ * Marks `el`, which holds items moved by key, as an area whose items take the keys. NVDA on Windows keeps the arrow
+ * keys for itself on a focused button, except inside a toolbar: there it hands them over. So the area is a toolbar,
+ * said as `word`. The roles inside are kept and can be read, and a reader's press still clicks. `application` also
+ * hands the keys over, but hides what is inside it and turns a press into focus.
+ */
+export function keyArea(el: Element, word: string): void {
+  el.setAttribute('role', 'toolbar');
+  el.setAttribute('aria-roledescription', word);
 }

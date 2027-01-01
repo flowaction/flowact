@@ -1,22 +1,36 @@
 # Migrating to 0.5
 
-0.5.0 replaces names. The old ones are gone: there is no alias. TypeScript reports each one. In JavaScript, the options and arguments marked "throws" stop with an error that gives the new name.
+0.5.0 replaces names. The old ones are gone: there is no alias. TypeScript reports an old name in React, Svelte, and the plain functions. Without TypeScript, the options and arguments marked "throws" stop with an error that gives the new name. `timeMessages` and `onCollapseChange` do so only in React and the plain functions.
 
-In an `h()` call or an untyped template of Vue, an old prop name is not reported either.
+Two frameworks let some old names pass in silence:
+
+- **Vue** reports an old prop or event in a template only with `strictTemplates: true` in `vueCompilerOptions`, and never in an `h()` call.
+- **Angular** reports an old input, but takes an old output for an event of the page.
+
+So search your templates for these events, which would never run:
+
+| Old | New |
+|---|---|
+| `@end-reached`, `(endReached)` of VirtualScroller | `@reach-end`, `(reachEnd)` |
+| `@sizes-commit`, `(sizesCommit)` of Resizable | `@sizes-change-end`, `(sizesChangeEnd)` |
+| `@refuse`, `(refuse)` of FileUpload | `@reject`, `(reject)` |
+| `@collapse-change`, `(collapseChange)` of Kanban | `@collapsed-change`, `(collapsedChange)` |
 
 ## Views
 
 ### Changes no type reports
 
-Check these by hand in a JavaScript app.
+Check these by hand.
 
 | What | Before | Now |
 |---|---|---|
 | Grid, `onSelectionChange` and `getSelection()` | The selected ids are in `rows` | They are in `ids`, as in every other view. A cell range and a query selection keep their shape. A selection saved with `rows` still reads |
-| Grid, `onSelectionChange` given and `rowSelection` left out | The handler never ran, as row selection was off | Row selection is on. `rowSelection: false` turns it off. It stays off with `cellSelection` |
+| Grid, `onSelectionChange` or `selection` given and `rowSelection` left out | Row selection was off, so the handler never ran and nothing was selected | Row selection is on. `rowSelection: false` turns it off. It stays off with `cellSelection` |
 | Grid, `data-pin` on a cell, for a style sheet | `left`, `right` | `start`, `end` |
 | Gantt and Chart, today line | Stands at the time the view was made | Follows the clock, or the time `now` gives |
 | Kanban, `onCollapsedChange` | `{ kind, id, collapsed }`, the one that changed | `{ columns, lanes }`, every collapsed one |
+| FileUpload, what `fileStatus` returns | `{ error }`, `{ done: true }` | `{ state: 'error', detail }`, `{ state: 'done' }`. The old fields throw |
+| A checkbox row of a menu, held in a variable | `onCheckedChange` | `onChange`. The old one never runs |
 | Refusals | The cause is in `reason` or `refused` | It is in `kind`. A branch on the old key never matches |
 
 The first day of the week is the same as before: Monday unless `weekStart` says otherwise. Some guides of the Grid, Gantt and Kanban said Sunday.

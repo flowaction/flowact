@@ -3,7 +3,7 @@
 // Builds the demo first. Needs Chrome (CHROME_PATH or the macOS default).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
 
@@ -22,7 +22,8 @@ after(async () => {
 
 const frames = (tab) => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 async function open(page, width = 1280) {
-  const tab = await browser.newPage({ viewport: { width, height: 700 }, hasTouch: true });
+  // With touch on, Firefox sends no pointer events for the mouse.
+  const tab = await browser.newPage({ viewport: { width, height: 700 }, hasTouch: browserName() === 'chromium' });
   tab.errors = [];
   tab.on('pageerror', (e) => tab.errors.push(e.message));
   await tab.goto(`${base}/${page}`);

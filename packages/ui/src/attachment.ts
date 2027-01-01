@@ -18,7 +18,11 @@ export interface FileStatus {
   /** What stands beside or under the name, such as why it failed. */
   readonly detail?: string;
 }
-export const fileStateOf = (status: FileStatus | undefined): AttachmentState | undefined => status?.state ?? (status?.progress === undefined ? undefined : 'uploading');
+export function fileStateOf(status: FileStatus | undefined): AttachmentState | undefined {
+  // Types let a union with a `progress` through, and a failed upload would look like a waiting one.
+  if (status && ('error' in status || 'done' in status)) throw new RangeError("fileStatus: use { state: 'error', detail } for error and { state: 'done' } for done.");
+  return status?.state ?? (status?.progress === undefined ? undefined : 'uploading');
+}
 
 /** Why a file was left out. Any other text is what the app's own check said. */
 export type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});

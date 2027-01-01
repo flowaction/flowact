@@ -55,7 +55,7 @@ import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRang
 import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -1378,7 +1378,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   split.setAttribute('aria-valuemin', String(MIN_PANE_PX));
   const right = doc.createElement('div');
   right.className = 'fs-gantt-right';
-  right.setAttribute('role', 'group');
+  keyArea(right, msg.timeline);
   right.setAttribute('aria-label', options.label ? `${options.label} ${msg.timeline.toLowerCase()}` : msg.timeline);
   const scaleEl = doc.createElement('div');
   scaleEl.className = 'fs-gantt-scale';

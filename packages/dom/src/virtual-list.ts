@@ -64,6 +64,8 @@ export function createVirtualList<T>(container: HTMLElement, options: VirtualLis
   scroller.tabIndex = 0;
   const canvas = doc.createElement('div');
   canvas.style.cssText = 'position:relative;width:100%';
+  // So a `listitem` row is a child of its `list`: NVDA gives the arrow keys to a focused one only then.
+  canvas.setAttribute('role', 'none');
   scroller.append(canvas);
   container.append(scroller);
 

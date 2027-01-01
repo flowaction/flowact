@@ -4,6 +4,8 @@
 
 Report vulnerabilities through GitHub private vulnerability reporting: open the repository's Security tab and choose "Report a vulnerability". Do not open a public issue or pull request for a vulnerability. There is no separate security email address. You get a first answer within 5 business days.
 
+When a vulnerability is fixed, a GitHub security advisory is published on the same day as the release that fixes it. It names the affected versions and the version to move to.
+
 ## Supported versions
 
 While flowact is at 0.x, only the latest published minor version receives security fixes.
