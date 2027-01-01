@@ -67,7 +67,7 @@ export function foldedRow<R>(core: Core<R>, own: RowDetailFactory<R> | undefined
     const values = new Map<Column<R>, { readonly box: HTMLElement; readonly value: HTMLElement; readonly edit: HTMLButtonElement }>();
     const write = (col: Column<R>): void => {
       const parts = values.get(col);
-      if (!parts || parts.box.hasAttribute('data-editing')) return;
+      if (!parts || core.session?.many?.place(parts.box, now.id, col.id) || parts.box.hasAttribute('data-editing')) return;
       const { box, value, edit } = parts;
       drawValue(value, value, col, now.id, now.record);
       if (!opens(col, now.id)) edit.remove();

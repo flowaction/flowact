@@ -182,6 +182,7 @@ export interface Grid<R> {
     findNext(step?: 1 | -1): boolean;
     getFound(): GridFound | null;
     setQuery(query: RowQuery<R>): void;
+    editRow(id: Id, col?: string): boolean;
     focusCell(row: number, col: number): void;
     scrollToRecord(id: Id): boolean;
     getColumnState(): ColumnState;
@@ -236,6 +237,15 @@ export interface GridMessages {
     editDiscarded(header: string): string;
     changedElsewhere(header: string, value: string): string;
     changedWhileChecking(header: string, value: string): string;
+    rowEditing?(name: string, cells: number): string;
+    rowInvalid?(cells: readonly {
+        readonly header: string;
+        readonly message: string;
+    }[]): string;
+    rowSaved?(cells: number): string;
+    readonly rowCancelled?: string;
+    readonly saveRow?: string;
+    readonly cancelRow?: string;
     readonly noneSelected: string;
     rangeSelected(rows: number, cols: number): string;
     rangesSelected(ranges: number, cells: number): string;
@@ -360,6 +370,7 @@ export interface GridOptions<R> {
     readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
+    readonly rowEditing?: boolean;
     readonly selection?: GridSelectionInput;
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
@@ -565,9 +576,9 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
-export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

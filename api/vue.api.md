@@ -903,6 +903,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1051,6 +1054,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1111,6 +1117,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
+    rowEditing: boolean;
     headerWrap: boolean;
     headerFilters: boolean;
     rowSelection: boolean;

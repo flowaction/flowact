@@ -154,6 +154,33 @@ export const cases = {
       },
     };
   },
+  /**
+   * 30 tasks that open a row at a time, in a grid `?width` px wide (900) whose note leaves it first. The end is pinned and
+   * cannot come before the start, a count over 1000 is refused after a while, t2 takes no edit, and the id never does.
+   * `?cells` opens one cell at a time.
+   */
+  edit(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 900}px`;
+    const store = make(Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, n: i, start: '2026-03-02', end: '2026-03-06', done: false, note: `note ${i}` })));
+    const source = Object.assign(Object.create(store), { editable: (id) => id !== 't2' });
+    return {
+      store,
+      options: {
+        source,
+        columns: [
+          { ...id, width: 80 },
+          { ...text('name', 'Name'), validate: (v) => (v ? null : 'Needs a name') },
+          { ...text('n', 'Count'), type: 'number', width: 100, validate: async (v) => (await new Promise((r) => setTimeout(r, 50)), v > 1000 ? 'Too many' : null) },
+          { ...text('start', 'Start'), type: 'date' },
+          { ...text('done', 'Done'), editor: 'checkbox', width: 80 },
+          { ...text('note', 'Note'), priority: 1 },
+          { ...text('end', 'End'), type: 'date', pin: 'end', validate: (v, r) => (v >= r.start ? null : 'Ends before it starts') },
+        ],
+        label: 'Tasks',
+        rowEditing: !params.has('cells'),
+      },
+    };
+  },
   /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
   detail(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));

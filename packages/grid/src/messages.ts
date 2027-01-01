@@ -66,6 +66,16 @@ export interface GridMessages {
   changedElsewhere(header: string, value: string): string;
   /** Paste and fill error of a cell whose value changed, or whose record went, while the column's asynchronous `validate` ran. `value` is the cell's text now, '' when empty or gone. */
   changedWhileChecking(header: string, value: string): string;
+  /** Announced when a whole row opens for editing: the text of its tree column and how many cells take an edit. */
+  rowEditing?(name: string, cells: number): string;
+  /** Announced when a row is not written because of values in it: the header and the reason of each refused cell. */
+  rowInvalid?(cells: readonly { readonly header: string; readonly message: string }[]): string;
+  /** Announced when a row's edit ends: `cells` were written. */
+  rowSaved?(cells: number): string;
+  readonly rowCancelled?: string;
+  /** The buttons that end a row's edit, for a user with no Enter or Escape key. */
+  readonly saveRow?: string;
+  readonly cancelRow?: string;
   readonly noneSelected: string;
   rangeSelected(rows: number, cols: number): string;
   rangesSelected(ranges: number, cells: number): string;
@@ -238,6 +248,12 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   editDiscarded: (header) => `Edit of ${header} discarded: the cell is no longer shown`,
   changedElsewhere: (header, value) => `${header} changed elsewhere to ${value || 'empty'}; your edit replaces it when you commit`,
   changedWhileChecking: (header, value) => `${header} changed elsewhere to ${value || 'empty'} while it was checked; it was left as it is`,
+  rowEditing: (name, cells) => `Editing ${name}, ${counted(cells, 'cell')}. Tab goes through them, Enter saves, Escape cancels.`,
+  rowInvalid: (cells) => `Row not saved. ${cells.map((c) => `${c.header}: ${c.message}`).join('. ')}`,
+  rowSaved: (cells) => (cells ? `Saved ${counted(cells, 'cell')}` : 'Nothing changed'),
+  rowCancelled: 'Row edit cancelled',
+  saveRow: 'Save row',
+  cancelRow: 'Cancel row edit',
   noneSelected: 'No cells selected',
   rangeSelected: (rows, cols) => `${counted(rows, 'row')} by ${counted(cols, 'column')} selected`,
   rangesSelected: (ranges, cells) => `${counted(ranges, 'range')}, ${counted(cells, 'cell')} selected`,

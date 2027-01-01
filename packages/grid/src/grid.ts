@@ -27,6 +27,7 @@ import { placeRows, type GridPage, type GridPageInfo, type GroupTotals, type Pin
 import type { RowOrder } from './order.ts';
 import { EMPTY_SELECTION, clearRanges, clipSelection, copyBlock, extendRows, fillValues, flipExcept, parseByType, parseTsv, putRange, rangeBetween, recordsBetween, rectOf, selectionOf, selectOnly, setRows, toHtml, toTsv, toggleRow, type CellRange, type GridQuerySelection, type GridSelection, type GridSelectionInput, type Positions, type Rect } from './selection.ts';
 import { rowDetails } from './parts/details.ts';
+import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
 import { rowMoves } from './parts/moves.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
@@ -243,6 +244,14 @@ export interface GridOptions<R> {
    * the records past the filters.
    */
   readonly selectAll?: 'received' | 'query';
+  /**
+   * Edits a whole row at once: the keys, the double click and the second tap that open a cell's editor open one in
+   * every cell of the row that takes an edit, those of columns left out by `priority` in the row's detail. Tab goes
+   * through them, Enter or focus leaving the row writes every changed cell as one undo step, and Escape gives them all
+   * back. A value its column refuses writes nothing and keeps the row open. Space still toggles a checkbox cell by
+   * itself. Default: one cell at a time. `Grid.editRow` opens a row either way.
+   */
+  readonly rowEditing?: boolean;
   /** Controlled selection: the grid shows this and reports gestures through `onSelectionChange` without applying them; call `setSelection` to apply. */
   readonly selection?: GridSelectionInput;
   readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
@@ -406,6 +415,12 @@ export interface Grid<R> {
   /** Where `findNext` stands, or null while no search is running. */
   getFound(): GridFound | null;
   setQuery(query: RowQuery<R>): void;
+  /**
+   * Opens the editors of every cell of this record's row that takes an edit, as `rowEditing` does for the user's keys,
+   * with the focus in column `col` or in the first of them. An edit that is open is written first. False when no cell
+   * takes an edit, no row shows the record, or the open edit holds a value its column refuses or still checks.
+   */
+  editRow(id: Id, col?: string): boolean;
   /** Moves the active cell (clamped), scrolls it into view, and focuses it. An open cell edit commits first; focus moves once the value is written. */
   focusCell(row: number, col: number): void;
   /**
@@ -530,15 +545,23 @@ interface Bound<R> {
 type After = { readonly row: Row; readonly col: string } | null;
 
 /** The DOM of an open edit session. The wrapper moves with the edit cell and survives redraws. */
-interface Session {
-  readonly wrap: HTMLElement;
-  readonly control: CellEditor;
-  readonly msg: HTMLElement;
+interface Session extends Editor {
   /** The cell's value as last seen, to notice a write from elsewhere. */
   seen: Scalar;
   /** Set when the editor is not in a cell. */
   readonly spot: { readonly box: HTMLElement; readonly done: (focus: boolean) => void } | undefined;
+  /** Set while a whole row is edited: its editors, of which `wrap`, `control` and `msg` give the one with the focus. */
+  readonly many?: ManyEditors;
 }
+
+/** A cell's editor in its box, and the note under it. */
+export interface Editor {
+  readonly wrap: HTMLElement;
+  readonly control: CellEditor;
+  readonly msg: HTMLElement;
+}
+
+export type CellWrite<R> = { readonly id: Id; readonly def: Column<R>; readonly value: Scalar };
 
 // A horizontal wheel step is as long as a vertical one, so columns get the same overscan.
 const COLUMN_OVERSCAN = ROW_OVERSCAN_PX;
@@ -717,7 +740,7 @@ export const setText = (el: Node, s: string): void => {
  * is only a name inside one tree, so the names are looked up in the widget's own root; a popup a kit draws outside
  * that root answers through `owns`.
  */
-function partOf(root: Element, el: Element | null, owns?: (el: Element) => boolean, seen = new Set<Element>()): boolean {
+export function partOf(root: Element, el: Element | null, owns?: (el: Element) => boolean, seen = new Set<Element>()): boolean {
   const scope = root.getRootNode() as Document | ShadowRoot;
   if (!el || el === root.ownerDocument.body) return false;
   if (root.contains(el) || owns?.(el)) return true;
@@ -791,6 +814,7 @@ interface Parts {
   readonly tall?: typeof pageScroll;
   readonly fold?: typeof foldColumns;
   readonly pages?: typeof gridPages;
+  readonly rowEdit?: typeof rowEditing;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
@@ -812,7 +836,10 @@ export interface Core<R> {
   readonly bring: (w: number) => number;
   readonly cellAtPoint: (x: number, y: number) => CellFocus;
   readonly cellSel: boolean;
+  readonly begin: (next: Session, cell: { readonly row: Id; readonly col: string }) => void;
+  readonly cancelEdit: () => void;
   readonly checkEdit: () => void;
+  readonly checkValue: (def: Column<R>, value: Scalar | Error, record: R) => string | null | PromiseLike<string | null>;
   readonly colAxis: ScrollAxis;
   readonly columnsFor: (extra: readonly number[]) => number[];
   readonly commitEdit: (then: After, steal?: boolean) => void;
@@ -829,10 +856,15 @@ export interface Core<R> {
   /** Opens the editor of a column left out in `box`; `done` runs when it closes, with whether it had the focus. */
   readonly editIn: (id: Id, def: Column<R>, box: HTMLElement, done: (focus: boolean) => void) => void;
   readonly edgeScroll: (x: number, y: number) => void;
+  /** The record whose editors are open. */
+  readonly editingId: () => Id | undefined;
+  /** The user typed in an open editor. */
+  readonly editInput: () => void;
   readonly errorAt: (i: number) => unknown;
   readonly failed: (error: unknown) => string;
   readonly fill: (from: Rect, to: { readonly down: boolean; readonly at: number }, done?: () => void) => void;
   readonly focusRect: () => (Rect & { readonly solid: boolean }) | null;
+  readonly focusEditor: (control: CellEditor) => void;
   readonly focused: () => Element | null;
   readonly focusedIn: () => Element | null;
   readonly grid: HTMLDivElement;
@@ -846,10 +878,13 @@ export interface Core<R> {
   readonly menuItem: (label: string, run: () => void, name?: DrawnIcon) => HTMLElement;
   readonly message: (error: unknown) => string;
   readonly makeCell: (d: number, role: string) => HTMLElement;
+  readonly makeEditor: (def: Column<R>, record: R, value: Scalar, typed: string | null, changed: () => void) => Editor;
   readonly makeFootCell: (d: number) => HTMLElement;
   readonly mounted: Map<number, Slot>;
   readonly msgs: Required<GridMessages>;
   readonly nameOf: (record: R) => string;
+  /** Shows what an editor has to say: its error, or that it is checked. */
+  readonly noteEditor: (own: Editor, header: string, kind: string, note: string) => void;
   readonly open: ((query: ServerQuery, branch?: RowBranch) => RowWindow) | undefined;
   readonly openDetail: (id: Id) => void;
   readonly opens: (def: Column<R> | undefined, id: Id) => def is Column<R>;
@@ -862,6 +897,9 @@ export interface Core<R> {
   readonly pivot: GridPivot | undefined;
   readonly pop: Popup;
   readonly pos: Positions;
+  /** The editor's draft as the cell's value, or why it cannot be one. */
+  readonly readDraft: (control: CellEditor, def: Column<R>, record: R) => Scalar | Error;
+  readonly redrawDetails: () => void;
   readonly refresh: () => void;
   readonly release: (c: HTMLElement) => void;
   readonly relayoutRows: () => void;
@@ -958,12 +996,12 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
-export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
  * A grid without the parts that few grids turn on, for a view that stands on one, such as the task list of a Gantt, or
@@ -1013,6 +1051,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   // The parts, made at the end, once everything they read is there.
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
+  let rows: ReturnType<typeof rowEditing<R>> | undefined;
   let sticky: StickyRows | undefined;
   let totals: ReturnType<typeof groupTotals<R>> | undefined;
   let tall: ReturnType<typeof pageScroll<R>> | undefined;
@@ -1537,6 +1576,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const editable = (def: Column<R> | undefined): def is Column<R> => def !== undefined && def.set !== undefined && source.transact !== undefined && !TOOLS.has(def.id);
   /** Whether this one cell takes an edit: its column, its record and the column's own word on the record. */
   const opens = (def: Column<R> | undefined, id: Id): def is Column<R> => editable(def) && writable(id) && (!def.editable || def.editable(source.get(id) as R));
+  const editingId = (): Id | undefined => (edit.kind === 'idle' ? undefined : edit.cell.row);
   /** Display cell of the edit session, -1 parts when not shown. */
   const editAt = (): CellFocus => (edit.kind === 'idle' ? { row: -1, col: -1 } : { row: derived.indexOf(edit.cell.row), col: lay.index.get(edit.cell.col) ?? -1 });
   const defOf = (id: string): Column<R> | undefined => defs.find((c) => c.id === id);
@@ -1952,14 +1992,15 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const fill = cellSel ? actOn() : null;
     /** A record the source keeps out of editing: every cell of it is read-only, whatever its column allows. */
     const locked = !writable(row.id);
-    const editCol = session && !slot.copy && edit.kind !== 'idle' && edit.cell.row === row.id ? (lay.index.get(edit.cell.col) ?? -1) : -1;
+    const many = slot.copy || editingId() !== row.id ? undefined : session?.many;
+    const editCol = session && !session.many && !slot.copy && edit.kind !== 'idle' && edit.cell.row === row.id ? (lay.index.get(edit.cell.col) ?? -1) : -1;
     const added = onlyNew ? new Set<HTMLElement>() : null;
     const make = (d: number): HTMLElement => {
       const c = makeBodyCell(d);
       added?.add(c);
       return c;
     };
-    syncCells(el, slot.cells, columnsFor([...(active ? [focus.col] : []), editCol]), make, release);
+    syncCells(el, slot.cells, columnsFor([...(active ? [focus.col] : []), editCol, ...(many?.cols() ?? [])]), make, release);
     for (const [d, c] of slot.cells) {
       if (added && !added.has(c)) continue;
       c.tabIndex = active && d === focus.col ? 0 : -1;
@@ -1981,6 +2022,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
         moves?.drawGrip(c, record, locked, isPinned(i));
         continue;
       }
+      if (many?.place(c, row.id, col.id)) continue;
       if (d === editCol && session) {
         // The editor stays put; its cell's content is redrawn when the session ends.
         const from = session.wrap.parentElement;
@@ -2854,10 +2896,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     doc.addEventListener('pointercancel', cancelled);
   };
 
-  type CellWrite = { readonly id: Id; readonly def: Column<R>; readonly value: Scalar };
   /** A cell a paste or fill is about to write: the record it goes on, which `validate` reads, and the text a paste took it from. */
   /** Writes every cell in one source transaction, which a Store keeps as one undo step. Returns the cells written. */
-  const write = (all: readonly CellWrite[]): number => {
+  const write = (all: readonly CellWrite<R>[]): number => {
     const cells = all.filter((c) => opens(c.def, c.id));
     if (!cells.length || !source.transact) return 0;
     source.transact((draft) => {
@@ -2871,7 +2912,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
 
   /** `write` for paste and fill: a throw is announced (`failed`) and returns null. A Store has then applied nothing. */
-  const tryWrite = (cells: readonly CellWrite[]): number | null => {
+  const tryWrite = (cells: readonly CellWrite<R>[]): number | null => {
     try {
       return write(cells);
     } catch (err) {
@@ -3101,19 +3142,21 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Shows the session state on the editor: the error or pending message, aria-invalid, aria-busy. */
   const paintEditor = (): void => {
     if (!session) return;
-    const { control, msg } = session;
     const note = edit.kind === 'error' ? edit.message : edit.kind === 'validating' ? msgs.checking : '';
+    if (session.many) session.many.paint(edit.kind, note);
+    else noteEditor(session, edit.kind === 'idle' ? '' : (defOf(edit.cell.col)?.header ?? ''), edit.kind, note);
+  };
+  const noteEditor = ({ control, msg }: Editor, label: string, kind: string, note: string): void => {
     msg.textContent = note;
     msg.hidden = !note;
-    msg.toggleAttribute('data-pending', edit.kind === 'validating');
+    msg.toggleAttribute('data-pending', kind === 'validating');
     const states: Record<string, string | null> = {
-      'aria-invalid': edit.kind === 'error' ? 'true' : null,
-      'aria-busy': edit.kind === 'validating' ? 'true' : null,
+      'aria-invalid': kind === 'error' ? 'true' : null,
+      'aria-busy': kind === 'validating' ? 'true' : null,
       'aria-describedby': note ? msg.id : null,
     };
     if (control.aria) {
-      const label = edit.kind === 'idle' ? null : (defOf(edit.cell.col)?.header ?? null);
-      control.aria(Object.fromEntries(Object.entries({ 'aria-label': label, ...states }).filter((e): e is [string, string] => e[1] !== null)));
+      control.aria(Object.fromEntries(Object.entries({ 'aria-label': label || null, ...states }).filter((e): e is [string, string] => e[1] !== null)));
       return;
     }
     for (const [name, v] of Object.entries(states)) {
@@ -3127,15 +3170,21 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** True for an element the open edit session owns: its box, its editor's `ownsFocus`, or a popup the two name. */
   const inEditor = (el: Element | null): boolean => session !== null && partOf(session.wrap, el, (x) => session?.control.ownsFocus?.(x) === true);
 
+  const inSession = (t: Element): boolean => session !== null && (session.many ? session.many.has(t) : session.wrap.contains(t));
+
   /** The innermost element a focus event started on, which a shadow root otherwise hides behind its host. */
   const sourceOf = (e: Event): Element | null => (e.composedPath()[0] as Element | undefined) ?? (e.target as Element | null);
 
   /** The one place the edit session changes. Returns false when the event did not apply. */
   const dispatch = (event: EditEvent<After>): boolean => {
     const prev = edit;
+    const many = session?.many;
     edit = transition(edit, event);
     if (edit === prev) return false;
-    if (edit.kind === 'idle' && prev.kind !== 'idle') closeEditor(prev.cell);
+    if (edit.kind === 'idle' && prev.kind !== 'idle') {
+      closeEditor(prev.cell);
+      many?.end(event.type === 'written');
+    }
     else paintEditor();
     if (edit.kind === 'error') announce(edit.message);
     return true;
@@ -3144,6 +3193,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Puts focus back in the open editor, scrolling its cell into view. */
   const reopen = (): void => {
     if (session?.spot) return focusEditor(session.control);
+    if (session?.many) return session.many.focus();
     const at = editAt();
     if (!session || at.row < 0 || at.col < 0) return;
     setFocus(at, true);
@@ -3153,54 +3203,42 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Ends a session whose cell went away under it (record removed or hidden, column removed or hidden), and notices a write from elsewhere. */
   function checkEdit(): void {
     if (edit.kind === 'idle' || !session) return;
+    const { many } = session;
     const def = defOf(edit.cell.col);
     const record = source.get(edit.cell.row);
     const header = def?.header ?? edit.cell.col;
     const away = derived.indexOf(edit.cell.row) < 0;
     if (def && away && edit.kind === 'validating' && whole.indexOf(edit.cell.row) >= 0) {
       // On another page while its check runs: the answer still writes it, out of a row that shows another record now.
+      if (many) return many.detach();
       session.wrap.parentElement?.removeAttribute('data-editing');
       session.wrap.remove();
       return;
     }
-    if (!def || record === undefined || away || (session.spot ? !session.spot.box.isConnected : !lay.index.has(edit.cell.col))) {
+    if (!def || record === undefined || away || (many ? many.lost() : session.spot ? !session.spot.box.isConnected : !lay.index.has(edit.cell.col))) {
       dispatch({ type: 'cancel' });
       announce(msgs.editDiscarded(header));
       return;
     }
     if (edit.kind === 'committing') return;
+    if (many) return many.look();
     const now = def.value(record);
     if (Object.is(now, session.seen)) return;
     session.seen = now;
     announce(msgs.changedElsewhere(header, (def.screen ?? text)(now)));
   }
 
-  /**
-   * Opens the editor on the focused cell. `typed` is the key that started it (it replaces the
-   * value); `value` overrides the starting value (a checkbox toggle). False when the cell is not
-   * editable. With a session already open, focus goes back to it instead.
-   */
-  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>): boolean => {
-    if (session) {
-      reopen();
-      return true;
-    }
-    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[focus.row];
-    const def = spot ? spot.def : lay.cols[focus.col];
-    if (row?.kind !== 'record' || !opens(def, row.id)) return false;
+  const makeEditor = (def: Column<R>, record: R, value: Scalar, typed: string | null, changed: () => void): Editor => {
     const name = editorName(def);
     const factory = editors[name];
     if (!factory) throw new Error(`No cell editor named "${name}"`);
-    const record = source.get(row.id) as R;
-    // An editor may report a change while it is built, such as the duration editor taking the typed key; no session owns it yet.
-    let control: CellEditor | null = null;
-    control = factory({
+    const control = factory({
       doc,
       column: def,
       record,
-      value: value === undefined ? def.value(record) : value,
+      value,
       typed,
-      changed: () => void (session?.control === control && dispatch({ type: 'input' })),
+      changed,
       time: { zone, calendar: options.calendar, messages: options.timeEditorMessages ?? {}, floating: def.floating?.(record) ?? false, recordZone: def.recordZone?.(record), duration: def.basis, dateGrid, segmentedInput: options.segmentedInput, locale, hourCycle, calendarSystem, weekStart },
     });
     if (!control.aria && !control.el.hasAttribute('aria-label')) control.el.setAttribute('aria-label', def.header);
@@ -3214,9 +3252,38 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     msg.id = `fs-grid-edit-msg-${++editIds}`;
     msg.hidden = true;
     wrap.append(control.el, msg);
-    session = { wrap, control, msg, seen: def.value(record), spot };
+    return { wrap, control, msg };
+  };
+
+  const begin = (next: Session, cell: { readonly row: Id; readonly col: string }): void => {
+    session = next;
     watchFocus();
-    dispatch({ type: 'start', cell: { row: row.id, col: def.id } });
+    dispatch({ type: 'start', cell });
+  };
+
+  /**
+   * Opens the editor on the focused cell. `typed` is the key that started it (it replaces the
+   * value); `value` overrides the starting value (a checkbox toggle). False when the cell is not
+   * editable. With a session already open, focus goes back to it instead.
+   */
+  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>): boolean => {
+    if (session) {
+      reopen();
+      return true;
+    }
+    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[focus.row];
+    const def = spot ? spot.def : lay.cols[focus.col];
+    if (row?.kind !== 'record') return false;
+    const takes = opens(def, row.id);
+    // Enter on a cell that takes no edit still opens the row's others; a typed key has no cell to go to.
+    if (rows && options.rowEditing && value === undefined && def && !TOOLS.has(def.id) && (takes || typed === null)) return rows.start(row.id, def.id, typed);
+    if (!takes) return false;
+    const record = source.get(row.id) as R;
+    // An editor may report a change while it is built, such as the duration editor taking the typed key; no session owns it yet.
+    let own: Editor | null = null;
+    own = makeEditor(def, record, value === undefined ? def.value(record) : value, typed, () => void (session && session.control === own?.control && dispatch({ type: 'input' })));
+    const { wrap, control } = own;
+    begin({ ...own, seen: def.value(record), spot }, { row: row.id, col: def.id });
     if (spot) {
       spot.box.dataset.editing = '';
       spot.box.append(wrap);
@@ -3229,7 +3296,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   const writeEdit = (s: Extract<EditState<After>, { kind: 'committing' }>, steal: boolean): void => {
     try {
-      write([{ id: s.cell.row, def: defOf(s.cell.col) as Column<R>, value: s.value }]);
+      write((session?.many?.cells() as CellWrite<R>[] | undefined) ?? [{ id: s.cell.row, def: defOf(s.cell.col) as Column<R>, value: s.value }]);
     } catch (err) {
       dispatch({ type: 'failed', message: failed(err) });
       if (steal) reopen();
@@ -3242,6 +3309,22 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (i >= 0 && d !== undefined) setFocus({ row: i, col: d }, true);
   };
 
+  const readDraft = (control: CellEditor, def: Column<R>, record: R): Scalar | Error => {
+    try {
+      const draft = control.read();
+      return draft === undefined ? new Error(msgs.incomplete) : typeof draft === 'string' ? valueOf(def, draft, record) : draft;
+    } catch (err) {
+      return new Error(message(err));
+    }
+  };
+  const checkValue = (def: Column<R>, value: Scalar | Error, record: R): string | null | PromiseLike<string | null> => {
+    try {
+      return value instanceof Error ? value.message : (def.validate?.(value, record) ?? null);
+    } catch (err) {
+      return message(err);
+    }
+  };
+
   /**
    * Parses and validates the draft, then writes it as one transaction and moves focus to `then`.
    * An invalid draft keeps the editor open; `steal` puts focus back in it, which a commit caused by
@@ -3250,17 +3333,12 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const commitEdit = (then: After, steal = true): void => {
     if ((edit.kind !== 'editing' && edit.kind !== 'error') || !session) return;
     const { cell } = edit;
-    let draft: Scalar | undefined | Error;
-    try {
-      draft = session.control.read();
-    } catch (err) {
-      draft = new Error(message(err));
-    }
+    const { many } = session;
     const def = defOf(cell.col) as Column<R>;
     const record = source.get(cell.row) as R;
+    const parsed = many ? null : readDraft(session.control, def, record);
     const token = ++attempts;
     dispatch({ type: 'commit', then, token });
-    const parsed = draft === undefined ? new Error(msgs.incomplete) : typeof draft === 'string' ? valueOf(def, draft, record) : draft;
     const value = parsed instanceof Error ? null : parsed;
     const settle = (msg: string | null): void => {
       if (!dispatch({ type: 'validated', token, message: msg, value })) return;
@@ -3268,12 +3346,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       checkEdit();
       if (steal) reopen();
     };
-    let check: string | null | PromiseLike<string | null>;
-    try {
-      check = parsed instanceof Error ? parsed.message : (def.validate?.(parsed, record) ?? null);
-    } catch (err) {
-      check = message(err);
-    }
+    const check = many ? many.check() : checkValue(def, parsed, record);
     if (check === null || typeof check === 'string') return settle(check);
     announce(msgs.checking);
     check.then(settle, (err: unknown) => settle(message(err)));
@@ -3295,6 +3368,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (e.key === 'Escape') {
       e.preventDefault();
       dispatch({ type: 'cancel' });
+    } else if (session.many) {
+      session.many.key(e);
     } else if (e.key === 'Enter' || e.key === 'Tab') {
       e.preventDefault();
       const back = e.shiftKey ? -1 : 1;
@@ -3629,7 +3704,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   grid.addEventListener('keydown', (e) => {
     if (!lay.cols.length) return;
     const target = e.target as HTMLElement;
-    if (session?.wrap.contains(target)) return editKey(e);
+    if (inSession(target)) return editKey(e);
     if (inContent(target)) return void details?.detailKey(e);
     const fcell = target.closest<HTMLElement>('.fs-grid-fcell');
     if (fcell && fcell !== target) return editorKey(e, fcell);
@@ -3765,11 +3840,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   body.addEventListener('pointerdown', (e) => {
     press = null;
     const t = e.target as Element;
-    if (session?.wrap.contains(t) || detailOf(t)) return;
+    if (inSession(t) || detailOf(t)) return;
     if (session && e.button === 0) {
       // Keeps focus in the editor, so a rejected value leaves the user in it; the commit moves focus.
       e.preventDefault();
-      commitEdit(afterOf(t));
+      if (!session.many?.holds(t)) commitEdit(afterOf(t));
       return;
     }
     ranges?.cancelFill();
@@ -3814,7 +3889,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const t = e.target as Element;
     const was = press;
     press = null;
-    if (session?.wrap.contains(t) || detailOf(t)) return;
+    if (inSession(t) || detailOf(t)) return;
     const on = pressed(t);
     if (!on) return;
     if (lay.cols[on.at.col]?.id === DETAIL_COLUMN) return details?.toggleDetail(on.row.id);
@@ -3859,7 +3934,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   body.addEventListener('dblclick', (e) => {
     const t = e.target as Element;
     const cell = t.closest('.fs-grid-cell');
-    if (session?.wrap.contains(t) || detailOf(t) || !cell?.parentElement || cell.classList.contains('fs-grid-group') || t.closest('.fs-grid-toggle')) return;
+    if (inSession(t) || detailOf(t) || !cell?.parentElement || cell.classList.contains('fs-grid-group') || t.closest('.fs-grid-toggle')) return;
     setFocus({ row: rowIndex(cell.parentElement), col: colOf(cell) }, true);
     startEdit(null);
   });
@@ -4041,8 +4116,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (id && t.closest('.fs-grid-resizer')) autosize(id);
   });
 
+  const cancelEdit = (): void => void dispatch({ type: 'cancel' });
   const core: Core<R> = {
-    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, body, bodyTop, branched, bring, cellAtPoint, cellSel, checkEdit, colAxis, columnsFor, commitEdit, connection, container, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeFootCell, menuItem, message, mounted, msgs, nameOf, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
+    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, begin, body, bodyTop, branched, bring, cellAtPoint, cellSel, cancelEdit, checkEdit, checkValue, colAxis, columnsFor, commitEdit, connection, container, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editInput: () => void dispatch({ type: 'input' }), editingId, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusEditor, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeEditor, makeFootCell, menuItem, message, mounted, msgs, nameOf, noteEditor, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, readDraft, redrawDetails: () => details?.redraw(), refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
     get defs() {
       return defs;
     },
@@ -4192,6 +4268,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (open) server = parts.server?.(core);
     pages = parts.pages?.(core, page);
     ranges = parts.ranges?.(core);
+    rows = parts.rowEdit?.(core);
   }
   finding = parts.search?.(core);
 
@@ -4258,6 +4335,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       query = next;
       refresh();
     },
+    editRow: (id, col) => rows?.edit(id, col) ?? false,
     focusCell(row, col) {
       if (!session) return setFocus({ row, col }, true);
       const r = derived.rows[row];
@@ -4314,7 +4392,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     },
   };
   // A Gantt conflict question that saves a refused cell edit ends its editor; not public API.
-  Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: () => void dispatch({ type: 'cancel' }) });
+  Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: cancelEdit });
   /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. */
   const sheetNow = (format: SheetFormat): Sheet | SheetView<R> => {
     if (open) throw new Error('gridSheet is not available in range mode: the grid holds only the loaded rows');

@@ -164,6 +164,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
     stickyGroups: { type: Boolean },
+    /** Edits every cell of a row at once. See `GridOptions.rowEditing`. A change recreates the grid. */
+    rowEditing: { type: Boolean },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */

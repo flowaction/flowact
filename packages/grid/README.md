@@ -1139,7 +1139,7 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 - The editor box carries `tabindex="-1"`. WebKit gives a clicked button no focus and focuses the focusable box around it instead, so without this a click on a button inside the editor would close the edit.
 - A framework editor draws its control later, so `el` is an empty host. It takes focus through `focus` after the control exists, and applies the attributes it receives through `aria` to its own control. Role and ARIA are not copied to the host, so a screen reader reads the name once.
 - A cell is editable when its column has `set` and the source has `transact`. Rows whose source `editable(id)` is false (for example, a loading row) open no editor, are not cleared by Delete or Backspace, and paste and fill do not write them (they do not count in the written cell count). This is the only per-record edit lock: what `readOnly` does in the other views, the source does in the Grid ([`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#locking-edits)). To make a whole column read-only, give that column no `set`. The editor is the column's `editor` name, else the per-type default (text, number, date, and select for set). A `time` column uses `date` or `datetime`, a `duration` column uses `duration`.
-- One cell is edited at a time.
+- One cell is edited at a time, or one row with [`rowEditing`](#edit-a-whole-row).
 - If the draft is text, it goes through "Text into a value" below. Otherwise (checkbox, select choice) it is used as is. Then `validate`. On error, the editor stays open with `aria-invalid="true"`, the message linked through `aria-describedby` and announced through the live region. Typing again removes the message, and the next commit validates again.
 - Text into a value. Editor text and pasted text take the same path. The column's `parse` is the whole of it where there is one. Without it, a column with `options` matches the labels of those values first (the column's `format`, else the value as it is) and then the text of the values themselves. Matching nothing, empty text clears the cell (null) as it does for every other type, and anything else is rejected with `messages.notOption`. Empty text is the choice whose label is empty where the list holds one. Without `options`, the per-type default: number accepts a decimal with only a sign, digits, one decimal point, and an exponent, date a `YYYY-MM-DD` that is a real date, empty text is null, and anything else is the text itself.
 - Reading the locale form too. Besides a plain decimal and an ISO date, a number or date column reads the form the grid's `locale` writes (the runtime locale without one): a grouped number (`1,234`, `1,234.50`) and that locale's numeric date (`12/25/2026` in `en-US`, with or without a leading 0 on the month and the day). Any other shape is rejected rather than guessed at. Latin digits and the Gregorian calendar only; a currency sign or a percentage (`$1,234.50`, `12%`) is not read.
@@ -1168,3 +1168,35 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 - During async validation, `aria-busy="true"` and a "Checking…" message. Typing during validation drops that validation. Clicks during validation are ignored.
 
 - The default `date` editor is the browser's `input type=date` (unless `segmentedInput` is given), and the default select editor is a native `select`, so both keep the browser's keyboard behavior.
+
+## Edit a whole row
+
+```ts
+const grid = createGrid(container, {
+  source: store,
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name, set: (r, v) => ({ ...r, name: String(v) }) },
+    { id: 'start', header: 'Start', value: (r) => r.start, type: 'date', set: (r, v) => ({ ...r, start: v }) },
+    { id: 'end', header: 'End', value: (r) => r.end, type: 'date', set: (r, v) => ({ ...r, end: v }),
+      validate: (v, r) => (String(v) >= r.start ? null : 'Ends before it starts') },   // r has the start typed beside it
+  ],
+  rowEditing: true,
+});
+grid.editRow('t12', 'end');        // opens the row by id, with the focus in a column. False when nothing opens
+```
+
+With `rowEditing`, what opens the editor of a cell (Enter, F2, a typed character, Backspace, a double click, a second tap) opens the editors of every cell of the row that takes an edit. `editRow` opens a row with or without the option, for a button of the app's own.
+
+| Action | Keyboard | Pointer and touch |
+|---|---|---|
+| Next, previous editor | Tab, Shift+Tab. They go around the row | Press the editor |
+| Save | Enter | The button with the check mark under the editor, or a press outside the row. Focus leaving for elsewhere saves too |
+| Cancel | Escape | The button with the cross |
+
+- A save writes the cells the user changed as one transaction, so one undo gives them all back.
+- Once a cell has changed, every open cell is checked. Its `validate` gets the record with the other changes of the row in it, so a start and an end can move together, and a start that passes the end is refused on the end. One refused cell writes nothing: the row stays open, the focus goes to the first refused cell, its message stands under it, and the live region names each refused cell (`messages.rowInvalid`). A check that answers later holds the save until it answers.
+- A cell with no `set`, a cell its column's `editable` refuses, and a record whose source `editable` is false have no editor. Enter on such a cell opens the others of its row.
+- The editor of a column left out by [`priority`](#columns-on-a-narrow-screen) opens in the detail of the row, which opens for it. Pinned columns and cells scrolled out of view keep their editors.
+- When another source changes the same record, a cell the user has changed keeps the draft, the live region says so, and the save replaces the value. A cell the user has left alone shows the new value and is not written. When the record or one of the columns goes, the edit is discarded and announced.
+- Space on a checkbox cell still toggles that cell alone, and Space inside the row toggles its draft.
+- A screen reader hears the name of the row, the number of cells, and the keys when the row opens, and the number of saved cells when it closes. Each editor has the name of its column.
