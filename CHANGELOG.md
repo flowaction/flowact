@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.3.0 (2027-01-01)
 
 - [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.
 - [`flowact/graph`](packages/graph/README.md#a-layout-that-moves): `animation: graphAnimation()` slides nodes and edges to their new places after a layout. It follows the user's wish for reduced motion, and an export is never half way.
