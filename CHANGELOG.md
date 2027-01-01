@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.0.0 (2027-01-01)
 
 - The API is stable. From this version on, only a major release breaks it ([compatibility](docs/compatibility.md#versioning)). Nothing breaks between 0.5 and 1.0.
 - [`flowact/locales`](packages/locales/README.md): language packs with every text of the views and the basic UI in German, Spanish, French, Japanese, Korean, and Simplified Chinese. No native reader has checked them yet. `Language` (`fsLanguage` in Angular) gives it to a whole app or a part of it, popups included, with the locale of dates and numbers. An app that imports no pack gets none of it. The texts are translated by the project and not yet checked by a native reader.
