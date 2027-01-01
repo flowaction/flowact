@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 0.5.0 (2026-12-31)
 
 - **Breaking**, [`flowact/ui`](packages/ui/README.md#api), [`flowact/dom`](packages/dom/README.md#api): Both export only what their READMEs list. What the framework packages and the views share is in `flowact/ui/internal` and `flowact/dom/internal`, which [no version promises anything about](docs/compatibility.md#internal-entries).
 - **Breaking**, [`flowact/ui`](packages/ui/README.md): One name for one thing. `look` of Badge, Tag, and InputGroupAddon is `variant`, `onSizesCommit` of Resizable is `onSizesChangeEnd`, `onEndReached` of VirtualScroller is `onReachEnd`, `spacing` of ToggleGroup is `gap`, `placement` of Indicator is `position`, and `shortcut` of Toaster is turned off with `false`. In a menu, a checkbox row takes `onChange` and a radio group takes `items`. [The list](docs/migration-0.5.md#ui-kit) has an example of each.
