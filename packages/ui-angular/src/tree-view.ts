@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { mountCheck, type Attrs, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
 import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, forwardRef, inject, input, output, viewChild } from '@angular/core';
@@ -105,6 +106,7 @@ export class TreeView {
   readonly lines = input(false, { transform: booleanAttribute });
   readonly name = input<string>();
   readonly messages = input<Partial<TreeViewMessages>>();
+  protected readonly told = useMessages('treeView', () => this.messages());
   /** More attributes for the tree element. */
   readonly aria = input<Attrs>({});
   readonly valueChange = output<string[]>();
@@ -117,8 +119,8 @@ export class TreeView {
   protected readonly attrs = computed<Attrs>(() => ({ ...this.aria(), 'aria-label': this.label(), 'data-size': this.size() === 'md' ? undefined : this.size() }));
   protected readonly single = computed(() => toTreeValue(this.selection(), this.value()));
   protected readonly first = computed(() => toTreeValue(this.selection(), this.defaultValue()));
-  protected readonly failed = computed(() => this.messages()?.failed ?? TREE_VIEW_MESSAGES.failed);
-  protected readonly announcement = computed(() => treeAnnouncement(this.messages()));
+  protected readonly failed = computed(() => this.told()?.failed ?? TREE_VIEW_MESSAGES.failed);
+  protected readonly announcement = computed(() => treeAnnouncement(this.told()));
   protected readonly list: typeof fromTreeValue = fromTreeValue;
   private readonly tree = viewChild.required('tree', { read: ElementRef<HTMLElement> });
 

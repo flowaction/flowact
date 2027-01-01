@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { buttonAttrs, pressButton, type Attrs, type ButtonSize, type ButtonVariant, type SidebarAction, type SidebarEntry as Entry, type SidebarGroup as Group, type SidebarItem as Item, type SidebarMessages, type SidebarState } from '@flowact/ui';
 import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS, mountButton } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -169,6 +170,7 @@ export class Sidebar {
   readonly shortcut = input<string | false>();
   readonly loading = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<SidebarMessages>>();
+  protected readonly told = useMessages('sidebar', () => this.messages());
 
   // Its own templates, not those of a sidebar inside this one.
   protected readonly header = contentChild(SidebarHeader, { descendants: false });
@@ -179,7 +181,7 @@ export class Sidebar {
   /** @internal */
   readonly id = nextId();
   /** @internal */
-  readonly words = computed(() => ({ ...SIDEBAR_MESSAGES, ...this.messages() }));
+  readonly words = computed(() => ({ ...SIDEBAR_MESSAGES, ...this.told() }));
 
   private readonly ownOpen = signal<boolean | undefined>(undefined);
   private readonly ownExpanded = signal<Readonly<Record<string, boolean>> | undefined>(undefined);
@@ -193,7 +195,7 @@ export class Sidebar {
   protected readonly icons = computed(() => !this.narrow() && sidebarState({ open: this.isOpen(), collapse: this.collapse() }) === 'icon');
   protected readonly away = computed(() => (this.side() === 'end' ? 'start' : 'end'));
   protected readonly shown = computed<SidebarState>(() => ({ open: !this.icons(), narrow: this.narrow() }));
-  protected readonly rail = computed(() => railAttrs({ ...this.size(), messages: this.messages(), controls: this.id }));
+  protected readonly rail = computed(() => railAttrs({ ...this.size(), messages: this.told(), controls: this.id }));
   /** Whether the whole of it shows, and whether it opens over the page: `#nav` on `<fs-sidebar>`, `nav.state()`. */
   readonly state = computed<SidebarState>(() => ({ open: this.narrow() ? this.sheet() : this.isOpen(), narrow: this.narrow() }));
   /** Rows that follow each other outside a group are one list. */

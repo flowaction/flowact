@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { AttachmentMessages, AttachmentProps, AttachmentSize, AttachmentState } from '@flowact/ui';
 import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, input, numberAttribute, output } from '@angular/core';
@@ -73,13 +74,14 @@ export class Attachment {
   readonly orientation = input<'horizontal' | 'vertical'>();
   readonly href = input<string>();
   readonly messages = input<Partial<AttachmentMessages>>();
+  protected readonly told = useMessages('attachment', () => this.messages());
   /** Makes the whole card a button, which emits `open`. */
   readonly openable = input(false, { transform: booleanAttribute });
   /** Shows the button that takes it away, which emits `remove`. */
   readonly removable = input(false, { transform: booleanAttribute });
   readonly open = output<void>();
   readonly remove = output<void>();
-  protected readonly props = computed(() => ({ name: this.name(), detail: this.detail(), src: this.src(), icon: this.icon(), state: this.state(), progress: this.progress(), size: this.size(), orientation: this.orientation(), href: this.href(), messages: this.messages() }));
+  protected readonly props = computed(() => ({ name: this.name(), detail: this.detail(), src: this.src(), icon: this.icon(), state: this.state(), progress: this.progress(), size: this.size(), orientation: this.orientation(), href: this.href(), messages: this.told() }));
   protected readonly view = computed(() => attachmentView(this.props()));
   protected readonly button = INNER_BUTTON;
   protected readonly cross = mountClose;

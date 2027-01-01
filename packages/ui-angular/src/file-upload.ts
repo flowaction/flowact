@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { FileStatus, FileUploadMessages, RejectedFile } from '@flowact/ui';
 import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -78,11 +79,12 @@ export class FileUpload extends FormControlInputs {
   readonly description = input<string>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<FileUploadMessages>>();
+  protected readonly told = useMessages('fileUpload', () => this.messages());
   protected readonly now = this.filled(this.value, () => NONE);
   protected readonly refused = signal<readonly RejectedFile[]>([]);
-  protected readonly words = computed<FileUploadMessages>(() => ({ ...FILE_UPLOAD_MESSAGES, ...this.messages() }));
+  protected readonly words = computed<FileUploadMessages>(() => ({ ...FILE_UPLOAD_MESSAGES, ...this.told() }));
   protected readonly attrs = computed(() => uploadButton(this.marked(this.aria()), this.words().browse));
-  private readonly limits = computed(() => given({ accept: this.accept(), maxFiles: this.multiple() || this.directory() ? this.maxFiles() : 1, maxSize: this.maxSize(), minSize: this.minSize(), messages: this.messages() }));
+  private readonly limits = computed(() => given({ accept: this.accept(), maxFiles: this.multiple() || this.directory() ? this.maxFiles() : 1, maxSize: this.maxSize(), minSize: this.minSize(), messages: this.told() }));
   protected readonly news = (change: Parameters<typeof uploadNews>[0]): string | null => uploadNews(change, this.limits());
   protected readonly controller: object = createFileInputController();
   protected readonly check = computed(() => checkFile(given({ validate: this.validate(), multiple: this.multiple(), directory: this.directory() }), () => (this.controller as { getValue: () => readonly File[] }).getValue(), relativePath));
@@ -100,7 +102,7 @@ export class FileUpload extends FormControlInputs {
     return mountThumbnail(file, this.preview());
   }
   protected row(file: File) {
-    return fileRow(file, given({ fileStatus: this.fileStatus(), messages: this.messages() }));
+    return fileRow(file, given({ fileStatus: this.fileStatus(), messages: this.told() }));
   }
   protected why(one: RejectedFile): string {
     return refusalText(one, this.limits());

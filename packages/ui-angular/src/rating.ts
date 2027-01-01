@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { RatingMessages } from '@flowact/ui';
 import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
@@ -44,8 +45,9 @@ export class Rating extends FormControlInputs {
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<RatingMessages>>();
+  protected readonly told = useMessages('rating', () => this.messages());
   protected readonly now = this.filled(this.value, () => null);
-  private readonly names = computed(() => ratingNames({ messages: this.messages(), readOnly: this.readOnly() }, this.aria()));
+  private readonly names = computed(() => ratingNames({ messages: this.told(), readOnly: this.readOnly() }, this.aria()));
   protected readonly score = computed(() => this.names().score);
   protected readonly attrs = computed(() => ({ ...this.marked(this.names().rest), ...inputAttrs({ size: this.size() }) }));
 

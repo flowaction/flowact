@@ -1,3 +1,4 @@
+import { type SetKey } from '@flowact/angular/language';
 import type { DateTimeMessages, MonthMessages, PickerPreset, TimeMessages } from '@flowact/ui';
 import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, Directive, input } from '@angular/core';
@@ -33,6 +34,10 @@ abstract class Timed<Messages> extends Sized<Messages> {
 export class TimePicker extends Timed<TimeMessages> {
   readonly isTimeDisabled = input<(time: string) => boolean>();
 
+  protected set(): SetKey {
+    return 'timePicker';
+  }
+
   protected mount(root: HTMLElement, state: DateState): DateHandle {
     return mountTimePicker(root, state);
   }
@@ -50,6 +55,10 @@ export class DateTimePicker extends Timed<DateTimeMessages> {
   readonly weekStart = input<number>();
   readonly weekNumbers = input(false, { transform: booleanAttribute });
 
+  protected set(): SetKey {
+    return 'dateTimePicker';
+  }
+
   protected mount(root: HTMLElement, state: DateState): DateHandle {
     return mountDateTimePicker(root, state);
   }
@@ -66,6 +75,10 @@ export class MonthPicker extends Sized<MonthMessages> {
   readonly unit = input<'month' | 'quarter'>();
   readonly isMonthDisabled = input<(month: string) => boolean>();
   readonly placeholder = input<string>();
+
+  protected set(): SetKey {
+    return this.unit() === 'quarter' ? 'quarterPicker' : 'monthPicker';
+  }
 
   protected mount(root: HTMLElement, state: DateState): DateHandle {
     return mountMonthPicker(root, state);

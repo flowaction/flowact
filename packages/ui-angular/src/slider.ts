@@ -1,3 +1,4 @@
+import { useLocale, useMessages } from '@flowact/angular/language';
 import type { Attrs, SliderMark, SliderMessages, SliderProps, SliderValue as Value } from '@flowact/ui';
 import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Component, computed, input, output } from '@angular/core';
@@ -27,7 +28,7 @@ const NAMES = ['aria-label', 'aria-labelledby', 'aria-describedby'];
     [minStepsBetweenThumbs]="minStepsBetween()"
     [orientation]="orientation()"
     [format]="format()"
-    [locale]="locale()"
+    [locale]="region()"
     [name]="name()"
     [form]="form()"
     [disabled]="disabled()"
@@ -63,9 +64,11 @@ export class Slider<V extends Value = number> extends FormControlInputs {
   readonly valueLabel = input<SliderProps['valueLabel']>();
   readonly format = input<SliderProps['format']>();
   readonly locale = input<string>();
+  protected readonly region = useLocale(() => this.locale());
   readonly thumbLabels = input<readonly string[]>();
   readonly size = input<'sm' | 'md'>();
   readonly messages = input<Partial<SliderMessages>>();
+  protected readonly told = useMessages('slider', () => this.messages());
   protected readonly now = this.filled<Value | undefined>(this.value, () => this.defaultValue() ?? this.min() ?? 0);
   protected readonly first = computed(() => this.defaultValue() ?? (this.value() === undefined ? (this.min() ?? 0) : undefined));
   /** One list per count, so a drag does not draw the thumbs again. */
@@ -90,6 +93,6 @@ export class Slider<V extends Value = number> extends FormControlInputs {
   }
 
   protected label(index: number): string | undefined {
-    return thumbLabel(given({ thumbLabels: this.thumbLabels(), messages: this.messages() }), index, this.thumbs().length) ?? this.named('aria-label');
+    return thumbLabel(given({ thumbLabels: this.thumbLabels(), messages: this.told() }), index, this.thumbs().length) ?? this.named('aria-label');
   }
 }

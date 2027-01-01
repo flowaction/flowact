@@ -24,6 +24,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@flowact/angular": "workspace:*",
     "@flowact/dom": "workspace:*",
     "@flowact/ui": "workspace:*",
     "@ui-sdk/angular": "0.1.0-beta.26",
@@ -42,6 +43,7 @@
   },
   "flowact": {
     "allow": [
+      "@flowact/angular",
       "@flowact/dom",
       "@flowact/ui"
     ],

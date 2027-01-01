@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, CarouselMessages, CarouselProps, Gap } from '@flowact/ui';
 import { ARROW_CLASS, ARROW_LOOK, adoptWith, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -65,11 +66,12 @@ export class Carousel<T> {
   readonly dots = input(true, { transform: booleanAttribute });
   readonly drag = input(true, { transform: booleanAttribute });
   readonly messages = input<Partial<CarouselMessages>>();
+  protected readonly told = useMessages('carousel', () => this.messages());
   /** More attributes for the carousel element. */
   readonly aria = input<Attrs>({});
   readonly pageChange = output<number>();
   protected readonly slide = contentChild(CarouselSlide);
-  protected readonly texts = computed(() => ({ ...CAROUSEL_MESSAGES, ...this.messages() }));
+  protected readonly texts = computed(() => ({ ...CAROUSEL_MESSAGES, ...this.told() }));
   protected readonly css = computed(() => carouselClass(this.orientation()));
   protected readonly attrs = computed<Attrs>(() => ({ ...this.aria(), ...carouselAttrs({ arrows: this.arrows() }) }));
   protected readonly row = computed(() => carouselRow(given({ perView: this.perView(), gap: this.gap() })));

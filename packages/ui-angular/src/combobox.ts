@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { ariaLabel, type Attrs, CLASS, type ComboboxMessages, type ComboboxOptions, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron, type SelectSize } from '@flowact/ui';
 import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -123,6 +124,7 @@ export class Combobox<M extends boolean = false> extends FormValue {
   readonly maxSelected = input<number>();
   readonly keepQuery = input<boolean | undefined, Flag>(undefined, { transform: toFlag });
   readonly messages = input<Partial<ComboboxMessages>>();
+  protected readonly told = useMessages('combobox', () => this.messages());
   readonly id = input<string>();
   readonly label = input<string | undefined>(undefined, { alias: 'aria-label' });
   readonly labelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' });
@@ -144,7 +146,7 @@ export class Combobox<M extends boolean = false> extends FormValue {
     const picked = this.picked();
     return picked ? picked.value : this.now();
   });
-  protected readonly words = computed(() => ({ ...COMBOBOX_MESSAGES, ...given(this.messages() ?? {}) }));
+  protected readonly words = computed(() => ({ ...COMBOBOX_MESSAGES, ...given(this.told() ?? {}) }));
   protected readonly toLabel = computed(() => labelOf({ items: this.items(), labelFor: this.labelFor() }));
   protected readonly attrs = computed<Attrs>(() => ({
     ...(given({ placeholder: this.placeholder() }) as Attrs),
@@ -152,9 +154,9 @@ export class Combobox<M extends boolean = false> extends FormValue {
     ...controlAttrs({ aria: this.aria(), invalid: this.wrong() }),
   }));
   protected readonly listAttrs = computed<Attrs>(() => given({ 'aria-label': ariaLabel(this.aria()) ?? this.label() }) as Attrs);
-  protected readonly announcement = computed(() => comboboxAnnouncement(this.messages()));
+  protected readonly announcement = computed(() => comboboxAnnouncement(this.told()));
   protected readonly search_ = searchReporter((text) => this.search.emit(text));
-  protected readonly statusLine = (state: { status: ListStatus; count: number }) => comboboxStatus(state, this.freeText(), this.messages());
+  protected readonly statusLine = (state: { status: ListStatus; count: number }) => comboboxStatus(state, this.freeText(), this.told());
   protected readonly rows = (items: unknown) => listRows(items as readonly ListEntry[]);
   protected readonly icons = (value: unknown): string[] => [chosenIcon(this.items(), value) ?? []].flat();
   protected readonly iconOf = (item: Item): string[] => (item.icon ? [item.icon] : []);

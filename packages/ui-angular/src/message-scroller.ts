@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { MessageScrollerMessages } from '@flowact/ui';
 import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted, type ScrollApi } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, DestroyRef, inject, input, output } from '@angular/core';
@@ -11,7 +12,7 @@ import { given } from './part.ts';
   selector: 'fs-message-scroller',
   imports: [ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport],
   template: `<div uiScrollArea [class]="css.root" [stickToEnd]="follow()" [controller]="$any(controller)">
-    <div uiScrollAreaViewport [class]="css.view" role="region" [attr.aria-label]="messages()?.label ?? label"><div [class]="css.rows" role="log" aria-live="off"><ng-content /></div></div>
+    <div uiScrollAreaViewport [class]="css.view" role="region" [attr.aria-label]="told()?.label ?? label"><div [class]="css.rows" role="log" aria-live="off"><ng-content /></div></div>
     <button type="button" uiScrollAreaScrollToEnd [class]="css.end" data-variant="outline" data-size="sm"></button>
   </div>`,
   host: { '[style.display]': `'block'`, '[style.height]': `'100%'`, '[style.min-height]': `'0'` },
@@ -19,6 +20,7 @@ import { given } from './part.ts';
 export class MessageScroller {
   readonly follow = input(true, { transform: booleanAttribute });
   readonly messages = input<Partial<MessageScrollerMessages>>();
+  protected readonly told = useMessages('messageScroller', () => this.messages());
   readonly reachStart = output<void>();
   protected readonly controller: ScrollApi = createScrollAreaController();
   protected readonly css: Readonly<Record<keyof typeof CHAT_CLASS, string>> = CHAT_CLASS;
@@ -28,10 +30,10 @@ export class MessageScroller {
     const element = host();
     let mounted: Mounted | undefined;
     afterNextRender(
-      () => (mounted = mountMessageScroller(element.firstElementChild as HTMLElement, this.controller, announce, () => ({ ...given({ follow: this.follow(), messages: this.messages() }), onReachStart: () => this.reachStart.emit() }))),
+      () => (mounted = mountMessageScroller(element.firstElementChild as HTMLElement, this.controller, announce, () => ({ ...given({ follow: this.follow(), messages: this.told() }), onReachStart: () => this.reachStart.emit() }))),
     );
     afterRenderEffect(() => {
-      this.messages();
+      this.told();
       mounted?.update();
     });
     inject(DestroyRef).onDestroy(() => mounted?.stop());

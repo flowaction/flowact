@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { mountCheck, type Attrs, type CheckboxGroupMessages, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type SwitchIcons } from '@flowact/ui';
 import { adoptWith, CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, computed, DestroyRef, Directive, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
@@ -180,8 +181,9 @@ export class CheckboxGroup extends GroupInputs {
   /** A first checkbox that follows the others and sets them all. */
   readonly selectAll = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<CheckboxGroupMessages>>();
+  protected readonly told = useMessages('checkboxGroup', () => this.messages());
   readonly valueChange = output<string[]>();
   protected readonly now = this.filled(this.value, () => NONE);
   protected readonly all = computed(() => this.items().map((item) => item.value));
-  protected readonly allLabel = computed(() => this.messages()?.selectAll ?? CHECKBOX_GROUP_MESSAGES.selectAll);
+  protected readonly allLabel = computed(() => this.told()?.selectAll ?? CHECKBOX_GROUP_MESSAGES.selectAll);
 }

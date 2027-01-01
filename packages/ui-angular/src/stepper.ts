@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { mountCheck, type Attrs, type StepItem as Item, type StepperMessages } from '@flowact/ui';
 import { adoptWith, buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -65,9 +66,10 @@ export class Stepper {
   readonly controls = input(false, { transform: booleanAttribute });
   readonly keepMounted = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<StepperMessages>>();
+  protected readonly told = useMessages('stepper', () => this.messages());
   readonly valueChange = output<string>();
   protected readonly panels = contentChildren(StepPanel);
-  protected readonly texts = computed(() => ({ ...STEPPER_MESSAGES, ...this.messages() }));
+  protected readonly texts = computed(() => ({ ...STEPPER_MESSAGES, ...this.told() }));
   protected readonly css = computed(() => stepperClass({ orientation: this.orientation(), ...given({ labelPlacement: this.labelPlacement() }) }));
   protected readonly attrs = computed<Attrs>(() => stepperAttrs({ label: this.label(), ...given({ size: this.size() }) }));
   protected readonly quiet: Attrs = buttonLook({ variant: 'outline' });
@@ -84,7 +86,7 @@ export class Stepper {
   protected readonly number = stepNumber;
 
   protected note(item: StepItem): ReturnType<typeof stepNote> {
-    return stepNote(item, this.messages());
+    return stepNote(item, this.told());
   }
 
   protected pick(value: string | null): void {

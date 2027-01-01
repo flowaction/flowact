@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { CodeBlockMessages, CodeLines, CodeToken } from '@flowact/ui';
 import { adoptWith, CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -24,7 +25,7 @@ class TrustedHtml {
 @Component({
   selector: 'fs-code-block',
   imports: [CopyButton, FsAttrs, NgTemplateOutlet, TrustedHtml],
-  template: `<ng-template #end><span class="fs-codeblock-end" [class.is-floating]="!view().head"><ng-content />@if (copy()) {<button fsCopyButton [value]="code()" size="xs" [messages]="messages()"></button>}</span></ng-template>
+  template: `<ng-template #end><span class="fs-codeblock-end" [class.is-floating]="!view().head"><ng-content />@if (copy()) {<button fsCopyButton [value]="code()" size="xs" [messages]="told()"></button>}</span></ng-template>
     @if (view().head) {
       <div class="fs-codeblock-head">
         @if (title() !== undefined) {<span class="fs-codeblock-title">{{ title() }}</span>}
@@ -54,9 +55,10 @@ export class CodeBlock {
   readonly tone = input<'danger'>();
   readonly copy = input(true, { transform: booleanAttribute });
   readonly messages = input<Partial<CodeBlockMessages>>();
+  protected readonly told = useMessages('codeBlock', () => this.messages());
   private readonly pre = viewChild.required<ElementRef<HTMLElement>>('pre');
   protected readonly view = computed(() =>
-    codeView({ code: this.code(), title: this.title(), language: this.language(), tokens: this.tokens(), html: this.html(), lineNumbers: this.lineNumbers(), startLine: this.startLine(), highlight: this.highlight(), added: this.added(), removed: this.removed(), wrap: this.wrap(), maxRows: this.maxRows(), size: this.size(), tone: this.tone(), messages: this.messages() }),
+    codeView({ code: this.code(), title: this.title(), language: this.language(), tokens: this.tokens(), html: this.html(), lineNumbers: this.lineNumbers(), startLine: this.startLine(), highlight: this.highlight(), added: this.added(), removed: this.removed(), wrap: this.wrap(), maxRows: this.maxRows(), size: this.size(), tone: this.tone(), messages: this.told() }),
   );
 
   constructor() {

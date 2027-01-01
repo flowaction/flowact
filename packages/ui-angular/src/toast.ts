@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { buttonAttrs, CLASS, type Attrs, type ToastApi, type ToastMessages, type ToastPosition, type ToastTone } from '@flowact/ui';
 import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, type TemplateRef } from '@angular/core';
@@ -70,7 +71,8 @@ export class Toaster {
   /** The key that moves focus to the newest toast and back; null for none. */
   readonly shortcut = input<string | false>('F6');
   readonly messages = input<Partial<ToastMessages>>();
-  protected readonly texts = computed(() => ({ ...TOAST_MESSAGES, ...this.messages() }));
+  protected readonly told = useMessages('toast', () => this.messages());
+  protected readonly texts = computed(() => ({ ...TOAST_MESSAGES, ...this.told() }));
   protected readonly shown = computed<object>(() => queues.get(this.toaster()) ?? queue);
   protected readonly side = computed(() => toastSide(this.position()));
   protected readonly cls = computed<string>(() => toastRegionClass(this.position()));

@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, ButtonSize, PaginationMessages } from '@flowact/ui';
 import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
@@ -91,9 +92,10 @@ export class Pagination {
   /** Name of the landmark, for a second pagination on the page. */
   readonly label = input<string>();
   readonly messages = input<Partial<PaginationMessages>>();
+  protected readonly told = useMessages('pagination', () => this.messages());
   readonly pageChange = output<number>();
   readonly navigate = output<{ value: number; event: Event }>();
-  protected readonly texts = computed(() => ({ ...PAGINATION_MESSAGES, ...this.messages() }));
+  protected readonly texts = computed(() => ({ ...PAGINATION_MESSAGES, ...this.told() }));
   protected readonly count = computed(() => pageCountOf(given({ pageCount: this.pageCount(), total: this.total(), pageSize: this.pageSize() })));
   protected readonly look = computed<Attrs>(() => pageLook(this.size(), false));
   protected readonly endLook = computed<Attrs>(() => pageLook(this.size(), true));

@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import { mountChevron, type Attrs, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuMessages } from '@flowact/ui';
 import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -112,6 +113,7 @@ export class NavigationMenu {
   readonly align = input<'start' | 'center' | 'end'>();
   readonly indicator = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<NavigationMenuMessages>>();
+  protected readonly told = useMessages('navigationMenu', () => this.messages());
   /** What the panel of an item with `panel` shows: `<ng-template #more let-item>`. */
   readonly panelTemplate = input<TemplateRef<{ $implicit: NavigationMenuItem }>>();
   readonly aria = input<Attrs>({});
@@ -138,6 +140,6 @@ export class NavigationMenu {
 
   protected own(item: NavigationMenuItem): Attrs {
     const top = { ...navigationTop, ...holdsPage(item, this.value()) };
-    return item.href === undefined ? top : { ...top, 'data-icon': true, 'aria-label': (this.messages()?.more ?? NAVIGATION_MESSAGES.more)(item.label) };
+    return item.href === undefined ? top : { ...top, 'data-icon': true, 'aria-label': (this.told()?.more ?? NAVIGATION_MESSAGES.more)(item.label) };
   }
 }

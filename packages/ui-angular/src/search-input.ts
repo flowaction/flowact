@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, FieldSize, SearchMessages } from '@flowact/ui';
 import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
@@ -43,9 +44,10 @@ export class SearchInput extends FormValue {
   readonly required = input(false, { transform: booleanAttribute });
   readonly aria = input<Attrs>({});
   readonly messages = input<Partial<SearchMessages>>();
+  protected readonly told = useMessages('search', () => this.messages());
   protected readonly now = this.filled(this.value, () => '');
   protected readonly glass = mountSearch;
-  protected readonly text = computed<SearchMessages>(() => ({ ...SEARCH_MESSAGES, ...this.messages() }));
+  protected readonly text = computed<SearchMessages>(() => ({ ...SEARCH_MESSAGES, ...this.told() }));
   protected readonly attrs = computed<Attrs>(() => ({ title: this.text().search, name: this.name(), placeholder: this.placeholder(), ...this.aria() }));
   private readonly searcher = searcher(() => ({ delay: this.delay(), clearable: this.clearable(), onSearch: (value) => this.search.emit(value) }));
 

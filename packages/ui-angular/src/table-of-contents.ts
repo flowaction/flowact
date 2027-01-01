@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, ContentsItem } from '@flowact/ui';
 import { CONTENTS_CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type ContentsState, mountContents, pressContents } from '@flowact/ui/internal';
 import { Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
@@ -8,7 +9,7 @@ import { maybeNumber, mounted } from './form-control.ts';
 @Component({
   selector: 'fs-table-of-contents',
   imports: [FsAttrs],
-  template: `<nav #nav [class]="css.root" [attr.aria-label]="label()" [hidden]="!rows().length">
+  template: `<nav #nav [class]="css.root" [attr.aria-label]="name()" [hidden]="!rows().length">
     <ul [class]="css.list">
       @for (item of rows(); track item.id) {
         <li><a [class]="css.link" [fsAttrs]="link(item)" (click)="press($event, item.id)">{{ item.label }}</a></li>
@@ -22,7 +23,9 @@ export class TableOfContents {
   readonly headings = input<string>();
   readonly items = input<readonly ContentsItem[]>();
   readonly offset = input(undefined, { transform: maybeNumber });
-  readonly label = input(CONTENTS_LABEL);
+  readonly label = input<string>();
+  private readonly words = useMessages('labels', () => undefined);
+  protected readonly name = computed(() => this.label() ?? this.words()?.contents ?? CONTENTS_LABEL);
   /** Runs on a plain press. Call `event.preventDefault()` to scroll in the app's own way. */
   readonly navigate = output<{ id: string; event: MouseEvent }>();
   protected readonly css: Readonly<Record<string, string>> = CONTENTS_CLASS;

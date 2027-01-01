@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, FieldSize, TagsInputMessages } from '@flowact/ui';
 import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
@@ -26,6 +27,7 @@ export class TagsInput extends FormControlInputs {
   readonly size = input<FieldSize>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<TagsInputMessages>>();
+  protected readonly told = useMessages('tagsInput', () => this.messages());
   private readonly now = this.filled(this.value, () => NONE);
   protected readonly css: string = TAGS_INPUT_CLASS;
   protected readonly look = computed(() => inputAttrs({ size: this.size() }));
@@ -45,7 +47,7 @@ export class TagsInput extends FormControlInputs {
         validate: this.validate(),
         name: this.name(),
         form: this.form(),
-        messages: this.messages(),
+        messages: this.told(),
       }),
       duplicates: this.duplicates(),
       addOnBlur: this.addOnBlur(),

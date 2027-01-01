@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs } from '@flowact/ui';
 import { adoptWith, partAttrs, type Part } from '@flowact/ui/internal';
 import { isPlatformBrowser } from '@angular/common';
@@ -34,7 +35,8 @@ export function adopts(element: HTMLElement, adopt: (element: Element) => void):
 
 /** What every generated part directive does: the class, the attributes and the rules of its row in the table. */
 export function drawPart<P extends object>(spec: Part<P>, props: () => P): void {
-  const element = drawAttrs(() => partAttrs(spec, props()));
+  const words = useMessages('labels', () => undefined);
+  const element = drawAttrs(() => partAttrs(spec, props(), words()));
   const renderer = inject(Renderer2);
   for (const one of spec.class.split(' ')) renderer.addClass(element, one);
   adopts(element, adoptWith(...spec.css));

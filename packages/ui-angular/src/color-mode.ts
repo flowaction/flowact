@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
 import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, output, signal, untracked } from '@angular/core';
@@ -8,7 +9,7 @@ import { ToggleGroup } from './toggle.ts';
 @Component({
   selector: 'fs-color-mode-switch',
   imports: [ToggleGroup],
-  template: `<fs-toggle-group variant="segmented" [items]="items()" [label]="messages()?.label ?? label" [size]="size()" [disabled]="disabled()" [iconOnly]="iconOnly()" [emptiable]="false" [value]="[mode() ?? 'system']" (valueChange)="pick($event)" />`,
+  template: `<fs-toggle-group variant="segmented" [items]="items()" [label]="told()?.label ?? label" [size]="size()" [disabled]="disabled()" [iconOnly]="iconOnly()" [emptiable]="false" [value]="[mode() ?? 'system']" (valueChange)="pick($event)" />`,
   host: { '[style.display]': `'contents'` },
 })
 export class ColorModeSwitch {
@@ -20,10 +21,11 @@ export class ColorModeSwitch {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly target = input<HTMLElement>();
   readonly messages = input<Partial<ColorModeMessages>>();
+  protected readonly told = useMessages('colorMode', () => this.messages());
   readonly valueChange = output<ColorMode>();
   private readonly own = signal<ColorMode | undefined>(undefined);
   protected readonly mode = computed(() => this.value() ?? this.own() ?? this.defaultValue());
-  protected readonly items = computed(() => colorModeItems(given({ modes: this.modes(), messages: this.messages() })));
+  protected readonly items = computed(() => colorModeItems(given({ modes: this.modes(), messages: this.told() })));
   protected readonly label: string = COLOR_MODE_MESSAGES.label;
 
   constructor() {

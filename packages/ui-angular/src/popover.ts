@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, CloseMessages, OverlayAlign, OverlayAnchor, OverlaySide, TooltipProps } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, placement, POPOVER_CLASS, tooltipType } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, numberAttribute, type Signal, viewChild } from '@angular/core';
@@ -39,6 +40,7 @@ export class Popover extends FocusOverlay {
   readonly modal = input(false, { transform: booleanAttribute });
   readonly closeButton = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<CloseMessages>>();
+  protected readonly told = useMessages('close', () => this.messages());
   readonly aria = input<Attrs>({});
   /** @internal */
   readonly root: Signal<unknown> = viewChild(PopoverRoot);
@@ -48,7 +50,7 @@ export class Popover extends FocusOverlay {
     initialFocus: this.initialFocus(),
     finalFocus: this.finalFocus(),
   }));
-  protected readonly closing = computed(() => ({ ...closeAttrs(this.messages()), 'data-size': 'xs' }));
+  protected readonly closing = computed(() => ({ ...closeAttrs(this.told()), 'data-size': 'xs' }));
   protected readonly css: Readonly<Record<string, string>> = POPOVER_CLASS;
   protected readonly controller: object = createPopoverController();
   protected readonly adopt = mountPopover;

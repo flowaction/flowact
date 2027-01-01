@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/language';
 import type { Attrs, PromptInputMessages, PromptInputProps, PromptMessage, RejectedFile } from '@flowact/ui';
 import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptFiles, type PromptText } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, linkedSignal, numberAttribute, output, signal } from '@angular/core';
@@ -51,6 +52,7 @@ export class PromptInput {
   readonly maxSize = input(undefined, { transform: count });
   readonly fileStatus = input<PromptInputProps['fileStatus']>();
   readonly messages = input<Partial<PromptInputMessages>>();
+  protected readonly told = useMessages('promptInput', () => this.messages());
   readonly aria = input<Attrs>({});
   readonly valueChange = output<string>();
   readonly filesChange = output<File[]>();
@@ -67,7 +69,7 @@ export class PromptInput {
   private readonly held = linkedSignal(() => this.files() ?? this.defaultFiles() ?? []);
   private readonly sending = signal(false);
   private readonly wait = (on: boolean): void => this.sending.set(on);
-  protected readonly words = computed(() => promptWords(this.messages()));
+  protected readonly words = computed(() => promptWords(this.told()));
   protected readonly send = computed(() => promptSend(this.props(), promptBlocked(this.props(), this.typed(), this.held(), this.sending())));
   protected readonly attrs = computed((): Attrs => ({ 'aria-label': this.label(), placeholder: this.placeholder(), name: this.name(), enterkeyhint: this.submitOn() === 'enter' ? 'send' : undefined, ...this.aria() }));
   protected readonly css = `${INPUT_CLASS.bare} fs-prompt-text`;
@@ -77,7 +79,7 @@ export class PromptInput {
   protected readonly clip = mountClip;
   protected readonly marks = mountSend;
   protected readonly keep = keepFocus;
-  protected readonly announcement = (change: Parameters<typeof promptChanged>[0]): string | null => promptChanged(change, this.messages());
+  protected readonly announcement = (change: Parameters<typeof promptChanged>[0]): string | null => promptChanged(change, this.told());
 
   constructor() {
     const element = host();
@@ -86,7 +88,7 @@ export class PromptInput {
   }
 
   private props(): Loose<PromptInputProps> {
-    return { busy: this.busy(), disabled: this.disabled(), messages: this.messages(), fileStatus: this.fileStatus(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
+    return { busy: this.busy(), disabled: this.disabled(), messages: this.told(), fileStatus: this.fileStatus(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
   }
 
   protected item(file: File) {
