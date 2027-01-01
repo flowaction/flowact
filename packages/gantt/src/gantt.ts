@@ -4034,7 +4034,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       box.remove();
       // WebKit keeps the dialog's focus for a frame; a reflow first lands the restore on the bar and not on the body.
       void root.offsetWidth;
-      if (was?.isConnected) was.focus();
+      // Safari gives a pressed button no focus, so the body had it.
+      if (was?.isConnected && was !== doc.body) was.focus();
       else focusBar(added ?? id);
     };
     let added: Id | undefined;
