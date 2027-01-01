@@ -16,7 +16,7 @@ before(() => {
 	dir = mkdtempSync(join(tmpdir(), 'fs-mcp-'));
 	const packages = innerPackages();
 	writeDocs({ out: dir, packages, root, named: (text) => publicNames(text, packages) });
-	execFileSync(process.execPath, [join(root, 'tools/mcp/blocks.mjs'), dir]);
+	execFileSync(process.execPath, [join(root, 'tools/mcp/blocks.mjs'), dir], { timeout: 60_000, killSignal: 'SIGKILL' });
 	mkdirSync(join(dir, 'bin'));
 	cpSync(join(root, 'tools/mcp/server.mjs'), join(dir, 'bin/flowact.js'));
 	cpSync(join(root, 'README.md'), join(dir, 'README.md'));
