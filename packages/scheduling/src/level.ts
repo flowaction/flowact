@@ -3,7 +3,7 @@ import type { Preview, Predecessor, Refusal, TaskKind } from './auto-schedule.ts
 import type { WorkCalendar } from './calendar.ts';
 import { loadItems, overAllocated, resourceLoad, type LoadItem } from './load.ts';
 import type { Assignment, Capacity } from './resources.ts';
-import type { Constraint } from './schedule.ts';
+import type { Constraint, ScheduledTask } from './schedule.ts';
 import type { Segment } from './segments.ts';
 import type { Minute } from './time.ts';
 
@@ -47,6 +47,106 @@ export interface LevelRequest<R> {
   readonly priority?: (record: R) => number | undefined;
   /** Partial data (`complete: false`) is refused: the load and links of tasks not loaded are unknown. */
   readonly connection?: { readonly complete: boolean };
+  /**
+   * Delays a task no further than its slack allows, so the finish of the project (each project's own, with `projectKey`)
+   * stays. What needs more stays over-allocated. Default false.
+   */
+  readonly withinSlack?: boolean;
+  /** `explainLevel`: the result then says what is still over-allocated and why (`LevelLeft`). */
+  readonly explain?: (run: LevelRun) => LevelLeft;
+}
+
+/**
+ * Why leveling left a task where it is.
+ *
+ * It never moves a task that has `'started'`, is `'pinned'` by a constraint to a date or a latest one, is `'split'` into
+ * segments, or starts `'early'`, before the first period. Of the others, a task with `'capacity'` needs more than its
+ * resource has at every place in the periods, by itself. With `'slack'` every place its slack allows is taken
+ * (`withinSlack`), with `'schedule'` a place was free and the schedule refused the move there, and with `'range'` no
+ * place is free before the last period ends. A `'pushed'` task follows a delayed one past the last period.
+ */
+export type LevelReason = 'started' | 'pinned' | 'split' | 'early' | 'capacity' | 'slack' | 'schedule' | 'range' | 'pushed';
+
+/** A period in which a resource is still booked past what it has. */
+export interface LevelOverload {
+  readonly resource: Id;
+  readonly start: Minute;
+  readonly end: Minute;
+  /** Work minutes booked, and those there are. */
+  readonly load: number;
+  readonly available: number;
+  /** The tasks that book it there, in store order. At least one has a reason; one without took its place and fitted. */
+  readonly tasks: readonly Id[];
+}
+
+export interface LevelLeft {
+  /** By resource, then in time order. */
+  readonly overloads: readonly LevelOverload[];
+  /** For every `unresolved` task, and every other task of `overloads` that leveling does not move. */
+  readonly reasons: ReadonlyMap<Id, LevelReason>;
+}
+
+/** What one run of leveling found, for `explainLevel` to read. */
+export interface LevelRun {
+  readonly facts: unknown;
+}
+
+interface Facts<R> {
+  readonly source: LevelSource<R>;
+  readonly periods: readonly Span[];
+  readonly cells: ReadonlyMap<Id, { readonly available: readonly number[] }>;
+  loads(r: R, at: Span): readonly { readonly resource: Id; readonly from: number; readonly load: readonly number[] }[];
+  /** The dates leveling gives. */
+  readonly tasks: ReadonlyMap<Id, Span>;
+  readonly unresolved: readonly Id[];
+  /** Why each target task that found no place did not. */
+  readonly stuck: ReadonlyMap<Id, LevelReason>;
+}
+
+/** Give it as `LevelRequest.explain`. */
+export function explainLevel(run: LevelRun): LevelLeft {
+  const { source, periods, cells, loads, tasks, unresolved, stuck } = run.facts as Facts<unknown>;
+  const dates = (id: Id) => tasks.get(id) ?? source.dates(source.get(id));
+  const found = new Map([...cells].map(([resource, { available }]) => [resource, available.map((a) => ({ available: a, load: 0, tasks: [] as Id[] }))]));
+  for (const id of source.ids) {
+    const at = dates(id);
+    for (const { resource, from, load } of at ? loads(source.get(id), at) : []) {
+      load.forEach((l, k) => {
+        const cell = found.get(resource)![from + k]!;
+        if (l > 0) (cell.load += l), cell.tasks.push(id);
+      });
+    }
+  }
+  const overloads = [...found].flatMap(([resource, list]) =>
+    list.flatMap((cell, k) => (overAllocated(cell.load, cell.available) ? [{ resource, start: periods[k]!.start, end: periods[k]!.end, ...cell }] : [])),
+  );
+  /** By itself, `r` overloads a resource wherever it is put. */
+  const tooMuch = (r: unknown, at: Span): boolean => {
+    const cal = source.calendarOf(r);
+    const work = cal.workBetween(at.start, at.end);
+    return [at.start, ...periods.flatMap((p) => (p.start > at.start ? [p.start] : []))].every((start) => {
+      const end = work > 0 ? cal.add(start, work) : start;
+      if (start > at.start && end > periods.at(-1)!.end) return true;
+      return loads(r, { start, end }).some(({ resource, from, load }) => load.some((l, k) => l > 0 && overAllocated(l, cells.get(resource)!.available[from + k]!)));
+    });
+  };
+  const late = new Set(unresolved);
+  const why = (id: Id): LevelReason | undefined => {
+    const r = source.get(id);
+    const at = dates(id)!;
+    if (source.started(r)) return 'started';
+    if (source.constraints(r).some((c) => !MOVABLE.has(c?.type))) return 'pinned';
+    if (source.segments(r)) return 'split';
+    if (at.start < periods[0]!.start) return 'early';
+    const found = stuck.get(id);
+    return found ? (tooMuch(r, at) ? 'capacity' : found) : late.has(id) ? 'pushed' : undefined;
+  };
+  const reasons = new Map<Id, LevelReason>();
+  for (const id of new Set([...overloads.flatMap((one) => one.tasks), ...unresolved])) {
+    const reason = why(id);
+    if (reason) reasons.set(id, reason);
+  }
+  return { overloads, reasons };
 }
 
 export type LevelRefusal =
@@ -59,7 +159,7 @@ export type LevelRefusal =
   | { readonly kind: 'schedule'; readonly refusal: Refusal };
 
 export type LevelPlan =
-  | {
+  | ({
       readonly ok: true;
       /** Dates of the tasks leveling moves and the tasks they push, as `Preview.tasks`. */
       readonly tasks: ReadonlyMap<Id, Span>;
@@ -69,11 +169,11 @@ export type LevelPlan =
        * no period judges their load; they stay at the pushed place.
        */
       readonly unresolved: readonly Id[];
-    }
+    } & Partial<LevelLeft>)
   | { readonly ok: false; readonly refusal: LevelRefusal };
 
 export type LevelResult =
-  | { readonly ok: true; readonly moved: readonly Id[]; readonly unresolved: readonly Id[] }
+  | ({ readonly ok: true; readonly moved: readonly Id[]; readonly unresolved: readonly Id[] } & Partial<LevelLeft>)
   | { readonly ok: false; readonly refusal: LevelRefusal };
 
 /** What leveling reads from the store and the scheduler. The start of each task it moves is `starts`. */
@@ -91,8 +191,8 @@ export interface LevelSource<R> {
   predecessors(r: R): readonly Predecessor[] | undefined;
   assignments(r: R): readonly Assignment[];
   calendarOf(r: R): WorkCalendar;
-  /** Total slack per scheduled task, or the cycle refusal. */
-  slack(): ReadonlyMap<Id, number> | Refusal;
+  /** Every scheduled task as the store stands, with its slack, or the cycle refusal. */
+  slack(): ReadonlyMap<Id, ScheduledTask<string>> | Refusal;
   /** The resources that exist, with their calendar and capacity. */
   readonly resources: ReadonlyMap<Id, { readonly calendar: WorkCalendar; readonly capacity: Capacity }>;
   /** Tries `id` at `start` on top of the moves kept so far, as `preview` of them all would. */
@@ -123,7 +223,7 @@ const MOVABLE = new Set<Constraint['type'] | undefined>([undefined, 'ASAP', 'SNE
  * successor pushed) is not refused. Without one it stays at its earliest start and is unresolved. A task loading a target
  * resource that the moves push to end past the range, having ended in it, is unresolved too.
  */
-export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>): (LevelPlan & { ok: false }) | { readonly ok: true; readonly tasks: ReadonlyMap<Id, Span>; readonly unresolved: readonly Id[]; readonly starts: ReadonlyMap<Id, Minute> } {
+export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>): (LevelPlan & { ok: false }) | { readonly ok: true; readonly tasks: ReadonlyMap<Id, Span>; readonly unresolved: readonly Id[]; readonly starts: ReadonlyMap<Id, Minute>; readonly left?: LevelLeft | undefined } {
   const refuse = (refusal: LevelRefusal) => ({ ok: false, refusal }) as const;
   const periods = request.periods;
   if (periods.length === 0 || periods.some((p, i) => !(p.start < p.end) || (i > 0 && p.start < periods[i - 1]!.end))) return refuse({ kind: 'periods' });
@@ -180,7 +280,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     [...loadOf(r, at)].map(([resource, items]) => {
       const from = periodAt(Math.min(...items.map((x) => x.start)));
       const to = periodAt(Math.max(...items.map((x) => x.end)) - 1) + 1;
-      return { cell: cells.get(resource)!, from, load: resourceLoad(items, periods.slice(from, to), source.calendarOf(r), 0).map((c) => c.load) };
+      return { resource, cell: cells.get(resource)!, from, load: resourceLoad(items, periods.slice(from, to), source.calendarOf(r), 0).map((c) => c.load) };
     });
   /** The first period the load of `r` at `at` overloads, or -1. */
   const overloads = (r: R, at: Span): number => {
@@ -231,6 +331,8 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
   const current = new Map<Id, Span>();
   const datesOf = (id: Id) => current.get(id) ?? source.dates(source.get(id));
   const unresolved: Id[] = [];
+  /** Why each target task that found no place did not. */
+  const stuck = new Map<Id, LevelReason>();
   const priority = (id: Id) => request.priority?.(source.get(id)) ?? 0;
 
   /**
@@ -241,7 +343,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
   const live = new Map<Id, Ready>();
   const others = heap<Ready>((a, b) => a.seq < b.seq);
   const targeted = heap<Ready>(
-    (a, b) => (priority(b.id) - priority(a.id) || (slack.get(a.id) ?? Infinity) - (slack.get(b.id) ?? Infinity) || a.at!.start - b.at!.start || index.get(a.id)! - index.get(b.id)!) < 0,
+    (a, b) => (priority(b.id) - priority(a.id) || (slack.get(a.id)?.totalSlack ?? Infinity) - (slack.get(b.id)?.totalSlack ?? Infinity) || a.at!.start - b.at!.start || index.get(a.id)! - index.get(b.id)!) < 0,
   );
   let queued = 0;
   const enqueue = (id: Id, seq = queued++) => {
@@ -293,9 +395,17 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     }
     const cal = source.calendarOf(r);
     const work = cal.workBetween(at.start, at.end);
+    /** The latest end the request allows a delayed task. */
+    const limit = request.withinSlack ? Math.min(to, slack.get(id)?.lateEnd ?? -Infinity) : to;
+    let why: LevelReason = 'range';
+    const late = (end: Minute) => {
+      if (limit < to && end > limit) why = 'slack';
+      return end > limit;
+    };
     let placed = false;
     for (let candidate = at.start; candidate < to; ) {
       const guess = { start: candidate, end: work > 0 ? cal.add(candidate, work) : candidate };
+      if (candidate > at.start && late(guess.end)) break;
       const over = candidate === at.start ? overloads(r, at) : overloads(r, guess);
       let next: Span | undefined;
       if (over < 0) {
@@ -304,7 +414,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
           // The move pushes no task and adds no conflict, so its place is its start snapped to work time.
           const start = cal.next(candidate);
           const span = { start, end: work > 0 ? cal.add(start, work) : start };
-          if (span.end <= to && overloads(r, span) < 0) {
+          if (!late(span.end) && overloads(r, span) < 0) {
             source.place(id, candidate);
             untried.push(id);
             starts.set(id, candidate);
@@ -314,7 +424,8 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
         } else {
           const trial = source.move(id, candidate);
           const got = trial.ok ? (trial.got ?? at) : undefined;
-          if (trial.ok && got && got.end <= to && overloads(r, got) < 0) {
+          if (!trial.ok) why = 'schedule';
+          if (trial.ok && got && !late(got.end) && overloads(r, got) < 0) {
             starts.set(id, candidate);
             const changed = new Set(untried);
             for (const t of untried) current.delete(t);
@@ -341,10 +452,12 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     }
     if (!placed) {
       unresolved.push(id);
+      stuck.set(id, why);
       book(at);
     }
   }
-  if (starts.size === 0) return { ok: true, tasks: new Map(), unresolved, starts };
+  const explained = (tasks: ReadonlyMap<Id, Span>) => request.explain?.({ facts: { source, periods, cells, loads, tasks, unresolved, stuck } satisfies Facts<R> });
+  if (starts.size === 0) return { ok: true, tasks: new Map(), unresolved, starts, left: explained(new Map()) };
   const p = source.preview(starts);
   if (!p.ok) return refuse({ kind: 'schedule', refusal: p.refusal });
   const listed = new Set(unresolved);
@@ -352,5 +465,5 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
     const r = source.get(id);
     if (at.end > to && (source.dates(r)?.end ?? Infinity) <= to && !listed.has(id) && loadOf(r, at).size > 0) unresolved.push(id);
   }
-  return { ok: true, tasks: p.tasks, unresolved, starts };
+  return { ok: true, tasks: p.tasks, unresolved, starts, left: explained(p.tasks) };
 }

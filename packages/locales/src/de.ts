@@ -581,6 +581,18 @@ const gantt: LanguagePack['gantt'] = {
       locked: `${task} ist schreibgeschützt`,
       schedule: `${task}: die automatische Planung ergab andere Werte: ${fields?.join(', ')}`,
     })[kind],
+  levelReason: (reason, task) =>
+    `${task} ${{
+      started: 'hat begonnen',
+      pinned: 'hat ein festes Datum',
+      split: 'ist geteilt',
+      early: 'beginnt vor dem abgeglichenen Zeitraum',
+      capacity: 'braucht mehr, als im abgeglichenen Zeitraum je verfügbar ist',
+      slack: 'hat nicht genug Puffer für einen freien Platz',
+      schedule: 'würde auf einem freien Platz eine Einschränkung verletzen',
+      range: 'findet im abgeglichenen Zeitraum keinen freien Platz',
+      pushed: 'endet jetzt nach dem abgeglichenen Zeitraum',
+    }[reason]}`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

@@ -5,6 +5,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## Unreleased
 
 - [`flowact/gantt`](packages/gantt/README.md#versions-of-a-plan): `planDiff` and `planTable` compare two versions of a plan, as data and as rows of a Grid: added, removed, and moved tasks, and every other value, link, and resource that differs. `planSpans` draws a version under the bars, and `planRestore` puts all of one or chosen tasks back, in one undo step and through the automatic schedule, and says what it could not put back and why. The language packs have their words.
+- [`flowact/scheduling`](packages/scheduling/README.md#why-an-overload-is-left): with `explain: explainLevel`, leveling says which overloads are left and why each task stays: it has started, has a fixed date, has too little slack, needs more than there is, and so on. `withinSlack: true` levels without moving the finish of the project.
+- [`flowact/scheduling`](packages/scheduling/README.md#who-could-take-a-task-over): `suggestAssignees` lists who could take over a task of someone with too much, in order, with the dates and the load each would give. The app says who can do it and who comes first.
 
 ## 1.3.0 (2027-01-01)
 

@@ -565,6 +565,18 @@ const gantt: LanguagePack['gantt'] = {
       locked: `${task} est en lecture seule`,
       schedule: `${task}\u00a0: la planification automatique a donné d’autres valeurs\u00a0: ${fields?.join(', ')}`,
     })[kind],
+  levelReason: (reason, task) =>
+    `${task} ${{
+      started: 'a déjà commencé',
+      pinned: 'a une date fixe',
+      split: 'est fractionnée',
+      early: 'commence avant la période nivelée',
+      capacity: 'demande plus que ce qui est disponible à toute date de la période nivelée',
+      slack: 'n’a pas assez de marge pour une place libre',
+      schedule: 'enfreindrait une contrainte à une place libre',
+      range: 'ne trouve pas de place libre dans la période nivelée',
+      pushed: 'se termine maintenant après la période nivelée',
+    }[reason]}`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

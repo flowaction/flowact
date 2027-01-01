@@ -540,6 +540,7 @@ export interface PlanMessages {
     planFlag(on: boolean): string;
     planRestored(count: number, moved: number, left: number): string;
     planLeft(left: PlanLeftText): string;
+    levelReason(reason: LevelReason, task: string): string;
 }
 
 export interface PlanOptions<R, U = unknown> extends Omit<DateTextOptions, 'timeZone'> {

@@ -486,6 +486,58 @@ if (!done.ok) done.refusal.kind;                                           // 'p
 - Refusals (nothing is written). `connection.complete === false` gives `partial-data` (server computed mode, in which the load and links of unloaded tasks are unknown). A missing `assignments` mapping or missing `resources` gives `unsupported`/`resources`, a `project` of `{ end }` gives `forward`, and `gaps: 'compress'` gives `gaps-preserve`. No cells, zero-length cells, or cells out of order or overlapping give `periods`. Unknown resource ids give `unknown-resources`. Cycles and writes refused by `autoSchedule` give `schedule` (`reason` is a `Refusal`).
 - Cost. With 50 resources and 90 day cells, `planLevel` takes about 21 ms for 1,000 tasks and 0.72 to 0.81 s for 10,000 tasks.
 
+### Why an overload is left
+
+Give `explain: explainLevel`, and the result of `planLevel` and `level` also says what is still over-allocated and why. It is an export of its own, so an app that does not use it does not bundle it, and it changes no date.
+
+```ts
+import { explainLevel } from 'flowact/scheduling';
+
+const done = auto.level({ periods: cells, withinSlack: true, explain: explainLevel });
+if (done.ok) {
+  done.overloads; // [{ resource: 'bo', start, end, load: 960, available: 480, tasks: ['frames', 'paint'] }]
+  done.reasons;   // Map { 'paint' => 'slack' }
+}
+```
+
+`overloads` has one entry for each resource and period. It holds overloads that leveling had nothing to move for, too, which `unresolved` does not name. At least one of its `tasks` has a reason. One without a reason fitted when it took its place.
+
+| Reason | The task |
+|---|---|
+| `'started'` | Has an actual date. |
+| `'pinned'` | Has a constraint to a date or to a latest one, or ALAP. |
+| `'split'` | Is split into segments. |
+| `'early'` | Starts before the first period. |
+| `'capacity'` | Needs more than its resource has, by itself, at every place in the periods. |
+| `'slack'` | Would have to move further than its slack allows (`withinSlack`). |
+| `'schedule'` | Had a free place, and the schedule refused the move there, as when a successor must not start later. |
+| `'range'` | Finds no free place before the last period ends. |
+| `'pushed'` | Follows a delayed task and now ends after the last period, where no load is counted. |
+
+- The first reason in the table that holds is the one given.
+- `levelReason(reason, name)` in the `gantt` set of a language pack, and in `DEFAULT_PLAN_MESSAGES` of `flowact/gantt`, says it in words.
+- `withinSlack: true` moves a task no further than its slack allows, so the finish of the project stays, and with `projectKey` the finish of each. What needs more is left as it is.
+- Leveling goes through the tasks once, in the order above. It does not look for the shortest plan: another `priority` can leave less.
+
+### Who could take a task over
+
+`suggestAssignees` tries everyone who can do a task in the place of the one who has too much, each on the whole schedule, and writes nothing. Your functions say who can, and who comes first.
+
+```ts
+const list = suggestAssignees({
+  store, fields, scheduler: auto, resources, calendar, calendars,
+  task: 'paint', from: 'bo', periods: cells,
+  eligible: (person, task) => person.skills.includes(task.skill), // default: everyone
+  score: (one, person) => -person.rate,                           // the larger number first. Optional
+});
+list[0]; // { resource: 'di', start, end, over: 0, free: 1440, moved: [] }
+```
+
+- `start` and `end` are the dates of the task on the calendar of that resource, and `moved` the other tasks that move with it. `over` is the work minutes the resource then has too much in the periods, over all of its tasks, and `free` what it has left.
+- Without `score`, and where two are equal, the order is the least `over`, then the earliest `end`, then the most `free`.
+- A resource already on the task is not in the list, nor one the schedule refuses.
+- To take one, write the task's assignments with that `resource`. It is an edit like any other, with its own undo step.
+
 ## Type list
 
 Full signatures are in [`api/scheduling.api.md`](https://github.com/flowaction/flowact/blob/main/api/scheduling.api.md).
@@ -496,7 +548,7 @@ Full signatures are in [`api/scheduling.api.md`](https://github.com/flowaction/f
 | `schedule` input | `ScheduleInput` (`tasks`, `links`, `project`, `calendar`, `calendars`, `conflicts`, `gaps`, `statusDate`, `statusDates`, `outOfSequence`, `criticalPath`, `critical`, a `CriticalMeasure`), `ScheduleTask` (`kind: 'task'` takes either `duration` or the `segments` of a split task, so `duration` is `number \| undefined`. The length unit `durationUnit` is a `TaskDurationUnit` (`'work'`, `'elapsed'`) and is on `kind: 'task'` only. `projectKey` for several projects in one input), `WorkSegment` (`offset`, `duration`), `TaskKind` (`'task'`, `'milestone'`, `'summary'`), `ScheduleLink`, `LinkType` (`'FS'`, `'SS'`, `'FF'`, `'SF'`), `Actual` (`start`, `end` for a finished task, `remaining` for one under way), `ProjectAnchor` (`{ start }` or `{ end }`), `Constraint` (`ASAP`, `ALAP`, or a dated `DatedConstraintType`: `'SNET'`, `'SNLT'`, `'FNET'`, `'FNLT'`, `'MSO'`, `'MFO'`) |
 | `schedule` result | `ScheduleResult` (with `ok`: `tasks`, `changed`, `conflicts`, `criticalLinks`, `start`, `finish`, otherwise `cycles`), `ScheduledTask` (`start`, `end`, `cause`, `totalSlack`, `freeSlack`, `critical`, `earlyStart`, `earlyEnd`, `lateStart` and `lateEnd` only with the critical path on, `segments` for split tasks only), `Segment` (`start`, `end`), `Cause` (`kind` is `'link'`, `'constraint'`, `'project'`, `'fixed'`, `'children'`, `'actual'`, `'statusDate'`, `'current'`), `Conflict` (`task`, `violated`, `by`), `Cycle` (`tasks`, `links`). Invalid input is a `ScheduleError` (`code: 'invalid-input'`) |
 | Segments | `workSegments(calendar, list)` (normalizes a segment list, result `SegmentSpan`: `start`, `end`, `duration`, `kept`, `segments?`), `placeSegments(calendar, start, segments)` (segment times with the same alignment as the engine), edit functions `shiftSegments`, `moveSegment`, `resizeSegment`, `splitSegment`, `joinSegments`, record segment fields `SegmentField`, `SegmentValue`, `keySegments`, write value `SegmentWrite` (`TaskDates.segments`), `TaskTimes.segments` |
-| Store connection | `autoSchedule` mapping `TaskFieldMap` (at least one of `end` and `duration`, and `durationUnit` for a clock-time length), options `AutoScheduleOptions` (`project`, `calendar`, `calendars`, `resources`, `inheritCalendar`, `conflicts`, `gaps`, `statusDate`, `statusDates`, `outOfSequence`, `onConflict`, `zone`), result `AutoScheduler` (`preview`, `calendarOf`, `planLevel`, `level`, `setStatusDate`, `dispose`). Leveling request `LevelRequest` (`periods`, `resources?`, `priority?`, `connection?`), results `LevelPlan`, `LevelResult`, refusal `LevelRefusal`. `preview` result `Preview` (`{ ok: true, tasks, conflicts }` or `{ ok: false, refusal }`), refusal reason `Refusal` (`kind` is `'cycle'`, `'conflict'`, `'end-before-start'`, `'no-working-time'`, `'actual'`), `ScheduleRefusal` (`reason`) thrown by a refused commit |
+| Store connection | `autoSchedule` mapping `TaskFieldMap` (at least one of `end` and `duration`, and `durationUnit` for a clock-time length), options `AutoScheduleOptions` (`project`, `calendar`, `calendars`, `resources`, `inheritCalendar`, `conflicts`, `gaps`, `statusDate`, `statusDates`, `outOfSequence`, `onConflict`, `zone`), result `AutoScheduler` (`preview`, `calendarOf`, `planLevel`, `level`, `setStatusDate`, `dispose`). Leveling request `LevelRequest` (`periods`, `resources?`, `priority?`, `connection?`, `withinSlack?`, `explain?`), results `LevelPlan`, `LevelResult`, refusal `LevelRefusal`. `explainLevel` adds `LevelLeft` (`overloads` of `LevelOverload`, `reasons` of `LevelReason`). `suggestAssignees` takes an `AssigneeRequest` and returns `Assignee` (`resource`, `start`, `end`, `over`, `free`, `moved`). `preview` result `Preview` (`{ ok: true, tasks, conflicts }` or `{ ok: false, refusal }`), refusal reason `Refusal` (`kind` is `'cycle'`, `'conflict'`, `'end-before-start'`, `'no-working-time'`, `'actual'`), `ScheduleRefusal` (`reason`) thrown by a refused commit |
 | Fields | `DateField` (key with a `Minute` value), `WorkDuration` (`DurationField` with `basis: 'work'`), `Predecessor` (`source`, `type?`, `lag?`, `lagUnit?`), `FixedValue` (`'duration'`, `'units'`, `'work'`: the `TaskFieldMap.fixed` value) |
 | Time field reading | `TaskTimes` returned by `taskTimes(fields, zone)` (`start`, `end`, `duration`, `minute`, `write`, `differs`, `changed`, `segmentsChanged`, `predecessors`, `manual`, `active`, `actual`), written date set `TaskDates` (`start?`, `end?`, `duration?`) |
 | Assignments | `Assignment` (`TaskAssignment`, `LengthAssignment`, `DatesAssignment`, common `AssignmentBase`), `assignmentSpan`, `loadItems`, `AssignmentField`, `ResourceSource` (`records`, `calendar?`, `capacity?`), `Capacity` and `CapacityInterval` (`start?`, `end?`, `units`), `taskCalendars` result `TaskCalendars` (`calendars`, `key`, `hasWork`), load input `LoadItem`, store-wide overlap refusal `refuseOverlap` and options `OverlapOptions`, refusal error `OverlapRefusal` |

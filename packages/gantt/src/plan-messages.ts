@@ -1,3 +1,4 @@
+import type { LevelReason } from '@flowact/scheduling';
 import type { PlanChangeKind, PlanField, PlanLeft } from './plan-versions.ts';
 
 /** What `planLeft` says of one thing `planRestore` could not put back, with the names in place of the ids. */
@@ -25,6 +26,8 @@ export interface PlanMessages {
   /** `planRestore` is done: `count` tasks put back, `moved` other tasks moved by the schedule, `left` things not put back. */
   planRestored(count: number, moved: number, left: number): string;
   planLeft(left: PlanLeftText): string;
+  /** Why leveling left `task` where it is (`explainLevel`), for the app to show. */
+  levelReason(reason: LevelReason, task: string): string;
 }
 
 const CHANGES: Record<PlanChangeKind, string> = { added: 'Added', removed: 'Removed', moved: 'Moved', changed: 'Changed' };
@@ -51,6 +54,17 @@ const FIELDS: Record<PlanField, string> = {
   projectKey: 'Project',
   predecessors: 'Predecessor',
   assignments: 'Resource',
+};
+const REASONS: Record<LevelReason, string> = {
+  started: 'has started',
+  pinned: 'has a date it must keep',
+  split: 'is split',
+  early: 'starts before the dates leveled',
+  capacity: 'needs more than is there on any of the dates leveled',
+  slack: 'has too little slack to reach a free place',
+  schedule: 'would break a constraint in a free place',
+  range: 'finds no free place in the dates leveled',
+  pushed: 'now ends after the dates leveled',
 };
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -79,4 +93,5 @@ export const DEFAULT_PLAN_MESSAGES: PlanMessages = {
         return `${task}: the automatic schedule gave other values: ${fields?.join(', ')}`;
     }
   },
+  levelReason: (reason, task) => `${task} ${REASONS[reason]}`,
 };

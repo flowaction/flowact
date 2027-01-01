@@ -566,6 +566,18 @@ const gantt: LanguagePack['gantt'] = {
       locked: `${task}: 읽기 전용`,
       schedule: `${task}: 자동 일정으로 다른 값이 됨: ${fields?.join(', ')}`,
     })[kind],
+  levelReason: (reason, task) =>
+    `${task}: ${{
+      started: '이미 시작함',
+      pinned: '날짜가 고정됨',
+      split: '나뉘어 있음',
+      early: '평준화 기간보다 먼저 시작함',
+      capacity: '평준화 기간 어디에서도 가용량을 넘음',
+      slack: '빈자리까지 옮길 여유가 없음',
+      schedule: '빈자리로 옮기면 제약을 어김',
+      range: '평준화 기간에 빈자리가 없음',
+      pushed: '이제 평준화 기간보다 늦게 끝남',
+    }[reason]}`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

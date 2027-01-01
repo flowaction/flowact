@@ -558,6 +558,18 @@ const gantt: LanguagePack['gantt'] = {
       locked: `「${task}」は読み取り専用です`,
       schedule: `「${task}」：自動スケジュールにより別の値になりました：${fields?.join('、')}`,
     })[kind],
+  levelReason: (reason, task) =>
+    `${task}: ${{
+      started: 'すでに開始しています',
+      pinned: '日付が固定されています',
+      split: '分割されています',
+      early: '平準化の期間より前に始まります',
+      capacity: '平準化の期間のどこでも使える量を超えます',
+      slack: '空きのある位置まで動かす余裕がありません',
+      schedule: '空きのある位置では制約に反します',
+      range: '平準化の期間に空きがありません',
+      pushed: '平準化の期間より後に終わるようになりました',
+    }[reason]}`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

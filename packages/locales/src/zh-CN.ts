@@ -560,6 +560,18 @@ const gantt: LanguagePack['gantt'] = {
       locked: `“${task}”为只读`,
       schedule: `“${task}”：自动排程得出了其他值：${fields?.join('、')}`,
     })[kind],
+  levelReason: (reason, task) =>
+    `${task}：${{
+      started: '已开始',
+      pinned: '日期已固定',
+      split: '已拆分',
+      early: '开始时间早于平衡的时间范围',
+      capacity: '在平衡的时间范围内任何位置都超出可用量',
+      slack: '没有足够的时差移到空闲位置',
+      schedule: '移到空闲位置会违反限制',
+      range: '在平衡的时间范围内没有空闲位置',
+      pushed: '现在的结束时间晚于平衡的时间范围',
+    }[reason]}`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
