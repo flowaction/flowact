@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## 0.6.0 (2026-12-31)
+## Unreleased
 
 - **The default look changes**, all views and [`flowact/ui`](packages/ui/README.md): what is chosen now carries a thin line beside its tint, so a person who cannot tell light tints apart sees it. It is at the start edge of a selected row, a marked command, a tree row, and a chosen pivot field, and under an open tab, a pressed button, and the days of a range. A checkbox or radio with an error has a second ring. The size of nothing changes, and printed and exported output stays as it was. For the look from before, set `:root { --fs-selected-bar: 0px !important; --fs-check-invalid-width: 0px !important }`.
 - [`flowact/theme`](packages/theme/README.md): `--fs-selected-bar` and `--fs-check-invalid-width` are new. `--fs-selection-line` now keeps its contrast minimum on every fill it is drawn on, which moves it a little in some presets, and the red of `frost` and `symmetric` in the dark modes is lighter.
@@ -21,7 +21,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#a-grid-as-tall-as-its-rows): `autoHeight` makes a grid as tall as its rows. The page scrolls it, the header sticks to the page, and only the rows on the screen are drawn.
 - [`flowact/grid`](packages/grid/README.md#columns-on-a-narrow-screen): a column with a `priority` leaves a grid that is too narrow, and its value is shown and edited in the row's detail.
 
-## 0.6.0
+## 0.6.0 (2026-12-31)
 
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: three components. `Tour` leads through a screen one part at a time, `TableOfContents` follows the headings of a long page, and `FloatingPanel` is a window to move and size while the page stays usable.

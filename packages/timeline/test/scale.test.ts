@@ -169,6 +169,8 @@ test('a fiscal year starts quarters, years and stepped months at its first month
   assert.equal(quarters!.cells.length, 4);
   for (const fiscalYearStart of [0, 13, 1.5]) assert.throws(() => timeScale({ start: at(2026, 1, 1), end: at(2027, 1, 1), zoom: { ...zoom, rows: [{ unit: 'year', fiscalYearStart }] } }), RangeError);
   assert.throws(() => unitStart({ unit: 'year', fiscalYearStart: 4 }, at(2026, 1, 1), 1, 'persian'), RangeError);
+});
+
 test('fitZoom fits the days into the pane, and keeps a cell at its least width past it', () => {
   const rows = [{ unit: 'day' }] as const;
   assert.deepEqual(fitZoom('two', rows, 48, 14, 1400), { name: 'two', rows, pxPerDay: 100 });
