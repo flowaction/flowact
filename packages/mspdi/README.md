@@ -294,7 +294,7 @@ try {
     const tasks = createStore({ getId: (r) => r.id, records: file.tasks });
     const fields = mspdiFields(file, { actuals: true });
     const { calendar, calendars } = mspdiCalendars(file);
-    createGantt(el, { store: tasks, fields, calendar, calendars, summaryDates: 'stored' });
+    createGantt(el, { store: tasks, fields, calendar, calendars, summaryDates: 'stored', columns: [{ id: 'start', header: 'Start', time: fields.start }] });
   }
   for (const { line, message } of xer.problems) console.warn(line, message); // rows read in part or left out
   for (const { table, rows, fields } of xer.unread) console.warn(table, rows, fields); // tables and columns not read
