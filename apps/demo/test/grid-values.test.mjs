@@ -47,7 +47,7 @@ test('the set filter lists each value once and keeps a record one of whose value
   assert.deepEqual(await cells(tab), ['API, UI', 'UI', 'API v2', ''], 'the cell shows the whole field');
   await tab.getByLabel('Labels filter: All').click();
   assert.deepEqual(
-    await tab.$$eval('.fs-grid-pop label', (ls) => ls.map((l) => l.textContent)),
+    await tab.$$eval('.fs-grid-pop [role=listitem] label', (ls) => ls.map((l) => l.textContent)),
     ['(empty)', 'API', 'API v2', 'UI'],
     'one entry per value, named as the editor names it, and one for the record with no value',
   );

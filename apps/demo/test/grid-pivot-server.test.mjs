@@ -371,3 +371,21 @@ test('pivot refresh after an edit draws the new server values', { skip }, async 
   assert.equal((await again(tab)).focus, 'grid');
   await tab.close();
 });
+
+test('a range that moves goes out as its dates, and an operator the server never declared is not sent', { skip }, async () => {
+  const { tab } = await open('');
+  await settled(tab);
+  const filter = (filters) => tab.evaluate((f) => window.grid.setColumnState({ ...window.grid.getColumnState(), filters: f }), filters);
+  await filter({ start: { kind: 'relative', unit: 'year', from: -20, to: 20 } });
+  await settled(tab);
+  const sent = await tab.evaluate(() => window.server.requests.map((r) => r.query?.filters));
+  assert.equal(sent.length, 2);
+  const year = new Date().getUTCFullYear();
+  assert.deepEqual(sent[1], { start: { kind: 'date', from: `${year - 20}-01-01`, to: `${year + 20}-12-31` } });
+  assert.equal(await tab.evaluate(() => window.grid.getColumnState().filters.start.kind), 'relative', 'the state keeps the range');
+  await filter({ kind: { kind: 'text', op: 'endsWith', value: 'zzz' } });
+  await settled(tab);
+  const s = await state(tab);
+  assert.deepEqual([s.requests, s.refusal, (await totals(tab)).at(-1)], [2, null, 0], 'the grid computes it from the store instead');
+  await tab.close();
+});

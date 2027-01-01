@@ -144,7 +144,7 @@ test('a set filter on a time column lists its values in the locale', { skip }, a
     await tab.evaluate(() => window.grid.setColumns(window.columns.map((c) => (c.id === 'start' ? { ...c, type: 'set' } : c))));
     await frames(tab);
     await tab.getByLabel('Start filter: All').click();
-    const got = await tab.$$eval('.fs-grid-pop label', (ls) => ls.map((l) => l.textContent));
+    const got = await tab.$$eval('.fs-grid-pop [role=listitem] label', (ls) => ls.map((l) => l.textContent));
     return { tab, got };
   };
   const plain = await labels({});
