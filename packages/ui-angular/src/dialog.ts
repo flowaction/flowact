@@ -22,7 +22,7 @@ export const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="d
       }
     </div>
   </ng-container>`;
-export const IMPORTS = [DialogRoot, DialogContent, DialogTitle, DialogDescription, DialogClose, FsMount, FsAttrs];
+const IMPORTS = [DialogRoot, DialogContent, DialogTitle, DialogDescription, DialogClose, FsMount, FsAttrs];
 // A plain `title="…"` also stays on the element, where the browser shows it as a tooltip over the whole window.
 export const HOST = { '[attr.title]': 'null', '[style.display]': `'contents'` };
 
