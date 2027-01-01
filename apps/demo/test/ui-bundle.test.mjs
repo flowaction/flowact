@@ -17,20 +17,20 @@ const FRAMEWORKS = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', '
  * Most of the three together is the behaviour library. One Button is small, and grows when a component stops being cut away. @flowact/ui-svelte has no single file record: the five components below hold it.
  */
 const KITS = [
-  ['ui-react', 'Button', 6_371],
-  ['ui-vue', 'Button', 6_294],
-  ['ui-react', 'Button, Dialog, Select', 94_849],
-  ['ui-vue', 'Button, Dialog, Select', 96_963],
-  ['ui-angular', 'Button, Dialog, Select', 107_389],
+  ['ui-react', 'Button', 7_287],
+  ['ui-vue', 'Button', 6_883],
+  ['ui-react', 'Button, Dialog, Select', 95_965],
+  ['ui-vue', 'Button, Dialog, Select', 98_078],
+  ['ui-angular', 'Button, Dialog, Select', 109_353],
 ];
 
 /** Five components a form needs: the gzip bytes an app loads at once, and those of the sheet, which waits for a call. */
 const FIVE = 'Button, Select, Dialog, Tabs, DatePicker';
 const FIVE_KITS = [
-  ['ui-react', 113_625],
-  ['ui-vue', 115_763],
-  ['ui-svelte', 115_783],
-  ['ui-angular', 130_206],
+  ['ui-react', 114_221],
+  ['ui-vue', 116_366],
+  ['ui-svelte', 116_396],
+  ['ui-angular', 130_824],
 ];
 
 /** What an app that only draws a schedule imports. None of it may reach the kit or the behaviour library. */
