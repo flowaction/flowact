@@ -21,7 +21,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#row-numbers): `rowNumbers` adds a column that numbers the rows as they are shown, over groups, filters, and pages, on screen and in the PDF and the picture.
 - [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
 - [`flowact/grid`](packages/grid/README.md#flash-on-change): `flashChanges` marks a cell for a moment when its value changes from outside, with a ring and an arrow, and not for a person who asked for less motion.
-- [`flowact/grid`](packages/grid/README.md#pivot): in a pivot, `pivotResize` lets the user set the widths of the columns, which the column state keeps and restores; a value can show as a running total down the rows or across the columns; and `fn: 'own'` takes the column's own `aggregate` function. The settings panel offers the last two.
+- [`flowact/grid`](packages/grid/README.md#pivot): in a pivot, `pivotResize` lets the user set the widths of the columns, which the column state keeps and restores; a value can show as a running total down the rows or across the columns; and `fn: 'own'` takes the column's own `aggregate` function. The settings panel offers the last two with `moreValues`, and looks as before without it.
 
 ## 0.7.0 (2027-01-01)
 

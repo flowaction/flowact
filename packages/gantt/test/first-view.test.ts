@@ -47,3 +47,8 @@ test('collapsed tasks, groups, and the limit are those of the Gantt', () => {
   const groups = cells(ganttFirstView({ ...options, fields: { start: 'start', end: 'end' } as GanttOptions<Task>['fields'], groupBy: [{ value: (t) => t.team ?? null }] }));
   assert.ok(groups.some((r) => r.length === 1 && r[0]!.startsWith('A') && r[0]!.endsWith('2026-03-02 09:00 to 2026-03-03 09:00')), JSON.stringify(groups));
 });
+
+test('no cell covers another, as in the task list', () => {
+  const columns = options.columns.map((c, d) => (d ? c : { ...c, colSpan: () => 2 }));
+  assert.equal(ganttFirstView({ ...options, columns }), ganttFirstView(options));
+});

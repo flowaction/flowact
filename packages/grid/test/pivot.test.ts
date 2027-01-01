@@ -511,3 +511,10 @@ test('the conditions behind every cell of random pivots pick the records the cel
   assert.equal(part.behind(part.lines[0]!.id, part.columns[1]!.id), null, 'a range from within a day has no date filter');
   assert.equal(part.behind('["none"]', part.columns[1]!.id), null);
 });
+
+test('the header of a running total reads the default text where the app has words for the shares alone', () => {
+  const pivotShare = ((show: string) => ({ 'percent-of-total': 'of all' })[show]) as never;
+  const header = (show: 'percent-of-total' | 'running-total-down') =>
+    (pivotPlan({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show }] }, defs, { zone: 'UTC', msgs: { ...DEFAULT_MESSAGES, pivotShare }, text: EN, loc: undefined }).view(TASKS, {}) as PivotView).columns[1]!.header;
+  assert.deepEqual([header('percent-of-total'), header('running-total-down')], ['Cost sum of all', 'Cost sum running total down']);
+});

@@ -24,3 +24,9 @@ test('the first HTML has one cell over the columns', () => {
   assert.match(html, /<td colspan="2"><span dir="auto">b<\/span><\/td><\/tr>/);
   assert.match(html, /<td><span dir="auto">a<\/span><\/td><td><span dir="auto">xa<\/span><\/td>/);
 });
+
+test('the search of the first HTML finds nothing under a wide cell', () => {
+  const source = createStore({ getId: (r: { id: string }) => r.id, records: [{ id: 'a' }, { id: 'b' }] });
+  const html = gridFirstView({ source, columns: [{ id: 'id', header: 'Id', value: (r) => r.id, colSpan: (r) => (r.id === 'b' ? 2 : 1) }, { id: 'x', header: 'X', value: () => 'word' }], search: { text: 'word' } });
+  assert.deepEqual([...html.matchAll(/<span dir="auto">([^<]*)<\/span>/g)].map((m) => m[1]), ['a', 'word']);
+});

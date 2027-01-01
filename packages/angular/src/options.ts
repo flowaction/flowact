@@ -201,6 +201,7 @@ export const PIVOT_PANEL = {
   onColumnStateChange: 'callback',
   locale: 'recreate',
   calendarSystem: 'recreate',
+  moreValues: 'recreate',
   messages: 'recreate',
   icons: 'recreate',
 } as const satisfies Table<PivotPanelOptions<unknown>>;

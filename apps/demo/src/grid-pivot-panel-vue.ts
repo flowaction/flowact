@@ -3,7 +3,7 @@ import type { ColumnState, Grid as GridEngine, GridPivot } from '@flowact/grid';
 import { Grid, PivotPanel } from '@flowact/vue';
 import { createApp, h, ref, shallowRef } from 'vue';
 import { LOCALE } from './messages.ts';
-import { options, store, type GridPivotPanelDemo, type Task } from './grid-pivot-setup.ts';
+import { moreValues, options, store, type GridPivotPanelDemo, type Task } from './grid-pivot-setup.ts';
 
 const pivot = shallowRef<GridPivot>(options.pivot);
 const columnState = shallowRef<ColumnState>();
@@ -14,6 +14,7 @@ createApp({
   setup: () => () => [
     h(PivotPanel, {
       columns: options.columns,
+      moreValues,
       pivot: pivot.value,
       ...(columnState.value && { columnState: columnState.value }),
       ...LOCALE,

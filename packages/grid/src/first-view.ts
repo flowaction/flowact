@@ -68,6 +68,9 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   const byId = new Map(shownDefs.map((d) => [d.id, d]));
   const settings = state.columns.filter((c) => !c.hidden && byId.has(c.id));
   const cols = settings.map((c) => byId.get(c.id)!);
+  const left = settings.filter((c) => c.pin === 'start').length;
+  const right = cols.length - settings.filter((c) => c.pin === 'end').length;
+  const tree = cols.findIndex((c) => c.id === (pivot ? shownDefs[0]?.id : (options.treeColumn ?? columns[0]?.id)));
 
   let totals: DerivedRows['totals'] | undefined;
   let rows: readonly Row[];
@@ -81,7 +84,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   else {
     const words = options.search && options.search.filter !== false ? searchWords(options.search.text) : [];
     const wanted = queryOf(defs, state, query, zone);
-    const finder = words.length ? createFinder(cellText(cols), words) : null;
+    const finder = words.length ? createFinder(cellText(cols), words, (r) => headsOf(cols, r, left, right, tree)) : null;
     const own = wanted.filter;
     const ids = options.rowOrder && !wanted.sort?.length ? rankedIds(source, rankingOf(options.rowOrder)) : null;
     const ordered: RowSource<R> = ids ? { ids: () => ids, get: (id) => source.get(id) } : source;
@@ -104,7 +107,6 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
     }
   }
 
-  const tree = cols.findIndex((c) => c.id === (pivot ? shownDefs[0]?.id : (options.treeColumn ?? columns[0]?.id)));
   const limit = firstViewRows(first);
   const text = (c: Column<R>, r: R): string => screenText(c, c.value(r), r);
   const total: FirstViewRow[] = pview?.total
@@ -113,8 +115,6 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
       ? [{ cells: cols.map((c, d) => (c.agg ? aggText(c, totals[c.id], msgs.aggregate) : d === tree ? msgs.total : '')) }]
       : [];
   const onTop = options.pinnedRows?.totals === 'top';
-  const left = settings.filter((c) => c.pin === 'start').length;
-  const right = cols.length - settings.filter((c) => c.pin === 'end').length;
   const mode = options.groupTotals;
   const [from, to] = mode ? nameSpan(cols, left, right) : [0, 0];
   const drawn = rows.slice(0, limit).map((row): FirstViewRow => {

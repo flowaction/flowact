@@ -176,7 +176,8 @@ export function kanbanColumnEdit(core: KanbanColumnEditContext): KanbanColumnEdi
     input.addEventListener('keydown', (e) => {
       // The board's own keys, its undo among them, are not for a field.
       e.stopPropagation();
-      if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+      // Safari sends the Enter that ends a composition after compositionend, with only keyCode 229 to mark it.
+      if (e.isComposing || e.keyCode === 229 || (e.key !== 'Enter' && e.key !== 'Escape')) return;
       e.preventDefault();
       if (e.key === 'Enter') saveName(true);
       else endNaming(true);

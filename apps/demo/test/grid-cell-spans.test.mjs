@@ -109,3 +109,41 @@ test('a wide cell that starts left of the view stays, and an edit under one that
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('the search finds nothing under a wide cell', { skip }, async () => {
+  const tab = await open('spans');
+  await tab.evaluate(() => window.grid.setSearch({ text: '5' }));
+  await frames(tab);
+  assert.deepEqual(await tab.evaluate(() => window.grid.getRows().rows.map((r) => r.id)), ['e'], '5 is under the wide cells of c and d');
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test('a fill takes no value from under a wide cell', { skip }, async () => {
+  const tab = await open('spans');
+  const row = (id) => tab.evaluate((id) => { const { jan, feb, mar, state, owner } = window.store.get(id); return [jan, feb, mar, state, owner]; }, id);
+  await tab.locator('[aria-colspan="3"]').first().click();
+  await tab.evaluate(() => window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: ['c', 'd', 'e'], cols: ['jan', 'feb', 'mar'] }] }));
+  await press(tab, 'ControlOrMeta+d');
+  await frames(tab);
+  assert.deepEqual((await row('e')).slice(0, 3), ['On hold', 6, 7]);
+  await tab.evaluate(() => window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: ['c'], cols: ['jan', 'feb', 'mar'] }] }));
+  await press(tab, 'Alt+Enter', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Enter');
+  await frames(tab);
+  assert.deepEqual((await row('c')).slice(3), ['On hold', 'On hold']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test('a plain grid draws every cell, and so do its sheet and its picture', { skip }, async () => {
+  const tab = await open('spans', 'lean');
+  assert.equal((await cells(tab, 'c')).length, 6);
+  const out = await tab.evaluate((font) => {
+    const texts = (items) => items.flatMap((x) => (x.items ? texts(x.items) : x.kind === 'text' ? [x.text] : []));
+    const sheet = window.gridSheet(window.grid);
+    return [sheet.rows[3].cells, sheet.merges ?? null, texts(window.gridScene(window.grid, { fonts: [window.readFont(new Uint8Array(font))] }).items[1].items[3].items)];
+  }, FONT);
+  assert.deepEqual(out, [['c', 'On hold', 4, 5, 'State c', 'Owner c'], null, ['c', 'On hold', '4', '5', 'State c', 'Owner c']]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

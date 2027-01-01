@@ -295,3 +295,31 @@ test('a duration column exports minutes/1440 with the duration format; CSV keeps
   assert.deepEqual((await readXlsx(await toXlsx({ sheets: [sheet] }))).sheets[0]!.rows.slice(1), xlsx, 'XLSX reads back as written');
   assert.deepEqual(body('xlsx', { columns: [{ id: 'work', format: 'integer' }, { id: 'spent', format: 'duration' }] })[0], [{ value: 720, style: { format: 'integer' } }, dur(90)], 'a chosen number format keeps minutes; a chosen duration format keeps day fractions');
 });
+
+interface Plan {
+  readonly jan: number | string;
+  readonly feb: number;
+  readonly mar: number;
+  readonly total: number;
+}
+/** jan to mar and a total pinned at the end, over one record, as the grid shows them. */
+function planSheet(spans: Partial<Record<keyof Plan, number>>, columns?: readonly string[], hidden: readonly string[] = []) {
+  const ids = ['jan', 'feb', 'mar', 'total'] as const;
+  const made = new Map(ids.map((id) => [id as string, [resolveColumn<Plan>({ id, header: id, value: (r) => r[id], ...(spans[id] && { colSpan: () => spans[id]! }) }, 'UTC'), { id, width: 100, pin: id === 'total' ? 'end' : null, hidden: hidden.includes(id) }] as const]));
+  const shown = ids.filter((id) => !hidden.includes(id));
+  const record: Plan = { jan: 1, feb: 2, mar: 3, total: 999 };
+  const layout = { cols: shown.map((id) => made.get(id)![0]), left: 0, right: shown.length - 1, tree: -1 };
+  const view = { name: 'T', shown, layout, column: (id: string) => made.get(id), treeId: undefined, derived: deriveRows({ ids: () => [1], get: () => record }, {}), get: () => record, groupBy: undefined, messages: DEFAULT_MESSAGES };
+  const sheet = sheetOf(view, 'csv', columns && { columns: columns.map((id) => ({ id })) });
+  return [(sheet.rows[1] as { cells: unknown[] }).cells, sheet.merges?.map((m) => [m.col, m.cols])];
+}
+
+test('a wide cell of the sheet covers what it covers on screen, and a value seen there is never left out', () => {
+  assert.deepEqual(planSheet({ mar: 3 }), [[1, 2, 3, 999], undefined], 'it ends where its side does');
+  assert.deepEqual(planSheet({ jan: 9 }), [[1, null, null, 999], [[0, 3]]]);
+  assert.deepEqual(planSheet({ jan: 3 }, ['jan', 'total']), [[1, 999], undefined], 'the column beside it in the sheet alone');
+  assert.deepEqual(planSheet({ jan: 3 }, ['jan', 'mar', 'total']), [[1, null, 999], [[0, 2]]]);
+  assert.deepEqual(planSheet({ jan: 3 }, ['mar', 'jan']), [[null, 1], undefined], 'the covered column first');
+  assert.deepEqual(planSheet({ jan: 3 }, ['feb', 'total']), [[2, 999], undefined], 'the cell over it is not in the sheet');
+  assert.deepEqual(planSheet({ jan: 2 }, ['jan', 'feb', 'mar'], ['feb']), [[1, 2, null], undefined], 'a hidden column has its own cell');
+});

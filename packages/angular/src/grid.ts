@@ -249,8 +249,9 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly pasted = new EventEmitter<PasteResult>();
   /** The user opened or shut a detail: every record whose detail is open now. */
   @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
-  /** The page shown or the number of pages changed. */
+  /** What the numbers in the selected cells add up to changed. Null without a selected cell. */
   @Output() readonly selectionSummaryChange = new EventEmitter<SelectionSummary | null>();
+  /** The page shown or the number of pages changed. */
   @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
   @Output() readonly queryChange = new EventEmitter<RowQuery<R>>();
@@ -350,6 +351,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   /** The grid's `locale` and `calendarSystem`. See `PivotPanelOptions.locale`. A change recreates the panel. */
   @Input() locale?: string | undefined;
   @Input() calendarSystem?: string | undefined;
+  /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
+  @Input() moreValues?: boolean | undefined;
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<PivotPanelMessages> | undefined;
   @Input() icons?: PivotPanelOptions<R>['icons'];

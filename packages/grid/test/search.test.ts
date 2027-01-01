@@ -92,3 +92,9 @@ test('a search over 100,000 rows by 12 columns filters in under 100 ms once the 
   console.log(`search 100,000 x 12: first ${first.toFixed(0)} ms (text made), best of the next five ${ms.toFixed(1)} ms`);
   timing.ok(ms < 100, `${ms.toFixed(1)} ms, with the text made in the first search`);
 });
+
+test('a word under a wider cell is not found', () => {
+  const find = createFinder(cellText(cols()), searchWords('1,200'), (r: Item) => (r.id === 0 ? [0, 0, 2, 3] : null));
+  assert.deepEqual(items.map((r) => find.match(r)), [false, false, true]);
+  assert.deepEqual(items.map((r) => find.found(r)), [[], [], [1]]);
+});

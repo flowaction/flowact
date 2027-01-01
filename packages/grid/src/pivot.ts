@@ -33,7 +33,7 @@ import { type DateTextOptions, type TimeField, type TimeValue } from '@flowact/t
 import type { DurationUnits } from '@flowact/time-editor';
 import { normalizeState, optionText, resolveColumn, timeOf, timeText, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type LocalText } from './columns.ts';
 import { pivotCalendar, unitText } from './group.ts';
-import type { GridMessages } from './messages.ts';
+import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import { pivotRows } from './parts/pivot.ts';
 import { bold, dateCell, MAX_LEVEL, PX_PER_CHAR, text, type SheetFormat } from './sheet.ts';
 
@@ -409,13 +409,15 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
   };
 
   let percent: Intl.NumberFormat | undefined;
+  /** An app's text may know the shares alone, and answers nothing for a running total. */
+  const shareText = (show: PivotShow): string => msgs.pivotShare(show) ?? DEFAULT_MESSAGES.pivotShare(show);
   /** The value as a share, when it is one. The number stays the aggregate the share is made of. */
   const shareOf = (v: GridPivotValue, whole: Value<R>): Value<R> => {
     if (v.show === undefined) return whole;
     if (!showsOf(columnOf(v.column).date, v.fn).includes(v.show)) throw new RangeError(`pivot value ${v.fn} of column "${v.column}" does not show as "${v.show}"`);
-    if (v.show.startsWith('running')) return { ...whole, of: v.show, header: `${whole.header} ${msgs.pivotShare(v.show)}` };
+    if (v.show.startsWith('running')) return { ...whole, of: v.show, header: `${whole.header} ${shareText(v.show)}` };
     const f = (percent ??= new Intl.NumberFormat(loc ? textOptions.locale : 'en-US', { style: 'percent', maximumFractionDigits: 1 }));
-    return { ...whole, of: v.show, header: `${whole.header} ${msgs.pivotShare(v.show)}`, show: (n) => f.format(n), cell: (n, format) => (format === 'xlsx' ? { value: n, style: { format: 'percent-decimal' } } : n) };
+    return { ...whole, of: v.show, header: `${whole.header} ${shareText(v.show)}`, show: (n) => f.format(n), cell: (n, format) => (format === 'xlsx' ? { value: n, style: { format: 'percent-decimal' } } : n) };
   };
   const valueOf = (v: GridPivotValue, k: number): Value<R> => {
     const { def, col, date } = columnOf(v.column);

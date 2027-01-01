@@ -1487,6 +1487,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     calendarSystem: {
         type: StringConstructor;
     };
+    moreValues: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
     };
@@ -1517,6 +1520,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     calendarSystem: {
         type: StringConstructor;
     };
+    moreValues: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
     };
@@ -1526,7 +1532,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
 }>> & Readonly<{
     onColumnStateChange?: (_: ColumnState) => any;
     onPivotChange?: (_: GridPivot) => any;
-}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {
+    moreValues: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     series: {

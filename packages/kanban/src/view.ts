@@ -1188,7 +1188,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     cancelButton.addEventListener('click', cancel);
     // The dialog's own Escape fires its close event a task later; this ends the session at once. A control that uses Escape itself prevents its default.
     dialog.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       cancel();
     });

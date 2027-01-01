@@ -49,3 +49,11 @@ test('mixed cells say how many are numbers, one column keeps its format, and eac
   assert.equal(await plain.locator('.fs-grid-status').count(), 0);
   await plain.close();
 });
+
+test('a selection the grid is made with is added up at once', { skip }, async () => {
+  const tab = await open('sums', 'picked');
+  assert.match(await tab.locator('.fs-grid-status').textContent(), /Count 2 · Sum 5 /);
+  assert.deepEqual(await tab.evaluate(() => [window.sums.map((s) => s?.sum), window.grid.getSelectionSummary().sum]), [[5], 5]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

@@ -111,6 +111,8 @@ export function rowEditing<R>(core: Core<R>) {
     for (const c of cols) items.push(open(c, c.id === col ? typed : null));
     active = items.find((i) => i.col === col) ?? (items[0] as Item);
     let sent: readonly CellWrite<R>[] = [];
+    /** Whether the cell still takes its edit: the record may have changed, and another cell may cover it now. */
+    const takes = (i: Item): boolean => opens(defOf(i.col), id);
     const draft = (i: Item): Scalar | Error => readDraft(i.own.control, defOf(i.col) as Column<R>, record());
     const headed = (i: Item): string => defOf(i.col)?.header ?? i.col;
 
@@ -175,7 +177,8 @@ export function rowEditing<R>(core: Core<R>) {
         };
         return waiting.length ? Promise.all(waiting).then(wrong) : wrong();
       },
-      cells: () => sent,
+      // Without those that stopped taking an edit while a check ran, which are not saved.
+      cells: () => (sent = sent.filter((c) => opens(c.def, id))),
       paint(kind, note) {
         const some = items.some((i) => i.error !== undefined);
         for (const i of items) {
@@ -193,6 +196,24 @@ export function rowEditing<R>(core: Core<R>) {
       look() {
         const now = record();
         const kept: string[] = [];
+        const gone = items.filter((i) => !takes(i));
+        if (gone.length === items.length) {
+          cancelEdit();
+          return announce(msgs.editDiscarded(headed(active)));
+        }
+        for (const i of gone) {
+          if (!same(draft(i), i.start)) kept.push(msgs.editDiscarded(headed(i)));
+          items.splice(items.indexOf(i), 1);
+          if (i === active) {
+            active = items[0] as Item;
+            // Before the other editor goes: focus that leaves the row would save it.
+            if (i.own.wrap.contains(focused())) focusEditor(active.own.control);
+          }
+          i.own.control.destroy?.();
+          i.own.wrap.parentElement?.removeAttribute('data-editing');
+          i.own.wrap.remove();
+        }
+        if (gone.length) redrawDetails();
         for (const i of items) {
           const def = defOf(i.col) as Column<R>;
           const value = def.value(now);
@@ -204,6 +225,8 @@ export function rowEditing<R>(core: Core<R>) {
           }
           const had = i.own.wrap.contains(focused());
           const was = i.own;
+          // What was wrong with the value that is gone says nothing of this one.
+          delete i.error;
           Object.assign(i, open(def, null));
           was.control.destroy?.();
           was.wrap.replaceWith(i.own.wrap);
@@ -229,7 +252,9 @@ export function rowEditing<R>(core: Core<R>) {
           return active.own.msg;
         },
         control: {
-          el: active.own.control.el,
+          get el() {
+            return active.own.control.el;
+          },
           read: () => null,
           ownsKey: (e) => active.own.control.ownsKey?.(e) === true,
           ownsFocus: (el) => items.some(({ own }) => partOf(own.wrap, el, (x) => own.control.ownsFocus?.(x) === true)),

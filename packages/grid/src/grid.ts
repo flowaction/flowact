@@ -1201,7 +1201,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       return width > 120 ? { ...c, width } : c;
     });
   };
-  const withSelect = (cols: readonly ColumnDef<R>[]): readonly Column<R>[] => {
+  const withSelect = (given: readonly ColumnDef<R>[]): readonly Column<R>[] => {
+    // A plain grid draws no wide cell, so none of its outputs may find one in the layout either.
+    const cols = parts.spans ? given : given.map(({ colSpan: _c, ...c }): ColumnDef<R> => c);
     const resolved = fitWidths(cols.map((c) => serve(resolveColumn(c, zone, msgs, loc, options.timeEditorMessages?.units))), cols);
     const tools = toolsOf(cols);
     return tools.length ? [...tools, ...resolved.filter((c) => !TOOLS.has(c.id))] : resolved;
@@ -2336,6 +2338,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       if (focused() !== had) (had as HTMLElement).focus({ preventScroll: true });
       return;
     }
+    // The cell that had it may hold another editor by now, or none, and the edit has handed the focus on.
+    if (had && !had.isConnected && inEditor(focused())) return;
     if (!had || (had.isConnected && had !== grid && !had.classList.contains('fs-grid-cell'))) return;
     (cellAt(focus) ?? grid).focus({ preventScroll: true });
   };
@@ -3075,18 +3079,23 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const rows = recordsBetween(derived.rows, from.top, from.bottom);
     const cols = dataCols(from.left, from.right);
     const get = (id: Id): R => source.get(id) as R;
+    /** The values to go on from: what a wider cell covers is not there to be copied. */
+    const seen = (ids: readonly Id[], from: readonly Column<R>[]): Scalar[] => ids.flatMap((id) => from.flatMap((def) => (spans?.covered(id, def.id) ? [] : def.value(get(id)))));
     const cells: Pasted<R>[] = [];
     if (t.down) {
       const targets = recordsBetween(derived.rows, from.bottom + 1, t.at);
       for (const def of cols) {
-        if (!def.set) continue;
-        const values = fillValues(rows.map((id) => def.value(get(id))), targets.length);
+        const own = seen(rows, [def]);
+        if (!def.set || !own.length) continue;
+        const values = fillValues(own, targets.length);
         targets.forEach((id, k) => cells.push({ id, def, value: values[k] ?? null, record: get(id) }));
       }
     } else {
       const targets = dataCols(from.right + 1, t.at);
       for (const id of rows) {
-        const values = fillValues(cols.map((def) => def.value(get(id))), targets.length);
+        const own = seen([id], cols);
+        if (!own.length) continue;
+        const values = fillValues(own, targets.length);
         targets.forEach((def, k) => {
           if (def.set) cells.push({ id, def, value: values[k] ?? null, record: get(id) });
         });
@@ -4508,6 +4517,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const wideLay = (): Layout<R> => (lay.folded.length ? layoutOf(defs, state.columns, treeId()) : lay);
   const sheetView = (): SheetView<R> => ({
     name: options.label ?? msgs.sheet,
+    layout: wideLay(),
     shown: wideLay().cols.flatMap((c) => (TOOLS.has(c.id) ? [] : [c.id])),
     column(id) {
       const col = TOOLS.has(id) ? undefined : defs.find((c) => c.id === id);

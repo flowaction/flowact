@@ -159,6 +159,10 @@ test('F2 and a double click rename a column in place', { skip }, async () => {
   await page.keyboard.press('Enter');
   await heard(page, 'That name is taken');
   assert.equal(await field.getAttribute('aria-invalid'), 'true');
+  // Safari sends the Enter and the Escape that end a composition after it, with only the key code to mark them.
+  await field.fill('Chec');
+  await field.evaluate((el) => ['Enter', 'Escape'].forEach((key) => el.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode: 229, bubbles: true, cancelable: true }))));
+  assert.equal(await field.inputValue(), 'Chec');
   await field.fill('Check');
   await page.keyboard.press('Enter');
   await heard(page, 'Renamed column C to Check');

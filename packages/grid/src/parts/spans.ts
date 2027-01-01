@@ -30,6 +30,7 @@ export function cellSpans<R>(core: Core<R>) {
   const end = (i: number, d: number): number => endOf(headsAt(i), d);
   return {
     head, end,
+    heads: headsFor,
     covered(id: Id, col: string): boolean {
       const d = pos.col(col);
       return (headsFor(source.get(id))?.[d] ?? d) !== d;

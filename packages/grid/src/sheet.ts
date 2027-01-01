@@ -7,10 +7,10 @@
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
-import type { PlainGrid } from './grid.ts';
+import type { Layout, PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GroupTotals } from './rows.ts';
-import { endOf, headsOf } from './span.ts';
+import { headsOf } from './span.ts';
 import { STATE } from './state.ts';
 
 /**
@@ -125,6 +125,8 @@ export interface SheetView<R> {
   readonly shown: readonly string[];
   /** A data column with its setting, hidden ones included. */
   readonly column: (id: string) => readonly [Column<R>, ColumnSetting] | undefined;
+  /** The columns as they stand on screen, which say what a cell covers (`colSpan`). Without them none covers another. */
+  readonly layout?: Pick<Layout<R>, 'cols' | 'left' | 'right' | 'tree'>;
   readonly treeId: string | undefined;
   readonly derived: DerivedRows;
   /** The summary row stands above the rows, not after them. */
@@ -194,6 +196,9 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   });
   rows.push(out.map((o) => bold(o.header ?? o.col.header)));
   const flat = options.rows === 'selected';
+  const lay = view.layout;
+  /** Where each column of the sheet stands on screen, -1 for a hidden one. */
+  const spots = out.map((o) => lay?.cols.indexOf(o.col) ?? -1);
   const totals = !flat && cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
   if (view.totalsOnTop) rows.push(...totals);
   for (const row of derived.rows) {
@@ -209,11 +214,15 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     }
     const record = view.get(row.id);
     const level = flat ? 0 : (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
-    const heads = headsOf(cols, record, pinned, out.length, tree);
-    heads?.forEach((h, d) => {
-      if (h === d && heads[d + 1] === d) merges.push({ row: rows.length, col: d, rows: 1, cols: endOf(heads, d) - d + 1 });
+    const heads = lay && headsOf(lay.cols, record, lay.left, lay.right, lay.tree);
+    /** Under another cell of the sheet. One whose covering column the sheet lacks is written. */
+    const covered = spots.map((at) => heads != null && at >= 0 && heads[at] !== at && spots.includes(heads[at]!));
+    spots.forEach((at, d) => {
+      let to = d + 1;
+      while (covered[to] && heads![spots[to]!] === at) to++;
+      if (to > d + 1) merges.push({ row: rows.length, col: d, rows: 1, cols: to - d });
     });
-    rows.push({ cells: out.map((o, d) => (heads && heads[d] !== d ? null : recordCell(o, d, record))), level: Math.min(level, MAX_LEVEL) });
+    rows.push({ cells: out.map((o, d) => (covered[d] ? null : recordCell(o, d, record))), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
   return {
