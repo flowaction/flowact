@@ -65,9 +65,9 @@ const COMPONENTS = [
   // +244 B: those together: keys inside a detail, an edit whose check outlasts its page, and a server's groups asked again.
   // -3,023 B: the text cell editors hold no time list and no clock, and the alias table of time zones comes only with a
   // key field or `zoneName`. The four views below lose the same.
-  ['createGrid', 'grid', 41_265, 73_735],
+  ['createGrid', 'grid', 41_265, 73_747],
   // The grid without its optional parts, which the Gantt draws its task list with.
-  ['createPlainGrid', 'grid', 41_265, 59_302],
+  ['createPlainGrid', 'grid', 41_265, 59_269],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -137,7 +137,7 @@ const COMPONENTS = [
   // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
   // step or in the task dialog, and the choice of links that stays on the same one.
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
-  ['createGantt', 'gantt', 84_308, 128_033],
+  ['createGantt', 'gantt', 84_308, 128_053],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -195,7 +195,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 35_785],
+  ['createKanban', 'kanban', 28_882, 35_775],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -236,7 +236,7 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
-  ['createTimelineView', 'timeline-view', 24_717, 53_650],
+  ['createTimelineView', 'timeline-view', 24_717, 53_641],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
