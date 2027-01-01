@@ -152,6 +152,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() create?: GanttOptions<R, U>['create'];
   /** Fills the task detail dialog: `taskEditor`, or a factory of the app. See `GanttOptions.editor`. Read when the Gantt is created. */
   @Input() editor?: GanttOptions<R, U>['editor'];
+  /** Rows of totals under the chart: `ganttTotals([...])`, made once. See `GanttOptions.totals`. A change recreates the Gantt. */
+  @Input() totals?: GanttOptions<R, U>['totals'];
   /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
   @Input() clipboard?: GanttOptions<R, U>['clipboard'];
   @Input() createCopy?: GanttOptions<R, U>['createCopy'];

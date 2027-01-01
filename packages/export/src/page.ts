@@ -60,7 +60,7 @@ export interface Region {
   readonly y: number;
 }
 
-/** Page size, scale and, per page, the scene regions it shows. Region order is header corner, top header, start header, body. */
+/** Page size, scale and, per page, the scene regions it shows. Region order is header corner, top header, start header, body, and the repeated band under them. */
 export interface PageLayout {
   readonly width: number;
   readonly height: number;
@@ -90,14 +90,14 @@ function cuts(scene: Scene, roomX: number, roomY: number): { readonly columns: [
   // Columns run in u, the distance from the start edge, so an RTL scene pages from right to left.
   const W = scene.width;
   const marks = scene.direction === 'rtl' ? scene.bands.columns.map((x) => W - x) : scene.bands.columns;
-  return { columns: strips(scene.repeat.start, W, roomX, marks), rows: strips(scene.repeat.top, scene.height, roomY, scene.bands.rows) };
+  return { columns: strips(scene.repeat.start, W, roomX, marks), rows: strips(scene.repeat.top, scene.height - (scene.repeat.bottom ?? 0), roomY, scene.bands.rows) };
 }
 
 /** The largest scale at which the scene takes at most `pages` pages with a content box of `boxW` x `boxH`. */
 function fitPages(scene: Scene, pages: number, boxW: number, boxH: number): number {
   if (!(Number.isInteger(pages) && pages >= 1)) throw new RangeError(`pages must be a positive integer: ${pages}`);
   const fits = (k: number): boolean => {
-    const [roomX, roomY] = [boxW / k - scene.repeat.start, boxH / k - scene.repeat.top];
+    const [roomX, roomY] = [boxW / k - scene.repeat.start, boxH / k - scene.repeat.top - (scene.repeat.bottom ?? 0)];
     if (!(roomX > 0 && roomY > 0)) return false;
     const { columns, rows } = cuts(scene, roomX, roomY);
     return columns.length * rows.length <= pages;
@@ -132,11 +132,11 @@ export function pageLayout(scene: Scene, options: PageOptions = {}): PageLayout 
   if (!(boxH > 0)) throw new RangeError(`the frame is ${framed} px high and leaves no room on a ${width} x ${height} page`);
   const k = scale === 'fit-width' ? boxW / scene.width : typeof scale === 'object' ? fitPages(scene, scale.pages, boxW, boxH) : scale;
   if (!(k > 0 && Number.isFinite(k))) throw new RangeError(`scale must be positive and finite: ${k}`);
-  const { top, start } = scene.repeat;
+  const { top, start, bottom = 0 } = scene.repeat;
   // Fit-width room is the scene width by definition. Dividing the content width by k can land 1 ulp short.
   const roomX = (scale === 'fit-width' ? scene.width : boxW / k) - start;
-  const roomY = boxH / k - top;
-  if (!(roomX > 0 && roomY > 0)) throw new RangeError(`repeated headers (${start} x ${top} px) leave no room on the page at scale ${k}`);
+  const roomY = boxH / k - top - bottom;
+  if (!(roomX > 0 && roomY > 0)) throw new RangeError(`repeated headers (${start} x ${top + bottom} px) leave no room on the page at scale ${k}`);
 
   const rtl = scene.direction === 'rtl';
   const W = scene.width;
@@ -154,6 +154,8 @@ export function pageLayout(scene: Scene, options: PageOptions = {}): PageLayout 
       ...region(u0, u1, 0, top, k * start, 0),
       ...region(0, start, y0, y1, 0, k * top),
       ...region(u0, u1, y0, y1, k * start, k * top),
+      ...region(0, start, scene.height - bottom, scene.height, 0, k * (top + y1 - y0)),
+      ...region(u0, u1, scene.height - bottom, scene.height, k * start, k * (top + y1 - y0)),
     ]),
   );
   return { width, height, scale: k, pages };

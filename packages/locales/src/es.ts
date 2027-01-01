@@ -526,6 +526,11 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: 'Fecha de la segunda restricción',
   constraintName: (type) => capital(CONSTRAINTS[type]),
   editSaved: (name, count) => `Guardado: ${name}${movedToo(count)}`,
+  totals: 'Totales',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` a ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` de ${t.need}` : ''}${t.short ? `, faltan ${t.short}` : ''}`,
+  totalFrom: 'Desde',
+  totalTo: 'Hasta',
+  totalNeed: (label) => `${label}, necesario`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

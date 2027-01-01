@@ -17,6 +17,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/graph`](packages/graph/README.md#nodes-as-large-as-their-content): a side of `nodeSize` can be `'auto'`, so a node is as large as its text or its template, up to `maxNodeSize`. Links, neighbors, pictures and PDFs follow, and no frame shows the wrong size.
 - [`flowact/graph`](packages/graph/README.md#lining-nodes-up): `snap: graphSnap()` lines a moved node up with the others, by pointer and by key, with a line on the screen and a text in the live region, or to a grid. `A` or `graph.align` and `graph.distribute` line up the selected nodes in one undo step.
 - [`flowact/graph`](packages/graph/README.md#changing-a-graph-with-single-presses): `nodeToolbar: graphToolbar()` puts a toolbar on the selected node, with Connect, Move, Duplicate, Delete, and the buttons of the app. Everything a drag does in a graph can be done with single presses, which WCAG 2.5.7 asks for.
+- [`flowact/gantt`](packages/gantt/README.md#totals-under-the-chart): `totals: ganttTotals(rows)` shows a value per day, week, or month under the chart, such as the people at work, and marks a shortage. The rows follow the zoom and the filters, take the arrow keys as the last rows of the table, and are in the picture, on every page of a PDF or a print, and with `ganttTotalsSheet` in Excel. In all four wrappers and the language packs.
+- [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
 
 ## 1.2.0 (2027-01-01)
 

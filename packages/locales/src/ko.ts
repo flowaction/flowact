@@ -526,6 +526,11 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '두 번째 제약 날짜',
   constraintName: (type) => constraintText(type, '지정일'),
   editSaved: (name, n) => `${name} 저장됨${others(n)}`,
+  totals: '합계',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` ~ ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` / 필요 ${t.need}` : ''}${t.short ? `, ${t.short} 부족` : ''}`,
+  totalFrom: '시작',
+  totalTo: '끝',
+  totalNeed: (label) => `${label} 필요량`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

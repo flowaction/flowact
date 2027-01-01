@@ -105,6 +105,8 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     create: { type: Function as PropType<Options['create']> },
     /** Fills the task detail dialog: `taskEditor`, or a factory of the app. See `GanttOptions.editor`. Read when the Gantt is created. */
     editor: { type: Function as PropType<Options['editor']> },
+    /** Rows of totals under the chart: `ganttTotals([...])`, made once. See `GanttOptions.totals`. A change recreates the Gantt. */
+    totals: { type: Object as PropType<Options['totals']> },
     /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
     clipboard: { type: Function as PropType<Options['clipboard']> },
     createCopy: { type: Function as PropType<Options['createCopy']> },

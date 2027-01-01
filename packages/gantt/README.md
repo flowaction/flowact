@@ -110,6 +110,7 @@ const gantt = createGantt(container, {
   summaryDates: 'stored',                 // summary bars with start and end. 'stored' uses the stored dates, 'rollup' the descendant span. Default is 'stored' with a scheduler, 'rollup' without
   groupBy: [{ value: (r) => r.team ?? null }], // optional. Groups rows in the same form as Grid `query.groupBy`. Read only
   create: (values) => ({ id: newId(), ...values }), // optional. Builds a record from values typed in the input row at the end of the task grid (New task input row section)
+  totals: ganttTotals([{ label: 'Tasks', value: (list) => list.length }]), // optional. A value per day, week, or month under the chart (Totals under the chart section)
   clipboard: taskClipboard,               // optional. Copies, cuts, pastes, and duplicates tasks (Copying and moving tasks section)
   createCopy: (task) => ({ ...task, id: newId() }), // the record a paste of `clipboard` adds for a copied one
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
@@ -499,6 +500,47 @@ const columns = [...taskColumns, assignmentColumn(fields, resources)];
 ```ts
 const columns = [...taskColumns, assignmentListColumn(fields, resources, { messages })];
 ```
+
+## Totals under the chart
+
+`totals: ganttTotals(rows)` puts rows under the chart with one value per cell of the time scale: how many people work on each day, how many hours each week takes. The rows stay in view while the chart scrolls. Without the option the code stays out of the bundle.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttTotals } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const calendar = new WorkCalendar({ week: [[], day, day, day, day, day, []] });
+const at = (d: number, hour: number) => minuteFromCivil({ year: 2027, month: 3, day: d, hour });
+const tasks = [
+  { id: 'floor', name: 'Floor', start: at(1, 8), end: at(3, 17), people: 2 },
+  { id: 'walls', name: 'Walls', start: at(3, 8), end: at(4, 17), people: 3 },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', start: 'start', end: 'end' },
+  calendar,
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  totals: ganttTotals([
+    {
+      label: 'People',
+      value: (list) => list.reduce((sum, task) => sum + task.people, 0),
+      // Four people on a working day, and nothing to reach on the others.
+      need: ({ start, end }) => (calendar.workBetween(start, end) > 0 ? 4 : null),
+    },
+  ]),
+});
+```
+
+- `value(records, { start, end })` gets the tasks and milestones with a bar in the period, in the order of the store. Summaries and inactive tasks are left out, and a split task counts only where it has a segment. It returns a number, a text, or null for an empty cell. Numbers follow `locale`, and `format` writes them another way.
+- `need` is what a period needs. The cell then shows `3/4`. A number below it is a shortage: bold, striped, and underlined on the screen, and `People, 2027-03-02: 2 of 4, 2 short` for a screen reader.
+- The periods are the cells of the last row of the scale, so a zoom changes days to weeks or months. A value is counted again when a record, a filter, or the zoom changes. For a value that depends on something else, call `gantt.update()`.
+- The filters of the table apply, those in a collapsed branch still count, and `ganttTotals(rows, { all: true })` counts every task whatever the filters hide.
+- For a screen reader the rows are the last rows of the table. ArrowDown goes from the last row of the table to the label of the first one, and from the last bar to the period the bar starts in. From there the arrow keys go between the periods and the rows, Home goes to the label, End to the last period, and ArrowUp goes back. They add no Tab stop.
+- `ganttScene` draws the rows at the end of the picture, and a PDF or a print repeats them on every page (`repeat.bottom`). `ganttTotalsSheet(gantt)` gives a sheet with one line per period, to put beside the one of the tasks: `toXlsx({ sheets: [ganttSheet(gantt), ganttTotalsSheet(gantt)] })`.
+- The texts are `DEFAULT_TOTAL_MESSAGES`. Give others in `messages`; the language packs have them.
 
 ## WBS numbers
 
@@ -1013,6 +1055,7 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 | Grid to bar | | ArrowRight in the last column of a row (ArrowLeft in RTL) |
 | Between bars | | ArrowUp, ArrowDown. Goes to the bar of the neighboring row, scrolling if needed |
 | Bar to grid | | ArrowLeft (ArrowRight in RTL). The last column of the same row |
+| Totals, with `totals` | Click a cell | ArrowDown on the last row or the last bar (Totals under the chart section) |
 | Zoom | Ctrl+wheel (touchpad pinch). Pins the time under the pointer | On the timeline (a bar or the timeline pane), `+` or `=` zooms in and `-` zooms out. Pins the start of the focused bar if any (the segment start if a split task segment has focus), else the timeline center time. The live region gets `messages.zoom` (default `Zoom level week`). Ignored during keyboard edit mode, and passed to browser zoom with Ctrl, Cmd, or Alt. Keys in the grid pane are handled by the grid (including characters inside cell editors) |
 | Pane width | Drag the splitter | ArrowLeft, ArrowRight on the splitter (16px, the splitter moves toward the pressed side), Home, End |
 

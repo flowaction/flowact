@@ -3,7 +3,7 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskClipboard, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, ganttTotals, predecessorColumn, taskClipboard, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import { dragInOption } from './drag-in-demo.ts';
 import { menuOption } from './menu-demo.ts';
@@ -422,6 +422,16 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(params.has('links') && { linkSelection: true, loadSelection: true }),
   ...menuOption,
   ...(creating && { create }),
+  /** `?totals`: the tasks of each period against a need of 3, and the name of a task that is alone in one; `?totals=all` counts the filtered out ones too. */
+  ...(params.has('totals') && {
+    totals: ganttTotals<Row>(
+      [
+        { label: 'Tasks', value: (list) => list.length || null, need: 3 },
+        { label: 'Names', value: (list) => (list.length === 1 ? list[0]!.name : null) },
+      ],
+      { all: params.get('totals') === 'all' },
+    ),
+  }),
   /** `?clip` copies and pastes tasks: a copy is `copy1` and on, and one of the task `?nocopy=` names is refused. */
   ...(params.has('clip') && {
     clipboard: taskClipboard,

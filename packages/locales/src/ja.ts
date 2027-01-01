@@ -518,6 +518,11 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '2つ目の制約の指定日',
   constraintName: (type) => constraintText(type, '指定日'),
   editSaved: (name, n) => `「${name}」を保存しました${others(n)}`,
+  totals: '合計',
+  total: (t) => `${t.label}、${t.from}${t.to ? ` から ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 必要 ${t.need}` : ''}${t.short ? `、${t.short} 不足` : ''}`,
+  totalFrom: '開始',
+  totalTo: '終了',
+  totalNeed: (label) => `${label}（必要数）`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

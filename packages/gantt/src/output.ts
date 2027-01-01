@@ -18,6 +18,7 @@ import type { BarContentContext, Gantt } from './gantt.ts';
 import { loadIn, type LoadRow } from './load.ts';
 import { STATE, type GanttState } from './state.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, dayBox, fixedRange, progressLine, unloadedPredecessors, type TaskSpan } from './tasks.ts';
+import type { GanttTotalsPart } from './totals.ts';
 
 /** A bar's box in scene px. */
 export interface GanttSceneBox {
@@ -704,6 +705,36 @@ function loadPanel({ state, x0, scale, color, text }: Frame, list: readonly Load
   return [group('figure', [group('artifact', [{ kind: 'clip', x: x0, y, width: T, height: h, items: buckets }, ...lines]), ...texts], state[17].loadPanel)];
 }
 
+/**
+ * The rows of `options.totals` at scene y `y`: each label in the `names` box and a value per cell of `cells`, a shortage
+ * bold, tinted and underlined as on screen.
+ */
+function totalRows({ state, x0, scale, color, text }: Frame, rows: ReturnType<GanttTotalsPart['read']>, y: number, cells: readonly TickCell[], names: { readonly x: number; readonly width: number }, short: string, title: string): SceneItem[] {
+  const [rh, rtl] = [state[23], state[29]];
+  const [fg, edge, bg] = [color('--fs-grid-fg'), color('--fs-grid-line'), color('--fs-grid-head-bg')];
+  const T = scaleWidth(scale);
+  const back: SceneItem[] = [names, { x: x0, width: T }].map((b): SceneItem => ({ kind: 'rect', x: b.x, y, width: b.width, height: rows.length * rh, fill: bg }));
+  const lines = rows.map((row, i): SceneItem => {
+    const top = y + i * rh;
+    for (const b of [names, { x: x0, width: T }]) back.push({ kind: 'line', x1: b.x, y1: top + 0.5, x2: b.x + b.width, y2: top + 0.5, stroke: edge, strokeWidth: 1 });
+    const label = text(row.label, rtl ? names.x + names.width - CELL_PAD : names.x + CELL_PAD, top, rh, fg, SCALE_SIZE, names.width - 2 * CELL_PAD);
+    return group('row', [
+      group('header', label ? [{ ...label, weight: 600 }] : []),
+      ...cells.map((c, k): SceneItem => {
+        const v = row.cells[k]!;
+        const x = x0 + Math.max(c.x, 0);
+        const w = x0 + Math.min(c.x + c.width, T) - x;
+        const side = rtl ? x + w - 0.5 : x + 0.5;
+        back.push({ kind: 'line', x1: side, y1: top, x2: side, y2: top + rh, stroke: edge, strokeWidth: 1 });
+        if (v.short) back.push({ kind: 'rect', x, y: top + 1, width: w, height: rh - 1, fill: short, opacity: 0.16 }, { kind: 'rect', x, y: top + rh - 3, width: w, height: 3, fill: short });
+        const t = w > 5 ? text(v.text, x + w / 2, top, rh, fg, SCALE_SIZE, w - 5) : undefined;
+        return group('cell', t ? [{ ...t, anchor: 'middle', ...(v.short && { weight: 700 as const }) }] : []);
+      }),
+    ]);
+  });
+  return [group('artifact', back), group('table', lines, title)];
+}
+
 /** What the marks this scene draws mean, for the legend of a page frame. A mark the Gantt does not draw is left out. */
 function legend({ state, scale, from, to, color }: Frame): LegendEntry[] {
   const [, rows, , fields, , spans, , list, , , , , , , , , , msgs, today, , , alternative] = state;
@@ -736,7 +767,7 @@ const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, base
 
 /**
  * The Gantt's scene, for `paginate` and the writers. The task grid, as `gridScene` draws it, sits at the start edge
- * and repeats on every page (`repeat.start`) with the time axis (`repeat.top`); pages cut between rows and at the
+ * and repeats on every page (`repeat.start`) with the time axis (`repeat.top`) and the totals (`repeat.bottom`); pages cut between rows and at the
  * bottom-row time cells, and a bar across a cut shows on both pages. A right-to-left Gantt gives a mirrored scene, the
  * grid at the right and time running leftward. Throws for a Gantt `createGantt` did not make and an unknown zoom.
  */
@@ -744,7 +775,7 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   const read = STATE.get(gantt);
   if (!read) throw new TypeError('ganttScene takes a Gantt that createGantt made');
   const state = read();
-  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomShown, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view] = state;
+  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomShown, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view, , totals] = state;
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
   if (!font) throw new RangeError('ganttScene needs at least one font');
@@ -917,7 +948,8 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   // The load panel sits under the rows, with the resources scrolled into view when `visible` asks for the screen's.
   const loadPane = options.visible ? root.querySelector<HTMLElement>('.fs-gantt-load') : null;
   const list = options.load === false ? [] : loadPane ? loads.slice(Math.floor(loadPane.scrollTop / rh), Math.ceil((loadPane.scrollTop + loadPane.clientHeight) / rh)) : loads;
-  const all = H + list.length * rh;
+  const sums = totals?.read(ticks(scale, 0, scaleWidth(scale)).at(-1)?.cells ?? []) ?? [];
+  const all = H + (list.length + sums.length) * rh;
   const fg = color('--fs-grid-fg');
   const line = color('--fs-grid-line');
   const headBg = color('--fs-grid-head-bg');
@@ -982,9 +1014,10 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
       // The timeline pane clips its layers, as the screen's: link stubs and marks past the time range stay off the grid.
       group('figure', [axis(labels), { kind: 'clip', x: x0, y: head, width: T, height: (to - from) * rh, items: LAYERS.flatMap((layer) => layer(frame)) }], pane.getAttribute('aria-label') ?? undefined),
       ...(list.length ? loadPanel(frame, list, H, tickRows.at(-1)?.cells ?? [], { x: rtl ? T + SPLIT : 0, width: G }, over, cssStripes(prop('--fs-status-pattern'))) : []),
+      ...(sums.length ? totalRows(frame, sums, H + list.length * rh, tickRows.at(-1)?.cells ?? [], { x: rtl ? T + SPLIT : 0, width: G }, over, root.querySelector('.fs-gantt-totals')!.getAttribute('aria-label')!) : []),
     ],
     bands: { rows: [...Array.from({ length: to - from + 1 }, (_, k) => head + k * rh), H, ...list.map((_, k) => H + (k + 1) * rh)], columns: [...cuts] },
-    repeat: { top: head, start: G + SPLIT },
+    repeat: { top: head, start: G + SPLIT, ...(sums.length && { bottom: sums.length * rh }) },
     legend: legend(frame),
     missing: [...missing.values()],
   };

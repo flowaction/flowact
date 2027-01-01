@@ -520,6 +520,11 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '第二个限制日期',
   constraintName: (type) => constraintText(type, '指定日期'),
   editSaved: (name, n) => `已保存“${name}”${others(n)}`,
+  totals: '合计',
+  total: (t) => `${t.label}，${t.from}${t.to ? ` 至 ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 需要 ${t.need}` : ''}${t.short ? `，缺 ${t.short}` : ''}`,
+  totalFrom: '开始',
+  totalTo: '结束',
+  totalNeed: (label) => `${label}（需要）`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

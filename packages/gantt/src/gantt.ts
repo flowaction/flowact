@@ -55,6 +55,8 @@ import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, 
 import { DEFAULT_MESSAGES, type GanttMessages, type LengthText } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { stickyParents, type StuckRow } from './sticky.ts';
+import type { GanttTotals, GanttTotalsPart } from './totals.ts';
+import type { GanttTotalMessages } from './plan-messages.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
@@ -557,8 +559,8 @@ export interface GanttOptions<R, U = unknown> {
    * column keeps its own `workDay`. Default: 8 hours and 5 days, and in the dialog the duration column's.
    */
   readonly workDay?: WorkDay;
-  /** Replaces some or all of `DEFAULT_MESSAGES`. */
-  readonly messages?: Partial<GanttMessages>;
+  /** Replaces some or all of `DEFAULT_MESSAGES`, and of `DEFAULT_TOTAL_MESSAGES` with `totals`. */
+  readonly messages?: Partial<GanttMessages & GanttTotalMessages>;
   /** Replaces some or all of the task grid's messages, `DEFAULT_MESSAGES` of `@flowact/grid`. A cell edit the scheduler refuses shows `messages.refused`, not `writeFailed`. */
   readonly gridMessages?: GridOptions<R>['messages'];
   /**
@@ -617,6 +619,13 @@ export interface GanttOptions<R, U = unknown> {
    * record to add, with its id and any defaults, or null to add nothing. Off when `readOnly` is `true` or `groupBy` is set.
    */
   readonly create?: (values: Partial<R>) => R | null;
+  /**
+   * Rows of totals under the chart, one value per day, week or month of the scale: pass `ganttTotals` from this package
+   * with a label and a function per row. They count the tasks the filters leave, follow the zoom, and are the last rows
+   * of the table for a screen reader and the arrow keys. `ganttScene` draws them and `ganttTotalsSheet` writes them.
+   * Without it the code stays out of the bundle. Read when the Gantt is created; `update()` counts every value again.
+   */
+  readonly totals?: GanttTotals<R>;
   /**
    * Copy, cut and paste of whole tasks: pass `taskClipboard` from this package. Ctrl/Cmd+C, X and V then act on the
    * focused bar or the selected tasks, with everything under them and the links between them, and `copyTasks`,
@@ -1741,6 +1750,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // show the same rows at every scroll position.
     [Symbol.for('flowact.grid.rowCap')]: rowCap,
     ...(options.stickyParents && { [Symbol.for('flowact.grid.sticky')]: (core: Parameters<typeof stickyParents>[0]) => (stuck = stickyParents(core)) }),
+    ...(options.totals && { [Symbol.for('flowact.grid.rowsAfter')]: options.totals.rows.length }),
     zone,
     ...dates,
     weekStart,
@@ -2659,6 +2669,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** The description box, only with `tooltip`; built once the panes are mounted, below. */
   let tip: Tooltip | null = null;
   let clip: TaskClipboardPart | undefined;
+  let totals: GanttTotalsPart | undefined;
 
   const paint = (): void => {
     if (destroyed) return;
@@ -3045,6 +3056,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     copyStuck();
     paintLoad();
     paintEdit();
+    totals?.paint();
     tip?.sync();
   };
 
@@ -3236,6 +3248,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (loads.length && loadPane.scrollLeft !== right.scrollLeft) loadPane.scrollLeft = right.scrollLeft;
     if (readView()) paint();
     else placeStuck();
+    totals?.scroll();
   };
   // The grid read its own scroll into the cap before this ran, so the pane follows the cap and not the element.
   const onGridScroll = (): void => {
@@ -3371,6 +3384,14 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (i * rh - over < at) scrollToY(i * rh - over);
     else if ((i + 1) * rh > at + viewH) scrollToY((i + 1) * rh - viewH);
   };
+  /** Scrolls the content span into view and draws. */
+  const showX = (x: number, width: number): void => {
+    const w = right.clientWidth;
+    if (x < viewX() || width > w) scrollToX(x);
+    else if (x + width > viewX() + w) scrollToX(x + width - w);
+    readView();
+    paint();
+  };
   /** The cells of load row `i` with a bucket that touch content x `a` to `b`, in time order. */
   const loadCells = (i: number, a: number, b: number) => {
     const cells = ticks(scale, Math.max(0, a), Math.min(scaleWidth(scale), b)).at(-1)?.cells ?? [];
@@ -3410,11 +3431,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const y = next.row * rh;
     if (y < loadPane.scrollTop) loadPane.scrollTop = y;
     else if (y + rh > loadPane.scrollTop + loadPane.clientHeight) loadPane.scrollTop = y + rh - loadPane.clientHeight;
-    const [x, w] = [next.x, right.clientWidth];
-    if (x < viewX() || next.width > w) scrollToX(x);
-    else if (x + next.width > viewX() + w) scrollToX(x + next.width - w);
-    readView();
-    paint();
+    showX(next.x, next.width);
     return true;
   };
   /** Chooses the load cell for a gesture, or lets it go when it is the chosen one, and brings its first task into view where none is. */
@@ -3503,6 +3520,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       e.preventDefault();
       const next = focusNext(id, e.key === 'ArrowUp' ? -1 : 1);
       if (next !== undefined && e.shiftKey) select(range(next, false, id));
+      else if (next === undefined && e.key === 'ArrowDown' && !e.shiftKey) totals?.focus(spans.get(id)?.start);
     } else if ((e.key === '[' || e.key === ']') && !session) {
       // The whole bar and the segments in order make a ring: `]` steps forward, `[` back. The focused element names the
       // segment, so nothing is announced.
@@ -5321,6 +5339,27 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     focusBar,
     later,
   });
+  totals = options.totals?.mount({
+    root,
+    gridEl,
+    right,
+    uid,
+    rh,
+    rtl,
+    store,
+    messages: options.messages,
+    locale: options.locale,
+    spans: () => spans,
+    inactive: () => inactive,
+    filter: (grid as unknown as Record<symbol, () => ((r: R) => boolean) | undefined>)[Symbol.for('flowact.grid.filter')]!,
+    scale: () => scale,
+    window: () => xWin,
+    bodySpan,
+    viewX,
+    showX,
+    focusTable: () => grid.focusCell(Number(gridEl.getAttribute('aria-rowcount')) - options.totals!.rows.length - gridHead - 1, 0),
+    focusLastBar: () => rows.rows.findLastIndex((r) => r.kind === 'record' && spans.has(r.id) && focusBar(r.id)) >= 0,
+  });
   readView();
   paint();
   computeCritical();
@@ -5337,6 +5376,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
+      totals?.reset();
       today = readToday();
       markClasses();
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
@@ -5603,7 +5643,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }, totals] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

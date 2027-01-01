@@ -87,6 +87,8 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
+export declare const DEFAULT_TOTAL_MESSAGES: GanttTotalMessages;
+
 export type DurationColumn<R> = ColumnDef<R> & {
     sortValue(record: R): number | null;
 };
@@ -360,7 +362,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly calendarSystem?: string;
     readonly decimalDuration?: 'd' | 'h';
     readonly workDay?: WorkDay;
-    readonly messages?: Partial<GanttMessages>;
+    readonly messages?: Partial<GanttMessages & GanttTotalMessages>;
     readonly gridMessages?: GridOptions<R>['messages'];
     readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
@@ -371,6 +373,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly defaultDuration?: number;
     readonly groupBy?: readonly GroupLevel<R>[];
     readonly create?: (values: Partial<R>) => R | null;
+    readonly totals?: GanttTotals<R>;
     readonly clipboard?: TaskClipboard<R>;
     readonly createCopy?: (task: R) => R | null;
     readonly connection?: Connection<R>;
@@ -419,6 +422,26 @@ export interface GanttSceneOptions<R = unknown> extends SceneOptions {
 
 export interface GanttTooltipContext<R> extends BarContentContext<R> {
     readonly anchor: HTMLElement;
+}
+
+export interface GanttTotal<R> {
+    readonly label: string;
+    value(records: readonly R[], range: TimeSpan): number | string | null;
+    readonly need?: number | ((range: TimeSpan) => number | null);
+    format?(value: number): string;
+}
+
+export interface GanttTotalMessages {
+    readonly totals: string;
+    total(info: TotalInfo): string;
+    readonly totalFrom: string;
+    readonly totalTo: string;
+    totalNeed(label: string): string;
+}
+
+export interface GanttTotals<R> {
+    readonly rows: readonly GanttTotal<R>[];
+    mount(context: GanttTotalsContext<R>): GanttTotalsPart;
 }
 
 export type GanttUpdate<R = unknown> = {
@@ -530,6 +553,15 @@ export interface TaskSpan {
     readonly segments?: readonly Segment[];
 }
 
+export interface TotalInfo {
+    readonly label: string;
+    readonly from: string;
+    readonly to?: string;
+    readonly value: string;
+    readonly need?: string;
+    readonly short?: string;
+}
+
 export interface UnloadedInfo extends UnloadedTask {
     readonly id: Id;
     readonly type: LinkType;
@@ -574,6 +606,12 @@ export declare function ganttFirstView<R, U = unknown>(options: GanttOptions<R, 
 export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene;
 
 export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>): Sheet;
+
+export declare function ganttTotals<R>(rows: readonly GanttTotal<R>[], { all }?: {
+    readonly all?: boolean;
+}): GanttTotals<R>;
+
+export declare function ganttTotalsSheet<R>(gantt: Gantt<R>): Sheet;
 
 export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
 

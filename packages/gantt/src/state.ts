@@ -8,6 +8,7 @@ import type { BarInfo, Gantt, GanttLayer, GanttMarker, GanttOptions } from './ga
 import type { LoadRow } from './load.ts';
 import type { GanttMessages } from './messages.ts';
 import type { GanttFields, GanttLink, StatusRun, TaskReader, TaskSpan } from './tasks.ts';
+import type { GanttTotalsPart } from './totals.ts';
 
 /**
  * What the output functions (`ganttSheet`, `ganttScene`) read of a Gantt and its public API does not give, the values
@@ -64,6 +65,8 @@ export type GanttState<R> = readonly [
   view: { readonly x: number; readonly y: number },
   /** The status date of a record, and of the rows `[from, to)` in runs (`statusDate`, `statusDates`). */
   status: { of(id: Id): Minute | null; runs(from: number, to: number): readonly StatusRun[] },
+  /** The rows of `options.totals`. */
+  totals: GanttTotalsPart | undefined,
 ];
 
 /** Registered by `createGantt`. The records read as unknown: one map holds every Gantt. */

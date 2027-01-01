@@ -318,3 +318,16 @@ test('stripes read an opaque or a translucent stripe color, and nothing else', (
   assert.equal(cssStripes('linear-gradient(90deg, #000000 0 2px, transparent 2px 7px)'), undefined);
   assert.equal(cssStripes('repeating-linear-gradient(135deg, #0003 0 2px, transparent 2px 7px)'), undefined);
 });
+
+test('a band at the scene end is under the rows of every page, the short last one too', () => {
+  const rows = [40, 140, 240, 340];
+  const scene: Scene = { ...sample('ltr', 3), width: 300, height: 360, bands: { rows, columns: [] }, repeat: { top: 40, start: 50, bottom: 20 },
+    items: [{ kind: 'rect', x: 0, y: 340, width: 300, height: 20, fill: '#000000' }, ...rows.slice(0, 3).map((y): SceneItem => ({ kind: 'rect', x: 0, y, width: 300, height: 100, fill: '#ffffff' }))] };
+  const pages = paginate(scene, { size: { width: 300, height: 270 }, margin: 0 });
+  const boxes = (i: number) => pages[i]!.items.map((c) => (c.kind === 'clip' ? [c.x, c.y, c.width, c.height] : []));
+  assert.equal(pages.length, 2);
+  assert.deepEqual(boxes(0).slice(-2), [[0, 240, 50, 20], [50, 240, 250, 20]]);
+  assert.deepEqual(boxes(1).slice(-2), [[0, 140, 50, 20], [50, 140, 250, 20]]);
+  assert.equal(paginate(scene, { size: { width: 300, height: 360 }, margin: 0 }).length, 1);
+  assert.throws(() => paginate(scene, { size: { width: 300, height: 60 }, margin: 0 }), RangeError);
+});
