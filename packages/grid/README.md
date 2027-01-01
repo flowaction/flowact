@@ -818,6 +818,16 @@ A page counts the outermost rows: records, the groups of the first level, or the
 - With `merge` on the same column, equal values in rows next to each other join only when their cells cover the same columns. They stand as one block with the text once.
 - An open editor whose cell another one comes to cover is closed and its draft given up, as when its column is hidden. `createPlainGrid` and a pivot read no `colSpan`.
 
+## Flash on change
+
+`flashChanges: true` marks a cell for a second and a half when its value changes from outside.
+
+- From outside is whatever the user did not do in this grid: a change that arrives from the server, a refused save that puts the value back, another view over the same store, an undo, and the app's own code. An edit, a paste, a fill, a cut, and what the columns work out of them are not marked.
+- The mark is a ring and a tint, and an arrow up or down when a number rose or fell, so it does not depend on color. The arrow stands in the padding of the cell. Set the tint with `--fs-grid-flash-bg` and the ring with `--fs-grid-focus`.
+- With `prefers-reduced-motion: reduce` no cell is marked.
+- The live region says the new value of the focused cell (`messages.cellChanged`) and of no other. A cell that is being edited follows the rule of [cell editing](#cell-editing).
+- A record that comes, goes, or moves is not marked, nor is a value in a row detail, a total, or a pivot.
+
 ## Column state
 
 A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.

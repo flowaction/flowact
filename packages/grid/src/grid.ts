@@ -31,6 +31,7 @@ import { rowDetails } from './parts/details.ts';
 import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
 import { rowMoves } from './parts/moves.ts';
+import { flashing } from './parts/flash.ts';
 import { rowNumbers } from './parts/numbers.ts';
 import { cellSpans } from './parts/spans.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
@@ -221,6 +222,13 @@ export interface GridOptions<R> {
    * filters and the folding, and on over the pages. A group row has no number. Not in a pivot.
    */
   readonly rowNumbers?: boolean;
+  /**
+   * Marks a cell for a second and a half when its value changes from outside: the server, another view, an undo, or the
+   * app's own code, and not what the user does in this grid. A ring, a tint, and an arrow for a number that rose or
+   * fell. Nobody who asks the system for less motion gets the marks. The change of the focused cell is also said in the
+   * live region. Not in a pivot.
+   */
+  readonly flashChanges?: boolean;
   /**
    * Makes the grid as tall as its rows and leaves the scrolling to the page, or to the nearest element around the grid
    * that scrolls. The header sticks to the top of the page, `--fs-grid-page-top` under it, and the summary row to the
@@ -853,6 +861,7 @@ interface Parts {
   readonly clipboard?: typeof gridClipboard;
   readonly summary?: typeof selectionSummary;
   readonly numbers?: typeof rowNumbers;
+  readonly flash?: typeof flashing;
   readonly spans?: typeof cellSpans;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
@@ -1040,11 +1049,11 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, numbers: rowNumbers, spans: cellSpans, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, numbers: rowNumbers, flash: flashing, spans: cellSpans, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
@@ -1097,6 +1106,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
   let numbers: ReturnType<typeof rowNumbers<R>> | undefined;
+  let flash: ReturnType<typeof flashing<R>> | undefined;
+  /** While the grid's own write runs: the source tells of it in the same call. */
+  let writing = false;
   let spans: ReturnType<typeof cellSpans<R>> | undefined;
   let stats: ReturnType<typeof selectionSummary<R>> | undefined;
   let clip: ReturnType<typeof gridClipboard<R>> | undefined;
@@ -2057,6 +2069,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       c.tabIndex = active && d === focus.col ? 0 : -1;
       spans?.draw(c, d, record);
       const col = lay.cols[d] as Column<R>;
+      flash?.draw(c, row.id, col.id, record);
       // A cell no editor opens on says so, as long as a cell beside it does take one: in a grid where nothing is
       // edited the state is the whole table's and saying it cell by cell tells a reader nothing. Written before the
       // branches that go on to the next cell, so no recycled cell keeps the mark of the cell it was.
@@ -2620,6 +2633,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     rowAxis.setViewport(rowViewport());
     stamp++;
     commitFocus({ row, col: focus.col });
+    flash?.look(writing);
     render();
     drawHeaders();
     restoreFocus(onAgain && again!.hidden ? grid : had);
@@ -2962,13 +2976,18 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const write = (all: readonly CellWrite<R>[]): number => {
     const cells = all.filter((c) => opens(c.def, c.id));
     if (!cells.length || !source.transact) return 0;
-    source.transact((draft) => {
-      for (const { id, def, value } of cells) {
-        const set = def.set;
-        // The value the cell already holds is no edit: it would take an undo step and go to the server.
-        if (set) draft.update(id, (r) => (sameValue(def.value(r), value) ? r : set(r, value)));
-      }
-    });
+    writing = true;
+    try {
+      source.transact((draft) => {
+        for (const { id, def, value } of cells) {
+          const set = def.set;
+          // The value the cell already holds is no edit: it would take an undo step and go to the server.
+          if (set) draft.update(id, (r) => (sameValue(def.value(r), value) ? r : set(r, value)));
+        }
+      });
+    } finally {
+      writing = false;
+    }
     return cells.length;
   };
 
@@ -4335,6 +4354,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     pages = parts.pages?.(core, page);
     ranges = parts.ranges?.(core);
     spans = parts.spans?.(core);
+    if (options.flashChanges && !pivot) flash = parts.flash?.(core);
     if (options.rowNumbers) numbers = parts.numbers?.(core);
     rows = parts.rowEdit?.(core);
   }
@@ -4451,6 +4471,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       tall?.destroy();
       clip?.destroy();
       stats?.destroy();
+      flash?.destroy();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();

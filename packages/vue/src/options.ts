@@ -160,6 +160,7 @@ export const GRID = {
   stickyGroups: 'recreate',
   rowEditing: 'recreate',
   rowNumbers: 'recreate',
+  flashChanges: 'recreate',
   groupTotals: 'recreate',
   autoHeight: 'recreate',
   pinnedRows: 'setter',

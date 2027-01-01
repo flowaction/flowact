@@ -65,6 +65,8 @@ export interface GridMessages {
   editDiscarded(header: string): string;
   /** `value` is the cell's text, '' when empty. */
   changedElsewhere(header: string, value: string): string;
+  /** The focused cell got another value from outside, with `flashChanges`. */
+  cellChanged?(header: string, value: string): string;
   /** Paste and fill error of a cell whose value changed, or whose record went, while the column's asynchronous `validate` ran. `value` is the cell's text now, '' when empty or gone. */
   changedWhileChecking(header: string, value: string): string;
   /** Announced when a whole row opens for editing: the text of its tree column and how many cells take an edit. */
@@ -253,6 +255,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   writeFailed: (error) => (error instanceof Error ? error.message : String(error)),
   incomplete: 'Enter a complete value',
   editDiscarded: (header) => `Edit of ${header} discarded: the cell is no longer shown`,
+  cellChanged: (header, value) => `${header} changed to ${value || 'empty'}`,
   changedElsewhere: (header, value) => `${header} changed elsewhere to ${value || 'empty'}; your edit replaces it when you commit`,
   changedWhileChecking: (header, value) => `${header} changed elsewhere to ${value || 'empty'} while it was checked; it was left as it is`,
   rowEditing: (name, cells) => `Editing ${name}, ${counted(cells, 'cell')}. Tab goes through them, Enter saves, Escape cancels.`,

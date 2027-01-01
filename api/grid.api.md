@@ -244,6 +244,7 @@ export interface GridMessages {
     readonly incomplete: string;
     editDiscarded(header: string): string;
     changedElsewhere(header: string, value: string): string;
+    cellChanged?(header: string, value: string): string;
     changedWhileChecking(header: string, value: string): string;
     rowEditing?(name: string, cells: number): string;
     rowInvalid?(cells: readonly {
@@ -376,6 +377,7 @@ export interface GridOptions<R> {
     readonly stickyGroups?: boolean;
     readonly groupTotals?: GroupTotals;
     readonly rowNumbers?: boolean;
+    readonly flashChanges?: boolean;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -597,7 +599,7 @@ export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-colu
 
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

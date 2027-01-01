@@ -915,6 +915,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     rowNumbers: {
         type: BooleanConstructor;
     };
+    flashChanges: {
+        type: BooleanConstructor;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1076,6 +1079,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     rowNumbers: {
         type: BooleanConstructor;
     };
+    flashChanges: {
+        type: BooleanConstructor;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1145,6 +1151,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     checkboxSelection: boolean;
     stickyGroups: boolean;
     rowNumbers: boolean;
+    flashChanges: boolean;
     autoHeight: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;

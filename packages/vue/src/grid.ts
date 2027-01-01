@@ -173,6 +173,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     rowEditing: { type: Boolean },
     /** Adds a column that numbers the rows as shown. See `GridOptions.rowNumbers`. A change recreates the grid. */
     rowNumbers: { type: Boolean },
+    /** Marks a cell for a moment when its value changes from outside. See `GridOptions.flashChanges`. A change recreates the grid. */
+    flashChanges: { type: Boolean },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
