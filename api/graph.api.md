@@ -93,6 +93,7 @@ export interface GraphMarks {
 }
 
 export interface GraphMessages {
+    readonly graph: string;
     readonly help: string;
     zoom(percent: string): string;
     edge(source: string, target: string, kind: string | undefined, marks?: readonly string[]): string;

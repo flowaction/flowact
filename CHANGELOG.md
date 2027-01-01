@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/graph`](packages/graph/README.md): NVDA hands the arrow keys to a focused bar, event, card, item, or node, so a person can move it without switching the reader by hand. The timeline of the Gantt and the graph are now a `toolbar` and not a `group`. `messages.graph` of the graph is new.
+
 ## 0.5.0 (2026-12-31)
 
 - **Breaking**, [`flowact/ui`](packages/ui/README.md#api), [`flowact/dom`](packages/dom/README.md#api): Both export only what their READMEs list. What the framework packages and the views share is in `flowact/ui/internal` and `flowact/dom/internal`, which [no version promises anything about](docs/compatibility.md#internal-entries).
