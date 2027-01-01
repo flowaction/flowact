@@ -83,26 +83,6 @@ export function shareAt(boxes: readonly SegmentBox[], x: number): number {
   return total > 0 ? done / total : 0;
 }
 
-/** A path `from` ... `to` along `next`, or null. Adding the link `to -> from` would close it into a cycle. */
-export function findPath(next: (id: Id) => Iterable<Id>, from: Id, to: Id): Id[] | null {
-  const back = new Map<Id, Id | null>([[from, null]]);
-  const queue = [from];
-  for (let k = 0; k < queue.length; k++) {
-    const id = queue[k]!;
-    if (id === to) {
-      const path: Id[] = [];
-      for (let at: Id | null = id; at !== null; at = back.get(at)!) path.push(at);
-      return path.reverse();
-    }
-    for (const n of next(id)) {
-      if (back.has(n)) continue;
-      back.set(n, id);
-      queue.push(n);
-    }
-  }
-  return null;
-}
-
 /**
  * `t` moved by `work` working minutes. A start (a working minute) stays a start and an end stays an end, so moving
  * every date of a project by the same work keeps each task's duration and the work between linked tasks.

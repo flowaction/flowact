@@ -41,12 +41,13 @@ import {
   type UnitStep,
   type ZoomLevel,
 } from '@flowact/timeline';
+import { findPath, linkEnds, linkType, longestMiddle } from '@flowact/timeline/internal';
 import { createScrollAxis, createScrollCap, fixedAxis, ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselineReader, baselineTop, type BaselineDates, type BaselineInfo, type CalendarColumn, type GanttBaseline } from './baseline.ts';
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
 import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
-import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
+import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
@@ -989,15 +990,6 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt-load:focus .fs-gantt-bucket[data-active]{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:1px;z-index:1}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
-/** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
-function longestMiddle(points: readonly number[]): { x: number; y: number } {
-  let [best, at] = [-1, 0];
-  for (let k = 0; k + 3 < points.length; k += 2) {
-    const length = Math.abs(points[k + 2]! - points[k]!) + Math.abs(points[k + 3]! - points[k + 1]!);
-    if (length > best) [best, at] = [length, k];
-  }
-  return { x: (points[at]! + points[at + 2]!) / 2, y: (points[at + 1]! + points[at + 3]!) / 2 };
-}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let instances = 0;
 
@@ -1195,9 +1187,6 @@ const keyOf = (s: Span): string => `${s.start}:${s.end}`;
 const writeKey = (at: Span, segments: readonly Segment[] | undefined): string => (segments ? segments.map(keyOf).join() : keyOf(at));
 /** The segments of a pressed split task bar (`.fs-gantt-segment`) let the pointer edit them too. */
 const BAR_SELECTOR = '.fs-gantt-bar,.fs-gantt-segment';
-/** Link types in the order ArrowRight steps through them in a keyboard link, as the source and target ends. */
-const LINK_ENDS: readonly (readonly [BarSide, BarSide])[] = [['end', 'start'], ['start', 'start'], ['end', 'end'], ['start', 'end']];
-const linkType = (from: BarSide, to: BarSide): GanttLink['type'] => `${from === 'start' ? 'S' : 'F'}${to === 'start' ? 'S' : 'F'}` as GanttLink['type'];
 /** The lower-case keys that start a keyboard edit of a bar: move, link, progress, split, join. */
 const EDIT_KEYS = new Set(['enter', 'p', 's', 'j']);
 /** Where the task detail dialog puts what `taskEditor` needs; shared by name, as the grid's `cancelEdit` hook is. */
@@ -5120,8 +5109,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (e.altKey || e.shiftKey || !(arrow || vertical)) return false;
       let to = over;
       if (arrow) {
-        const i = LINK_ENDS.findIndex(([a, b]) => a === s.side && b === over.side);
-        const [side, end] = LINK_ENDS[(i + (key === 'ArrowLeft' ? LINK_ENDS.length - 1 : 1)) % LINK_ENDS.length]!;
+        const [side, end] = linkEnds(linkType(s.side, over.side), key === 'ArrowLeft' ? -1 : 1);
         s.side = side;
         to = { id: over.id, side: end };
       } else {

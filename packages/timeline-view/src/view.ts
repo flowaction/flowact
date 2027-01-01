@@ -8,8 +8,9 @@ import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mount
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
 import { createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
 import { addUnits, cellsIn, dragStep, IDLE, minuteAt, nonWorkingRuns, scaleWidth, spanX, timeAt, timeScale, unitStart, xOf, type DragConfig, type DragState, type ItemDragMode, type ItemGrab, type LaneField, type ScaleTextCell, type TickCell, type TimeScale, type TimeSpan, type UnitStep } from '@flowact/timeline';
+import { readLinks, type ItemLink, type LinkLine } from '@flowact/timeline/internal';
 import { clearTimes, dropSpan, itemGrab, stepSpan, undatedTimes, writeSpan, type Span } from './edit.ts';
-import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, linkLines, MIN_ITEM_PX, NARROW_PX, placeLanes, readLinks, stackRows, type Item, type ItemLink, type ItemTimes, type LaneLayout, type LaneSize, type LinkLine, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
+import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, laneLinks, MIN_ITEM_PX, NARROW_PX, placeLanes, stackRows, type Item, type ItemTimes, type LaneLayout, type LaneSize, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
 import { DEFAULT_MESSAGES, type TimelineViewMessages } from './messages.ts';
 import { PRESET_NAMES, presetCalendar, presetRange, presetsOf, presetSnap, presetZoom, shiftDate, type TimelinePreset } from './range.ts';
@@ -1251,7 +1252,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // A row is its lane cell and the row's bottom border.
     laneAxis.setAxis(measuredAxis(laneViews.map((v) => laneHeight(v) + 1)));
     lanesBox.style.height = `${axisExtent(laneAxis.axis)}px`;
-    if (linkGroup) lines = linkLines(stacked.links, laneViews.map((v) => v.layout), (i) => itemStart(laneAxis.axis, i), size, rtl ? width : undefined);
+    if (linkGroup) lines = laneLinks(stacked.links, laneViews.map((v) => v.layout), (i) => itemStart(laneAxis.axis, i), size, rtl ? width : undefined);
     timeAxis.setAxis(fixedAxis(Math.ceil(width / TILE_PX), TILE_PX));
     // Limit: placed on each draw, not on a timer; a view left open past midnight moves its line on the next draw.
     const now = nowAt() / MINUTE;
