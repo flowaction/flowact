@@ -248,7 +248,11 @@ test('the toolbar stays in view and out of the way: at an edge, zoomed, scrolled
   await on(tab, node(102));
   await tool(tab, 'Connect');
   await tab.mouse.move(600, 400);
-  await tab.mouse.wheel(900, 900);
+  // In two turns: Firefox scrolls no further than a page in one.
+  for (let i = 0; i < 2; i++) {
+    await tab.mouse.wheel(450, 450);
+    await frames(tab);
+  }
   await frames(tab);
   await inside();
   // A pan on the way to the target is no press.

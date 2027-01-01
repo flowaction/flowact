@@ -43,7 +43,9 @@ test('the picture is the whole plot under the area, both ways round', { skip }, 
       const box = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
       const { area } = window.plots.orders.layout();
       const svg = box('#orders .fs-chart-svg');
-      return { area, svg, track: box('#orders .fs-chart-zoom'), line: box('#orders .fs-plot-overview-picture path'), bars: document.querySelectorAll('#teams .fs-plot-overview-picture rect').length, drawn: document.querySelectorAll('#teams .fs-chart-svg rect').length };
+      // Without its stroke, which Firefox counts in the client rectangle.
+      const line = document.querySelector('#orders .fs-plot-overview-picture path').getBBox();
+      return { area, svg, track: box('#orders .fs-chart-zoom'), line: { width: line.width, height: line.height }, bars: document.querySelectorAll('#teams .fs-plot-overview-picture rect').length, drawn: document.querySelectorAll('#teams .fs-chart-svg rect').length };
     });
     const left = query ? at.svg.right - at.area.x - at.area.width : at.svg.left + at.area.x;
     near(at.track.left, left, 1, `${query}: the strip stands under the area`);
