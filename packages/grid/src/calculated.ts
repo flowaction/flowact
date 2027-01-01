@@ -188,6 +188,8 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
     if (!c) resolved.set(def.id, (c = resolveColumn(def, zone, texts, loc, units)));
     return c;
   };
+  /** Counts the readings from outside. */
+  let reading = 0;
   const readers = new Map<string, Reader<R>>();
   const readerOf = (id: string): Reader<R> => {
     let read = readers.get(id);
@@ -200,13 +202,12 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
     } else if (!column || problemOf(id) !== null) read = () => NO_COLUMN;
     else {
       const now = compile<R>(column.expression, (e) => (e.kind === 'column' ? readerOf(e.id) : () => WRONG_KIND));
-      // A column read by several others is computed once a record, or a chain of them would double at every link.
-      const kept = new WeakMap<object, { readonly v: ReturnType<typeof now> }>();
+      // Computed once a record in one reading, or a chain of columns that each read the last one twice would double at
+      // every link. Not longer: a column of the app may read more than its record, such as the dates of a summary task.
+      let [at, of, v]: [number, R | undefined, ReturnType<typeof now>] = [-1, undefined, null];
       read = (r) => {
-        if (typeof r !== 'object' || r === null) return now(r);
-        let hit = kept.get(r);
-        if (!hit) kept.set(r, (hit = { v: now(r) }));
-        return hit.v;
+        if (at !== reading || of !== r) [v, at, of] = [now(r), reading, r];
+        return v;
       };
     }
     readers.set(id, read);
@@ -214,6 +215,7 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
   };
   /** A calculated column's formula over the sums of its columns; a column in it that totals this way too is computed so as well. */
   const overTotals = (column: CalculatedColumn, records: readonly R[], done = new Map<string, ReturnType<Reader<R>>>()): ReturnType<Reader<R>> => {
+    reading++;
     if (problemOf(column.id) !== null) return NO_COLUMN;
     return compile<readonly R[]>(column.expression, (e) => (all) => {
       if (e.kind !== 'column') return WRONG_KIND;
@@ -253,7 +255,10 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
       ...(kind === 'boolean' && { options: [true, false] }),
       // Where no column groups, as in a Gantt, neither does this one.
       groupable: given.some((d) => d.groupable !== false),
-      value: (r) => written(read(r)),
+      value: (r) => {
+        reading++;
+        return written(read(r));
+      },
       fault,
       about: msgs.calculatedColumn(writeFormula(c.expression, names)),
       cellClass: (v) => (fault(v) === undefined ? undefined : 'fs-grid-fault'),
@@ -318,7 +323,7 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
         for (const id of ids) if (!own.has(id) && !made.has(id)) throw new RangeError(`pivot names no column "${id}"`);
         // A sum of no records is 0, as the sums of a pivot are.
         const read = compile<readonly R[]>(expression, (e) => (e.kind === 'total' ? total(e.fn, compile(e.of, (c) => (c.kind === 'column' ? readerOf(c.id) : () => WRONG_KIND)), 0) : () => WRONG_KIND));
-        return { header, expression, reads: ids, compute: (records) => numberOf(read(records)) };
+        return { header, expression, reads: ids, compute: (records) => numberOf((reading++, read(records))) };
       }),
   };
 };

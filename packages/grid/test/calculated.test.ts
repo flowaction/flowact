@@ -167,6 +167,16 @@ test('a chain of columns that each read the last one twice stays quick', () => {
 });
 const tidyOf = (n: number): number => (Number.isInteger(n) ? n : Number(n.toPrecision(15)));
 
+test('a column that reads more than its record is read again', () => {
+  let add = 1;
+  const given: readonly ColumnDef<Row>[] = [{ id: 'a', header: 'Price', type: 'number', value: (r) => (r.a ?? 0) + add }];
+  const { value } = resolveColumn(calculation([col('c', '[Price] * 2')], given as never).defs.at(-1)! as ColumnDef<Row>, 'UTC');
+  const one = row();
+  assert.equal(value(one), 22);
+  add = 2;
+  assert.equal(value(one), 24);
+});
+
 test('a saved state is read as untrusted', () => {
   const good = col('ok', '[Price]');
   let deep: Expression = { kind: 'value', value: 1 };
