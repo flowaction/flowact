@@ -4,7 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
-- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/graph`](packages/graph/README.md): NVDA hands the arrow keys to a focused bar, event, card, item, or node, so a person can move it without switching the reader by hand. The timeline of the Gantt and the graph are now a `toolbar` and not a `group`. `messages.graph` of the graph is new.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/graph`](packages/graph/README.md): NVDA hands the arrow keys to a focused bar, event, card, item, or node, so a person can move it without switching the reader by hand. The timeline of the Gantt is now a `toolbar` and not a `group`, the graph sits inside one, and a Kanban cell with no card is a `listbox`. `messages.graph` of the graph is new.
 
 ## 0.5.0 (2026-12-31)
 
