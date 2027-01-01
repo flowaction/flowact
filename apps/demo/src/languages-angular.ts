@@ -11,7 +11,7 @@ import { english, ko, korean, mountPage, type Side } from './languages-setup.ts'
   template: `@let s = side();
     <fs-select [items]="s.items" [aria]="{ 'aria-label': s.words.status }" clearable />
     <fs-date-picker defaultValue="2027-01-13" [aria]="{ 'aria-label': s.words.due }" />
-    <button type="button" [fsTrigger]="dialog">{{ s.words.show }}</button>
+    <button type="button" class="demo-btn" [fsTrigger]="dialog">{{ s.words.show }}</button>
     <fs-dialog #dialog [title]="s.words.dialog"><fs-pagination [total]="90" [pageSize]="10" /></fs-dialog>
     <div style="height:260px;width:100%"><fs-grid [source]="s.grid.source" [columns]="s.grid.columns" [label]="s.grid.label" /></div>
     <div style="height:260px;width:100%"><fs-gantt [store]="s.gantt.store" [fields]="s.gantt.fields" [calendar]="s.gantt.calendar" [columns]="s.gantt.columns" [gridWidth]="160" [label]="s.gantt.label" [scheduler]="s.gantt.scheduler" /></div>

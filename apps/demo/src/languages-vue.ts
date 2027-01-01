@@ -11,7 +11,7 @@ const Views = defineComponent({
     return [
       h(Select, { items: items as never, aria: { 'aria-label': words.status }, clearable: true }),
       h(DatePicker, { modelValue: '2027-01-13', 'aria-label': words.due }),
-      h(Dialog, { title: words.dialog }, { trigger: (given: object) => h('button', { ...given, type: 'button' }, words.show), default: () => h(Pagination, { total: 90, pageSize: 10 }) }),
+      h(Dialog, { title: words.dialog }, { trigger: (given: object) => h('button', { ...given, type: 'button', class: 'demo-btn' }, words.show), default: () => h(Pagination, { total: 90, pageSize: 10 }) }),
       h('div', { style: 'height:260px;width:100%' }, h(Grid as never, grid)),
       h('div', { style: 'height:260px;width:100%' }, h(Gantt as never, gantt)),
       h('div', { style: 'height:420px;width:100%' }, h(Scheduler as never, scheduler)),

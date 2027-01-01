@@ -9,7 +9,7 @@ function Views({ side: { words, items, grid, gantt, scheduler } }: { side: Side 
     <>
       <Select items={items} aria={{ 'aria-label': words.status }} clearable />
       <DatePicker defaultValue="2027-01-13" aria-label={words.due} />
-      <Dialog title={words.dialog} trigger={<button type="button">{words.show}</button>}>
+      <Dialog title={words.dialog} trigger={<button type="button" className="demo-btn">{words.show}</button>}>
         <Pagination total={90} pageSize={10} />
       </Dialog>
       <div style={{ height: 260, width: '100%' }}>
