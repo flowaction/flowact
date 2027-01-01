@@ -1,6 +1,6 @@
 /**
  * Vue wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
- * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
+ * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly`, `canDrop` and `canLink` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
  * a change of a prop with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. The scoped slot
  * `event` ({ record, occurrence, surface }) renders each event's content as a Teleport child of this component; whether
  * it is set is read when the scheduler is created. A scoped slot `tooltip` draws the description box of the event the
@@ -72,11 +72,14 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     blocked: { type: Function as PropType<Options['blocked']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    canLink: { type: Function as PropType<Options['canLink']> },
     dropIn: { type: Function as PropType<Options['dropIn']> },
     maxLanes: { type: Number },
     maxAllDayLanes: { type: Number },
     agendaDays: { type: Number },
     gridView: { type: Function as PropType<Options['gridView']> },
+    /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
+    links: { type: Function as PropType<Options['links']> },
     locale: { type: String },
     /** Hour cycle of times and `Intl` calendar id of the month, grid and year views and of date text. A change recreates the scheduler. */
     hourCycle: { type: String as PropType<Options['hourCycle']> },
@@ -85,7 +88,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     toolbar: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     label: { type: String },
     /** Replaces some or all of the scheduler's `DEFAULT_MESSAGES`. A change recreates the scheduler. */
-    messages: { type: Object as PropType<Partial<SchedulerMessages>> },
+    messages: { type: Object as PropType<Options['messages']> },
     icons: { type: Object as PropType<IconMap> },
     timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
     /** The default editor's date grid. See `SchedulerOptions.dateGrid`. A change recreates the scheduler. */
@@ -112,6 +115,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     viewChange: (_: SchedulerView) => true,
     dateChange: (_: ReturnType<SchedulerEngine['getDate']>) => true,
     selectionChange: (_: SelectionChange) => true,
+    linkSelectionChange: (_: { readonly ids: readonly string[] }) => true,
     collapsedChange: (_: CollapsedRows) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
@@ -154,6 +158,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
         onViewChange: (v) => emit('viewChange', v),
         onDateChange: (d) => emit('dateChange', d),
         onSelectionChange: (c) => emit('selectionChange', c),
+        onLinkSelectionChange: (c) => emit('linkSelectionChange', c),
         onCollapsedChange: (c) => emit('collapsedChange', c),
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),

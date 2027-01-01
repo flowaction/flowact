@@ -59,7 +59,7 @@ performance.mark('fs:render-start');
   imports: [Scheduler, SchedulerEvent, SchedulerResource, SchedulerTooltip, EventContent],
   providers: [{ provide: APP, useValue: APP_VALUE }],
   template: `
-    <fs-scheduler [store]="o.store" [fields]="o.fields" [writer]="o.writer" [title]="o.title" [create]="o.create" [now]="o.now" [hiddenWeekdays]="o.hiddenWeekdays" [period]="o.period" [resourcePeriod]="o.resourcePeriod" [groups]="groups()" [member]="o.member" [gridView]="o.gridView" [views]="views()" [hours]="hours()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
+    <fs-scheduler [store]="o.store" [fields]="o.fields" [writer]="o.writer" [title]="o.title" [create]="o.create" [now]="o.now" [hiddenWeekdays]="o.hiddenWeekdays" [period]="o.period" [resourcePeriod]="o.resourcePeriod" [groups]="groups()" [member]="o.member" [gridView]="o.gridView" [links]="o.links" [canLink]="o.canLink" (linkSelectionChange)="onLinks($event)" [views]="views()" [hours]="hours()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                   [label]="o.label" [messages]="messages()" [timeEditorMessages]="timeEditorMessages()" [editor]="editor" [editorFactory]="editorFactory" [resources]="resources()"
                   [view]="view()" [date]="date()" [calendar]="calendar()" [toolbar]="toolbar()" [selection]="selection()" [collapsed]="collapsed()" (collapsedChange)="onCollapsed($event)" [filter]="filter()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" [dropIn]="o.dropIn" [narrow]="o.narrow" (menu)="onMenu($event)" (viewChange)="onView($event)" (dateChange)="onDate($event)">
       @if (content) {
@@ -102,6 +102,7 @@ class App {
   /** Reading it in `views` and `hours` is what makes `bump` run the template again with a new array and a new object and nothing else changed. */
   readonly tick = signal(0);
   readonly onSelectionChange = onSelectionChange;
+  readonly onLinks = options.onLinkSelectionChange ?? ((): void => {});
   readonly onOpen = onOpen;
   readonly onMenu = menuHandler;
   @ViewChild(Scheduler) scheduler?: Scheduler<Row>;

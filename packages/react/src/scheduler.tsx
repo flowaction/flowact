@@ -2,7 +2,7 @@
 
 /**
  * React wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
- * scheduler's setters, so its scroll and focus survive them; a new inline `filter` is a new function, so it draws (keep it stable to avoid that); `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
+ * scheduler's setters, so its scroll and focus survive them; a new inline `filter` is a new function, so it draws (keep it stable to avoid that); `title`, `create`, `now`, `blocked`, `readOnly`, `canDrop` and `canLink` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
  * a change of an option with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. `renderEvent`
  * and `renderResource` content and the `renderTooltip` description box render through portals, inside the caller's React tree; an `editor`
  * component renders into the event editor dialog the same way.
@@ -107,6 +107,7 @@ export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unkn
       onViewChange: (v) => latest.current.onViewChange?.(v),
       onDateChange: (d) => latest.current.onDateChange?.(d),
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onLinkSelectionChange: (c) => latest.current.onLinkSelectionChange?.(c),
       onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
@@ -139,7 +140,7 @@ export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unkn
     // a render that did not change it, as Kanban and the Timeline view also ask. A render that changed both it and an
     // inline `title` draws twice.
     scheduler.setFilter(props.filter);
-    // One draw for a render that passed a new inline `title`, `create`, `now`, `blocked`, `readOnly` or `canDrop`.
+    // One draw for a render that passed a new inline `title`, `create`, `now`, `blocked`, `readOnly`, `canDrop` or `canLink`.
     const next = LIVE.map((k) => props[k]) as readonly unknown[];
     if (next.some((v, i) => v !== live.current[i])) scheduler.update();
     live.current = next;

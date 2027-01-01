@@ -486,11 +486,13 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    canLink?: SchedulerOptions<R, U>['canLink'];
     dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
     gridView?: SchedulerOptions<R, U>['gridView'];
+    links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];
     calendarSystem?: string | undefined;
@@ -513,6 +515,9 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly viewChange: EventEmitter<SchedulerView>;
     readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<{
+        readonly ids: readonly string[];
+    }>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;

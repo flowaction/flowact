@@ -143,7 +143,8 @@ const COMPONENTS = [
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
   // +382 B: the same, and a today line that follows the clock.
   // -67 B: the grid reads the record of a gesture in one place, less the place a menu gesture can also be.
-  ['createGantt', 'gantt', 84_308, 133_282],
+  // +131 B: the rules of a link and its choosing come from the package the Scheduler shares them in.
+  ['createGantt', 'gantt', 84_308, 133_431],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -188,7 +189,8 @@ const COMPONENTS = [
   // cells, the texts of each unit and the lines of cells that differ in width.
   // +4 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
-  ['createScheduler', 'scheduler', 57_511, 85_078],
+  // +266 B: the places where `links` hooks in. The links themselves come with `schedulerLinks`.
+  ['createScheduler', 'scheduler', 57_511, 85_346],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -252,7 +254,8 @@ const COMPONENTS = [
   // +27 B: the check of an old option name.
   // +31 B: `fitZoom` of `@flowact/timeline`, the fitting of a preset to the pane, shared with the Scheduler.
   // +24 B: what a menu gesture hit can also be a place, for the marks of a chart.
-  ['createTimelineView', 'timeline-view', 24_717, 54_128],
+  // +156 B: the link lines come from the package the Scheduler shares them in.
+  ['createTimelineView', 'timeline-view', 24_717, 54_280],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of

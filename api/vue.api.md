@@ -1803,6 +1803,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    canLink: {
+        type: PropType<Options["canLink"]>;
+    };
     dropIn: {
         type: PropType<Options["dropIn"]>;
     };
@@ -1817,6 +1820,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    links: {
+        type: PropType<Options["links"]>;
     };
     locale: {
         type: StringConstructor;
@@ -1835,7 +1841,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<SchedulerMessages>>;
+        type: PropType<Options["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1884,6 +1890,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     viewChange: (_: SchedulerView) => true;
     dateChange: (_: ReturnType<SchedulerEngine["getDate"]>) => true;
     selectionChange: (_: SelectionChange) => true;
+    linkSelectionChange: (_: {
+        readonly ids: readonly string[];
+    }) => true;
     collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
@@ -1967,6 +1976,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    canLink: {
+        type: PropType<Options["canLink"]>;
+    };
     dropIn: {
         type: PropType<Options["dropIn"]>;
     };
@@ -1981,6 +1993,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    links: {
+        type: PropType<Options["links"]>;
     };
     locale: {
         type: StringConstructor;
@@ -1999,7 +2014,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<SchedulerMessages>>;
+        type: PropType<Options["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -2045,6 +2060,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
+    onLinkSelectionChange?: (_: {
+        readonly ids: readonly string[];
+    }) => any;
     onViewChange?: (_: SchedulerView) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
 }>, {

@@ -258,7 +258,7 @@ export declare class Carousel<T> {
     readonly itemLabel: import("@angular/core").InputSignal<((item: T, index: number) => string) | undefined>;
     readonly page: import("@angular/core").InputSignal<number | undefined>;
     readonly defaultPage: import("@angular/core").InputSignal<number | undefined>;
-    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 6 | 5 | 4> | undefined>;
+    readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<2 | 1 | 3 | 6 | 5 | 4> | undefined>;
     readonly step: import("@angular/core").InputSignal<number | "auto">;
     readonly align: import("@angular/core").InputSignal<"end" | "start" | "center">;
     readonly gap: import("@angular/core").InputSignal<Gap | undefined>;
@@ -853,7 +853,7 @@ export declare class FsMount {
 }
 
 export declare class Heading {
-    readonly size: import("@angular/core").InputSignal<1 | 2 | 3 | 4 | undefined>;
+    readonly size: import("@angular/core").InputSignal<2 | 1 | 3 | 4 | undefined>;
     constructor();
 }
 
@@ -1549,13 +1549,13 @@ export declare class ResizablePanel {
 
 export declare class ScrollArea {
     readonly axis: import("@angular/core").InputSignal<NonNullable<"vertical" | "horizontal" | "both" | undefined> | undefined>;
-    readonly scrollbars: import("@angular/core").InputSignal<"scroll" | "auto" | "always" | "hover" | "native" | undefined>;
+    readonly scrollbars: import("@angular/core").InputSignal<"auto" | "scroll" | "always" | "hover" | "native" | undefined>;
     readonly hideDelay: import("@angular/core").InputSignal<number | undefined>;
     readonly stickToEnd: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly fade: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly scrolled: import("@angular/core").OutputEmitterRef<Event>;
-    protected readonly kind: import("@angular/core").Signal<"scroll" | "auto" | "always" | "hover" | undefined>;
+    protected readonly kind: import("@angular/core").Signal<"auto" | "scroll" | "always" | "hover" | undefined>;
     protected readonly bars: import("@angular/core").Signal<readonly ("vertical" | "horizontal")[]>;
     protected readonly view: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly adopt: (el: Element | null | undefined) => void;
@@ -1771,7 +1771,7 @@ export declare class SidebarTrigger {
 }
 
 export declare class Skeleton {
-    readonly shape: import("@angular/core").InputSignal<"text" | "circle" | undefined>;
+    readonly shape: import("@angular/core").InputSignal<"circle" | "text" | undefined>;
     readonly still: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
 }
@@ -2109,7 +2109,7 @@ export declare class Text {
     readonly size: import("@angular/core").InputSignal<"xs" | "sm" | "md" | "lg" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | "muted" | undefined>;
     readonly weight: import("@angular/core").InputSignal<"bold" | "medium" | undefined>;
-    readonly clamp: import("@angular/core").InputSignal<1 | 2 | 3 | 6 | 5 | 4 | undefined>;
+    readonly clamp: import("@angular/core").InputSignal<2 | 1 | 3 | 6 | 5 | 4 | undefined>;
     constructor();
 }
 
@@ -2182,7 +2182,7 @@ export declare class ToggleGroup extends FormValue {
     readonly multiple: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly emptiable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
-    readonly gap: import("@angular/core").InputSignal<0 | 1 | 2 | 3 | 4 | undefined>;
+    readonly gap: import("@angular/core").InputSignal<0 | 2 | 1 | 3 | 4 | undefined>;
     readonly variant: import("@angular/core").InputSignal<ToggleVariant | "segmented" | undefined>;
     readonly size: import("@angular/core").InputSignal<ToggleSize | undefined>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;

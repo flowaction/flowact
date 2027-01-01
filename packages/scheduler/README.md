@@ -402,6 +402,66 @@ createScheduler<Shift, Person>(document.querySelector<HTMLElement>('#app')!, {
 - The box has the direction of the page, so a picture stands at its start. In a right-to-left page a long name in Latin letters would lose its beginning: give the element of the name `dir="auto"`, `display: block`, `overflow: hidden` and `text-overflow: ellipsis`, and it loses its end.
 - In the output, the columns are drawn as on screen. A scene holds no HTML, so a resource is its name there, or what the `resource` option of `schedulerScene` draws: it gets `{ resource, id, surface, box }` and returns scene items, as `event` does.
 
+## Links between events
+
+An event can wait for another one. `schedulerLinks` draws a line for each such link in the resource timelines and in `day-timeline`, and lets the user make and delete them. It is an import of its own, so a scheduler without it stays as small as it was. The page holds `<div id="app" style="height: 360px"></div>`.
+
+```ts
+import { createStore } from 'flowact/data';
+import { wallTime } from 'flowact/recurrence';
+import { assignmentField, type Assignment, type Predecessor } from 'flowact/scheduling';
+import { createScheduler, schedulerLinks } from 'flowact/scheduler';
+import { isoLocalDateTime, keyField } from 'flowact/time';
+
+interface Visit { id: string; title: string; start: string; end: string; who: Assignment[]; after?: Predecessor[] }
+
+createScheduler(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<Visit>({
+    getId: (visit) => visit.id,
+    records: [
+      { id: '1', title: 'Survey', start: '2027-03-02T09:00', end: '2027-03-02T11:00', who: [{ resource: 'ann' }] },
+      { id: '2', title: 'Install', start: '2027-03-02T13:00', end: '2027-03-02T16:00', who: [{ resource: 'bo' }], after: [{ source: '1' }] },
+    ],
+  }),
+  fields: { start: keyField<Visit>('start', isoLocalDateTime), end: keyField<Visit>('end', isoLocalDateTime), predecessors: 'after' },
+  title: (visit) => visit.title,
+  writer: { write: (visit, { title = visit.title }) => ({ ...visit, title }), newId: () => crypto.randomUUID() },
+  date: wallTime(2027, 3, 2),
+  resources: {
+    records: createStore({ getId: (person) => person.id, records: [{ id: 'ann', name: 'Ann' }, { id: 'bo', name: 'Bo' }] }),
+    assignments: assignmentField<Visit>('who'),
+    name: (person) => person.name,
+  },
+  view: 'resource-day',
+  links: schedulerLinks,
+  canLink: ({ source, target }) => source.id !== '2' || target.id !== '1',
+  onLinkSelectionChange: ({ ids }) => console.log(ids),
+});
+```
+
+**A link moves no event.** The scheduler draws and edits links. To place tasks by their links, use the [Gantt](https://github.com/flowaction/flowact/blob/main/packages/gantt/README.md) or the scheduling functions of [`flowact/scheduling`](https://github.com/flowaction/flowact/blob/main/packages/scheduling/README.md).
+
+| Part | What it does |
+|---|---|
+| `fields.predecessors` | The events this one waits for, in the shape the Gantt has: `{ source, type?, lag?, lagUnit? }[]` with `type` `FS` (the default), `SS`, `FF` or `SF`. A key or a `RecordField` lets the user make and delete links. A function only draws them |
+| Make one by pointer | Two round handles show at the ends of the event under the pointer. Drag one to another event; the end of it nearer to the pointer gives the type. By touch, tap an event to select it, then hold a handle until it lifts and drag |
+| Make one by keys | L on an event starts a link. Up and Down go to the next event, Page Up and Page Down to one in another row, Left and Right change the type, Enter saves, Escape cancels |
+| Choose and delete | Click a line, or press K and Shift+K on an event for its next and previous link. Ctrl/Cmd+click adds one. Delete or the button on the line deletes the chosen links, Escape lets them go |
+| `canLink` | Returns false to refuse a link from `source` to `target` of `type`. The dragged line then turns to the danger color with the reason beside it, and nothing is written |
+| Refused without asking | A link of an event to itself, a second one of the same type between the same two, one that closes a loop, and one into an event that is read only. `readOnly: true` takes the handles and the keys away |
+| `onLinkSelectionChange({ ids })` | The links the user chose, `linkSelectionChange` in Vue and Angular. An id is `<target id>:<index in its predecessors>`. `getLinkSelection()` and `setLinkSelection(ids)` read and set them |
+| Undo | A new link is one store transaction, and so is a delete of several |
+| Screen reader | The name of an event says what it depends on and what follows it. Each step, save, refusal and delete is read out |
+| Output | `schedulerScene` draws the same lines, so the PDF, the picture and the SVG have them |
+| Texts, color | `messages` also takes the entries of `DEFAULT_LINK_MESSAGES`. The line is `--fs-sched-link`, else `--fs-time-dependency` |
+
+Which events a line joins:
+
+- A link belongs to the record. One to or from a repeating event is for the whole series, and is drawn at the earliest occurrence on the screen. An occurrence edited on its own is a record of its own, which starts with the links of the series and can then have others.
+- An event outside the shown range, under a folded group, behind a "+K", or left out by `filter` has no box, so its line is not drawn. The link stays in the data.
+- An event assigned to several resources is joined in the first row it is drawn in. In `day-timeline`, an event over several days is entered on its first day and left on its last.
+- The day, week, month, year, units, agenda and grid views have no time axis across, so they draw no links.
+
 ## Recurring event exceptions
 
 Follows the RFC 5545 RECURRENCE-ID method (https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.4).
@@ -521,6 +581,7 @@ Component variables (`--fs-sched-*`) and the other colors in the CSS read the sh
 | Background, text (when `--fs-sched-bg`, `--fs-sched-fg` are not given) | `--fs-bg`, `--fs-fg` |
 | Cell lines `--fs-sched-line` | `--fs-border` |
 | Event background base, text, line `--fs-sched-ev`, `--fs-sched-ev-fg`, `--fs-sched-ev-line` | background (`--fs-sched-bg`, `--fs-bg`), `--fs-event-fg` (`--fs-surface-fg` when absent), `--fs-primary` |
+| Line between two events `--fs-sched-link` | `--fs-time-dependency` |
 | Secondary text (time gutter, agenda times, loading, disabled buttons), days outside the month | `--fs-muted-fg`, `--fs-muted` |
 | Agenda day rows, year marked days | `--fs-surface-1`, `--fs-surface-2` |
 | Toolbar and editor buttons, view segmented control, editor dialog and field groups | The `.fs-btn`, `.fs-group`, `.fs-seg`, `.fs-dialog`, `.fs-field` rules of `flowact/ui-css` and their tokens. The scheduler attaches the default token set (`TOKENS_CSS`) to the document, so a page with no theme also gets the `clean` values of the `default` preset |
