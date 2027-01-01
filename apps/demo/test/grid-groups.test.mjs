@@ -159,3 +159,23 @@ test('the user groups from the menu, and the view restores the same rows', { ski
   assert.deepEqual(behind, ['Total70206050200', [3, 4], [5], [2, 3, 4, 5, 6], null]);
   await tab.done();
 });
+
+test('loadAllRows reads every group of a grouped server, folded ones too, and the sheet keeps their levels', { skip }, async () => {
+  const tab = await open('?server&teams=2&rows=150');
+  await tab.locator('.fs-grid-group', { hasText: 'JP' }).waitFor();
+  await menu(tab, 'Team');
+  await tab.getByRole('menuitem', { name: 'Group by this column' }).click();
+  await tab.locator('.fs-grid-group', { hasText: 'JP' }).waitFor();
+  const got = await tab.evaluate(async () => {
+    const { grid, store, loadAllRows, gridSheet } = window.app;
+    const rows = await loadAllRows(grid);
+    const sheet = gridSheet(grid, { rows });
+    const text = (r) => (r.cells ?? r).map((c) => (c !== null && typeof c === 'object' ? c.value : c));
+    return { first: sheet.rows.slice(1, 4).map((r) => [r.level, ...text(r)]), last: text(sheet.rows.at(-1)), rows: sheet.rows.length, records: rows.records.size, changed: rows.changed, stored: store.ids().length, shown: grid.getRows().rows.length };
+  });
+  assert.deepEqual(got, {
+    first: [[0, 'EU (300)', null, null, 1_250_000], [1, 'Team 0 (150)', null, null, 5000], [2, 'Order 0', 'EU', 'Team 0', 1]],
+    last: ['Total', null, null, 5_000_000], rows: 1 + 4 * (1 + 2 * 151) + 1, records: 1200, changed: false, stored: 0, shown: 4,
+  });
+  await tab.done();
+});

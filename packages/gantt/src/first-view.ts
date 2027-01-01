@@ -62,6 +62,8 @@ export function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, firs
       ...(options.treeColumn !== undefined && { treeColumn: options.treeColumn }),
       ...(options.headerFilters !== undefined && { headerFilters: options.headerFilters }),
       ...(options.columnState !== undefined && { columnState: options.columnState }),
+      ...(options.calculatedColumns && { calculatedColumns: options.calculatedColumns }),
+      ...(options.bands && { bands: options.bands }),
       messages: {
         ...options.gridMessages,
         groupRow(label, row) {

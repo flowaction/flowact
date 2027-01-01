@@ -3,13 +3,31 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export interface BorderLine {
+    readonly style: 'thin' | 'medium' | 'thick' | 'dashed' | 'dotted' | 'double' | 'hair' | 'mediumDashed' | 'dashDot' | 'mediumDashDot' | 'dashDotDot' | 'mediumDashDotDot' | 'slantDashDot';
+    readonly color?: HexColor;
+}
+
 export type Cell = CellValue | StyledCell;
+
+export interface CellBorder {
+    readonly left?: BorderLine;
+    readonly right?: BorderLine;
+    readonly top?: BorderLine;
+    readonly bottom?: BorderLine;
+}
 
 export interface CellStyle {
     readonly bold?: boolean;
+    readonly italic?: boolean;
     readonly format?: NumberFormat;
+    readonly formatCode?: string;
     readonly fill?: HexColor;
     readonly color?: HexColor;
+    readonly border?: CellBorder;
+    readonly align?: 'left' | 'center' | 'right' | 'justify';
+    readonly verticalAlign?: 'top' | 'center' | 'bottom' | 'justify';
+    readonly wrap?: boolean;
 }
 
 export type CellValue = string | number | boolean | DateParts | null;
@@ -17,6 +35,7 @@ export type CellValue = string | number | boolean | DateParts | null;
 export interface Column {
     readonly width?: number;
     readonly format?: NumberFormat;
+    readonly formatCode?: string;
 }
 
 export type Compression = 'deflate' | 'store';
@@ -68,6 +87,10 @@ export interface LegendEntry {
     readonly mark: 'bar' | 'line' | 'diamond';
     readonly color: string;
     readonly border?: string;
+}
+
+export interface ListValidation extends SheetRange {
+    readonly list: readonly (string | number)[];
 }
 
 export interface MergeRange {
@@ -156,6 +179,7 @@ export interface ReadFontOptions {
 export interface ReadXlsxOptions {
     readonly maxUncompressedBytes?: number;
     readonly maxCells?: number;
+    readonly full?: boolean;
 }
 
 export interface RefusedTextLine {
@@ -294,6 +318,9 @@ export interface Sheet {
     };
     readonly merges?: readonly MergeRange[];
     readonly images?: readonly SheetImage[];
+    readonly autoFilter?: SheetRange;
+    readonly validations?: readonly ListValidation[];
+    readonly print?: SheetPrint;
 }
 
 export interface SheetImage {
@@ -310,6 +337,27 @@ export interface SheetNote {
     readonly author?: string;
 }
 
+export interface SheetPrint {
+    readonly titles?: {
+        readonly rows?: number;
+        readonly cols?: number;
+    };
+    readonly size?: 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal' | 'Tabloid';
+    readonly orientation?: 'portrait' | 'landscape';
+    readonly fit?: {
+        readonly width?: number;
+        readonly height?: number;
+    };
+    readonly margins?: {
+        readonly left?: number;
+        readonly right?: number;
+        readonly top?: number;
+        readonly bottom?: number;
+    };
+}
+
+export type SheetRange = MergeRange;
+
 export interface SheetRow {
     readonly cells: readonly Cell[];
     readonly level?: number;
@@ -318,6 +366,7 @@ export interface SheetRow {
 
 export interface StyledCell {
     readonly value: CellValue;
+    readonly formula?: string;
     readonly style?: CellStyle;
     readonly note?: SheetNote;
 }
@@ -397,6 +446,8 @@ export declare function cssStripes(css: string | undefined): ((box: {
     readonly width: number;
     readonly height: number;
 }) => SceneClip) | undefined;
+
+export declare function currencyFormat(currency: string, locale?: string): string;
 
 export declare function dateFromSerial(serial: number): DateParts | null;
 

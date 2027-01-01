@@ -8,7 +8,7 @@ import { BASE_CSS, FIELD_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
 import { announce as sayIn } from '@flowact/dom/internal';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
-import { isActive, MAX_WHERE_DEPTH, optionText, type ColumnDef } from './columns.ts';
+import { isActive, MAX_WHERE_DEPTH, optionText, TEXT_OPS, type ColumnDef } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';
 import { DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES, type FilterPanelMessages, type GridMessages } from './messages.ts';
 
@@ -27,6 +27,11 @@ export interface FilterPanelOptions<R> {
    * negation the server declared, so it cannot build a tree the grid would have to drop. Without it, everything.
    */
   readonly support?: QuerySupport;
+  /**
+   * Adds an Apply button, and holds every change until it is pressed, or Enter in a value field: for rows that are
+   * slow to answer. Default false: each change goes out at once.
+   */
+  readonly apply?: boolean;
   /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. */
   readonly messages?: Partial<FilterPanelMessages>;
   /** Replaces the icons of the value editors (`filter`, `x`, `chevron-down`) with SVG path data or markup. */
@@ -54,7 +59,8 @@ interface Joined {
 type Node = Editing | Joined;
 
 const JOINS = ['and', 'or'] as const;
-const TEXT_OPS: ReadonlySet<FilterSupport> = new Set<FilterSupport>(['contains', 'equals', 'startsWith']);
+type TextOp = (typeof TEXT_OPS)[number];
+const isTextOp = (op: FilterSupport): op is TextOp => (TEXT_OPS as readonly string[]).includes(op);
 
 /** Which filter a column takes, read as the grid reads it once `time` and `duration` are resolved. */
 const kindOf = <R>(d: ColumnDef<R>): 'text' | 'number' | 'date' | 'set' => (d.time !== undefined || d.type === 'date' ? 'date' : d.duration !== undefined ? 'number' : (d.type ?? 'text'));
@@ -98,6 +104,7 @@ const STYLE = `
 .fs-filter-value{display:flex;flex:1 1 14em;min-width:8em;container-type:inline-size}
 .fs-filter-panel select[multiple]{--_h:auto;flex:1 1 auto;min-width:0;padding:2px}
 .fs-filter-actions{display:flex;flex-wrap:wrap;gap:6px}
+.fs-filter-apply{align-self:flex-start}
 .fs-filter-empty{font-size:var(--fs-control-font-size,14px);color:var(--fs-muted-fg,#6b6b73)}
 .fs-filter-panel .fs-btn[aria-disabled=true]{opacity:.4;cursor:default}
 .fs-filter-panel .fs-btn[aria-disabled=true]::before{display:none}
@@ -109,7 +116,7 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
   adoptStyle(doc.documentElement, TOKENS_CSS);
   for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, FILTER_STYLE, STYLE]) adoptStyle(container, css);
   // The value editors are the grid's, so one table holds their text and the panel's own.
-  const msgs: FilterPanelMessages & Required<GridMessages> = { ...DEFAULT_MESSAGES, ...DEFAULT_FILTER_PANEL_MESSAGES, ...options.messages };
+  const msgs: Required<FilterPanelMessages & GridMessages> = { ...DEFAULT_MESSAGES, ...DEFAULT_FILTER_PANEL_MESSAGES, ...options.messages };
   const { support } = options;
   /** The server's limits, or none at all when the grid is not in range mode. */
   const served = (id: string): readonly FilterSupport[] => (support && Object.hasOwn(support.filter, id) ? support.filter[id] : undefined) ?? [];
@@ -128,7 +135,7 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
       if (kind === 'set' && !d.options?.length) return false;
       if (!support) return true;
       const ops = served(d.id);
-      return kind === 'text' ? ops.some((o) => TEXT_OPS.has(o)) : ops.includes(kind);
+      return kind === 'text' ? ops.some(isTextOp) : ops.includes(kind);
     });
   let root = rootOf(options.where, joins);
 
@@ -156,9 +163,15 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
    * Compared by content: the tree comes back through the grid's column state, which reads it into new objects.
    */
   let sent = options.where;
-  const emit = (): void => {
+  /** With `apply`: the conditions as they stand are not those last given out. */
+  const waits = (): boolean => !sameValue(sentNode(root), sent);
+  const send = (): void => {
     sent = sentNode(root);
     options.onWhereChange?.(sent);
+  };
+  const emit = (): void => {
+    if (apply) apply.setAttribute('aria-disabled', String(!waits()));
+    else send();
   };
   const headerOf = (key: string): string => defs.find((d) => d.id === key)?.header ?? key;
 
@@ -197,9 +210,15 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
     if (kind === 'date') return { kind: 'date' };
     if (kind === 'set') return { kind: 'set', values: [] };
     // With no declaration `served` is empty, and `contains` is what the grid's own text filter starts with.
-    const op = served(def.id).find((o): o is 'contains' | 'equals' | 'startsWith' => TEXT_OPS.has(o));
+    const op = served(def.id).find(isTextOp);
     return { kind: 'text', op: op ?? 'contains', value: '' };
   };
+
+  /**
+   * Whether a number or date condition shows its operators. A server that declares none beyond the two bounds of a
+   * number leaves nothing to choose.
+   */
+  const offers = (def: ColumnDef<R>, kind: 'text' | 'number' | 'date'): boolean => !support || kind === 'date' || served(def.id).some((o) => o === 'compare' || o === 'blank');
 
   /** The value editors of one condition, rebuilt when its column changes. Set columns get a native multiple select. */
   const fillValue = (host: HTMLElement, cond: Editing): void => {
@@ -226,7 +245,7 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
     const editors = filterEditors(container, { ...def, type: kind }, cond.filter, (f) => {
       cond.filter = f;
       emit();
-    }, () => {}, msgs, ops, options.icons);
+    }, () => {}, msgs, ops, options.icons, undefined, offers(def, kind), allowNot);
     // In a header filter cell the grid moves focus between the editors itself; here they are ordinary tab stops.
     for (const el of editors) for (const c of el.querySelectorAll<HTMLElement>('.fs-grid-fedit')) c.tabIndex = 0;
     host.replaceChildren(...editors);
@@ -356,6 +375,25 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
     return section;
   };
 
+  const apply = options.apply
+    ? button(msgs.apply, () => {
+        send();
+        apply?.setAttribute('aria-disabled', 'true');
+        announce(msgs.applied);
+      })
+    : null;
+  if (apply) {
+    apply.dataset['variant'] = 'outline';
+    apply.classList.add('fs-filter-apply');
+    apply.setAttribute('aria-disabled', 'true');
+    panel.append(apply);
+    panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing || (e.target as Element).localName !== 'input') return;
+      e.preventDefault();
+      apply.click();
+    });
+  }
+
   let tree = groupEl(root, 1, null);
   panel.prepend(tree);
   const redraw = (): void => {
@@ -370,6 +408,7 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
       sent = where;
       root = rootOf(where, joins);
       redraw();
+      apply?.setAttribute('aria-disabled', 'true');
     },
     setColumns(columns) {
       if (destroyed || columns === defs) return;

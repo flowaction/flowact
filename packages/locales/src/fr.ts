@@ -1,6 +1,8 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -21,7 +23,63 @@ const UNITS = { day: 'Jour', week: 'Semaine', month: 'Mois', quarter: 'Trimestre
 const SHARES = { 'percent-of-total': '% du total', 'percent-of-row': '% de la ligne', 'percent-of-column': '% de la colonne', 'running-total-down': 'cumul vertical', 'running-total-across': 'cumul horizontal' } as const;
 const AGGREGATES = { sum: 'Somme', avg: 'Moyenne', min: 'Minimum', max: 'Maximum', count: 'Nombre', countUnique: 'Nombre distinct' } as const;
 
+const SPANS = { day: ['jour', 'jours'], week: ['semaine', 'semaines'], month: ['mois', 'mois'], quarter: ['trimestre', 'trimestres'], year: ['an', 'ans'] } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['Hier', 'Aujourd’hui', 'Demain'],
+    week: ['La semaine dernière', 'Cette semaine', 'La semaine prochaine'],
+    month: ['Le mois dernier', 'Ce mois-ci', 'Le mois prochain'],
+    quarter: ['Le trimestre dernier', 'Ce trimestre', 'Le trimestre prochain'],
+    year: ['L’année dernière', 'Cette année', 'L’année prochaine'],
+  },
+  last: (count, unit) => `${count} ${unit === 'week' ? 'dernières' : 'derniers'} ${SPANS[unit][1]}`,
+  next: (count, unit) => `${count} ${unit === 'week' ? 'prochaines' : 'prochains'} ${SPANS[unit][1]}`,
+  ago: (count, unit) => `il y a ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  ahead: (count, unit) => `dans ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  span: (from, to) => `Entre ${from} et ${to}`,
+});
+
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => 'Écrivez une formule, par exemple [Prix] * 2',
+  syntax: (text) => text ? `«\u00a0${text}\u00a0» n’a pas sa place ici` : 'La formule n’est pas terminée',
+  column: (text) => `Il n’y a pas de colonne ${text}`,
+  function: (text) => `Il n’y a pas de fonction «\u00a0${text}\u00a0»`,
+  arguments: (text) => `${text} a trop peu ou trop de valeurs`,
+  cycle: (text) => `${text} est calculée à partir de cette colonne`,
+  total: (text) => `«\u00a0${text}\u00a0» ne fonctionne que dans un tableau croisé`,
+  single: (text) => `${text} demande une synthèse, comme dans sum(${text})`,
+  size: () => 'La formule est trop longue',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: 'Ajouter une colonne calculée',
+  editCalculated: 'Modifier la formule',
+  removeCalculated: 'Supprimer la colonne calculée',
+  addCalculatedValue: 'Ajouter une valeur calculée',
+  calculatedValues: 'Valeurs calculées',
+  calculatedColumn: (formula) => `Calculée\u00a0: ${formula}`,
+  formulaName: 'Nom',
+  formula: 'Formule',
+  formulaTotal: 'Total',
+  noTotal: 'Aucun',
+  fromTotals: 'Formule des totaux',
+  suggestions: 'Colonnes et fonctions',
+  saveFormula: 'Enregistrer',
+  cancelFormula: 'Annuler',
+  deleteFormula: 'Supprimer',
+  firstRow: (value) => `Première ligne\u00a0: ${value}`,
+  formulaComplete: 'La formule est complète',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (caractère ${from + 1})`,
+  formulaFault: (fault, column) => (fault === 'column' ? `Pas de colonne «\u00a0${column}\u00a0»` : fault === 'cycle' ? 'Calculée à partir d’elle-même' : 'Type de valeur incorrect'),
+  calculatedSaved: (name) => `${name}\u00a0: enregistrement effectué.`,
+  calculatedRemoved: (name) => `${name}\u00a0: suppression effectuée.`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
+  bandMenu: (name) => `Menu du groupe de colonnes ${name}`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? 'réduit' : 'développé'}, ${columns} ${columns > 1 ? 'colonnes affichées' : 'colonne affichée'}`,
+  bandMoved: (name, place, target) => `${name} déplacé ${place === 'before' ? 'avant' : 'après'} ${target}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} ne peut pas sortir de ${parent}` : why === 'pinned' ? `${name} ne peut pas quitter son côté épinglé` : `${name} n’a plus de colonne de ce côté`),
   selectColumn: 'Sélectionner',
   selectAll: 'Sélectionner toutes les lignes',
   selectRow: 'Sélectionner la ligne',
@@ -125,9 +183,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: 'Gérer les colonnes',
   columns: 'Colonnes',
   filterValues: (header) => `Valeurs du filtre ${header}`,
+  findValues: (header) => `Rechercher dans les valeurs de ${header}`,
+  findPlaceholder: 'Rechercher',
+  selectValues: (found) => (found ? 'Sélectionner les résultats' : 'Tout sélectionner'),
+  valuesFound: (count) => (count ? `${count} ${count === 1 ? 'valeur trouvée' : 'valeurs trouvées'}` : 'Aucune valeur trouvée'),
   empty: '(vide)',
   filterOperator: (header) => `Opérateur du filtre ${header}`,
-  operator: (op) => ({ contains: 'contient', equals: 'égal à', startsWith: 'commence par' })[op],
+  operator: (op) => ({ contains: 'contient', notContains: 'ne contient pas', equals: 'égal à', notEquals: 'différent de', startsWith: 'commence par', endsWith: 'se termine par' })[op],
+  compareNumber: (op) => ({ equals: 'Égal à', notEquals: 'Différent de', greaterThan: 'Supérieur à', lessThan: 'Inférieur à' })[op],
+  numberRange: 'Entre',
+  isBlank: 'Est vide',
+  isNotBlank: 'N’est pas vide',
+  relativeDates,
+  filterCondition: 'Filtrer par condition',
   filter: (header) => `Filtre ${header}`,
   filterPlaceholder: 'Filtrer',
   minimum: (header) => `${header}, minimum`,
@@ -155,6 +223,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'Paramètres du tableau croisé dynamique',
   zone: (zone) => ({ fields: 'Champs', rows: 'Lignes', columns: 'Colonnes', values: 'Valeurs' })[zone],
   toolbar: (zone) => `Actions\u00a0: ${zone}`,
@@ -178,6 +247,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${fn} de ${item}`,
   from: (item) => `${item}, à partir du`,
   to: (item) => `${item}, jusqu’au`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${item}, ajout dans ${zone}, position ${position} sur ${count}.`,
   moved: (item, zone, position, count) => `${item}, déplacement vers ${zone}, position ${position} sur ${count}.`,
   reordered: (item, up, position, count) => `${item}, déplacement vers le ${up ? 'haut' : 'bas'}, position ${position} sur ${count}.`,
@@ -207,6 +279,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `Ajout\u00a0: ${item}, ${position} sur ${count}.`,
   removed: (item) => `Retrait\u00a0: ${item}.`,
   joined: (join) => `Respecter ${join}.`,
+  apply: 'Appliquer',
+  applied: 'Filtre appliqué.',
   noColumns: 'Aucune colonne ne peut être filtrée ainsi',
   notEditable: 'non modifiable ici',
 };

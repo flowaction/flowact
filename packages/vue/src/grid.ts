@@ -180,6 +180,10 @@ export const Grid = /* @__PURE__ */ defineComponent({
     flashChanges: { type: Boolean },
     /** Notes on single cells: pass `gridNotes`, made once. See `GridOptions.notes`. A change recreates the grid. */
     notes: { type: Function as PropType<GridOptions<AnyRecord>['notes']> },
+    /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
+    calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
+    /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
+    bands: { type: Object as PropType<GridOptions<AnyRecord>['bands']> },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
@@ -311,6 +315,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     calendarSystem: { type: String },
     /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
     moreValues: { type: Boolean },
+    /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
+    calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
     /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<PivotPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },
@@ -371,6 +377,8 @@ export const FilterPanel = /* @__PURE__ */ defineComponent({
     where: { type: Object as PropType<FilterNode> },
     /** The grid's `support` in range mode. See `FilterPanelOptions.support`. A change recreates the panel. */
     support: { type: Object as PropType<QuerySupport> },
+    /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
+    apply: { type: Boolean },
     /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<FilterPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },

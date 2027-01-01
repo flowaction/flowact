@@ -116,6 +116,25 @@ test('unlisted values sort as deriveRows groups: by type name, strings numeric, 
   );
 });
 
+test('compare orders the members of a level on both axes, never sees null, and leaves the values of order first', () => {
+  const RANKS = ['low', 'medium', 'high', 'urgent'];
+  const compare = (a: Scalar, b: Scalar): number => {
+    assert.ok(a !== null && b !== null, 'an empty value is not compared');
+    return RANKS.indexOf(String(a)) - RANKS.indexOf(String(b));
+  };
+  const records: Scalar[] = ['high', null, 'urgent', 'low', 'medium'];
+  const order = (level: PivotLevel<Scalar>, axis: 'rows' | 'columns'): (Scalar | undefined)[] => {
+    const lines = derivePivot(records, { rows: [], columns: [], [axis]: [level] })[axis];
+    return lines.slice(1).map(([m]) => (m?.kind === 'value' ? m.value : undefined));
+  };
+  const level = { kind: 'value', value: (r: Scalar) => r } as const;
+  for (const axis of ['rows', 'columns'] as const) {
+    assert.deepEqual(order({ ...level, compare }, axis), ['low', 'medium', 'high', 'urgent', null], axis);
+    assert.deepEqual(order(level, axis), ['high', 'low', 'medium', 'urgent', null], `${axis} without compare: the order of the text`);
+    assert.deepEqual(order({ ...level, compare, order: ['urgent'] }, axis), ['urgent', 'low', 'medium', 'high', null], `${axis} with order`);
+  }
+});
+
 test('NaN members follow every valued member and precede null on both axes, in any record order', () => {
   const values: Scalar[] = [Number.NaN, 2, 'a', null, true, 10, Number.NaN];
   const want = [[], ...[true, 2, 10, 'a', Number.NaN, null].map((x) => [v(x)])];

@@ -190,6 +190,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     support: {
         type: PropType<QuerySupport>;
     };
+    apply: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;
     };
@@ -212,6 +215,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     support: {
         type: PropType<QuerySupport>;
     };
+    apply: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;
     };
@@ -220,7 +226,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     };
 }>> & Readonly<{
     onWhereChange?: (_: FilterNode | undefined) => any;
-}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {
+    apply: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     firstView: {
@@ -253,6 +261,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     columnState: {
         type: PropType<ColumnState>;
+    };
+    calculatedColumns: {
+        type: PropType<Options["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<Options["bands"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;
@@ -474,6 +488,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     columnState: {
         type: PropType<ColumnState>;
+    };
+    calculatedColumns: {
+        type: PropType<Options["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<Options["bands"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;
@@ -1017,6 +1037,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     notes: {
         type: PropType<GridOptions<AnyRecord>["notes"]>;
     };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<GridOptions<AnyRecord>["bands"]>;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1187,6 +1213,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     notes: {
         type: PropType<GridOptions<AnyRecord>["notes"]>;
+    };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<GridOptions<AnyRecord>["bands"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
@@ -1579,6 +1611,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     moreValues: {
         type: BooleanConstructor;
     };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
     };
@@ -1611,6 +1646,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     };
     moreValues: {
         type: BooleanConstructor;
+    };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;

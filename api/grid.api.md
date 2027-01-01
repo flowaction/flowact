@@ -3,11 +3,62 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { type ColumnFilter, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
+export { type CalculatedField, type CalculatedSupport, type ColumnFilter, type Expression, type ExpressionFunction, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
 
 export { type FirstViewOptions, type RankField, type RankOrder } from '@flowact/dom';
 
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
+
+export interface AllRows<R> {
+    readonly rows: readonly Row[];
+    readonly records: ReadonlyMap<Id, R>;
+    readonly totals?: Aggregates;
+    readonly groupBy?: readonly GroupLevel<R>[];
+    readonly changed: boolean;
+}
+
+export interface BandMessages {
+    bandMenu(name: string): string;
+    bandToggled(name: string, collapsed: boolean, columns: number): string;
+    bandMoved(name: string, place: 'before' | 'after', target: string): string;
+    bandNotMoved(name: string, why: 'parent' | 'pinned' | 'end', parent: string): string;
+}
+
+export interface CalculatedColumn {
+    readonly id: string;
+    readonly header: string;
+    readonly expression: Expression;
+    readonly total?: AggregateFn | 'totals';
+}
+
+export interface CalculatedMessages {
+    readonly addCalculated: string;
+    readonly editCalculated: string;
+    readonly removeCalculated: string;
+    readonly addCalculatedValue: string;
+    readonly calculatedValues: string;
+    calculatedColumn(formula: string): string;
+    readonly formulaName: string;
+    readonly formula: string;
+    readonly formulaTotal: string;
+    readonly noTotal: string;
+    readonly fromTotals: string;
+    readonly suggestions: string;
+    readonly saveFormula: string;
+    readonly cancelFormula: string;
+    readonly deleteFormula: string;
+    firstRow(value: string): string;
+    readonly formulaComplete: string;
+    formulaError(error: FormulaError): string;
+    formulaFault(fault: 'column' | 'cycle' | 'value', column?: string): string;
+    calculatedSaved(name: string): string;
+    calculatedRemoved(name: string): string;
+}
+
+export interface CalculatedValue {
+    readonly header: string;
+    readonly expression: Expression;
+}
 
 export interface CellContext<R> {
     readonly id: Id;
@@ -73,6 +124,7 @@ export interface ColumnDef<R> {
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
+    readonly bandShow?: 'expanded' | 'collapsed' | 'always';
     readonly wrap?: boolean;
     readonly render?: (el: HTMLElement, value: Scalar, record: R) => void;
     readonly mount?: (el: HTMLElement, cell: CellContext<R>) => CellView<R>;
@@ -107,11 +159,17 @@ export interface ColumnState {
     readonly filters: Readonly<Record<string, ColumnFilter>>;
     readonly where?: FilterNode;
     readonly group?: readonly ColumnGroup[];
+    readonly calculated?: readonly CalculatedColumn[];
+    readonly collapsedBands?: readonly (readonly string[])[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
 
-export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof GridMessages>;
+export declare const DEFAULT_BAND_MESSAGES: BandMessages;
+
+export declare const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages;
+
+export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>>;
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
@@ -141,7 +199,7 @@ export interface FilterPanel<R> {
     destroy(): void;
 }
 
-export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'maximum' | 'minimum' | 'noDate' | 'operator' | 'setFilter' | 'setFilterName' | 'to'> {
+export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'compareNumber' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'isBlank' | 'isNotBlank' | 'maximum' | 'minimum' | 'noDate' | 'numberRange' | 'operator' | 'relativeDates' | 'setFilter' | 'setFilterName' | 'to'> {
     readonly panel: string;
     group(join: 'and' | 'or', depth: number): string;
     readonly match: string;
@@ -159,6 +217,8 @@ export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 
     added(item: string, position: number, count: number): string;
     removed(item: string): string;
     joined(join: string): string;
+    readonly apply?: string;
+    readonly applied?: string;
     readonly noColumns: string;
     readonly notEditable: string;
 }
@@ -168,8 +228,16 @@ export interface FilterPanelOptions<R> {
     readonly where?: FilterNode;
     readonly onWhereChange?: (where: FilterNode | undefined) => void;
     readonly support?: QuerySupport;
+    readonly apply?: boolean;
     readonly messages?: Partial<FilterPanelMessages>;
     readonly icons?: IconMap;
+}
+
+export interface FormulaError {
+    readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'cycle' | 'total' | 'single' | 'size';
+    readonly from: number;
+    readonly to: number;
+    readonly text: string;
 }
 
 export interface Grid<R> {
@@ -203,6 +271,18 @@ export interface Grid<R> {
     getPivotSeries(): PivotSeries;
     getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
+}
+
+export type GridBands = {
+    readonly [bandsBrand]: true;
+};
+
+export type GridCalculated = ((internal: never) => unknown) & {
+    readonly [calculatedBrand]: true;
+};
+
+export interface GridCalculatedOptions {
+    readonly locked?: boolean;
 }
 
 export interface GridClipboard {
@@ -337,9 +417,19 @@ export interface GridMessages {
     readonly manageColumns: string;
     readonly columns: string;
     filterValues(header: string): string;
+    findValues?(header: string): string;
+    readonly findPlaceholder?: string;
+    selectValues?(found: boolean): string;
+    valuesFound?(count: number): string;
     readonly empty: string;
     filterOperator(header: string): string;
     operator(op: TextOp): string;
+    compareNumber?(op: CompareOp): string;
+    readonly numberRange?: string;
+    readonly isBlank?: string;
+    readonly isNotBlank?: string;
+    relativeDates?(unit: BucketUnit, from: number, to: number): string;
+    readonly filterCondition?: string;
     filter(header: string): string;
     readonly filterPlaceholder: string;
     minimum(header: string): string;
@@ -384,7 +474,7 @@ export interface GridOptions<R> {
     readonly headerWrap?: boolean;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
-    readonly messages?: Partial<GridMessages>;
+    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages>;
     readonly icons?: IconMap;
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
@@ -403,6 +493,8 @@ export interface GridOptions<R> {
     readonly rowNumbers?: boolean;
     readonly flashChanges?: boolean;
     readonly notes?: GridNotes<R>;
+    readonly calculatedColumns?: GridCalculated;
+    readonly bands?: GridBands;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -454,6 +546,7 @@ export interface GridPivot {
     readonly rows: readonly GridPivotLevel[];
     readonly columns: readonly GridPivotLevel[];
     readonly values?: readonly GridPivotValue[];
+    readonly calculated?: readonly CalculatedValue[];
 }
 
 export type GridPivotEngine = ((internal: never) => unknown) & {
@@ -538,6 +631,16 @@ export interface GridView {
 
 export type GroupTotals = 'header' | 'footer' | 'both';
 
+export interface LoadAllRowsOptions {
+    readonly signal?: AbortSignal;
+    readonly onProgress?: (progress: {
+        readonly loaded: number;
+        readonly total: number | undefined;
+    }) => void;
+    readonly max?: number;
+    readonly pageSize?: number;
+}
+
 export declare const MOVE_COLUMN = "fs-move";
 
 export declare const NUMBER_COLUMN = "fs-number";
@@ -586,6 +689,9 @@ export interface PivotPanelMessages {
     value(item: string, fn: string): string;
     from(item: string): string;
     to(item: string): string;
+    relativeDates?: NonNullable<GridMessages['relativeDates']>;
+    filterOperator?: GridMessages['filterOperator'];
+    readonly dateRange?: string;
     added(item: string, zone: string, position: number, count: number): string;
     moved(item: string, zone: string, position: number, count: number): string;
     reordered(item: string, up: boolean, position: number, count: number): string;
@@ -603,7 +709,8 @@ export interface PivotPanelOptions<R> {
     readonly locale?: string;
     readonly calendarSystem?: string;
     readonly moreValues?: boolean;
-    readonly messages?: Partial<PivotPanelMessages>;
+    readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    readonly messages?: Partial<PivotPanelMessages & CalculatedMessages>;
     readonly icons?: IconMap;
 }
 
@@ -640,6 +747,13 @@ export type RowDetailFactory<R> = (el: HTMLElement, detail: RowDetailContext<R>)
 };
 
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
+
+export declare class RowLimitError extends RangeError {
+    readonly name = "RowLimitError";
+    readonly max: number;
+    readonly total: number | undefined;
+    constructor(message: string, max: number, total: number | undefined);
+}
 
 export interface RowOrder<R> {
     readonly field: FieldOf<R, string> | RankField<R>;
@@ -679,16 +793,25 @@ export interface SheetColumn {
     readonly id: string;
     readonly header?: string;
     readonly format?: NumberFormat;
+    readonly formatCode?: string;
 }
 
 export type SheetFormat = 'csv' | 'xlsx';
+
+export type SheetFormulas = {
+    readonly [formulasBrand]: true;
+};
 
 export interface SheetOptions<R> {
     readonly format?: SheetFormat;
     readonly columns?: readonly SheetColumn[];
     readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
     readonly bands?: boolean;
-    readonly rows?: 'selected';
+    readonly rows?: 'selected' | AllRows<R>;
+    readonly autoFilter?: boolean;
+    readonly lists?: boolean;
+    readonly currency?: Readonly<Record<string, string>>;
+    readonly formulas?: SheetFormulas;
 }
 
 export interface TimeEditing {
@@ -706,6 +829,11 @@ export interface TimeEditing {
     readonly weekStart: number | undefined;
 }
 
+export declare function calculatedColumns<R>(columns: readonly ColumnDef<R>[], state: Pick<ColumnState, 'calculated'> | undefined, options?: {
+    readonly zone?: string;
+    readonly locale?: string;
+}): readonly ColumnDef<R>[];
+
 export declare function createFilterPanel<R>(container: HTMLElement, options: FilterPanelOptions<R>): FilterPanel<R>;
 
 export declare function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R>;
@@ -713,6 +841,12 @@ export declare function createGrid<R>(container: HTMLElement, options: GridOptio
 export declare function createPivotPanel<R>(container: HTMLElement, options: PivotPanelOptions<R>): PivotPanel<R>;
 
 export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
+
+export declare const formulaText: (expression: Expression, columns: readonly Pick<ColumnDef<never>, "id" | "header">[]) => string;
+
+export declare const gridBands: () => GridBands;
+
+export declare const gridCalculated: ({ locked }?: GridCalculatedOptions) => GridCalculated;
 
 export declare function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & {
     readonly rowDetail?: unknown;
@@ -726,10 +860,22 @@ export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptio
 
 export declare function gridSheet<R>(grid: PlainGrid<R>, options?: SheetOptions<R>): Sheet;
 
-export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
+export declare function loadAllRows<R>(grid: Grid<R>, options?: LoadAllRowsOptions): Promise<AllRows<R>>;
+
+export declare const parseFormula: (text: string, columns: readonly Pick<ColumnDef<never>, "id" | "header">[], options?: {
+    readonly for?: "column" | "pivot";
+}) => {
+    readonly expression: Expression;
+} | {
+    readonly error: FormulaError;
+};
+
+export declare function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone?: string, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R>;
 
 export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSelection' | 'getColumnState'>, options: {
     readonly source: RowSource<R>;
     readonly columns: readonly ColumnDef<R>[];
 }, time: string): SelectedSeries<R>;
+
+export declare const sheetFormulas: () => SheetFormulas;
 ```

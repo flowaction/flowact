@@ -4,11 +4,11 @@
  */
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { bucketEnd, bucketStart, rangeIndex, rangesOf, type BucketAggregate, type BucketBy, type BucketOptions, type BucketUnit } from './bucket.ts';
-import { aggregate, compareScalar, type Aggregates, type GroupLevel, type Scalar } from './rows.ts';
+import { aggregate, orderBy, type Aggregates, type GroupLevel, type Scalar } from './rows.ts';
 
 /** One level of a pivot axis. The first level of an axis is the outermost. */
 export type PivotLevel<R> =
-  | ({ readonly kind: 'value' } & Omit<GroupLevel<R>, 'label' | 'compare'>)
+  | ({ readonly kind: 'value' } & Omit<GroupLevel<R>, 'label'>)
   | {
       readonly kind: 'date';
       /** Wall-clock ms grouped by. Null is an empty date, undefined an unreadable one. */
@@ -92,7 +92,7 @@ function levelOf<R>(level: PivotLevel<R>, limit: number): Level<R> {
     const fixed = level.order ?? [];
     const listed = new Set(fixed);
     if (listed.size < fixed.length) throw new RangeError('pivot level order lists a value twice');
-    return { key: level.value, member: (value) => ({ kind: 'value', value }), fixed, isFixed: (k) => listed.has(k), compare: compareScalar };
+    return { key: level.value, member: (value) => ({ kind: 'value', value }), fixed, isFixed: (k) => listed.has(k), compare: orderBy(level.compare) };
   }
   const { time, by } = level;
   /** Number keys are cell starts; `endOf` gives the end. String keys are the special kinds. */

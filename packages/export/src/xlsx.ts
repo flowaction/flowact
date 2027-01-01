@@ -3,6 +3,8 @@
  * worksheet per sheet, styles, a shared string table, drawing and image parts for pictures, and comment parts for notes, zipped in-process.
  */
 import {
+  ALIGNS,
+  BORDER_STYLES,
   cap,
   cellsOf,
   columnLetter,
@@ -11,14 +13,22 @@ import {
   isoDate,
   isPng,
   isStyled,
+  LISTS_SHEET,
+  PAPER,
   sheetNames,
+  VERTICAL_ALIGNS,
   type Cell,
+  type CellBorder,
   type CellStyle,
   type CellValue,
+  type Column,
+  type ListValidation,
   type NumberFormat,
   type Sheet,
   type SheetImage,
   type SheetNote,
+  type SheetPrint,
+  type SheetRange,
   type Workbook,
 } from './sheet.ts';
 import { utf8, zip, type Compression } from './zip.ts';
@@ -63,27 +73,57 @@ const argb = (color: string): string => {
 };
 
 const fontXml = (inner: string) => `<font>${inner}<sz val="11"/><name val="Calibri"/><family val="2"/></font>`;
-const xfXml = (numFmtId: number, fontId: number, fillId: number, wrap = false) =>
-  `<xf numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"${fillId ? ' applyFill="1"' : ''}${wrap ? ' applyAlignment="1"><alignment wrapText="1"/></xf>' : '/>'}`;
+const xfXml = (numFmtId: number, fontId: number, fillId: number, borderId = 0, alignment = '') =>
+  `<xf numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0" applyNumberFormat="1" applyFont="1"${fillId ? ' applyFill="1"' : ''}${borderId ? ' applyBorder="1"' : ''}${alignment ? ` applyAlignment="1"><alignment${alignment}/></xf>` : '/>'}`;
+
+/** One of the words the file format takes: another one makes a file that does not open. */
+const oneOf = <T extends string>(list: readonly T[], word: T, what: string): T => {
+  if (!list.includes(word)) throw new RangeError(`${what} must be one of ${list.join(', ')}, got ${JSON.stringify(word)}`);
+  return word;
+};
+
+const borderXml = (border: CellBorder): string => {
+  const sides = (['left', 'right', 'top', 'bottom'] as const).map((side) => {
+    const line = border[side];
+    return line ? `<${side} style="${oneOf(BORDER_STYLES, line.style, 'border style')}"><color ${line.color === undefined ? 'auto="1"' : `rgb="${argb(line.color)}"`}/></${side}>` : `<${side}/>`;
+  });
+  return `<border>${sides.join('')}<diagonal/></border>`;
+};
+
+/** The first id for codes of the app's own, after those of `FORMATS`. */
+const FIRST_CODE = 167;
+/** A code whose quotes or brackets do not close, or with a fifth section, makes a file that Excel offers to repair. */
+function checkCode(code: string): string {
+  const bare = code.replace(/"[^"]*"|\\.|[_*]./gs, '').replace(/\[[^[\]]*\]/g, '');
+  if (!code || code.length > 255 || /[\u0000-\u001f]/.test(code) || /["[\]\\_*]/.test(bare) || bare.split(';').length > 4) throw new RangeError(`${JSON.stringify(code)} is not a number format code`);
+  return code;
+}
 const tableOf = (keys: readonly string[]) => new Map(keys.map((k, i) => [k, i]));
 
 /**
  * styles.xml tables keyed by their own XML, so equal styles share one entry. cellXfs starts with the product
- * bold x format, whose index is arithmetic; only coloured and wrapped styles take a lookup and append.
+ * bold x format, whose index is arithmetic; only a style with more than those takes a lookup and appends.
  */
 class Styles {
   readonly fonts = tableOf([fontXml(''), fontXml('<b/>')]);
   readonly fills = tableOf(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
+  readonly borders = tableOf([borderXml({})]);
+  readonly codes = new Map<string, number>();
   readonly xfs = tableOf([0, 1].flatMap((fontId) => FORMATS.map(([, id]) => xfXml(id, fontId, 0))));
 
-  index(style: CellStyle | undefined, format: NumberFormat, wrap: boolean): number {
-    const i = FORMAT_INDEX.get(format);
+  index(style: CellStyle | undefined, column: Column | undefined, isDate: boolean, lines: boolean): number {
+    const code = style?.formatCode ?? (style?.format ? undefined : column?.formatCode);
+    const format = style?.format ?? column?.format ?? (isDate ? 'date' : 'general');
+    const i = code === undefined ? FORMAT_INDEX.get(format) : 0;
     if (i === undefined) throw new RangeError(`unknown number format ${JSON.stringify(format)}`);
-    const bold = style?.bold ?? false;
-    if (style?.fill === undefined && style?.color === undefined && !wrap) return (bold ? FORMATS.length : 0) + i;
-    const fontId = intern(this.fonts, fontXml((bold ? '<b/>' : '') + (style?.color === undefined ? '' : `<color rgb="${argb(style.color)}"/>`)));
-    const fillId = style?.fill === undefined ? 0 : intern(this.fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(style.fill)}"/></patternFill></fill>`);
-    const xf = intern(this.xfs, xfXml(FORMATS[i]![1], fontId, fillId, wrap));
+    const { bold = false, italic, fill, color, border, align, verticalAlign } = style ?? {};
+    const wrap = lines || style?.wrap;
+    if (code === undefined && fill === undefined && color === undefined && !italic && !border && !align && !verticalAlign && !wrap) return (bold ? FORMATS.length : 0) + i;
+    const fontId = intern(this.fonts, fontXml((bold ? '<b/>' : '') + (italic ? '<i/>' : '') + (color === undefined ? '' : `<color rgb="${argb(color)}"/>`)));
+    const fillId = fill === undefined ? 0 : intern(this.fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(fill)}"/></patternFill></fill>`);
+    const alignment = (align ? ` horizontal="${oneOf(ALIGNS, align, 'align')}"` : '') + (verticalAlign ? ` vertical="${oneOf(VERTICAL_ALIGNS, verticalAlign, 'verticalAlign')}"` : '') + (wrap ? ' wrapText="1"' : '');
+    const numFmtId = code === undefined ? FORMATS[i]![1] : FIRST_CODE + (this.codes.get(code) ?? intern(this.codes, checkCode(code)));
+    const xf = intern(this.xfs, xfXml(numFmtId, fontId, fillId, border ? intern(this.borders, borderXml(border)) : 0, alignment));
     if (xf >= MAX_XFS) throw new RangeError(`a workbook holds at most ${MAX_XFS} distinct cell styles`);
     return xf;
   }
@@ -91,12 +131,13 @@ class Styles {
   xml(): string {
     const list = (tag: string, table: Map<string, number>) => `<${tag} count="${table.size}">${[...table.keys()].join('')}</${tag}>`;
     const custom = FORMATS.filter(([, id]) => id >= 164).map(([, id, code]) => `<numFmt numFmtId="${id}" formatCode="${code}"/>`);
+    for (const [code, i] of this.codes) custom.push(`<numFmt numFmtId="${FIRST_CODE + i}" formatCode="${xmlAttr(code)}"/>`);
     return (
       `${XML_HEAD}<styleSheet xmlns="${MAIN_NS}">` +
       `<numFmts count="${custom.length}">${custom.join('')}</numFmts>` +
       list('fonts', this.fonts) +
       list('fills', this.fills) +
-      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      list('borders', this.borders) +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
       list('cellXfs', this.xfs) +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
@@ -150,28 +191,47 @@ const int = (v: number | undefined, min: number, max: number, what: string): num
   return n;
 };
 
-function cellXml(ref: string, cell: Cell, columnFormat: NumberFormat | undefined, strings: SharedStrings, styles: Styles): string {
+/** Excel's limit on the characters of a formula. */
+const MAX_FORMULA = 8192;
+
+/** `<f>` of a cell, or nothing. A leading `=`, which a file does not hold, is taken off. */
+function formulaXml(cell: Cell): string {
+  if (!isStyled(cell) || cell.formula === undefined) return '';
+  const formula = cell.formula.replace(/^=/, '');
+  if (!formula.trim() || formula.length > MAX_FORMULA) throw new RangeError(`a formula must have 1 to ${MAX_FORMULA} characters, got ${formula.length}`);
+  return `<f>${xmlText(formula)}</f>`;
+}
+
+function cellXml(ref: string, cell: Cell, column: Column | undefined, strings: SharedStrings, styles: Styles): string {
   const value: CellValue = isStyled(cell) ? cell.value : cell;
   const style = isStyled(cell) ? cell.style : undefined;
   const isDate = typeof value === 'object' && value !== null;
-  const s = styles.index(style, style?.format ?? columnFormat ?? (isDate ? 'date' : 'general'), typeof value === 'string' && value.includes('\n')); // Excel shows a line break only in a cell that wraps.
+  const s = styles.index(style, column, isDate, typeof value === 'string' && value.includes('\n')); // Excel shows a line break only in a cell that wraps.
   const attrs = `r="${ref}"${s ? ` s="${s}"` : ''}`;
-  if (value === null) return style ? `<c ${attrs}/>` : '';
-  if (typeof value === 'boolean') return `<c ${attrs} t="b"><v>${value ? 1 : 0}</v></c>`;
-  if (typeof value === 'number') return Number.isFinite(value) ? `<c ${attrs}><v>${value}</v></c>` : `<c ${attrs} t="e"><v>#NUM!</v></c>`;
-  if (typeof value === 'string') return `<c ${attrs} t="s"><v>${strings.add(cap(value, MAX_TEXT))}</v></c>`;
-  const serial = dateSerial(value);
-  return serial === null ? `<c ${attrs} t="s"><v>${strings.add(isoDate(value))}</v></c>` : `<c ${attrs}><v>${serial}</v></c>`;
+  const f = formulaXml(cell);
+  if (value === null) return f ? `<c ${attrs}>${f}</c>` : style ? `<c ${attrs}/>` : '';
+  if (typeof value === 'boolean') return `<c ${attrs} t="b">${f}<v>${value ? 1 : 0}</v></c>`;
+  if (typeof value === 'number') return Number.isFinite(value) ? `<c ${attrs}>${f}<v>${value}</v></c>` : `<c ${attrs} t="e">${f}<v>#NUM!</v></c>`;
+  const serial = typeof value === 'string' ? null : dateSerial(value);
+  if (serial !== null) return `<c ${attrs}>${f}<v>${serial}</v></c>`;
+  const text = typeof value === 'string' ? cap(value, MAX_TEXT) : isoDate(value as Exclude<typeof value, string>);
+  // The text a formula gives stands in the cell itself, not in the shared table.
+  return f ? `<c ${attrs} t="str">${f}<v>${xmlText(text)}</v></c>` : `<c ${attrs} t="s"><v>${strings.add(text)}</v></c>`;
+}
+
+/** Refuses a range Excel cannot hold in a sheet of `width` columns. */
+function checkRange(m: SheetRange, width: number, what: string): void {
+  int(m.row, 0, MAX_ROWS - 1, `${what} row`);
+  int(m.col, 0, width - 1, `${what} col`);
+  int(m.rows, 1, MAX_ROWS - m.row, `${what} rows`);
+  int(m.cols, 1, width - m.col, `${what} cols`);
 }
 
 function checkMerges(sheet: Sheet, width: number): void {
   const merges = sheet.merges ?? [];
   if (!merges.length) return;
   for (const m of merges) {
-    int(m.row, 0, MAX_ROWS - 1, 'merge row');
-    int(m.col, 0, width - 1, 'merge col');
-    int(m.rows, 1, MAX_ROWS - m.row, 'merge rows');
-    int(m.cols, 1, width - m.col, 'merge cols');
+    checkRange(m, width, 'merge');
     if (m.rows * m.cols < 2) throw new RangeError('a merge must span at least two cells');
   }
   // Taken by top row, a merge overlaps an earlier one exactly when one of its columns is still covered at its top row.
@@ -207,27 +267,40 @@ function bands(sheet: Sheet): Sheet[] {
   for (const row of sheet.rows) width = Math.max(width, cellsOf(row).length);
   checkMerges(sheet, Math.max(width, MAX_COLS));
   checkImages(sheet.images ?? [], Math.max(width, MAX_COLS));
+  if (sheet.autoFilter) checkRange(sheet.autoFilter, Math.max(width, MAX_COLS), 'autoFilter');
+  for (const v of sheet.validations ?? []) {
+    checkRange(v, Math.max(width, MAX_COLS), 'validation');
+    if (!v.list.length) throw new RangeError('a validation needs at least one value in its list');
+  }
   if (width <= MAX_COLS) return [sheet];
   // At most half the band frozen, so each band adds at least as many columns as it repeats.
   if (frozen > MAX_COLS / 2) {
     throw new RangeError(`sheet "${sheet.name}" freezes ${frozen} columns; a sheet wider than ${MAX_COLS} columns splits into bands only with at most ${MAX_COLS / 2}`);
   }
+  // A reference counts columns of the sheet as it was, and a band has others.
+  if (sheet.rows.some((row) => cellsOf(row).some((c) => isStyled(c) && c.formula !== undefined))) throw new RangeError(`sheet "${sheet.name}" has a formula and more than ${MAX_COLS} columns`);
   const out: Sheet[] = [];
   for (let from = frozen; from < width; from += MAX_COLS - frozen) {
     const to = Math.min(from + MAX_COLS - frozen, width);
     const pick = <T>(list: readonly T[]): T[] => [...list.slice(0, frozen), ...list.slice(from, to)];
     // Original column edge to band column edge; edges outside the band collapse onto its nearest edge.
     const at = (c: number) => (c < frozen ? c : frozen + Math.min(Math.max(c, from), to) - from);
-    const merges = (sheet.merges ?? []).flatMap((m) => {
+    /** The piece of a range inside the band. */
+    const cut = <T extends SheetRange>(m: T): T[] => {
       const col = at(m.col);
       const cols = at(m.col + m.cols) - col;
-      return cols > 0 && m.rows * cols >= 2 ? [{ ...m, col, cols }] : [];
-    });
+      return cols > 0 ? [{ ...m, col, cols }] : [];
+    };
+    const merges = (sheet.merges ?? []).flatMap(cut).filter((m) => m.rows * m.cols >= 2);
+    const [autoFilter] = sheet.autoFilter ? cut(sheet.autoFilter) : [];
+    const { autoFilter: _, ...rest } = sheet;
     const images = (sheet.images ?? []).flatMap((image) =>
       (image.col < frozen ? from === frozen : image.col >= from && image.col < to) ? [{ ...image, col: at(image.col) }] : [],
     );
     out.push({
-      ...sheet,
+      ...rest,
+      ...(autoFilter && { autoFilter }),
+      ...(sheet.validations && { validations: sheet.validations.flatMap(cut) }),
       rows: sheet.rows.map((row) => ('cells' in row ? { ...row, cells: pick(row.cells) } : pick(row))),
       ...(sheet.columns && { columns: pick(sheet.columns) }),
       merges,
@@ -243,8 +316,63 @@ interface PlacedNote extends SheetNote {
   readonly col: number;
 }
 
-/** The notes of the sheet's cells go into `notes`. */
-function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, styles: Styles, notes: PlacedNote[]): string {
+const MAX_LIST = 255;
+
+/** Lists that do not fit in the validation itself, each a column of a hidden sheet. */
+class Lists {
+  readonly columns = new Map<string, readonly (string | number)[]>();
+
+  /** What the validation points at: the values in quotes, or their cells. A comma splits values there and a value is trimmed, and none can escape either. */
+  source(list: readonly (string | number)[]): string {
+    const inline = list.join(',');
+    const plain = list.every((v) => typeof v === 'number' || (v !== '' && !/^\s|\s$|[,"\r\n\t]/.test(v) && !(Number(v) === Number(v))));
+    if (plain && inline.length <= MAX_LIST) return `"${inline}"`;
+    const key = JSON.stringify(list);
+    const columns = [...this.columns.keys()];
+    const at = columns.includes(key) ? columns.indexOf(key) : this.columns.size;
+    this.columns.set(key, list);
+    const col = `$${columnLetter(at)}$`;
+    return `${LISTS_SHEET}!${col}1:${col}${list.length}`;
+  }
+
+  sheet(): Sheet {
+    const lists = [...this.columns.values()];
+    return { name: LISTS_SHEET, rows: Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, r) => lists.map((l) => l[r] ?? null)) };
+  }
+}
+
+const validationXml = (v: ListValidation, lists: Lists): string =>
+  `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${areaRef(v)}"><formula1>${xmlText(lists.source(v.list))}</formula1></dataValidation>`;
+
+/** A1 text of a range, `$A$1` style when `fixed`. */
+function areaRef({ row, col, rows, cols }: SheetRange, fixed = ''): string {
+  const at = (r: number, c: number) => `${fixed}${columnLetter(c)}${fixed}${r + 1}`;
+  return `${at(row, col)}:${at(row + rows - 1, col + cols - 1)}`;
+}
+
+function printXml({ size, orientation, fit, margins }: SheetPrint): string {
+  const { left = 0.7, right = 0.7, top = 0.75, bottom = 0.75 } = margins ?? {};
+  for (const m of [left, right, top, bottom]) if (!(m >= 0 && m < 49)) throw new RangeError(`a page margin must be 0 or more inches and below 49, got ${m}`);
+  if (size !== undefined) oneOf(Object.keys(PAPER) as NonNullable<SheetPrint['size']>[], size, 'paper size');
+  if (orientation !== undefined) oneOf(['portrait', 'landscape'], orientation, 'orientation');
+  // Zero is as many pages as it takes.
+  const pages = fit ? ` fitToWidth="${int(fit.width, 0, 32_767, 'fit.width')}" fitToHeight="${int(fit.height, 0, 32_767, 'fit.height')}"` : '';
+  const setup = `${size ? ` paperSize="${PAPER[size]}"` : ''}${pages}${orientation ? ` orientation="${orientation}"` : ''}`;
+  return (margins || setup ? `<pageMargins left="${left}" right="${right}" top="${top}" bottom="${bottom}" header="0.3" footer="0.3"/>` : '') + (setup ? `<pageSetup${setup}/>` : '');
+}
+
+/** The names the workbook gives the filter and the print titles of sheet `i`. */
+function namesXml(sheet: Sheet, name: string, i: number): string {
+  const at = `'${name.replaceAll("'", "''")}'!`;
+  const named = (id: string, ref: string, hidden = '') => `<definedName name="_xlnm.${id}" localSheetId="${i}"${hidden}>${xmlText(ref)}</definedName>`;
+  const rows = int(sheet.print?.titles?.rows, 0, MAX_ROWS, 'print.titles.rows');
+  const cols = int(sheet.print?.titles?.cols, 0, MAX_COLS, 'print.titles.cols');
+  const titles = [...(cols ? [`${at}$A:$${columnLetter(cols - 1)}`] : []), ...(rows ? [`${at}$1:$${rows}`] : [])];
+  return (sheet.autoFilter ? named('_FilterDatabase', at + areaRef(sheet.autoFilter, '$'), ' hidden="1"') : '') + (titles.length ? named('Print_Titles', titles.join(',')) : '');
+}
+
+/** The notes of the sheet's cells go into `notes`, and its long lists into `lists`. */
+function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, styles: Styles, notes: PlacedNote[], lists: Lists): string {
   if (sheet.rows.length > MAX_ROWS) throw new RangeError(`sheet "${sheet.name}" has ${sheet.rows.length} rows; Excel allows ${MAX_ROWS}`);
   const columns = sheet.columns ?? [];
   const letters: string[] = [];
@@ -265,7 +393,7 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
     let xml = '';
     for (let c = 0; c < cells.length; c++) {
       const cell = cells[c]!;
-      xml += cellXml(letter(c) + (r + 1), cell, columns[c]?.format, strings, styles);
+      xml += cellXml(letter(c) + (r + 1), cell, columns[c], strings, styles);
       if (isStyled(cell) && cell.note?.text) notes.push({ ...cell.note, row: r, col: c });
     }
     const attrs = `${level ? ` outlineLevel="${level}"` : ''}${hidden ? ' hidden="1"' : ''}${collapsed ? ' collapsed="1"' : ''}`;
@@ -289,18 +417,22 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
   });
 
   const merges = sheet.merges ?? [];
-  const ref = (r: number, c: number) => columnLetter(c) + (r + 1);
+  const validations = sheet.validations ?? [];
+  const properties = (maxLevel ? '<outlinePr summaryBelow="0"/>' : '') + (sheet.print?.fit ? '<pageSetUpPr fitToPage="1"/>' : '');
 
   return (
     `${XML_HEAD}<worksheet xmlns="${MAIN_NS}" xmlns:r="${REL_NS}">` +
-    (maxLevel ? '<sheetPr><outlinePr summaryBelow="0"/></sheetPr>' : '') +
+    (properties && `<sheetPr>${properties}</sheetPr>`) +
     `<sheetViews><sheetView${selected ? ' tabSelected="1"' : ''} workbookViewId="0">${pane}</sheetView></sheetViews>` +
     `<sheetFormatPr defaultRowHeight="15"${maxLevel ? ` outlineLevelRow="${maxLevel}"` : ''}/>` +
     (cols.length ? `<cols>${cols.join('')}</cols>` : '') +
     `<sheetData>${rowsXml.join('')}</sheetData>` +
+    (sheet.autoFilter ? `<autoFilter ref="${areaRef(sheet.autoFilter)}"/>` : '') +
     (merges.length
-      ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${ref(m.row, m.col)}:${ref(m.row + m.rows - 1, m.col + m.cols - 1)}"/>`).join('')}</mergeCells>`
+      ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${areaRef(m)}"/>`).join('')}</mergeCells>`
       : '') +
+    (validations.length ? `<dataValidations count="${validations.length}">${validations.map((v) => validationXml(v, lists)).join('')}</dataValidations>` : '') +
+    (sheet.print ? printXml(sheet.print) : '') +
     (sheet.images?.length ? '<drawing r:id="rId1"/>' : '') +
     (notes.length ? `<legacyDrawing r:id="rId${sheet.images?.length ? 2 : 1}"/>` : '') +
     '</worksheet>'
@@ -360,7 +492,7 @@ export interface XlsxOptions {
   readonly compression?: Compression;
 }
 
-/** .xlsx file bytes. Text is always written as text, never as a formula. */
+/** .xlsx file bytes. Text is always written as text, never as a formula: only `StyledCell.formula` is one. */
 export async function toXlsx(workbook: Workbook, options: XlsxOptions = {}): Promise<Uint8Array> {
   if (workbook.sheets.length === 0) throw new RangeError('a workbook needs at least one sheet');
   const legal = sheetNames(workbook.sheets.map((s) => s.name));
@@ -379,11 +511,21 @@ export async function toXlsx(workbook: Workbook, options: XlsxOptions = {}): Pro
     for (const name of picked) taken.add(name.toLowerCase());
     return parts.map((part, b) => ({ sheet: part, name: picked[b]! }));
   });
-  const names = split.map((s) => s.name);
   const strings = new SharedStrings();
   const styles = new Styles();
+  const lists = new Lists();
   const notes = split.map((): PlacedNote[] => []);
-  const sheets = split.map(({ sheet }, i) => sheetXml(sheet, i === 0, strings, styles, notes[i]!));
+  const sheets = split.map(({ sheet }, i) => sheetXml(sheet, i === 0, strings, styles, notes[i]!, lists));
+  const shown = sheets.length;
+  if (lists.columns.size) {
+    if (taken.has(LISTS_SHEET)) throw new RangeError(`the sheet name ${LISTS_SHEET} is kept for long lists`);
+    const sheet = lists.sheet();
+    split.push({ sheet, name: LISTS_SHEET });
+    notes.push([]);
+    sheets.push(sheetXml(sheet, false, strings, styles, [], lists));
+  }
+  const defined = split.map(({ sheet, name }, i) => namesXml(sheet, name, i)).join('');
+  const calculated = sheets.some((xml) => xml.includes('<f>'));
   const n = sheets.length;
   const range = (f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i + 1)).join('');
 
@@ -436,8 +578,12 @@ export async function toXlsx(workbook: Workbook, options: XlsxOptions = {}): Pro
     [
       'xl/workbook.xml',
       `${XML_HEAD}<workbook xmlns="${MAIN_NS}" xmlns:r="${REL_NS}"><bookViews><workbookView/></bookViews><sheets>` +
-        range((i) => `<sheet name="${xmlText(names[i - 1]!)}" sheetId="${i}" r:id="rId${i}"/>`) +
-        '</sheets></workbook>',
+        range((i) => `<sheet name="${xmlText(split[i - 1]!.name)}" sheetId="${i}"${i > shown ? ' state="hidden"' : ''} r:id="rId${i}"/>`) +
+        '</sheets>' +
+        (defined && `<definedNames>${defined}</definedNames>`) +
+        // The results the app gave stand until the file is opened, and then the program works them out.
+        (calculated ? '<calcPr fullCalcOnLoad="1"/>' : '') +
+        '</workbook>',
     ],
     [
       'xl/_rels/workbook.xml.rels',

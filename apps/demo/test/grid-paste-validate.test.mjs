@@ -114,7 +114,7 @@ test('the set filter list and the filter panel show the labels the editor shows'
     }),
   );
   await tab.getByLabel('Status filter: All').click();
-  assert.deepEqual(await tab.$$eval('.fs-grid-pop label', (ls) => ls.map((l) => l.textContent)), ['Done', 'In progress', 'To do'], 'the values the records hold, as names and in their order');
+  assert.deepEqual(await tab.$$eval('.fs-grid-pop [role=listitem] label', (ls) => ls.map((l) => l.textContent)), ['Done', 'In progress', 'To do'], 'the values the records hold, as names and in their order');
   await tab.keyboard.press('Escape');
 
   const panel = tab.locator('.fs-filter-panel');

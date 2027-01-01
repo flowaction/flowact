@@ -1,4 +1,5 @@
-import type { DerivedRows, Id, RowQuery } from '@flowact/data';
+import type { Connection, DerivedRows, Id, RowQuery, ServerQuery } from '@flowact/data';
+import type { Calculate } from './calculated.ts';
 import type { ColumnState } from './columns.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -40,8 +41,10 @@ export const foldsOf = (view: GridView): Folds =>
 export function pivotOf<R>(view: GridView, options: GridOptions<R>): GridPivot | undefined {
   const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
   if (!view.pivot || !engine) return view.pivot;
+  const at = { zone: options.zone ?? 'UTC', msgs: DEFAULT_MESSAGES };
   try {
-    engine(view.pivot, options.columns, { zone: options.zone ?? 'UTC', msgs: DEFAULT_MESSAGES as Required<GridMessages>, text: options, loc: undefined });
+    const calculation = (options.calculatedColumns as unknown as Calculate | undefined)?.(options.columns, view.state?.calculated, at);
+    engine(view.pivot, calculation?.defs ?? options.columns, { ...at, text: options, loc: undefined, calculation });
     return view.pivot;
   } catch {
     return undefined;
@@ -78,10 +81,12 @@ export type GridState<R> = readonly [
   seen: () => readonly number[],
   /** The rows of every page. */
   whole: DerivedRows,
-  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode. */
-  sheet: (format: SheetFormat) => Sheet | SheetView<R>,
+  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode, unless the caller has `all` the rows. */
+  sheet: (format: SheetFormat, all?: boolean) => Sheet | SheetView<R>,
   /** The number `rowNumbers` gives a record. */
   number: ((id: Id) => string) | undefined,
+  /** In range mode, the server and the query whose rows show. */
+  server: { readonly connection: Connection<R>; readonly query: ServerQuery } | null | undefined,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

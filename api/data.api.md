@@ -62,6 +62,17 @@ export interface BucketResult {
 
 export type BucketUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
+export interface CalculatedField {
+    readonly id: string;
+    readonly expression: Expression;
+}
+
+export interface CalculatedSupport {
+    readonly functions: readonly ExpressionFunction[];
+    readonly filter: readonly FilterSupport[];
+    readonly group?: readonly ('value' | BucketUnit)[];
+}
+
 export interface Change<R> {
     readonly id: Id;
     readonly before?: R;
@@ -92,17 +103,21 @@ export interface ChangeRequest {
 
 export type ColumnFilter = {
     readonly kind: 'text';
-    readonly op: 'contains' | 'equals' | 'startsWith';
+    readonly op: 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'notContains' | 'notEquals';
     readonly value: string;
 } | {
     readonly kind: 'number';
     readonly min?: number;
     readonly max?: number;
 } | {
+    readonly kind: 'compare';
+    readonly op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan';
+    readonly value: number;
+} | {
     readonly kind: 'date';
     readonly from?: string;
     readonly to?: string;
-} | {
+} | RelativeFilter | {
     readonly kind: 'set';
     readonly values: readonly Scalar[];
 } | {
@@ -134,6 +149,8 @@ export interface Connection<R> {
     dispose(): void;
     refresh(): void;
     rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
+    loadRows?(request: RowRequest): Promise<RowPage<R>>;
+    readonly getId?: (record: R) => Id;
     period?(range: WallRange, zone: string, overlaps: (record: R, range: WallRange) => boolean): Promise<void>;
 }
 
@@ -152,6 +169,24 @@ export interface Draft<R> {
     update(id: Id, patch: Partial<R> | ((record: R) => R)): void;
     remove(id: Id): void;
 }
+
+export type Expression = {
+    readonly kind: 'value';
+    readonly value: Scalar;
+} | {
+    readonly kind: 'column';
+    readonly id: string;
+} | {
+    readonly kind: 'call';
+    readonly fn: ExpressionFunction;
+    readonly args: readonly Expression[];
+} | {
+    readonly kind: 'total';
+    readonly fn: AggregateFn | 'countUnique';
+    readonly of: Expression;
+};
+
+export type ExpressionFunction = 'add' | 'subtract' | 'multiply' | 'divide' | 'negate' | 'join' | 'equals' | 'notEquals' | 'greaterThan' | 'lessThan' | 'atLeast' | 'atMost' | 'if' | 'and' | 'or' | 'not' | 'round' | 'abs' | 'min' | 'max' | 'ifEmpty' | 'isEmpty' | 'days' | 'addDays';
 
 export interface FieldAggregate {
     readonly key: string;
@@ -187,7 +222,7 @@ export type FilterNode = FilterCondition | FilterGroup;
 
 export type FilterSupport = Extract<ColumnFilter, {
     kind: 'text';
-}>['op'] | Exclude<ColumnFilter['kind'], 'text'>;
+}>['op'] | Exclude<ColumnFilter['kind'], 'text' | 'relative'>;
 
 export interface FullProvider<R> extends Saving<R> {
     load(): Promise<readonly R[] | LoadResult<R>>;
@@ -262,7 +297,7 @@ export type PivotFieldLevel = {
 
 export type PivotLevel<R> = ({
     readonly kind: 'value';
-} & Omit<GroupLevel<R>, 'label' | 'compare'>) | {
+} & Omit<GroupLevel<R>, 'label'>) | {
     readonly kind: 'date';
     readonly time: (record: R) => WallTime | null | undefined;
     readonly by: BucketBy | (BucketOptions & {
@@ -293,6 +328,10 @@ export interface PivotRequest {
     readonly zone: string;
     readonly query?: ServerQuery;
     readonly aggregates: readonly FieldAggregate[];
+    readonly formulas?: readonly {
+        readonly key: string;
+        readonly expression: Expression;
+    }[];
     readonly signal: AbortSignal;
 }
 
@@ -317,6 +356,7 @@ export interface QuerySupport {
     readonly search?: boolean;
     readonly group?: GroupSupport;
     readonly tree?: boolean;
+    readonly calculated?: CalculatedSupport;
 }
 
 export interface RangeProvider<R> extends Saving<R> {
@@ -344,6 +384,18 @@ export interface Relation {
 }
 
 export type RelationField<R> = RecordField<R, readonly Relation[]>;
+
+export interface RelativeDatesOptions extends BucketOptions {
+    readonly zone: string;
+    readonly now?: Instant;
+}
+
+export interface RelativeFilter {
+    readonly kind: 'relative';
+    readonly unit: BucketUnit;
+    readonly from: number;
+    readonly to: number;
+}
 
 export type Row = {
     readonly kind: 'group';
@@ -462,6 +514,7 @@ export interface ServerQuery {
     readonly search?: string;
     readonly group?: readonly GroupItem[];
     readonly tree?: true;
+    readonly calculated?: readonly CalculatedField[];
 }
 
 export interface SortItem {
@@ -541,6 +594,10 @@ export declare function pivotFixedCells<R>(query: PivotQuery<R>): number;
 export declare function recordChanges<R>(store: Store<R>, options: ChangeRecorderOptions<R>): ChangeRecorder;
 
 export declare function refuseWhere(where: FilterNode, support: QuerySupport | undefined): WhereRefusal | null;
+
+export declare function relativeDates({ unit, from, to }: RelativeFilter, { zone, now, weekStart, calendarSystem }: RelativeDatesOptions): Extract<ColumnFilter, {
+    kind: 'date';
+}>;
 
 export declare function sameValue(a: unknown, b: unknown): boolean;
 ```

@@ -1,6 +1,8 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -28,7 +30,63 @@ const UNITS = { day: '일', week: '주', month: '월', quarter: '분기', year: 
 const SHARES = { 'percent-of-total': '전체 대비 %', 'percent-of-row': '행 대비 %', 'percent-of-column': '열 대비 %', 'running-total-down': '아래로 누계', 'running-total-across': '옆으로 누계' } as const;
 const AGGREGATES = { sum: '합계', avg: '평균', min: '최소', max: '최대', count: '개수', countUnique: '고유 개수' } as const;
 
+const SPANS = { day: '일', week: '주', month: '개월', quarter: '분기', year: '년' } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['어제', '오늘', '내일'],
+    week: ['지난주', '이번 주', '다음 주'],
+    month: ['지난달', '이번 달', '다음 달'],
+    quarter: ['지난 분기', '이번 분기', '다음 분기'],
+    year: ['작년', '올해', '내년'],
+  },
+  last: (count, unit) => `지난 ${count}${SPANS[unit]}`,
+  next: (count, unit) => `앞으로 ${count}${SPANS[unit]}`,
+  ago: (count, unit) => `${count}${SPANS[unit]} 전`,
+  ahead: (count, unit) => `${count}${SPANS[unit]} 후`,
+  span: (from, to) => `${from}부터 ${to}까지`,
+});
+
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '수식을 입력하세요. 예: [가격] * 2',
+  syntax: (text) => text ? `여기에 쓸 수 없음: ${text}` : '수식이 끝나지 않았습니다',
+  column: (text) => `없는 열: ${text}`,
+  function: (text) => `없는 함수: ${text}`,
+  arguments: (text) => `값의 개수가 맞지 않음: ${text}`,
+  cycle: (text) => `이 열로 계산하는 열: ${text}`,
+  total: (text) => `피벗에서만 쓸 수 있음: ${text}`,
+  single: (text) => `집계가 필요함: ${text}. 예: sum(${text})`,
+  size: () => '수식이 너무 깁니다',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '계산 열 추가',
+  editCalculated: '수식 편집',
+  removeCalculated: '계산 열 삭제',
+  addCalculatedValue: '계산 값 추가',
+  calculatedValues: '계산 값',
+  calculatedColumn: (formula) => `계산식: ${formula}`,
+  formulaName: '이름',
+  formula: '수식',
+  formulaTotal: '합계 행의 값',
+  noTotal: '없음',
+  fromTotals: '합계로 수식 계산',
+  suggestions: '열과 함수',
+  saveFormula: '저장',
+  cancelFormula: '취소',
+  deleteFormula: '삭제',
+  firstRow: (value) => `첫 행: ${value}`,
+  formulaComplete: '수식이 완성되었습니다',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (${from + 1}번째 글자)`,
+  formulaFault: (fault, column) => (fault === 'column' ? `없는 열: ${column}` : fault === 'cycle' ? '자기 자신으로 계산하는 열' : '값의 종류가 맞지 않음'),
+  calculatedSaved: (name) => `저장됨: ${name}`,
+  calculatedRemoved: (name) => `삭제됨: ${name}`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
+  bandMenu: (name) => `${name} 열 묶음 메뉴`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? '접힘' : '펼쳐짐'}, 열 ${columns}개 표시`,
+  bandMoved: (name, place, target) => `${name} 이동: ${target} ${place === 'before' ? '앞' : '뒤'}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name}: ${parent} 밖으로 옮길 수 없음` : why === 'pinned' ? `${name}: 고정된 쪽 밖으로 옮길 수 없음` : `${name}: 그쪽에 더 지나갈 열이 없음`),
   selectColumn: '선택',
   selectAll: '모든 행 선택',
   selectRow: '행 선택',
@@ -132,9 +190,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: '열 관리',
   columns: '열',
   filterValues: (header) => `${header} 필터 값`,
+  findValues: (header) => `${header} 값 검색`,
+  findPlaceholder: '검색',
+  selectValues: (found) => (found ? '검색 결과 모두 선택' : '모두 선택'),
+  valuesFound: (count) => (count ? `값 ${count}개 찾음` : '찾은 값 없음'),
   empty: '(비어 있음)',
   filterOperator: (header) => `${header} 필터 조건`,
-  operator: (op) => ({ contains: '포함', equals: '같음', startsWith: '시작 문자' })[op],
+  operator: (op) => ({ contains: '포함', notContains: '포함하지 않음', equals: '같음', notEquals: '같지 않음', startsWith: '시작 문자', endsWith: '끝 문자' })[op],
+  compareNumber: (op) => ({ equals: '같음', notEquals: '같지 않음', greaterThan: '초과', lessThan: '미만' })[op],
+  numberRange: '범위',
+  isBlank: '비어 있음',
+  isNotBlank: '비어 있지 않음',
+  relativeDates,
+  filterCondition: '조건으로 필터',
   filter: (header) => `${header} 필터`,
   filterPlaceholder: '필터',
   minimum: (header) => `${header} 최솟값`,
@@ -162,6 +230,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: '피벗 설정',
   zone: (zone) => ({ fields: '필드', rows: '행', columns: '열', values: '값' })[zone],
   toolbar: (zone) => `${zone} 작업`,
@@ -185,6 +254,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item} 시작`,
   to: (item) => `${item} 종료`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${zone}에 ${item} 추가됨, ${count}개 중 ${position}번째.`,
   moved: (item, zone, position, count) => `${item} 이동됨: ${zone}, ${count}개 중 ${position}번째.`,
   reordered: (item, up, position, count) => `${item} ${up ? '위로' : '아래로'} 이동됨, ${count}개 중 ${position}번째.`,
@@ -214,6 +286,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `${item} 추가됨, ${count}개 중 ${position}번째.`,
   removed: (item) => `${item} 제거됨.`,
   joined: (join) => `${join} 일치.`,
+  apply: '적용',
+  applied: '필터 적용됨.',
   noColumns: '이 방식으로 필터할 수 있는 열 없음',
   notEditable: '여기서 편집할 수 없음',
 };

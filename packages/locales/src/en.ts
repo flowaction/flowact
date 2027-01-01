@@ -22,7 +22,7 @@ import {
 } from '@flowact/chart';
 import { DEFAULT_MESSAGES as GANTT } from '@flowact/gantt';
 import { DEFAULT_EDIT_MESSAGES, DEFAULT_MESSAGES as GRAPH, PERT_MESSAGES } from '@flowact/graph';
-import { DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES as GRID, DEFAULT_PIVOT_PANEL_MESSAGES } from '@flowact/grid';
+import { DEFAULT_BAND_MESSAGES, DEFAULT_CALCULATED_MESSAGES, DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES as GRID, DEFAULT_PIVOT_PANEL_MESSAGES } from '@flowact/grid';
 import { DEFAULT_COLUMN_MESSAGES, DEFAULT_MESSAGES as KANBAN } from '@flowact/kanban';
 import { DEFAULT_LINK_MESSAGES, DEFAULT_MESSAGES as SCHEDULER } from '@flowact/scheduler';
 import { DEFAULT_MESSAGES as TIME, RECURRENCE_MESSAGES, WORK_CALENDAR_MESSAGES } from '@flowact/time-editor';
@@ -39,8 +39,8 @@ export const en = {
   locale: 'en' as string,
 
   // The views.
-  grid: GRID,
-  pivotPanel: DEFAULT_PIVOT_PANEL_MESSAGES,
+  grid: { ...GRID, ...DEFAULT_CALCULATED_MESSAGES, ...DEFAULT_BAND_MESSAGES },
+  pivotPanel: { ...DEFAULT_PIVOT_PANEL_MESSAGES, ...DEFAULT_CALCULATED_MESSAGES },
   filterPanel: { ...GRID, ...DEFAULT_FILTER_PANEL_MESSAGES },
   gantt: GANTT,
   scheduler: { ...SCHEDULER, ...DEFAULT_LINK_MESSAGES },

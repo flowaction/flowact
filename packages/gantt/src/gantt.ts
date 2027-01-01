@@ -5,7 +5,7 @@
  * the same row at the same index.
  */
 import { deriveRows, historyKey, type Change, type Connection, type DerivedRows, type Draft, type GroupLevel, type Id, type Row, type RowQuery, type RowWindow, type Scalar, type Store, type Transaction } from '@flowact/data';
-import { createPlainGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type PlainGrid, type GridMessages, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
+import { createPlainGrid, DEFAULT_MESSAGES as GRID_MESSAGES, EDITORS, EMPTY_SELECTION, type ColumnDef, type ColumnState, type EditorFactory, type PlainGrid, type GridOptions, type GridSelection, type GridSource } from '@flowact/grid';
 import { isUnscheduled, joinSegments, overAllocated, OverlapRefusal, ScheduleRefusal, shiftSegments, splitSegment, writeField, type Actual, type Conflict, type Constraint, type CriticalMeasure, type DatedConstraintType, type LinkType, type Minute, type Predecessor, type Preview, type ProjectAnchor, type Refusal, type ScheduleCalendars, type ScheduledTask, type ScheduleResult, type Segment, type SegmentWrite, type WorkCalendar } from '@flowact/scheduling';
 import {
   addUnits,
@@ -300,6 +300,10 @@ export interface GanttOptions<R, U = unknown> {
   readonly treeColumn?: string;
   readonly headerFilters?: boolean;
   readonly columnState?: ColumnState;
+  /** `gridCalculated()` of `flowact/grid`: lets the user make columns out of the others, kept in `ColumnState.calculated`. See `GridOptions.calculatedColumns`. */
+  readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** `gridBands()` of `flowact/grid`: lets the user collapse and move the header bands of the task table. See `GridOptions.bands`. */
+  readonly bands?: GridOptions<R>['bands'];
   readonly onColumnStateChange?: (state: ColumnState) => void;
   /**
    * Controlled selection: the Gantt shows these tasks and reports gestures through `onSelectionChange` without
@@ -556,7 +560,7 @@ export interface GanttOptions<R, U = unknown> {
   /** Replaces some or all of `DEFAULT_MESSAGES`. */
   readonly messages?: Partial<GanttMessages>;
   /** Replaces some or all of the task grid's messages, `DEFAULT_MESSAGES` of `@flowact/grid`. A cell edit the scheduler refuses shows `messages.refused`, not `writeFailed`. */
-  readonly gridMessages?: Partial<GridMessages>;
+  readonly gridMessages?: GridOptions<R>['messages'];
   /**
    * Replaces some or all of the texts of the task grid's time cell editors (`@flowact/time-editor` `DEFAULT_MESSAGES`).
    * Without `units` they take `messages.units`; `units` here without `messages.units` gives the Gantt's texts the same letters.
@@ -1763,6 +1767,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...(options.treeColumn !== undefined && { treeColumn: options.treeColumn }),
     ...(options.headerFilters !== undefined && { headerFilters: options.headerFilters }),
     ...(options.columnState !== undefined && { columnState: options.columnState }),
+    ...(options.calculatedColumns && { calculatedColumns: options.calculatedColumns }),
+    ...(options.bands && { bands: options.bands }),
     onColumnStateChange(state) {
       paint();
       options.onColumnStateChange?.(state);
@@ -3318,7 +3324,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     split.setAttribute('aria-valuemax', String(max));
   };
   // No wider than its columns, so a short table leaves no empty strip beside the timeline.
-  setLeft(options.gridWidth ?? Math.min(400, grid.getColumnState().columns.reduce((w, c) => w + (c.hidden ? 0 : c.width), 0)));
+  // A collapsed band hides columns the state does not call hidden, so a table with bands is as wide as the grid laid it out.
+  const laidOut = options.bands ? parseFloat(gridBox.querySelector<HTMLElement>('.fs-grid')!.style.getPropertyValue('--fs-grid-w')) : 0;
+  setLeft(options.gridWidth ?? Math.min(400, laidOut || grid.getColumnState().columns.reduce((w, c) => w + (c.hidden ? 0 : c.width), 0)));
   split.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();

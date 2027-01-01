@@ -40,7 +40,7 @@ type ColumnId = keyof typeof COLUMNS;
  * type given to `createScheduler`) and the cell's value before any format (the start or end as display-zone ISO 8601
  * text, the zone name, the series' RRULE).
  */
-export function schedulerSheet<R>(scheduler: Scheduler<R>, options: Omit<SheetOptions<R>, 'format'> = {}): Sheet {
+export function schedulerSheet<R>(scheduler: Scheduler<R>, options: Omit<SheetOptions<R>, 'format' | 'autoFilter' | 'lists' | 'currency'> = {}): Sheet {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerSheet needs a scheduler made by createScheduler');
   const [opts, source, shows, , fmt, msgs, , , , , shown] = state;
@@ -67,7 +67,7 @@ export function schedulerSheet<R>(scheduler: Scheduler<R>, options: Omit<SheetOp
     const values: Record<ColumnId, Scalar> | undefined = style && { title, start: isoText(o.start, o.allDay), end: isoText(last, o.allDay), zone: o.allDay ? null : zone, rrule: rule || null };
     rows.push(
       out.map((c) => {
-        const s = { ...(c.format && { format: c.format }), ...(values && style?.({ record: record as R, column: c.id, value: values[c.id] })) };
+        const s = { ...(c.format && { format: c.format }), ...(c.formatCode && { formatCode: c.formatCode }), ...(values && style?.({ record: record as R, column: c.id, value: values[c.id] })) };
         return Object.keys(s).length ? styled(cells[c.id], s) : cells[c.id];
       }),
     );

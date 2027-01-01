@@ -38,7 +38,7 @@ function windowRows(win: RowWindow, has: (id: Id) => boolean): Pick<DerivedRows,
 }
 
 export function serverRows<R>(core: Core<R>) {
-  const { wideCell, toggled, setToggle, errorAt, msgs, message, doc, open, zone, groupText, support, scrollToY, rowAxis, source, branched, refresh, rowsKeyOf, searchWords } = core;
+  const { wideCell, toggled, setToggle, errorAt, msgs, message, doc, open, zone, groupText, scrollToY, rowAxis, source, branched, refresh, rowsKeyOf, searchWords } = core;
 
   /** Range mode: a row that has not arrived. Busy while its block loads; the block's error and a retry once it failed. */
   const drawPending = (slot: Slot, i: number, active: boolean): void => {
@@ -80,7 +80,10 @@ export function serverRows<R>(core: Core<R>) {
    */
   const rangeRows = (rows: NonNullable<typeof open>): DerivedRows => {
     const words = searchWords();
-    const q: ServerQuery = { sort: core.state.sort, filters: core.state.filters, zone, ...(core.state.where && { where: core.state.where }), ...(words && { search: words.join(' ') }), ...(core.state.group?.length && { group: groupItems(core.state.group, groupText) }), ...(core.query.parent && support?.tree && { tree: true }) };
+    const { filters, where } = core.dated();
+    const { support, calc, state } = core;
+    const calculated = calc?.sent({ ...state, filters, where }, support);
+    const q: ServerQuery = { sort: core.state.sort, filters, zone, ...(where && { where }), ...(words && { search: words.join(' ') }), ...(core.state.group?.length && { group: groupItems(core.state.group, groupText) }), ...(core.query.parent && support?.tree && { tree: true }), ...(calculated?.length && { calculated }) };
     const key = JSON.stringify(q);
     if (core.range?.key !== key) {
       if (core.range) {

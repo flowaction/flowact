@@ -2,6 +2,26 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.2.0 (2027-01-01)
+
+- [`flowact/grid`](packages/grid/README.md#header-filters): the list of a set filter has a search and a checkbox over what the search shows, and draws only the values in sight, so a column of 10,000 values opens about ten times as fast.
+- [`flowact/grid`](packages/grid/README.md#header-filters): more filter operators. Text: ends with, does not contain, is not, empty, not empty. Number: equals, is not, greater than, less than, empty, not empty. A server takes the new ones once it declares them (`'endsWith'`, `'notContains'`, `'notEquals'`, `'compare'`), and a filter it did not declare is never sent.
+- [`flowact/grid`](packages/grid/README.md#header-filters): date filters that move with the day, such as this week and last 30 days. A saved view keeps the range and not its dates, and a server gets the dates. `relativeDates` of [`flowact/data`](packages/data/README.md) turns one into dates.
+- [`flowact/grid`](packages/grid/README.md#filter-condition-panel): `apply: true` of `createFilterPanel` holds changes until its Apply button is pressed.
+- [`flowact/grid`](packages/grid/README.md#calculated-columns): `calculatedColumns: gridCalculated()` lets a user make a column out of others, such as `[Price] * [Quantity]`, from the column menu, with suggestions, a preview and errors that name their place. It sorts, filters, groups, totals and exports like any column, and a saved view keeps it.
+- [`flowact/grid`](packages/grid/README.md#calculated-pivot-values): `calculated` of a pivot holds values made out of aggregates, such as `sum([Revenue]) / sum([Hours])`. The pivot configuration panel writes them.
+- [`flowact/data`](packages/data/README.md): a server that declares `calculated` in its `QuerySupport` gets the formulas as data, in `ServerQuery.calculated` and `PivotRequest.formulas`.
+- [`flowact/gantt`](packages/gantt/README.md): `calculatedColumns` does the same for the task table.
+- [`flowact/export`](packages/export/README.md#looks-formulas-and-page-setup): XLSX files with borders, alignment, italic, wrapped text, any number format code, formulas with their results, filter buttons, lists of allowed values, rows that repeat on each printed page, and page setup. `currencyFormat` makes the format of a currency in a locale. Text that starts with `=` stays text. A sheet that uses none of it is the same file, byte for byte.
+- [`flowact/export`](packages/export/README.md#looks-formulas-and-page-setup): `readXlsx` reads filters, lists, and page setup, and with `full: true` the formula and every style of a cell.
+- [`flowact/grid`](packages/grid/README.md#a-sheet-with-filters-lists-and-currencies): `gridSheet` takes `autoFilter`, `lists`, which offers the `options` of each column, and `currency`, which writes money in the grid's `locale`.
+- [`flowact/grid`](packages/grid/README.md#every-row-of-a-server): `loadAllRows` reads every row of a server grid's query for an export, with progress, a stop, and a limit, and leaves the grid and the store as they are. `gridSheet(grid, { rows })` writes them.
+- [`flowact/data`](packages/data/README.md#server-connection): `connection.loadRows` asks the server for one page past the store.
+- [`flowact/grid`](packages/grid/README.md#collapsing-and-moving-bands): `bands: gridBands()` lets a user collapse a header band to the columns that stand for it (`bandShow`) and move a band with its columns, by drag, by key, and from its menu. A saved view keeps what is collapsed, and exports follow the screen. A Gantt takes it for its table.
+- [`flowact/grid`](packages/grid/README.md#calculated-columns-as-formulas): `formulas: sheetFormulas()` of `gridSheet` and `ganttSheet` writes calculated columns as spreadsheet formulas over the cells of their row. A cell whose formula could give another value than the grid stays a value.
+- Fixed: `ganttSheet` left out a wrong row in place of the input row when the table has header bands.
+- Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
+
 ## 1.1.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.

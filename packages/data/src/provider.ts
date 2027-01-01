@@ -6,6 +6,7 @@
  * every edit queued after it, and drops them from undo history. A save that answers with `refused`
  * rolls back only the records it names and the edits queued for them; the rest of the queue is saved.
  */
+import type { CalculatedField, CalculatedSupport, Expression } from './expression.ts';
 import type { Instant, WallRange } from '@flowact/recurrence';
 import type { FieldChange } from './changes.ts';
 import type { AggregateFn, Aggregates, Scalar } from './rows.ts';
@@ -137,6 +138,8 @@ export interface PivotRequest {
   /** Records that pass its filters; its sort is unused. Without it, every record the provider serves. */
   readonly query?: ServerQuery;
   readonly aggregates: readonly FieldAggregate[];
+  /** Calculated values: an expression over aggregates of a cell's records, under `key` in the result's `aggregates`. Present only when `QuerySupport.calculated` takes them. */
+  readonly formulas?: readonly { readonly key: string; readonly expression: Expression }[];
   readonly signal: AbortSignal;
 }
 
@@ -152,13 +155,33 @@ export interface SortItem {
   readonly dir: 'asc' | 'desc';
 }
 
-/** Range bounds are inclusive; a record whose value is empty (null or '') fails any bound. `blank`: true keeps only empty values, false only the rest. */
+/**
+ * Range bounds are inclusive; a record whose value is empty (null or '') fails any bound. `blank`: true keeps only empty
+ * values, false only the rest. `notContains` and `notEquals` are the exact complement of `contains` and `equals`, so they
+ * keep empty values too. `greaterThan` and `lessThan` leave the value itself out and keep no empty value.
+ */
 export type ColumnFilter =
-  | { readonly kind: 'text'; readonly op: 'contains' | 'equals' | 'startsWith'; readonly value: string }
+  | { readonly kind: 'text'; readonly op: 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'notContains' | 'notEquals'; readonly value: string }
   | { readonly kind: 'number'; readonly min?: number; readonly max?: number }
+  | { readonly kind: 'compare'; readonly op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan'; readonly value: number }
   | { readonly kind: 'date'; readonly from?: string; readonly to?: string }
+  | RelativeFilter
   | { readonly kind: 'set'; readonly values: readonly Scalar[] }
   | { readonly kind: 'blank'; readonly blank: boolean };
+
+/**
+ * Dates that move with the day: the calendar cells of `unit` from `from` to `to`, both included, counted from the cell
+ * that holds today, 0. This week is `week` 0 to 0, last month `month` -1 to -1, the last 30 days with today `day` -29 to
+ * 0. A view keeps it as it is and asks a server for the two dates it stands for now (`relativeDates`), so a request
+ * never holds one.
+ */
+export interface RelativeFilter {
+  readonly kind: 'relative';
+  readonly unit: BucketUnit;
+  /** Whole numbers from -1000 to 1000, `from` not after `to`. */
+  readonly from: number;
+  readonly to: number;
+}
 
 /** One column condition of a filter tree. */
 export interface FilterCondition {
@@ -207,6 +230,11 @@ export interface ServerQuery {
   readonly group?: readonly GroupItem[];
   /** Records are asked for as a tree, a branch at a time. Present only when `QuerySupport.tree` is true. */
   readonly tree?: true;
+  /**
+   * The calculated columns the rest of the query names, each after those it is made of. Present only when
+   * `QuerySupport.calculated` takes every one of them.
+   */
+  readonly calculated?: readonly CalculatedField[];
 }
 
 /** One group of a server's answer: a row that opens into the rows below it. */
@@ -288,6 +316,8 @@ export interface QuerySupport {
   readonly group?: GroupSupport;
   /** The server answers records a branch at a time (`ServerQuery.tree`). */
   readonly tree?: boolean;
+  /** What the server does with `ServerQuery.calculated`. Without it nothing is sorted, filtered or grouped by a calculated column. */
+  readonly calculated?: CalculatedSupport;
 }
 
 /** What a server groups rows by. */
@@ -327,7 +357,7 @@ export function refuseWhere(where: FilterNode, support: QuerySupport | undefined
       if (node.not && w.not !== true) return { kind: 'not', key: node.key };
       const ops = Object.hasOwn(support!.filter, node.key) ? support!.filter[node.key] : undefined;
       if (!ops?.length) return { kind: 'key', key: node.key };
-      if (!ops.includes(node.filter.kind === 'text' ? node.filter.op : node.filter.kind)) return { kind: 'filter', key: node.key };
+      if (!ops.includes((node.filter.kind === 'text' ? node.filter.op : node.filter.kind) as FilterSupport)) return { kind: 'filter', key: node.key };
       return null;
     }
     if (!groups.has(node.kind)) return { kind: 'group' };
@@ -341,8 +371,8 @@ export function refuseWhere(where: FilterNode, support: QuerySupport | undefined
   return walk(where, 1);
 }
 
-/** A text filter operator, or another filter kind. */
-export type FilterSupport = Extract<ColumnFilter, { kind: 'text' }>['op'] | Exclude<ColumnFilter['kind'], 'text'>;
+/** A text filter operator, or another filter kind. `relative` is not one: a server gets its dates as a `date` filter. */
+export type FilterSupport = Extract<ColumnFilter, { kind: 'text' }>['op'] | Exclude<ColumnFilter['kind'], 'text' | 'relative'>;
 
 export interface Connection<R> {
   /** Resolves after the first load is in the store, or at once for a range provider. */
@@ -391,6 +421,13 @@ export interface Connection<R> {
    * a group that opens is a window of its own that asks for nothing but what shows of it.
    */
   rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
+  /**
+   * With `loadRows`: one page as the server answers it. The store, the rows on screen and what is known of them stay as
+   * they are, so an export can read past them. Rejects with the server's error, and after `dispose`.
+   */
+  loadRows?(request: RowRequest): Promise<RowPage<R>>;
+  /** `ConnectOptions.getId`. */
+  readonly getId?: (record: R) => Id;
   /**
    * With `loadPeriod`: `range` (half-open wall time of `zone`) shows. Asks only for the parts neither received nor in
    * flight; a new zone aborts and forgets them. A store record that overlaps an asked part but is missing from its
@@ -1001,7 +1038,10 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       for (const w of windows) w.reset();
       resetPeriods(shown);
     },
-    ...(loadRows && { rows }),
+    ...(loadRows && { rows, getId, loadRows: async (request: RowRequest) => {
+      if (disposed) throw new Error('the connection is disposed');
+      return loadRows(request);
+    } }),
     ...(loadPeriod && { period }),
   };
 }

@@ -333,3 +333,21 @@ test('4x CPU wheel scroll over 100,000 range rows has no long task, no slow page
     }
   });
 });
+
+test('a server gets the dates of a range that moves, and an operator it did not declare is dropped', { skip }, async () => {
+  const tab = await open();
+  await loaded(tab, 0);
+  await settled(tab);
+  const filters = (f) => tab.evaluate((f) => {
+    window.grid.setColumnState({ ...window.grid.getColumnState(), filters: f });
+    return window.grid.getColumnState().filters;
+  }, f);
+  const week = { due: { kind: 'relative', unit: 'day', from: 0, to: 0 } };
+  assert.deepEqual(await filters(week), week, 'the state keeps the range');
+  await tab.waitForFunction(() => window.server.calls.at(-1).request.query.filters.due);
+  const { kind, from, to } = (await log(tab)).at(-1).query.filters.due;
+  assert.deepEqual([kind, from], ['date', to]);
+  assert.match(from, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(await filters({ name: { kind: 'text', op: 'notContains', value: 'x' } }), {});
+  await tab.done();
+});

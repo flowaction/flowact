@@ -1,6 +1,8 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -18,7 +20,63 @@ const UNITS = { day: '日', week: '周', month: '月', quarter: '季度', year: 
 const SHARES = { 'percent-of-total': '占总计的百分比', 'percent-of-row': '占行总计的百分比', 'percent-of-column': '占列总计的百分比', 'running-total-down': '向下累计', 'running-total-across': '横向累计' } as const;
 const AGGREGATES = { sum: '求和', avg: '平均值', min: '最小值', max: '最大值', count: '计数', countUnique: '非重复计数' } as const;
 
+const SPANS = { day: '天', week: '周', month: '个月', quarter: '个季度', year: '年' } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['昨天', '今天', '明天'],
+    week: ['上周', '本周', '下周'],
+    month: ['上个月', '本月', '下个月'],
+    quarter: ['上季度', '本季度', '下季度'],
+    year: ['去年', '今年', '明年'],
+  },
+  last: (count, unit) => `最近 ${count} ${SPANS[unit]}`,
+  next: (count, unit) => `未来 ${count} ${SPANS[unit]}`,
+  ago: (count, unit) => `${count} ${SPANS[unit]}前`,
+  ahead: (count, unit) => `${count} ${SPANS[unit]}后`,
+  span: (from, to) => `${from}至${to}`,
+});
+
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '请输入公式，例如 [价格] * 2',
+  syntax: (text) => text ? `“${text}”不能放在这里` : '公式尚未写完',
+  column: (text) => `没有列 ${text}`,
+  function: (text) => `没有函数“${text}”`,
+  arguments: (text) => `${text} 的参数个数不对`,
+  cycle: (text) => `${text} 是由此列计算得出的`,
+  total: (text) => `“${text}”只能用于数据透视表`,
+  single: (text) => `${text} 需要汇总，例如 sum(${text})`,
+  size: () => '公式过长',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '添加计算列',
+  editCalculated: '编辑公式',
+  removeCalculated: '移除计算列',
+  addCalculatedValue: '添加计算值',
+  calculatedValues: '计算值',
+  calculatedColumn: (formula) => `计算公式：${formula}`,
+  formulaName: '名称',
+  formula: '公式',
+  formulaTotal: '总计',
+  noTotal: '无',
+  fromTotals: '按总计计算公式',
+  suggestions: '列和函数',
+  saveFormula: '保存',
+  cancelFormula: '取消',
+  deleteFormula: '移除',
+  firstRow: (value) => `第一行：${value}`,
+  formulaComplete: '公式已完整',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（第 ${from + 1} 个字符）`,
+  formulaFault: (fault, column) => (fault === 'column' ? `没有列“${column}”` : fault === 'cycle' ? '由自身计算得出' : '值的类型不对'),
+  calculatedSaved: (name) => `已保存“${name}”。`,
+  calculatedRemoved: (name) => `已移除“${name}”。`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
+  bandMenu: (name) => `${name} 列组菜单`,
+  bandToggled: (name, collapsed, columns) => `${name} 已${collapsed ? '折叠' : '展开'}，显示 ${columns} 列`,
+  bandMoved: (name, place, target) => `${name} 已移到 ${target} ${place === 'before' ? '之前' : '之后'}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} 不能移出 ${parent}` : why === 'pinned' ? `${name} 不能离开其固定的一侧` : `${name} 的那一侧没有其他列`),
   selectColumn: '选择',
   selectAll: '选择所有行',
   selectRow: '选择行',
@@ -122,9 +180,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: '管理列',
   columns: '列',
   filterValues: (header) => `“${header}”的筛选值`,
+  findValues: (header) => `搜索“${header}”的值`,
+  findPlaceholder: '搜索',
+  selectValues: (found) => (found ? '全选搜索结果' : '全选'),
+  valuesFound: (count) => (count ? `找到 ${count} 个值` : '未找到值'),
   empty: '（空）',
   filterOperator: (header) => `“${header}”的筛选条件`,
-  operator: (op) => ({ contains: '包含', equals: '等于', startsWith: '开头是' })[op],
+  operator: (op) => ({ contains: '包含', notContains: '不包含', equals: '等于', notEquals: '不等于', startsWith: '开头是', endsWith: '结尾是' })[op],
+  compareNumber: (op) => ({ equals: '等于', notEquals: '不等于', greaterThan: '大于', lessThan: '小于' })[op],
+  numberRange: '介于',
+  isBlank: '为空',
+  isNotBlank: '不为空',
+  relativeDates,
+  filterCondition: '按条件筛选',
   filter: (header) => `“${header}”筛选`,
   filterPlaceholder: '筛选',
   minimum: (header) => `“${header}”最小值`,
@@ -152,6 +220,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: '透视表设置',
   zone: (zone) => ({ fields: '字段', rows: '行', columns: '列', values: '值' })[zone],
   toolbar: (zone) => `${zone}操作`,
@@ -175,6 +244,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item}（开始）`,
   to: (item) => `${item}（结束）`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `已将“${item}”添加到${zone}，${at(position, count)}。`,
   moved: (item, zone, position, count) => `已将“${item}”移到${zone}，${at(position, count)}。`,
   reordered: (item, up, position, count) => `已${up ? '上移' : '下移'}“${item}”，${at(position, count)}。`,
@@ -204,6 +276,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `已添加${item}，${at(position, count)}。`,
   removed: (item) => `已移除${item}。`,
   joined: (join) => `满足${join}。`,
+  apply: '应用',
+  applied: '已应用筛选。',
   noColumns: '没有可以用这种方式筛选的列',
   notEditable: '无法在此处编辑',
 };

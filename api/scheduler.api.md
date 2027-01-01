@@ -631,7 +631,7 @@ export declare function schedulerLinks<R>(core: SchedulerLinksContext<R>): Sched
 
 export declare function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene;
 
-export declare function schedulerSheet<R>(scheduler: Scheduler<R>, options?: Omit<SheetOptions<R>, 'format'>): Sheet;
+export declare function schedulerSheet<R>(scheduler: Scheduler<R>, options?: Omit<SheetOptions<R>, 'format' | 'autoFilter' | 'lists' | 'currency'>): Sheet;
 
 export declare function startOfWeek(t: WallTime, weekStart?: number): WallTime;
 

@@ -67,6 +67,8 @@ const gantt = createGantt(container, {
   treeColumn: 'name', label: 'Tasks', rowHeight: 32, gridWidth: 400,
   headerFilters: true,                    // filter row below the left grid header (same as flowact/grid)
   columnState: saved, onColumnStateChange: (state) => save(state), // restores left grid column state and reports changes (grid column state section)
+  calculatedColumns: gridCalculated(),                     // the user makes columns out of others, kept in columnState (calculated columns section of the grid README)
+  bands: gridBands(),                     // the user collapses and moves the header bands of the table (header bands section of the grid README)
   selection: ['t1', 't2'],                // optional. Given, it is controlled: gestures are only reported, and setSelection applies them (selecting and opening section)
   onSelectionChange: ({ ids }) => save(ids), // the tasks the user picked. Not called for a setSelection change
   stickyParents: true,                    // open parents stay at the top of both panes while their rows scroll (default false, see Parents that stay)

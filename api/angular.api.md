@@ -48,6 +48,7 @@ export declare class FilterPanel<R = unknown> implements AfterViewInit, OnChange
     columns: readonly ColumnDef<R>[];
     where?: FilterNode | undefined;
     support?: QuerySupport | undefined;
+    apply?: boolean | undefined;
     messages?: Partial<FilterPanelMessages> | undefined;
     icons?: FilterPanelOptions<R>['icons'];
     readonly whereChange: EventEmitter<FilterNode | undefined>;
@@ -73,6 +74,8 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     treeColumn?: string | undefined;
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
+    calculatedColumns?: GanttOptions<R, U>['calculatedColumns'];
+    bands?: GanttOptions<R, U>['bands'];
     selection?: readonly Id[] | undefined;
     collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
@@ -265,6 +268,8 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     rowNumbers?: GridOptions<R>['rowNumbers'];
     flashChanges?: GridOptions<R>['flashChanges'];
     notes?: GridOptions<R>['notes'];
+    calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    bands?: GridOptions<R>['bands'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
@@ -419,6 +424,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     locale?: string | undefined;
     calendarSystem?: string | undefined;
     moreValues?: boolean | undefined;
+    calculatedColumns?: GridOptions<R>['calculatedColumns'];
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];
     readonly pivotChange: EventEmitter<GridPivot>;

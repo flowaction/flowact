@@ -214,6 +214,10 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() flashChanges?: GridOptions<R>['flashChanges'];
   /** Notes on single cells: pass `gridNotes`, made once. See `GridOptions.notes`. A change recreates the grid. */
   @Input() notes?: GridOptions<R>['notes'];
+  /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
+  @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
+  @Input() bands?: GridOptions<R>['bands'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
   @Input() groupTotals?: GridOptions<R>['groupTotals'];
   /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
@@ -361,6 +365,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   @Input() calendarSystem?: string | undefined;
   /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
   @Input() moreValues?: boolean | undefined;
+  /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
+  @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<PivotPanelMessages> | undefined;
   @Input() icons?: PivotPanelOptions<R>['icons'];
@@ -428,6 +434,8 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
   @Input() where?: FilterNode | undefined;
   /** The grid's `support` in range mode. See `FilterPanelOptions.support`. A change recreates the panel. */
   @Input() support?: QuerySupport | undefined;
+  /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
+  @Input() apply?: boolean | undefined;
   /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<FilterPanelMessages> | undefined;
   @Input() icons?: FilterPanelOptions<R>['icons'];

@@ -38,6 +38,12 @@ test('the text filter reads each value, so equals finds a record whose field hol
   assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'text', op: 'contains', value: 'API' })), [0, 2], 'contains still contains: API v2 holds API');
 });
 
+test('a negated text operator keeps the records none of whose values match', () => {
+  assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'text', op: 'notEquals', value: 'api' })), [1, 2, 3]);
+  assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'text', op: 'notContains', value: 'UI' })), [2, 3]);
+  assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'text', op: 'endsWith', value: 'v2' })), [2]);
+});
+
 test('a record with no value is blank, and one with a value is not', () => {
   assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'blank', blank: true })), [3]);
   assert.deepEqual(shown(setFilter(base(), 'labels', { kind: 'blank', blank: false })), [0, 1, 2]);

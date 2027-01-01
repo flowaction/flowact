@@ -1,10 +1,20 @@
-import type { ColumnFilter, FilterSupport } from '@flowact/data';
+import type { BucketUnit, ColumnFilter, FilterSupport } from '@flowact/data';
 import type { DateGrid, DateGridContext } from '@flowact/time-editor';
 import { icon, type IconMap } from '@flowact/time-editor/icons';
-import type { ColumnDef } from './columns.ts';
-import type { GridMessages } from './messages.ts';
+import { COMPARE_OPS, TEXT_OPS, type ColumnDef } from './columns.ts';
+import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
-const TEXT_OPS = ['contains', 'equals', 'startsWith'] as const;
+const NEGATED: ReadonlySet<string> = new Set(['notContains', 'notEquals']);
+/** The moving ranges a date filter offers: unit, first and last cell counted from the one that holds today. */
+const RELATIVE: readonly (readonly [BucketUnit, number, number])[] = [
+  ['day', 0, 0], ['day', -1, -1], ['day', 1, 1],
+  ['week', 0, 0], ['week', -1, -1], ['week', 1, 1],
+  ['month', 0, 0], ['month', -1, -1], ['month', 1, 1],
+  ['quarter', 0, 0], ['year', 0, 0],
+  ['day', -6, 0], ['day', -29, 0], ['day', 0, 6], ['day', 0, 29],
+];
+/** An operator that is a whole filter with no value beside it: empty, not empty, and a moving range. */
+const isWhole = (op: string): boolean => op === 'blank' || op === 'filled' || op.includes(':');
 
 /** The smallest a target may be with a mouse (WCAG 2.5.8). */
 const TARGET_PX = 24;
@@ -39,8 +49,12 @@ export const FILTER_STYLE = `.fs-field.fs-grid-ffield{--_h:clamp(20px,var(--fs-c
 /* The operator group is a target and can be higher than the inside of its field: it sits in the middle, so its icons
    do too, and its line is as high as the inside. */
 .fs-grid-op::after{content:'';position:absolute;top:50%;inset-inline-end:0;height:calc(var(--_h) - 2px);translate:0 -50%;border-inline-end:1px solid var(--fs-border);pointer-events:none}
-.fs-grid-op>select{flex:none;width:auto;margin:0;padding:0;color:inherit;font-size:12px}
+.fs-grid-op>select{flex:none;width:auto;field-sizing:content;margin:0;padding:0;color:inherit;font-size:12px}
 .fs-grid-op>.fs-icon.fs-select-chev{margin-inline-start:-2px}
+/* An operator with no value beside it has the cell to itself, so its text shows in a narrow one too. */
+.fs-grid-ffield[data-alone]>.fs-grid-op{flex:1;min-width:0;padding-inline-end:0}
+.fs-grid-ffield[data-alone]>.fs-grid-op::after{display:none}
+.fs-grid-ffield[data-alone]>.fs-grid-op>select{position:static;flex:1;width:0;min-width:0;opacity:1}
 @container (max-width:15em){.fs-grid-op>select{position:absolute;inset:0;width:100%;opacity:0}}
 @container (max-width:7em){.fs-grid-ffield:not(.fs-select)>.fs-icon:first-child{display:none}}
 @container (max-width:14em){.fs-grid-ffield:has([type=date])>.fs-icon:first-child,.fs-grid-ffield [type=date]::-webkit-calendar-picker-indicator{display:none}}`;
@@ -62,11 +76,12 @@ export function labelSetButton(button: HTMLButtonElement, header: string, f: Col
  * a leading filter icon, the inputs, and a clear button shown while the filter has a value. A text column's operator
  * select sits on the icon; a number or date column's two bounds share the group across a separator. A set column gets
  * a select trigger that calls `pick`. `change` gets every edit, inactive filters included (the state drops those).
- * With `ops`, a text column offers only those operators, and a date column keeps a blank `current` only when they hold
- * `'blank'`. Every control has the `fs-grid-fedit` class. With `dates`, a date column's two inputs share one
- * two-month range date grid, its popover after the group.
+ * With `ops`, only those operators are offered. A number or date column shows its operators with `choose`, or when
+ * `current` is none of two bounds. `plain` leaves out the negated ones, for a host with a negation of its own. Every
+ * control has the `fs-grid-fedit` class. With `dates`, a date column's two inputs share one two-month range date grid,
+ * its popover after the group.
  */
-export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: ColumnFilter | undefined, change: (f: ColumnFilter) => void, pick: (button: HTMLButtonElement) => void, msgs: Required<GridMessages>, ops?: readonly FilterSupport[], icons?: IconMap, dates?: FilterDateGrid): HTMLElement[] {
+export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: ColumnFilter | undefined, change: (f: ColumnFilter) => void, pick: (button: HTMLButtonElement) => void, msgs: Required<GridMessages>, ops?: readonly FilterSupport[], icons?: IconMap, dates?: FilterDateGrid, choose = false, plain = false): HTMLElement[] {
   const doc = host.ownerDocument;
   const editor = <K extends 'input' | 'select' | 'button'>(tag: K, label: string): HTMLElementTagNameMap[K] => {
     const el = doc.createElement(tag);
@@ -83,10 +98,32 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
     return el;
   };
   const name = def.header;
-  /** The group around `parts`, its clear button emptying `inputs` and sending `empty`. */
-  const group = (lead: Element, parts: readonly Element[], inputs: readonly (HTMLInputElement | HTMLSelectElement)[], empty: () => void): HTMLElement => {
+  const filterIcon = (): SVGSVGElement => icon(host, 'filter', icons);
+  const chevron = (): SVGSVGElement => {
+    const svg = icon(host, 'chevron-down', icons);
+    svg.classList.add('fs-select-chev');
+    return svg;
+  };
+  const takes = (kind: FilterSupport): boolean => !ops || ops.includes(kind);
+  /** The operator select on the filter icon, offering `choices` by value and text. */
+  const operator = (choices: readonly (readonly [string, string])[], value: string): { readonly op: HTMLSelectElement; readonly lead: HTMLElement } => {
+    const op = editor('select', msgs.filterOperator(name));
+    for (const [v, text] of choices) op.add(new Option(text, v, false, v === value));
+    const lead = doc.createElement('span');
+    lead.className = 'fs-grid-op';
+    lead.append(filterIcon(), op, chevron());
+    return { op, lead };
+  };
+  const blanks = (empty: string, rest: string): readonly (readonly [string, string])[] => (takes('blank') ? [['blank', empty], ['filled', rest]] : []);
+  /**
+   * The group of `lead`, `fields` and a clear button. `emit` sends the filter as the controls stand. An operator that
+   * takes no value of its own hides the fields and is the whole filter, so the clear button goes back to the first one.
+   * `fields` past the first `one` are those of a second bound, which only the operator '' has.
+   */
+  const group = (lead: Element, fields: HTMLElement[], emit: () => void, op?: HTMLSelectElement, one = fields.length): HTMLElement => {
     const field = doc.createElement('span');
     field.className = 'fs-field fs-grid-ffield';
+    const inputs = fields.filter((f): f is HTMLInputElement => f.localName === 'input');
     const clear = editor('button', msgs.clearFilter(name));
     clear.type = 'button';
     clear.className += ' fs-btn fs-grid-fclear';
@@ -95,104 +132,109 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
     clear.dataset['icon'] = '';
     clear.append(icon(host, 'x', icons));
     const sync = (): void => {
-      clear.hidden = inputs.every((i) => i.value === '');
+      const alone = op !== undefined && isWhole(op.value);
+      field.toggleAttribute('data-alone', alone);
+      fields.forEach((f, i) => (f.hidden = alone || (i >= one && !!op?.value)));
+      clear.hidden = !alone && inputs.every((i) => i.hidden || i.value === '');
+    };
+    const send = (): void => {
+      sync();
+      emit();
     };
     clear.addEventListener('click', () => {
       for (const i of inputs) i.value = '';
-      sync();
-      empty();
+      if (op && isWhole(op.value)) op.selectedIndex = 0;
+      send();
       inputs[0]?.focus();
     });
-    for (const i of inputs) i.addEventListener('input', sync);
+    for (const i of inputs) i.addEventListener('input', send);
+    op?.addEventListener('change', send);
+    field.append(lead, ...fields, clear);
     sync();
-    field.append(lead, ...parts, clear);
     return field;
-  };
-  const filterIcon = (): SVGSVGElement => icon(host, 'filter', icons);
-  const chevron = (): SVGSVGElement => {
-    const svg = icon(host, 'chevron-down', icons);
-    svg.classList.add('fs-select-chev');
-    return svg;
   };
   const sep = (): HTMLElement => {
     const s = doc.createElement('span');
     s.className = 'fs-field-sep';
     return s;
   };
+  const blankOf = (op: string): ColumnFilter => ({ kind: 'blank', blank: op === 'blank' });
+  const held = current?.kind === 'blank' ? (current.blank ? 'blank' : 'filled') : undefined;
   switch (def.type ?? 'text') {
     case 'text': {
       const f = current?.kind === 'text' ? current : undefined;
-      const op = editor('select', msgs.filterOperator(name));
-      for (const value of TEXT_OPS) if (!ops || ops.includes(value)) op.add(new Option(msgs.operator(value), value));
-      op.value = f?.op ?? op.options[0]?.value ?? 'contains';
+      const choices = TEXT_OPS.filter((v) => takes(v) && !(plain && NEGATED.has(v) && v !== f?.op)).map((v) => [v, msgs.operator(v) ?? DEFAULT_MESSAGES.operator(v)] as const);
+      const { op, lead } = operator([...choices, ...blanks(msgs.isBlank, msgs.isNotBlank)], f?.op ?? held ?? choices[0]?.[0] ?? '');
       const q = input('text', msgs.filter(name), f?.value ?? '', msgs.filterPlaceholder);
-      const emit = (): void => change({ kind: 'text', op: op.value as (typeof TEXT_OPS)[number], value: q.value });
-      const lead = doc.createElement('span');
-      lead.className = 'fs-grid-op';
-      lead.append(filterIcon(), op, chevron());
-      op.addEventListener('change', emit);
-      q.addEventListener('input', emit);
-      return [group(lead, [q], [q], emit)];
+      return [group(lead, [q], () => change(isWhole(op.value) ? blankOf(op.value) : { kind: 'text', op: op.value as (typeof TEXT_OPS)[number], value: q.value }), op)];
     }
     case 'number': {
       const f = current?.kind === 'number' ? current : undefined;
-      const lo = input('number', msgs.minimum(name), f?.min?.toString() ?? '', '≥');
+      const c = current?.kind === 'compare' ? current : undefined;
+      const choices = [
+        ...(takes('compare') ? COMPARE_OPS.filter((v) => !(plain && NEGATED.has(v) && v !== c?.op)).map((v) => [v, msgs.compareNumber(v)] as const) : []),
+        ...blanks(msgs.isBlank, msgs.isNotBlank),
+      ];
+      const { op, lead } = choices.length && (choose || c || held) ? operator([['', msgs.numberRange], ...choices], c?.op ?? held ?? '') : { op: undefined, lead: filterIcon() };
+      const lo = input('number', '', (c?.value ?? f?.min)?.toString() ?? '');
       const hi = input('number', msgs.maximum(name), f?.max?.toString() ?? '', '≤');
-      const emit = (): void =>
-        change({
-          kind: 'number',
-          ...(Number.isNaN(lo.valueAsNumber) ? {} : { min: lo.valueAsNumber }),
-          ...(Number.isNaN(hi.valueAsNumber) ? {} : { max: hi.valueAsNumber }),
-        });
-      lo.addEventListener('input', emit);
-      hi.addEventListener('input', emit);
-      return [group(filterIcon(), [lo, sep(), hi], [lo, hi], emit)];
+      // One field is the lower bound and the value an operator compares with, so what was typed stays when that changes.
+      const label = (): void => {
+        lo.setAttribute('aria-label', op?.value ? msgs.filter(name) : msgs.minimum(name));
+        lo.placeholder = op?.value ? '' : '≥';
+      };
+      label();
+      op?.addEventListener('change', label);
+      const emit = (): void => {
+        const [min, max] = [lo.valueAsNumber, hi.valueAsNumber];
+        if (op && isWhole(op.value)) change(blankOf(op.value));
+        else if (op?.value) change(Number.isNaN(min) ? { kind: 'number' } : { kind: 'compare', op: op.value as (typeof COMPARE_OPS)[number], value: min });
+        else change({ kind: 'number', ...(Number.isNaN(min) ? {} : { min }), ...(Number.isNaN(max) ? {} : { max }) });
+      };
+      return [group(lead, [lo, sep(), hi], emit, op, 1)];
     }
     case 'date': {
       const f = current?.kind === 'date' ? current : undefined;
+      const r = current?.kind === 'relative' ? current : undefined;
       const lo = input('date', msgs.from(name), f?.from ?? '');
       const hi = input('date', msgs.to(name), f?.to ?? '');
-      const between: HTMLElement[] = [lo, sep(), hi];
-      // The column menu sets a blank filter, and only then does the cell show this select, in the dates' place, so
-      // the dates never give up width to it. '' is between the dates; the clear button, emptying it, picks that back.
-      const op = current?.kind === 'blank' && (!ops || ops.includes('blank')) ? editor('select', msgs.filterOperator(name)) : null;
-      const opParts: Element[] = [];
-      const show = (): void => {
-        if (!op) return;
-        for (const el of between) el.hidden = !!op.value;
-        for (const el of opParts) el.toggleAttribute('hidden', !op.value);
-      };
+      const fields: HTMLElement[] = [lo, sep(), hi];
+      // The select shows once the column menu asked for it or the filter is none of two dates, so the dates of any
+      // other cell never give up width to it. '' is between the dates; the clear button picks that back.
+      const mine = r && RELATIVE.every((c) => c.join() !== [r.unit, r.from, r.to].join()) ? [[r.unit, r.from, r.to] as const] : [];
+      const { op, lead } =
+        choose || r || (held && takes('blank'))
+          ? operator(
+              [['', msgs.dateRange], ...[...mine, ...RELATIVE].map(([unit, from, to]) => [`${unit}:${from}:${to}`, msgs.relativeDates(unit, from, to)] as const), ...blanks(msgs.noDate, msgs.hasDate)],
+              r ? `${r.unit}:${r.from}:${r.to}` : (held ?? ''),
+            )
+          : { op: undefined, lead: filterIcon() };
       const emit = (): void => {
-        show();
-        change(op?.value ? { kind: 'blank', blank: op.value === 'blank' } : { kind: 'date', ...(lo.value ? { from: lo.value } : {}), ...(hi.value ? { to: hi.value } : {}) });
+        const [unit, from, to] = op?.value.split(':') ?? [];
+        if (to !== undefined) change({ kind: 'relative', unit: unit as BucketUnit, from: Number(from), to: Number(to) });
+        else change(unit ? blankOf(unit) : { kind: 'date', ...(lo.value ? { from: lo.value } : {}), ...(hi.value ? { to: hi.value } : {}) });
       };
-      if (op) {
-        op.add(new Option(msgs.dateRange, ''));
-        op.add(new Option(msgs.noDate, 'blank'));
-        op.add(new Option(msgs.hasDate, 'filled'));
-        op.value = current?.kind === 'blank' && current.blank ? 'blank' : 'filled';
-        op.addEventListener('change', () => {
-          emit();
-          if (!op.value) lo.focus();
-        });
-        opParts.push(op, chevron());
-      }
-      lo.addEventListener('input', emit);
-      hi.addEventListener('input', emit);
-      const field = group(filterIcon(), [...opParts, ...between], op ? [lo, hi, op] : [lo, hi], emit);
-      if (dates) {
-        const [button, ...rest] = dates.dateGrid({ ...dates, input: lo, label: name, weekNumbering: undefined, icons, id: `fs-grid-fdate${++serial}`, range: { end: hi, months: 2 } });
-        button!.classList.add('fs-grid-fedit');
-        button!.tabIndex = -1;
-        between.push(button!);
-        field.append(button!);
-        // The grid's own keys (Tab between the cell's editors, Escape to the cell) stay out of the open grid.
-        for (const el of rest) el.addEventListener('keydown', (e) => e.stopPropagation());
-        show();
-        return [field, ...rest];
-      }
-      show();
-      return [field];
+      /** Back between the two dates: focus goes to them, and a select nobody asked for gives them its width. */
+      const between = (field: HTMLElement): HTMLElement => {
+        const back = (): void => {
+          if (!op || op.value) return;
+          lo.focus();
+          if (!choose) lead.replaceWith(filterIcon());
+        };
+        op?.addEventListener('change', back);
+        field.querySelector('.fs-grid-fclear')!.addEventListener('click', back);
+        return field;
+      };
+      if (!dates) return [between(group(lead, fields, emit, op))];
+      const [button, ...rest] = dates.dateGrid({ ...dates, input: lo, label: name, weekNumbering: undefined, icons, id: `fs-grid-fdate${++serial}`, range: { end: hi, months: 2 } });
+      button!.classList.add('fs-grid-fedit');
+      button!.tabIndex = -1;
+      const field = between(group(lead, [...fields, button!], emit, op));
+      // The button ends the group, after the clear button.
+      field.append(button!);
+      // The grid's own keys (Tab between the cell's editors, Escape to the cell) stay out of the open grid.
+      for (const el of rest) el.addEventListener('keydown', (e) => e.stopPropagation());
+      return [field, ...rest];
     }
     case 'set': {
       const b = editor('button', '');

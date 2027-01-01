@@ -2,11 +2,13 @@
 import { deriveRows, type DerivedRows, type Id, type Row, type RowQuery, type RowSource } from '@flowact/data';
 import type { FirstViewOptions, FirstViewRow } from '@flowact/dom';
 import { firstViewHtml, firstViewRows } from '@flowact/dom/internal';
-import { bandDepth, bandsOf, cellText, createFinder, localText, normalizeState, queryOf, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from './columns.ts';
+import type { Calculate } from './calculated.ts';
+import { bandDepth, bandsOf, cellText, createFinder, datedState, localText, normalizeState, queryOf, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from './columns.ts';
 import type { GridOptions } from './grid.ts';
-import { groupLevels } from './group.ts';
+import { datesOf, groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import { rankedIds, rankingOf } from './order.ts';
+import type { BandEngine } from './parts/bands.ts';
 import type { PivotLine, PivotView, pivotPlan } from './pivot.ts';
 import { placeRows, topRows, withFooters } from './rows.ts';
 import { endOf, headsOf } from './span.ts';
@@ -22,12 +24,14 @@ const NUMBER = 'fs-number';
  * which takes it out. `connection` is not called: the table holds the records `source` has.
  */
 export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & { readonly rowDetail?: unknown }, first?: boolean | FirstViewOptions): string {
-  const { connection, view, columns, rowHeight, source } = options;
+  const { connection, view, rowHeight, source } = options;
   const msgs: Required<GridMessages> = { ...DEFAULT_MESSAGES, ...options.messages };
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const loc = options.locale !== undefined || options.hourCycle !== undefined || options.calendarSystem !== undefined ? localText(options) : undefined;
   const units = options.timeEditorMessages?.units;
   const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
+  const calculation = (options.calculatedColumns as unknown as Calculate | undefined)?.(options.columns, (view ? view.state : options.columnState)?.calculated, { zone, msgs, loc, units });
+  const columns = calculation?.defs ?? options.columns;
   const pivot = view ? pivotOf(view, options as GridOptions<R>) : options.pivot;
   // Rows the server sorts, filters, and counts, so what the source holds of them is drawn as it came.
   const range = !pivot && connection?.rows !== undefined;
@@ -45,18 +49,20 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   const query: RowQuery<R> = { ...options.query, ...(view && foldsOf(view)) };
   const groupBy = range ? undefined : state.group?.length ? groupLevels(defs, state.group, { msgs, text: options, weekStart: options.weekStart }) : query.groupBy;
 
+  const today = { zone, ...datesOf({ text: options, weekStart: options.weekStart }) };
   let derived: DerivedRows;
   let read: (id: Id) => unknown = (id) => source.get(id);
   let pview: PivotView | undefined;
   let shownDefs = defs;
   if (pivot) {
-    const keep = queryOf(defs, state, query, zone).filter;
+    const now = datedState(state, today);
+    const keep = queryOf(defs, now, query, zone).filter;
     const records = source.ids().flatMap((id) => {
       const r = source.get(id);
       return r !== undefined && (!keep || keep(r)) ? [r] : [];
     });
     // A pivot the server computes is not there yet, and one over a part of the records would show wrong numbers.
-    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units }).view(records, state.filters);
+    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units, calculation }).view(records, now.filters);
     if (!made || typeof made === 'string') return '';
     pview = made;
     state = made.settle(view ? view.state : options.columnState);
@@ -66,7 +72,9 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
     shownDefs = made.columns as unknown as readonly Column<R>[];
   }
   const byId = new Map(shownDefs.map((d) => [d.id, d]));
-  const settings = state.columns.filter((c) => !c.hidden && byId.has(c.id));
+  const folds = pivot ? undefined : (options.bands as unknown as BandEngine | undefined);
+  const shown = folds ? folds.shown(defs, { ...state, ...folds.settle(defs, (view ? view.state : options.columnState)?.collapsedBands) }) : state.columns;
+  const settings = shown.filter((c) => !c.hidden && byId.has(c.id));
   const cols = settings.map((c) => byId.get(c.id)!);
   const left = settings.filter((c) => c.pin === 'start').length;
   const right = cols.length - settings.filter((c) => c.pin === 'end').length;
@@ -83,7 +91,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   else if (range) number((rows = source.ids().map((id) => ({ kind: 'record', id, group: null, level: 0, hasChildren: false, expanded: false, context: false }))));
   else {
     const words = options.search && options.search.filter !== false ? searchWords(options.search.text) : [];
-    const wanted = queryOf(defs, state, query, zone);
+    const wanted = queryOf(defs, datedState(state, today), query, zone);
     const finder = words.length ? createFinder(cellText(cols), words, (r) => headsOf(cols, r, left, right, tree)) : null;
     const own = wanted.filter;
     const ids = options.rowOrder && !wanted.sort?.length ? rankedIds(source, rankingOf(options.rowOrder)) : null;

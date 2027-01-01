@@ -1,6 +1,8 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -18,7 +20,63 @@ const UNITS = { day: '日', week: '週', month: '月', quarter: '四半期', yea
 const SHARES = { 'percent-of-total': '総計に対する比率', 'percent-of-row': '行集計に対する比率', 'percent-of-column': '列集計に対する比率', 'running-total-down': '下方向の累計', 'running-total-across': '横方向の累計' } as const;
 const AGGREGATES = { sum: '合計', avg: '平均', min: '最小', max: '最大', count: '個数', countUnique: '重複しない個数' } as const;
 
+const SPANS = { day: '日', week: '週間', month: 'か月', quarter: '四半期', year: '年' } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['昨日', '今日', '明日'],
+    week: ['先週', '今週', '来週'],
+    month: ['先月', '今月', '来月'],
+    quarter: ['前四半期', '今四半期', '来四半期'],
+    year: ['昨年', '今年', '来年'],
+  },
+  last: (count, unit) => `過去${count}${unit === 'day' ? '日間' : SPANS[unit]}`,
+  next: (count, unit) => `今後${count}${unit === 'day' ? '日間' : SPANS[unit]}`,
+  ago: (count, unit) => `${count}${SPANS[unit]}前`,
+  ahead: (count, unit) => `${count}${SPANS[unit]}後`,
+  span: (from, to) => `${from}から${to}まで`,
+});
+
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '数式を入力してください。例: [価格] * 2',
+  syntax: (text) => text ? `「${text}」はここに置けません` : '数式が途中で終わっています',
+  column: (text) => `列${text}はありません`,
+  function: (text) => `関数「${text}」はありません`,
+  arguments: (text) => `${text}の値の数が正しくありません`,
+  cycle: (text) => `${text}はこの列から計算されています`,
+  total: (text) => `「${text}」はピボットでのみ使えます`,
+  single: (text) => `${text}は集計が必要です。例: sum(${text})`,
+  size: () => '数式が長すぎます',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '計算列を追加',
+  editCalculated: '数式を編集',
+  removeCalculated: '計算列を削除',
+  addCalculatedValue: '計算値を追加',
+  calculatedValues: '計算値',
+  calculatedColumn: (formula) => `計算式: ${formula}`,
+  formulaName: '名前',
+  formula: '数式',
+  formulaTotal: '合計行の値',
+  noTotal: 'なし',
+  fromTotals: '合計から数式で計算',
+  suggestions: '列と関数',
+  saveFormula: '保存',
+  cancelFormula: 'キャンセル',
+  deleteFormula: '削除',
+  firstRow: (value) => `最初の行: ${value}`,
+  formulaComplete: '数式は完成しています',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（${from + 1}文字目）`,
+  formulaFault: (fault, column) => (fault === 'column' ? `列「${column}」がありません` : fault === 'cycle' ? '自分自身から計算されています' : '値の種類が違います'),
+  calculatedSaved: (name) => `${name}を保存しました。`,
+  calculatedRemoved: (name) => `${name}を削除しました。`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
+  bandMenu: (name) => `${name}の列グループメニュー`,
+  bandToggled: (name, collapsed, columns) => `${name}を${collapsed ? '折りたたみました' : '展開しました'}。${columns}列を表示中`,
+  bandMoved: (name, place, target) => `${name}を${target}の${place === 'before' ? '前' : '後'}に移動しました`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name}は${parent}の外に移動できません` : why === 'pinned' ? `${name}は固定された側の外に移動できません` : `${name}のその側には列がありません`),
   selectColumn: '選択',
   selectAll: 'すべての行を選択',
   selectRow: '行を選択',
@@ -122,9 +180,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: '列の管理',
   columns: '列',
   filterValues: (header) => `「${header}」のフィルター値`,
+  findValues: (header) => `「${header}」の値を検索`,
+  findPlaceholder: '検索',
+  selectValues: (found) => (found ? '検索結果をすべて選択' : 'すべて選択'),
+  valuesFound: (count) => (count ? `${count}件の値が見つかりました` : '値が見つかりません'),
   empty: '（空白）',
   filterOperator: (header) => `「${header}」のフィルター条件`,
-  operator: (op) => ({ contains: '次を含む', equals: '次と等しい', startsWith: '次で始まる' })[op],
+  operator: (op) => ({ contains: '次を含む', notContains: '次を含まない', equals: '次と等しい', notEquals: '次と等しくない', startsWith: '次で始まる', endsWith: '次で終わる' })[op],
+  compareNumber: (op) => ({ equals: '次と等しい', notEquals: '次と等しくない', greaterThan: '次より大きい', lessThan: '次より小さい' })[op],
+  numberRange: '範囲',
+  isBlank: '空白',
+  isNotBlank: '空白以外',
+  relativeDates,
+  filterCondition: '条件でフィルター',
   filter: (header) => `「${header}」のフィルター`,
   filterPlaceholder: 'フィルター',
   minimum: (header) => `「${header}」の最小値`,
@@ -152,6 +220,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'ピボットの設定',
   zone: (zone) => ({ fields: 'フィールド', rows: '行', columns: '列', values: '値' })[zone],
   toolbar: (zone) => `${zone}の操作`,
@@ -175,6 +244,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item}（開始）`,
   to: (item) => `${item}（終了）`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `「${item}」を${zone}に追加しました、${at(position, count)}。`,
   moved: (item, zone, position, count) => `「${item}」を${zone}へ移動しました、${at(position, count)}。`,
   reordered: (item, up, position, count) => `「${item}」を${up ? '上' : '下'}へ移動しました、${at(position, count)}。`,
@@ -204,6 +276,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `${item}を追加しました、${at(position, count)}。`,
   removed: (item) => `${item}を削除しました。`,
   joined: (join) => `${join}に一致。`,
+  apply: '適用',
+  applied: 'フィルターを適用しました。',
   noColumns: 'この方法でフィルターできる列がありません',
   notEditable: 'ここでは編集できません',
 };

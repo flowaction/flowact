@@ -547,7 +547,7 @@ test('No date shows undated rows', { skip }, async () => {
   // The scroll home took Due out of view; back in view its filter cell is drawn from the state.
   await dueHeader();
   const op = tab.getByLabel('Due filter operator');
-  assert.deepEqual(await op.evaluate((s) => [...s.options].map((o) => o.text)), ['Between', 'No date', 'Has date']);
+  assert.deepEqual(await op.evaluate((s) => [s.options[0], ...[...s.options].slice(-2)].map((o) => o.text)), ['Between', 'No date', 'Has date'], 'the ranges that move with the day come between');
   assert.deepEqual([await op.inputValue(), await shown()], ['blank', ['Due filter operator']], 'the choice takes the place of the two dates');
   await dueHeader();
   await menu(tab, 'Has date');

@@ -40,6 +40,10 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     treeColumn: { type: String },
     headerFilters: { type: Boolean },
     columnState: { type: Object as PropType<ColumnState> },
+    /** `gridCalculated()`, made once. See `GanttOptions.calculatedColumns`. A change recreates the Gantt. */
+    calculatedColumns: { type: Function as PropType<Options['calculatedColumns']> },
+    /** `gridBands()`. See `GanttOptions.bands`. A change recreates the Gantt. */
+    bands: { type: Object as PropType<Options['bands']> },
     /** Controlled selection. See `GanttOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
     collapsed: { type: Object as PropType<CollapsedRows> },
