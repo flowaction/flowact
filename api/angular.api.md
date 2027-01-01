@@ -25,6 +25,7 @@ export declare class Chart<R = unknown> implements AfterViewInit, OnChanges, OnD
     engine: ChartEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
@@ -39,6 +40,7 @@ export declare class DurationEditor extends EditorHost<DurationEditorOptions['va
     daysPerWeek?: number | undefined;
     readOnly?: boolean | undefined;
     messages?: DurationEditorOptions['messages'] | undefined;
+    private readonly filled;
     protected make(value: DurationEditorOptions['value'], onChange: (value: DurationEditorOptions['value']) => void): DurationEngine;
 }
 
@@ -52,6 +54,7 @@ export declare class FilterPanel<R = unknown> implements AfterViewInit, OnChange
     engine: FilterPanelEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
@@ -137,6 +140,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     engine: GanttEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
@@ -197,6 +201,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     engine: GraphEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
@@ -280,6 +285,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     engine: GridEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     private readonly injector;
     ngAfterViewInit(): void;
@@ -367,6 +373,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     engine: KanbanEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     private readonly injector;
     ngAfterViewInit(): void;
@@ -385,6 +392,14 @@ export interface KanbanCardContext<R> {
     readonly index: number;
 }
 
+export declare class Language {
+    readonly pack: import("@angular/core").InputSignal<LanguagePack | undefined>;
+    readonly locale: import("@angular/core").InputSignal<string | undefined>;
+    private readonly around;
+    readonly current: Signal<LanguageState>;
+    constructor();
+}
+
 export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     columns: readonly ColumnDef<R>[];
     pivot: GridPivot;
@@ -399,6 +414,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     engine: PivotPanelEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
@@ -415,6 +431,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     label?: string | undefined;
     locale?: string | undefined;
     messages?: PlotOptions<R>['messages'];
+    partMessages?: PlotOptions<R>['partMessages'];
     icons?: PlotOptions<R>['icons'];
     loading?: boolean | undefined;
     legend?: boolean | PlotLegend | undefined;
@@ -443,6 +460,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     engine: PlotEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     private tip;
     ngAfterViewInit(): void;
@@ -474,6 +492,7 @@ export declare class RecurrenceEditor extends EditorHost<RecurrenceValue, Recurr
     readOnly?: boolean | undefined;
     messages?: RecurrenceEditorOptions['messages'] | undefined;
     icons?: RecurrenceEditorOptions['icons'];
+    private readonly filled;
     protected make(value: RecurrenceValue, onChange: (value: RecurrenceValue) => void): RecurrenceEngine;
 }
 
@@ -544,6 +563,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     engine: SchedulerEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     private readonly injector;
     ngAfterViewInit(): void;
@@ -598,6 +618,7 @@ export declare class TimeEditor extends EditorHost<TimeEditorOptions['value'], T
     weekNumbering?: TimeEditorOptions['weekNumbering'];
     messages?: TimeEditorOptions['messages'] | undefined;
     icons?: TimeEditorOptions['icons'];
+    private readonly filled;
     protected make(value: TimeEditorOptions['value'], onChange: (value: TimeEditorOptions['value']) => void): TimeEngine;
 }
 
@@ -624,6 +645,7 @@ export declare class TimeRangeEditor extends EditorHost<TimeRange, RangeEngine> 
     weekNumbering?: TimeEditorOptions['weekNumbering'];
     messages?: TimeEditorOptions['messages'] | undefined;
     icons?: TimeRangeEditorOptions['icons'];
+    private readonly filled;
     protected make(value: TimeRange, onChange: (value: TimeRange) => void): RangeEngine;
 }
 
@@ -674,6 +696,7 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     engine: TimelineEngine<R> | null;
     private readonly host;
     private readonly browser;
+    private readonly filled;
     private readonly appRef;
     ngAfterViewInit(): void;
     ngOnChanges(changes: SimpleChanges): void;
@@ -711,6 +734,7 @@ export declare class WorkCalendarEditor extends EditorHost<CalendarSpec, WorkCal
     icons?: WorkCalendarEditorOptions['icons'];
     messages?: WorkCalendarEditorOptions['messages'] | undefined;
     protected differs(value: CalendarSpec, was: CalendarSpec): boolean;
+    private readonly filled;
     protected make(value: CalendarSpec, onChange: (value: CalendarSpec) => void): WorkCalendarEngine;
 }
 ```

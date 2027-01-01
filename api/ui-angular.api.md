@@ -45,6 +45,7 @@ export declare class AlertDialog extends FocusOverlay {
     readonly tone: import("@angular/core").InputSignal<"danger" | undefined>;
     readonly onConfirm: import("@angular/core").InputSignal<(() => unknown) | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<AlertDialogMessages> | undefined>;
+    protected readonly told: Signal<Partial<AlertDialogMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly root: Signal<unknown>;
     protected readonly words: Signal<{
@@ -76,6 +77,7 @@ export declare class Attachment {
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
     readonly href: import("@angular/core").InputSignal<string | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<AttachmentMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<AttachmentMessages> | undefined>;
     readonly openable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly removable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly open: import("@angular/core").OutputEmitterRef<void>;
@@ -113,6 +115,7 @@ export declare class Avatar {
     readonly decorative: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly delay: import("@angular/core").InputSignal<number | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<AvatarMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<AvatarMessages> | undefined>;
     protected readonly letters: import("@angular/core").Signal<string>;
     constructor();
 }
@@ -124,6 +127,13 @@ export declare class AvatarGroup {
     readonly size: import("@angular/core").InputSignal<AvatarSize | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<import("@flowact/ui").AvatarGroupMessages & AvatarMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<{
+        more: (count: number) => string;
+        offline: string;
+        online: string;
+        busy: string;
+        away: string;
+    }> | undefined>;
     protected readonly group: import("@angular/core").Signal<{
         shown: readonly AvatarItem[];
         rest: number;
@@ -270,6 +280,7 @@ export declare class Carousel<T> {
     readonly dots: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly drag: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CarouselMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<CarouselMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly pageChange: import("@angular/core").OutputEmitterRef<number>;
     protected readonly slide: import("@angular/core").Signal<CarouselSlide | undefined>;
@@ -318,6 +329,7 @@ export declare class CheckboxGroup extends GroupInputs {
     readonly defaultValue: import("@angular/core").InputSignal<readonly string[] | undefined>;
     readonly selectAll: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CheckboxGroupMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<CheckboxGroupMessages> | undefined>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string[]>;
     protected readonly now: import("@angular/core").Signal<readonly string[] | undefined>;
     protected readonly all: import("@angular/core").Signal<string[]>;
@@ -345,6 +357,7 @@ export declare class CodeBlock {
     readonly tone: import("@angular/core").InputSignal<"danger" | undefined>;
     readonly copy: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CodeBlockMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<CodeBlockMessages> | undefined>;
     private readonly pre;
     protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").CodeView>;
     constructor();
@@ -366,6 +379,7 @@ export declare class ColorModeSwitch {
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly target: import("@angular/core").InputSignal<HTMLElement | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<ColorModeMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<ColorModeMessages> | undefined>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<ColorMode>;
     private readonly own;
     protected readonly mode: import("@angular/core").Signal<ColorMode | undefined>;
@@ -390,6 +404,7 @@ export declare class ColorPicker extends FormControlInputs {
     readonly size: import("@angular/core").InputSignal<FieldSize | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<ColorPickerMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<ColorPickerMessages> | undefined>;
     private readonly now;
     private readonly kept;
     protected readonly current: import("@angular/core").Signal<string | null>;
@@ -452,6 +467,7 @@ export declare class Combobox<M extends boolean = false> extends FormValue {
     readonly maxSelected: import("@angular/core").InputSignal<number | undefined>;
     readonly keepQuery: import("@angular/core").InputSignalWithTransform<boolean | undefined, Flag>;
     readonly messages: import("@angular/core").InputSignal<Partial<ComboboxMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<ComboboxMessages> | undefined>;
     readonly id: import("@angular/core").InputSignal<string | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly labelledby: import("@angular/core").InputSignal<string | undefined>;
@@ -581,6 +597,7 @@ export declare class CopyButton {
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly showLabel: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CopyButtonMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<CopyButtonMessages> | undefined>;
     readonly copy: import("@angular/core").OutputEmitterRef<boolean>;
     private readonly state;
     protected readonly view: import("@angular/core").Signal<{
@@ -626,6 +643,7 @@ export declare class DateTimePicker extends Timed<DateTimeMessages> {
     readonly isTimeDisabled: import("@angular/core").InputSignal<((time: string, date: string) => boolean) | undefined>;
     readonly weekStart: import("@angular/core").InputSignal<number | undefined>;
     readonly weekNumbers: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
+    protected set(): SetKey;
     protected mount(root: HTMLElement, state: DateState): DateHandle;
     protected more(): DateState;
 }
@@ -661,6 +679,7 @@ export declare class Drawer extends FocusOverlay {
     readonly dismissAttempt: import("@angular/core").OutputEmitterRef<void>;
     readonly modal: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<DrawerMessages> | undefined>;
+    protected readonly told: Signal<Partial<DrawerMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly root: Signal<unknown>;
     protected readonly look: Signal<Readonly<Record<string, string | true | undefined>>>;
@@ -747,6 +766,7 @@ export declare class Field {
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | "responsive" | undefined>;
     readonly count: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FieldMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<FieldMessages> | undefined>;
     protected readonly found: import("@angular/core").WritableSignal<import("@flowact/ui/internal").FieldState>;
     protected readonly errors: import("@angular/core").Signal<readonly string[]>;
     protected readonly css: Readonly<Record<string, string>>;
@@ -790,6 +810,7 @@ export declare class FileUpload extends FormControlInputs {
     readonly description: import("@angular/core").InputSignal<string | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FileUploadMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<FileUploadMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<readonly File[] | undefined>;
     protected readonly refused: import("@angular/core").WritableSignal<readonly RejectedFile[]>;
     protected readonly words: import("@angular/core").Signal<FileUploadMessages>;
@@ -821,6 +842,7 @@ export declare class FloatingPanel extends Window {
     readonly modal: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly closeOnOutsidePress: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FloatingPanelMessages> | undefined>;
+    protected readonly told: Signal<Partial<FloatingPanelMessages> | undefined>;
     readonly root: Signal<unknown>;
     protected readonly tools: ((el: HTMLElement) => () => void) | undefined;
     protected look(): string;
@@ -921,6 +943,7 @@ export declare class Input extends NativeText {
 
 export declare class InputClear {
     readonly messages: import("@angular/core").InputSignal<Partial<InputClearMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<InputClearMessages> | undefined>;
     protected readonly cross: typeof mountClear;
     constructor();
 }
@@ -1018,6 +1041,7 @@ export declare class Mention extends FormControlInputs {
     readonly trigger: import("@angular/core").InputSignal<string | undefined>;
     readonly loading: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<MentionMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<MentionMessages> | undefined>;
     readonly search: import("@angular/core").InputSignal<((query: string) => void) | undefined>;
     readonly mention: import("@angular/core").OutputEmitterRef<Item>;
     readonly value: import("@angular/core").InputSignal<string | undefined>;
@@ -1094,6 +1118,7 @@ export declare class MessageName {
 export declare class MessageScroller {
     readonly follow: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<MessageScrollerMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<MessageScrollerMessages> | undefined>;
     readonly reachStart: import("@angular/core").OutputEmitterRef<void>;
     protected readonly controller: ScrollApi;
     protected readonly css: Readonly<Record<keyof typeof CHAT_CLASS, string>>;
@@ -1115,6 +1140,7 @@ export declare class MonthPicker extends Sized<MonthMessages> {
     readonly unit: import("@angular/core").InputSignal<"month" | "quarter" | undefined>;
     readonly isMonthDisabled: import("@angular/core").InputSignal<((month: string) => boolean) | undefined>;
     readonly placeholder: import("@angular/core").InputSignal<string | undefined>;
+    protected set(): SetKey;
     protected mount(root: HTMLElement, state: DateState): DateHandle;
     protected more(): DateState;
 }
@@ -1170,6 +1196,7 @@ export declare class NavigationMenu {
     readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
     readonly indicator: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<NavigationMenuMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<NavigationMenuMessages> | undefined>;
     readonly panelTemplate: import("@angular/core").InputSignal<TemplateRef<{
         $implicit: NavigationMenuItem;
     }> | undefined>;
@@ -1221,6 +1248,7 @@ export declare class NumberInput extends FormControlInputs {
     readonly largeStep: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly format: import("@angular/core").InputSignal<Intl.NumberFormatOptions | undefined>;
     readonly locale: import("@angular/core").InputSignal<string | undefined>;
+    protected readonly region: import("@angular/core").Signal<string | undefined>;
     readonly prefix: import("@angular/core").InputSignal<string | undefined>;
     readonly suffix: import("@angular/core").InputSignal<string | undefined>;
     readonly stepper: import("@angular/core").InputSignal<NonNullable<"none" | "stacked" | "sides" | undefined>>;
@@ -1229,6 +1257,7 @@ export declare class NumberInput extends FormControlInputs {
     readonly placeholder: import("@angular/core").InputSignal<string | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<NumberInputMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<NumberInputMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<number | null | undefined>;
     protected readonly words: import("@angular/core").Signal<NumberInputMessages>;
     protected readonly look: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
@@ -1292,6 +1321,7 @@ export declare class Pagination {
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<PaginationMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<PaginationMessages> | undefined>;
     readonly pageChange: import("@angular/core").OutputEmitterRef<number>;
     readonly navigate: import("@angular/core").OutputEmitterRef<{
         value: number;
@@ -1338,6 +1368,7 @@ export declare class PasswordInput extends FormValue {
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly readOnly: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<PasswordInputMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<PasswordInputMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<string | undefined>;
     protected readonly css: Readonly<Record<string, string>>;
     protected readonly button: Readonly<Record<string, string | true | undefined>>;
@@ -1359,6 +1390,7 @@ export declare class Popover extends FocusOverlay {
     readonly modal: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly closeButton: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CloseMessages> | undefined>;
+    protected readonly told: Signal<Partial<CloseMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly root: Signal<unknown>;
     protected readonly place: Signal<{
@@ -1428,6 +1460,18 @@ export declare class PromptInput {
     readonly maxSize: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly fileStatus: import("@angular/core").InputSignal<((file: File) => import("@flowact/ui").FileStatus | undefined) | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<PromptInputMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<{
+        stop: string;
+        detail: (file: File) => string;
+        changed: (change: import("@flowact/ui").PromptFileChange) => string;
+        files: string;
+        send: string;
+        attach: string;
+        uploading: (percent: number | undefined) => string;
+        processing: string;
+        error: string;
+        remove: (name: string) => string;
+    }> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string>;
     readonly filesChange: import("@angular/core").OutputEmitterRef<File[]>;
@@ -1486,6 +1530,7 @@ export declare class Questionnaire {
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly loading: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<QuestionnaireMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<QuestionnaireMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<Readonly<Record<string, import("@flowact/ui").QuestionAnswer>>>;
     readonly stepChange: import("@angular/core").OutputEmitterRef<string>;
@@ -1523,6 +1568,7 @@ export declare class Rating extends FormControlInputs {
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | "lg" | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<RatingMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<RatingMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<number | null | undefined>;
     private readonly names;
     protected readonly score: import("@angular/core").Signal<(value: number, max: number) => string>;
@@ -1577,6 +1623,7 @@ export declare class SearchInput extends FormValue {
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly messages: import("@angular/core").InputSignal<Partial<SearchMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SearchMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<string | undefined>;
     protected readonly glass: (el: Element | null | undefined) => void;
     protected readonly text: import("@angular/core").Signal<SearchMessages>;
@@ -1608,6 +1655,7 @@ export declare class Select<M extends boolean = false> extends FormValue {
     readonly alignItemWithTrigger: import("@angular/core").InputSignalWithTransform<boolean | undefined, Flag>;
     readonly maxLabels: import("@angular/core").InputSignal<number | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<SelectMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SelectMessages> | undefined>;
     readonly id: import("@angular/core").InputSignal<string | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly labelledby: import("@angular/core").InputSignal<string | undefined>;
@@ -1679,6 +1727,7 @@ export declare class Sidebar {
     readonly shortcut: import("@angular/core").InputSignal<string | false | undefined>;
     readonly loading: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<SidebarMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SidebarMessages> | undefined>;
     protected readonly header: import("@angular/core").Signal<SidebarHeader | undefined>;
     protected readonly footer: import("@angular/core").Signal<SidebarFooter | undefined>;
     protected readonly extra: import("@angular/core").Signal<SidebarExtra | undefined>;
@@ -1779,6 +1828,7 @@ export declare class Skeleton {
 export declare class SkipLink {
     readonly target: import("@angular/core").InputSignal<string>;
     readonly messages: import("@angular/core").InputSignal<Partial<SkipLinkMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SkipLinkMessages> | undefined>;
     protected readonly text: string;
     constructor();
     protected go(event: Event): void;
@@ -1799,9 +1849,11 @@ export declare class Slider<V extends Value = number> extends FormControlInputs 
     readonly valueLabel: import("@angular/core").InputSignal<"text" | "none" | "always" | "thumb" | undefined>;
     readonly format: import("@angular/core").InputSignal<Intl.NumberFormatOptions | ((value: number) => string) | undefined>;
     readonly locale: import("@angular/core").InputSignal<string | undefined>;
+    protected readonly region: import("@angular/core").Signal<string | undefined>;
     readonly thumbLabels: import("@angular/core").InputSignal<readonly string[] | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<SliderMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SliderMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<Value | undefined>;
     protected readonly first: import("@angular/core").Signal<number | V | undefined>;
     protected readonly thumbs: import("@angular/core").Signal<number[]>;
@@ -1819,6 +1871,7 @@ export declare class SortableList<T extends SortableItem> {
     readonly label: import("@angular/core").InputSignal<string>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<SortableListMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SortableListMessages> | undefined>;
     readonly itemsChange: import("@angular/core").OutputEmitterRef<T[]>;
     protected readonly template: import("@angular/core").Signal<TemplateRef<{
         $implicit: T;
@@ -1855,6 +1908,7 @@ export declare class SplitButton {
         $implicit: MenuItemContent;
     }> | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<SplitButtonMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<SplitButtonMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly press: import("@angular/core").OutputEmitterRef<void>;
     readonly openChange: import("@angular/core").OutputEmitterRef<boolean>;
@@ -1926,6 +1980,7 @@ export declare class Stepper {
     readonly controls: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly keepMounted: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<StepperMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<StepperMessages> | undefined>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string>;
     protected readonly panels: import("@angular/core").Signal<readonly StepPanel[]>;
     protected readonly texts: import("@angular/core").Signal<{
@@ -2018,7 +2073,9 @@ export declare class TableOfContents {
     readonly headings: import("@angular/core").InputSignal<string | undefined>;
     readonly items: import("@angular/core").InputSignal<readonly ContentsItem[] | undefined>;
     readonly offset: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
-    readonly label: import("@angular/core").InputSignal<string>;
+    readonly label: import("@angular/core").InputSignal<string | undefined>;
+    private readonly words;
+    protected readonly name: import("@angular/core").Signal<string>;
     readonly navigate: import("@angular/core").OutputEmitterRef<{
         id: string;
         event: MouseEvent;
@@ -2071,6 +2128,7 @@ export declare class Tag {
     readonly defaultSelected: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<TagMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<TagMessages> | undefined>;
     readonly remove: import("@angular/core").OutputEmitterRef<void>;
     readonly selectedChange: import("@angular/core").OutputEmitterRef<boolean>;
     protected readonly css: import("@angular/core").Signal<string>;
@@ -2097,6 +2155,7 @@ export declare class TagsInput extends FormControlInputs {
     readonly size: import("@angular/core").InputSignal<FieldSize | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<TagsInputMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<TagsInputMessages> | undefined>;
     private readonly now;
     protected readonly css: string;
     protected readonly look: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
@@ -2123,6 +2182,7 @@ export declare class Textarea extends NativeText {
 
 export declare class TimePicker extends Timed<TimeMessages> {
     readonly isTimeDisabled: import("@angular/core").InputSignal<((time: string) => boolean) | undefined>;
+    protected set(): SetKey;
     protected mount(root: HTMLElement, state: DateState): DateHandle;
     protected more(): DateState;
 }
@@ -2136,6 +2196,7 @@ export declare class Toaster {
     readonly expanded: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly shortcut: import("@angular/core").InputSignal<string | false>;
     readonly messages: import("@angular/core").InputSignal<Partial<ToastMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<ToastMessages> | undefined>;
     protected readonly texts: import("@angular/core").Signal<{
         region: string;
         close: string;
@@ -2264,6 +2325,7 @@ export declare class Tour {
     readonly defaultOpen: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
     readonly openChange: import("@angular/core").OutputEmitterRef<boolean>;
     readonly messages: import("@angular/core").InputSignal<Partial<TourMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<TourMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     private readonly ownOpen;
     private readonly ownStep;
@@ -2327,6 +2389,7 @@ export declare class TraceStep {
     readonly defaultOpen: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     readonly autoOpen: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<TraceMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<TraceMessages> | undefined>;
     readonly openChange: import("@angular/core").OutputEmitterRef<boolean>;
     protected readonly detail: import("@angular/core").Signal<TraceDetail | undefined>;
     private readonly chosen;
@@ -2358,6 +2421,19 @@ export declare class TreeSelect extends FormControlInputs {
     readonly size: import("@angular/core").InputSignal<FieldSize | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<TreeSelectMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<{
+        empty: string;
+        search: string;
+        placeholder: string;
+        clear: string;
+        results: (count: number) => string;
+        options: string;
+        expanded: string;
+        collapsed: string;
+        loading: (label: string) => string;
+        loadFailed: (label: string) => string;
+        failed: string;
+    }> | undefined>;
     private readonly now;
     private readonly kept;
     protected readonly open: import("@angular/core").WritableSignal<boolean>;
@@ -2369,12 +2445,12 @@ export declare class TreeSelect extends FormControlInputs {
     protected readonly glass: (el: Element | null | undefined) => void;
     protected readonly current: import("@angular/core").Signal<readonly string[]>;
     protected readonly words: import("@angular/core").Signal<{
-        placeholder: string;
-        options: string;
-        clear: string;
-        search: string;
-        results: (count: number) => string;
         empty: string;
+        search: string;
+        placeholder: string;
+        clear: string;
+        results: (count: number) => string;
+        options: string;
         expanded?: string;
         collapsed?: string;
         loading?: (label: string) => string;
@@ -2429,6 +2505,7 @@ export declare class TreeView {
     readonly lines: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly name: import("@angular/core").InputSignal<string | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<TreeViewMessages> | undefined>;
+    protected readonly told: import("@angular/core").Signal<Partial<TreeViewMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string[]>;
     readonly checkedChange: import("@angular/core").OutputEmitterRef<string[]>;

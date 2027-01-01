@@ -149,6 +149,12 @@ export interface KanbanProps<R = AnyRecord> extends Props<Omit<KanbanOptions<R>,
     }> | undefined;
 }
 
+export declare const Language: Component<LanguageProps>;
+
+export interface LanguageProps extends LanguageState, Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    readonly children?: Snippet;
+}
+
 export declare const PivotPanel: PivotPanelComponent;
 
 export interface PivotPanelComponent {
