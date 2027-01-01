@@ -91,7 +91,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() selection?: readonly Id[] | undefined;
 
   @Output() readonly presetChange = new EventEmitter<TimelinePreset>();
-  @Output() readonly dateChange: EventEmitter<TimelineEngine['date']> = new EventEmitter();
+  @Output() readonly dateChange: EventEmitter<ReturnType<TimelineEngine['getDate']>> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
@@ -102,7 +102,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @ContentChild(TimelineViewTooltip) tooltip?: TimelineViewTooltip<R>;
 
   /** The view instance, from view init until destroy. */
-  engine: TimelineEngine | null = null;
+  engine: TimelineEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';

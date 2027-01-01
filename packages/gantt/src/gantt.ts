@@ -614,13 +614,13 @@ export type GanttUpdate = {
   readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
 };
 
-export interface Gantt {
+export interface Gantt<R = unknown> {
   /**
    * Applies `next` and draws the Gantt again, keeping its scroll, selection, collapsed rows, focus and an open cell
    * editor. With no argument it only draws again, which is what an app whose `barColor` or `barContent` now answers
    * differently needs. Several calls in one frame cost one draw.
    */
-  update(next?: GanttUpdate): void;
+  update(next?: GanttUpdate<R>): void;
   /** Zooms to the named level, keeping the time at `clientX` (default: the timeline's center) where it is. */
   setZoom(name: string, clientX?: number): void;
   zoomIn(clientX?: number): void;
@@ -1156,7 +1156,7 @@ function nowMinute(zone: string): Minute {
   return Math.floor(isoDateTime.parse(new Date().toISOString(), zone)!.wall / 60_000) as Minute;
 }
 
-export function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt {
+export function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt<R> {
   // `update` replaces this object, so every `options.` read below takes the options as they are now. Only the keys of
   // `GanttUpdate` and the function options change: the rest are read into the bindings just below, at creation.
   const { store, fields } = options;
@@ -5009,7 +5009,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   paint();
   computeCritical();
 
-  const gantt: Gantt = {
+  const gantt: Gantt<R> = {
     update(next) {
       const { critical, slack, constraints, project, hideNonWorking, timeRange, statusDates, readOnly } = options;
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the

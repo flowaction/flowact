@@ -515,7 +515,7 @@ export interface Scheduler<R = unknown> {
    * filter hides ends without a write and says `messages.moveCancelled`. The selection is left alone: a record the
    * filter hides stays selected and comes back marked.
    */
-  setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+  setFilter(filter: ((record: R) => boolean) | undefined): void;
   /** The selected records, as the scheduler holds them: what the last `onSelectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -1022,7 +1022,7 @@ function clipboardEvents(text: string): readonly Copied[] {
   return out;
 }
 
-export function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler {
+export function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler<R> {
   const doc = container.ownerDocument;
   const win = doc.defaultView as Window;
   adoptStyle(doc.documentElement, TOKENS_CSS);
@@ -5038,7 +5038,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     render();
   }
 
-  const api: Scheduler = {
+  const api: Scheduler<R> = {
     update() {
       blockMemo = null;
       render();
@@ -5050,9 +5050,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     setView: (v) => navigate(date, v),
     setDate: (d) => navigate(d),
     setCalendars,
-    setFilter(given) {
-      // The scheduler's type does not name its record type, as its other methods take none.
-      const next = given as typeof filter;
+    setFilter(next) {
       if (next === filter) return;
       filter = next;
       // No cancel here: the filter moves no time and no row, so a drag or keyboard move whose event the new filter

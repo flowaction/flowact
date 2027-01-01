@@ -151,7 +151,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @ContentChild(GanttTooltip) tooltip?: GanttTooltip<R>;
 
   /** The Gantt instance, from view init until destroy. */
-  engine: GanttEngine | null = null;
+  engine: GanttEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';

@@ -483,7 +483,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   const colLabel = (ci: number): string => board.columns[ci]?.label ?? '';
   const cellName = (li: number, ci: number): string => (hasLanes ? `${colLabel(ci)}, ${laneLabel(li)}` : colLabel(ci));
   const open = (li: number, ci: number): boolean =>
-    !collapsed.column.has(board.columns[ci]?.id) && !(hasLanes && collapsed.lane.has(board.lanes[li]?.id));
+    !collapsed.column.has(board.columns[ci]?.id as Scalar) && !(hasLanes && collapsed.lane.has(board.lanes[li]?.id as Scalar));
   const shown = (li: number, ci: number): readonly Id[] =>
     drag.kind === 'drag' ? (drag.rest[li]?.[ci] ?? []) : (board.cells[li]?.[ci]?.ids ?? []);
 
@@ -825,7 +825,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       if (at && ci >= 0 && li >= 0) {
         const inColumn = (l: number): readonly Id[] => (open(l, ci) ? (board.cells[l]?.[ci]?.ids ?? []) : []);
         focusId = successor(was.cells[at.lane]?.[at.column]?.ids ?? [], { lane: li, index: at.index }, inColumn, board.lanes.length);
-        const shut = collapsed.column.has(column) ? headOf.column.get(column) : headOf.lane.get(lane);
+        const shut = collapsed.column.has(column as Scalar) ? headOf.column.get(column as Scalar) : headOf.lane.get(lane as Scalar);
         fallback = open(li, ci) ? cells[li]?.[ci]?.el : shut?.toggle;
       }
     }

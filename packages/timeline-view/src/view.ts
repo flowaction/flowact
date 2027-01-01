@@ -206,7 +206,7 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
   /**
    * Draws the built-in toolbar. Default true. False leaves out its navigation and preset controls, for an app that
    * draws its own with its UI kit and drives the view through `today`, `previous`, `next`, `setPreset`, `setDate` and
-   * `rangeTitle`. The range title stays in the DOM as the grid's accessible name, hidden from the screen, and the
+   * `getRangeTitle()`. The range title stays in the DOM as the grid's accessible name, hidden from the screen, and the
    * loading, error and Retry line still shows: no option replaces it. Read when the view is created.
    */
   readonly toolbar?: boolean;
@@ -318,7 +318,7 @@ export interface TimelineView<R = unknown> {
    * counted again. Focus on an item that goes moves to the grid, and on a list entry to the first one left, and a drag or keyboard
    * move of a record that goes ends without a write.
    */
-  setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+  setFilter(filter: ((record: R) => boolean) | undefined): void;
   /** The selected records, as the view holds them: what the last `onSelectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -657,7 +657,7 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, classN
  * A lane timeline over a day, a week, a month, or a quarter: a row per lane of `lanes` after a "None" row, the records'
  * items placed in their lanes and stacked in rows where they overlap.
  */
-export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView {
+export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView<R> {
   const doc = container.ownerDocument;
   // Default control tokens on the document (a preset on any element wins), then the primitives, then this view's rules.
   adoptStyle(doc.documentElement, TOKENS_CSS);
@@ -2761,7 +2761,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     options.onPresetChange?.(preset);
     if (date !== before) options.onDateChange?.(date);
   }
-  const view: TimelineView = {
+  const view: TimelineView<R> = {
     update(next) {
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
@@ -2790,9 +2790,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       cancel();
       render();
     },
-    setFilter(given) {
-      // The view's type does not name its record type, as its other methods take none.
-      const next = given as typeof filter;
+    setFilter(next) {
       if (next === filter) return;
       filter = next;
       if (stacked) stacked = { ...stacked, items: passing(stacked.all), rowsAt: undefined, rows: [] };

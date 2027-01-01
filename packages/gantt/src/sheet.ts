@@ -15,7 +15,7 @@ import { STATE } from './state.ts';
  * task cells as the grid's `getSheet` options do; `R` is the record type given to `createGantt`. A separate export, so
  * `createGantt` alone does not carry it.
  */
-export function ganttSheet<R = unknown>(gantt: Gantt, format: SheetFormat = 'xlsx', options?: SheetOptions<R>): Sheet {
+export function ganttSheet<R>(gantt: Gantt<R>, format: SheetFormat = 'xlsx', options?: SheetOptions<R>): Sheet {
   const state = STATE.get(gantt);
   if (!state) throw new TypeError('ganttSheet takes a Gantt that createGantt made');
   const [grid, , store] = state();

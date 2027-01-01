@@ -33,7 +33,7 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
   readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly ref?: Ref<SchedulerEngine>;
+  readonly ref?: Ref<SchedulerEngine<R>>;
 }
 
 const CREATE = keysOf(SCHEDULER, 'recreate');
@@ -60,7 +60,7 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerE
 
 export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<SchedulerEngine | null>(null);
+  const engine = useRef<SchedulerEngine<R> | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
@@ -105,7 +105,7 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
     };
   }, recreate);
 
-  useImperativeHandle(props.ref, () => engine.current as SchedulerEngine, recreate);
+  useImperativeHandle(props.ref, () => engine.current as SchedulerEngine<R>, recreate);
 
   useLayoutEffect(() => {
     const scheduler = engine.current;

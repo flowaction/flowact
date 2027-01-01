@@ -40,7 +40,7 @@ type ColumnId = keyof typeof COLUMNS;
  * type given to `createScheduler`) and the cell's value before any format (the start or end as display-zone ISO 8601
  * text, the zone name, the series' RRULE).
  */
-export function schedulerSheet<R = unknown>(scheduler: Scheduler, options: SheetOptions<R> = {}): Sheet {
+export function schedulerSheet<R>(scheduler: Scheduler<R>, options: SheetOptions<R> = {}): Sheet {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerSheet needs a scheduler made by createScheduler');
   const [opts, source, shows, , fmt, msgs, , , , , shown] = state;

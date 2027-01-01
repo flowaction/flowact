@@ -1,9 +1,6 @@
 import { indexIntervals, itemStart, type Axis, type IndexRange } from '@flowact/virtual';
-import type { Minute } from '@flowact/scheduling';
+import type { LinkType, Minute } from '@flowact/scheduling';
 import { ltrX, mirrorX, type TimeScale } from './scale.ts';
-
-/** Finish-to-start, start-to-start, finish-to-finish, start-to-finish. */
-export type LinkType = 'FS' | 'SS' | 'FF' | 'SF';
 
 export interface Link<Id, ItemId> {
   readonly id: Id;

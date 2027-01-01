@@ -87,7 +87,7 @@ const mix = (a: string, b: string, p: number): string => {
  * the screen names them. In an `rtl` view the scene mirrors as the screen does. The toolbar, the undated list, drag
  * shadows, resize handles, popups and focus rings are not drawn. Must be called where the view is, in a browser.
  */
-export function timelineViewScene<R = unknown>(view: TimelineView, options: TimelineViewSceneOptions<R>): Scene {
+export function timelineViewScene<R>(view: TimelineView<R>, options: TimelineViewSceneOptions<R>): Scene {
   const state = timelineViewState.get(view)?.();
   if (!state) throw new TypeError('timelineViewScene needs a view made by createTimelineView');
   const [font] = options.fonts as [Font | undefined];

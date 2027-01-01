@@ -740,7 +740,7 @@ const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, base
  * bottom-row time cells, and a bar across a cut shows on both pages. A right-to-left Gantt gives a mirrored scene, the
  * grid at the right and time running leftward. Throws for a Gantt `createGantt` did not make and an unknown zoom.
  */
-export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions<R>): Scene {
+export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene {
   const read = STATE.get(gantt);
   if (!read) throw new TypeError('ganttScene takes a Gantt that createGantt made');
   const state = read();

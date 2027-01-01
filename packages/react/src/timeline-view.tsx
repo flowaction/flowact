@@ -21,7 +21,7 @@ export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<Tim
   readonly renderTooltip?: (ctx: TimelineViewTooltipContext<R>) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly ref?: Ref<TimelineEngine>;
+  readonly ref?: Ref<TimelineEngine<R>>;
 }
 
 const CREATE = keysOf(TIMELINE_VIEW, 'recreate');
@@ -30,7 +30,7 @@ const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 
 export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<TimelineEngine | null>(null);
+  const engine = useRef<TimelineEngine<R> | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
@@ -72,7 +72,7 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
     };
   }, recreate);
 
-  useImperativeHandle(props.ref, () => engine.current as TimelineEngine, recreate);
+  useImperativeHandle(props.ref, () => engine.current as TimelineEngine<R>, recreate);
 
   useLayoutEffect(() => {
     const view = engine.current;

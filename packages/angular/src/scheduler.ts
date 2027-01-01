@@ -151,7 +151,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() editorFactory?: EventEditorFactory<R> | undefined;
 
   @Output() readonly viewChange = new EventEmitter<SchedulerView>();
-  @Output() readonly dateChange: EventEmitter<SchedulerEngine['date']> = new EventEmitter();
+  @Output() readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
@@ -163,7 +163,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @ContentChild(SchedulerTooltip) tooltip?: SchedulerTooltip<R>;
 
   /** The scheduler instance, from view init until destroy. */
-  engine: SchedulerEngine | null = null;
+  engine: SchedulerEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';

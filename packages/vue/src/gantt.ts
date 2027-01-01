@@ -106,7 +106,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const cells = createTeleports();
-    const engine = shallowRef<GanttEngine | null>(null);
+    const engine = shallowRef<GanttEngine<AnyRecord> | null>(null);
     const barContent: BarContentFactory<AnyRecord> = (el, ctx) => {
       const show = (c: BarContentContext<AnyRecord>): void => cells.set(el, () => slots.bar?.(c));
       show(ctx);

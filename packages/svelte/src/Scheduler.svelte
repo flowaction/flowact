@@ -16,13 +16,13 @@
 
   const props: SchedulerProps<R, U> = $props();
   const context = getAllContexts();
-  let current: SchedulerEngine | null = null;
+  let current: SchedulerEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   // `groups` goes in by the parts that recreate the scheduler: all but `onHiddenChange`.
   let kept: readonly unknown[] = [];
   const remake = $derived.by(() => (kept = keep(kept, [...CREATE.flatMap((k): unknown[] => (k === 'groups' ? [props.groups?.field, props.groups?.list, props.groups?.hidden, props.groups?.color] : [props[k]])), ...given(props, LIVE)])));
 
-  export function engine(): SchedulerEngine | null {
+  export function engine(): SchedulerEngine<R> | null {
     return current;
   }
 

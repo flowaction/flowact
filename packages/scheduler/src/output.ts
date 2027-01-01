@@ -823,7 +823,7 @@ function crop(scene: Scene, el: HTMLElement, head: number): Scene {
  * time-grid, day-cell, year and agenda views, and `visible` in every view), for a grid view `schedulerGridView` did not
  * draw and without fonts.
  */
-export function schedulerScene<R = unknown>(scheduler: Scheduler, options: SchedulerSceneOptions<R>): Scene {
+export function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerScene needs a scheduler made by createScheduler');
   if (!options.fonts.length) throw new RangeError('schedulerScene needs at least one font');
