@@ -4,10 +4,10 @@ A language pack holds every text the views and the basic UI write by themselves,
 
 | Language | Import | Checked by a native reader |
 |---|---|---|
-| English | nothing to import, the default | yes |
-| Korean | `import { ko } from 'flowact/locales/ko'` | no |
+| English | nothing to import, the default | the texts the others are made from |
+| Korean | `import { ko } from 'flowact/locales/ko'` | No |
 
-The project translates the texts itself. A "no" in the last column means that nobody who reads the language natively has checked them yet.
+The project translates the texts itself. "No" in the last column means that nobody who reads the language natively has checked them yet.
 
 ## Use
 
