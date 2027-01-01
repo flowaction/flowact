@@ -5,6 +5,7 @@ import { isoDate, keyField } from '@flowact/time';
 import { normalizeState, queryOf, setFilter, setHidden, type ColumnDef, type ColumnState } from '../src/columns.ts';
 import type { CellRange } from '../src/selection.ts';
 import { selectedSeries } from '../src/series.ts';
+import { STATE, type GridState } from '../src/state.ts';
 
 interface Item {
   readonly id: string;
@@ -108,4 +109,15 @@ test('a date column of ISO text gives the time; an unreadable one gives none; a 
   ]);
   assert.throws(() => read(grid([]), 'cost'), RangeError);
   assert.throws(() => read(grid([]), 'missing'), RangeError);
+});
+
+test('a cell that a wider one covers gives no point', () => {
+  const g = grid([sel(['a', 'b'], ['cost', 'hours'])]);
+  const shown = [{ id: 'cost', colSpan: (r: Item) => (r.id === 'a' ? 2 : 1) }, { id: 'hours' }];
+  const layout = { cols: shown, left: 0, right: 2, tree: -1, index: new Map(shown.map((c, d) => [c.id, d])) };
+  STATE.set(g, () => [null, layout] as unknown as GridState<unknown>);
+  assert.deepEqual(read(g).series, [['Cost', 30, 10], ['Hours', null, null]]);
+  const only = grid([sel(['a', 'b'], ['hours'])]);
+  STATE.set(only, () => [null, layout] as unknown as GridState<unknown>);
+  assert.deepEqual(read(only).records.map(([id]) => id), ['b']);
 });

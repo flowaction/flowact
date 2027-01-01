@@ -1,5 +1,6 @@
 /** Which columns a record's cells cover (`ColumnDef.colSpan`). DOM-free: the grid, the sheet, the scene, and the first HTML read it. */
 import type { Column } from './columns.ts';
+import type { Layout } from './grid.ts';
 
 /** The columns the grid adds, which no cell covers. Not imported from grid.ts, which would bring its closures into an output's bundle. */
 const TOOL = /^fs-(?:number|select|move|detail)$/;
@@ -27,4 +28,10 @@ export function endOf(heads: readonly number[] | null | undefined, d: number): n
   let to = d;
   if (heads) while (heads[to + 1] === heads[d]) to++;
   return to;
+}
+
+/** Whether another cell of the record covers the one in column `id`. */
+export function coveredIn<R>(lay: Pick<Layout<R>, 'cols' | 'left' | 'right' | 'tree' | 'index'>, record: R, id: string): boolean {
+  const d = lay.index.get(id) ?? -1;
+  return (headsOf(lay.cols, record, lay.left, lay.right, lay.tree)?.[d] ?? d) !== d;
 }
