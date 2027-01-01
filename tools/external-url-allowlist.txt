@@ -34,3 +34,6 @@
 ^https://github\.com/(shadcn-ui/ui/blob/shadcn@4\.24\.1/|jnsahaj/tweakcn$)
 ^https://ui\.shadcn\.com/docs/theming
 ^https://tweakcn\.com/r/themes/(doom-64|vintage-paper)\.json
+# Error texts of marked and ProseMirror, which only the demo's guide examples load. Thrown text; the runtime gate shows no fetch.
+^https://github\.com/markedjs/marked\.$
+^https://prosemirror\.net/docs/guide/#generatable$
