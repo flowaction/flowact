@@ -11,6 +11,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/chart`](packages/chart/README.md#zoom-pan-brush-zoom-brush): two fingers zoom and pan a plot and a chart with `zoom`. In a zoomed `createChart` one finger pans, and in a plot zoomed only along x a finger that moves up or down scrolls the page again.
 - [`flowact/scheduler`](packages/scheduler/README.md#links-between-events): `links: schedulerLinks` draws the links between events in the resource timelines and the day timeline, and lets the user make, choose, and delete them by drag, touch, and keys. `canLink` refuses one.
 - [`flowact/kanban`](packages/kanban/README.md#columns-moved-and-renamed-by-hand): `columnEdit: kanbanColumnEdit` lets the user reorder columns by dragging their headers or by keys, and rename one in place. `onColumnChange` gives the app the new columns, and `canChangeColumn` refuses a change.
+- [`flowact/graph`](packages/graph/README.md#the-minimap): `minimap: graphMinimap` draws the whole graph small in a corner with the part in view marked. A press or a drag on it moves the view.
+- [`flowact/graph`](packages/graph/README.md#ports): `ports: graphPorts(...)` gives nodes named points where links start and end, chosen by drag, by drop, or with `O` while a link is made. Layouts and lines follow them, and `attachPorts` does so for a layout without a view.
+- [`flowact/graph`](packages/graph/README.md#resizing-a-node): `resizeHandles: graphResizeHandles` resizes a node by its edges and corners. `minNodeSize` sets the least size and `canResize` refuses one, for the pointer and for `R`.
+- [`flowact/mspdi`](packages/mspdi/README.md#primavera-xer): `readXer` reads a Primavera XER file into the same plan as a project XML file, with its WBS, activities, links, calendars, resources, constraints, and progress. It names the line of a broken row and lists what it did not read.
 
 ## 0.7.0 (2027-01-01)
 

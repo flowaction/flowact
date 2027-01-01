@@ -29,7 +29,16 @@ export interface GraphEdge {
   readonly source: Id;
   readonly target: Id;
   readonly kind?: string;
+  /** The ids of the ports the edge starts and ends at, in a graph whose nodes have ports (`GraphOptions.ports`). */
+  readonly sourcePort?: string;
+  readonly targetPort?: string;
 }
+
+/** The ports of an edge's two ends. */
+export type EdgePorts = Pick<GraphEdge, 'sourcePort' | 'targetPort'>;
+
+/** A `Relation` that also names the ports of its edge's source and target node, as `listEdges` reads and writes it. */
+export interface PortRelation extends Relation, EdgePorts {}
 
 /** Why an accessor did not write: the store is left as it was. */
 export type GraphRefusal =
@@ -50,7 +59,8 @@ export interface EdgeAccessor {
   read(): readonly GraphEdge[];
   subscribe(listener: () => void): () => void;
   readonly writable: boolean;
-  connect(source: Id, target: Id, kind?: string): EdgeWrite;
+  /** `ports` is given only for an edge that starts or ends at one. */
+  connect(source: Id, target: Id, kind?: string, ports?: EdgePorts): EdgeWrite;
   disconnect(id: EdgeId): EdgeWrite;
   setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
 }
@@ -77,8 +87,10 @@ export interface EdgeStoreFields<E> {
   readonly source: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
   readonly target: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
   readonly kind?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
+  readonly sourcePort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
+  readonly targetPort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
   /** The record `connect` adds. Without it the accessor is not writable. */
-  readonly create?: (edge: { readonly source: Id; readonly target: Id; readonly kind?: string }) => E;
+  readonly create?: (edge: { readonly source: Id; readonly target: Id; readonly kind?: string } & EdgePorts) => E;
 }
 
 export interface GraphRead {
@@ -157,13 +169,16 @@ function findPath(edges: readonly GraphEdge[], from: Id, to: Id): Id[] | null {
 
 const READ_ONLY: GraphRefusal = { kind: 'read-only' };
 
-const duplicate = (edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, except?: EdgeId): boolean =>
-  edges.some((e) => e.id !== except && e.source === source && e.target === target && e.kind === kind);
+/** The ports of `e` that are set, and nothing else. */
+const portsOf = ({ sourcePort, targetPort }: EdgePorts = {}): EdgePorts => ({ ...(sourcePort !== undefined && { sourcePort }), ...(targetPort !== undefined && { targetPort }) });
+
+const duplicate = (edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts = {}, except?: EdgeId): boolean =>
+  edges.some((e) => e.id !== except && e.source === source && e.target === target && e.kind === kind && e.sourcePort === ports.sourcePort && e.targetPort === ports.targetPort);
 
 /** The refusal of a new edge `source -> target` of `kind` among `edges`, or null. */
-function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, acyclic: boolean): GraphRefusal | null {
+function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts | undefined, acyclic: boolean): GraphRefusal | null {
   if (source === target) return { kind: 'self' };
-  if (duplicate(edges, source, target, kind)) return { kind: 'duplicate' };
+  if (duplicate(edges, source, target, kind, ports)) return { kind: 'duplicate' };
   const path = acyclic ? findPath(edges, target, source) : null;
   return path ? { kind: 'cycle', path } : null;
 }
@@ -207,7 +222,7 @@ export function listEdgeId(taken: { has(id: EdgeId): boolean }, owner: Id, index
 }
 
 /**
- * Edges held as `Relation` lists inside node records. An entry is one edge: with `points: 'in'` the record holding the
+ * Edges held as `Relation` lists inside node records, or `PortRelation` ones. An entry is one edge: with `points: 'in'` the record holding the
  * list is the target and the entry's `source` the source; with `'out'` the reverse. The edge id is `listEdgeId`'s.
  * `disconnect` and `setKind` find the entry through the current `read()`, so an id is never parsed back into an owner.
  */
@@ -222,7 +237,7 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
       list(store.get(key)!).forEach((rel, index) => {
         const eid = listEdgeId(at, owner, index);
         const ends = out ? { source: owner, target: rel.source } : { source: rel.source, target: owner };
-        edges.push(rel.kind === undefined ? { id: eid, ...ends } : { id: eid, ...ends, kind: rel.kind });
+        edges.push({ id: eid, ...ends, ...(rel.kind !== undefined && { kind: rel.kind }), ...portsOf(rel as PortRelation) });
         at.set(eid, { owner: key, index });
       });
     }
@@ -236,10 +251,10 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
     read: () => current().edges,
     subscribe: (listener) => store.subscribe(listener),
     writable: true,
-    connect(source, target, kind) {
-      const no = refusal(current().edges, source, target, kind, options.acyclic === true);
+    connect(source, target, kind, ports) {
+      const no = refusal(current().edges, source, target, kind, ports, options.acyclic === true);
       if (no) return no;
-      const rel: Relation = { source: out ? target : source, ...(kind === undefined ? {} : { kind }) };
+      const rel: PortRelation = { source: out ? target : source, ...(kind === undefined ? {} : { kind }), ...portsOf(ports) };
       return writeList(out ? source : target, (rels) => [...rels, rel]);
     },
     disconnect(eid) {
@@ -251,7 +266,7 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
       const { owner, index } = locate(at, eid);
       const edge = edges.find((e) => e.id === eid)!;
       if (edge.kind === kind) return null;
-      if (duplicate(edges, edge.source, edge.target, kind, eid)) return { kind: 'duplicate' };
+      if (duplicate(edges, edge.source, edge.target, kind, edge, eid)) return { kind: 'duplicate' };
       return writeList(owner, (rels) =>
         rels.map((rel, i) => {
           if (i !== index) return rel;
@@ -282,7 +297,13 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
       if (source === undefined || target === undefined) continue;
       const kind = fields.kind === undefined ? undefined : readField<E, string>(e, fields.kind);
       const eid = unique(at, String(fields.id(e)));
-      const edge = kind === undefined ? { id: eid, source, target } : { id: eid, source, target, kind };
+      const edge = {
+        id: eid,
+        source,
+        target,
+        ...(kind !== undefined && { kind }),
+        ...portsOf({ sourcePort: fields.sourcePort && readField<E, string>(e, fields.sourcePort), targetPort: fields.targetPort && readField<E, string>(e, fields.targetPort) } as EdgePorts),
+      };
       edgeRecords.set(edge, e);
       edges.push(edge);
       at.set(eid, key);
@@ -298,11 +319,11 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
     read: () => current().edges,
     subscribe: (listener) => store.subscribe(listener),
     writable: create !== undefined,
-    connect(source, target, kind) {
+    connect(source, target, kind, ports) {
       if (create === undefined) return READ_ONLY;
-      const no = refusal(current().edges, source, target, kind, options.acyclic === true);
+      const no = refusal(current().edges, source, target, kind, ports, options.acyclic === true);
       if (no) return no;
-      return write((d) => d.add(create(kind === undefined ? { source, target } : { source, target, kind })));
+      return write((d) => d.add(create({ source, target, ...(kind !== undefined && { kind }), ...portsOf(ports) })));
     },
     disconnect(eid) {
       if (create === undefined) return READ_ONLY;
@@ -315,7 +336,7 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
       const key = locate(at, eid);
       const edge = edges.find((e) => e.id === eid)!;
       if (edge.kind === kind) return null;
-      if (duplicate(edges, edge.source, edge.target, kind, eid)) return { kind: 'duplicate' };
+      if (duplicate(edges, edge.source, edge.target, kind, edge, eid)) return { kind: 'duplicate' };
       return write((d) => d.update(key, (r) => writeField<E, string>(r, kindField, kind)));
     },
   };

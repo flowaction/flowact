@@ -3,7 +3,7 @@
 // plus a penalty per bend), Hart, Nilsson, Raphael 1968 (A*) and Pohl 1970 (weighted heuristic).
 import type { Id } from '@flowact/data';
 import type { EdgeId, Point } from './contract.ts';
-import { STUB, type EdgePath, type GraphLayout, type LayoutGraph, type NodeBox } from './layout.ts';
+import { portOf, portPoint, shareOf, sideOf, STUB, type EdgePath, type GraphLayout, type LayoutGraph, type NodeBox, type NodePort } from './layout.ts';
 
 export interface OrthogonalOptions {
   /** Least space between a route and a box it passes, px. Default 12, half the layouts' default `nodeGap`. */
@@ -234,8 +234,8 @@ const grown = (b: NodeBox, m: number): Rect => ({ x0: b.x - m, y0: b.y - m, x1: 
 const holds = (b: NodeBox, c: NodeBox): boolean => b.x <= c.x && b.y <= c.y && b.x + b.width >= c.x + c.width && b.y + b.height >= c.y + c.height;
 
 /** A route to draw: an edge or a parent line, its two boxes, and whether it runs along the hierarchy (parent to child) and ends
- * in an arrowhead (an edge). */
-interface Link { readonly a: NodeBox; readonly b: NodeBox; readonly loop: boolean; readonly tree: boolean; readonly arrow: boolean; routed?: Routed; ta?: number; tb?: number; lines?: { readonly link: unknown }[][] }
+ * in an arrowhead (an edge). `pa` and `pb` are the ports of a node its ends stay at (`LayoutNode.ports`). */
+interface Link { readonly a: NodeBox; readonly b: NodeBox; readonly loop: boolean; readonly tree: boolean; readonly arrow: boolean; readonly pa?: Port | undefined; readonly pb?: Port | undefined; routed?: Routed; ta?: number; tb?: number; lines?: { readonly link: unknown }[][] }
 
 /**
  * Orthogonal paths for a layout's edges and parent lines. Works on any `GraphLayout`, from
@@ -258,6 +258,7 @@ interface Link { readonly a: NodeBox; readonly b: NodeBox; readonly loop: boolea
  * shaped lines a parent sends by one side share one bus, moved to the middle of the room the grown boxes and the
  * container sides (a margin off) leave it, unless another route runs on that line.
  * Where the room allows, an edge's last turn is then at least 16 px before its end, so the arrowhead does not cover it.
+ * An end at a port of its node (`LayoutNode.ports`) leaves from there, whatever `sides` allows.
  * `reversed` is copied from the layout. A parent line is routed when the child's `parent` is a box of the layout. Same
  * input, same result. Throws `RangeError` on a duplicate edge id, an edge end without a box, or a margin that is not a
  * finite number of 0 or more.
@@ -360,12 +361,18 @@ export function orthogonal(graph: LayoutGraph, layout: GraphLayout, options: Ort
     if (!b) throw new RangeError(`orthogonal: ${what} has an end that is not in the layout`);
     return b;
   };
+  const nodes = graph.edges.some((e) => e.sourcePort !== undefined || e.targetPort !== undefined) ? new Map(graph.nodes.map((v) => [v.id, v])) : undefined;
+  const portIn = (id: Id, b: NodeBox, name: string | undefined): Port | undefined => {
+    const p: NodePort | undefined = portOf(nodes?.get(id)?.ports, name);
+    return p && { ...portPoint(b, p), d: sideOf(p), t: shareOf(p), c: 0 };
+  };
   const links: Link[] = [];
   const seen = new Set<EdgeId>();
   for (const e of graph.edges) {
     if (seen.has(e.id)) throw new RangeError(`orthogonal: duplicate edge id ${e.id}`);
     seen.add(e.id);
-    links.push({ a: box(e.source, `edge ${e.id}`), b: box(e.target, `edge ${e.id}`), loop: e.source === e.target, tree: e.source !== e.target && parentOf.get(e.target) === e.source, arrow: true });
+    const a = box(e.source, `edge ${e.id}`), b = box(e.target, `edge ${e.id}`), pa = portIn(e.source, a, e.sourcePort), pb = portIn(e.target, b, e.targetPort);
+    links.push({ a, b, loop: e.source === e.target, tree: !pa && !pb && e.source !== e.target && parentOf.get(e.target) === e.source, arrow: true, pa, pb });
   }
   const lines: [Id, Link | EdgePath][] = [];
   for (const [child, path] of layout.parents) {
@@ -386,16 +393,17 @@ export function orthogonal(graph: LayoutGraph, layout: GraphLayout, options: Ort
   const offer = (b: NodeBox, mine: Slot): Port[] => allowed.flatMap((side) => (at(b, side).some((s) => s !== mine) ? [...ports(b, 1 / 4, [side], SHARED), ...ports(b, 3 / 4, [side], SHARED)] : ports(b, 1 / 2, [side])));
   for (const l of links) {
     const [sa, sb] = [slot(l, 'a'), slot(l, 'b')];
-    const r = l.loop ? route(l, ports(l.a, 1 / 3, allowed), ports(l.b, 2 / 3, allowed), false)! : route(l, offer(l.a, sa), offer(l.b, sb), false)!;
+    const r = route(l, l.pa ? [l.pa] : l.loop ? ports(l.a, 1 / 3, allowed) : offer(l.a, sa), l.pb ? [l.pb] : l.loop ? ports(l.b, 2 / 3, allowed) : offer(l.b, sb), false)!;
     l.routed = r;
     trace(r.points, ownerOf(l), l);
     for (const [b, side, s] of [[l.a, r.from, sa], [l.b, r.to, sb]] as const) { const list = at(b, side); if (!list.includes(s)) list.push(s); }
   }
 
-  // Second pass: on each side with more than one slot, each slot gets its own point. A self loop keeps its thirds.
+  // Second pass: on each side with more than one slot, each slot gets its own point. A self loop keeps its thirds, and
+  // an end at a port stays there.
   const centerOn = (b: NodeBox, side: number) => (side % 2 === 0 ? b.y + b.height / 2 : b.x + b.width / 2);
   for (const [b, all] of used) all.forEach((held, side) => {
-    const list = held.filter((s) => typeof s === 'string' || !s.loop);
+    const list = held.filter((s) => typeof s === 'string' || (!s.loop && !(s.a === b && s.pa && s.routed!.from === side) && !(s.b === b && s.pb && s.routed!.to === side)));
     if (list.length < 2) return;
     // Where the first pass ended it along the side, then where the other end lies; a trunk's children by their mean.
     const first = (s: Slot): number => (typeof s === 'string' ? 1 / 2 : s.a === b && s.routed!.from === side ? s.routed!.ft : s.routed!.tt);
@@ -420,7 +428,7 @@ export function orthogonal(graph: LayoutGraph, layout: GraphLayout, options: Ort
     if (l.ta === undefined && l.tb === undefined) continue;
     const r = l.routed!;
     lift(l);
-    const again = route(l, ports(l.a, l.ta ?? 1 / 2, [r.from]), ports(l.b, l.tb ?? 1 / 2, [r.to]), true);
+    const again = route(l, l.pa ? [l.pa] : ports(l.a, l.ta ?? 1 / 2, [r.from]), l.pb ? [l.pb] : ports(l.b, l.tb ?? 1 / 2, [r.to]), true);
     if (again) l.routed = again;
     trace(l.routed!.points, ownerOf(l), l);
   }

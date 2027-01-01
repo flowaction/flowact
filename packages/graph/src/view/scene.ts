@@ -2,7 +2,8 @@ import type { Id, RowSource } from '@flowact/data';
 import { indexIntervals, type IntervalIndex } from '@flowact/virtual';
 import { pointOf, readGraph, sizeOf, type EdgeId, type GraphEdge, type GraphFields, type Point, type Size } from '../contract.ts';
 import { containersOf, layered, selfLoop } from '../layered.ts';
-import { apart, bundle, direct, straight, type EdgePath, type GraphLayout, type LayoutEdge, type LayoutGraph, type LayoutNode, type NodeBox } from '../layout.ts';
+import { apart, bundle, direct, straight, type EdgePath, type GraphLayout, type LayoutEdge, type LayoutGraph, type LayoutNode, type NodeBox, type NodePort } from '../layout.ts';
+import type { GraphPorts } from './ports.ts';
 
 /** What the view draws from: the layout, node and edge indexes for the drawn area, and each node's source index. */
 export interface Scene {
@@ -33,6 +34,8 @@ export interface Scene {
    * higher for an inner container, so a container sits under the edges and each takes the presses on its own empty area.
    */
   readonly containers: ReadonlyMap<Id, { readonly lane: boolean; readonly z: number }>;
+  /** The ports of each drawn node that has some. */
+  readonly ports: ReadonlyMap<Id, readonly NodePort[]>;
 }
 
 export interface Rect {
@@ -69,8 +72,11 @@ export interface Rect {
  * (`GraphLayout.parents`). Each becomes a read-only edge of the scene (`lines`), so a graph whose records give only a
  * parent is drawn with its lines, and they are in the table, the descriptions and the keyboard walk as any edge is.
  * A pair a stored edge already joins, either way round, keeps that edge alone and no line.
+ *
+ * With `ports` the nodes' ports go into the layout input, and an edge that names one starts or ends there whatever drew
+ * it (`routePorts`). An expanded container has none, and an edge moved to a collapsed group leaves from its border.
  */
-export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: Size, previous?: GraphLayout | null, collapsed: ReadonlySet<Id> = new Set(), container?: (id: Id) => 'group' | 'lane' | undefined, layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout, look?: (edge: GraphEdge) => string | undefined): Scene {
+export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: Size, previous?: GraphLayout | null, collapsed: ReadonlySet<Id> = new Set(), container?: (id: Id) => 'group' | 'lane' | undefined, layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout, look?: (edge: GraphEdge) => string | undefined, ports?: GraphPorts<R>): Scene {
   const read = readGraph(source, fields);
   const hidden = collapsed.size ? hiddenIn(read.parent, collapsed, read.nodes) : new Map<Id, Id>();
   const groups = new Map<Id, number>();
@@ -82,6 +88,7 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
   const nodes = new Map<Id, NodeBox>();
   const order = new Map<Id, number>();
   const input: LayoutNode[] = [];
+  const doors = new Map<Id, readonly NodePort[]>();
   read.nodes.forEach((id, i) => {
     if (hidden.has(id)) return;
     order.set(id, i);
@@ -90,7 +97,9 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
     const p = fields.position && pointOf(r, fields.position);
     const up = (container || layout) && read.parent.get(id);
     if (p) nodes.set(id, { x: p.x, y: p.y, width: s.width, height: s.height });
-    input.push({ id, width: s.width, height: s.height, ...(p && { fixed: p }), ...(up !== undefined && { parent: up }) });
+    const own = ports?.of(r);
+    if (own?.length) doors.set(id, own);
+    input.push({ id, width: s.width, height: s.height, ...(p && { fixed: p }), ...(up !== undefined && { parent: up }), ...(own?.length && { ports: own }) });
   });
   const graph = { nodes: input, edges: shown };
   const laid = layout ? layout(graph, previous ?? null) : nodes.size < input.length ? layered(graph, { ...(previous && { previous }), ...(container && { container }) }) : null;
@@ -139,6 +148,10 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
       lines.add(id);
     }
   }
+  if (doors.size) {
+    for (const id of containers.keys()) doors.delete(id);
+    ports!.route(nodes, (id) => doors.get(id), shown, paths, [...nodes].filter(([id]) => !containers.has(id)).map(([, b]) => b), !layout && !containers.size);
+  }
   let minX = 0;
   let minY = 0;
   let maxX = 0;
@@ -149,6 +162,13 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
     maxX = Math.max(maxX, b.x + b.width);
     maxY = Math.max(maxY, b.y + b.height);
   }
+  // A line around a node from its port may run past every box, and its stroke needs a little room too.
+  if (doors.size) for (const p of paths.values()) for (const q of p.points) {
+    minX = Math.min(minX, q.x - 2);
+    minY = Math.min(minY, q.y - 2);
+    maxX = Math.max(maxX, q.x + 2);
+    maxY = Math.max(maxY, q.y + 2);
+  }
   const drawn: GraphLayout = { nodes, edges: paths, parents: new Map(), width: maxX - minX, height: maxY - minY };
   return {
     layout: drawn,
@@ -158,6 +178,7 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
     merged,
     lines,
     containers,
+    ports: doors,
     order,
     laid,
     groups,
@@ -210,7 +231,9 @@ function rerouted(edges: readonly GraphEdge[], hidden: ReadonlyMap<Id, Id>, merg
     else if (by !== undefined) merged.set(by, (merged.get(by) ?? 1) + 1);
     else {
       joined.set(ends(source, target), e.id);
-      out.push({ ...e, source, target });
+      // The group does not have the port of the node inside it.
+      const { sourcePort, targetPort, ...rest } = e;
+      out.push({ ...rest, source, target, ...(source === e.source && sourcePort !== undefined && { sourcePort }), ...(target === e.target && targetPort !== undefined && { targetPort }) });
     }
   }
   return out;

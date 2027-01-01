@@ -715,6 +715,21 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
     };
+    minimap: {
+        type: PropType<Options["minimap"]>;
+    };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    ports: {
+        type: PropType<Options["ports"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -795,6 +810,21 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
+    };
+    minimap: {
+        type: PropType<Options["minimap"]>;
+    };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    ports: {
+        type: PropType<Options["ports"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;

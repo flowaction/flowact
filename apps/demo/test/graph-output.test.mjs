@@ -177,6 +177,7 @@ const PAGES = [
   ['a PERT network', 'pert'],
   ['a PERT time axis', 'pert&axis=day'],
   ['PERT summary containers', 'pert&summaries'],
+  ['ports', 'layered&ports'],
   ['PERT summary containers on a time axis', 'pert&axis=day&summaries'],
 ];
 
