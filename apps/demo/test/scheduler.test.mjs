@@ -1513,6 +1513,44 @@ test('blocked: a pointer move of an event already in a span ignores that span, a
   await close(tab);
 });
 
+test('focus on an all-day event leaves the time grid where it is scrolled, and a timed event under the head comes out below it', { skip }, async () => {
+  const tab = await open('?events=0');
+  await seed(tab, [
+    { id: 'day', title: 'All day', start: at(0), end: at(1), allDay: true },
+    { id: 'early', title: 'Early', start: at(0, 3), end: at(0, 4) },
+  ]);
+  const focus = (key) =>
+    tab.evaluate((k) => {
+      const pane = document.querySelector('.fs-sched-tg');
+      pane.scrollTop = 200;
+      const from = pane.scrollTop;
+      const ev = [...document.querySelectorAll('.fs-sched-ev')].find((e) => e.textContent.includes(k));
+      ev.focus();
+      const head = document.querySelector('.fs-sched-head').getBoundingClientRect().bottom;
+      return { from, to: pane.scrollTop, clear: ev.getBoundingClientRect().top >= head - 1 };
+    }, key);
+  const day = await focus('All day');
+  assert.ok(day.from > 0);
+  assert.equal(day.to, day.from, 'the all-day event is in the sticky part already');
+  assert.equal((await focus('Early')).clear, true, 'the event is not under the head');
+  await tab.close();
+});
+
+test('a press on a fold button leaves a resource timeline where it is scrolled', { skip }, async () => {
+  const tab = await open('?events=40&resources=12&teams=2&view=resource-day');
+  const settle = () => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await tab.setViewportSize({ width: 700, height: 700 });
+  await settle();
+  const left = (to) => tab.evaluate((x) => { const g = document.querySelector('.fs-sched-main [role=treegrid]'); if (x) g.scrollLeft = x; return g.scrollLeft; }, to);
+  const from = await left(200);
+  assert.ok(from > 0);
+  await settle();
+  await tab.click('.fs-sched-fold');
+  await settle();
+  assert.equal(await left(), from);
+  await tab.close();
+});
+
 test('+N on the all-day row lists hidden events, Enter picks one into move mode', { skip }, async () => {
   const tab = await open('?events=0');
   const evs = Array.from({ length: 4 }, (_, i) => ({ id: `d${i}`, title: `Day ${i}`, start: at(0), end: at(1), allDay: true }));
