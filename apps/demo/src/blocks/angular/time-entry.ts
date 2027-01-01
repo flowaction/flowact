@@ -128,7 +128,10 @@ export class TimeEntry {
     sum(this.names().map((name) => this.week()[name]![i]!));
   protected readonly total = computed(() => sum(DAYS.map((_, i) => this.day(i))));
   protected readonly onChange = (name: string, i: number, hours: number | null) => {
-    this.week.set({ ...this.week(), [name]: this.week()[name]!.with(i, hours) });
+    this.week.set({
+      ...this.week(),
+      [name]: this.week()[name]!.map((was, at) => (at === i ? hours : was)),
+    });
   };
   protected readonly copyTheDay = () => {
     this.week.set(

@@ -124,12 +124,6 @@ export class ImageCrop {
   protected readonly kept = signal(START);
   private from: { x: number; y: number } | undefined = undefined;
   protected readonly ratio = computed(() => (this.shape() === 'round' ? '1' : '3 / 1'));
-  protected readonly picture = ({ x, y, zoom }: typeof START) => ({
-    backgroundImage: PICTURE,
-    backgroundSize: `${zoom * (this.shape() === 'round' ? 134 : 100)}%`,
-    backgroundPosition: `${x}% ${y}%`,
-    backgroundRepeat: 'no-repeat',
-  });
   protected readonly hold = (is: number) => Math.min(100, Math.max(0, is));
   protected readonly thePartThat = (event: PointerEvent) => {
     (event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId);

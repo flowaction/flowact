@@ -91,11 +91,11 @@ const KINDS = ['All', 'Tasks', 'Talk', 'Bills'];
         </button>
       </div>
       @if (shown().length) {
-        @for (row of rows(); track row[0]) {
+        @for (day of rows(); track day) {
           <div fsStack [gap]="2">
-            <h3 fsHeading [size]="4">{{ row[0] }}</h3>
+            <h3 fsHeading [size]="4">{{ day }}</h3>
             <ul fsItemList divided>
-              @for (each of row[1]; track each.id) {
+              @for (each of shown().filter((one) => one.day === day); track each.id) {
                 <li>
                   <div fsItem size="sm" style="flex-wrap: wrap">
                     <div fsItemMedia>
@@ -191,6 +191,6 @@ export class NotificationCenter {
     }))
   );
   protected readonly rows = computed(() => [
-    ...Map.groupBy(this.shown(), ({ day }) => day),
+    ...new Set(this.shown().map((one) => one.day)),
   ]);
 }

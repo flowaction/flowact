@@ -9,7 +9,6 @@ import {
   isTask,
   lanes,
   makePlan,
-  type Person,
   START,
   type Task,
   times,

@@ -136,12 +136,13 @@ export function around(parts, node, checker) {
 /** The imports whose names stand in `text`. `move` says where a module of React lives in the other framework. */
 export function imports(parts, text, move, extra = new Map()) {
   const from = new Map([...extra].map(([module, names]) => [module, new Map([...names].map((name) => [name, name]))]));
-  const has = (name) => new RegExp(`(?<![\\w$]|(?<!\\.)\\.)${name.replace('$', '\\$')}(?![\\w$])`).test(text);
+  const has = (name, text) => new RegExp(`(?<![\\w$]|(?<!\\.)\\.)${name.replace('$', '\\$')}(?![\\w$])`).test(text);
   for (const { node } of parts.filter(({ kind }) => kind === 'import')) {
     for (const one of node.importClause.namedBindings.elements) {
       const name = one.name.text;
-      if (REACT_TYPES.test(name) || !has(name)) continue;
       const type = node.importClause.isTypeOnly || one.isTypeOnly;
+      // A type is not meant by a text that is the same word.
+      if (REACT_TYPES.test(name) || !has(name, type ? text.replaceAll(`'${name}'`, '') : text)) continue;
       const [module, own] = move(node.moduleSpecifier.text, one.propertyName?.text ?? name);
       if (!from.has(module)) from.set(module, new Map());
       from.get(module).set(name, `${type ? 'type ' : ''}${own === name ? name : `${own} as ${name}`}`);

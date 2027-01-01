@@ -411,7 +411,7 @@ export declare class ColorPicker extends FormControlInputs {
     protected readonly none: import("@angular/core").Signal<boolean>;
     protected readonly words: import("@angular/core").Signal<ColorPickerMessages>;
     protected readonly text: import("@angular/core").Signal<string>;
-    protected readonly written: import("@angular/core").Signal<"hex" | "hsl" | "oklch" | "srgb">;
+    protected readonly written: import("@angular/core").Signal<"hex" | "srgb" | "hsl" | "oklch">;
     protected readonly presets: import("@angular/core").Signal<{
         value: string;
         label: string;

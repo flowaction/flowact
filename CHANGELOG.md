@@ -23,6 +23,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduler`](packages/scheduler/README.md#a-number-of-weeks): `monthWeeks` makes the month view any number of weeks, such as two or six. Previous and next go as many weeks, and the title, the exports, and the loaded range are those weeks.
 - [`flowact/scheduler`](packages/scheduler/README.md#a-drag-over-the-edge): with `turnAtEdge`, an event held at the edge of the month view goes on to the next or previous range while the drag goes on, by mouse, finger, or keys. Escape brings everything back.
 - [`flowact/scheduler`](packages/scheduler/README.md#a-month-for-a-phone): `monthList: schedulerMonthList()` adds a month for a phone, whose days show dots, a count, or a shade, over the events of the chosen day. With `narrow` it shows only where there is little room. In all four wrappers, and the language packs have the words.
+- The 200 blocks come into an app with one command, in React, Vue, Svelte, and Angular: [the site](https://flowact.vercel.app/blocks) has a registry of them and shows the command at each block. They now compile with the settings a new app of each framework has.
+- [`npx flowact mcp`](README.md#with-a-coding-agent) has a fourth tool, `get_block`: a coding agent finds a block by what it does and gets its code for the framework of the app. The code is in the package, so the server still makes no network request.
+- [`flowact/theme`](packages/theme/README.md#a-token-file): `presetTokens` gives a preset in the Design Tokens format, and [the theme page](https://flowact.vercel.app/create) has it as a file for light and for dark, for a design tool.
+- [A page for a security and legal review](https://flowact-docs.vercel.app/guides/approval/): the license, the bill of materials, the signature, the security policy, the accessibility report, and what there is not.
 
 ## 1.3.0 (2027-01-01)
 

@@ -10,6 +10,8 @@ When a vulnerability is fixed, a GitHub security advisory is published on the sa
 
 The latest major version receives security fixes, and the major version before it does too for 12 months from the day the new one is published. The 0.x versions receive none: 1.0 takes their place, with every export and option of 0.5.
 
+The [page for a security and legal review](https://flowact-docs.vercel.app/guides/approval/) has these answers with the license, the bill of materials, and the signature.
+
 ## What the packages do not do
 
 - No telemetry. The packages collect and send nothing.

@@ -28,7 +28,9 @@ const NAMES = [
   'Sara Costa',
   'Tomas Berg',
 ];
-const GROUPS = [...Map.groupBy(NAMES, (name) => name[0]!)];
+const GROUPS = [...new Set(NAMES.map((name) => name[0]!))].map(
+  (letter) => [letter, NAMES.filter((name) => name.startsWith(letter))] as const
+);
 
 const box = useTemplateRef<HTMLDivElement>('box');
 const at = ref('A');
@@ -63,8 +65,9 @@ const jump = (letter: string) => {
           const { scrollTop, children } = event.currentTarget as HTMLDivElement;
           const heads = [...children] as HTMLElement[];
           at =
-            heads.findLast((one) => one.offsetTop <= scrollTop + 2)?.dataset.letter ??
-            'A';
+            heads.filter((one) => one.offsetTop <= scrollTop + 2).at(-1)?.dataset[
+              'letter'
+            ] ?? 'A';
         }
       "
       style="

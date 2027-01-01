@@ -24,7 +24,7 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
 | **31 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
 | **117 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
-| **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy, such as a table with bulk actions, a sign-in, a pricing table, or a week plan, in React, Vue, Svelte, or Angular |
+| **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy or to [add with one command](https://flowact-docs.vercel.app/guides/blocks/), such as a table with bulk actions, a sign-in, a pricing table, or a week plan, in React, Vue, Svelte, or Angular |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, TypeScript"></picture> | the same names in each framework; the views also run without one, in TypeScript or JavaScript |
 | **Files in and out** | Microsoft Project XML, iCalendar, Excel, and CSV, and PDF, SVG, and PNG out |
@@ -141,13 +141,13 @@ Drag the end of the survey, and the wiring moves with it. The same drag on a lar
 
 ### With a coding agent
 
-The package brings its own documentation: the guide to each part, every prop, and an example of each component in the four frameworks, all of the version you installed. A small server hands them to a coding agent over the Model Context Protocol. It runs on your machine, reads only the package, and makes no network request.
+The package brings its own documentation: the guide to each part, every prop, an example of each component, and the code of the 200 blocks in the four frameworks, all of the version you installed. A small server hands them to a coding agent over the Model Context Protocol. It runs on your machine, reads only the package, and makes no network request.
 
 ```json
 { "mcpServers": { "flowact": { "command": "npx", "args": ["flowact", "mcp"] } } }
 ```
 
-It has three tools: `search_docs`, `get_props`, and `get_example`. The same pages are Markdown files in `node_modules/flowact/docs`.
+It has four tools: `search_docs`, `get_props`, `get_example`, and `get_block`, which finds a block by what it does. The same pages are Markdown files in `node_modules/flowact/docs`.
 
 ### From a starter
 
@@ -224,6 +224,7 @@ To see every component on your machine, run `pnpm --filter @flowact/demo exec vi
 | an idea that is still open | [Discussions, Ideas](https://github.com/flowaction/flowact/discussions/categories/ideas) |
 | a bug, or a feature you can describe | [Issues](https://github.com/flowaction/flowact/issues/new/choose) |
 | a security problem | [SECURITY](SECURITY.md), never a public issue |
+| to approve it for your company | [Security and legal review](https://flowact-docs.vercel.app/guides/approval/) |
 
 Code, documentation, examples, and accessibility reports are all welcome. [CONTRIBUTING](CONTRIBUTING.md) goes from the first clone to a merged pull request, and everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 

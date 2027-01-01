@@ -25,12 +25,17 @@ const ALL = [
 
 const linked = shallowRef<readonly string[]>(['A-2044', 'offer', 'lights']);
 const rest = computed(() => ALL.filter(({ id }) => !linked.value.includes(id)));
-const groups = computed(() => [
-  ...Map.groupBy(
-    ALL.filter(({ id }) => linked.value.includes(id)),
-    ({ kind }) => kind
-  ),
-]);
+const groups = computed(() =>
+  [...new Set(ALL.map(({ kind }) => kind))]
+    .map(
+      (kind) =>
+        [
+          kind,
+          ALL.filter((one) => one.kind === kind && linked.value.includes(one.id)),
+        ] as const
+    )
+    .filter(([, list]) => list.length)
+);
 const cut = (id: string, name: string) => {
   const linkedBefore = linked.value;
   linked.value = linkedBefore.filter((one) => one !== id);

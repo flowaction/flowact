@@ -52,11 +52,7 @@ const FIRST = ALL.map(({ id, header }) => ({
                     [label]="row.header"
                     [checked]="row.on"
                     [disabled]="row.on && columns().length === 1"
-                    (checkedChange)="
-                      list.set(
-                        list().with(i, { id: row.id, header: row.header, on: $event })
-                      )
-                    "
+                    (checkedChange)="onChange(row.id, $event)"
                   />
                 </div>
                 <button
@@ -125,9 +121,14 @@ export class ColumnChooser {
   );
   protected readonly move = (i: number, by: number) => {
     this.list.set(
-      this.list()
-        .with(i, this.list()[i + by]!)
-        .with(i + by, this.list()[i]!)
+      this.list().map((one, at) =>
+        at === i ? this.list()[i + by]! : at === i + by ? this.list()[i]! : one
+      )
+    );
+  };
+  protected readonly onChange = (id: string, next: boolean) => {
+    this.list.set(
+      this.list().map((one) => (one.id === id ? { ...one, on: next } : one))
     );
   };
 }

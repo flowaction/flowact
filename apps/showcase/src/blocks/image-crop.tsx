@@ -13,12 +13,11 @@ export default function ImageCrop() {
   const [kept, setKept] = useState(START);
   const from = useRef<{ x: number; y: number }>(undefined);
   const ratio = shape === 'round' ? '1' : '3 / 1';
-  const picture = ({ x, y, zoom }: typeof START) => ({ backgroundImage: PICTURE, backgroundSize: `${zoom * (shape === 'round' ? 134 : 100)}%`, backgroundPosition: `${x}% ${y}%`, backgroundRepeat: 'no-repeat' });
   const hold = (is: number) => Math.min(100, Math.max(0, is));
   return (
     <Columns columns={{ base: 1, sm: 2 }} gap={5}>
       <Column><Stack gap={4}>
-        <div onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = { x: event.clientX, y: event.clientY }; }} onPointerMove={(event) => { if (!from.current) return; const { x, y } = from.current; from.current = { x: event.clientX, y: event.clientY }; setAt({ ...at, x: hold(at.x - (event.clientX - x) / 2), y: hold(at.y - (event.clientY - y) / 2) }); }} onPointerUp={() => { from.current = undefined; }} role="img" aria-label="The part that stays" style={{ ...picture(at), aspectRatio: ratio, maxInlineSize: shape === 'round' ? 260 : 'none', marginInline: 'auto', inlineSize: '100%', borderRadius: shape === 'round' ? '50%' : 8, border: '1px solid var(--fs-border)', touchAction: 'none', cursor: 'grab' }} />
+        <div onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = { x: event.clientX, y: event.clientY }; }} onPointerMove={(event) => { if (!from.current) return; const { x, y } = from.current; from.current = { x: event.clientX, y: event.clientY }; setAt({ ...at, x: hold(at.x - (event.clientX - x) / 2), y: hold(at.y - (event.clientY - y) / 2) }); }} onPointerUp={() => { from.current = undefined; }} role="img" aria-label="The part that stays" style={{ backgroundImage: PICTURE, backgroundSize: `${at.zoom * (shape === 'round' ? 134 : 100)}%`, backgroundPosition: `${at.x}% ${at.y}%`, backgroundRepeat: 'no-repeat', aspectRatio: ratio, maxInlineSize: shape === 'round' ? 260 : 'none', marginInline: 'auto', inlineSize: '100%', borderRadius: shape === 'round' ? '50%' : 8, border: '1px solid var(--fs-border)', touchAction: 'none', cursor: 'grab' }} />
         <Text size="sm" tone="muted" style={{ textAlign: 'center' }}>Drag the picture, or use the sliders.</Text>
       </Stack></Column>
       <Column><Stack gap={4}>

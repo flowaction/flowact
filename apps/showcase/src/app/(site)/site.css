@@ -205,6 +205,7 @@ li:hover > .shot { border-color: var(--fs-primary); }
 .block-live > .wait { height: 330px; }
 .block-room[data-show='mobile'] .block-live { width: 390px; max-width: 100%; margin-inline: auto; padding: 16px; }
 .block-code { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.block-add p { margin: 8px 0 0; color: var(--fs-muted-fg); }
 .set > .block { margin-top: 0; }
 .block-room:not([hidden]) + div { margin-top: 24px; }
 .block ~ section { margin-top: 56px; }
@@ -244,6 +245,8 @@ li:hover > .shot { border-color: var(--fs-primary); }
 .maker-axes details { border-block-start: 1px solid var(--fs-border); }
 .maker-axes summary { padding: 14px 0; font-weight: 650; cursor: pointer; }
 .maker-see > .fs-tabs-root { padding: 16px; }
+.maker-tokens { display: flex; flex-wrap: wrap; gap: 12px; }
+.maker-tokens p { flex-basis: 100%; margin: 0; }
 .stage-bar > .maker-bad { color: var(--fs-danger); }
 
 @media (max-width: 900px) {

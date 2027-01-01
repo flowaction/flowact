@@ -78,9 +78,9 @@
     <Message side="start">
       <MessageContent>
         <Bubble>
-          The offer is ready: {answers.glass?.choices.includes('triple')
+          The offer is ready: {answers['glass']?.choices.includes('triple')
             ? 'three panes, 14,200 euros'
-            : 'two panes, 12,600 euros'}. {answers.days?.choices.includes('saturday')
+            : 'two panes, 12,600 euros'}. {answers['days']?.choices.includes('saturday')
             ? 'It takes five days, with a Saturday.'
             : 'It takes six days.'}
         </Bubble>

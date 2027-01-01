@@ -39,7 +39,9 @@
     list.filter(({ on }) => on).map(({ id }) => ALL.find((one) => one.id === id)!)
   );
   const move = (i: number, by: number) => {
-    list = list.with(i, list[i + by]!).with(i + by, list[i]!);
+    list = list.map((one, at) =>
+      at === i ? list[i + by]! : at === i + by ? list[i]! : one
+    );
   };
 </script>
 
@@ -58,7 +60,9 @@
                 checked={on}
                 disabled={on && columns.length === 1}
                 onChange={(next) => {
-                  list = list.with(i, { id, header, on: next });
+                  list = list.map((one) =>
+                    one.id === id ? { ...one, on: next } : one
+                  );
                 }}
               />
             </div>

@@ -59,7 +59,10 @@
                     step={0.5}
                     value={week[name]![i] ?? null}
                     onChange={(hours) => {
-                      week = { ...week, [name]: week[name]!.with(i, hours) };
+                      week = {
+                        ...week,
+                        [name]: week[name]!.map((was, at) => (at === i ? hours : was)),
+                      };
                     }}
                   />
                 </div>

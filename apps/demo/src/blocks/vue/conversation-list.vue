@@ -44,9 +44,15 @@ const found = computed(() =>
   )
 );
 const groups = computed(() =>
-  [...Map.groupBy(found.value, ({ kept, day }) => (kept ? 'On top' : day))].sort(
-    ([a], [b]) => Number(b === 'On top') - Number(a === 'On top')
-  )
+  ['On top', ...new Set(TALKS.map(({ day }) => day))]
+    .map(
+      (name) =>
+        [
+          name,
+          found.value.filter(({ kept, day }) => (kept ? 'On top' : day) === name),
+        ] as const
+    )
+    .filter(([, list]) => list.length)
 );
 const act = (what: string, talk: Talk) => {
   const talksBefore = talks.value;

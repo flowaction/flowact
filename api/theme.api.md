@@ -135,6 +135,15 @@ export type Deficiency = 'protan' | 'deutan' | 'tritan';
 
 export type DensityName = 'compact' | 'standard' | 'comfortable' | 'spacious';
 
+export interface DesignToken {
+    readonly $type: string;
+    readonly $value: unknown;
+}
+
+export interface DesignTokens {
+    readonly fs: Readonly<Record<string, DesignToken>>;
+}
+
 export interface Display {
     readonly mode: Mode | 'system';
     readonly contrast: Contrast;
@@ -537,6 +546,8 @@ export declare function onColor(bg: string, light?: string, dark?: string): stri
 export declare function parseHex(hex: string): Rgb;
 
 export declare function presetCss(preset: Preset, display?: Partial<Display>, selector?: string): string;
+
+export declare function presetTokens(preset: Preset, display?: Partial<Display>): DesignTokens;
 
 export declare function readColor(raw: string): string | undefined;
 

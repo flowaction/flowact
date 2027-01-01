@@ -9,7 +9,7 @@ export default function TotalsTable() {
   const [by, setBy] = useState<'region' | 'state' | 'customer'>('region');
   const [late, setLate] = useState(false);
   const orders = ORDERS.filter((one) => !late || one.state === 'Late');
-  const groups = [...Map.groupBy(orders, (one) => one[by])].sort(([, a], [, b]) => total(b) - total(a));
+  const groups = [...new Set(orders.map((one) => one[by]))].map((name) => [name, orders.filter((one) => one[by] === name)] as const).sort(([, a], [, b]) => total(b) - total(a));
   return (
     <Stack gap={3} style={{ maxInlineSize: 720, marginInline: 'auto' }}>
       <Stack direction="row" gap={3} align="center" justify="between" wrap><ToggleGroup label="Group by" size="sm" items={BY} value={[by]} onChange={([next]) => next && setBy(next as typeof by)} variant="segmented" emptiable={false} /><Switch label="Only late ones" checked={late} onChange={setLate} /></Stack>

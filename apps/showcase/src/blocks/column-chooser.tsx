@@ -15,7 +15,7 @@ const FIRST = ALL.map(({ id, header }) => ({ id, header: String(header), on: id 
 export default function ColumnChooser() {
   const [list, setList] = useState(FIRST);
   const columns = useMemo(() => list.filter(({ on }) => on).map(({ id }) => ALL.find((one) => one.id === id)!), [list]);
-  const move = (i: number, by: number) => setList(list.with(i, list[i + by]!).with(i + by, list[i]!));
+  const move = (i: number, by: number) => setList(list.map((one, at) => (at === i ? list[i + by]! : at === i + by ? list[i]! : one)));
   return (
     <Stack gap={3}>
       <Stack direction="row" justify="end">
@@ -23,7 +23,7 @@ export default function ColumnChooser() {
           <Stack gap={1}>
             {list.map(({ id, header, on }, i) => (
               <Stack key={id} direction="row" align="center" gap={1}>
-                <div style={{ flex: 1, minInlineSize: 150 }}><Checkbox label={header} checked={on} disabled={on && columns.length === 1} onChange={(next) => setList(list.with(i, { id, header, on: next }))} /></div>
+                <div style={{ flex: 1, minInlineSize: 150 }}><Checkbox label={header} checked={on} disabled={on && columns.length === 1} onChange={(next) => setList(list.map((one) => (one.id === id ? { ...one, on: next } : one)))} /></div>
                 <IconButton size="sm" variant="ghost" label={`${header} earlier`} disabled={i === 0} onPress={() => move(i, -1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 15l6-6 6 6" /></svg></IconButton>
                 <IconButton size="sm" variant="ghost" label={`${header} later`} disabled={i === list.length - 1} onPress={() => move(i, 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg></IconButton>
               </Stack>

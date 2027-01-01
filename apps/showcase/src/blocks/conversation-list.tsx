@@ -11,7 +11,7 @@ export default function ConversationList() {
   const [word, setWord] = useState('');
   const [naming, setNaming] = useState<Talk>();
   const found = talks.filter(({ name }) => name.toLowerCase().includes(word.trim().toLowerCase()));
-  const groups = [...Map.groupBy(found, ({ kept, day }) => (kept ? 'On top' : day))].sort(([a], [b]) => Number(b === 'On top') - Number(a === 'On top'));
+  const groups = ['On top', ...new Set(TALKS.map(({ day }) => day))].map((name) => [name, found.filter(({ kept, day }) => (kept ? 'On top' : day) === name)] as const).filter(([, list]) => list.length);
   const act = (what: string, talk: Talk) => {
     if (what === 'name') return setNaming(talk);
     if (what === 'keep') return setTalks(talks.map((one) => (one.id === talk.id ? { ...one, kept: !one.kept } : one)));

@@ -24,12 +24,17 @@
 
   let linked = $state.raw<readonly string[]>(['A-2044', 'offer', 'lights']);
   const rest = $derived(ALL.filter(({ id }) => !linked.includes(id)));
-  const groups = $derived([
-    ...Map.groupBy(
-      ALL.filter(({ id }) => linked.includes(id)),
-      ({ kind }) => kind
-    ),
-  ]);
+  const groups = $derived(
+    [...new Set(ALL.map(({ kind }) => kind))]
+      .map(
+        (kind) =>
+          [
+            kind,
+            ALL.filter((one) => one.kind === kind && linked.includes(one.id)),
+          ] as const
+      )
+      .filter(([, list]) => list.length)
+  );
   const cut = (id: string, name: string) => {
     const linkedBefore = linked;
     linked = linkedBefore.filter((one) => one !== id);

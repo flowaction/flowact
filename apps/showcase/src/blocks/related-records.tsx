@@ -7,7 +7,7 @@ const ALL = [{ id: 'A-2044', name: 'Order A-2044', kind: 'Order' }, { id: 'offer
 export default function RelatedRecords() {
   const [linked, setLinked] = useState<readonly string[]>(['A-2044', 'offer', 'lights']);
   const rest = ALL.filter(({ id }) => !linked.includes(id));
-  const groups = [...Map.groupBy(ALL.filter(({ id }) => linked.includes(id)), ({ kind }) => kind)];
+  const groups = [...new Set(ALL.map(({ kind }) => kind))].map((kind) => [kind, ALL.filter((one) => one.kind === kind && linked.includes(one.id))] as const).filter(([, list]) => list.length);
   const cut = (id: string, name: string) => (setLinked(linked.filter((one) => one !== id)), toast(`${name} is no longer linked`, { action: { label: 'Undo', onPress: () => setLinked(linked) } }));
   return (
     <Card style={{ maxInlineSize: 520, marginInline: 'auto' }}>

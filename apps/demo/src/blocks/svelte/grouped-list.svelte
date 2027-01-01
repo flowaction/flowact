@@ -27,7 +27,9 @@
     'Sara Costa',
     'Tomas Berg',
   ];
-  const GROUPS = [...Map.groupBy(NAMES, (name) => name[0]!)];
+  const GROUPS = [...new Set(NAMES.map((name) => name[0]!))].map(
+    (letter) => [letter, NAMES.filter((name) => name.startsWith(letter))] as const
+  );
 
   let box = $state<HTMLDivElement>();
   let at = $state('A');
@@ -60,7 +62,9 @@
       const { scrollTop, children } = event.currentTarget;
       const heads = [...children] as HTMLElement[];
       at =
-        heads.findLast((one) => one.offsetTop <= scrollTop + 2)?.dataset.letter ?? 'A';
+        heads.filter((one) => one.offsetTop <= scrollTop + 2).at(-1)?.dataset[
+          'letter'
+        ] ?? 'A';
     }}
     style="position: relative; block-size: 320px; overflow-y: auto; border: 1px solid var(--fs-border); border-radius: 8px"
   >
