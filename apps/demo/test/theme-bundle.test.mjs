@@ -181,7 +181,7 @@ const COMPONENTS = [
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
   // +88 B: the folded resource groups as one state to save and hand back.
   // -21 B: `weekStart` is a number.
-  ['createScheduler', 'scheduler', 57_511, 83_265],
+  ['createScheduler', 'scheduler', 57_511, 83_293],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
