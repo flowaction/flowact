@@ -13,7 +13,7 @@ export type ApplyResult<R> = {
 } | {
     readonly ok: false;
     readonly refusal: Extract<MoveRefusal, {
-        reason: 'stale';
+        kind: 'stale';
     }>;
 };
 
@@ -46,9 +46,9 @@ export interface BoardColumn {
 
 export interface BoardConfig<R> {
     readonly column: FieldOf<R, Scalar> | RecordField<R, Scalar>;
-    readonly columns: readonly ColumnDef[];
+    readonly columns: readonly KanbanColumn[];
     readonly lane?: FieldOf<R, Scalar> | RecordField<R, Scalar>;
-    readonly lanes?: readonly LaneDef[];
+    readonly lanes?: readonly KanbanLane[];
     readonly rank: FieldOf<R, string> | RankField<R>;
     readonly filter?: (record: R) => boolean;
     readonly sort?: readonly SortKey<R>[];
@@ -148,12 +148,6 @@ export interface CardView<R> extends RowView<R> {
 
 export type CollapseKind = 'column' | 'lane';
 
-export interface ColumnDef {
-    readonly id: Scalar;
-    readonly label: string;
-    readonly limit?: WipLimit;
-}
-
 export declare const DEFAULT_MESSAGES: Required<KanbanMessages>;
 
 export interface DragInfo {
@@ -164,17 +158,18 @@ export interface DragInfo {
 export interface Kanban<R> {
     update(next?: KanbanUpdate<R>): void;
     readonly element: HTMLElement;
-    readonly board: Board<R>;
+    getBoard(): Board<R>;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
-    on<K extends keyof KanbanEvents>(event: K, listener: (event: KanbanEvents[K]) => void): () => void;
-    setColumns(columns: readonly ColumnDef[]): void;
-    setLanes(lanes: readonly LaneDef[]): void;
+    setColumns(columns: readonly KanbanColumn[]): void;
+    setLanes(lanes: readonly KanbanLane[]): void;
     setFilter(filter: ((record: R) => boolean) | undefined): void;
     setSort(keys: readonly SortKey<R>[] | null): void;
     setCardHeight(px: number): void;
     isCollapsed(kind: CollapseKind, id: Scalar): boolean;
     setCollapsed(kind: CollapseKind, id: Scalar, collapsed: boolean): void;
+    setCollapsed(collapsed: KanbanCollapsed): void;
+    getCollapsed(): KanbanCollapsed;
     scrollToCard(id: Id): boolean;
     focusCard(id: Id): boolean;
     destroy(): void;
@@ -183,6 +178,17 @@ export interface Kanban<R> {
 export type KanbanCallbacks = {
     readonly [K in keyof KanbanEvents as `on${Capitalize<K>}`]?: (event: KanbanEvents[K]) => void;
 };
+
+export interface KanbanCollapsed {
+    readonly columns?: readonly Scalar[];
+    readonly lanes?: readonly Scalar[];
+}
+
+export interface KanbanColumn {
+    readonly id: Scalar;
+    readonly label: string;
+    readonly limit?: WipLimit;
+}
 
 export interface KanbanEvents {
     readonly selectionChange: SelectionChange;
@@ -199,11 +205,12 @@ export interface KanbanEvents {
         readonly to: CardPlace;
         readonly refusal: MoveRefusal;
     };
-    readonly collapseChange: {
-        readonly kind: CollapseKind;
-        readonly id: Scalar;
-        readonly collapsed: boolean;
-    };
+    readonly collapsedChange: KanbanCollapsed;
+}
+
+export interface KanbanLane {
+    readonly id: Scalar;
+    readonly label: string;
 }
 
 export interface KanbanMessages {
@@ -262,6 +269,7 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
     readonly messages?: Partial<KanbanMessages>;
     readonly icons?: IconMap;
     readonly fields?: readonly CardField<R>[];
+    readonly collapsed?: KanbanCollapsed;
     readonly editor?: CardEditorFactory<R>;
     readonly zone?: string;
     readonly calendar?: TimeEditorOptions['calendar'];
@@ -301,11 +309,6 @@ export type KanbanUpdate<R> = {
     readonly [K in 'overdue' | 'now']?: KanbanOptions<R>[K] | undefined;
 };
 
-export interface LaneDef {
-    readonly id: Scalar;
-    readonly label: string;
-}
-
 export type MovePlan<R> = {
     readonly ok: true;
     readonly patches: readonly CardPatch<R>[];
@@ -314,25 +317,25 @@ export type MovePlan<R> = {
 } | {
     readonly ok: false;
     readonly refusal: Exclude<MoveRefusal, {
-        reason: 'stale';
+        kind: 'stale';
     }>;
 };
 
 export type MoveRefusal = {
-    readonly reason: 'stale';
+    readonly kind: 'stale';
 } | {
-    readonly reason: 'unknown-column';
+    readonly kind: 'unknown-column';
     readonly column: Scalar;
 } | {
-    readonly reason: 'unknown-lane';
+    readonly kind: 'unknown-lane';
     readonly lane: Scalar;
 } | {
-    readonly reason: 'unknown-card';
+    readonly kind: 'unknown-card';
     readonly id: Id;
 } | ({
-    readonly reason: 'wip';
+    readonly kind: 'wip';
 } & WipBreach) | {
-    readonly reason: 'not-allowed';
+    readonly kind: 'not-allowed';
 };
 
 export interface MoveTarget {

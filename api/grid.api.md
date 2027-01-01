@@ -167,7 +167,7 @@ export interface FilterPanelOptions<R> {
 export interface Grid<R> {
     getRows(): DerivedRows;
     getSelection(): GridSelection | GridQuerySelection;
-    setSelection(selection: GridSelection | GridQuerySelection): void;
+    setSelection(selection: GridSelectionInput): void;
     selectAll(): void;
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
@@ -182,11 +182,11 @@ export interface Grid<R> {
     getFound(): GridFound | null;
     setQuery(query: RowQuery<R>): void;
     focusCell(row: number, col: number): void;
+    scrollToRecord(id: Id): boolean;
     getColumnState(): ColumnState;
     getView(): GridView;
     setColumnState(state: ColumnState): void;
     pinColumn(id: string, pin: Pin | null): void;
-    getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
     getPivotRefusal(): 'partial-data' | 'too-large' | null;
     getPivotSeries(): PivotSeries;
     getPivotFilter(row: number, col: number): FilterNode | null;
@@ -331,7 +331,6 @@ export interface GridOptions<R> {
     readonly query?: RowQuery<R>;
     readonly rowHeight?: number;
     readonly headerWrap?: boolean;
-    readonly rowCap?: ScrollCap;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
     readonly messages?: Partial<GridMessages>;
@@ -356,7 +355,7 @@ export interface GridOptions<R> {
     readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
-    readonly selection?: GridSelection | GridQuerySelection;
+    readonly selection?: GridSelectionInput;
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onPaste?: (result: PasteResult) => void;
@@ -368,7 +367,7 @@ export interface GridOptions<R> {
     readonly locale?: string;
     readonly hourCycle?: NonNullable<DateTextOptions['hourCycle']>;
     readonly calendarSystem?: string;
-    readonly timeMessages?: Partial<TimeEditorMessages>;
+    readonly timeEditorMessages?: Partial<TimeEditorMessages>;
     readonly dateGrid?: TimeEditorOptions['dateGrid'];
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
     readonly weekStart?: number;
@@ -421,7 +420,7 @@ export interface GridQuerySelection {
     };
     readonly anchor: Id | null;
     readonly ranges: readonly CellRange[];
-    readonly rows?: undefined;
+    readonly ids?: undefined;
 }
 
 export interface GridSceneBox {
@@ -446,12 +445,13 @@ export interface GridSearch {
     readonly filter?: boolean;
 }
 
-export interface GridSelection {
-    readonly rows: readonly Id[];
+export interface GridSelection extends SelectionChange {
     readonly anchor: Id | null;
     readonly ranges: readonly CellRange[];
     readonly all?: undefined;
 }
+
+export type GridSelectionInput = readonly Id[] | GridSelection | GridQuerySelection;
 
 export interface GridSource<R> extends RowSource<R> {
     subscribe(listener: () => void): () => void;
@@ -481,7 +481,7 @@ export interface PasteResult {
     readonly errors: readonly CellError[];
 }
 
-export type Pin = 'left' | 'right';
+export type Pin = 'start' | 'end';
 
 export interface PinnedRows {
     readonly top?: readonly Id[] | undefined;
@@ -557,7 +557,7 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
-export type PlainGrid<R> = Omit<Grid<R>, 'getSheet' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
@@ -607,6 +607,7 @@ export interface SheetColumn {
 export type SheetFormat = 'csv' | 'xlsx';
 
 export interface SheetOptions<R> {
+    readonly format?: SheetFormat;
     readonly columns?: readonly SheetColumn[];
     readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
     readonly bands?: boolean;
@@ -639,7 +640,7 @@ export declare const gridPivot: GridPivotEngine;
 
 export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
 
-export declare function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet;
+export declare function gridSheet<R>(grid: PlainGrid<R>, options?: SheetOptions<R>): Sheet;
 
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
 

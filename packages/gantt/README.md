@@ -88,7 +88,8 @@ const gantt = createGantt(container, {
   constraints: true,                      // constraint date marks, conflict bar marks (default false)
   conflictChoices: true,                  // a dialog asking to remove or move when a drop is refused for breaking a constraint (needs scheduler, default false. Editing section)
   project: { start },                     // reference point for the critical path. Default is the earliest start
-  today: null,                            // today marker. Default is the creation time (in zone)
+  now: () => clock(),                     // the time of the today line, a wall-clock minute in zone, read again each minute. Default is the clock
+  today: false,                           // hides the today line. Default is true
   markers: [{ at, end, label: 'Release', description: '...', className: 'release' }], // vertical lines or ranges at arbitrary times (Markers section)
   layers: [{ after: 'bars', render: ({ el, tasks, range, xOf }) => draw(el, tasks) }], // timeline layers the consumer draws (Timeline layers section)
   alternative: plan.tasks,                // optional. Alternative schedule. Not written to the store. Drawn over the baseline slot (What-if section)
@@ -115,6 +116,7 @@ gantt.setCollapsed(id, true); gantt.isCollapsed(id);
 gantt.getCollapsed(); gantt.setCollapsed(rows); // every collapsed row as plain data, and back
 gantt.collapseAll(); gantt.expandAll();
 gantt.focusBar(id);                       // scrolls the bar into view and focuses it
+gantt.scrollToRecord(id);                 // scrolls the task's row and bar into view. Focus stays. false when no row shows it
 gantt.xOf(t); gantt.timeAt(x);            // timeline content coordinate and time
 gantt.scrollToTime(t);                    // scrolls that time to the timeline's start edge. Past the scale it clamps to the end
 gantt.getColumnState(); gantt.setColumnState(state);
@@ -128,7 +130,7 @@ gantt.getSchedule();                      // the plan of the store now: slack an
 gantt.recalculate();                      // full schedule computation. Writes only records whose dates change, in one transaction. Returns the changed count
 gantt.destroy();
 
-ganttSheet(gantt, 'xlsx', options);      // task grid as a Sheet from flowact/export. options are SheetOptions (column choice, cell style). Separate export. Excel sheet section
+ganttSheet(gantt, options);              // task grid as a Sheet from flowact/export. options are SheetOptions (format, column choice, cell style). Separate export. Excel sheet section
 ```
 
 - Store changes are batched to the next animation frame, which updates spans, scale, and drawing. `setMarkers` and `setAlternative` also update the scale in that frame. Keyboard and pointer input (`keydown`, `pointerdown`, `dblclick`) and `focusBar` first draw the pending frame, if any, so they act on the changed data. If that frame removed the input's target element (for example, a segment bar that disappeared because the task is no longer split), the input stops in the capture phase at the Gantt root (`stopPropagation`). So it reaches neither the handlers inside the Gantt nor the host app's `document` and `window` bubble listeners. `document` and `window` capture listeners, which run before the root, do receive it.
@@ -329,7 +331,7 @@ With `inheritCalendar: true`, a task with neither its own calendar nor an assign
 
 The load panel attaches below the timeline and shares the timeline's ticks and horizontal scroll. One row per resource, one bucket per bottom tick cell. Bucket values come from `resourceLoad` (scheduling), and the input is the stored dates of tasks drawn as bars. If an assignment has range fields (`delay`, `duration`, `start` and `end`), the resource takes load only within that assignment range (`loadItems`). The range is computed on the task calendar. If the assignment has `phases`, each phase counts at its own units. Server-computed dates are counted as is, without realignment. Cells where load exceeds availability (`overAllocated`, so the float error of a sum of fractional units is not overallocation) get `data-over` and turn red, and each cell's accessible name (`messages.load`) reads the resource, the cell start, the load, and the availability. Rows are virtualized vertically, and only visible rows and visible cells are computed. The height is the CSS variable `--fs-gantt-load-h` (default 160px). A transaction that changes assignments or dates recomputes load in the redraw of the same frame.
 
-`assignmentColumn(fields, resources, header?)` returns one grid column. It shows the first resource (with ` +N` if there are more) and changes it with a select editor. The chosen resource replaces the first assignment, keeping its units. An empty choice removes the first assignment. It reads and writes only through `fields.assignments`.
+`assignmentColumn(fields, resources, { header }?)` returns one grid column. It shows the first resource (with ` +N` if there are more) and changes it with a select editor. The chosen resource replaces the first assignment, keeping its units. An empty choice removes the first assignment. It reads and writes only through `fields.assignments`.
 
 ```ts
 const columns = [...taskColumns, assignmentColumn(fields, resources)];
@@ -347,7 +349,7 @@ const columns = [...taskColumns, assignmentListColumn(fields, resources, { messa
 
 ## WBS numbers
 
-`wbsColumn(store, fields, header?)` returns one grid column of WBS numbers (`1`, `1.2`, `2.1.1`). A number joins with `.` the position (from 1) among siblings at each level from the root. Sibling order is store order, and the hierarchy is the tree the task grid shows without filters (a record whose parent is not in the store, or that is in a parent cycle, is a root). It is read only and does not write to records. It is derived again once per store version, so after an insert, move, or delete, later siblings and descendants are renumbered without gaps in the next draw. Header sort, filter, collapse, and grouping do not change the numbers. The slot of a task hidden by a filter shows as a missing number, and group rows show only the group name, with no number cell. Sorting by this column uses store order (`1.10` after `1.9`). `wbsCodes(source, fields)` returns the same numbers as a `Map<Id, string>`. To find a task by number, invert this map. One derivation costs about as much as one `deriveRows`.
+`wbsColumn(store, fields, { header }?)` returns one grid column of WBS numbers (`1`, `1.2`, `2.1.1`). A number joins with `.` the position (from 1) among siblings at each level from the root. Sibling order is store order, and the hierarchy is the tree the task grid shows without filters (a record whose parent is not in the store, or that is in a parent cycle, is a root). It is read only and does not write to records. It is derived again once per store version, so after an insert, move, or delete, later siblings and descendants are renumbered without gaps in the next draw. Header sort, filter, collapse, and grouping do not change the numbers. The slot of a task hidden by a filter shows as a missing number, and group rows show only the group name, with no number cell. Sorting by this column uses store order (`1.10` after `1.9`). `wbsCodes(source, fields)` returns the same numbers as a `Map<Id, string>`. To find a task by number, invert this map. One derivation costs about as much as one `deriveRows`.
 
 ```ts
 const columns = [wbsColumn(store, fields), ...taskColumns];
@@ -553,9 +555,9 @@ auto.setCalendars({ calendar: new WorkCalendar(spec) });  // from the editor's o
 
 ## Excel sheet
 
-`ganttSheet(gantt, format = 'xlsx')` returns the left task grid as a `Sheet` from `flowact/export`. Pass it as is to `toXlsx({ sheets: [sheet] })` or `toCsv(sheet.rows)`. It is a separate export, not an instance method, so it is not in a bundle that uses only `createGantt`.
+`ganttSheet(gantt, options?)` returns the left task grid as a `Sheet` from `flowact/export`. `format` in the options is `'xlsx'` (default) or `'csv'`. Pass the sheet as is to `toXlsx({ sheets: [sheet] })` or `toCsv(sheet.rows)`. It is a separate export, not an instance method, so it is not in a bundle that uses only `createGantt`.
 
-- Cells follow the same rules as the inner Grid's `getSheet` (export section of the `flowact/grid` README). Visible columns in screen order, a bold header row, and all task rows after sort, filter, and collapse (including rows scrolled off screen). Hierarchy is the tree depth as outline level (Excel limit 7).
+- Cells follow the same rules as `gridSheet` (export section of the `flowact/grid` README). Visible columns in screen order, a bold header row, and all task rows after sort, filter, and collapse (including rows scrolled off screen). Hierarchy is the tree depth as outline level (Excel limit 7).
 - Name cells (header, group rows) are screen text. Group row text includes the group duration text the Gantt appends.
 - Values of date columns (`type: 'date'` or `time` columns) are date cells or date-time cells (Excel date values) in xlsx, and ISO 8601 text in csv. Wall time in the display zone.
 - Duration columns (`duration`, decimal duration included) follow the Grid duration column rules: in xlsx a `[h]:mm` number cell of working hours (with 8 hours a day, `1d 4h` is `12:00`), in csv English letters (`1d 4h`, `1.5d`).
@@ -563,10 +565,10 @@ auto.setCalendars({ calendar: new WorkCalendar(spec) });  // from the editor's o
 - Child tasks of a collapsed summary are left out, as on screen. For an expanded sheet, call it after `setCollapsed(id, false)`.
 - The new task input row and rows loading in branch loading are not tasks and are left out.
 - Column `render` and `mount` do not run. For a column with only a `render` that changes screen text, also give `format` so the sheet text matches the screen.
-- Advanced settings. The third argument is `SheetOptions` from `flowact/grid`, with the same rules as the second argument of Grid `getSheet` (advanced settings in the export section of the `flowact/grid` README). Ids in `columns` are column ids of the `columns` option (`predecessors` for `predecessorColumn`, `wbs` for the WBS column), and hidden columns can be chosen too. An unknown id throws `RangeError`. `style` is called only for task row cells, and `record` is the store record. It is not called for the new task input row or loading rows. The `value` of a time column is wall-clock ISO text in the display zone, as in Grid. The type argument `R` is the record type given to `createGantt`. `Gantt` has no record type, so the caller sets it. With no options or `{}`, the result is the same as the sheet without options.
+- Advanced settings. The options are `SheetOptions` from `flowact/grid`, with the same rules as those of `gridSheet` (advanced settings in the export section of the `flowact/grid` README). Ids in `columns` are column ids of the `columns` option (`predecessors` for `predecessorColumn`, `wbs` for the WBS column), and hidden columns can be chosen too. An unknown id throws `RangeError`. `style` is called only for task row cells, and `record` is the store record. It is not called for the new task input row or loading rows. The `value` of a time column is wall-clock ISO text in the display zone, as in Grid. The type argument `R` is the record type given to `createGantt`. `Gantt` has no record type, so the caller sets it. With no options or `{}`, the result is the same as the sheet without options.
 
 ```ts
-const sheet = ganttSheet<Task>(gantt, 'xlsx', {
+const sheet = ganttSheet(gantt, {
   columns: [{ id: 'name', header: 'Task' }, { id: 'start' }, { id: 'end', format: 'date' }],
   style: ({ record, column }) => (column === 'end' && record.late ? { fill: '#ffc7ce' } : undefined),
 });
@@ -838,7 +840,7 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 | Baseline drawn with the bar inside the task row | With a baseline, the bar height shrinks to half the row with the baseline below it |
 | Critical task and link highlight, slack display | `critical: true` draws critical tasks and links, and `slack: true` draws free slack |
 | Zoom level list and Ctrl+wheel zoom | Ctrl+wheel and the `+`, `-` keys change the level within `zoomLevels` and pin the time under the pointer (for keys, the focused bar start) |
-| Today vertical line | Draws a vertical line at the `today` time in the same top layer as markers |
+| Today vertical line | Draws a vertical line at the time `now` gives in the same top layer as markers |
 | Marker lines and ranges at arbitrary times | The scale extends to marker times, list changes apply in the next frame, and descriptions are read as hidden text, not hover tooltips |
 | Task layers and timeline overlays | Taken through one `layers`. Bar boxes and row tops are passed, `render` is called once per draw with all drawn tasks, and elements stay attached and are called again after zoom and store changes |
 | Deadline vertical line and late indicator | The scale range includes deadline times. Shown as a vertical line in the row, a strip below the bar, and `late` in the accessible name |

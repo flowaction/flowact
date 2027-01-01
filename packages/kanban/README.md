@@ -55,17 +55,17 @@ const board = deriveBoard(store, {
 });
 board.cell('doing', 'team-a');     // { ids, count, limit, wip: 'ok' | 'at' | 'over' }
 const plan = board.planMove(['c1', 'c7'], { column: 'doing', lane: 'team-a', index: 0 });
-if (plan.ok) applyMove(store, plan); // one transaction, one undo step. If the store changed in the meantime: { ok: false, refusal: { reason: 'stale' } }
+if (plan.ok) applyMove(store, plan); // one transaction, one undo step. If the store changed in the meantime: { ok: false, refusal: { kind: 'stale' } }
 ```
 
 - Field mapping takes field names. Reads and patch writes use the same name, so a plan emits a `Partial<R>` patch directly.
 - `planMove` returns `{ ok: true, patches, warnings }` or `{ ok: false, refusal }`. If all cards to move are already in the target cell, and among the visible cards of that cell they sit together at the target index in the requested order, `patches` is an empty array and `applyMove` writes nothing (no transaction and no undo step). The same holds when cards hidden by the filter sit between them, before them, or after them. A drop does not change the relative order of cards the user could not see. Refusal reasons are `unknown-column`, `unknown-lane`, `unknown-card`, `wip`.
 - `planRebalance(column, lane)` reassigns shorter keys to one cell and keeps its order.
 - `keyBetween(a, b)`, `keysBetween(a, b, n)`, `evenKeys(n)`, `isOrderKey(k)` are order key tools.
-- The source type of `deriveBoard(source, config)` is `BoardSource` (`RowSource` with an optional `version`), and the config type is `BoardConfig`. Column and lane definitions are `ColumnDef` (`id`, `label`, optional `limit`) and `LaneDef` (`id`, `label`). The limit is `WipLimit` (`max`, `perLane`, `policy`), and the state is `WipState` (`'ok'`, `'at'`, `'over'`).
+- The source type of `deriveBoard(source, config)` is `BoardSource` (`RowSource` with an optional `version`), and the config type is `BoardConfig`. Column and lane definitions are `KanbanColumn` (`id`, `label`, optional `limit`) and `KanbanLane` (`id`, `label`). The limit is `WipLimit` (`max`, `perLane`, `policy`), and the state is `WipState` (`'ok'`, `'at'`, `'over'`).
 - The type of the field name mapping is `FieldOf<R, V>` from `flowact/data`.
 - The resulting `Board` has `columns` (`BoardColumn[]`), `lanes` (`BoardLane[]`), `cells` (`BoardCell[][]`), `cell(column, lane?)`, `planMove(ids, target)`, `planRebalance(column, lane?)`. The move target is `MoveTarget` (`column`, optional `lane`, `index`).
-- `MovePlan` is `{ ok: true, patches: CardPatch[], warnings: WipBreach[], version }` or `{ ok: false, refusal }`. The refusal reason type is `MoveRefusal` (`reason` is `'stale'`, `'unknown-column'`, `'unknown-lane'`, `'unknown-card'`, or `'wip'`). The result of `applyMove` is `ApplyResult` (`{ ok: true, tx }` or a `stale` refusal). The `reason` of `MoveRefusal` may gain members in a minor release. Give a `switch` over one a `default` branch that refuses or skips what it does not know ([Compatibility and versioning](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md), growing unions).
+- `MovePlan` is `{ ok: true, patches: CardPatch[], warnings: WipBreach[], version }` or `{ ok: false, refusal }`. The refusal reason type is `MoveRefusal` (`kind` is `'stale'`, `'unknown-column'`, `'unknown-lane'`, `'unknown-card'`, or `'wip'`). The result of `applyMove` is `ApplyResult` (`{ ok: true, tx }` or a `stale` refusal). The `reason` of `MoveRefusal` may gain members in a minor release. Give a `switch` over one a `default` branch that refuses or skips what it does not know ([Compatibility and versioning](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md), growing unions).
 
 ## Messages
 
@@ -117,7 +117,7 @@ const kanban = createKanban(container, {
   locale: 'de-DE', hourCycle: 'h23', calendarSystem: 'persian', // card date text format
 });
 kanban.element;                         // scroll root element of the board
-kanban.getBoard();                           // Board last derived from the store
+kanban.getBoard();                      // Board last derived from the store
 kanban.getSelection();                  // the picked ids, in pick order
 kanban.setSelection(ids);               // draws those cards as picked; reports nothing
 kanban.destroy();
@@ -288,15 +288,14 @@ const kanban = createKanban(container, {
 
 ## runtime API
 
-The runtime API changes settings without recreating the board and delivers user actions as events, so a framework wrapper does not need to recreate the board for each option change.
+The runtime API changes settings without recreating the board and reports user actions through callbacks, so a framework wrapper does not need to recreate the board for each option change.
 
 ```ts
 const kanban = createKanban(container, {
   ...options,
   onMove: ({ ids, from, to, via }) => save(ids, to),   // option callback
-  onMoveRefused: ({ refusal }) => toast(refusal.reason),
+  onMoveRefused: ({ refusal }) => toast(refusal.kind),
 });
-const off = kanban.on('selectionChange', ({ ids }) => setSelected(ids)); // subscribe, returns an unsubscribe function
 kanban.setColumns(columns);           // definitions and WIP limits
 kanban.setLanes(lanes);
 kanban.setFilter((r) => r.title.includes(q)); // undefined clears the filter
@@ -306,9 +305,10 @@ kanban.setSelection(ids);             // the picked cards. Reports nothing, drop
 kanban.getSelection();                // the ids picked now, in pick order
 kanban.setCollapsed('column', 'done', true);
 kanban.isCollapsed('lane', 'team-a');
+kanban.setCollapsed(saved);           // exactly these: `{ columns, lanes }`, as `getCollapsed()` and the `collapsed` option have them
+kanban.getCollapsed();
 kanban.scrollToCard(id);              // false if the card is not visible (missing, filtered out, collapsed)
 kanban.focusCard(id);
-off();
 ```
 
 The option type is `KanbanOptions` (it includes `BoardConfig` and `KanbanCallbacks`). `KanbanCallbacks` has an `on<Event>` option for each event of `KanbanEvents`. In payloads, `DragInfo` is `{ ids, via: 'pointer' | 'keyboard' }`, `CardPlace` is `{ column, lane, index }`, and `CollapseKind` is `'column' | 'lane'`.
@@ -321,14 +321,13 @@ The option type is `KanbanOptions` (it includes `BoardConfig` and `KanbanCallbac
 | `move` | A drop the store accepted. `{ ids, via, from, to }`. `from[i]` is where `ids[i]` was, and `to` is where the first card landed (column, lane, index counted by visible cards) |
 | `moveRefused` | A refused drop (WIP `block`, columns and lanes not in the definitions, `stale` twice). `{ ids, via, to, refusal }`. The store is unchanged |
 | `dragCancel` | Escape, a drop outside an open cell, a drop at the original position, a collapse during the drag, a card or cell disappearing during the drag, or the store refusing the drop (a `beforeCommit` hook throws. Nothing is written, and the notice is `cannotMove`) |
-| `collapseChange` | `{ kind, id, collapsed }` when a header button collapses or expands |
+| `collapsedChange` | `{ columns, lanes }`, the ids of every collapsed one, when a header button collapses or expands. Save it and pass it back as `collapsed` |
 
 | Rule | Behavior |
 |---|---|
 | Count | At most once per event per user action. After `dragStart` comes exactly one of `move`, `moveRefused`, `dragCancel` |
-| Methods and events | A method does not echo the change it was asked for back as an event (`setCollapsed` does not emit `collapseChange`, and `focusCard` does not emit `focusChange`). Changes the board makes on its own as a consequence (removing selected cards hidden by the filter and so on) are reported as events. This is the same rule as `setSelection` of `flowact/grid` |
-| Order | Option callbacks run first, then `on` subscribers in registration order. A function registered twice is called twice |
-| Listener exceptions | A thrown exception is reported with `reportError` like an uncaught error, and the remaining listeners and the board behavior continue. This is the same rule as DOM event dispatch (https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke) |
+| Methods and events | A method does not echo the change it was asked for back as an event (`setCollapsed` does not emit `collapsedChange`, and `focusCard` does not emit `focusChange`). Changes the board makes on its own as a consequence (removing selected cards hidden by the filter and so on) are reported as events. This is the same rule as `setSelection` of `flowact/grid` |
+| Callback exceptions | An exception a callback throws is reported with `reportError` like an uncaught error, and the board goes on. This is the same rule as DOM event dispatch (https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke) |
 | In-place update | Setters match header and cell elements by column and lane id. Elements whose id remains stay in place, which keeps cell scroll, attached cards, and focus. Board scroll is adjusted so the first cell at the top of the screen start side (top left in LTR, top right in RTL) stays in the same place. `setCardHeight` keeps the top card of each cell |
 | Setters during a drag | If the column or lane layout changes, the drag is canceled (`dragCancel`). It is also canceled if the filter hides all cards being moved |
 | Collapse state | Stored by column and lane id. A column removed by `setColumns` and added back keeps its collapsed state |

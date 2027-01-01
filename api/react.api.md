@@ -31,7 +31,7 @@ export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barCon
     readonly renderTooltip?: (ctx: GanttTooltipContext<R>) => ReactNode;
     readonly className?: string;
     readonly style?: CSSProperties;
-    readonly ref?: Ref<GanttEngine>;
+    readonly ref?: Ref<GanttEngine<R>>;
 }
 
 export declare function Graph<R>(props: GraphProps<R>): ReactNode;
@@ -126,7 +126,7 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
     readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
     readonly className?: string;
     readonly style?: CSSProperties;
-    readonly ref?: Ref<SchedulerEngine>;
+    readonly ref?: Ref<SchedulerEngine<R>>;
 }
 
 export declare function TimeEditor(props: TimeEditorProps): ReactNode;
@@ -147,7 +147,7 @@ export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<Tim
     readonly renderTooltip?: (ctx: TimelineViewTooltipContext<R>) => ReactNode;
     readonly className?: string;
     readonly style?: CSSProperties;
-    readonly ref?: Ref<TimelineEngine>;
+    readonly ref?: Ref<TimelineEngine<R>>;
 }
 
 export declare function VirtualList<T>(props: VirtualListProps<T>): ReactNode;
