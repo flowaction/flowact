@@ -358,6 +358,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '終了-開始', SS: '開始-開始', FF: '終了-終了', SF: '開始-終了' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join('、')}${names.length > 3 ? `、ほか${names.length - 3}件` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -518,6 +520,28 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '2つ目の制約の指定日',
   constraintName: (type) => constraintText(type, '指定日'),
   editSaved: (name, n) => `「${name}」を保存しました${others(n)}`,
+  generalSection: '全般',
+  assignmentSection: '割り当て',
+  linkSection: '依存関係',
+  calendarSection: 'カレンダーと制約',
+  unitsField: '単位（%）',
+  workField: '作業時間',
+  totalWork: '総作業時間',
+  taskField: 'タスク',
+  linkTypeField: '種類',
+  lagField: 'ラグ',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '後続タスク',
+  addAssignment: 'リソースを追加',
+  addPredecessor: '先行タスクを追加',
+  addSuccessor: '後続タスクを追加',
+  removeRow: (name) => `「${name}」を削除`,
+  calendarField: 'カレンダー',
+  ownCalendarNone: '既定のカレンダー',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `保存後の開始は${dates.start}、終了は${dates.end}です。`, moves.length > 0 && `${someOf(moves)}が移動します。`, finish && `プロジェクトの終了が${finish.before}から${finish.after}に変わります。`, writes.length > 0 && `${someOf(writes)}のリンクが変わります。`].filter(Boolean).join(''),
+  notHours: (text) => `「${text}」は「4」や「4時間 30分」のような時間ではありません`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

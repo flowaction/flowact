@@ -197,8 +197,53 @@ export interface GanttMessages {
   constraintName?(type: Constraint['type']): string;
   /** A dialog save of a task with no bar to name, such as one that still has no dates. Optional like `moved`. */
   editSaved?(name: string, affected: number): string;
+  /** Titles of the sections of `taskSections`. Optional like `moved`. */
+  readonly generalSection?: string;
+  readonly assignmentSection?: string;
+  readonly linkSection?: string;
+  readonly calendarSection?: string;
+  /** The fields of one assignment: its units as a percentage, and its work. The resource takes `resourceColumn`. Optional like `moved`. */
+  readonly unitsField?: string;
+  readonly workField?: string;
+  /** The work of every assignment of a task together: a field of the assignment section and a column of `workGrid`. Optional like `moved`. */
+  readonly totalWork?: string;
+  /** The task of a link, its type and its lag, and the task column of `workGrid`. Optional like `moved`. */
+  readonly taskField?: string;
+  readonly linkTypeField?: string;
+  readonly lagField?: string;
+  /** One link type as the field names it. Optional like `moved`. */
+  linkTypeName?(type: GanttLink['type']): string;
+  /** The links out of a task, over their list; those into it take `predecessorColumn`. Optional like `moved`. */
+  readonly successorField?: string;
+  /** The buttons that add a row to a section, and the one that takes the row of `name` away. Optional like `moved`. */
+  readonly addAssignment?: string;
+  readonly addPredecessor?: string;
+  readonly addSuccessor?: string;
+  removeRow?(name: string): string;
+  /** The calendar of a task, the choice of none of its own, and the name of the calendar at `key` in `calendars`. Optional like `moved`. */
+  readonly calendarField?: string;
+  readonly ownCalendarNone?: string;
+  calendarName?(key: string): string;
+  /** What a save of the dialog would do, said before it. Optional like `moved`. */
+  saveEffect?(effect: SaveEffect): string;
+  /** Typed or pasted text in `workGrid` that is no number of hours. Optional like `moved`. */
+  notHours?(text: string): string;
 }
 
+/** What saving the task dialog would do, for `GanttMessages.saveEffect`. */
+export interface SaveEffect {
+  /** The dates the task would have; absent for a task with none, and without a `scheduler`. */
+  readonly dates?: { readonly start: string; readonly end: string };
+  /** The project finish before and after, where the save moves it. */
+  readonly finish?: { readonly before: string; readonly after: string };
+  /** The names of the other tasks the schedule would move. */
+  readonly moves: readonly string[];
+  /** The names of the other tasks whose own links the save writes. */
+  readonly writes: readonly string[];
+}
+
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
 const LINK_WORDS: Record<GanttLink['type'], string> = { FS: 'finish to start', SS: 'start to start', FF: 'finish to finish', SF: 'start to finish' };
 const dayOf = (t: Minute): string => formatMinute(t).slice(0, 10);
 /** A bar's start and end as its cells show them: dates without a time name the day, and the end its last day. */
@@ -341,6 +386,28 @@ export const DEFAULT_MESSAGES: Required<GanttMessages> = {
   secondConstraintDate: 'Second constraint date',
   constraintName: (type) => CONSTRAINT_WORDS[type],
   editSaved: (name, n) => `Saved ${name}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
+  generalSection: 'General',
+  assignmentSection: 'Assignments',
+  linkSection: 'Dependencies',
+  calendarSection: 'Calendar and constraints',
+  unitsField: 'Units (%)',
+  workField: 'Work',
+  totalWork: 'Total work',
+  taskField: 'Task',
+  linkTypeField: 'Type',
+  lagField: 'Lag',
+  linkTypeName: (type) => LINK_WORDS[type],
+  successorField: 'Successors',
+  addAssignment: 'Add resource',
+  addPredecessor: 'Add predecessor',
+  addSuccessor: 'Add successor',
+  removeRow: (name) => `Remove ${name}`,
+  calendarField: 'Calendar',
+  ownCalendarNone: 'Default calendar',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `Saving gives start ${dates.start}, end ${dates.end}.`, moves.length > 0 && `Moves ${someOf(moves)}.`, finish && `Moves the project finish from ${finish.before} to ${finish.after}.`, writes.length > 0 && `Changes the links of ${someOf(writes)}.`].filter(Boolean).join(' '),
+  notHours: (text) => `${text} is not hours such as 4 or 4h 30m`,
   statusDate: (at, project) => `Status date${project === undefined ? '' : ` of ${project}`} ${formatMinute(at)}`,
   overlap: (task, resource, start, end) => `Not saved: ${task} would overlap on ${resource}, ${formatMinute(start)} to ${formatMinute(end)}`,
   refused(r, name) {

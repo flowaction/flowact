@@ -4,14 +4,16 @@
  * fills the element it is handed and reads its draft. `taskEditor` is the one this package ships; it is a separate
  * export, so a Gantt that does not pass it leaves its code out of the bundle.
  */
+import type { Id, Store } from '@flowact/data';
 import { activeIn } from '@flowact/dom/internal';
 import type { ColumnDef } from '@flowact/grid';
 import { readField, writeField, type Constraint, type DatedConstraintType, type Minute, type TaskDates, type TaskKind } from '@flowact/scheduling';
 import { readBound, type TimeValue, type WallTime } from '@flowact/time';
 import { changedValue, createDurationEditor, createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
-import type { BarInfo } from './gantt.ts';
+import type { BarInfo, GanttPreviewer } from './gantt.ts';
+import type { GanttResources } from './load.ts';
 import type { GanttMessages } from './messages.ts';
-import type { GanttFields } from './tasks.ts';
+import type { GanttFields, TaskReader, TaskSpan, UnloadedReader } from './tasks.ts';
 
 export interface TaskEditorContext<R> {
   /** The record as the Gantt holds it now. */
@@ -26,6 +28,11 @@ export interface TaskEditor<R> {
    * The Gantt writes only the keys whose value differs from `record`, in the one transaction a drag writes.
    */
   read(): Partial<R>;
+  /**
+   * Other records the save changes, such as a successor that gets a link, each with the function that writes it. Asked
+   * after `read`, and written in the same transaction, so one undo takes all of it back. A locked one refuses the save.
+   */
+  related?(): ReadonlyMap<Id, (record: R) => R>;
   /** Called once when the dialog closes: saved, cancelled, or the Gantt destroyed. */
   destroy?(): void;
 }
@@ -64,8 +71,25 @@ export interface TaskEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' | 's
    * through it, so the cell and the dialog name the same tasks; without one the dialog shows no predecessor field.
    */
   readonly predecessors: ColumnDef<R> | undefined;
-  /** `record` with these times written through the Gantt's own fields, as a drag writes them. */
-  write(at: TaskDates): R;
+  /** `onto`, which the record is unless given, with these times written through the Gantt's own fields, as a drag writes them. */
+  write(at: TaskDates, onto?: R): R;
+}
+
+/** What the sections of `taskSections` need beyond that. The Gantt passes both as one object. */
+export interface TaskSectionIo<R> extends TaskEditorIo<R> {
+  /** The task's id; undefined for a record that is not in the store yet. */
+  readonly id: Id | undefined;
+  readonly reader: TaskReader<R>;
+  /** The time the task works in; undefined where it has none to work in. */
+  readonly span: TaskSpan | undefined;
+  readonly store: Store<R>;
+  readonly resources: GanttResources<unknown> | undefined;
+  readonly scheduler: GanttPreviewer<R> | undefined;
+  readonly unloaded: UnloadedReader | undefined;
+  nameOf(id: Id): string;
+  editable(id: Id): boolean;
+  /** How the project finish moves with these dates; undefined where it does not. */
+  finish(tasks: ReadonlyMap<Id, { readonly end: Minute }>): { readonly before: Minute; readonly after: Minute } | undefined;
 }
 
 /**
@@ -73,6 +97,12 @@ export interface TaskEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' | 's
  * `cancelEdit` hook is, so `createGantt` does not pull this module into a bundle that never passes `taskEditor`.
  */
 const PORT: symbol = Symbol.for('flowact.gantt.taskEditor');
+/** What the Gantt put on `ctx`; `name` is the editor that asks. */
+export function ioOf<R>(ctx: TaskEditorContext<R>, name: string): TaskSectionIo<R> {
+  const io = (ctx as unknown as Record<symbol, TaskSectionIo<R> | undefined>)[PORT];
+  if (!io) throw new TypeError(`${name} is the Gantt editor option: pass it as GanttOptions.editor`);
+  return io;
+}
 
 const MS = 60_000;
 const DAY = 1440 * MS;
@@ -95,7 +125,7 @@ const endsOn = (t: string): boolean => isDated(t) && onEnd(t);
  * contract reads a missing key as unchanged and an undefined one as cleared. Keys a field's own `set` wrote beside
  * the one asked for, as an accessor pair does, come along.
  */
-const changedKeys = <R>(record: R, next: R): Partial<R> => {
+export const changedKeys = <R>(record: R, next: R): Partial<R> => {
   const was = record as Record<string, unknown>;
   const now = next as Record<string, unknown>;
   const out: Record<string, unknown> = {};
@@ -103,72 +133,79 @@ const changedKeys = <R>(record: R, next: R): Partial<R> => {
   return out as Partial<R>;
 };
 
-/**
- * The task editor this package ships: the name, the dates on the shared time editor (`@flowact/time-editor`), the
- * length, the progress, the constraints, and the predecessors where the Gantt has a column for them. It shows a field
- * only where `fields` maps one the Gantt can write, so a Gantt that maps dates alone shows dates alone. Pass it as
- * `GanttOptions.editor`; calling it anywhere else throws `TypeError`.
- */
-export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskEditor<R> {
-  const io = (ctx as unknown as Record<symbol, TaskEditorIo<R> | undefined>)[PORT];
-  if (!io) throw new TypeError('taskEditor is the Gantt editor option: pass it as GanttOptions.editor');
-  const { record, bar } = ctx;
+/** A part of the dialog: its controls, and `next` with what they hold where the person changed it. */
+export interface TaskPart<R> {
+  /** A throw refuses the draft: `Unread` for a control the browser or a shared editor refuses. */
+  write(next: R): R;
+  destroy(): void;
+}
+/** A control holds what cannot be read. `invalidIn` finds it and its message, once the save wants it said. */
+export class Unread extends Error {}
+
+/** Marks what the browser or a shared editor refuses inside `el`, puts the focus on it, and gives its message. */
+export function invalidIn(el: HTMLElement): Error {
+  // The shared editors mark a wrong value when focus leaves it; Enter saves without leaving the input.
+  activeIn(el)?.dispatchEvent(new FocusEvent('blur'));
+  const bad = el.querySelector<HTMLInputElement>(':invalid');
+  bad?.focus();
+  return new Error(bad?.validationMessage);
+}
+
+/** `control` under its label in `el`, in a `@flowact/ui-css` input group. */
+export function labeled<E extends HTMLElement>(el: HTMLElement, label: string, control: E): E {
+  const doc = el.ownerDocument;
+  const span = doc.createElement('span');
+  span.className = 'fs-label';
+  span.textContent = label;
+  const box = doc.createElement('div');
+  box.className = 'fs-field';
+  box.append(control);
+  const wrap = doc.createElement('label');
+  wrap.className = 'fs-gantt-field';
+  wrap.append(span, box);
+  el.append(wrap);
+  return control;
+}
+export function input(el: HTMLElement, label: string, name: string, type: string): HTMLInputElement {
+  const field = el.ownerDocument.createElement('input');
+  field.name = name;
+  field.type = type;
+  return labeled(el, label, field);
+}
+/** A field the Gantt can write: a key or an accessor pair, never a read-only function. */
+export const writable = <R, F>(f: F | ((r: R) => unknown) | undefined): Exclude<F, (r: R) => unknown> | undefined =>
+  f === undefined || typeof f === 'function' ? undefined : (f as Exclude<F, (r: R) => unknown>);
+
+/** What the shared time editors take from the Gantt. */
+const timeOptions = <R>(io: TaskEditorIo<R>): Pick<TimeEditorOptions, 'zone' | 'calendar' | 'dateGrid' | 'segmentedInput' | 'locale' | 'hourCycle' | 'calendarSystem' | 'weekStart' | 'dateOnly' | 'messages'> => ({
+  ...(io.zone !== undefined && { zone: io.zone }),
+  ...(io.calendar !== undefined && { calendar: io.calendar }),
+  ...(io.dateGrid !== undefined && { dateGrid: io.dateGrid }),
+  ...(io.segmentedInput !== undefined && { segmentedInput: io.segmentedInput }),
+  ...(io.locale !== undefined && { locale: io.locale }),
+  ...(io.hourCycle !== undefined && { hourCycle: io.hourCycle }),
+  ...(io.calendarSystem !== undefined && { calendarSystem: io.calendarSystem }),
+  ...(io.weekStart !== undefined && { weekStart: io.weekStart }),
+  dateOnly: io.dateOnly,
+  messages: { ...io.timeEditorMessages },
+});
+
+/** The name, the dates, the length and the progress, each where the Gantt can write it. */
+export function taskPart<R>(el: HTMLElement, record: R, io: TaskEditorIo<R>): TaskPart<R> {
   const { fields, messages: msg } = io;
   const doc = el.ownerDocument;
-  /** A control under its label, in a `@flowact/ui-css` input group. */
-  const labeled = <E extends HTMLElement>(label: string, control: E): E => {
-    const span = doc.createElement('span');
-    span.className = 'fs-label';
-    span.textContent = label;
-    const box = doc.createElement('div');
-    box.className = 'fs-field';
-    box.append(control);
-    const wrap = doc.createElement('label');
-    wrap.className = 'fs-gantt-field';
-    wrap.append(span, box);
-    el.append(wrap);
-    return control;
-  };
-  const input = (label: string, name: string, type: string): HTMLInputElement => {
-    const field = doc.createElement('input');
-    field.name = name;
-    field.type = type;
-    return labeled(label, field);
-  };
-  /** A field the Gantt can write: a key or an accessor pair, never a read-only function. */
-  const writable = <F>(f: F | ((r: R) => unknown) | undefined): Exclude<F, (r: R) => unknown> | undefined =>
-    f === undefined || typeof f === 'function' ? undefined : (f as Exclude<F, (r: R) => unknown>);
-  /** Marks what the browser or a shared editor refuses and gives its message, which the dialog shows. */
-  const invalid = (): Error => {
-    // The shared editors mark a wrong value when focus leaves it; Enter saves without leaving the input.
-    activeIn(el)?.dispatchEvent(new FocusEvent('blur'));
-    const bad = el.querySelector<HTMLInputElement>(':invalid');
-    bad?.focus();
-    return new Error(bad?.validationMessage);
-  };
 
   // Name.
   const nameField = writable(fields.name);
   const wasName = nameField === undefined ? undefined : readField<R, string>(record, nameField as keyof R);
-  const name = nameField === undefined ? null : input(msg.nameField, 'name', 'text');
+  const name = nameField === undefined ? null : input(el, msg.nameField, 'name', 'text');
   if (name) name.value = wasName ?? '';
 
   // Dates: the range editor where the task maps both ends, one input where it maps one. A milestone has one date.
   // A summary has none to type: a drag never writes a summary's own dates either, it moves the children instead.
   const hasStart = fields.start !== undefined && io.kind !== 'summary';
   const hasEnd = fields.end !== undefined && io.kind === 'task';
-  const times: Pick<TimeEditorOptions, 'zone' | 'calendar' | 'dateGrid' | 'segmentedInput' | 'locale' | 'hourCycle' | 'calendarSystem' | 'weekStart' | 'dateOnly' | 'messages'> = {
-    ...(io.zone !== undefined && { zone: io.zone }),
-    ...(io.calendar !== undefined && { calendar: io.calendar }),
-    ...(io.dateGrid !== undefined && { dateGrid: io.dateGrid }),
-    ...(io.segmentedInput !== undefined && { segmentedInput: io.segmentedInput }),
-    ...(io.locale !== undefined && { locale: io.locale }),
-    ...(io.hourCycle !== undefined && { hourCycle: io.hourCycle }),
-    ...(io.calendarSystem !== undefined && { calendarSystem: io.calendarSystem }),
-    ...(io.weekStart !== undefined && { weekStart: io.weekStart }),
-    dateOnly: io.dateOnly,
-    messages: { ...io.timeEditorMessages },
-  };
+  const times = timeOptions(io);
   const slot = doc.createElement('div');
   slot.className = 'fs-gantt-time-fields';
   if (hasStart || hasEnd) el.append(slot);
@@ -195,7 +232,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
   // summary's is rolled up from its children, as the P key sees it.
   const progressField = io.kind === 'task' ? writable(fields.progress) : undefined;
   const wasProgress = progressField === undefined ? undefined : readField<R, number>(record, progressField);
-  const progress = progressField === undefined ? null : input(msg.progressField, 'progress', 'number');
+  const progress = progressField === undefined ? null : input(el, msg.progressField, 'progress', 'number');
   // The text it was given, not the number: 1/3 shows as 33, and reading 33 back would write 0.33 over an untouched
   // value. Every field with a rounded display is compared the same way.
   const wasPercent = wasProgress === undefined ? '' : String(Math.round(wasProgress * 100));
@@ -206,7 +243,51 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     progress.value = wasPercent;
   }
 
-  // The two constraints. A summary takes none, as the engine does not hold one to it.
+  return {
+    write(next) {
+      const at: { -readonly [K in keyof TaskDates]: TaskDates[K] } = {};
+      if (span) {
+        const value = span.read();
+        if (value === undefined) throw new Unread();
+        const start = entered(changedValue(value.start, wasFrom), false);
+        const end = entered(changedValue(value.end, wasTo), true);
+        if (start !== undefined) at.start = start;
+        if (end !== undefined) at.end = end;
+      } else if (one) {
+        const value = one.read();
+        if (value === undefined) throw new Unread();
+        const m = entered(changedValue(value, hasStart ? wasFrom : wasTo), !hasStart);
+        if (m !== undefined) at[hasStart ? 'start' : 'end'] = m;
+      }
+      if (duration) {
+        // The editor reads text it was given back as the value it was given, so a rounded length is never rewritten.
+        const value = duration.read();
+        if (value === undefined) throw new Unread();
+        if (value !== null && value !== io.duration) at.duration = value;
+      }
+      // The times go through the Gantt's own fields, so a date-only or ISO record keeps its notation.
+      next = io.write(at, next);
+      if (name && nameField !== undefined && name.value !== (wasName ?? '')) next = writeField<R, string>(next, nameField, name.value);
+      if (progress && progressField !== undefined && progress.value !== wasPercent) {
+        if (!progress.checkValidity()) throw new Unread();
+        next = writeField<R, number>(next, progressField, progress.value.trim() === '' ? undefined : Math.round(Number(progress.value)) / 100);
+      }
+      return next;
+    },
+    destroy() {
+      span?.destroy();
+      one?.destroy();
+      duration?.destroy();
+    },
+  };
+}
+
+/** The constraint of the task and the second one, each where the Gantt can write it; null for neither. */
+export function constraintPart<R>(el: HTMLElement, record: R, io: TaskEditorIo<R>): TaskPart<R> | null {
+  const { fields, messages: msg } = io;
+  const doc = el.ownerDocument;
+  const times = timeOptions(io);
+  // A summary takes none, as the engine does not hold one to it.
   const constraintInput = (mapped: GanttFields<R>['constraint'], id: string, types: readonly Constraint['type'][], label: string, dateLabel: string) => {
     const field = io.kind === 'summary' ? undefined : writable(mapped);
     if (field === undefined) return null;
@@ -227,7 +308,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     picked.add(new Option(msg.noConstraint, '', false, was === undefined));
     // A stored type that is not offered is listed too, so opening and saving the task does not drop it.
     for (const t of was && !types.includes(was.type) ? [was.type, ...types] : types) picked.add(new Option(msg.constraintName(t), t, false, was?.type === t));
-    labeled(label, picked);
+    labeled(el, label, picked);
     el.append(dateSlot);
     showDate(picked.value, was && 'date' in was ? was.date : undefined);
     // A type change keeps the date already entered, so switching SNET to SNLT does not make the user type it again.
@@ -242,10 +323,10 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
         if (type === 'ASAP' || type === 'ALAP') value = { type };
         else if (isDated(type)) {
           const typed = when?.read();
-          if (typed === undefined || typed === null) throw invalid();
+          if (typed === undefined || typed === null) throw new Unread();
           // The date it was shown, where the input holds what it was given: a date input cannot show a time.
           const date = changedValue(typed, whenWas.value) === undefined && whenWas.minute !== undefined ? whenWas.minute : entered(typed, onEnd(type));
-          if (date === undefined) throw invalid();
+          if (date === undefined) throw new Unread();
           value = { type, date };
         }
         const changed = value?.type !== was?.type || (value && was && 'date' in value && 'date' in was && value.date !== was.date);
@@ -259,52 +340,49 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     // ASAP and ALAP do nothing as the second one, so it offers the dated types.
     constraintInput(fields.secondConstraint, 'secondConstraint', DATED, msg.secondConstraintField, msg.secondConstraintDate),
   ];
+  if (!constraints.some(Boolean)) return null;
+  return {
+    write(next) {
+      for (const c of constraints) if (c) next = c.write(next);
+      return next;
+    },
+    destroy() {
+      for (const c of constraints) c?.destroy();
+    },
+  };
+}
+
+/**
+ * The task editor this package ships: the name, the dates on the shared time editor (`@flowact/time-editor`), the
+ * length, the progress, the constraints, and the predecessors where the Gantt has a column for them. It shows a field
+ * only where `fields` maps one the Gantt can write, so a Gantt that maps dates alone shows dates alone. Pass it as
+ * `GanttOptions.editor`; calling it anywhere else throws `TypeError`.
+ */
+export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskEditor<R> {
+  const io = ioOf(ctx, 'taskEditor');
+  const { record } = ctx;
+  const parts = [taskPart(el, record, io), constraintPart(el, record, io)];
 
   // Predecessors, through the Gantt's own column, so the cell and the dialog name the tasks the same way.
   const links = io.predecessors?.set === undefined ? null : io.predecessors;
   const wasLinks = links === null ? '' : String(links.value?.(record) ?? '');
-  const predecessors = links === null ? null : input(links.header ?? msg.predecessorColumn, 'predecessors', 'text');
+  const predecessors = links === null ? null : input(el, links.header ?? io.messages.predecessorColumn, 'predecessors', 'text');
   if (predecessors) predecessors.value = wasLinks;
 
   return {
     read() {
-      const at: { -readonly [K in keyof TaskDates]: TaskDates[K] } = {};
-      if (span) {
-        const value = span.read();
-        if (value === undefined) throw invalid();
-        const start = entered(changedValue(value.start, wasFrom), false);
-        const end = entered(changedValue(value.end, wasTo), true);
-        if (start !== undefined) at.start = start;
-        if (end !== undefined) at.end = end;
-      } else if (one) {
-        const value = one.read();
-        if (value === undefined) throw invalid();
-        const m = entered(changedValue(value, hasStart ? wasFrom : wasTo), !hasStart);
-        if (m !== undefined) at[hasStart ? 'start' : 'end'] = m;
+      let next = record;
+      try {
+        for (const part of parts) if (part) next = part.write(next);
+      } catch (err) {
+        throw err instanceof Unread ? invalidIn(el) : err;
       }
-      if (duration) {
-        // The editor reads text it was given back as the value it was given, so a rounded length is never rewritten.
-        const value = duration.read();
-        if (value === undefined) throw invalid();
-        if (value !== null && value !== io.duration) at.duration = value;
-      }
-      // The times go through the Gantt's own fields, so a date-only or ISO record keeps its notation.
-      let next = io.write(at);
-      if (name && nameField !== undefined && name.value !== (wasName ?? '')) next = writeField<R, string>(next, nameField, name.value);
-      if (progress && progressField !== undefined && progress.value !== wasPercent) {
-        if (!progress.checkValidity()) throw invalid();
-        next = writeField<R, number>(next, progressField, progress.value.trim() === '' ? undefined : Math.round(Number(progress.value)) / 100);
-      }
-      for (const c of constraints) if (c) next = c.write(next);
       // The column throws its own refusal (a duplicate, a cycle, a link to itself), which the dialog shows.
       if (predecessors && links?.set && predecessors.value !== wasLinks) next = links.set(next, predecessors.value);
       return changedKeys(record, next);
     },
     destroy() {
-      span?.destroy();
-      one?.destroy();
-      duration?.destroy();
-      for (const c of constraints) c?.destroy();
+      for (const part of parts) part?.destroy();
     },
   };
 }

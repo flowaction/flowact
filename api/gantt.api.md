@@ -287,6 +287,27 @@ export interface GanttMessages {
     readonly secondConstraintDate?: string;
     constraintName?(type: Constraint['type']): string;
     editSaved?(name: string, affected: number): string;
+    readonly generalSection?: string;
+    readonly assignmentSection?: string;
+    readonly linkSection?: string;
+    readonly calendarSection?: string;
+    readonly unitsField?: string;
+    readonly workField?: string;
+    readonly totalWork?: string;
+    readonly taskField?: string;
+    readonly linkTypeField?: string;
+    readonly lagField?: string;
+    linkTypeName?(type: GanttLink['type']): string;
+    readonly successorField?: string;
+    readonly addAssignment?: string;
+    readonly addPredecessor?: string;
+    readonly addSuccessor?: string;
+    removeRow?(name: string): string;
+    readonly calendarField?: string;
+    readonly ownCalendarNone?: string;
+    calendarName?(key: string): string;
+    saveEffect?(effect: SaveEffect): string;
+    notHours?(text: string): string;
 }
 
 export interface GanttOptions<R, U = unknown> {
@@ -483,6 +504,19 @@ export interface RollupInfo {
 
 export type RowPlace = 'before' | 'after' | 'into';
 
+export interface SaveEffect {
+    readonly dates?: {
+        readonly start: string;
+        readonly end: string;
+    };
+    readonly finish?: {
+        readonly before: string;
+        readonly after: string;
+    };
+    readonly moves: readonly string[];
+    readonly writes: readonly string[];
+}
+
 export interface SegmentInfo {
     readonly index: number;
     readonly count: number;
@@ -507,6 +541,7 @@ export interface TaskCopy {
 
 export interface TaskEditor<R> {
     read(): Partial<R>;
+    related?(): ReadonlyMap<Id, (record: R) => R>;
     destroy?(): void;
 }
 
@@ -517,9 +552,24 @@ export interface TaskEditorContext<R> {
 
 export type TaskEditorFactory<R> = (el: HTMLElement, ctx: TaskEditorContext<R>) => TaskEditor<R>;
 
+export declare class TaskFieldError extends Error {
+    readonly field: HTMLElement | undefined;
+    constructor(message: string, field?: HTMLElement);
+}
+
 export interface TaskPlace {
     readonly id: Id;
     readonly place: RowPlace;
+}
+
+export type TaskSection<R> = (el: HTMLElement, ctx: TaskEditorContext<R>) => TaskSectionView<R> | null;
+
+export interface TaskSectionView<R> {
+    readonly title: string;
+    summary?(): string;
+    write(record: R): R;
+    related?(): ReadonlyMap<Id, (record: R) => R>;
+    destroy?(): void;
 }
 
 export interface TaskSpan {
@@ -557,7 +607,11 @@ export declare function assignmentColumn<R, U>(fields: GanttFields<R>, resources
 
 export declare function assignmentListColumn<R, U>(fields: Pick<GanttFields<R>, 'assignments'>, resources: GanttResources<U>, options?: AssignmentListColumnOptions): ColumnDef<R>;
 
+export declare function assignmentSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R> | null;
+
 export declare function baselineColumn<R>(store: Store<R>, fields: GanttFields<R>, options: BaselineColumnOptions): CalendarColumn<R>;
+
+export declare function calendarSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R> | null;
 
 export declare function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt<R>;
 
@@ -575,11 +629,17 @@ export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOption
 
 export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>): Sheet;
 
+export declare function generalSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R>;
+
+export declare function linkSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R> | null;
+
 export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
 
 export declare function taskClipboard<R>(core: TaskClipboardContext<R>): TaskClipboardPart;
 
 export declare function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskEditor<R>;
+
+export declare function taskSections<R>(sections: readonly TaskSection<R>[]): TaskEditorFactory<R>;
 
 export declare function wbsCodes<R>(source: RowSource<R>, fields: Pick<GanttFields<R>, 'parent'>): Map<Id, string>;
 

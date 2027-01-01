@@ -3,7 +3,7 @@ export type { GanttRefusal, RowPlace } from './edit.ts';
 export { createGantt } from './gantt.ts';
 export { ganttFirstView } from './first-view.ts';
 export type { FirstViewOptions } from '@flowact/dom';
-export type { GanttMessages, LegendPart, LengthText } from './messages.ts';
+export type { GanttMessages, LegendPart, LengthText, SaveEffect } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export type { AssignmentListColumnOptions, GanttResources, LoadSelection } from './load.ts';
 export { assignmentColumn, assignmentListColumn } from './load.ts';
@@ -15,6 +15,8 @@ export type { DurationColumn, DurationColumnOptions } from './duration-column.ts
 export { durationColumn } from './duration-column.ts';
 export type { TaskEditor, TaskEditorContext, TaskEditorFactory } from './task-editor.ts';
 export { taskEditor } from './task-editor.ts';
+export type { TaskSection, TaskSectionView } from './task-sections.ts';
+export { assignmentSection, calendarSection, generalSection, linkSection, TaskFieldError, taskSections } from './task-sections.ts';
 export type { PredecessorColumnOptions, PredecessorProblem, PredecessorRefs, WorkDay } from './predecessors.ts';
 export { predecessorColumn } from './predecessors.ts';
 export { wbsCodes, wbsColumn } from './wbs.ts';

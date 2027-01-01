@@ -368,6 +368,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '완료 후 시작', SS: '동시에 시작', FF: '동시에 완료', SF: '시작 후 완료' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` 외 ${names.length - 3}개` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -526,6 +528,28 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '두 번째 제약 날짜',
   constraintName: (type) => constraintText(type, '지정일'),
   editSaved: (name, n) => `${name} 저장됨${others(n)}`,
+  generalSection: '일반',
+  assignmentSection: '할당',
+  linkSection: '의존 관계',
+  calendarSection: '달력과 제약 조건',
+  unitsField: '할당률 (%)',
+  workField: '작업량',
+  totalWork: '총 작업량',
+  taskField: '작업',
+  linkTypeField: '유형',
+  lagField: '지연',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '후행 작업',
+  addAssignment: '자원 추가',
+  addPredecessor: '선행 작업 추가',
+  addSuccessor: '후행 작업 추가',
+  removeRow: (name) => `${name} 제거`,
+  calendarField: '달력',
+  ownCalendarNone: '기본 달력',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `저장 후 시작 ${dates.start}, 완료 ${dates.end}.`, moves.length > 0 && `함께 이동: ${someOf(moves)}.`, finish && `프로젝트 완료 ${finish.before}에서 ${toward(finish.after)} 변경.`, writes.length > 0 && `연결 변경: ${someOf(writes)}.`].filter(Boolean).join(' '),
+  notHours: (text) => `${text}: 4, 4시간 30분 같은 시간이 아님`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

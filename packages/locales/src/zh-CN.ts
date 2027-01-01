@@ -358,6 +358,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '完成-开始', SS: '开始-开始', FF: '完成-完成', SF: '开始-完成' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join('、')}${names.length > 3 ? ` 等 ${names.length} 项` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -520,6 +522,28 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '第二个限制日期',
   constraintName: (type) => constraintText(type, '指定日期'),
   editSaved: (name, n) => `已保存“${name}”${others(n)}`,
+  generalSection: '常规',
+  assignmentSection: '分配',
+  linkSection: '依赖关系',
+  calendarSection: '日历和限制条件',
+  unitsField: '单位 (%)',
+  workField: '工时',
+  totalWork: '总工时',
+  taskField: '任务',
+  linkTypeField: '类型',
+  lagField: '延隔时间',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '后续任务',
+  addAssignment: '添加资源',
+  addPredecessor: '添加前置任务',
+  addSuccessor: '添加后续任务',
+  removeRow: (name) => `移除“${name}”`,
+  calendarField: '日历',
+  ownCalendarNone: '默认日历',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `保存后开始时间为 ${dates.start}，完成时间为 ${dates.end}。`, moves.length > 0 && `将移动 ${someOf(moves)}。`, finish && `项目完成时间从 ${finish.before} 变为 ${finish.after}。`, writes.length > 0 && `将更改 ${someOf(writes)} 的链接。`].filter(Boolean).join(''),
+  notHours: (text) => `“${text}”不是有效的小时数，正确示例：“4”或“4小时 30分钟”`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

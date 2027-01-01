@@ -899,7 +899,50 @@ gantt.openEditor('task-1'); // also reaches a task with no dates and no bar
 - Opening. F2 on a bar, a double click (two taps on a finger) on one, or `openEditor(id)`. With `fields.segments` a double click splits the task, so F2 is the way in. The double click calls `onOpen` first, and `preventDefault()` keeps the dialog shut. A locked task opens none, and F2 says why.
 - Fields. Name, dates, length, progress, constraint, the second constraint when `fields.secondConstraint` maps it, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
 - Saving. The same path as a drag, so one transaction and one undo step cover the task and everything the scheduler moved with it. Only what was typed is written, and an emptied field is removed from the record. A refusal keeps the dialog open and shows the reason. The dialog does not clear a date; the grid's date cell does.
-- Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message.
+- Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message. An optional `related()` names other records the save changes, in the same transaction.
+
+### A dialog in sections
+
+`taskSections` is an `editor` whose dialog changes everything about a task: its dates, who works on it, its links both ways, and its calendar.
+
+```ts
+import { assignmentSection, calendarSection, createGantt, generalSection, linkSection, taskSections } from 'flowact/gantt';
+
+const gantt = createGantt(container, {
+  ...options,
+  editor: taskSections([generalSection, assignmentSection, linkSection, calendarSection]),
+});
+```
+
+- The list is the dialog. Leave a section out, or put your own between them. The first is open and the others open on their titles, where a few words say what each holds. A section shows only where `fields` maps something it can write and the task has a use for it: a milestone has no assignments.
+- `generalSection` has the fields of `taskEditor`: name, dates, length, and progress.
+- `assignmentSection` needs `resources` and `fields.assignments`. Each person has units (`50` and `50%` are the same) and work. Typed units change the work and typed work changes the units. On a task with a `fields.fixed` value, the save is the edit of units or work that the schedule answers with the third value, and the section also shows the total work where `fields.work` maps it. A change of both the length and the units is two of the three, so it gives the work.
+- `linkSection` needs `fields.predecessors`. It lists the links into the task and out of it, each with its type and lag. A task is picked by its name, with its id where two tasks share one. A link out is written on the successor, in the same save.
+- `calendarSection` has the task's calendar, where `fields.calendar` and `calendars` give a choice, and its constraints.
+- **Before the save**, a line in the section that changed says what the schedule would do: the new dates, the tasks that would move, the project finish, and the tasks whose links change. It says a refusal the same way. It needs the `scheduler`, and a screen reader hears it.
+- **At the save**, what is refused is said at its field, which takes the focus: units that do not read, an unknown task, a repeated link, a dependency cycle. Nothing is written until all of it holds. One save runs the schedule once and is one undo step, the successors' links included.
+- A locked successor shows its link and cannot change it. A save that would move a locked task is refused with the name of that task.
+
+Your own section fills an element and answers what it holds:
+
+```ts
+import { TaskFieldError, type TaskSection } from 'flowact/gantt';
+
+const noteSection: TaskSection<Task> = (el, { record }) => {
+  const note = el.appendChild(document.createElement('textarea'));
+  note.setAttribute('aria-label', 'Note');
+  note.value = record.note ?? '';
+  return {
+    title: 'Note',
+    write(task) {
+      if (note.value.length > 500) throw new TaskFieldError('Keep the note under 500 letters', note);
+      return note.value === (record.note ?? '') ? task : { ...task, note: note.value };
+    },
+  };
+};
+```
+
+`write` runs at every pause in the typing and at the save, so it changes nothing but the record it answers. Answer the record itself when nothing changed, and `null` in place of a section to leave it out for this task.
 
 ## Collapsed rows
 

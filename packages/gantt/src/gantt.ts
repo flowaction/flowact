@@ -46,7 +46,7 @@ import { createScrollAxis, createScrollCap, fixedAxis, ROW_OVERSCAN_PX } from '@
 import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselineReader, baselineTop, type BaselineDates, type BaselineInfo, type CalendarColumn, type GanttBaseline } from './baseline.ts';
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
-import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
+import type { TaskEditor, TaskEditorFactory, TaskSectionIo } from './task-editor.ts';
 import type { TaskClipboard, TaskClipboardPart, TaskCopy, TaskPlace } from './clipboard.ts';
 import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
@@ -359,7 +359,8 @@ export interface GanttOptions<R, U = unknown> {
   /**
    * Fills the task detail dialog, which F2 on a bar, a double click on one (where it does not split a task) and
    * `openEditor` open. Without it those gestures do what they did before, so the dialog is opt-in and its code stays
-   * out of a bundle that does not pass one. `taskEditor` from this package is the one it ships; an app's own factory
+   * out of a bundle that does not pass one. `taskEditor` from this package is one form, and `taskSections` one with
+   * sections for assignments, links and the calendar; an app's own factory
    * replaces the body of the dialog, never its title, buttons, Escape, focus or save. Read when the Gantt is created.
    */
   readonly editor?: TaskEditorFactory<R>;
@@ -4280,7 +4281,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     form.append(title, body, alert, foot);
     box.append(form);
     root.append(box);
-    const io: TaskEditorIo<R> = {
+    const io: TaskSectionIo<R> = {
+      id: arrival ? undefined : id,
+      reader,
+      span,
+      store,
+      resources: options.resources,
+      scheduler: options.scheduler,
+      unloaded: options.unloaded,
+      nameOf,
+      editable,
+      finish: (tasks) => finishMoved(finishOf(), finishOf(tasks)),
       fields,
       kind: reader.kind(record),
       // The record's own times, not the bar's: a summary's bar may be a rollup and a one-date bar draws at that date.
@@ -4303,7 +4314,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       ...(options.calendarSystem !== undefined && { calendarSystem: options.calendarSystem }),
       ...(options.weekStart !== undefined && { weekStart: options.weekStart }),
       // The same write a drop makes, so a task that gains a start alone gains the length a drop would give it.
-      write: (at) => withLength(record, reader.times.write(record, at)),
+      write: (at, onto = record) => withLength(record, reader.times.write(onto, at)),
     };
     let view: TaskEditor<R>;
     try {
@@ -4343,13 +4354,20 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // gives as undefined is one it cleared: the record loses it, as a grid cell edit of the same field leaves it.
       const patch = Object.fromEntries(Object.entries(next as Record<string, unknown>).filter(([k, v]) => !Object.is(v, (record as Record<string, unknown>)[k]))) as Partial<R>;
       const cleared = Object.keys(patch).filter((k) => (patch as Record<string, unknown>)[k] === undefined);
-      if (!Object.keys(patch).length && !arrival) return close();
+      const edited = Object.keys(patch).length > 0;
+      const related = [...(view.related?.() ?? [])];
+      if (!edited && !related.length && !arrival) return close();
+      const held = related.find(([other]) => !editable(other));
+      if (held) return void (alert.textContent = msg.readOnly(nameOf(held[0])));
       const patched = (r: R): R => {
         const out = { ...r, ...patch } as Record<string, unknown>;
         for (const k of cleared) delete out[k];
         return out as R;
       };
-      const write: Write = (d) => d.update(id, patched);
+      const write: Write = (d) => {
+        if (edited) d.update(id, patched);
+        for (const [other, change] of related) d.update(other, change);
+      };
       const { times } = reader;
       const at = { start: times.start(next), end: times.end(next) };
       const moved = at.start !== times.start(record) || at.end !== times.end(record);

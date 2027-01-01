@@ -361,6 +361,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: 'fin à début', SS: 'début à début', FF: 'fin à fin', SF: 'début à fin' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` et ${names.length - 3} de plus` : ''}`;
 const CONSTRAINTS = {
   ASAP: 'dès que possible',
   ALAP: 'le plus tard possible',
@@ -525,6 +527,28 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: 'Date de la deuxième contrainte',
   constraintName: (type) => capital(CONSTRAINTS[type]),
   editSaved: (name, count) => `Enregistré\u00a0: ${name}${others(count)}`,
+  generalSection: 'Général',
+  assignmentSection: 'Affectations',
+  linkSection: 'Dépendances',
+  calendarSection: 'Calendrier et contraintes',
+  unitsField: 'Unités (%)',
+  workField: 'Travail',
+  totalWork: 'Travail total',
+  taskField: 'Tâche',
+  linkTypeField: 'Type',
+  lagField: 'Décalage',
+  linkTypeName: (type) => LINKS[type],
+  successorField: 'Successeurs',
+  addAssignment: 'Ajouter une ressource',
+  addPredecessor: 'Ajouter un prédécesseur',
+  addSuccessor: 'Ajouter un successeur',
+  removeRow: (name) => `Retirer ${name}`,
+  calendarField: 'Calendrier',
+  ownCalendarNone: 'Calendrier par défaut',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `Après l’enregistrement\u00a0: début ${dates.start}, fin ${dates.end}.`, moves.length > 0 && `Déplace ${someOf(moves)}.`, finish && `Fin du projet\u00a0: ${finish.after} au lieu de ${finish.before}.`, writes.length > 0 && `Modifie les liens de ${someOf(writes)}.`].filter(Boolean).join(' '),
+  notHours: (text) => `«\u00a0${text}\u00a0» n’est pas un nombre d’heures comme 4 ou 4h 30m`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
