@@ -517,7 +517,7 @@ const svg = toSvg(pages[0]!);                                       // string
 - Included. Pivot band rows (one header cell over the columns a band covers), header rows (header text per column alignment, with sort indicator and rank at the end), record rows, tree indent and collapse indicators, group rows (`messages.groupRow` text), the summary row (aggregation names and values, `Total` in the tree column), and, during a pivot refusal, one paragraph with that text instead of the table. Excluded. Selection, range fill, focus, the filter row, column menu buttons, resize handles, editors, popups, scrollbars. Without the column menu button, header text of end-aligned columns sits toward the end by the button's width compared with the screen.
 - Text. Uses the same functions as the screen cell text rule (`screen`, `format`, then value text), plus `messages` and `locale`. For `render` and `mount` columns, when there is no scene template for that column id in `cells` (`(row, record, box) => SceneItem[] | undefined`, clipped to the cell) or it returns undefined, the text from that text rule is used. Text is one line and ends with an ellipsis when it overflows the cell. Text width is the `hmtx` width of the given font.
 - Pages. Header rows repeat on each page (`repeat.top`). Start-pinned columns repeat at the start side of each page (`repeat.start`). Pages break at row and column boundaries. A wide table becomes column strip pages, and each strip starts with the pinned columns (the same shape as xlsx column strip sheets). The summary row does not stick to the bottom as on screen. It sits below the last row.
-- Color and size. `theme: 'screen'` (default) uses the computed `--fs-grid-bg`, `--fs-grid-fg`, `--fs-grid-head-bg`, `--fs-grid-group-bg`, `--fs-grid-line` and font size of the grid root. `'default'` uses the stylesheet defaults and 16 px. A function is asked for each variable name, and the default is used when it returns nothing. The PDF writer accepts only `#rrggbb`, `#rrggbbaa`, `rgb()`, and `rgba()`, so if CSS variables use other forms (`#fff`, color names), `toPdf` rejects them.
+- Color and size. `theme: 'screen'` (default) uses the computed `--fs-grid-bg`, `--fs-grid-fg`, `--fs-grid-head-bg`, `--fs-grid-group-bg`, `--fs-grid-line`, `--fs-grid-note` and font size of the grid root. `'default'` uses the stylesheet defaults and 16 px. A function is asked for each variable name, and the default is used when it returns nothing. The PDF writer accepts only `#rrggbb`, `#rrggbbaa`, `rgb()`, and `rgba()`, so if CSS variables use other forms (`#fff`, color names), `toPdf` rejects them.
 - RTL. The scene is mirrored left to right as on screen, and `paginate` numbers pages from the right strip. The PDF writer draws RTL scenes in bidirectional order.
 - Limitations. The italic of stale aggregations (`fs-grid-stale`) is not in the scene, because `SceneText` has no font style key. Range mode throws like `gridSheet` (only loaded rows exist).
 
@@ -832,6 +832,43 @@ A page counts the outermost rows: records, the groups of the first level, or the
 - The live region says the new value of the focused cell (`messages.cellChanged`) and of no other. A cell that is being edited follows the rule of [cell editing](#cell-editing).
 - A record that comes, goes, or moves is not marked, nor is a value in a row detail, a total, or a pivot.
 
+## Notes on cells
+
+A user leaves a note on a cell, and the app keeps it in the record. `gridNotes` is a separate import, so a grid without notes has none of its code.
+
+```ts
+import { createGrid, gridNotes, type CellNote } from 'flowact/grid';
+
+interface Order { id: string; name: string; qty: number; notes?: Record<string, CellNote | undefined> }
+
+const notes = gridNotes<Order>({
+  read: (r, column) => r.notes?.[column],
+  write: (r, column, note) => ({ ...r, notes: { ...r.notes, [column]: note && { ...note, author: 'Ana', at: new Date().toISOString() } } }),
+});
+const grid = createGrid(container, { source: store, columns, notes });
+grid.openNote('o12', 'qty');       // opens the note of a cell, as Shift+F2 does. False when nothing opens
+```
+
+- `CellNote` is `{ text, author?, at? }`. `at` is ISO 8601 text, shown in the grid's `zone` and `locale`. `write` gets the text alone, or `undefined` when the user deletes the note, and returns the new record. The author and the time come from the app.
+- A note belongs to the record and the column. It stays with them through sorting, filtering, grouping, paging, moved columns, and rows from a server. A cell inside a merged run keeps its own.
+- Each change goes through `source.transact` as one undo step. When `write` or the store throws, the note opens again with the text the user wrote and the reason.
+- Without `write`, without `source.transact`, or where `source.editable` or the column's `editable` says no, a note is read and not changed. A column without `set`, such as a computed one, takes notes.
+- `render(el, note)` draws the text of an open note, for links or formatted text. The author and the time stay above it. Without it the text shows as it is, with its line breaks.
+
+| Action | Pointer | Keyboard |
+|---|---|---|
+| Read | Rest on the cell, or press the mark. The note stays while the pointer is on it | Shift+F2 where the note cannot be changed |
+| Write | Edit in the open note | Shift+F2 on the cell |
+| Save | Save, or a press outside the note | Ctrl/Cmd+Enter, or Tab out of the note |
+| Give up | Cancel | Escape |
+| Delete | Delete in the open note | Shift+F2, then Delete, or save an empty text |
+
+- A finger opens a note by its mark, which is pressed in 24 x 24px. The grid has no cell menu of its own: to let a finger put the first note on a cell, call `openNote` from a menu or a button of the app.
+- The mark is a corner at the top end of the cell, on the left in RTL. It shows in forced colors and in print. Set its color with `--fs-grid-note`.
+- A screen reader reads `messages.openNote` with the cell, and the text when the note opens. The focus returns to the cell when the note closes.
+- `gridSheet` puts the notes in the XLSX file as cell notes with their author, and `readXlsx` of `flowact/export` reads them back. The time of a note is not in the file. CSV has no notes. `gridScene` draws the marks, for PDF and pictures.
+- Make `gridNotes(...)` once, outside the render of a component: a new one makes a new grid. A pivot shows no notes, and the first HTML (`gridFirstView`) has no marks until the grid starts.
+
 ## Column state
 
 A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.
@@ -944,6 +981,7 @@ The CSS variables of the grid and the pivot settings panel point to the shared t
 | `--fs-grid-cell-bg`, `--fs-grid-cell-fg` (`rowClass`, `cellClass`) | None. The class gives the value | Transparent and inherited text. A pinned cell takes `--fs-grid-bg` |
 | `--fs-grid-found-bg`, `--fs-grid-found-fg` (search) | `--fs-warning-subtle`, `--fs-on-warning-subtle` | `#ffefdb`, `#865900`. The current match also takes an inset border in the text colour |
 | `--fs-grid-error` | `--fs-danger` | `#b91c1c` |
+| `--fs-grid-note` (the mark of a [note](#notes-on-cells)) | `--fs-primary` | `#2563eb` |
 | `--fs-grid-muted` | `--fs-muted-fg` | `#6b6b73` |
 | Selected row text, leading bar, top and bottom lines | `--fs-on-selection`, `--fs-selection-bar`, `--fs-selection-outline`, `--fs-selection-line` | Inherited text, `0px` |
 | Focus ring | `--fs-focus-width`, `--fs-focus-offset` (panel listbox) | `2px`, `1px`. Inside for a cell (`-width`) |

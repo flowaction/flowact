@@ -26,6 +26,8 @@ export interface MoveKeys {
   readonly rows: boolean;
   /** Units view: up and down by `snap` minutes on the `time` layout, left and right to another resource. */
   readonly units: boolean;
+  /** `units-period` view, with `units`: left and right go to the next column, with Ctrl or Cmd to the same column of the next group. */
+  readonly columns?: boolean;
   /** Day timeline: left and right by `snap` minutes on the `time` layout, up and down by a day. */
   readonly days: boolean;
 }
@@ -56,7 +58,7 @@ export interface SchedulerMessages {
   /** Announced after navigation; `title` is the shown range. */
   viewShown(view: SchedulerView, title: string): string;
   /** Keyboard help of the grid or the agenda list, by layout; `create` when Enter on a slot starts a new event. */
-  help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
+  help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'units-period' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
   readonly time: string;
   readonly times: string;
   readonly allDay: string;
@@ -155,8 +157,8 @@ export interface SchedulerMessages {
   readonly zoneField: string;
 }
 
-const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', 'resource-two-weeks': 'Resource 2 weeks', 'resource-month': 'Resource month', 'resource-period': 'Resource period', units: 'Units', period: 'Period' };
-const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view === 'resource-two-weeks' ? '2 weeks' : view.replace(/resource-|-agenda/, ''));
+const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', 'resource-two-weeks': 'Resource 2 weeks', 'resource-month': 'Resource month', 'resource-period': 'Resource period', units: 'Units', 'units-period': 'Resource columns', period: 'Period' };
+const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view === 'resource-two-weeks' ? '2 weeks' : view.replace(/resource-|units-|-agenda/, ''));
 const FREQ: Record<Rule['freq'], readonly [string, string]> = {
   YEARLY: ['yearly', 'years'],
   MONTHLY: ['monthly', 'months'],
@@ -196,6 +198,8 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
         return `Left and right arrows move between the events of a resource, up and down arrows to the nearest event of another resource. Space on an event selects it, Enter picks it up to move: left and right arrows move it in time, with Shift they change its end, up and down arrows move it to another resource. F2 edits it, Delete deletes it. Escape on an event goes to its time slot, where arrows move by a step or a resource${create ? ', Enter starts a new event' : ''}, and E or Shift+E goes to the next or previous event.`;
       case 'units':
         return `Up and down arrows move between the events of a resource and into the all-day row, left and right arrows to the nearest event of another resource. Space on an event selects it, Enter picks it up to move: up and down arrows move it by ${snap} minutes, with Shift they change its end, left and right arrows move it to another resource. F2 edits it, Delete deletes it. Escape on an event goes to its time slot, where up and down arrows move by ${snap} minutes and left and right arrows to another resource${create ? ', Enter starts a new event' : ''}, and E or Shift+E goes to the next or previous event.`;
+      case 'units-period':
+        return `Each column is one resource on one day. Up and down arrows move between the events of a column and into the all-day row, left and right arrows to the nearest event of another column, with Control or Command to the same column of the next day or resource. Space on an event selects it, Enter picks it up to move: up and down arrows move it by ${snap} minutes, with Shift they change its end, left and right arrows move it to another column. F2 edits it, Delete deletes it. Escape on an event goes to its time slot, where the arrows move the same way${create ? ', Enter starts a new event' : ''}, and E or Shift+E goes to the next or previous event.`;
       case 'day-timeline':
         return `Left and right arrows move between the events of a day, up and down arrows to the nearest event of another day. Space on an event selects it, Enter picks it up to move: left and right arrows move it by ${snap} minutes, with Shift they change its end, up and down arrows move it by a day. F2 edits it, Delete deletes it. Escape on an event goes to its time slot, where left and right arrows move by ${snap} minutes and up and down arrows by a day${create ? ', Enter opens the editor on a new event' : ''}, and E or Shift+E goes to the next or previous event.`;
       case 'agenda':
@@ -235,7 +239,7 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   keys(k) {
     const shift = k.resize ? SHIFT : '';
     if (k.units) {
-      const across = k.rows ? 'left and right arrows move to another resource' : '';
+      const across = k.rows ? (k.columns ? 'left and right arrows move to the next column, with Control or Command to the same column of the next day or resource' : 'left and right arrows move to another resource') : '';
       if (k.layout !== 'time') return across ? `L${across.slice(1)}` : 'Arrow keys do not move it';
       return `Up and down arrows move by ${k.snap} minutes${shift}${across ? `, ${across}` : ''}`;
     }

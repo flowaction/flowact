@@ -63,6 +63,11 @@ export interface EdgeAccessor {
   connect(source: Id, target: Id, kind?: string, ports?: EdgePorts): EdgeWrite;
   disconnect(id: EdgeId): EdgeWrite;
   setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
+  /**
+   * Gives the edge another node at one end, or another port, and keeps its other values, as one transaction. Only an
+   * accessor an app writes itself needs it, for a graph with `reconnect`: the graph does this for the ones made here.
+   */
+  reconnect?(id: EdgeId, end: 'source' | 'target', node: Id, port?: string): EdgeWrite;
 }
 
 export interface GraphFields<R> {
@@ -89,8 +94,11 @@ export interface EdgeStoreFields<E> {
   readonly kind?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
   readonly sourcePort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
   readonly targetPort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
-  /** The record `connect` adds. Without it the accessor is not writable. */
-  readonly create?: (edge: { readonly source: Id; readonly target: Id; readonly kind?: string } & EdgePorts) => E;
+  /**
+   * The record `connect` adds. Without it the accessor is not writable. When a graph with `clipboard` copies an edge,
+   * `copied` is the record of that edge, so its other values can come along.
+   */
+  readonly create?: (edge: { readonly source: Id; readonly target: Id; readonly kind?: string } & EdgePorts, copied?: E) => E;
 }
 
 export interface GraphRead {
@@ -111,7 +119,8 @@ export function readField<R, V>(r: R, field: Field<R, V>): V | undefined {
   return typeof field === 'object' ? field.read(r) : (r[field as keyof R] as V | undefined);
 }
 
-function writeField<R, V>(r: R, field: Field<R, V>, value: V | undefined): R {
+/** A copy of `r` with the field set, or a key taken off for undefined. */
+export function writeField<R, V>(r: R, field: Field<R, V>, value: V | undefined): R {
   if (typeof field === 'object') return field.write(r, value);
   const next = { ...r } as Record<keyof R, unknown>;
   if (value === undefined) delete next[field as keyof R];
@@ -170,13 +179,13 @@ function findPath(edges: readonly GraphEdge[], from: Id, to: Id): Id[] | null {
 const READ_ONLY: GraphRefusal = { kind: 'read-only' };
 
 /** The ports of `e` that are set, and nothing else. */
-const portsOf = ({ sourcePort, targetPort }: EdgePorts = {}): EdgePorts => ({ ...(sourcePort !== undefined && { sourcePort }), ...(targetPort !== undefined && { targetPort }) });
+export const portsOf = ({ sourcePort, targetPort }: EdgePorts = {}): EdgePorts => ({ ...(sourcePort !== undefined && { sourcePort }), ...(targetPort !== undefined && { targetPort }) });
 
 const duplicate = (edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts = {}, except?: EdgeId): boolean =>
   edges.some((e) => e.id !== except && e.source === source && e.target === target && e.kind === kind && e.sourcePort === ports.sourcePort && e.targetPort === ports.targetPort);
 
 /** The refusal of a new edge `source -> target` of `kind` among `edges`, or null. */
-function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts | undefined, acyclic: boolean): GraphRefusal | null {
+export function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts | undefined, acyclic: boolean): GraphRefusal | null {
   if (source === target) return { kind: 'self' };
   if (duplicate(edges, source, target, kind, ports)) return { kind: 'duplicate' };
   const path = acyclic ? findPath(edges, target, source) : null;
@@ -221,6 +230,22 @@ export function listEdgeId(taken: { has(id: EdgeId): boolean }, owner: Id, index
   return unique(taken, `${String(owner)}:${index}`);
 }
 
+/** Where the edges of an accessor are stored, for the parts of the view that write many at once, in one transaction. */
+export interface EdgeHome {
+  readonly store: Store<unknown>;
+  /** The record each edge is in, and for a list its place there. */
+  readonly at: () => ReadonlyMap<EdgeId, { readonly owner: Id; readonly index: number }>;
+  /** The list of a record, for edges held in lists. */
+  readonly list?: { read(record: unknown): readonly Relation[]; write(record: unknown, list: readonly Relation[]): unknown };
+  /** Each list is on the source of its edges (`points: 'out'`). */
+  readonly out?: boolean;
+  /** The fields of an edge that is a record of its own. */
+  readonly fields?: EdgeStoreFields<unknown>;
+  readonly acyclic: boolean;
+}
+/** The home of each accessor made here. `src/index.ts` does not export it: an accessor an app writes has none. */
+export const edgeHomes = new WeakMap<EdgeAccessor, EdgeHome>();
+
 /**
  * Edges held as `Relation` lists inside node records, or `PortRelation` ones. An entry is one edge: with `points: 'in'` the record holding the
  * list is the target and the entry's `source` the source; with `'out'` the reverse. The edge id is `listEdgeId`'s.
@@ -247,7 +272,7 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
     store.transact((d) => d.update(owner, (r) => writeField<R, readonly Relation[]>(r, field, next(list(r)))), { origin: 'user' });
     return null;
   };
-  return {
+  const accessor: EdgeAccessor = {
     read: () => current().edges,
     subscribe: (listener) => store.subscribe(listener),
     writable: true,
@@ -276,6 +301,8 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
       );
     },
   };
+  edgeHomes.set(accessor, { store, at: () => current().at, acyclic: options.acyclic === true, out, list: { read: list, write: (r: R, l: readonly Relation[]) => writeField(r, field, l) } } as unknown as EdgeHome);
+  return accessor;
 }
 
 /** The record each `storeEdges` edge was read from, so the view's edge editor sees a change to its other values. */
@@ -289,7 +316,7 @@ export const edgeRecords = new WeakMap<GraphEdge, unknown>();
 export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, options: { readonly acyclic?: boolean } = {}): EdgeAccessor {
   const current = cached(store, () => {
     const edges: GraphEdge[] = [];
-    const at = new Map<EdgeId, Id>();
+    const at = new Map<EdgeId, { owner: Id; index: number }>();
     for (const key of store.ids()) {
       const e = store.get(key)!;
       const source = readField<E, Id>(e, fields.source);
@@ -306,7 +333,7 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
       };
       edgeRecords.set(edge, e);
       edges.push(edge);
-      at.set(eid, key);
+      at.set(eid, { owner: key, index: 0 });
     }
     return { edges, at };
   });
@@ -315,7 +342,7 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
     store.transact(fn, { origin: 'user' });
     return null;
   };
-  return {
+  const accessor: EdgeAccessor = {
     read: () => current().edges,
     subscribe: (listener) => store.subscribe(listener),
     writable: create !== undefined,
@@ -327,19 +354,21 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
     },
     disconnect(eid) {
       if (create === undefined) return READ_ONLY;
-      const key = locate(current().at, eid);
-      return write((d) => d.remove(key));
+      const { owner } = locate(current().at, eid);
+      return write((d) => d.remove(owner));
     },
     setKind(eid, kind) {
       if (create === undefined || kindField === undefined) return READ_ONLY;
       const { edges, at } = current();
-      const key = locate(at, eid);
+      const { owner } = locate(at, eid);
       const edge = edges.find((e) => e.id === eid)!;
       if (edge.kind === kind) return null;
       if (duplicate(edges, edge.source, edge.target, kind, edge, eid)) return { kind: 'duplicate' };
-      return write((d) => d.update(key, (r) => writeField<E, string>(r, kindField, kind)));
+      return write((d) => d.update(owner, (r) => writeField<E, string>(r, kindField, kind)));
     },
   };
+  edgeHomes.set(accessor, { store, at: () => current().at, acyclic: options.acyclic === true, fields } as unknown as EdgeHome);
+  return accessor;
 }
 
 /**

@@ -792,6 +792,11 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.graph.getSelection().length),
         expect: 3,
       },
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.set({ collapsed: { ids: [2] } })),
+        shows: (tab) => tab.evaluate(() => window.graph.getCollapsed()),
+        expect: { ids: [2] },
+      },
       filter: {
         change: (tab) => tab.evaluate(() => window.demo.set({ filter: (r) => r.id <= 5 })),
         shows: (tab) => tab.evaluate(() => [window.graph.scrollToNode(5), window.graph.scrollToNode(6)]),
@@ -806,8 +811,11 @@ const COMPONENTS = {
     recreate: { keys: 'label', change: (tab) => tab.evaluate(() => window.demo.label('Renamed network')) },
     events: {
       // `?open` adds the open handler, which the page leaves out otherwise, as an app with no detail screen does.
-      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?open&menu=pass`,
+      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?layered&groups&open&menu=pass`,
       act: async (tab) => {
+        await tab.click('.fs-graph-node[data-id="2"]');
+        await tab.keyboard.press('Space');
+        await frames(tab);
         await tab.click('.fs-graph-node[data-id="1"]', { button: 'right' });
         await tab.click('.fs-graph-node[data-id="1"]');
         await frames(tab);
@@ -816,8 +824,8 @@ const COMPONENTS = {
         await tab.evaluate(() => window.graph.fit());
         await frames(tab);
       },
-      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]), window.views.map((v) => ["view", v]))',
-      fired: { onSelectionChange: 'selection', onViewChange: 'view', onOpen: 'open', onMenu: 'menu' },
+      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]), window.collapses.map((c) => ["collapsed", c]), window.views.map((v) => ["view", v]))',
+      fired: { onSelectionChange: 'selection', onCollapsedChange: 'collapsed', onViewChange: 'view', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: graphTemplates,

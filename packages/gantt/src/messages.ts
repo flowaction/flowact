@@ -86,6 +86,14 @@ export interface GanttMessages {
   progressSaved?(name: string, progress: number): string;
   /** A grid row dropped `place` the row named `target`. Optional, so a table written before it existed still fits; the default is used. */
   moved?(name: string, place: RowPlace, target: string): string;
+  /** `count` tasks copied, the ones under them included (`GanttOptions.clipboard`). Optional like `moved`. */
+  copied?(count: number): string;
+  /** `count` tasks cut: the next paste moves them. Optional like `moved`. */
+  cut?(count: number): string;
+  /** `count` tasks pasted, with `links` links between them, 0 for tasks a cut moved. Optional like `moved`. */
+  pasted?(count: number, links: number): string;
+  /** A paste with no tasks to paste. Optional like `moved`. */
+  readonly pasteNothing?: string;
   /** Ctrl/Cmd+Z or redo on the timeline. Optional like `moved`. */
   history?(kind: 'undo' | 'redo'): string;
   /** The zoom level a `+` or `-` key on the timeline shows, by its name in `zoomLevels`. Optional like `moved`. */
@@ -285,6 +293,10 @@ export const DEFAULT_MESSAGES: Required<GanttMessages> = {
   progressAt: percent,
   progressSaved: (name, p) => `Saved ${name}, progress ${percent(p)}`,
   moved: (name, place, target) => `Moved ${name} ${place} ${target}`,
+  copied: (n) => `Copied ${n} ${n === 1 ? 'task' : 'tasks'}`,
+  cut: (n) => `Cut ${n} ${n === 1 ? 'task' : 'tasks'}. Paste moves ${n === 1 ? 'it' : 'them'}`,
+  pasted: (n, links) => `Pasted ${n} ${n === 1 ? 'task' : 'tasks'}${links ? `, ${links} ${links === 1 ? 'link' : 'links'}` : ''}`,
+  pasteNothing: 'Nothing to paste',
   history: (kind) => (kind === 'undo' ? 'Undone' : 'Redone'),
   zoom: (level) => `Zoom level ${level}`,
   cannotSplit: (name) => `Not split: ${name} has no work on one side of that time`,

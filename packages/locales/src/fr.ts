@@ -99,6 +99,12 @@ const grid: LanguagePack['grid'] = {
   editValue: (header) => `Modifier ${header}`,
   toggleDetail: (open, name) => `${open ? 'Afficher' : 'Masquer'} les détails\u00a0: ${name}`,
   detailOf: (name) => `Détails\u00a0: ${name}`,
+  openNote: 'Ouvrir la note',
+  noteOn: (header) => `Note sur ${header}`,
+  editNote: 'Modifier',
+  deleteNote: 'Supprimer',
+  saveNote: 'Enregistrer',
+  cancelNote: 'Annuler',
   sortPriority: (header, priority) => `${header}, niveau de tri ${priority}`,
   columnMenu: (header) => `Menu de la colonne ${header}`,
   groupByColumn: 'Regrouper par cette colonne',
@@ -373,6 +379,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `Enregistré\u00a0: ${name}, avancement ${percent(p)}`,
   moved: (name, place, target) => `Déplacement effectué\u00a0: ${name}, ${placed(place)} ${target}`,
+  copied: (count) => n(count, 'tâche copiée', 'tâches copiées'),
+  cut: (count) => `${n(count, 'tâche coupée', 'tâches coupées')}. Coller ${count === 1 ? 'la' : 'les'} déplace`,
+  pasted: (count, links) => `${n(count, 'tâche collée', 'tâches collées')}${links ? `, ${n(links, 'lien')}` : ''}`,
+  pasteNothing: 'Rien à coller',
   history,
   zoom: (level) => `Niveau de zoom ${level}`,
   cannotSplit: (name) => `Fractionnement impossible\u00a0: ${name} n’a pas de travail d’un côté de cette heure`,
@@ -459,6 +469,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'Mois par ressource',
   'resource-period': 'Période par ressource',
   units: 'Ressources en colonnes',
+  'units-period': 'Ressources par jour',
   period: 'Période',
 };
 /** A step of a view with `précédent` or `suivant`, which agree with the length it goes by. */
@@ -500,6 +511,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `${SIDEWAYS} pour passer d’un événement à l’autre d’une ressource, ${UPRIGHT} pour aller à l’événement le plus proche d’une autre ressource. ${pick(`${SIDEWAYS} pour le déplacer dans le temps${SHIFT}, ${UPRIGHT} pour le placer sur une autre ressource`)} ${slot('touches fléchées pour avancer d’un cran ou d’une ressource')}`;
       case 'units':
         return `${UPRIGHT} pour passer d’un événement à l’autre d’une ressource et à la ligne des journées entières, ${SIDEWAYS} pour aller à l’événement le plus proche d’une autre ressource. ${pick(`${UPRIGHT} pour le décaler de ${snap} minutes${SHIFT}, ${SIDEWAYS} pour le placer sur une autre ressource`)} ${slot(`${UPRIGHT} pour avancer de ${snap} minutes, ${SIDEWAYS} pour changer de ressource`)}`;
+      case 'units-period':
+        return `Chaque colonne est une ressource pour un jour. ${UPRIGHT} pour passer d’un événement à l’autre d’une colonne et à la ligne des journées entières, ${SIDEWAYS} pour aller à l’événement le plus proche d’une autre colonne, avec Ctrl ou Cmd à la même colonne du jour ou de la ressource qui suit. ${pick(`${UPRIGHT} pour le décaler de ${snap} minutes${SHIFT}, ${SIDEWAYS} pour le placer dans une autre colonne`)} ${slot(`${UPRIGHT} pour avancer de ${snap} minutes, ${SIDEWAYS} pour changer de colonne`)}`;
       case 'day-timeline':
         return `${SIDEWAYS} pour passer d’un événement à l’autre d’un jour, ${UPRIGHT} pour aller à l’événement le plus proche d’un autre jour. ${pick(`${SIDEWAYS} pour le décaler de ${snap} minutes${SHIFT}, ${UPRIGHT} pour le décaler d’un jour`)} ${slot(`${SIDEWAYS} pour avancer de ${snap} minutes, ${UPRIGHT} d’un jour`)}`;
       case 'agenda':
@@ -539,7 +552,7 @@ const scheduler: LanguagePack['scheduler'] = {
   keys(k) {
     const shift = k.resize ? SHIFT : '';
     if (k.units) {
-      const across = k.rows ? `${SIDEWAYS} pour changer de ressource` : '';
+      const across = k.rows ? `${SIDEWAYS} pour ${k.columns ? 'passer à la colonne suivante, avec Ctrl ou Cmd à la même colonne du jour ou de la ressource qui suit' : 'changer de ressource'}` : '';
       if (k.layout !== 'time') return across || 'Les touches fléchées ne le déplacent pas';
       return `${UPRIGHT} pour décaler de ${k.snap} minutes${shift}${across ? `, ${across}` : ''}`;
     }
@@ -764,6 +777,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'critique' : name);
 const node = (count: number | string): string => n(count, 'nœud');
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${n(edges, 'lien')}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'graphe',
   help: 'Touches fléchées pour aller au nœud le plus proche dans cette direction, Début et Fin pour aller au premier et au dernier nœud. ] et [ pour aller aux liens sortants et entrants. Sur un lien, Entrée pour aller à l’autre extrémité, Échap pour revenir. Plus et Moins pour zoomer. L sur un nœud pour créer un lien\u00a0: touches fléchées pour choisir la cible, K pour choisir le type, Entrée pour lier, Échap pour annuler. Sur un lien, K pour changer le type, Suppr pour le supprimer, F2 pour ouvrir son éditeur s’il en a un. Entrée sur un nœud déplaçable pour le déplacer\u00a0: touches fléchées pour le déplacer, Entrée pour enregistrer, Échap pour annuler. R sur un nœud redimensionnable pour le redimensionner de la même façon. F2 sur un nœud pour ouvrir son éditeur s’il en a un, N pour ajouter un nœud là où c’est possible. Espace pour ajouter un nœud à la sélection ou l’en retirer, Maj+Espace pour sélectionner la suite depuis le dernier. Sur un nœud groupe, Espace pour le réduire ou le développer, Ctrl+Espace pour le sélectionner. Là où un cadre peut sélectionner des nœuds, Ctrl+A pour tous les sélectionner, Échap pour effacer la sélection. Déplacer un nœud sélectionné déplace tous les nœuds sélectionnés. Ctrl+Entrée sur un nœud pour demander à l’application de l’ouvrir. P sur un nœud pour choisir son parent\u00a0: touches fléchées pour choisir, Entrée pour enregistrer, Suppr pour retirer le parent, Échap pour annuler.',
@@ -810,6 +825,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (name) => `${name} est en lecture seule`,
   selected: 'sélectionné',
   selection: (selected, count) => `${selected ? 'Sélectionné' : 'Non sélectionné'}, ${count} dans la sélection.`,
+  historyHelp: 'Ctrl+Z pour annuler, avec Maj en plus pour rétablir.',
+  removalHelp: 'Suppr sur un nœud pour le supprimer avec ses liens. S’il est sélectionné, tous les nœuds sélectionnés sont supprimés.',
+  clipboardHelp: 'Ctrl+C pour copier un nœud ou les nœuds sélectionnés, Ctrl+V pour les coller, Ctrl+D pour les dupliquer. Ctrl+X pour les couper là où des nœuds peuvent être supprimés.',
+  history,
+  removed: (name, edges) => `Supprimé\u00a0: ${name}${links(edges)}`,
+  copied: (name) => `Copié\u00a0: ${name}`,
+  pasted: (name, edges) => `Collé\u00a0: ${name}${links(edges)}`,
+  pasteNothing: 'Rien à coller',
+  reconnectHelp: 'Sur un lien, S pour déplacer son début et T pour déplacer sa fin\u00a0: touches fléchées pour choisir le nœud, Entrée pour enregistrer, Échap pour annuler.',
+  reconnecting: (edge, end) => `Déplacement ${end === 'source' ? 'du début' : 'de la fin'}\u00a0: ${edge}`,
+  cannotConnect: (edge) => `Liaison impossible\u00a0: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

@@ -414,6 +414,15 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     create: {
         type: PropType<Options["create"]>;
     };
+    editor: {
+        type: PropType<Options["editor"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    createCopy: {
+        type: PropType<Options["createCopy"]>;
+    };
     connection: {
         type: PropType<Options["connection"]>;
     };
@@ -626,6 +635,15 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     create: {
         type: PropType<Options["create"]>;
     };
+    editor: {
+        type: PropType<Options["editor"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    createCopy: {
+        type: PropType<Options["createCopy"]>;
+    };
     connection: {
         type: PropType<Options["connection"]>;
     };
@@ -731,8 +749,29 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     canResize: {
         type: PropType<Options["canResize"]>;
     };
+    history: {
+        type: PropType<Options["history"]>;
+    };
+    removal: {
+        type: PropType<Options["removal"]>;
+    };
+    canRemove: {
+        type: PropType<Options["canRemove"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    reconnect: {
+        type: PropType<Options["reconnect"]>;
+    };
+    canConnect: {
+        type: PropType<Options["canConnect"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
+    };
+    collapsed: {
+        type: PropType<CollapsedRows>;
     };
     boxSelection: {
         type: BooleanConstructor;
@@ -749,6 +788,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodes: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
     viewChange: (_: GraphView) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
@@ -827,8 +867,29 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     canResize: {
         type: PropType<Options["canResize"]>;
     };
+    history: {
+        type: PropType<Options["history"]>;
+    };
+    removal: {
+        type: PropType<Options["removal"]>;
+    };
+    canRemove: {
+        type: PropType<Options["canRemove"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    reconnect: {
+        type: PropType<Options["reconnect"]>;
+    };
+    canConnect: {
+        type: PropType<Options["canConnect"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
+    };
+    collapsed: {
+        type: PropType<CollapsedRows>;
     };
     boxSelection: {
         type: BooleanConstructor;
@@ -843,6 +904,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     onOpen?: (_: OpenInfo<any>) => any;
     onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: GraphView) => any;
 }>, {
     fit: boolean;
@@ -951,6 +1013,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     flashChanges: {
         type: BooleanConstructor;
+    };
+    notes: {
+        type: PropType<GridOptions<AnyRecord>["notes"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
@@ -1119,6 +1184,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     flashChanges: {
         type: BooleanConstructor;
+    };
+    notes: {
+        type: PropType<GridOptions<AnyRecord>["notes"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
@@ -1895,6 +1963,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resourcePeriod: {
         type: PropType<Options["resourcePeriod"]>;
     };
+    unitsPeriod: {
+        type: PropType<Options["unitsPeriod"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -2068,6 +2139,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     resourcePeriod: {
         type: PropType<Options["resourcePeriod"]>;
+    };
+    unitsPeriod: {
+        type: PropType<Options["unitsPeriod"]>;
     };
     zone: {
         type: StringConstructor;

@@ -75,6 +75,9 @@ export async function checkUi(dir, pages, { rows, runs = 5, budgetMs, cpu = 1, m
 					// Evaluated, not added as a script tag: a page under a strict CSP refuses inline scripts.
 					await tab.evaluate(axeSource);
 					a11y = await tab.evaluate(async (exclude) => {
+						// A color on its way to another one has the contrast of neither. A spinner never ends, so it is not waited for.
+						const ending = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime));
+						await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((done) => setTimeout(done, 2000))]);
 						const context = exclude.length ? { include: [document], exclude: exclude.map((s) => [s]) } : document;
 						const r = await window.axe.run(context, { resultTypes: ['violations'] });
 						// Two results that are not defects. axe counts the text of an open tree item's children as its own label, while

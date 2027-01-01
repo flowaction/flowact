@@ -18,11 +18,15 @@
  * the page apply every reported one, `?open` adds an open handler and `?open=prevent` one that also stops the graph's
  * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
  * callbacks were given.
+ * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
+ * `?edit` turns on undo, delete and copy by key; `&keep=5` refuses to delete those ids, and `&links` keeps the edges of the grid in a
+ * store of their own, `window.links`, each with a `note` its copy gets too.
+ * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphMinimap, graphPorts, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -86,6 +90,18 @@ const view = { ...(LOCALE.locale !== undefined && { locale: LOCALE.locale }), ..
 const grid = tasks ? undefined : createStore<GridNode>({ getId: (n) => n.id, records: late ? [] : records() });
 if (late) Object.assign(window, { arrive: () => grid!.transact((d) => records().forEach((r) => d.add(r))) });
 let added = grid?.ids().length ?? 0;
+interface Link { readonly id: string; readonly from: Id; readonly to: Id; readonly kind?: string; readonly note: string }
+let linked = 0;
+const links = grid && params.has('links')
+  ? createStore<Link>({ getId: (l) => l.id, records: records().flatMap((r) => r.after.map((a) => ({ id: `l${linked++}`, from: a.source, to: r.id, ...(a.kind && { kind: a.kind }), note: `${a.source}-${r.id}` }))) })
+  : undefined;
+if (links) Object.assign(window, { links });
+const edit = params.has('edit') && grid && {
+  history: graphHistory,
+  removal: graphRemoval,
+  clipboard: graphClipboard<GridNode>({ copy: (r) => ({ ...r, id: added, title: `Copy ${added++}` }) }),
+  ...(params.has('keep') && { canRemove: (q: { records: readonly GridNode[] }) => !q.records.some((r) => params.get('keep')!.split(',').includes(String(r.id))) }),
+};
 /** The node editor: one input for the title; Save writes the title alone, and nothing when it is unchanged. */
 const nodeEditor: GraphOptions<GridNode>['nodeEditor'] = (el, record) => {
   const input = document.createElement('input');
@@ -114,6 +130,8 @@ export const onOpen = (open: OpenInfo<Node>): void => {
   opens.push({ id: open.id, part: open.part, type: open.event.type, name: nodeText(open.record) });
   if (params.get('open') === 'prevent') open.event.preventDefault();
 };
+/** The collapsed groups the graph reported, in order. */
+export const collapses: CollapsedRows[] = [];
 /** Views the graph reported, in order. */
 export const views: GraphView[] = [];
 /** `?node=controls`: the vanilla page draws a button and a text field in every node, as an app with its own controls does. */
@@ -123,10 +141,17 @@ export const startSelection = params.has('selection') ? params.get('selection')!
 /** `?lock=all` locks every record, `?lock=1,2` those ids, as the shared edit-guard rules ask of every view. */
 const lock = params.get('lock');
 const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) => lock.split(',').includes(String((r as GridNode).id)));
+const deny = params.get('deny')?.split(',');
+const joins = {
+  ...(params.has('reconnect') && { reconnect: graphReconnect }),
+  ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
+};
 /** What every page passes besides its own data: the texts, the selection and open signals, and the edit guard. */
 const signals = {
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
+  ...(params.has('collapsed') && { collapsed: { ids: params.get('collapsed')!.split(',').map(Number) } }),
+  onCollapsedChange: (c: CollapsedRows) => void collapses.push(c),
   onViewChange: (view: GraphView) => void views.push(view),
   ...(params.has('box') && { boxSelection: true }),
   ...(ports && { ports: graphPorts<Node>(() => [{ id: 'in', side: 'left', label: 'In' }, { id: 'out', side: 'right', label: 'Out' }, { id: 'else', side: 'bottom', at: 0.75, label: 'Else' }]) }),
@@ -135,6 +160,7 @@ const signals = {
   ...(params.has('open') && { onOpen }),
   ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
+  ...joins,
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),
 };
@@ -143,7 +169,7 @@ export const options = (
   grid
     ? {
         store: grid,
-        fields: { id: (n: GridNode) => n.id, edges: listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
+        fields: { id: (n: GridNode) => n.id, edges: links ? storeEdges(links, { id: (l) => l.id, source: 'from', target: 'to', kind: 'kind', create: ({ source, target, kind }, copied) => ({ note: '', ...copied, id: `l${linked++}`, from: source, to: target, ...(kind !== undefined && { kind }) }) }) : listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
         label: 'Task network',
         kinds: ['up', 'next'],
         nodeText: (id: number) => grid.get(id) && { name: grid.get(id)!.title },
@@ -151,6 +177,7 @@ export const options = (
         ...(params.has('readonly') ? {} : { nodeEditor, palette }),
         ...(groups && params.has('containers') && { container: () => 'group' as const }),
         ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
+        ...edit,
         ...view,
         ...signals,
       }
@@ -182,7 +209,7 @@ export interface GraphDemo {
   locale(locale: string): void;
   /** Shows these nodes as selected, through the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
-  /** Sets `filter` and `view` as an app does, through the props on the wrapper pages. */
-  set(props: Pick<GraphOptions<Node>, 'filter' | 'view'>): void;
+  /** Sets these as an app does, through the props on the wrapper pages. */
+  set(props: Pick<GraphOptions<Node>, 'collapsed' | 'filter' | 'view'>): void;
   unmount(): void;
 }

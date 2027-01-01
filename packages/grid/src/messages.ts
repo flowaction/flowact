@@ -157,6 +157,14 @@ export interface GridMessages {
   toggleDetail?(open: boolean, name: string): string;
   /** Name of the detail area itself. */
   detailOf?(name: string): string;
+  /** Name of the mark of a cell that has a note, which is also read with the cell. */
+  readonly openNote?: string;
+  /** Name of an open note and of its text field, with the cell's column header. */
+  noteOn?(header: string): string;
+  readonly editNote?: string;
+  readonly deleteNote?: string;
+  readonly saveNote?: string;
+  readonly cancelNote?: string;
   /** Header name while several sort keys apply. */
   sortPriority(header: string, priority: number): string;
   columnMenu(header: string): string;
@@ -312,6 +320,12 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   editValue: (header) => `Edit ${header}`,
   toggleDetail: (open, name) => `${open ? 'Show' : 'Hide'} details of ${name}`,
   detailOf: (name) => `Details of ${name}`,
+  openNote: 'Open note',
+  noteOn: (header) => `Note on ${header}`,
+  editNote: 'Edit',
+  deleteNote: 'Delete',
+  saveNote: 'Save',
+  cancelNote: 'Cancel',
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
   columnMenu: (header) => `${header} column menu`,
   groupByColumn: 'Group by this column',

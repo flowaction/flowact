@@ -5,6 +5,8 @@ export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, PlainGrid, PlainGridOptions, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
 export { DETAIL_COLUMN, MOVE_COLUMN, NUMBER_COLUMN, SELECT_COLUMN, createGrid, createPlainGrid } from './grid.ts';
 export type { GridClipboard } from './parts/clipboard.ts';
+export type { CellNote, GridNotes, GridNotesOptions } from './parts/notes.ts';
+export { gridNotes } from './parts/notes.ts';
 export type { SelectionSummary } from './parts/summary.ts';
 export type { GridPage, GridPageInfo, GroupTotals, PinnedRows } from './rows.ts';
 export { gridFirstView } from './first-view.ts';

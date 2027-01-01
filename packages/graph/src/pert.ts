@@ -34,7 +34,7 @@ import { formatLag, lagOf, parseLag, type DurationUnits, type Lag, type LagText 
 import { icon } from '@flowact/time-editor/icons';
 import { BADGE_CSS } from '@flowact/ui-css';
 import { addUnits, timeScale, unitStart, xOf, type TimeScale, type ZoomLevel } from '@flowact/timeline';
-import { listEdgeId, listEdges, readGraph, type EdgeAccessor, type EdgeWrite, type GraphFields, type Point } from './contract.ts';
+import { edgeHomes, listEdgeId, listEdges, readGraph, type EdgeAccessor, type EdgeWrite, type GraphFields, type Point } from './contract.ts';
 import { adoptStyle } from './adopt-style.ts';
 import { containersOf, layered } from './layered.ts';
 import { rowPaths } from './rows.ts';
@@ -192,7 +192,7 @@ function predecessorEdges<R>(store: Store<R>, id: (record: R) => Id, field: NonN
       ),
   };
   const base = listEdges(store, id, relations, { acyclic: true });
-  return {
+  const accessor: EdgeAccessor = {
     read: base.read,
     subscribe: base.subscribe,
     writable,
@@ -200,6 +200,8 @@ function predecessorEdges<R>(store: Store<R>, id: (record: R) => Id, field: NonN
     disconnect: (eid) => (writable ? base.disconnect(eid) : READ_ONLY),
     setKind: (eid, kind) => (writable ? base.setKind(eid, linkType(kind)) : READ_ONLY),
   };
+  edgeHomes.set(accessor, edgeHomes.get(base)!);
+  return accessor;
 }
 
 /**

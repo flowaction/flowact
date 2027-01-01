@@ -71,12 +71,14 @@ const COMPONENTS = [
   // over several columns and the mark of a change. Each is a part that only this grid holds, and 1,370 B of it is below.
   // +270 B: what a wide cell covers is left out of a fill and of the search, and the editor of a cell that takes no
   // edit any more leaves an edited row alone. 83 B of it is below.
-  ['createGrid', 'grid', 41_265, 83_714],
+  // +109 B: the places notes on cells are called from, and their texts. The notes come with `gridNotes`.
+  ['createGrid', 'grid', 41_265, 83_823],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
   // +1,370 B: the places those parts are called from, and their texts.
-  ['createPlainGrid', 'grid', 41_265, 62_645],
+  // +93 B: the same places for notes.
+  ['createPlainGrid', 'grid', 41_265, 62_738],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -151,7 +153,10 @@ const COMPONENTS = [
   // +131 B: the rules of a link and its choosing come from the package the Scheduler shares them in.
   // +1,411 B: the plain grid's places and texts above.
   // +130 B: half of it the plain grid's part above, half from before it.
-  ['createGantt', 'gantt', 84_308, 135_035],
+  // +166 B: the plain grid's places for notes.
+  // +362 B: `clipboard`, its three methods, and its messages. What does the copying is a separate export,
+  // `taskClipboard` (about 1,760 B), so only a Gantt that passes it has it.
+  ['createGantt', 'gantt', 84_308, 135_528],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -198,7 +203,9 @@ const COMPONENTS = [
   // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
   // +266 B: the places where `links` hooks in. The links themselves come with `schedulerLinks`.
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
-  ['createScheduler', 'scheduler', 57_511, 85_534],
+  // +1,861 B: `unitsPeriod`, the time grid with a column for each resource on each day, its header rows, and the keys
+  // that go through them. Every Scheduler carries it.
+  ['createScheduler', 'scheduler', 57_511, 87_395],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -286,7 +293,9 @@ const COMPONENTS = [
   // +25 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // +2,242 B: layered layout and routing that follow the ports of a node, a link that names its ports, and the places the
   // minimap, the resize handles and the ports plug into. Each of the three is its own import and is not in here.
-  ['createGraph', 'graph', 22_569, 41_495],
+  // +1,059 B: folded nodes as data, and the places where history, removal, the clipboard and moving an end of an edge
+  // plug in. Each of the four is its own import and is not in here.
+  ['createGraph', 'graph', 22_569, 42_554],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.

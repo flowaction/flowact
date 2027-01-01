@@ -125,6 +125,9 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     groupBy?: GanttOptions<R, U>['groupBy'];
     defaultDuration?: number | undefined;
     create?: GanttOptions<R, U>['create'];
+    editor?: GanttOptions<R, U>['editor'];
+    clipboard?: GanttOptions<R, U>['clipboard'];
+    createCopy?: GanttOptions<R, U>['createCopy'];
     connection?: GanttOptions<R, U>['connection'];
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
@@ -189,11 +192,19 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     ports?: GraphOptions<R>['ports'];
     minNodeSize?: GraphOptions<R>['minNodeSize'];
     canResize?: GraphOptions<R>['canResize'];
+    history?: GraphOptions<R>['history'];
+    removal?: GraphOptions<R>['removal'];
+    canRemove?: GraphOptions<R>['canRemove'];
+    clipboard?: GraphOptions<R>['clipboard'];
+    reconnect?: GraphOptions<R>['reconnect'];
+    canConnect?: GraphOptions<R>['canConnect'];
     selection?: readonly Id[] | undefined;
+    collapsed?: CollapsedRows | undefined;
     boxSelection?: boolean | undefined;
     filter?: GraphOptions<R>['filter'];
     view?: GraphView | undefined;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly viewChange: EventEmitter<GraphView>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
@@ -253,6 +264,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     rowEditing?: GridOptions<R>['rowEditing'];
     rowNumbers?: GridOptions<R>['rowNumbers'];
     flashChanges?: GridOptions<R>['flashChanges'];
+    notes?: GridOptions<R>['notes'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
@@ -510,6 +522,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
     period?: SchedulerOptions<R, U>['period'];
     resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
+    unitsPeriod?: SchedulerOptions<R, U>['unitsPeriod'];
     zone?: string | undefined;
     now?: SchedulerOptions<R, U>['now'];
     snapMinutes?: number | undefined;

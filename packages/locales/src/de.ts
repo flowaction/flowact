@@ -107,6 +107,12 @@ const grid: LanguagePack['grid'] = {
   editValue: edit,
   toggleDetail: (open, name) => `Details zu ${name} ${open ? 'einblenden' : 'ausblenden'}`,
   detailOf: (name) => `Details zu ${name}`,
+  openNote: 'Notiz öffnen',
+  noteOn: (header) => `Notiz zu ${header}`,
+  editNote: 'Bearbeiten',
+  deleteNote: 'Löschen',
+  saveNote: 'Speichern',
+  cancelNote: 'Abbrechen',
   sortPriority: (header, priority) => `${header}, Sortierpriorität ${priority}`,
   columnMenu: (header) => `Spaltenmenü für ${header}`,
   groupByColumn: 'Nach dieser Spalte gruppieren',
@@ -389,6 +395,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `${name} gespeichert, Fortschritt ${percent(p)}`,
   moved: (name, place, target) => `${name} verschoben: ${placed(place, target)}`,
+  copied: (count) => `${tasks(count)} kopiert`,
+  cut: (count) => `${tasks(count)} ausgeschnitten. Einfügen verschiebt ${count === 1 ? 'ihn' : 'sie'}`,
+  pasted: (count, links) => `${tasks(count)}${links ? ` und ${counted(links, 'Verknüpfung', 'Verknüpfungen')}` : ''} eingefügt`,
+  pasteNothing: 'Nichts zum Einfügen vorhanden',
   history,
   zoom: (level) => `Zoomstufe ${level}`,
   cannotSplit: (name) => `Nicht geteilt: ${name} hat auf einer Seite dieses Zeitpunkts keine Arbeit`,
@@ -475,6 +485,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'Ressourcen: Monat',
   'resource-period': 'Ressourcen: Zeitraum',
   units: 'Ressourcenspalten',
+  'units-period': 'Ressourcen je Tag',
   period: 'Zeitraum',
 };
 const PREVIOUS = { day: 'Vorheriger Tag', week: 'Vorherige Woche', month: 'Vorheriger Monat', quarter: 'Vorheriges Quartal', year: 'Vorheriges Jahr', period: 'Vorheriger Zeitraum' } as const;
@@ -483,7 +494,7 @@ const NEXT = { day: 'Nächster Tag', week: 'Nächste Woche', month: 'Nächster M
 const stepText = (view: View, days: number, names: Readonly<Record<keyof typeof NEXT, string>>, some: string): string => {
   if (view === 'agenda') return days === 1 ? names.day : `${some} ${days} Tage`;
   if (view === 'resource-two-weeks') return `${some} 2 Wochen`;
-  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|-agenda/, '') as keyof typeof NEXT)];
+  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|units-|-agenda/, '') as keyof typeof NEXT)];
 };
 const nth = (n: number): string => (n === -1 ? 'letzten' : n === -2 ? 'vorletzten' : n < 0 ? `${-n}.-letzten` : `${n}.`);
 const events = (count: number): string => counted(count, 'Termin', 'Termine');
@@ -520,6 +531,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `Pfeil nach links und rechts wechseln zwischen den Terminen einer Ressource, Pfeil nach oben und unten zum nächstgelegenen Termin einer anderen Ressource. ${pick('Pfeil nach links und rechts verschieben ihn zeitlich, mit Umschalt ändern sie sein Ende, Pfeil nach oben und unten verschieben ihn zu einer anderen Ressource')} ${slot('Pfeiltasten um einen Schritt oder eine Ressource weiter')}`;
       case 'units':
         return `Pfeil nach oben und unten wechseln zwischen den Terminen einer Ressource und in die Zeile für ganztägige Termine, Pfeil nach links und rechts zum nächstgelegenen Termin einer anderen Ressource. ${pick(`Pfeil nach oben und unten verschieben ihn um ${by}, mit Umschalt ändern sie sein Ende, Pfeil nach links und rechts verschieben ihn zu einer anderen Ressource`)} ${slot(`Pfeil nach oben und unten um ${by} weiter und Pfeil nach links und rechts zu einer anderen Ressource`)}`;
+      case 'units-period':
+        return `Jede Spalte ist eine Ressource an einem Tag. Pfeil nach oben und unten wechseln zwischen den Terminen einer Spalte und in die Zeile für ganztägige Termine, Pfeil nach links und rechts zum nächstgelegenen Termin einer anderen Spalte, mit Strg oder Cmd zur gleichen Spalte des nächsten Tages oder der nächsten Ressource. ${pick(`Pfeil nach oben und unten verschieben ihn um ${by}, mit Umschalt ändern sie sein Ende, Pfeil nach links und rechts verschieben ihn in eine andere Spalte`)} ${slot(`Pfeil nach oben und unten um ${by} weiter und Pfeil nach links und rechts zu einer anderen Spalte`)}`;
       case 'day-timeline':
         return `Pfeil nach links und rechts wechseln zwischen den Terminen eines Tages, Pfeil nach oben und unten zum nächstgelegenen Termin eines anderen Tages. ${pick(`Pfeil nach links und rechts verschieben ihn um ${by}, mit Umschalt ändern sie sein Ende, Pfeil nach oben und unten verschieben ihn um einen Tag`)} ${slot(`Pfeil nach links und rechts um ${by} und Pfeil nach oben und unten um einen Tag weiter`)}`;
       case 'agenda':
@@ -559,7 +572,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = 'Pfeil nach links und rechts verschieben';
     const upright = 'Pfeil nach oben und unten verschieben';
     if (k.units) {
-      const across = k.rows ? `${sideways} zu einer anderen Ressource` : '';
+      const across = k.rows ? `${sideways} ${k.columns ? 'zur nächsten Spalte, mit Strg oder Cmd zur gleichen Spalte des nächsten Tages oder der nächsten Ressource' : 'zu einer anderen Ressource'}` : '';
       if (k.layout !== 'time') return across || 'Verschieben mit Pfeiltasten nicht möglich';
       return `${upright} um ${by}${shift}${across ? `, ${across}` : ''}`;
     }
@@ -785,6 +798,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'kritisch' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${edges} ${edges === 1 ? 'Verbindung' : 'Verbindungen'}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'Diagramm',
   help: 'Pfeiltasten wechseln zum nächstgelegenen Knoten in dieser Richtung, Pos1 und Ende zum ersten und letzten Knoten. ] und [ wechseln zu den ausgehenden und eingehenden Verbindungen; auf einer Verbindung wechselt Eingabetaste zum anderen Ende und Esc zurück. Plus und Minus ändern den Zoom. L auf einem Knoten beginnt eine Verbindung: Pfeiltasten wählen das Ziel, K die Art, Eingabetaste verbindet, Esc bricht ab. Auf einer Verbindung ändert K die Art, Entf löscht sie, und F2 öffnet ihren Editor, sofern vorhanden. Eingabetaste auf einem verschiebbaren Knoten beginnt das Verschieben: Pfeiltasten verschieben ihn, Eingabetaste speichert, Esc bricht ab. R auf einem Knoten mit änderbarer Größe beginnt ebenso die Größenänderung. F2 auf einem Knoten öffnet seinen Editor, sofern vorhanden, und N fügt einen Knoten hinzu, wo das möglich ist. Leertaste nimmt einen Knoten in die Auswahl auf oder entfernt ihn daraus, Umschalt+Leertaste wählt alle ab dem letzten aus; auf einem Gruppenknoten reduziert oder erweitert Leertaste ihn, und Strg+Leertaste wählt ihn aus. Wo ein Auswahlrahmen Knoten auswählen kann, wählt Strg+A alle Knoten aus, und Esc hebt die Auswahl auf. Beim Verschieben eines ausgewählten Knotens werden alle ausgewählten Knoten verschoben. Strg+Eingabetaste auf einem Knoten öffnet ihn in der App. P auf einem Knoten wählt den übergeordneten Knoten: Pfeiltasten wählen, Eingabetaste speichert, Entf entfernt den übergeordneten Knoten, Esc bricht ab.',
@@ -831,6 +846,17 @@ const graph: LanguagePack['graph'] = {
   readOnly,
   selected: 'ausgewählt',
   selection: kanban.selection,
+  historyHelp: 'Strg+Z macht rückgängig, mit Umschalt wird wiederholt.',
+  removalHelp: 'Entf auf einem Knoten löscht ihn samt seinen Verbindungen; ist er ausgewählt, werden alle ausgewählten Knoten gelöscht.',
+  clipboardHelp: 'Strg+C kopiert einen Knoten oder die ausgewählten Knoten, Strg+V fügt sie ein, und Strg+D dupliziert sie. Strg+X schneidet sie aus, wo Knoten gelöscht werden können.',
+  history,
+  removed: (node, edges) => `Gelöscht: ${node}${links(edges)}`,
+  copied: (node) => `Kopiert: ${node}`,
+  pasted: (node, edges) => `Eingefügt: ${node}${links(edges)}`,
+  pasteNothing: 'Nichts zum Einfügen vorhanden',
+  reconnectHelp: 'Auf einer Verbindung verschiebt S ihren Anfang und T ihr Ende: Pfeiltasten wählen den Knoten, Eingabetaste speichert, Esc bricht ab.',
+  reconnecting: (edge, end) => `${end === 'source' ? 'Anfang' : 'Ende'} wird verschoben: ${edge}`,
+  cannotConnect: (edge) => `Verbindung nicht möglich: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

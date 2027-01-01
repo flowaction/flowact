@@ -656,3 +656,33 @@ test('xlsx: a text with a line break wraps, with or without colours, and other c
   const wraps = [...(await part('xl/worksheets/sheet1.xml')).matchAll(/<c r="\w+"(?: s="(\d+)")?/g)].map((m) => /<alignment[^>]* wrapText="1"/.test(xfs[Number(m[1] ?? 0)]!));
   assert.deepEqual(wraps, [true, false, true, false]);
 });
+
+test('a note writes a comment and its box, and reads back on its cell', async () => {
+  const sheets: Sheet[] = [
+    { name: 'Notes', images: [{ png: png(4, 4, [0, 0, 0], [0, 0, 0]), row: 0, col: 5, width: 4, height: 4 }], rows: [
+      [{ value: 'a', note: { text: 'Two\nlines & <tags> _x0041_ ', author: 'Ana "A"' } }, 1],
+      { cells: [null, { value: 2, style: { bold: true }, note: { text: 'bold' } }], level: 1 },
+      [],
+      [null, null, { value: null, note: { text: 'an empty cell', author: 'Ana "A"' } }],
+    ] },
+    { name: 'None', rows: [['x']] },
+    { name: 'Many', rows: Array.from({ length: 1500 }, (_, i) => [{ value: i, note: { text: `n${i}` } }]) },
+  ];
+  const bytes = await toXlsx({ sheets });
+  assert.deepEqual((await readXlsx(bytes)).sheets, sheets);
+  const archive = unzip(bytes);
+  assert.deepEqual(archive.names.filter((n) => /comments|vml/.test(n)).sort(), ['xl/comments1.xml', 'xl/comments3.xml', 'xl/drawings/vmlDrawing1.vml', 'xl/drawings/vmlDrawing3.vml']);
+  const part = async (name: string) => new TextDecoder().decode((await archive.read(name))!);
+  const ids = (await Promise.all([1, 3].map((i) => part(`xl/drawings/vmlDrawing${i}.vml`)))).flatMap((x) => [...x.matchAll(/<v:shape id="_x0000_s(\d+)"/g)].map((m) => Number(m[1])));
+  assert.equal(new Set(ids).size, 1503, 'every box of the workbook has an id of its own');
+  assert.match(await part('xl/drawings/vmlDrawing3.vml'), /idmap v:ext="edit" data="2,3"/);
+  assert.match(await part('xl/worksheets/sheet1.xml'), /<drawing r:id="rId1"\/><legacyDrawing r:id="rId2"\/><\/worksheet>$/);
+});
+
+test('a comments part that names cells far outside the sheet stops at maxCells', async () => {
+  const far = await toXlsx({ sheets: [{ name: 'S', rows: [[{ value: 1, note: { text: 'far' } }]] }] });
+  const archive = unzip(far);
+  const entries = await Promise.all(archive.names.map(async (name) => ({ name, data: (await archive.read(name))! })));
+  const moved = entries.map((e) => (e.name === 'xl/comments1.xml' ? { ...e, data: new TextEncoder().encode(new TextDecoder().decode(e.data).replace('ref="A1"', 'ref="XFD900000"')) } : e));
+  await assert.rejects(readXlsx(await zip(moved), { maxCells: 1000 }), (e) => (e as { code?: string }).code === 'max-cells');
+});

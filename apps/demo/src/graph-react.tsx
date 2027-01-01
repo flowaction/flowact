@@ -4,7 +4,7 @@ import type { Graph as GraphEngine } from '@flowact/graph';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { log, nodeText, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
+import { collapses, log, nodeText, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
 
 const Parent = createContext('missing');
 
@@ -35,4 +35,4 @@ flushSync(() => root.render(<App />));
 queueMicrotask(() => performance.mark('fs:first-render'));
 
 const demo: GraphDemo = { label: (label) => change({ label }), messages: (messages) => change({ messages }), locale: (locale) => change({ locale }), selection: (selection) => change({ selection }), set: change, unmount: () => root.unmount() };
-Object.assign(window, { store, log, demo, selections, views, opens, pert: pertView });
+Object.assign(window, { store, log, demo, selections, collapses, views, opens, pert: pertView });

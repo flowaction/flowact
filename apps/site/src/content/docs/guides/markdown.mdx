@@ -1,0 +1,73 @@
+---
+title: Streamed Markdown answers
+description: How to show an answer that arrives bit by bit as formatted text, without running what is in it.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { outside } from '../../../outside-examples.ts';
+import { href } from '../../../../site.config.mjs';
+
+A language model answers in Markdown and sends it a few letters at a time. The chat parts of the basic UI hold the
+conversation. This guide adds the formatted text, with two free libraries your app installs: marked (MIT) and DOMPurify
+(Apache-2.0 or MPL-2.0). Neither is part of `flowact`.
+
+<Example
+  page="ui-answer"
+  title="An answer that comes in bit by bit"
+  height={680}
+  note="Press Ask. The answer also holds a script, a picture that runs one, and a link that is one. None of them gets in."
+/>
+
+```sh
+npm install marked dompurify
+```
+
+## Draw the answer
+
+`drawAnswer` takes the whole text each time more of it came, and `done` at the end:
+
+<Code code={outside.answer.shared} lang="ts" title="answer.ts" />
+
+<Code code={outside.safeHtml} lang="ts" title="safe-html.ts" />
+
+<Code code={outside.answer.css} lang="css" title="answer.css" />
+
+A small component puts it in a `Prose`:
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.answer.react} lang="tsx" title="Answer.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.answer.vue} lang="vue" title="Answer.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.answer.svelte} lang="svelte" title="Answer.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.answer.angular} lang="ts" title="answer-angular.ts" /></TabItem>
+</Tabs>
+
+## Put it in the conversation
+
+```tsx
+<MessageScroller>
+  <Message busy={!done}>
+    <MessageContent><Answer text={text} done={done} /></MessageContent>
+  </Message>
+</MessageScroller>
+```
+
+`busy` keeps a screen reader quiet while the text comes in. Once it is gone, the finished answer is read out once.
+
+## While it is half there
+
+- A table waits until the line under its head is complete, and then grows by rows.
+- A code block is one from its first line on.
+- A link waits until it is closed.
+- What is already drawn stays, so a text the reader selected stays selected.
+- A wide table or a long line of code scrolls in its own box, also with the arrow keys.
+
+## What does not get in
+
+A model repeats what it read, so an answer is not trusted more than a comment of a stranger. Only the formats in
+`safe-html.ts` are drawn. Scripts, event handlers, and `javascript:` links are taken out. So are images, since the
+address of a picture can carry a part of the conversation to another server.
+
+The example runs under `script-src 'self'` and under `require-trusted-types-for 'script'`. If your policy lists names,
+add `trusted-types dompurify`. The <a href={href('/reference/ui/#csp')}>rules of the kit for a content security
+policy</a> stay the same.

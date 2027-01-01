@@ -21,3 +21,5 @@ export { wbsCodes, wbsColumn } from './wbs.ts';
 export { ganttSheet } from './sheet.ts';
 export type { GanttSceneBarContext, GanttSceneBox, GanttSceneOptions } from './output.ts';
 export { ganttScene } from './output.ts';
+export type { TaskClipboard, TaskCopy, TaskPlace } from './clipboard.ts';
+export { taskClipboard } from './clipboard.ts';

@@ -96,6 +96,12 @@ const grid: LanguagePack['grid'] = {
   editValue: (header) => `「${header}」を編集`,
   toggleDetail: (open, name) => `「${name}」の詳細を${open ? '表示' : '非表示'}`,
   detailOf: (name) => `「${name}」の詳細`,
+  openNote: 'メモを開く',
+  noteOn: (header) => `「${header}」のメモ`,
+  editNote: '編集',
+  deleteNote: '削除',
+  saveNote: '保存',
+  cancelNote: 'キャンセル',
   sortPriority: (header, priority) => `${header}、並べ替えの優先順位${priority}`,
   columnMenu: (header) => `「${header}」の列メニュー`,
   groupByColumn: 'この列でグループ化',
@@ -365,6 +371,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `「${name}」を保存しました、進捗率 ${percent(p)}`,
   moved: (name, place, target) => `「${name}」を「${target}」の${placeOf(place)}へ移動しました`,
+  copied: (count) => `${count}件のタスクをコピーしました`,
+  cut: (count) => `${count}件のタスクを切り取りました。貼り付けると移動します`,
+  pasted: (count, links) => `${count}件のタスク${links ? `と${links}件のリンク` : ''}を貼り付けました`,
+  pasteNothing: '貼り付けるタスクがありません',
   history,
   zoom: (level) => `ズームレベル：${level}`,
   cannotSplit: (name) => `分割できませんでした：その時点の片側に「${name}」の作業がありません`,
@@ -452,6 +462,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'リソース別（月）',
   'resource-period': 'リソース別（期間）',
   units: 'リソース列',
+  'units-period': '日別のリソース列',
   period: '期間',
 };
 /** The length a step of a view goes by. */
@@ -489,6 +500,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `左右の矢印キーで同じリソースの予定の間、上下の矢印キーで別のリソースの最も近い予定へ移動。${pick('左右の矢印キーで時間を移動、Shift+同じ矢印キーで終了を変更、上下の矢印キーで別のリソースへ移動')}${slot('矢印キーで1目盛りまたは1リソースずつ移動')}`;
       case 'units':
         return `上下の矢印キーで同じリソースの予定の間と終日の行、左右の矢印キーで別のリソースの最も近い予定へ移動。${pick(`上下の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、左右の矢印キーで別のリソースへ移動`)}${slot(`上下の矢印キーで${snap}分ずつ、左右の矢印キーで別のリソースへ移動`)}`;
+      case 'units-period':
+        return `各列は1日の1つのリソースです。上下の矢印キーで同じ列の予定の間と終日の行、左右の矢印キーで別の列の最も近い予定へ、CtrlキーまたはCmdキーを押しながらだと次の日付またはリソースの同じ列へ移動。${pick(`上下の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、左右の矢印キーで別の列へ移動`)}${slot(`上下の矢印キーで${snap}分ずつ、左右の矢印キーで別の列へ移動`)}`;
       case 'day-timeline':
         return `左右の矢印キーで同じ日の予定の間、上下の矢印キーで別の日の最も近い予定へ移動。${pick(`左右の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、上下の矢印キーで1日ずつ移動`)}${slot(`左右の矢印キーで${snap}分ずつ、上下の矢印キーで1日ずつ移動`)}`;
       case 'agenda':
@@ -531,7 +544,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '左右の矢印キーで';
     const upright = '上下の矢印キーで';
     if (k.units) {
-      const across = k.rows ? `${sideways}別のリソースへ移動` : '';
+      const across = k.rows ? `${sideways}${k.columns ? '次の列へ移動、CtrlキーまたはCmdキーを押しながらだと次の日付またはリソースの同じ列へ移動' : '別のリソースへ移動'}` : '';
       if (k.layout !== 'time') return across || '矢印キーでは移動できません';
       return `${upright}${k.snap}分ずつ移動${shift}${across ? `、${across}` : ''}`;
     }
@@ -753,6 +766,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'クリティカル' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `、リンク${edges}件` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'グラフ',
   help: '矢印キーでその方向の最も近いノード、HomeキーとEndキーで最初と最後のノードへ移動。]キーと[キーで出力リンクと入力リンクへ移動し、リンクではEnterキーで反対側の端、Escapeキーで元のノードへ移動。プラスキーとマイナスキーで拡大と縮小。ノードでLキーを押すと接続を開始：矢印キーで接続先を選択、Kキーで種類を選択、Enterキーで接続、Escapeキーでキャンセル。リンクではKキーで種類を変更、Deleteキーで削除、エディターがある場合はF2キーで開く。移動できるノードではEnterキーで移動を開始：矢印キーで移動、Enterキーで保存、Escapeキーでキャンセル。サイズを変更できるノードではRキーで同じようにサイズを変更。ノードでは、エディターがある場合はF2キーで開き、ノードを追加できる場合はNキーで追加。Spaceキーでノードを選択または選択解除、Shift+Spaceキーで最後のノードからの範囲を選択、グループノードではSpaceキーで折りたたみまたは展開、Control+Spaceキーで選択。範囲を囲んでノードを選択できる場合は、Control+Aキーですべてのノードを選択、Escapeキーで選択をクリア。選択したノードを移動すると、選択中のすべてのノードが移動。ノードでControl+Enterキーを押すとアプリで開く。ノードでPキーを押すと親ノードを選択：矢印キーで選択、Enterキーで保存、Deleteキーで親ノードを解除、Escapeキーでキャンセル。',
@@ -799,6 +814,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (node) => `「${node}」は読み取り専用です`,
   selected: '選択中',
   selection: (selected, count) => `${selected ? '選択しました' : '選択を解除しました'}、合計${count}件を選択中。`,
+  historyHelp: 'Control+Zキーで元に戻し、Shift+Control+Zキーでやり直し。',
+  removalHelp: 'ノードでDeleteキーを押すと、そのノードとリンクを削除。選択中のノードの場合は、選択中のすべてのノードを削除。',
+  clipboardHelp: 'Control+Cキーでノードまたは選択中のノードをコピー、Control+Vキーで貼り付け、Control+Dキーで複製。ノードを削除できる場合は、Control+Xキーで切り取り。',
+  history,
+  removed: (node, edges) => `削除しました：${node}${links(edges)}`,
+  copied: (node) => `コピーしました：${node}`,
+  pasted: (node, edges) => `貼り付けました：${node}${links(edges)}`,
+  pasteNothing: '貼り付けるノードがありません',
+  reconnectHelp: 'リンクではSキーで始点、Tキーで終点を移動：矢印キーでノードを選択、Enterキーで保存、Escapeキーでキャンセル。',
+  reconnecting: (edge, end) => `${end === 'source' ? '始点' : '終点'}を移動中：${edge}`,
+  cannotConnect: (edge) => `接続できません：${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {
