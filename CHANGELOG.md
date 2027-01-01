@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/gantt`](packages/gantt/README.md#versions-of-a-plan): `planDiff` and `planTable` compare two versions of a plan, as data and as rows of a Grid: added, removed, and moved tasks, and every other value, link, and resource that differs. `planSpans` draws a version under the bars, and `planRestore` puts all of one or chosen tasks back, in one undo step and through the automatic schedule, and says what it could not put back and why. The language packs have their words.
+
 ## 1.3.0 (2027-01-01)
 
 - [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.

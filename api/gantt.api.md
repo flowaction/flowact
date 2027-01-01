@@ -87,6 +87,8 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_MESSAGES: Required<GanttMessages>;
 
+export declare const DEFAULT_PLAN_MESSAGES: PlanMessages;
+
 export type DurationColumn<R> = ColumnDef<R> & {
     sortValue(record: R): number | null;
 };
@@ -480,6 +482,127 @@ export interface LoadSelection {
     readonly ids: readonly Id[];
 }
 
+export interface PlanChange<R> {
+    readonly id: Id;
+    readonly kind: PlanChangeKind;
+    readonly before?: R;
+    readonly after?: R;
+    readonly from?: TaskSpan;
+    readonly to?: TaskSpan;
+    readonly fields: readonly PlanFieldChange[];
+}
+
+export type PlanChangeKind = 'added' | 'removed' | 'moved' | 'changed';
+
+export type PlanField = 'name' | 'kind' | 'parent' | 'dates' | 'duration' | 'segments' | 'progress' | 'constraint' | 'secondConstraint' | 'calendar' | 'deadline' | 'manual' | 'active' | 'actualStart' | 'actualEnd' | 'remaining' | 'work' | 'fixed' | 'projectKey' | 'predecessors' | 'assignments';
+
+export interface PlanFieldChange {
+    readonly field: PlanField | (string & {});
+    readonly before?: unknown;
+    readonly after?: unknown;
+}
+
+export type PlanLeft = {
+    readonly task: Id;
+    readonly text: string;
+} & ({
+    readonly kind: 'link';
+    readonly source: Id;
+} | {
+    readonly kind: 'assignment';
+    readonly resource: Id;
+} | {
+    readonly kind: 'parent';
+    readonly parent: Id;
+} | {
+    readonly kind: 'loop';
+    readonly parent: Id;
+} | {
+    readonly kind: 'children';
+} | {
+    readonly kind: 'locked';
+} | {
+    readonly kind: 'schedule';
+    readonly fields: readonly PlanFieldChange['field'][];
+});
+
+export interface PlanLeftText {
+    readonly kind: PlanLeft['kind'];
+    readonly task: string;
+    readonly other?: string;
+    readonly fields?: readonly string[];
+}
+
+export interface PlanMessages {
+    planChange(kind: PlanChangeKind): string;
+    planColumn(column: 'change' | 'before' | 'after'): string;
+    planField(field: PlanField): string;
+    planFlag(on: boolean): string;
+    planRestored(count: number, moved: number, left: number): string;
+    planLeft(left: PlanLeftText): string;
+}
+
+export interface PlanOptions<R, U = unknown> extends Omit<DateTextOptions, 'timeZone'> {
+    readonly fields: GanttFields<R>;
+    readonly getId: (record: R) => Id;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly inheritCalendar?: boolean;
+    readonly resources?: GanttResources<U>;
+    readonly zone?: string;
+    readonly columns?: readonly Pick<ColumnDef<R>, 'id' | 'header' | 'value' | 'format'>[];
+    readonly workDay?: WorkDay;
+    readonly messages?: Partial<GanttMessages & PlanMessages>;
+}
+
+export type PlanRefusal = Refusal | {
+    readonly kind: 'overlap';
+    readonly task: Id;
+    readonly resource: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+} | {
+    readonly kind: 'locked';
+    readonly task: Id;
+};
+
+export interface PlanRestoreOptions<R> {
+    readonly ids?: Iterable<Id>;
+    readonly readOnly?: boolean | ((record: R) => boolean);
+    readonly merge?: (kept: R, now: R) => R;
+}
+
+export type PlanRestoreResult = {
+    readonly ok: true;
+    readonly restored: readonly Id[];
+    readonly moved: readonly Id[];
+    readonly left: readonly PlanLeft[];
+    readonly text: string;
+} | {
+    readonly ok: false;
+    readonly refusal: PlanRefusal;
+    readonly text: string;
+};
+
+export interface PlanRow {
+    readonly id: Id;
+    readonly task: Id;
+    readonly parent?: Id;
+    readonly field?: PlanFieldChange['field'];
+    readonly kind: PlanChangeKind;
+    readonly name: string;
+    readonly before: string;
+    readonly after: string;
+}
+
+export interface PlanTable<R> {
+    readonly changes: readonly PlanChange<R>[];
+    readonly rows: readonly PlanRow[];
+    readonly source: GridSource<PlanRow>;
+    readonly query: RowQuery<PlanRow>;
+    readonly columns: readonly ColumnDef<PlanRow>[];
+}
+
 export interface PredecessorColumnOptions {
     readonly header?: string;
     readonly refs?: 'wbs' | PredecessorRefs;
@@ -670,6 +793,14 @@ export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>
 export declare function generalSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R>;
 
 export declare function linkSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskSectionView<R> | null;
+
+export declare function planDiff<R, U = unknown>(before: readonly R[], after: readonly R[], options: PlanOptions<R, U>): readonly PlanChange<R>[];
+
+export declare function planRestore<R, U = unknown>(store: Store<R>, version: readonly R[], options: PlanOptions<R, U> & PlanRestoreOptions<R>): PlanRestoreResult;
+
+export declare function planSpans<R, U = unknown>(version: readonly R[], options: PlanOptions<R, U>): ReadonlyMap<Id, TaskSpan>;
+
+export declare function planTable<R, U = unknown>(before: readonly R[], after: readonly R[], options: PlanOptions<R, U>): PlanTable<R>;
 
 export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
 

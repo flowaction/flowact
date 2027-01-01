@@ -6,7 +6,7 @@
  */
 import { sameValue, type Change, type Draft, type Id, type RowQuery, type RowSource, type Scalar, type Store } from '@flowact/data';
 import type { ColumnDef, GridSource } from '@flowact/grid';
-import { assignmentField, OverlapRefusal, ScheduleRefusal, writeField, type Assignment, type Constraint, type FixedValue, type Minute, type Predecessor, type Refusal, type Segment, type WorkCalendar } from '@flowact/scheduling';
+import { assignmentField, civilFromMinute, OverlapRefusal, ScheduleRefusal, writeField, type Assignment, type Constraint, type FixedValue, type Minute, type Predecessor, type Refusal, type Segment, type WorkCalendar } from '@flowact/scheduling';
 import { dateText, type DateTextOptions } from '@flowact/time';
 import { formatDuration, formatElapsed } from '@flowact/time-editor';
 import { UNITS, type GanttResources } from './load.ts';
@@ -288,8 +288,8 @@ export function planTable<R, U = unknown>(before: readonly R[], after: readonly 
     columns: [
       { id: 'task', header: msg.taskField, value: (r) => r.name, width: 220 },
       { id: 'change', header: msg.planColumn('change'), value: (r) => msg.planChange(r.kind), width: 110 },
-      { id: 'before', header: msg.planColumn('before'), value: (r) => r.before, width: 240 },
-      { id: 'after', header: msg.planColumn('after'), value: (r) => r.after, width: 240 },
+      { id: 'before', header: msg.planColumn('before'), value: (r) => r.before, width: 260 },
+      { id: 'after', header: msg.planColumn('after'), value: (r) => r.after, width: 260 },
     ],
   };
 }
@@ -300,8 +300,11 @@ function planText<R, U>(o: PlanOptions<R, U>, reads: readonly Read<R>[]) {
   const day = o.workDay ?? { hoursPerDay: 8, daysPerWeek: 5 };
   const number = new Intl.NumberFormat(o.locale, { maximumFractionDigits: 4 });
   const percent = new Intl.NumberFormat(o.locale, { style: 'percent', maximumFractionDigits: 2 });
-  const whole = dateText(o, { year: 'numeric', month: 'short', day: 'numeric' });
-  const timed = dateText(o, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const yearOf = (t: Minute): number => civilFromMinute(t).year;
+  const years = new Set(reads.flatMap(({ spans }) => [...spans.values()].flatMap((s) => [yearOf(s.start), yearOf(s.end)])));
+  /** How dates are written: with the year too, unless all of the plan is in the one year `dates` are in. */
+  const format = (days: boolean, ...dates: readonly Minute[]): Intl.DateTimeFormat =>
+    dateText(o, { month: 'short', day: 'numeric', ...(!days && { hour: 'numeric', minute: '2-digit' }), ...((years.size > 1 || dates.some((t) => !years.has(yearOf(t)))) && { year: 'numeric' }) });
   const name = (id: Id): string => {
     for (const { version, reader } of reads) {
       const r = version.get(id);
@@ -317,12 +320,12 @@ function planText<R, U>(o: PlanOptions<R, U>, reads: readonly Read<R>[]) {
   const work = (minutes: number): string => formatDuration(minutes, { basis: 'work', ...day }, msg.units);
   /** A date of a task that holds days alone is a day, and as an end the last one in it. */
   const range = (start: Minute, end: Minute, days: boolean): string => {
-    const last = (days && end > start ? end - 1 : end) * 60_000;
-    return (days ? whole : timed).formatRange(start * 60_000, last);
+    const last = days && end > start ? end - 1 : end;
+    return format(days, start, end).formatRange(start * 60_000, last * 60_000);
   };
   const when = (t: Minute, r: R, end = false): string => {
     const days = reads[0]!.reader.dateOnly(r) && t % 1440 === 0;
-    return (days ? whole : timed).format((days && end ? t - 1 : t) * 60_000);
+    return format(days, t).format((days && end ? t - 1 : t) * 60_000);
   };
   const shown = (r: R | undefined, span: TaskSpan | undefined): string => (r === undefined || span === undefined ? '' : range(span.start, span.end, reads[0]!.reader.dateOnly(r)));
   const known = (field: string): field is PlanField => !o.columns?.some((c) => c.id === field);

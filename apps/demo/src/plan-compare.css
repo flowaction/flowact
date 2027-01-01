@@ -1,0 +1,8 @@
+main { display: grid; gap: 12px; padding: 16px; }
+main > * { margin: 0; min-width: 0; }
+h1 { font-size: 20px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#said, #left { min-height: 20px; }
+#left:empty { display: none; }
+main #root { height: 460px; }
+main #changes { height: 360px; }

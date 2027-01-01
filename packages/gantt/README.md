@@ -415,6 +415,81 @@ gantt.setStatusDate(nextStatusDate); // moves the line. null removes it
 - The colors are `--fs-gantt-actual` and `--fs-gantt-status`, and `--fs-gantt-status-width` is the width of the line. The outputs draw both.
 - `progressLine: true` also draws the progress line. It runs down the status date, and in the row of each task it goes out to where the work has reached: back to the left for a task that is behind, on to the right for one that is ahead (mirrored right to left). It reads `fields.progress`, or the actual dates of a task with no progress. A task that is due to start and has not is behind from its start. A finished task that was due, a task not due yet, a summary, and an inactive task leave the line straight. The color is `--fs-gantt-progress-line`, and every output draws the same line.
 
+## Versions of a plan
+
+A version is the list of your own records as they were, as plain data. Keep it where you like: the library stores none. Four functions read one.
+
+```ts
+import { createGantt, planRestore, planSpans, planTable } from 'flowact/gantt';
+import { createGrid } from 'flowact/grid';
+
+const plan = { fields, getId: (r) => r.id, calendar, calendars, resources }; // once, for all four
+const kept = JSON.parse(saved);                                              // records, as they were
+const now = store.ids().map((id) => store.get(id));
+
+const { source, query, columns } = planTable(kept, now, plan);
+createGrid(container, { source, query, columns, checkboxSelection: true });  // what changed since
+
+const result = planRestore(store, kept, { ...plan, ids: ['glass'] });        // one task back; without ids all
+status.textContent = result.text;                                            // 'Put back 1 task, 2 other tasks moved'
+```
+
+Give them the `fields`, `calendar`, `calendars`, `inheritCalendar`, `resources`, `zone`, and `locale` of the Gantt, and the `getId` of the store. `columns` adds values of your own to compare, such as a cost, as columns with an `id`, a `header`, a `value`, and a `format`.
+
+### What changed
+
+`planDiff(before, after, plan)` returns one `PlanChange` for each task that differs, in the order of `after`, with the removed tasks where they were.
+
+| `kind` | Means | Holds |
+|---|---|---|
+| `'added'`, `'removed'` | Only one version has the task | `after` or `before`, its record |
+| `'moved'` | It starts or ends at another time | Both records, its dates in `from` and `to`, and what else differs in `fields` |
+| `'changed'` | Its dates are the same and something else is not | Both records, and `fields` |
+
+- Each entry of `fields` names a mapped field, or the `id` of a column of yours, with the values `before` and `after`. An entry with no `before` is new, and one with no `after` is gone.
+- Every link and every resource that differs is an entry of its own: `{ field: 'predecessors', before: { source: 'frames' } }` is a link that was taken away.
+- A missing value is the same as the value it stands for, and as `undefined`, so a version read back from JSON equals the plan it was kept from. Baselines, fields nobody mapped, and the order of the tasks are not compared.
+- `planTable(before, after, plan)` has the same list in `changes`, and its `rows`, `source`, `query`, and `columns` put it in a [`flowact/grid`](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md): a row for each task, over a row for each value, in words. Every row says its `task`, so a selection of rows is a selection of tasks. The table is made once. Make another for another version or after an edit.
+- To go from a row to its bar, call `gantt.focusBar(record.task)` in the grid's `onOpen`, and `event.preventDefault()` so that the row stays as open as it is.
+
+### A version under the bars
+
+`planSpans(version, plan)` gives the dates of every task of a version, which the Gantt draws as a [baseline](#several-baselines). The name of the version is then in the name of every bar. A task that is gone has no row to draw it on, so the table is where to read it.
+
+```ts
+const spans = planSpans(kept, plan);
+const gantt = createGantt(container, {
+  ...options,
+  fields: { ...fields, baselines: (r) => (spans.has(r.id) ? [{ key: 'agreed', ...spans.get(r.id) }] : []) },
+  baselines: [{ key: 'agreed', name: 'As agreed' }],
+});
+```
+
+Give each version a `key` of its own: `setBaselines` with the same list draws nothing again. For a look that needs no mapping, `gantt.setAlternative(spans)` takes the dates as they are.
+
+### Putting a version back
+
+`planRestore(store, version, options)` writes the records of the version in one transaction, which is one undo step. With `ids` it writes only those tasks: a task that is gone comes back to its place, and one that the version does not have is removed.
+
+**An `autoSchedule` on the store schedules the result as it does any edit.** So the tasks that wait for a restored one move, and a restored task that waits for one that now ends later starts later than it did. What is not as it was in the version is in `left`, each with its reason and a `text` to show:
+
+| `kind` | What happened |
+|---|---|
+| `'link'` | The task the link came from is gone. The link is left out. |
+| `'assignment'` | The resource is not in `resources`. The assignment is left out. |
+| `'parent'` | The summary task is gone. The task has none. |
+| `'loop'` | The summary task is now a subtask of this one. The task keeps the one it has. |
+| `'children'` | The version does not have the task, but it has subtasks that stay. It stays too. |
+| `'locked'` | `readOnly` locks the task. |
+| `'schedule'` | The automatic schedule gave it other values, named in `fields`. |
+
+- `restored` are the tasks it wrote, added, or removed, and `moved` the other tasks that changed with them. `text` says it in one sentence, for a live region.
+- `ok: false` means that nothing was written. `refusal` and `text` say why: a cycle or a broken constraint the schedule refuses, an overlap `refuseOverlap` refuses, or a task a `readOnly` function locks that the schedule would move.
+- A record goes back whole. An app that keeps more in it than the plan takes that from the record as it is: `merge: (kept, now) => ({ ...kept, comments: now.comments })`.
+- A task that comes back stands where it was. The order of the other tasks is not put back.
+
+The words are in `DEFAULT_PLAN_MESSAGES` (`PlanMessages`), and the `gantt` set of a [language pack](https://github.com/flowaction/flowact/blob/main/packages/locales/README.md) has them: give it as `messages`. A Gantt that does not import these functions does not bundle them or their words.
+
 ## What-if
 
 `alternative` (`ReadonlyMap<Id, { start, end }>`) is an alternative schedule to view over the current one. It is not written to the store and has no storage format. The value shape is the same as `Preview.tasks` and `AutoScheduler.planLevel(request).tasks` in `flowact/scheduling`, so pass those results as is.

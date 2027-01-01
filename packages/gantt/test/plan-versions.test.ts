@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createStore, type Id } from '@flowact/data';
 import { autoSchedule, minuteFromCivil, refuseOverlap, WorkCalendar, type Assignment, type Constraint, type DayHours, type FixedValue, type Minute, type Predecessor } from '@flowact/scheduling';
+import type { TimeField } from '@flowact/time';
 import { planDiff, planRestore, planSpans, planTable, type GanttFields, type PlanOptions, type PlanRestoreOptions, type PlanRestoreResult } from '../src/index.ts';
 
 const hours: DayHours = [[480, 720], [780, 1020]];
@@ -96,10 +97,10 @@ describe('planTable', () => {
         ['A', 'Changed', '', ''],
         ['  Resource', 'Removed', 'Ann', ''],
         ['  Resource', 'Added', '', 'Bob 50%'],
-        ['B', 'Moved', 'Nov 4, 2026, 8:00 AM – Nov 5, 2026, 5:00 PM', 'Nov 4, 2026, 8:00 AM – Nov 6, 2026, 5:00 PM'],
+        ['B', 'Moved', 'Nov 4, 8:00 AM – Nov 5, 5:00 PM', 'Nov 4, 8:00 AM – Nov 6, 5:00 PM'],
         ['  Duration', 'Changed', '2d', '3d'],
         ['  Progress', 'Changed', '25%', '50%'],
-        ['  Constraint', 'Added', '', 'start no earlier than Nov 4, 2026, 8:00 AM'],
+        ['  Constraint', 'Added', '', 'start no earlier than Nov 4, 8:00 AM'],
         ['  Predecessor', 'Removed', 'A', ''],
       ],
     );
@@ -111,6 +112,17 @@ describe('planTable', () => {
     const now = [task('b', 2, 2, { cost: 7, team: [{ resource: 'ann', phases: [{ duration: D, units: 0.5 }] }] })];
     const { rows } = planTable([task('a', 0, 2, { name: 'Dig' }), task('b', 2, 2, { cost: 5, preds: [{ source: 'a', lag: D }], team: [{ resource: 'ann' }] })], now, options);
     assert.deepEqual(rows.slice(1).map((r) => [r.name, r.before, r.after]), [['B', '', ''], ['Predecessor', 'DigFS+1d', ''], ['Resource', 'Ann, 2d', 'Ann, 1d 4h'], ['Cost', '$5', '$7']]);
+  });
+
+  test('dates carry a year where the plan is in more than one, and a plan of days says the last day of a task', () => {
+    const plain = (t: string) => t.replace(/[\u2009\u202f\u00a0]/g, ' ');
+    const later = (at(0) + 60 * 1440) as Minute;
+    const next = [task('a', 0, 1, { start: later, end: calendar.add(later, D) })];
+    assert.deepEqual(planTable([task('a', 0, 1)], next, options).rows.map((r) => plain(r.after)), ['Jan 1, 2027, 8:00 AM – 5:00 PM']);
+    type Day = { id: string; from: string; to: string };
+    const day = (key: 'from' | 'to'): TimeField<Day> => ({ read: (r) => ({ wall: Date.parse(r[key]) as never, dateOnly: true }), write: (r) => r });
+    const days = planTable<Day>([{ id: 'a', from: '2026-11-02', to: '2026-11-03' }], [{ id: 'a', from: '2026-11-02', to: '2026-11-06' }], { fields: { start: day('from'), end: day('to') }, getId: (r) => r.id, calendar, zone: 'UTC', locale: 'en-US' });
+    assert.deepEqual(days.rows.map((r) => [plain(r.before), plain(r.after)]), [['Nov 2 – 3', 'Nov 2 – 6']]);
   });
 });
 
