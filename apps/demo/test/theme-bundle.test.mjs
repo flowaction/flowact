@@ -74,7 +74,9 @@ const COMPONENTS = [
   // +109 B: the places notes on cells are called from, and their texts. The notes come with `gridNotes`.
   // +4,555 B: the filter operators, moving dates and long value lists of 1.2. +402 B: the places calculated columns are
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
-  ['createGrid', 'grid', 41_265, 88_780],
+  // +288 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
+  // 3,600 B.
+  ['createGrid', 'grid', 41_265, 89_068],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
@@ -82,7 +84,9 @@ const COMPONENTS = [
   // +93 B: the same places for notes.
   // +4,485 B: the filter operators, moving dates and long value lists of 1.2. +363 B: the places calculated columns are
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
-  ['createPlainGrid', 'grid', 41_265, 67_586],
+  // +319 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
+  // 3,600 B.
+  ['createPlainGrid', 'grid', 41_265, 67_905],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -162,7 +166,9 @@ const COMPONENTS = [
   // `taskClipboard` (about 1,760 B), so only a Gantt that passes it has it.
   // +4,430 B: the filter operators, moving dates and long value lists of 1.2. +414 B: the places calculated columns are
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
-  ['createGantt', 'gantt', 84_308, 140_372],
+  // +431 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
+  // 3,600 B.
+  ['createGantt', 'gantt', 84_308, 140_803],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
