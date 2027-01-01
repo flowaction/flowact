@@ -219,6 +219,11 @@ test('a pivot computes a value over the records of each cell', () => {
   const view = plan.view(rows, {});
   assert.ok(typeof view === 'object');
   assert.deepEqual([...view.lines, view.total!].map((l) => view.columns.map((d) => d.value(l))), [['Box', 9, null], ['Kit', 12, 2], ['Total', 21, 3.5]]);
+  const request = plan.request({});
+  assert.ok(typeof request === 'object' && request.kind === 'pivot');
+  assert.deepEqual([request.aggregates.map((x) => x.key), request.formulas], [['0'], [{ key: '1', expression: pivot.calculated[0]!.expression }]], 'a server gets the formula beside the aggregates');
+  assert.ok(c.takes(pivot.calculated[0]!.expression, support));
+  assert.ok(!c.takes(parsed('sum([Price]) + 1', true), support));
   assert.throws(() => pivotPlan(pivot, columns, { zone: 'UTC', msgs: DEFAULT_MESSAGES, text: {}, loc: undefined }), /calculatedColumns/);
   assert.throws(() => pivotPlan({ ...pivot, calculated: [{ header: 'x', expression: { kind: 'total', fn: 'sum', of: { kind: 'column', id: 'nope' } } }] }, c.defs, { zone: 'UTC', msgs: DEFAULT_MESSAGES, text: {}, loc: undefined, calculation: c }), /no column "nope"/);
 });
