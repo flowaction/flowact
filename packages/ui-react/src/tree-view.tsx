@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountCheck, type TreeViewItem as Item, type TreeViewProps } from '@flowact/ui';
 import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, safeHref } from '@flowact/ui/internal';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/react/tree';
@@ -63,11 +64,12 @@ export const TreeView = /* @__PURE__ */ takesRef(function TreeView({
   size,
   lines,
   name,
-  messages,
+  messages: said,
   className,
   ref,
   ...rest
 }: TreeViewProps<ReactNode> & Native) {
+  const messages = useMessages('treeView', said);
   const mode = selection ?? 'single';
   const cls = treeClass(lines);
   const [form] = useState(() => {

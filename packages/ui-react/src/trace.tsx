@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountChevron, type TraceStepProps } from '@flowact/ui';
 import { mountTraceMark, traceOpen, traceStepClass, traceWord, safeHref } from '@flowact/ui/internal';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
@@ -9,7 +10,8 @@ import { takesRef } from './compat.ts';
 type Native = Omit<ComponentPropsWithRef<'li'>, keyof TraceStepProps> & { [data: `data-${string}`]: unknown };
 
 /** A step of a Trace. Children are its detail, a Trace of its own for instance, and make it open and close. */
-export const TraceStep = /* @__PURE__ */ takesRef(function TraceStep({ label, state, description, time, icon, href, open, defaultOpen, onOpenChange, autoOpen, messages, className, children, ...rest }: TraceStepProps & { children?: ReactNode } & Native) {
+export const TraceStep = /* @__PURE__ */ takesRef(function TraceStep({ label, state, description, time, icon, href, open, defaultOpen, onOpenChange, autoOpen, messages: said, className, children, ...rest }: TraceStepProps & { children?: ReactNode } & Native) {
+  const messages = useMessages('trace', said);
   const [chosen, choose] = useState<boolean>();
   const cls = traceStepClass(state);
   const word = traceWord({ state, messages });

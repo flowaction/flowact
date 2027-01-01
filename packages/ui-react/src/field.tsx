@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { FieldProps, FieldSetProps } from '@flowact/ui';
 import { asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
 import { Field as LibField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as LibSet } from '@ui-sdk/react/field';
@@ -18,7 +19,8 @@ export const Label = /* @__PURE__ */ takesRef(function Label({ required, classNa
   return <LibLabel {...(required && { 'data-required': '' })} {...(rest as object)} className={join('fs-label', className)} ref={useAdopt(LABEL, ref as never)} />;
 });
 
-export const Field = /* @__PURE__ */ takesRef(function Field({ label, description, error, name, required, disabled, invalid, orientation, count, messages, className, children, ref, ...rest }: Omit<FieldProps, 'label' | 'description'> & Text & Omit<ComponentPropsWithRef<'div'>, keyof FieldProps>) {
+export const Field = /* @__PURE__ */ takesRef(function Field({ label, description, error, name, required, disabled, invalid, orientation, count, messages: said, className, children, ref, ...rest }: Omit<FieldProps, 'label' | 'description'> & Text & Omit<ComponentPropsWithRef<'div'>, keyof FieldProps>) {
+  const messages = useMessages('field', said);
   const [found, show] = useState(FIELD_START);
   const root = useRef<HTMLDivElement | null>(null);
   const mounted = useRef<Mounted>(undefined);

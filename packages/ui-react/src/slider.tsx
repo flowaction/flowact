@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useMessages } from '@flowact/react/language';
 import type { SliderProps, SliderValue } from '@flowact/ui';
 import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Slider as LibSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue as LibValue } from '@ui-sdk/react/slider';
@@ -18,7 +19,9 @@ type Shape<Value extends SliderValue> = Omit<SliderProps, 'value' | 'defaultValu
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof SliderProps | keyof Changes<number> | 'children'>;
 const CSS = [SLIDER_CSS];
 
-function Draw({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, minStepsBetween, orientation, marks, valueLabel, format, locale, thumbLabels, size, name, form, disabled, readOnly, messages, className, ref, ...rest }: Shape<SliderValue> & Native) {
+function Draw({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, minStepsBetween, orientation, marks, valueLabel, format, locale: region, thumbLabels, size, name, form, disabled, readOnly, messages: said, className, ref, ...rest }: Shape<SliderValue> & Native) {
+  const messages = useMessages('slider', said);
+  const locale = useLocale(region);
   const adopt = useAdopt(CSS, ref as never, true);
   const hold = useCallback(
     (el: HTMLDivElement | null) => {

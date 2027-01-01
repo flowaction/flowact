@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { ariaLabel, CLASS, type Item, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectManyProps, type SelectProps } from '@flowact/ui';
 import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
@@ -29,8 +30,9 @@ function Option({ item }: { item: Item }) {
 export const Select = /* @__PURE__ */ takesRef(function Select(props: SelectProps & Native) {
   const {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open, defaultOpen, onOpenChange,
-    multiple, value, defaultValue, onChange, autoComplete, alignItemWithTrigger, messages, maxLabels, className, style, ...rest
+    multiple, value, defaultValue, onChange, autoComplete, alignItemWithTrigger, messages: said, maxLabels, className, style, ...rest
   } = props as SelectManyProps & Native;
+  const messages = useMessages('select', said);
   const root = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     adopt(root.current);

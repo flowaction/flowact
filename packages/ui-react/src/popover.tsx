@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { PopoverProps, TooltipProps } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
@@ -27,13 +28,14 @@ export const Popover = /* @__PURE__ */ takesRef(function Popover({
   closeButton,
   initialFocus,
   finalFocus,
-  messages,
+  messages: said,
   open,
   defaultOpen,
   onOpenChange,
   className,
   ...rest
 }: PopoverProps & Named & TriggerProps & OverlayAttributes & { children?: OverlayContent }) {
+  const messages = useMessages('close', said);
   const [controller] = useState(createPopoverController);
   const root = { open, defaultOpen, modal, controller, onOpenChange: (next: boolean, details: { reason: string }) => onOpenChange?.(next, openDetails(details)) };
   const place = { ...placement({ ...(side && { side }), ...(align && { align }), ...(sideOffset !== undefined && { sideOffset }), arrow }), anchor, initialFocus, finalFocus };

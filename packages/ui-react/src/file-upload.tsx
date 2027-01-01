@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { FileUploadProps, RejectedFile } from '@flowact/ui';
 import { checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
@@ -19,7 +20,8 @@ type Native = Omit<ComponentPropsWithRef<'div'>, keyof FileUploadProps | keyof C
 const CSS = [FILE_UPLOAD_CSS];
 
 /** `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's. */
-export const FileUpload = /* @__PURE__ */ takesRef(function FileUpload({ value, defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant = 'dropzone', list = true, preview = true, fileStatus, description, name, form, required, disabled, messages, className, id, ref, ...rest }: FileUploadProps & Changes & Native) {
+export const FileUpload = /* @__PURE__ */ takesRef(function FileUpload({ value, defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant = 'dropzone', list = true, preview = true, fileStatus, description, name, form, required, disabled, messages: said, className, id, ref, ...rest }: FileUploadProps & Changes & Native) {
+  const messages = useMessages('fileUpload', said);
   const [controller] = useState(createFileInputController);
   const [refused, setRefused] = useState<readonly RejectedFile[]>([]);
   const words = { ...FILE_UPLOAD_MESSAGES, ...messages };

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { buttonAttrs, CLASS, type ToastApi, type ToasterProps } from '@flowact/ui';
 import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/react/toast';
@@ -22,7 +23,8 @@ const ACTION = buttonAttrs({ size: 'xs' });
 const CLOSE = buttonAttrs({ size: 'xs', variant: 'ghost' });
 
 /** Where toasts show. Place it once, near the root of the app. */
-export function Toaster({ toaster = toast, position, limit, expanded, shortcut, messages, className, ...native }: ToasterProps & { toaster?: ToastApi<ReactNode> } & Omit<ComponentPropsWithoutRef<'section'>, 'children'>) {
+export function Toaster({ toaster = toast, position, limit, expanded, shortcut, messages: said, className, ...native }: ToasterProps & { toaster?: ToastApi<ReactNode> } & Omit<ComponentPropsWithoutRef<'section'>, 'children'>) {
+  const messages = useMessages('toast', said);
   const texts = { ...TOAST_MESSAGES, ...messages };
   const cls = toastRegionClass(position);
   return (

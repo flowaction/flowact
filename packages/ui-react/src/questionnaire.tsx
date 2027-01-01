@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { CLASS, type Attrs, type QuestionnaireProps } from '@flowact/ui';
 import { mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type QuestionnaireHandle } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -12,7 +13,8 @@ const NAMES: Readonly<Record<string, string>> = { class: 'className', tabindex: 
 /** React has names of its own for three of these attributes. */
 const own = (attrs: Attrs): object => Object.fromEntries(Object.entries(attrs).map(([name, value]) => [NAMES[name] ?? name, value]));
 
-export const Questionnaire = /* @__PURE__ */ takesRef(function Questionnaire({ questions, layout, value, defaultValue, onChange, step, defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages, className, ref, ...rest }: QuestionnaireProps & Native) {
+export const Questionnaire = /* @__PURE__ */ takesRef(function Questionnaire({ questions, layout, value, defaultValue, onChange, step, defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages: said, className, ref, ...rest }: QuestionnaireProps & Native) {
+  const messages = useMessages('questionnaire', said);
   const props = { questions, layout, value, defaultValue, onChange, step, defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages };
   const id = useId();
   const [state, draw] = useState(() => questionnaireStart(props));

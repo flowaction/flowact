@@ -24,6 +24,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@flowact/react": "workspace:*",
     "@flowact/ui": "workspace:*",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26"
@@ -37,6 +38,7 @@
   },
   "flowact": {
     "allow": [
+      "@flowact/react",
       "@flowact/ui"
     ],
     "forbid": [

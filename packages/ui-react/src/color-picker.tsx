@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountChevron, type ColorPickerProps } from '@flowact/ui';
 import { COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
 import { ColorPicker as LibPicker, ColorPickerArea, ColorPickerAreaThumb, ColorPickerEyeDropper, ColorPickerInput, ColorPickerSlider, ColorPickerSliderThumb, ColorPickerSwatch, ColorPickerSwatches, ColorPickerSwatchItem } from '@ui-sdk/react/color-picker';
@@ -18,7 +19,8 @@ interface Changes {
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof ColorPickerProps | keyof Changes | 'children'>;
 const CSS = [COLOR_PICKER_CSS];
 
-export const ColorPicker = /* @__PURE__ */ takesRef(function ColorPicker({ value, defaultValue = null, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper = true, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: ColorPickerProps & Changes & Native) {
+export const ColorPicker = /* @__PURE__ */ takesRef(function ColorPicker({ value, defaultValue = null, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper = true, placeholder, size, name, form, required, disabled, readOnly, invalid, messages: said, className, ref, ...rest }: ColorPickerProps & Changes & Native) {
+  const messages = useMessages('colorPicker', said);
   const [kept, keep] = useState<string | null>(defaultValue);
   const current = value === undefined ? kept : value;
   const words = { ...COLOR_PICKER_MESSAGES, ...messages };

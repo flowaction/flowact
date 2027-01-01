@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { buttonAttrs, type CommandDialogProps, type CommandEntry, type CommandItem as Item, type CommandProps } from '@flowact/ui';
 import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand, safeHref } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
@@ -61,7 +62,8 @@ function Row({ item, renderItem, linkAs }: { item: Item } & Slots) {
 }
 
 /** A search field over a list of actions and pages that stays open. In a window of its own it is `CommandDialog`. */
-export const Command = /* @__PURE__ */ takesRef(function Command({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, footer, className, ...rest }: CommandProps & Slots & Native) {
+export const Command = /* @__PURE__ */ takesRef(function Command({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages: said, footer, className, ...rest }: CommandProps & Slots & Native) {
+  const messages = useMessages('command', said);
   const { renderItem, linkAs, ...native } = rest;
   const [controller] = useState(createCommandController);
   const words = { ...COMMAND_MESSAGES, ...messages };

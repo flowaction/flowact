@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { SortableItem, SortableListProps } from '@flowact/ui';
 import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef } from 'react';
@@ -7,7 +8,8 @@ import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef } from 'r
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof SortableListProps | 'children' | 'onChange' | 'ref'>;
 
 /** `children` draws a row from its item. Without it the label shows. */
-export function SortableList<T extends SortableItem>({ items, label, disabled, messages, onChange, children, className, ...rest }: SortableListProps<T> & { onChange: (items: T[]) => void; children?: (item: T, index: number) => ReactNode } & Native) {
+export function SortableList<T extends SortableItem>({ items, label, disabled, messages: said, onChange, children, className, ...rest }: SortableListProps<T> & { onChange: (items: T[]) => void; children?: (item: T, index: number) => ReactNode } & Native) {
+  const messages = useMessages('sortableList', said);
   const root = useRef<HTMLDivElement>(null);
   const handle = useRef<SortableHandle>(undefined);
   const state = { items, disabled, messages, onChange } as unknown as SortableListState;

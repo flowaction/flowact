@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountChevron, type SplitButtonProps } from '@flowact/ui';
 import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
@@ -13,7 +14,7 @@ export const SplitButton = /* @__PURE__ */ takesRef(function SplitButton({
   items,
   onSelect,
   menuDisabled,
-  messages,
+  messages: said,
   side,
   align,
   sideOffset,
@@ -23,6 +24,7 @@ export const SplitButton = /* @__PURE__ */ takesRef(function SplitButton({
   className,
   ...button
 }: SplitButtonProps & { onPress?: () => void } & Omit<ComponentPropsWithRef<'button'>, keyof SplitButtonProps>) {
+  const messages = useMessages('splitButton', said);
   const { variant, size, tone, disabled, loading } = button;
   const menu = { side, align: align ?? 'end', sideOffset, open, defaultOpen, onOpenChange, onSelect };
   return (
