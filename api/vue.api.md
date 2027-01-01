@@ -1736,6 +1736,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     period: {
         type: PropType<Options["period"]>;
     };
+    resourcePeriod: {
+        type: PropType<Options["resourcePeriod"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -1896,6 +1899,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     period: {
         type: PropType<Options["period"]>;
+    };
+    resourcePeriod: {
+        type: PropType<Options["resourcePeriod"]>;
     };
     zone: {
         type: StringConstructor;

@@ -8,13 +8,13 @@
 <script lang="ts">
   import type { Id } from '@flowact/data';
   import type { WallTime } from '@flowact/recurrence';
-  import type { CollapsedRows, EventContentContext, Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
+  import type { CollapsedRows, EventContentContext, Scheduler as SchedulerEngine, SchedulerResourceContext, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
   import { Scheduler, type SchedulerExports } from '@flowact/svelte';
   import { setContext } from 'svelte';
   import EventContent from './event-content.svelte';
   import TitleEditor from './scheduler-title-editor.svelte';
   import { LUNCH } from './scheduler-scenario.ts';
-  import { APP_VALUE, appContent, customEditor, domEditor, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, options, otherOptions, regrouped, shoutedResources, titleHas, tooltipText, unhidden, type Row } from './scheduler-setup.ts';
+  import { APP_VALUE, appContent, customEditor, domEditor, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, options, otherOptions, regrouped, resourceText, richHeader, shoutedResources, titleHas, tooltipText, unhidden, type Row } from './scheduler-setup.ts';
 
   setContext('app-value', APP_VALUE);
   // `?tooltip` is read once: the snippet goes in only when the page asked for a description box.
@@ -57,6 +57,11 @@
   <EventContent {record} />
 {/snippet}
 
+<!-- `?header=1` draws each resource's header. -->
+{#snippet resource(ctx: SchedulerResourceContext<unknown>)}
+  <span data-parent={APP_VALUE}>{resourceText(ctx.resource)}</span>
+{/snippet}
+
 <!-- `?tooltip` draws the description box through the wrapper's own snippet, not the core option, so mountSnippet is what runs. -->
 {#snippet tooltip(ctx: SchedulerTooltipContext<Row>)}
   <span data-parent={APP_VALUE}>{tooltipText(ctx)}</span>
@@ -81,6 +86,7 @@
   editor={customEditor && !factoryEditor ? TitleEditor : undefined}
   editorFactory={factoryEditor ? domEditor : undefined}
   event={appContent ? event : undefined}
+  resource={richHeader ? resource : undefined}
   tooltip={coreTooltip ? tooltip : undefined}
   onViewChange={(v) => {
     options.onViewChange?.(v);

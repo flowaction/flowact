@@ -105,7 +105,7 @@ h(VirtualList, {
 <WorkCalendarEditor v-model="calendar" label="Working time" />
 ```
 
-- Other props have the same names and meanings as the core options (`GridOptions`, `KanbanOptions`, `GanttOptions`, `SchedulerOptions`, `TimelineViewOptions`, `ChartOptions`). Core `on<Event>` callbacks become emits, and Kanban `card` and Scheduler `eventContent` become the scoped slots `card` and `event`. Vue content for Grid and Gantt columns is the `cell-<id>` slot.
+- Other props have the same names and meanings as the core options (`GridOptions`, `KanbanOptions`, `GanttOptions`, `SchedulerOptions`, `TimelineViewOptions`, `ChartOptions`). Core `on<Event>` callbacks become emits, and Kanban `card` and Scheduler `eventContent` and `resourceContent` become the scoped slots `card`, `event` and `resource`. Vue content for Grid and Gantt columns is the `cell-<id>` slot.
 - Scheduler `editor` is a Vue component, and `editorFactory` is the core `EventEditorFactory`. All four wrappers take a framework component in the core name slot (`editor`) and take the core factory as `editorFactory`. This is the same rule as Kanban `editor` and Grid `editors` taking components. If both are given, `editor` is used. If `editor` gets a function that declares neither `props` nor `emits`, development mode emits a Vue warning (`warn`) to move it to `editorFactory`. A core factory and a functional component without declarations cannot be told apart at runtime, so it only warns and does not change the path. A functional component editor that declares `props` gets no warning. In a production build Vue `warn` is an empty function, so there is no warning.
 - `GridEditor` is the type of a Grid `editors` entry (`component`, optional `ownsKey`, `ownsFocus`).
 

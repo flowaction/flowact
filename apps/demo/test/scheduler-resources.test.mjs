@@ -439,18 +439,19 @@ test('keyboard: one Tab stop; arrows walk a row and reach the nearest event of t
   await close(tab);
 });
 
-test('a repeating event moves in time but keeps its resources: Up and Down say so, a pointer drag stays in its row', { skip }, async () => {
+test('a repeating event moves to another resource by key and by drag, and asks which events first', { skip }, async () => {
   const tab = await open();
   const s = { ...ev('s', at(0, 9), at(0, 10), ['p0']), rrule: 'FREQ=DAILY;COUNT=3' };
   const tx = await seed(tab, [s]);
   await tab.focus(sel('s', s.start, 1));
   await tab.keyboard.press('Enter');
   await tab.keyboard.press('ArrowDown');
-  assert.equal(await live(tab), 'Ev s repeats, so it keeps its resources');
+  assert.equal(await tab.evaluate(() => document.querySelectorAll('.fs-sched-lane[data-row="2"] .fs-sched-ghost').length), 1, 'preview in the next row');
   await tab.keyboard.press('Escape');
   const from = await grip(tab, sel('s', s.start, 1));
   await drag(tab, from, { x: from.x, y: (await lanePoint(tab, 3, s.start)).y });
-  assert.equal(await txCount(tab), tx, 'no write: same time, same row');
+  assert.equal(await tab.getByRole('dialog').count(), 1, 'the scope question');
+  assert.equal(await txCount(tab), tx, 'no write before the answer');
   await close(tab);
 });
 

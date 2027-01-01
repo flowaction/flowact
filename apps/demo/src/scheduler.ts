@@ -1,12 +1,12 @@
 import { createScheduler } from '@flowact/scheduler';
 import { WorkCalendar } from '@flowact/scheduling';
 import { CALENDARS, LUNCH } from './scheduler-scenario.ts';
-import { allowAll, appContent, contentLog, drops, editorLog, lunchAgain, navLog, opens, options, otherOptions, resources, selections, store, titleHas, tooltipLog, txLog, vanillaContent, type SchedulerDemo } from './scheduler-setup.ts';
+import { allowAll, appContent, contentLog, drops, editorLog, lunchAgain, navLog, opens, options, otherOptions, resources, richHeader, selections, store, titleHas, tooltipLog, txLog, vanillaContent, vanillaResource, type SchedulerDemo } from './scheduler-setup.ts';
 
 performance.mark('fs:render-start');
 const root = document.getElementById('root') as HTMLElement;
 const host = (): HTMLElement => root.appendChild(document.createElement('div'));
-const scheduler = createScheduler(otherOptions ? host() : root, { ...options, ...(appContent && { eventContent: vanillaContent }) });
+const scheduler = createScheduler(otherOptions ? host() : root, { ...options, ...(appContent && { eventContent: vanillaContent }), ...(richHeader && { resourceContent: vanillaResource }) });
 const other = otherOptions && createScheduler(host(), otherOptions);
 performance.mark('fs:first-render');
 

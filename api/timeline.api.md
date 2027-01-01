@@ -264,6 +264,8 @@ export declare function cellsIn(scale: TimeScale, u: UnitStep, left: number, rig
 
 export declare function dragStep<Id>(state: DragState<Id>, event: DragEvent<Id>, config: DragConfig): DragState<Id>;
 
+export declare function fitZoom(name: string, rows: readonly UnitStep[], minCellPx: number, days: number, paneWidth: number, hidden?: number): ZoomLevel;
+
 export declare function indexItems<T, Id>(items: Iterable<T>, access: ItemAccess<T, Id>): ItemIndex<T, Id>;
 
 export declare function indexLinks<L extends Link<unknown, unknown>>(links: Iterable<L>, rowOf: (item: L['source']) => number): LinkIndex<L>;

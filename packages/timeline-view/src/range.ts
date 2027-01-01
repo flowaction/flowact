@@ -1,7 +1,7 @@
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import type { Minute } from '@flowact/scheduling';
 import { dateText, type DateTextOptions } from '@flowact/time';
-import { addUnits, unitStart, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, fitZoom, unitStart, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -78,10 +78,7 @@ export function shiftDate(preset: TimelinePreset, date: WallTime, n: number, cal
 /** The zoom of `preset` for `range` in a pane `paneWidth` px wide, `hidden` minutes of the range drawn zero wide. */
 export function presetZoom(preset: TimelinePreset, range: WallRange, paneWidth: number, hidden = 0): ZoomLevel {
   const { rows, minCellPx } = PRESETS[preset];
-  const cellDays = addUnits(rows.at(-1)!, 0 as Minute, 1) / 1440;
-  const days = (range.to - range.from) / DAY;
-  const shown = days - hidden / 1440;
-  return { name: preset, rows, pxPerDay: Math.max(minCellPx / cellDays, paneWidth / (shown > 0 ? shown : days)) };
+  return fitZoom(preset, rows, minCellPx, (range.to - range.from) / DAY, paneWidth, hidden / 1440);
 }
 
 /** What a drag snaps to under `preset`. */

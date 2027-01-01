@@ -26,6 +26,9 @@ test('the week agenda steps by a week', () => {
   assert.equal(DEFAULT_MESSAGES.view('week-agenda'), 'Week agenda');
   assert.equal(DEFAULT_MESSAGES.next('week-agenda', 12), 'Next week');
   assert.equal(DEFAULT_MESSAGES.previous('resource-week', 12), 'Previous week');
+  assert.equal(DEFAULT_MESSAGES.previous('resource-two-weeks', 12), 'Previous 2 weeks');
+  assert.equal(DEFAULT_MESSAGES.next('resource-month', 12), 'Next month');
+  assert.equal(DEFAULT_MESSAGES.next('resource-period', 12), 'Next period');
 });
 
 test('the day timeline steps by a week, moves by keys in time and by day, and names the part of a day an event continues from or to', () => {

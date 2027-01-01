@@ -7,11 +7,11 @@
  */
 import { Component, EventEmitter, InjectionToken, Input, Output, ViewChild, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
-import { Scheduler, SchedulerEvent, SchedulerTooltip } from '@flowact/angular';
+import { Scheduler, SchedulerEvent, SchedulerResource, SchedulerTooltip } from '@flowact/angular';
 import type { WallTime } from '@flowact/recurrence';
 import type { Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
 import { LUNCH } from './scheduler-scenario.ts';
-import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, onOpen, onSelectionChange, opens, options, otherOptions, regrouped, selections, shoutedResources, titleHas, unhidden, store, tooltipText, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
+import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, onOpen, onSelectionChange, opens, options, otherOptions, regrouped, resourceText, richHeader, selections, shoutedResources, titleHas, unhidden, store, tooltipText, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
 import { menuHandler } from './menu-demo.ts';
 
 const APP = new InjectionToken<string>('app-value');
@@ -56,14 +56,17 @@ performance.mark('fs:render-start');
 
 @Component({
   selector: 'fs-scheduler-demo',
-  imports: [Scheduler, SchedulerEvent, SchedulerTooltip, EventContent],
+  imports: [Scheduler, SchedulerEvent, SchedulerResource, SchedulerTooltip, EventContent],
   providers: [{ provide: APP, useValue: APP_VALUE }],
   template: `
-    <fs-scheduler [store]="o.store" [fields]="o.fields" [writer]="o.writer" [title]="o.title" [create]="o.create" [now]="o.now" [hiddenWeekdays]="o.hiddenWeekdays" [period]="o.period" [groups]="groups()" [member]="o.member" [gridView]="o.gridView" [views]="views()" [hours]="hours()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
+    <fs-scheduler [store]="o.store" [fields]="o.fields" [writer]="o.writer" [title]="o.title" [create]="o.create" [now]="o.now" [hiddenWeekdays]="o.hiddenWeekdays" [period]="o.period" [resourcePeriod]="o.resourcePeriod" [groups]="groups()" [member]="o.member" [gridView]="o.gridView" [views]="views()" [hours]="hours()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                   [label]="o.label" [messages]="messages()" [timeEditorMessages]="timeEditorMessages()" [editor]="editor" [editorFactory]="editorFactory" [resources]="resources()"
                   [view]="view()" [date]="date()" [calendar]="calendar()" [toolbar]="toolbar()" [selection]="selection()" [collapsed]="collapsed()" (collapsedChange)="onCollapsed($event)" [filter]="filter()" (selectionChange)="onSelectionChange($event)" (open)="onOpen($event)" [dropIn]="o.dropIn" [narrow]="o.narrow" (menu)="onMenu($event)" (viewChange)="onView($event)" (dateChange)="onDate($event)">
       @if (content) {
         <ng-template fsSchedulerEvent let-record><fs-event-content [record]="record" /></ng-template>
+      }
+      @if (rich) {
+        <ng-template fsSchedulerResource let-resource><span data-parent="parent">{{ resourceText(resource) }}</span></ng-template>
       }
       @if (o.tooltip) {
         <!-- \`?tooltip\` draws the box through the wrapper's own template, not the core option, so mountTemplate is what runs. -->
@@ -80,6 +83,8 @@ class App {
   readonly o = options;
   readonly other = otherOptions;
   readonly content = appContent;
+  readonly rich = richHeader;
+  readonly resourceText = resourceText;
   readonly editor = customEditor && !factoryEditor ? TitleEditor : undefined;
   readonly editorFactory = factoryEditor ? domEditor : undefined;
   readonly view = signal<SchedulerView>(options.view);

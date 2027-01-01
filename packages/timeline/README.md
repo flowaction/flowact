@@ -11,6 +11,7 @@ const scale = timeScale({ start, end, zoom: ZOOM_LEVELS[1], weekStart: 1 }); // 
 xOf(scale, t); timeAt(scale, x);              // inverses of each other. timeAt is the minute x falls in. minuteAt is the minute before rounding
 timeScale({ start, end, zoom, hideNonWorking: calendar }); // hides bottom-row cells with no working minutes at width 0
 timeScale({ start, end, zoom, calendarSystem: 'persian' }); // month, quarter, year cells in that calendar. flowact/data bucketStart boundaries
+fitZoom('weeks', [{ unit: 'month' }, { unit: 'week' }], 48, 91, 1200); // a ZoomLevel whose 91 days fill a pane of 1200 px, cells 48 px or wider
 timeScale({ start, end, zoom, direction: 'rtl' }); // time runs right to left. x = scaleWidth - (ltr x)
 spanX(scale, start, end);                     // left edge x and width of [start, end). width >= 0 in both directions
 ticks(scale, left, right);                    // for each header row of the zoom, only cells overlapping [left, right)

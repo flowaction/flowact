@@ -15,7 +15,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime } from '@flowact/recurrence';
-import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -41,6 +41,10 @@ const now = () => (ANCHOR + 10.5 * 3_600_000) as WallTime;
  * them. Person 2 can take two events at once, the others one. There `?slots=1` shades each person's free time and
  * `?overlap=1` refuses a move that books a person past that at once (`SchedulerResources.slots`, `refuseOverlap`).
  * `?fill=1` draws the week's events over whole days (`SchedulerResources.fillDays`).
+ * `?days=N` puts the events over N days instead of a week, and `?cells=<days>,<unit>,<step>` gives the
+ * `resource-period` view that many days from the shown date in cells of that step (`SchedulerOptions.resourcePeriod`).
+ * `?header=1` draws each person as initials, the name and a role (`SchedulerOptions.resourceContent`, which each page
+ * renders with its framework) in rows of 46 px or more, beside two columns (`SchedulerResources.columns`).
  * `?refuse=store` refuses any write that does, from the store (`refuseOverlap` of `@flowact/scheduling`).
  */
 const people = Number(params.get('resources') ?? 0);
@@ -58,7 +62,7 @@ export const resources = createStore<Person>({
  * some, the default editor shows the two minute fields, and `?refuse=store` gives the store hook the held span.
  */
 const buffers = params.get('buffers') === '1';
-const generated = people ? assign(makeEvents(n, [0, 6]), people) : makeEvents(n);
+const generated = people ? assign(makeEvents(n, [0, Number(params.get('days') ?? 7) - 1]), people) : makeEvents(n);
 export const store = createStore<Row>({ getId: (r) => r.id, records: jira ? jiraIssues : buffers ? withBuffers(generated) : generated });
 let created = 0;
 /** `?create=refuse` makes `create` return null, so drawing on empty time or days makes nothing; `?create=none` leaves the option out. */
@@ -154,6 +158,22 @@ export const filterText = params.get('filter') ?? undefined;
 /** `?readonly`: one group every record is in, marked read only, in place of the `?groups` list. */
 const readOnlyGroups = params.has('readonly') ? { field: { read: (): readonly Id[] => ['all'] }, list: [{ key: 'all', name: 'All', readOnly: true }] } : undefined;
 
+/** `?header=1`: resources drawn by the app, and columns beside them. */
+export const richHeader = params.get('header') === '1';
+/** What each page draws for a person: initials, the name and a role. */
+export const resourceText = (resource: unknown): string => {
+  const p = resource as Person;
+  return `${p.name.split(' ').map((w) => w[0]).join('')} ${p.name}, ${p.id.startsWith('t') ? 'team' : 'planner'}`;
+};
+export const vanillaResource: SchedulerResourceContentFactory<unknown> = (el, ctx) => {
+  const box = document.createElement('span');
+  box.dataset.parent = APP_VALUE;
+  el.append(box);
+  const update = ({ resource }: typeof ctx): void => void (box.textContent = resourceText(resource));
+  update(ctx);
+  return { update, destroy: () => box.remove() };
+};
+
 export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; readonly date: WallTime } = {
   ...(params.has('tooltip') && { tooltip: tooltipDemo(tooltipLog, ownTooltip, (ctx: SchedulerTooltipContext<Row>) => tooltipText(ctx)) }),
   store,
@@ -181,6 +201,18 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
       const from = Math.floor(d / 86_400_000) * 86_400_000;
       return { from: from as WallTime, to: (from + Number(params.get('period')) * 86_400_000) as WallTime };
     },
+  }),
+  ...(params.has('cells') && {
+    resourcePeriod: ((): SchedulerResourcePeriod => {
+      const [days, unit, step] = params.get('cells')!.split(',');
+      return {
+        range: (d) => {
+          const from = Math.floor(d / 86_400_000) * 86_400_000;
+          return { from: from as WallTime, to: (from + Number(days) * 86_400_000) as WallTime };
+        },
+        step: { unit: unit as SchedulerResourcePeriod['step']['unit'], step: Number(step ?? 1) },
+      };
+    })(),
   }),
   ...(params.has('groups') && {
     groups: {
@@ -232,6 +264,13 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
       slots: params.get('slots') === '1',
       refuseOverlap: params.get('overlap') === '1',
       fillDays: params.get('fill') === '1',
+      ...(richHeader && {
+        minRowHeight: 46,
+        columns: [
+          { header: 'Hours', width: 64, text: (p: Person) => p.calendar ?? '' },
+          { header: 'Seat', text: (p: Person) => `S${p.id.slice(1)}` },
+        ],
+      }),
       ...(teams > 0 && {
         parent: (p: Person) => p.team,
       }),

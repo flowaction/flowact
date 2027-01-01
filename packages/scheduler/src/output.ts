@@ -11,13 +11,13 @@ import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom/internal
 import { gridScene } from '@flowact/grid';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';
-import { assignmentLanes, cellsIn } from '@flowact/timeline';
+import { assignmentLanes } from '@flowact/timeline';
 import { axisExtent, itemStart } from '@flowact/virtual';
 import { eventBuffers, eventOccurrences, type Occurrence } from './events.ts';
 import { agenda, calendarCell, columnShade, cutSides, monthGrid, offDay, shownHours, startOfWeek, timeGrid, type DaySegment, type TimeGrid } from './layout.ts';
 import { drawsBuffers, type SchedulerView } from './nav.ts';
 import { gridViews, ITEM_COLORS, schedulerState } from './state.ts';
-import type { EventContentContext, Scheduler, SchedulerState } from './view.ts';
+import type { EventContentContext, Scheduler, SchedulerResourceContext, SchedulerState } from './view.ts';
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
@@ -92,6 +92,11 @@ export interface SchedulerSceneEventContext<R = unknown> extends EventContentCon
   readonly box: SchedulerSceneBox;
 }
 
+/** A resource of the scene, its id, and the box of its header. */
+export interface SchedulerSceneResourceContext<U = unknown> extends SchedulerResourceContext<U> {
+  readonly box: SchedulerSceneBox;
+}
+
 /**
  * `theme` names are the screen's `--fs-sched-*` CSS variables, and the grid's `--fs-grid-*` ones in the grid view.
  * `title` defaults to the toolbar title. `visible` keeps the part of the view its scrolling pane shows.
@@ -99,6 +104,8 @@ export interface SchedulerSceneEventContext<R = unknown> extends EventContentCon
 export interface SchedulerSceneOptions<R = unknown> extends SceneOptions {
   /** Draws an event's content in its box in place of its title and time, as `eventContent` does on screen. */
   readonly event?: (ctx: SchedulerSceneEventContext<R>) => readonly SceneItem[];
+  /** Draws a resource in its row or column header in place of its name, as `resourceContent` does on screen. */
+  readonly resource?: (ctx: SchedulerSceneResourceContext) => readonly SceneItem[];
 }
 
 type Timeline = NonNullable<SchedulerState[13]>;
@@ -222,7 +229,14 @@ function painter(c: Ctx, width: number) {
     const d = `M ${a} ${y} L ${b} ${y} L ${b} ${y + px} Z`;
     return { kind: 'group', role: 'artifact', items: [{ kind: 'clip', x: x(at + w - px, px), y, width: px, height: px, items: [{ kind: 'path', d, fill: c.token('--fs-muted-fg', OUT_FG) }] }] };
   };
-  return { x, rect, text, event, more, mark, shade, today, blocked, blockedMark, buffer };
+  /** A resource's header in `box`, from `SchedulerSceneOptions.resource`, else `content`. */
+  const resource = (key: unknown, surface: 'timeline' | 'units', box: SchedulerSceneBox, content: () => SceneItem[]): SceneItem[] => {
+    const record = key === null || key === undefined || !c.options.resource ? undefined : c.state[0].resources?.records.get(key as Id);
+    if (record === undefined) return content();
+    const at = { ...box, x: x(box.x, box.width) };
+    return [{ kind: 'clip', ...at, items: [...c.options.resource!({ resource: record, id: key as Id, surface, box: at })] }];
+  };
+  return { x, rect, text, resource, event, more, mark, shade, today, blocked, blockedMark, buffer };
 }
 
 /**
@@ -253,7 +267,8 @@ function timeColumns(c: Ctx): Body {
   const p = painter(c, width);
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
-  const headH = 8 + 12 * NORMAL_LINE + 1;
+  // A head the app draws is as high as on screen.
+  const headH = (unitRows && options.resourceContent && tg.querySelector<HTMLElement>('.fs-sched-dayhead')?.offsetHeight) || 8 + 12 * NORMAL_LINE + 1;
   const allH = Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * lane + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2;
   const top = headH + allH + 2;
   const height = top + rows * hh;
@@ -290,7 +305,7 @@ function timeColumns(c: Ctx): Body {
   const heads: SceneItem[] = drawn.map((d) => {
     const name = unitRows?.[d]?.name;
     const current = name === undefined && colDay(d) === today;
-    return { kind: 'group', role: 'header', name: name ?? fmt.dayFull(colDay(d)), items: p.text(name ?? fmt.dayHead(colDay(d)), left.get(d)! + colW / 2, 4, { size: 12, weight: current ? 700 : 400, fill: current ? c.color('--fs-sched-ev-line') : fg, anchor: 'middle', maxWidth: colW - 8 }) };
+    return { kind: 'group', role: 'header', name: name ?? fmt.dayFull(colDay(d)), items: p.resource(unitRows?.[d]?.key, 'units', { x: left.get(d)! + 5, y: 6, width: colW - 9, height: headH - 13 }, () => p.text(name ?? fmt.dayHead(colDay(d)), left.get(d)! + colW / 2, 4, { size: 12, weight: current ? 700 : 400, fill: current ? c.color('--fs-sched-ev-line') : fg, anchor: 'middle', maxWidth: colW - 8 })) };
   });
 
   /** Whole-day segments by the column of their first day, `span` columns wide as the screen's `spanStyle`. */
@@ -410,7 +425,7 @@ function unitsGrid(c: Ctx, rows: readonly LaneRow[], fit: number): TimeGrid {
 }
 
 /**
- * Timeline rows: a row per resource (resource-day by hours, resource-week by days) or per shown day (day timeline, each
+ * Timeline rows: a row per resource (over the cells of the view) or per shown day (day timeline, each
  * across its own day by hours). The screen's last row layout, lane width and row height, every row drawn.
  */
 function laneRows(c: Ctx): Body {
@@ -420,68 +435,71 @@ function laneRows(c: Ctx): Body {
   const days = c.view === 'day-timeline';
   if (!tl || !tl.days !== !days) throw new RangeError('schedulerScene needs the timeline drawn on screen');
   const { range } = c;
-  const hours = c.view !== 'resource-week';
-  const width = NAME_PX + tl.width;
-  const height = TICKS_PX + axisExtent(tl.axis);
+  const { top: head, lead } = tl;
+  const width = lead + tl.width;
+  const height = head + axisExtent(tl.axis);
   const p = painter(c, width);
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
-  const cw = (tl.width * (hours ? HOUR : DAY)) / (days ? DAY : range.to - range.from);
-  const ticks = cellsIn(tl.scale, tl.cell, 0, tl.width);
+  const { ticks, upper } = tl;
+  /** Top of the row of the cells' own labels, under the row that says their day or month. */
+  const cellsY = head - TICKS_PX;
 
   const blocks = c.state[0].blocked?.(range) ?? [];
-  const decor: SceneItem[] = [p.rect(0, 0, width, height, c.color('--fs-sched-bg')), p.rect(0, TICKS_PX - 1, width, 1, lineColor)];
-  for (const t of ticks) decor.push(p.rect(NAME_PX + t.x, 0, 1, TICKS_PX - 1, lineColor));
+  const decor: SceneItem[] = [p.rect(0, 0, width, height, c.color('--fs-sched-bg')), p.rect(0, head - 1, width, 1, lineColor)];
+  for (const t of ticks) decor.push(p.rect(lead + t.x, cellsY, 1, TICKS_PX - 1, lineColor));
+  for (const t of upper) decor.push(p.rect(lead + t.x, 0, 1, TICKS_PX, lineColor), p.rect(lead + t.x, TICKS_PX - 1, t.width, 1, lineColor));
   const rows = tl.rows.map((row, i): SceneItem => {
-    const y = TICKS_PX + itemStart(tl.axis, i);
+    const y = head + itemStart(tl.axis, i);
     const rowHeight = itemStart(tl.axis, i + 1) - itemStart(tl.axis, i);
     const top = y + 2 + tl.head(i);
     if (tl.head(i)) decor.push(p.rect(0, y, width, rowHeight - 1, c.token('--fs-surface-1', DAY_ROW)));
     decor.push(p.rect(0, y + rowHeight - 1, width, 1, lineColor));
-    for (let a = 0; a < tl.width; a += cw) decor.push(p.rect(NAME_PX + a, y, 1, rowHeight - 1, lineColor));
-    for (const s of row.shade) decor.push(...p.shade(NAME_PX + s.x, y, s.width, rowHeight - 1));
-    for (const f of row.free?.() ?? []) decor.push(p.rect(NAME_PX + tl.x(f.start * MINUTE), y, tl.x(f.end * MINUTE) - tl.x(f.start * MINUTE), rowHeight - 1, c.color('--fs-sched-free')));
+    for (const t of ticks) decor.push(p.rect(lead + t.x, y, 1, rowHeight - 1, lineColor));
+    for (const s of row.shade) decor.push(...p.shade(lead + s.x, y, s.width, rowHeight - 1));
+    for (const f of row.free?.() ?? []) decor.push(p.rect(lead + tl.x(f.start * MINUTE), y, tl.x(f.end * MINUTE) - tl.x(f.start * MINUTE), rowHeight - 1, c.color('--fs-sched-free')));
     const indent = (row.group?.level ?? 0) * 14;
     const r = tl.layout[i]!;
     const from = tl.days?.[i] ?? range.from;
     const to = days ? from + DAY : range.to;
     for (const s of blocks) {
       const [a, b] = [tl.x(Math.max(s.from, from) - from + range.from), tl.x(Math.min(s.to, to) - from + range.from)];
-      if (b > a) decor.push(p.blocked(NAME_PX + a, y, b - a, rowHeight - 1));
+      if (b > a) decor.push(p.blocked(lead + a, y, b - a, rowHeight - 1));
     }
-    for (const b of r.buffers ?? []) decor.push(p.buffer(b.occurrence, NAME_PX + b.x, top + b.lane * lane, b.width, lane - 2));
+    for (const b of r.buffers ?? []) decor.push(p.buffer(b.occurrence, lead + b.x, top + b.lane * lane, b.width, lane - 2));
     const cell: SceneItem[] = r.items.map((item) => {
       const o = item.occurrence;
       const before = o.start < from;
       const after = o.end > to;
-      const box = { x: NAME_PX + item.x, y: top + item.lane * lane, width: item.width, height: lane - 2 };
+      const box = { x: lead + item.x, y: top + item.lane * lane, width: item.width, height: lane - 2 };
       const text = p.mark(o, o.allDay || (days && before) ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
       const name = !days ? `${c.label(o)}, ${row.name}` : before || after ? `${c.label(o)}, ${msgs.continues(fmt.dayLong(from), before, after)}` : c.label(o);
       return p.event(o, box, 'timeline', () => (box.width < MIN_TEXT_PX ? [] : p.text(text, box.x + 7, box.y + (box.height - EVENT_LINE) / 2, { size: 12, fill: c.color('--fs-sched-ev-fg'), maxWidth: box.width - 11 - (after ? 3 : 0), line: EVENT_LINE, auto: true })), name, { before, after });
     });
-    for (const t of tl.totals(i)) cell.push(...p.text(t.text, NAME_PX + t.x + 5, y + 5, { size: 11, fill: c.token('--fs-muted-fg', MUTED), maxWidth: t.width - 9 }));
+    for (const t of tl.totals(i)) cell.push(...p.text(t.text, lead + t.x + 5, y + 5, { size: 11, fill: c.token('--fs-muted-fg', MUTED), maxWidth: t.width - 9 }));
     for (const m of r.more) {
       const span = `${row.name}, ${when(c, Math.min(...m.items.map((o) => o.start)), Math.max(...m.items.map((o) => o.end)), false)}`;
-      cell.push(p.more(m.items.length, { x: NAME_PX + m.x, y: top + tl.lanes * lane, width: m.width, height: MORE_PX - 2 }, msgs.moreEvents(m.items.length, span)));
+      cell.push(p.more(m.items.length, { x: lead + m.x, y: top + tl.lanes * lane, width: m.width, height: MORE_PX - 2 }, msgs.moreEvents(m.items.length, span)));
     }
-    return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.text(row.name, 8 + indent, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 - indent, auto: true }) }, { kind: 'group', role: 'cell', items: cell }] };
+    return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.resource(days ? null : row.key, 'timeline', { x: 8 + indent, y: y + 4, width: NAME_PX - 16 - indent, height: rowHeight - 9 }, () => p.text(row.name, 8 + indent, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 - indent, auto: true })) }, ...tl.columns.map((col): SceneItem => ({ kind: 'group', role: 'cell', items: p.text(col.text(row.key as Id | null), col.x + 8, y + 4, { size: 12, fill: fg, maxWidth: col.width - 17 }) })), { kind: 'group', role: 'cell', items: cell }] };
   });
-  decor.push(p.rect(NAME_PX - 1, 0, 1, height, lineColor));
-  const head: SceneItem = {
+  for (const at of [NAME_PX, ...tl.columns.map((col) => col.x + col.width)]) decor.push(p.rect(at - 1, 0, 1, height, lineColor));
+  const headRow: SceneItem = {
     kind: 'group',
     role: 'row',
     items: [
       { kind: 'group', role: 'header', items: p.text(days ? msgs.view('day') : msgs.resource, 8, 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 }) },
-      { kind: 'group', role: 'header', name: fmt.title(c.view, range), items: ticks.flatMap((t) => p.text(hours ? fmt.hour(t.start * MINUTE) : fmt.dayHead(t.start * MINUTE), NAME_PX + t.x + 5, 6, { size: 11, fill: fg, maxWidth: t.width - 9 })) },
+      ...tl.columns.map((col): SceneItem => ({ kind: 'group', role: 'header', items: p.text(col.header, col.x + 8, 4, { size: 12, fill: fg, maxWidth: col.width - 17 }) })),
+      { kind: 'group', role: 'header', name: fmt.title(c.view, range), items: [...upper.flatMap((t) => p.text(t.text, lead + t.x + 5, 6, { size: 11, weight: 600, fill: fg, maxWidth: t.width - 9 })), ...ticks.flatMap((t) => p.text(t.text, lead + t.x + 5, cellsY + 6, { size: 11, fill: fg, maxWidth: t.width - 9 }))] },
     ],
   };
   return {
     width,
     height,
-    items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [head, ...rows] }],
-    bands: { rows: tl.rows.map((_, i) => TICKS_PX + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(NAME_PX + t.x)) },
-    repeat: { top: TICKS_PX, start: NAME_PX },
-    pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, TICKS_PX],
+    items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [headRow, ...rows] }],
+    bands: { rows: tl.rows.map((_, i) => head + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(lead + t.x)) },
+    repeat: { top: head, start: lead },
+    pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, head],
   };
 }
 
@@ -764,6 +782,9 @@ const DRAW: Record<SchedulerView, (c: Ctx) => Body> = {
   units: timeColumns,
   'resource-day': laneRows,
   'resource-week': laneRows,
+  'resource-two-weeks': laneRows,
+  'resource-month': laneRows,
+  'resource-period': laneRows,
   'day-timeline': laneRows,
   month,
   'week-agenda': weekAgenda,

@@ -5,11 +5,11 @@
  * the same value.
  */
 import type { WallTime } from '@flowact/recurrence';
-import type { EventContentContext, Scheduler as SchedulerEngine, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
+import type { EventContentContext, Scheduler as SchedulerEngine, SchedulerResourceContext, SchedulerTooltipContext, SchedulerView } from '@flowact/scheduler';
 import { Scheduler } from '@flowact/vue';
 import { createApp, defineComponent, h, inject, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, type PropType } from 'vue';
 import { LUNCH } from './scheduler-scenario.ts';
-import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, opens, options, otherOptions, regrouped, selections, shoutedResources, titleHas, tooltipText, unhidden, store, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
+import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, opens, options, otherOptions, regrouped, resourceText, richHeader, selections, shoutedResources, titleHas, tooltipText, unhidden, store, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
 
 const EventContent = defineComponent({
   props: { record: { type: Object as PropType<Row>, required: true } },
@@ -45,6 +45,14 @@ const TooltipText = defineComponent({
   setup(props) {
     const parent = inject('app-value', 'missing');
     return () => h('span', { 'data-parent': parent }, tooltipText(props.ctx));
+  },
+});
+/** `?header=1`: a resource, from the `resource` slot. */
+const ResourceHeader = defineComponent({
+  props: { text: { type: String, required: true } },
+  setup(props) {
+    const parent = inject('app-value', 'missing');
+    return () => h('span', { 'data-parent': parent }, props.text);
   },
 });
 const { editor: _editor, tooltip: coreTip, filter: _first, ...rest } = options;
@@ -97,7 +105,7 @@ const app = createApp({
             date.value = d;
           },
         },
-        { ...(appContent && { event: ({ record }: EventContentContext<Row>) => h(EventContent, { record }) }), ...(coreTip && { tooltip: (ctx: SchedulerTooltipContext<Row>) => h(TooltipText, { ctx }) }) },
+        { ...(appContent && { event: ({ record }: EventContentContext<Row>) => h(EventContent, { record }) }), ...(richHeader && { resource: ({ resource }: SchedulerResourceContext<unknown>) => h(ResourceHeader, { text: resourceText(resource) }) }), ...(coreTip && { tooltip: (ctx: SchedulerTooltipContext<Row>) => h(TooltipText, { ctx }) }) },
       ),
       otherOptions && h(Scheduler, otherOptions),
     ];

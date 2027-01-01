@@ -19,6 +19,9 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/gantt`](packages/gantt/README.md#the-tasks-of-a-load-cell): `loadSelection` goes from a cell of the load panel to the tasks behind it, by click, tap, or keys: their bars are marked, and `onLoadSelectionChange` gives the app the cell, its load, and the tasks.
 - [`flowact/mspdi`](packages/mspdi/README.md#gantt-task-export): `mspdiTasks` writes the whole plan of an app's own records: task calendars, resources with their assignments, split parts, and baselines, from the options the Gantt has.
 - [`flowact/gantt`](packages/gantt/README.md#an-s-curve-from-the-baseline): an example draws the S-curve of a plan, planned and earned, from a line plot and the baseline of the Gantt.
+- [`flowact/scheduler`](packages/scheduler/README.md#longer-resource-timelines): The resource timeline goes over two weeks (`resource-two-weeks`), a month (`resource-month`), and a range and cells of the app (`resource-period` with `resourcePeriod`). A short bar of a timeline can be moved by its middle: its two resize edges no longer cover it.
+- [`flowact/scheduler`](packages/scheduler/README.md#resource-headers): A resource can show more than its name. `resourceContent` draws it in its row or column header (`renderResource` in React, the `resource` slot in Vue, the `resource` snippet in Svelte, `fsSchedulerResource` in Angular), `resources.columns` puts text columns beside the names, and `minRowHeight` makes room. The PDF and the picture have the columns, and the `resource` option of `schedulerScene` draws the header there.
+- [`flowact/scheduler`](packages/scheduler/README.md#one-occurrence-on-another-resource): One occurrence of a repeating event can move to another resource, by drag, by key, and in the editor. It is written as an exception of the series, in one undo step. The text `keepsResources` is no longer said.
 
 ## 0.5.0 (2026-12-31)
 
