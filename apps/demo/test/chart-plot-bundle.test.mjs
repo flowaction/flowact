@@ -2,7 +2,7 @@
 // of packages/chart/src/index.ts, workspace packages resolved to their src/index.ts, gzipped with node zlib. Fails when
 // `createPlot` with `bar` passes 20 KiB (17 KiB before the icons, +855 B; 18 KiB before the scene colors, +378 B;
 // 18.5 KiB before `onPress`, +351 B of the press on a mark: the element under the pointer read back to its point, the
-// row its kind read it from, and Enter on the keyboard cursor; 19 KiB before `onMenu`, the menu gestures the views hold) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet` or
+// row its kind read it from, and Enter on the keyboard cursor; 19 KiB before `onMenu`, the menu gestures the views hold) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet`, `boxPlot` or
 // `waterfall`, which draw on `bar`, adds more than 2 KiB to `createPlot` with `bar`, a
 // plug (a factory value for a plot option, such as `plotZoom`) adds more than 5 KiB to `createPlot` with `bar`, a kind's
 // or a plug's bundle holds a time module (time, timeline, data, recurrence, scheduling), or `createChart` alone moves
@@ -26,12 +26,13 @@ const PER_PLUG = 5 * 1024;
 // -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
 // +167 B: a today line that follows the clock, and the check of a time passed as `today`.
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
-const CHART = 24_921;
-const BAR_KINDS = ['bullet', 'waterfall'];
-const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
-const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
+// +584 B: two fingers that zoom and pan, and one that pans a zoomed chart.
+const CHART = 25_505;
+const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
+const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
+const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
-const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|zoom\.ts)$/;
+const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/(slider|pinch)\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
 const TIME = /packages\/(time|timeline|data|recurrence|scheduling)\//;
 
 /** gzip bytes of a bundle of `names`, and the modules that put bytes in it. */

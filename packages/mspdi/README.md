@@ -1,6 +1,6 @@
 # flowact/mspdi
 
-Adapter that reads Microsoft Project XML (MSPDI) text into store records. It accepts only text or bytes that the consumer passes in. It does not take URLs or send requests. It has no DOM. Its only dependencies are `flowact/time`, `flowact/scheduling`, and `flowact/export` (XML tokenizer and `ImportError`).
+Adapter that reads Microsoft Project XML (MSPDI) text, and [Primavera XER](#primavera-xer) text, into store records. It accepts only text or bytes that the consumer passes in. It does not take URLs or send requests. It has no DOM. Its only dependencies are `flowact/time`, `flowact/scheduling`, and `flowact/export` (XML tokenizer and `ImportError`).
 
 Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/mspdi`.
 
@@ -279,9 +279,82 @@ const resources = { records: people, name: (r) => r.name };
 const xml = writeMspdi(mspdiTasks(tasks, fields, { id: (t) => t.id, zone: 'UTC', calendar, calendars, resources, baselines: [{ key: 'approved' }] }));
 ```
 
+## Primavera XER
+
+`readXer` reads an XER file into the plan shape `readMspdi` gives, one for each project in the file. The field accessors, the calendars, and the writer of this page then work on it, so an XER plan opens in a Gantt like a project XML file and can be saved as one.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt } from 'flowact/gantt';
+import { mspdiCalendars, mspdiFields, readXer, XerError } from 'flowact/mspdi';
+
+try {
+  const xer = readXer(new Uint8Array(await input.files[0].arrayBuffer()));
+  for (const { code, name, file } of xer.projects) {
+    const tasks = createStore({ getId: (r) => r.id, records: file.tasks });
+    const fields = mspdiFields(file, { actuals: true });
+    const { calendar, calendars } = mspdiCalendars(file);
+    createGantt(el, { store: tasks, fields, calendar, calendars, summaryDates: 'stored', columns: [{ id: 'start', header: 'Start', time: fields.start }] });
+  }
+  for (const { line, message } of xer.problems) console.warn(line, message); // rows and cells read in part or left out
+  for (const { table, rows, fields } of xer.unread) console.warn(table, rows, fields); // tables and columns not read
+} catch (error) {
+  if (error instanceof XerError) console.error(error.line, error.message); // the line that is broken
+}
+```
+
+The dates are those the file holds, and nothing is scheduled while it is read. A schedule worked out by `autoSchedule` can have other dates than the program that wrote the file, because the two do not follow the same rules for progress, float, and the calendar of a lag.
+
+| In the file | In the plan |
+|---|---|
+| `PROJECT` | One entry of `projects` with `id`, `code` (its short name), `name`, and `file`. The data date is `StatusDate`, which `mspdiStatusDate` reads |
+| `PROJWBS` | Summary tasks in `seq_num` order, each with its activities first and then the WBS rows under it. `WBS` holds the WBS code. The dates are the span of what is under the row. The id is the `wbs_id`, or a new number where an activity has that number too |
+| `TASK` | Tasks with the `task_id` as their id. `mspdiText(task, 'WBS')` is the activity ID. `Start` and `Finish` are the actual dates, else the early dates, else the planned dates. A start or finish milestone is a milestone |
+| Durations | `duration` is the time worked from `Start` to `Finish` for a started activity, and the remaining length for one that has not started. `remaining` is the remaining length |
+| Progress | The percent complete of the type the activity has: by duration, by units, or physical. An activity that has not started has 0 |
+| Suspend and resume dates | A gap in the bar, where both dates lie within the activity |
+| Level of effort, WBS summary activities | Tasks with `manual` true, so `autoSchedule` leaves them at the dates of the file |
+| Constraints | The first constraint. "Start on" and "mandatory start" are both `MSO`, and "finish on" and "mandatory finish" both `MFO`. A second constraint is left out and reported |
+| `TASKPRED` | Links with type and lag in work minutes, or in clock minutes where the project counts lags on a 24-hour calendar. A link to another project is left out and reported |
+| `CALENDAR` | Work hours of each week day and the exception days, with the base calendar |
+| `RSRC`, `RSRCRATE` | Resources with their calendar and their units, which can change over time. Labor and equipment are work resources |
+| `TASKRSRC` | Assignments with units, work, and dates. One with a role and no resource is left out and reported |
+| Baselines | Only where the file holds a saved project of another one. That project has `baselineOf`, and its dates are `baselines` of the tasks with the same activity ID. Planned dates alone are not read as a baseline |
+
+`autoSchedule` counts a task by the calendars of its resources as well when it gets `resources`. An activity that is not resource dependent works by its own calendar, so leave `resources` out to schedule it that way.
+
+Bytes are read as UTF-8 or UTF-16, and as Windows-1252 where they are neither. The file does not name its encoding, so pass `{ encoding: 'windows-1251' }` or another [encoding name](https://encoding.spec.whatwg.org/#names-and-labels) where names come out wrong. `encoding` in the result says which one was used. Numbers can have a point or a comma as their decimal sign, and dates are `YYYY-MM-DD` with or without a time.
+
+One fault does not cost the plan. What the plan can do without is left out and reported in `problems`, with its line, and the rest is read:
+
+| In the file | What is read |
+|---|---|
+| A `clndr_id` of a project or an activity that the file does not hold | The default calendar. A resource gets no calendar, and a calendar whose base is missing, or leads back to it, has no base |
+| A `parent_wbs_id` or a `wbs_id` outside the project | The row or the activity at the top level. The parent of the project's own WBS row is always outside, and is not reported |
+| A link, an assignment, a rate, a WBS row, or a schedule option that names a project, an activity, or a resource that the file does not hold | Nothing of that row |
+| A baseline project that the file does not hold | The plan without that baseline |
+| A quantity, a rate, a percentage, a lag, hours per day or week, or a date beside those of the activity, that cannot be read or is out of range, such as a percentage over 100 or a quantity below 0 | The row as if the cell were empty |
+| A code that is not known, such as a new activity type | The row as if the cell were empty. A link with such a type is left out |
+| A broken calendar that nothing uses | Nothing of that calendar |
+| A row with fewer cells than columns | The row, with the rest empty. Empty cells past the last column are dropped without a report |
+| A name over 512 characters, or with a character XML cannot hold | The name cut, or without the character |
+| Lines after `%E` | Nothing of them |
+
+`readXer` throws only where the plan would be wrong without what is broken:
+
+| Case | Error |
+|---|---|
+| The text does not start with `ERMHDR` | `XerError('not-xer')` |
+| The bytes are not in the encoding given, or `encoding` is no encoding name | `XerError('bad-encoding')` |
+| A row with a value past the last column, a line with an unknown mark, a start, a finish, or a length of an activity that cannot be read, a broken calendar that is in use, the number of a project, calendar, WBS row, activity, or resource missing or used twice, an activity without its project, a WBS row above itself, or no `%E` line at the end | `XerError('bad-line')` |
+
+Each has `line`, from 1, and the message names the line, the table, and the column. Broken lines in tables that are not read do not stop the reader.
+
+Names come out as the file has them, also one that begins with `=`, `+`, `-`, or `@`, which a spreadsheet can take for a formula. The sheet of a Grid carries them on unchanged, and the writers of `flowact/export` make them safe: `toCsv` puts a `'` before such a text unless `escapeFormulas` is `false`, and `toXlsx` writes every text as text. An app that writes its own CSV has to do the same.
+
 ## P6 path
 
-Primavera P6 imports and exports MSPDI files written by Microsoft Project. This package does not read or write P6 XML or XER. It exchanges data with P6 through MSPDI alone. The exchange has not been tried with P6 itself.
+Primavera P6 imports and exports MSPDI files written by Microsoft Project. This section is about that way out of this package, which reads [XER files](#primavera-xer) but writes neither XER nor P6 XML. The exchange has not been tried with P6 itself.
 
 The elements below are read or kept as written, but the result in P6 can differ from the behavior of this package.
 

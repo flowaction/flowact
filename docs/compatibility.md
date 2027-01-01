@@ -21,13 +21,13 @@
 
 ## Internal entries
 
-`flowact/ui/internal` and `flowact/dom/internal` are for the parts of this library, not for apps. They hold what the
+`flowact/ui/internal`, `flowact/dom/internal`, and `flowact/timeline/internal` are for the parts of this library, not for apps. They hold what the
 framework packages and the views share: the parts a component is made of, its class names and rules, and its state.
 
 - The version promises nothing about them. Any release, a patch too, may rename, change, or remove a name there, and
   neither `api/` nor the changelog says so.
 - They are in the exports map only because the package is checked and built in parts. A name is in one entry, so what
-  `flowact/ui` and `flowact/dom` export is public and what the internal entries export is not.
+  `flowact/ui`, `flowact/dom`, and `flowact/timeline` export is public and what the internal entries export is not.
 - If an app needs something that is only there, open an issue and say what for.
 
 ## Growing unions

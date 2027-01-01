@@ -428,6 +428,47 @@ test('a value as a share of the total, its row, or its column, on screen, in a s
   assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'share' as never }] }), RangeError);
 });
 
+test('a running total adds up the cells above or before it under one parent, in the order of the members', () => {
+  const months = [{ column: 'due', unit: 'month' }] as const;
+  const tasks = [task('Ann', '2026-01-02', 1), task('Ann', '2026-02-02', 2), task('Bob', '2026-01-02', 10), task('Bob', '2026-02-02', 20), task('Cat', '2026-02-02', 0.1)];
+  const of = (show: 'running-total-down' | 'running-total-across') => viewOf({ rows: ['owner'], columns: months, values: [{ column: 'cost', fn: 'sum', show }] }, tasks);
+  const numbers = (v: PivotView) => [...v.lines, v.total!].map((l) => v.columns.slice(1).map((c) => c.value(l)));
+  assert.deepEqual(numbers(of('running-total-down')), [[1, 2, 3], [11, 22, 33], [11, 22.1, 33.1], [11, 22.1, 33.1]]);
+  assert.deepEqual(numbers(of('running-total-across')), [[1, 3, 3], [10, 30, 30], [0, 0.1, 0.1], [11, 33.1, 33.1]]);
+  assert.equal(of('running-total-down').columns[1]!.header, 'Cost sum running total down');
+  // Each owner starts anew under its year, and the years add up among themselves.
+  const deep = viewOf({ rows: [{ column: 'due', unit: 'year' }, 'owner'], columns: [], values: [{ column: 'cost', fn: 'count', show: 'running-total-down' }] }, [...tasks, task('Ann', '2027-01-02', 5), task('Bob', '2027-01-02', null)]);
+  assert.deepEqual(numbers(deep).flat(), [5, 2, 4, 5, 6, 1, 1, 6]);
+  for (const fn of ['avg', 'min', 'max', 'countUnique'] as const) assert.throws(() => planOf({ rows: [], columns: [], values: [{ column: 'cost', fn, show: 'running-total-down' }] }), RangeError);
+});
+
+test("the column's own function aggregates each cell's records, and no server is asked for it", () => {
+  const own: ColumnDef<Task>[] = defs.map((d) => (d.id === 'cost' ? { ...d, header: 'Spread', aggregate: (rs: readonly Task[]) => Math.max(...rs.map((r) => r.cost ?? 0)) - Math.min(...rs.map((r) => r.cost ?? 0)) } : d));
+  const plan = (pivot: GridPivot) => pivotPlan(pivot, own, { zone: 'UTC', msgs: DEFAULT_MESSAGES, text: EN, loc: undefined });
+  const pivot: GridPivot = { rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'own' }, { column: 'cost', fn: 'sum' }] };
+  assert.equal(plan(JSON.parse(JSON.stringify(pivot))).local, true);
+  assert.equal(planOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum' }] }).local, false);
+  const view = plan(pivot).view([task('Ann', null, 1), task('Ann', null, 9), task('Bob', null, 4)], {}) as PivotView;
+  assert.deepEqual([...view.lines, view.total!].map((l) => view.columns[1]!.value(l)), [8, 0, 8]);
+  assert.equal(view.columns[1]!.header, 'Spread');
+  // No record: the spread of nothing is not finite, so the cell is empty.
+  const gaps = plan({ rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'own' }] }).view([task('Ann', '2026-01-02', 1), task('Bob', '2026-02-02', 2)], {}) as PivotView;
+  assert.equal(gaps.columns[2]!.value(gaps.lines[0]!), null);
+  assert.throws(() => planOf({ rows: [], columns: [], values: [{ column: 'cost', fn: 'own' }] }), RangeError);
+});
+
+test('settle keeps a width the user set on a column the view lacks for now, and no other unpinned one', () => {
+  const pivot: GridPivot = { rows: ['owner'], columns: ['owner'], values: [{ column: 'cost', fn: 'sum' }] };
+  const both = viewOf(pivot, [task('Ann', null), task('Bob', null)]);
+  const first = both.settle(undefined);
+  const set: ColumnState = { ...first, columns: first.columns.map((c) => (c.id === '["Bob"]0' ? { ...c, width: 222 } : c)) };
+  const without = viewOf(pivot, [task('Ann', null)]).settle(set);
+  assert.deepEqual(without.columns.map((c) => c.id), [PIVOT_ROWS, '["Ann"]0', '[]0', '["Bob"]0']);
+  assert.equal(both.settle(JSON.parse(JSON.stringify(without))).columns.find((c) => c.id === '["Bob"]0')!.width, 222);
+  const plain = viewOf(pivot, [task('Ann', null)]).settle(first);
+  assert.deepEqual(plain.columns.map((c) => c.id), [PIVOT_ROWS, '["Ann"]0', '[]0']);
+});
+
 test('the columns of one view read the shares of the next, whose total is another', () => {
   const pivot: GridPivot = { rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'percent-of-total' }] };
   const [was, now] = [viewOf(pivot, [task('Ann', null, 1), task('Bob', null, 1)]), viewOf(pivot, [task('Ann', null, 1), task('Bob', null, 3)])];
@@ -469,4 +510,11 @@ test('the conditions behind every cell of random pivots pick the records the cel
   const part = viewOf({ rows: [{ column: 'due', ranges: [{ from: day('2026-01-01') + 3_600_000, to: day('2026-02-01') }] as never }], columns: [] }, [task('Ann', '2026-01-10')]);
   assert.equal(part.behind(part.lines[0]!.id, part.columns[1]!.id), null, 'a range from within a day has no date filter');
   assert.equal(part.behind('["none"]', part.columns[1]!.id), null);
+});
+
+test('the header of a running total reads the default text where the app has words for the shares alone', () => {
+  const pivotShare = ((show: string) => ({ 'percent-of-total': 'of all' })[show]) as never;
+  const header = (show: 'percent-of-total' | 'running-total-down') =>
+    (pivotPlan({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show }] }, defs, { zone: 'UTC', msgs: { ...DEFAULT_MESSAGES, pivotShare }, text: EN, loc: undefined }).view(TASKS, {}) as PivotView).columns[1]!.header;
+  assert.deepEqual([header('percent-of-total'), header('running-total-down')], ['Cost sum of all', 'Cost sum running total down']);
 });

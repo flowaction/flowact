@@ -28,6 +28,48 @@ export interface BarOptions<R> extends CartesianOptions {
     readonly colorMap?: ColorMap<number>;
     readonly radius?: number;
     readonly minSize?: number;
+    readonly error?: ErrorBars<R>;
+}
+
+export interface BoxPlotMessages {
+    describe(series: string, count: number, lowest: string, highest: string): string;
+    readonly low: string;
+    readonly q1: string;
+    readonly median: string;
+    readonly q3: string;
+    readonly high: string;
+    readonly outliers: string;
+    outliersOf(series: string): string;
+    say(box: {
+        readonly low: string;
+        readonly q1: string;
+        readonly median: string;
+        readonly q3: string;
+        readonly high: string;
+        readonly outliers: readonly string[];
+    }): string;
+}
+
+export type BoxPlotOptions<R> = BoxPlotBase & (BoxPlotSummary<R> | BoxPlotValues<R>);
+
+export interface BoxPlotSummary<R> {
+    readonly low: Field<R, number>;
+    readonly high: Field<R, number>;
+    readonly q1: Field<R, number>;
+    readonly q3: Field<R, number>;
+    readonly median: Field<R, number>;
+    readonly outliers?: Field<R, readonly number[]>;
+    readonly values?: undefined;
+}
+
+export interface BoxPlotValues<R> {
+    readonly values: Field<R, number | readonly number[]>;
+    readonly low?: undefined;
+    readonly high?: undefined;
+    readonly q1?: undefined;
+    readonly q3?: undefined;
+    readonly median?: undefined;
+    readonly outliers?: undefined;
 }
 
 export interface BucketData extends BucketResult {
@@ -188,9 +230,13 @@ export interface ContinuousColorMap {
 
 export declare const DEFAULT_BAR_MESSAGES: BarMessages;
 
+export declare const DEFAULT_BOX_PLOT_MESSAGES: BoxPlotMessages;
+
 export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
 
 export declare const DEFAULT_CANDLESTICK_MESSAGES: CandlestickMessages;
+
+export declare const DEFAULT_ERROR_BAR_MESSAGES: ErrorBarMessages;
 
 export declare const DEFAULT_FUNNEL_MESSAGES: FunnelMessages;
 
@@ -210,6 +256,8 @@ export declare const DEFAULT_RADAR_MESSAGES: RadarMessages;
 
 export declare const DEFAULT_RADIAL_MESSAGES: RadialMessages;
 
+export declare const DEFAULT_RANGE_AREA_MESSAGES: RangeAreaMessages;
+
 export declare const DEFAULT_SANKEY_MESSAGES: SankeyMessages;
 
 export declare const DEFAULT_SCATTER_MESSAGES: ScatterMessages;
@@ -227,6 +275,27 @@ export interface DurationData<R> {
     readonly end: Pick<TimeField<R>, 'read'>;
     readonly bin: number;
     readonly measure?: 'wall' | 'elapsed' | Pick<WorkCalendar, 'workBetween'>;
+}
+
+export interface ErrorBarMessages {
+    readonly value: string;
+    readonly low: string;
+    readonly high: string;
+    say(point: string, low: string | null, high: string | null): string;
+}
+
+export type ErrorBarOptions<R> = ErrorBarBase & ({
+    readonly margin: Field<R, number>;
+    readonly low?: undefined;
+    readonly high?: undefined;
+} | {
+    readonly margin?: undefined;
+    readonly low?: Field<R, number>;
+    readonly high?: Field<R, number>;
+});
+
+export interface ErrorBars<R> {
+    readonly [ERRORS]: (row: R) => void;
 }
 
 export type Field<R, V> = (unknown extends R ? string : keyof R & string) | ((row: R, index: number) => V | null | undefined);
@@ -319,6 +388,7 @@ export interface LineOptions<R> extends CartesianOptions {
     readonly stackOffset?: StackOffset;
     readonly stackOrder?: StackOrder;
     readonly labels?: 'value' | ((value: number, index: number) => string);
+    readonly error?: ErrorBars<R>;
     readonly messages?: Partial<LineMessages>;
 }
 
@@ -412,6 +482,10 @@ export interface PlotAxisZoom {
     readonly min?: number;
     readonly slider?: boolean;
     readonly filter?: 'keep' | 'discard';
+}
+
+export interface PlotCursor {
+    readonly [CURSOR]: true;
 }
 
 export interface PlotHighlight {
@@ -543,6 +617,7 @@ export interface PlotOptions<R> {
     readonly tooltipContent?: (ctx: TooltipContext) => Node | string | null;
     readonly tooltipItem?: PlotItem | null;
     readonly onTooltipItemChange?: (item: PlotItem | null) => void;
+    readonly cursor?: PlotCursor;
     readonly onPress?: (press: PressInfo<R>) => void;
     readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
@@ -606,7 +681,7 @@ export interface PlotTooltip {
 }
 
 export type PlotUpdate<R> = {
-    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem']?: PlotOptions<R>[K] | undefined;
+    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined;
 };
 
 export interface PlotZoom {
@@ -686,7 +761,22 @@ export interface RadiusAxis<R> extends PolarAxis<R> {
     readonly grid?: 'circle' | 'polygon';
 }
 
-export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels'> {
+export interface RangeAreaMessages {
+    describe(series: string, count: number, low: string, high: string): string;
+    readonly low: string;
+    readonly high: string;
+    range(low: string, high: string): string;
+}
+
+export interface RangeAreaOptions<R> extends CartesianOptions {
+    readonly low: Field<R, number>;
+    readonly high: Field<R, number>;
+    readonly curve?: LineCurve;
+    readonly connectNulls?: boolean;
+    readonly messages?: Partial<RangeAreaMessages>;
+}
+
+export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels' | 'error'> {
     readonly start: Field<R, number>;
     readonly end: Field<R, number>;
     readonly labels?: BarLabels;
@@ -803,6 +893,7 @@ export interface ScatterOptions<R> extends CartesianOptions {
     readonly size?: number | ScatterSize;
     readonly colorMap?: ColorMap<number | string>;
     readonly hitRadius?: number;
+    readonly error?: ErrorBars<R>;
     readonly messages?: Partial<ScatterMessages>;
 }
 
@@ -989,6 +1080,8 @@ export interface WaterfallOptions<R> extends CartesianOptions {
 
 export declare const bar: <R>(options: BarOptions<R>) => Series<R>;
 
+export declare const boxPlot: <R>(options: BoxPlotOptions<R>) => Series<R>;
+
 export declare const bullet: <R>(options: BulletOptions<R>) => Series<R>;
 
 export declare const candlestick: <R>(options: CandlestickOptions<R>) => Series<R>;
@@ -1000,6 +1093,8 @@ export declare function chartSheet<R>(chart: Chart<R>, image?: Omit<SheetImage, 
 export declare function createChart<R>(container: HTMLElement, options: ChartOptions<R>): Chart<R>;
 
 export declare function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): Plot<R>;
+
+export declare const errorBars: <R>(options: ErrorBarOptions<R>) => ErrorBars<R>;
 
 export declare const funnel: <R>(options: FunnelOptions<R>) => Series<R>;
 
@@ -1016,6 +1111,8 @@ export declare const pie: <R>(options: PieOptions<R>) => Series<R>;
 export declare function plotAnimation(): PlotAnimation;
 
 export declare function plotCanvas(limits?: CanvasLimits): PlotRenderer;
+
+export declare function plotCursor(): PlotCursor;
 
 export declare function plotHighlight(options?: PlotHighlightOptions): PlotHighlight;
 
@@ -1036,6 +1133,8 @@ export declare const radar: <R>(options: RadarOptions<R>) => Series<R>;
 export declare const radialBar: <R>(options: RadialBarOptions<R>) => Series<R>;
 
 export declare const radialLine: <R>(options: RadialLineOptions<R>) => Series<R>;
+
+export declare const rangeArea: <R>(options: RangeAreaOptions<R>) => Series<R>;
 
 export declare const rangeBar: <R>(options: RangeBarOptions<R>) => Series<R>;
 

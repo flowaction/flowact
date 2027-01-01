@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { epochDayOf, minuteFromCivil, WorkCalendar, type DayHours, type Minute } from '@flowact/scheduling';
 import { addUnits, unitStart, type UnitStep } from '@flowact/timeline';
-import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, shiftWork, type RowPlace } from '../src/edit.ts';
+import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, shiftWork, type RowPlace } from '../src/edit.ts';
+import { findPath } from '@flowact/timeline/internal';
 
 const hours: DayHours = [[480, 720], [780, 1020]];
 const t0 = minuteFromCivil({ year: 2026, month: 11, day: 2 });

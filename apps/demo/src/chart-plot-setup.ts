@@ -8,7 +8,7 @@
  * the area of each overlay call, `window.highlights` the item of each `onHighlightChange` call, `window.tooltipItems`
  * each item `onTooltipItemChange` brings, and `window.tipLog` the template's mounts and unmounts.
  */
-import { bar, plotAnimation, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
+import { bar, plotAnimation, plotCursor, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
 
 export interface Week {
   readonly week: string;
@@ -86,6 +86,7 @@ export const next = {
   highlighted: { series: 'bar-2', index: 1 },
   references: [referenceLine({ y: 20, label: 'Floor' })],
   tooltipItem: { series: 'bar-2', index: 3 },
+  cursor: plotCursor(),
 } satisfies Partial<PlotOptions<Week>>;
 
 /**
@@ -106,6 +107,7 @@ export interface PlotDemo {
   rotation(): void;
   radius(): void;
   tooltipItem(): void;
+  cursor(): void;
   loading(): void;
   hidden(): void;
   zoomed(): void;

@@ -80,6 +80,8 @@ export type GridState<R> = readonly [
   whole: DerivedRows,
   /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode. */
   sheet: (format: SheetFormat) => Sheet | SheetView<R>,
+  /** The number `rowNumbers` gives a record. */
+  number: ((id: Id) => string) | undefined,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

@@ -7,6 +7,7 @@ import { stack, type StackOffset, type StackOrder } from '../plot/stacking.ts';
 import { bandColumns } from '../sample.ts';
 import { barLabel, type BarEnd } from './bar-label.ts';
 import { DEFAULT_BAR_MESSAGES, type BarMessages } from './bar-messages.ts';
+import type { ErrorBars } from './error-bars.ts';
 
 /** A bar's label: its value written by the series' `format`, or a function's text of it (none for null, undefined, or ''). */
 export type BarLabels = 'value' | ((value: number, category: Category) => string | null | undefined);
@@ -31,10 +32,12 @@ export interface BarOptions<R> extends CartesianOptions {
   readonly radius?: number;
   /** px a bar is at least long, so a small value stays visible. Not for a value of 0 or a stacked bar. Default 0. */
   readonly minSize?: number;
+  /** `errorBars()`: a whisker at each bar from the low end of what the value may be to the high end. Default none. Not with a `stack`. */
+  readonly error?: ErrorBars<R>;
 }
 
-/** A range bar takes a bar's options but `value`, the stack, and `total` labels. */
-export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels'> {
+/** A range bar takes a bar's options but `value`, the stack, `total` labels, and error bars. */
+export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels' | 'error'> {
   /** Each row's start and end. A row without both draws no bar; a start after its end is a RangeError. */
   readonly start: Field<R, number>;
   readonly end: Field<R, number>;

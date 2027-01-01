@@ -63,10 +63,10 @@ performance.mark('fs:render-start');
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
     <fs-kanban [store]="o.store" [column]="o.column" [columns]="columns()" [lane]="o.lane" [lanes]="lanes()" [rank]="o.rank" [cardHeight]="cardHeight()"
-               [label]="o.label" [messages]="messages()" [zone]="time().zone" [calendar]="time().calendar" [timeEditorMessages]="time().timeEditorMessages" [fields]="fields" [editor]="editor" [collapsed]="collapsed()" [selection]="selection()" [filter]="filter()" [relations]="o.relations" [sort]="sort()"
+               [label]="o.label" [columnEdit]="o.columnEdit" [canChangeColumn]="o.canChangeColumn" [messages]="messages()" [zone]="time().zone" [calendar]="time().calendar" [timeEditorMessages]="time().timeEditorMessages" [fields]="fields" [editor]="editor" [collapsed]="collapsed()" [selection]="selection()" [filter]="filter()" [relations]="o.relations" [sort]="sort()"
                [cardDate]="o.cardDate" [cardEnd]="o.cardEnd" [overdue]="o.overdue" [now]="o.now" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                (selectionChange)="report($event)" (focusChange)="on.onFocusChange!($event)" (dragStart)="on.onDragStart!($event)"
-               (dragCancel)="on.onDragCancel!($event)" (move)="on.onMove!($event)" (moveRefused)="on.onMoveRefused!($event)" (collapsedChange)="on.onCollapsedChange!($event)"
+               (dragCancel)="on.onDragCancel!($event)" (move)="on.onMove!($event)" (moveRefused)="on.onMoveRefused!($event)" (collapsedChange)="on.onCollapsedChange!($event)" (columnChange)="on.onColumnChange!($event)"
                (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsKanbanCard let-record><fs-card [task]="record" /></ng-template>
       <span class="projected">not drawn</span>

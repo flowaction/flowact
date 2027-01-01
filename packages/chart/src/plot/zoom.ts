@@ -6,6 +6,7 @@
  * pans in even steps of its drawn length.
  */
 import { announce as sayIn } from '@flowact/dom/internal';
+import { watchPinch, type Pinch } from '../parts/pinch.ts';
 import { placeBox, visibleKey, type Box } from '../parts/cursor.ts';
 import { PAN_KEYS, placeSlider, trackScale, zoomSlider, type Range as Span, type Slider } from '../parts/slider.ts';
 import { brushRange, edgeView, panView, zoomView } from '../zoom.ts';
@@ -304,7 +305,7 @@ export function zoomControl(h: ZoomHost): ZoomControl {
     options.onZoomChange?.(list);
     return true;
   };
-  const along = (e: MouseEvent, dir: Dir): number => {
+  const along = (e: Pick<MouseEvent, 'clientX' | 'clientY'>, dir: Dir): number => {
     const r = svg.getBoundingClientRect();
     return dir === 'x' ? (rtl ? r.right - e.clientX : e.clientX - r.left) : e.clientY - r.top;
   };
@@ -350,6 +351,8 @@ export function zoomControl(h: ZoomHost): ZoomControl {
       if (!drag || !el.hasPointerCapture(e.pointerId)) return;
       const d = drag;
       drag = null;
+      // The page took the finger to scroll: what it moved on the way goes back.
+      if (d.kind === 'pan' && e.type === 'pointercancel') apply(new Map(d.axes.map((a) => [a.key, a.view])));
       if (d.kind !== 'brush') return;
       anchor = null;
       if (e.type === 'pointercancel') setBrush(d.before);
@@ -383,6 +386,25 @@ export function zoomControl(h: ZoomHost): ZoomControl {
     const shown = zoomable().filter((a) => a.view);
     return shown.length > 0 ? { kind: 'pan', axes: shown, px: shown.map((a) => along(e, a.dir)) } : null;
   });
+
+  /** Two fingers at (x, y), from the views and scales they found, so the values under them stay under them. */
+  const pinch = (x: number, y: number): Pinch | null => {
+    const list = zoomable().map((a) => ({ a, at: a.at(along({ clientX: x, clientY: y }, a.dir)) }));
+    if (list.length === 0) return null;
+    // The first finger had begun to brush or pan; the pinch goes on from the view it left.
+    if (drag?.kind === 'brush') {
+      brushed = drag.before;
+      placeBrush(width);
+    }
+    drag = null;
+    const length = (a: ZoomAxis, v: Span): number => drawnBy(a, v.from, v.to);
+    return (factor, clientX, clientY) =>
+      void apply(new Map(list.map(({ a, at }) => {
+        const v = zoomed(a, factor, at);
+        const by = drawnBy(a, a.at(along({ clientX, clientY }, a.dir)), at);
+        return [a.key, v && panned(a, (by * length(a, v)) / length(a, a.view ?? a.extent), v)];
+      })));
+  };
 
   /** A slider for the x axis `key`: its window pans with arrow keys and a drag, its grips move one edge. */
   const slider = (key: string, label: string | undefined): Slider => {
@@ -460,12 +482,15 @@ export function zoomControl(h: ZoomHost): ZoomControl {
       }
       placeBrush(w);
       const brushing = axes().some((a) => a.brush);
-      svg.style.touchAction = brushing ? 'pan-y' : zoomable().some((a) => a.view) ? 'none' : '';
+      // A finger scrolls the page along every axis it does not pan or brush, and two go to `pinch`.
+      const free = ['x', 'y'].filter((dir) => !zoomable().some((a) => a.view && a.dir === dir)).map((dir) => `pan-${dir}`);
+      svg.style.touchAction = brushing ? 'pan-y' : zoomable().length === 0 ? '' : free.join(' ') || 'none';
       svg.style.cursor = brushing ? 'crosshair' : '';
-      // A non-passive wheel listener can hold back page scrolling, so a plot without a zoomable axis has none.
+      // A non-passive wheel listener can hold back page scrolling, so a plot without a zoomable axis has none. The same goes for touch.
       if (!wheel && zoomable().length > 0) {
         wheel = true;
         svg.addEventListener('wheel', onWheel, { passive: false });
+        watchPinch(svg.parentElement!, pinch);
       }
     },
     key(e) {

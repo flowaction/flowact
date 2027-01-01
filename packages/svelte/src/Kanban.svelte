@@ -45,6 +45,7 @@
         onMove: (e) => props.onMove?.(e),
         onMoveRefused: (e) => props.onMoveRefused?.(e),
         onCollapsedChange: (e) => props.onCollapsedChange?.(e),
+        onColumnChange: (e) => props.onColumnChange?.(e),
       });
     });
     current = board;

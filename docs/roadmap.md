@@ -9,19 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.8: more ways to work
-
-| Feature | What you can do with it |
-|---|---|
-| Edit a whole row | Change several cells of a row and save them as one step |
-| Links between events | Draw and edit dependencies in the Scheduler |
-| More charts | Draw box plots, range areas, and error bars, and move one cursor over several charts |
-| Graph tools | Use a minimap, resize a node by dragging, and connect lines to chosen points |
-| Grid tools | Number the rows, copy with headers, cut, see the sum of the selected cells, and let a cell span columns |
-| Pivot tools | Set column widths, show running totals, and use your own aggregate |
-| Kanban columns by hand | Let users reorder and rename columns |
-| Primavera files | Read an XER file |
-
 ## 1.0: a stable API
 
 1.0 comes when all of these hold:
@@ -31,6 +18,15 @@ Every feature below arrives the same way as the ones you have:
 - At least one minor release has gone out without a breaking change.
 
 [Compatibility and versioning](compatibility.md) says what a version change means before and after 1.0.
+
+## After 1.0
+
+In this order:
+
+- **Your own content in a graph node.** Today a node shows text. A node will hold what your app draws in it.
+- **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
+- **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
+- **An example with a rich text editor.** It connects an editor you choose to a form and a grid. The kit brings no editor of its own.
 
 ## Have a say
 

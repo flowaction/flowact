@@ -2,6 +2,29 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.8.0 (2027-01-01)
+
+- [`flowact/chart`](packages/chart/README.md#boxplot): `boxPlot` shows how values are spread, from five numbers the app has or worked out from raw values, with outliers as points.
+- [`flowact/chart`](packages/chart/README.md#rangearea): `rangeArea` fills the band between a low and a high value, alone or behind a line.
+- [`flowact/chart`](packages/chart/README.md#error-bars): `errorBars` puts a whisker at each bar, line point, or scatter point, the same distance both ways or with a low and a high end.
+- [`flowact/chart`](packages/chart/README.md#one-cursor-over-several-plots): `plotCursor` links plots that share a time or a category axis, so that all show the cursor and the tooltip at the same place, by pointer, touch, and keys.
+- [`flowact/chart`](packages/chart/README.md#zoom-pan-brush-zoom-brush): two fingers zoom and pan a plot and a chart with `zoom`. In a zoomed `createChart` one finger pans, and in a plot zoomed only along x a finger that moves up or down scrolls the page again.
+- [`flowact/scheduler`](packages/scheduler/README.md#links-between-events): `links: schedulerLinks` draws the links between events in the resource timelines and the day timeline, and lets the user make, choose, and delete them by drag, touch, and keys. `canLink` refuses one.
+- [`flowact/kanban`](packages/kanban/README.md#columns-moved-and-renamed-by-hand): `columnEdit: kanbanColumnEdit` lets the user reorder columns by dragging their headers or by keys, and rename one in place. `onColumnChange` gives the app the new columns, and `canChangeColumn` refuses a change.
+- [`flowact/graph`](packages/graph/README.md#the-minimap): `minimap: graphMinimap` draws the whole graph small in a corner with the part in view marked. A press or a drag on it moves the view.
+- [`flowact/graph`](packages/graph/README.md#ports): `ports: graphPorts(...)` gives nodes named points where links start and end, chosen by drag, by drop, or with `O` while a link is made. Layouts and lines follow them, and `attachPorts` does so for a layout without a view.
+- [`flowact/graph`](packages/graph/README.md#resizing-a-node): `resizeHandles: graphResizeHandles` resizes a node by its edges and corners. `minNodeSize` sets the least size and `canResize` refuses one, for the pointer and for `R`.
+- [`flowact/mspdi`](packages/mspdi/README.md#primavera-xer): `readXer` reads a Primavera XER file into the same plan as a project XML file, with its WBS, activities, links, calendars, resources, constraints, and progress. It names the line of a broken row and lists what it did not read.
+- [`flowact/grid`](packages/grid/README.md#edit-a-whole-row): `rowEditing` and `editRow(id)` open the editors of every cell of a row at once. Tab goes through them, Enter saves them as one undo step, and Escape gives them all back.
+- [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill): `clipboard` puts the column headers in a copy and turns on cut, which clears the copied cells as one undo step. `copy()` does both from a button of the app's own.
+- [`flowact/grid`](packages/grid/README.md#the-sum-of-the-selected-cells): `selectionSummary` shows the count, sum, average, minimum, and maximum of the selected cells under the rows, and `onSelectionSummaryChange` gives them to the app.
+- [`flowact/grid`](packages/grid/README.md#row-numbers): `rowNumbers` adds a column that numbers the rows as they are shown, over groups, filters, and pages, on screen and in the PDF and the picture.
+- [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
+- [`flowact/grid`](packages/grid/README.md#flash-on-change): `flashChanges` marks a cell for a moment when its value changes from outside, with a ring and an arrow, and not for a person who asked for less motion.
+- [`flowact/grid`](packages/grid/README.md#pivot): in a pivot, `pivotResize` lets the user set the widths of the columns, which the column state keeps and restores; a value can show as a running total down the rows or across the columns; and `fn: 'own'` takes the column's own `aggregate` function. The settings panel offers the last two with `moreValues`, and looks as before without it.
+- [`flowact/grid`](packages/grid/README.md#cell-editing): Fixed: when a cell stops taking edits while its editor is open, the editor closes and says that the draft is gone. Before, the draft was dropped at Enter without a word.
+- Fixed in Safari: the key that ends a Korean, Japanese, or Chinese composition no longer also closes an editor of the Scheduler or the Timeline view, clears a `SearchInput`, or moves in a `TreeSelect` or a time editor.
+
 ## 0.7.0 (2027-01-01)
 
 - **The default look changes**, all views and [`flowact/ui`](packages/ui/README.md): what is chosen now carries a thin line beside its tint, so a person who cannot tell light tints apart sees it. It is at the start edge of a selected row, a marked command, a tree row, and a chosen pivot field, and under an open tab, a pressed button, and the days of a range. A checkbox or radio with an error has a second ring. The size of nothing changes, and printed and exported output stays as it was. For the look from before, set `:root { --fs-selected-bar: 0px !important; --fs-check-invalid-width: 0px !important }`.

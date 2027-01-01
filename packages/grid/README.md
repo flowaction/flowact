@@ -307,6 +307,9 @@ createGrid(container, {
 - Date reading. A `time` column counts null from the field as an empty date and undefined as an unreadable date. A date column without `time` reads cell text (`YYYY-MM-DD`, `YYYY-MM-DD HH:mm[:ss]`, with `T` or a space). Text it cannot read and non-text values are unreadable dates. null and empty text are empty dates.
 - Values. number columns take sum, avg, min, max, count, countUnique. date columns take count, min, max, countUnique. Others take count, countUnique. Cell text matches Grid aggregation (averages to the second decimal place, duration text for duration columns, `Intl.NumberFormat` when `locale` is given). min and max of a date column are that column's date text. countUnique is the number of distinct wall-clock times. A cell with no records shows count 0, sum 0, and empty text for min, max, and avg.
 - Shares. `show: 'percent-of-total'`, `'percent-of-row'`, or `'percent-of-column'` on a value shows it as a share of the pivot's grand total, of its row's total, or of its column's total. The header adds `% of total`, `% of row`, or `% of column` (`messages.pivotShare`). The text has one decimal at most, in the grid's `locale` when it is given. The cell value is the fraction (`0.25`), so sort, charts, and `gridSheet` use it, and an `xlsx` cell has a percent format. Both numbers come from the cells of the pivot, so a server's answer needs nothing more, and collapsed lines change nothing. The cell is empty where the total is empty or 0. A date column's `min` and `max` are no share, and a RangeError says so. One column and aggregate may stand beside its own share: `[{ column: 'cost', fn: 'sum' }, { column: 'cost', fn: 'sum', show: 'percent-of-row' }]`.
+- Running totals. `show: 'running-total-down'` adds to each cell the cells above it, and `'running-total-across'` those before it, for `sum` and `count`; any other `fn` throws a RangeError. It adds up the lines under one parent and starts anew under the next, in the order of the members, whatever the pivot is sorted by. The total line and the total column show their own total. The header adds `running total down` or `running total across` (`messages.pivotShare`). Sort, charts, and `gridSheet` use the running number, and a server's answer needs nothing more.
+- An aggregate of the app's own. `fn: 'own'` runs the column's `aggregate` when it is a function of the records, on the records of each cell, subtotal, and total: `{ id: 'rate', header: 'Cost per hour', value: (r) => r.rate, type: 'number', aggregate: (records) => sum(records, 'cost') / sum(records, 'hours') }` with `values: [{ column: 'rate', fn: 'own' }]`. The header is the column's. The pivot stays plain data, so a saved view keeps it. A result that is null or not finite leaves the cell empty. A server cannot run the function, so a pivot with one is computed in the grid, over all the records, and `loadComputed` is not called.
+- Column widths. With `pivotResize: true` the user drags the edge of a header, double-clicks it, or takes Autosize or Resize with keyboard from the column menu. The widths are in `getColumnState()`, `onColumnStateChange`, and `getView()` under the pivot's column ids, and `columnState`, `view`, and `setColumnState` restore them. A column that a filter takes away gets its width back when it returns.
 - Records behind a cell. `getPivotFilter(row, col)` returns the condition those records pass, a `FilterNode`, with the positions of `GridFocus`. It is the pivot's own filters and `where`, and the members of the cell's lines, ANDed. Subtotals, the grand total, and empty dates have theirs, and the row header column gives its whole line. Give it to another grid as `columnState.where`, or to a server that takes one. The grand total of an unfiltered pivot is `{ kind: 'and', nodes: [] }`, every record.
 
   ```ts
@@ -325,7 +328,7 @@ createGrid(container, {
 - Column state. In a pivot, `columns` and `sort` in `columnState`, `getColumnState`, and `onColumnStateChange` refer to pivot columns. The row header column id is `fs-pivot-rows`. A value column id is the JSON array of member keys along the column line path followed by the value number (`[]0` is the first value of the grand total column, `[1735689600000]1` is the second value of the date cell starting at that time). A member key is the value, the cell start wall-clock ms for date cells, or a special member name (`outside`, `empty`, `unreadable`). NaN and infinity are wrapped in an array like `["NaN"]` to tell them apart from null. When a data or filter change removes a column, its pinning and sort stay in place in the column state and come back when the column is visible again (even when the two-step input of `from` then `to` hides the column for a moment). Sort numbers count only sort keys of visible columns. State given with `setColumnState` (the wrapper `columnState` prop takes this path too) is reconciled to the view that state's `filters` produce, so giving back a saved state also restores pinning and sort of columns that become visible again under that filter. `filters` use Grid column ids as is, and filters of columns removed by `setColumns` are dropped.
 - Tree. With two or more row axis levels, the grid is a `treegrid`, and subtotal rows get `aria-expanded` and a collapse indicator. Clicking the indicator, or Enter or Space on a row header cell, collapses and expands. Collapsed line ids (JSON array of member keys along the row path) live in `query.collapsed` and are reported by `onQueryChange`. Collapse only hides rows and does not change cell values.
 - Header filter. With `headerFilters`, the filter cell of the row header column has a Grid date filter input (`from`, `to`) for each row axis date level column. It edits that column's filter in `ColumnState.filters` and follows the date filter rules above. There is no filter input for row axis value level columns, the column axis, or columns outside the axes (date columns, regardless of axis, also have one in the configuration dialog of the configuration panel below).
-- Read-only. No editing, paste, fill, row or cell selection (`rowSelection`, `checkboxSelection`, `cellSelection`, `selection` are not used), column resize, or move. Copy takes the screen text of the focused cell. Keyboard movement is the same as Grid, and focus reaches up to the header row below the band rows. Row header cells are `role="rowheader"`. Bands are `columnheader` with `aria-colspan`.
+- Read-only. No editing, paste, fill, row or cell selection (`rowSelection`, `checkboxSelection`, `cellSelection`, `selection` are not used) and no column move. A column resizes only with `pivotResize`. Copy takes the screen text of the focused cell. Keyboard movement is the same as Grid, and focus reaches up to the header row below the band rows. Row header cells are `role="rowheader"`. Bands are `columnheader` with `aria-colspan`.
 - Export. `gridSheet` returns the pivot view as a sheet. See the pivot item in Export below.
 - In the wrapper table, both `pivot` and `pivotEngine` are `recreate`. Changing them rebuilds the grid. Vue uses two props, Angular two inputs.
 - Performance. The first render of 10,000 records by owner x due month (two values, 55 columns) takes about 22 ms in Chrome.
@@ -351,6 +354,7 @@ const panel = createPivotPanel(panelEl, {
   pivot,                                    // The grid's pivot
   columnState: grid.getColumnState(),       // The grid's column state. Required when onColumnStateChange is used (without it the panel starts from an empty state and the first filter clears pinning and sort)
   locale: options.locale,                   // The grid's locale and calendarSystem. A calendar without quarters has no quarter unit
+  moreValues: true,                         // Optional. Offers running totals and a column's own aggregate function. Default false
   onPivotChange(next) {                     // On every change. Rebuild the grid with that pivot and pass the column state
     const columnState = grid.getColumnState();
     grid.destroy();
@@ -366,14 +370,14 @@ panel.destroy();
 
 - Shape. A component drawn separately from the grid. The consumer decides where it goes. createGrid does not reference the panel, so a bundle that does not import `createPivotPanel` contains no panel code. The panel edits only the `pivot` value and the date filters in column state. Its own state is only the active item of each zone. It calls `onPivotChange` immediately on every change (no Apply button).
 - Zones. Four: Fields, Rows, Columns, Values. Fields shows every column in `columns` in definition order, and a column stays in Fields after it is placed in another zone. Dropping from Fields into another zone adds. Between Rows and Columns it moves (unit and `weekStart` kept). Dropping into Fields removes. Dragging between Values and an axis moves it, converting value to level or level to value.
-- Drop rules. One field appears at most once across Rows and Columns combined. A drag that would place that field on an axis again shows no drop line and changes nothing when dropped. The same button in the configuration dialog is `aria-disabled`. A date column (`time` field or `type: 'date'`) added to an axis becomes a month level. Others become value levels. A value added to Values takes the first aggregation from that column type's list (number: sum, avg, min, max, count, countUnique. date: count, min, max, countUnique. others: count, countUnique) not yet in Values. When the whole list is already there, it is refused. Items added or moved through the configuration dialog go to the end of the receiving zone. A drag places them where dropped.
+- Drop rules. One field appears at most once across Rows and Columns combined. A drag that would place that field on an axis again shows no drop line and changes nothing when dropped. The same button in the configuration dialog is `aria-disabled`. A date column (`time` field or `type: 'date'`) added to an axis becomes a month level. Others become value levels. A value added to Values takes the first aggregation from that column type's list (number: sum, avg, min, max, count, countUnique. date: count, min, max, countUnique. others: count, countUnique) not yet in Values, and with `moreValues` the column's own function last. When the whole list is already there, it is refused. Items added or moved through the configuration dialog go to the end of the receiving zone. A drag places them where dropped.
 - Each zone is an APG rearrangeable listbox (`role="listbox"`, single selection, selection follows focus, `aria-activedescendant`. An empty zone has `aria-activedescendant=""`). Each zone has one toolbar, which is one tab stop. Inside it, left and right arrows, Home, and End move between buttons (RTL follows screen direction). The buttons are Move up, Move down, Settings, Remove. Fields has only Settings. Buttons that do not apply are `aria-disabled`, so focus is not lost.
 - Keyboard (listbox). Up and down arrows, Home, End, and a character (the next item starting with that character. Only one character is matched, and several characters are not chained into a search) move and select items. Alt+up and Alt+down move order inside Rows, Columns, and Values. Enter opens the configuration dialog. Delete removes an item from Rows, Columns, or Values, and does nothing in Fields. Escape closes the dialog and returns focus to where it was opened (the item, or the Settings button when opened from the toolbar). During a drag, it cancels from right after the press.
-- Configuration dialog. A native popover (`role="dialog"`). A Fields item has Add to Rows, Add to Columns, Add to Values. A Rows or Columns item has Move to the other axis and Remove, and a date level has Group by (day to year, no quarter in a calendar without quarters). A Values item has Remove, Summarize by, and Show as (the value itself, or its percent of the total, row, or column), where what is already in Values is disabled. The min and max of a date have no Show as. A date field, regardless of axis, has from and to date inputs like the Grid date filter, which edit that column's filter in `columnState.filters`. For a row axis date field, the grid row header filter cell (when `headerFilters` is set) also edits the same filter. Unit and aggregation choices and filter input apply immediately without closing the dialog.
+- Configuration dialog. A native popover (`role="dialog"`). A Fields item has Add to Rows, Add to Columns, Add to Values. A Rows or Columns item has Move to the other axis and Remove, and a date level has Group by (day to year, no quarter in a calendar without quarters). A Values item has Remove, Summarize by, and Show as (the value itself, or its percent of the total, row, or column), where what is already in Values is disabled. With `moreValues` a sum and a count can also show as a running total, and a column whose `aggregate` is a function offers it (`messages.ownAggregate`). Without it the panel offers neither, and a value that is one already keeps its text and its choice. The min and max of a date have no Show as. A date field, regardless of axis, has from and to date inputs like the Grid date filter, which edit that column's filter in `columnState.filters`. For a row axis date field, the grid row header filter cell (when `headerFilters` is set) also edits the same filter. Unit and aggregation choices and filter input apply immediately without closing the dialog.
 - Announcements. The panel's live region (`role="status"`) reads the result. `Owner added to Rows, 1 of 2.`, `Due moved to Columns, 1 of 1.`, `Owner moved up, 1 of 2.`, `Cost removed from Values.`, `Due grouped by Quarter.`, `Cost summarized by Average.` The messages are the `PivotPanelMessages` table (default `DEFAULT_PIVOT_PANEL_MESSAGES`), and `messages` replaces part of it.
 - Focus after a move. After adding from Fields, focus stays on the Fields item, and the receiving zone's active item is the added item. Moving between axes makes focus follow the moved item in that zone. Reordering within a zone keeps focus on the item, so the same key can be pressed again. After a removal, focus goes to the next item, else the previous item, else the empty zone listbox. An action taken with a toolbar button (Remove included) leaves focus on that button. When `setPivot` or `setColumns` changes the value from outside, any open dialog and drag close.
 - Pointer drag. Mouse and pen drag from anywhere on an item. Touch drags only from the grip at the item's start (`touch-action: none` is only on the grip, so a list full of items still scrolls by touch). The grip's touch area is about 24px, larger than its drawn shape. Moving more than 5px starts the drag, and the dragged item's text follows the pointer. Releasing the button outside the panel ends the drag on the next pointer move. The drop position is a horizontal line above or below an item. For Fields and empty zones it is the zone border. Positions that are refused or would change nothing show no indicator. Escape cancels.
-- Wrappers. React `PivotPanel`, Vue `PivotPanel` (`pivotChange`, `columnStateChange` events), Svelte `PivotPanel`, Angular `fs-pivot-panel` (`[(pivot)]`, `[(columnState)]`). `columns`, `pivot`, and `columnState` are setters, so the panel and focus stay. Changing `locale`, `calendarSystem`, or `messages` rebuilds the panel, so do not pass `messages` as a new object on every render (each panel action re-renders the parent and focus would be lost). Pass the same values to the grid's `pivot` and `columnState` and feed back the values the panel gives, and only the grid is rebuilt (`pivot` is `recreate` in the grid table).
+- Wrappers. React `PivotPanel`, Vue `PivotPanel` (`pivotChange`, `columnStateChange` events), Svelte `PivotPanel`, Angular `fs-pivot-panel` (`[(pivot)]`, `[(columnState)]`). `columns`, `pivot`, and `columnState` are setters, so the panel and focus stay. Changing `locale`, `calendarSystem`, `moreValues`, or `messages` rebuilds the panel, so do not pass `messages` as a new object on every render (each panel action re-renders the parent and focus would be lost). Pass the same values to the grid's `pivot` and `columnState` and feed back the values the panel gives, and only the grid is rebuilt (`pivot` is `recreate` in the grid table).
 - There is no filter input for row axis value levels. Filter input is for date fields only. A consumer gets the same result by putting a filter of another kind into `columnState.filters` (pivot applies every Grid column filter).
 
 ## Filter condition panel
@@ -643,6 +647,18 @@ createGrid(container, {
 - While the user groups the rows (`ColumnState.group`) no row moves either, and the grid says so.
 - In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
 
+## Row numbers
+
+`rowNumbers: true` adds a start-pinned column (`NUMBER_COLUMN`) that numbers the records from 1, in the order they are shown.
+
+- The numbers follow the sort, the filters, and the search: what is shown is always 1, 2, 3 without a gap. They name a place and not a record, so show an id of the record where people need to name one.
+- Group rows, and the rows of totals after a group, have no number and take none. The records of the next group count on. A folded group or parent hides its records, so the rows after it count from fewer.
+- The numbers go on over the [pages](#pages): page 2 of 20 rows starts at 21. Rows pinned at the top are the first numbers and rows pinned at the bottom the last, on every page.
+- In range mode a number is the place in the rows the server answered with. A row that has not arrived keeps its number free.
+- Nothing sorts, filters, copies, or edits the column. The user can hide, pin, and widen it in the column state; it starts 56 px wide, which holds 99,999.
+- `gridScene` draws the numbers and `gridSheet` leaves them out, since a spreadsheet numbers its own rows. A pivot has none.
+- The header is named by `messages.numberColumn` for a screen reader and shows no text.
+
 ## Pinned rows
 
 `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
@@ -788,6 +804,33 @@ A page counts the outermost rows: records, the groups of the first level, or the
 - A run ends at a group row, an open detail, and a pinned row. Empty cells do not join.
 - Copy, `gridSheet`, and `gridScene` write the value in every row.
 - The branch column of a tree does not merge, nor does a pivot.
+
+## A cell over several columns
+
+`colSpan` of a column says how many of the shown columns a record's cell covers, itself first. 1 is a cell like any other.
+
+```ts
+{ id: 'jan', header: 'January', value: (r) => r.jan, colSpan: (r) => (r.onHold ? 3 : 1) }
+```
+
+- The cells it covers are not there for that record: the focus, an editor, a paste, a fill, and Delete pass them by, and their values stay as they are. A fill that starts from them, the selection summary, `selectedSeries`, and the search do not read them either. They still sort, filter, and count in the summary row, which read the record.
+- A cell covers the columns shown after it on its own side (pinned at the start, unpinned, pinned at the end), in the order the user has put them. It stops before a column the grid adds and before the branch column of a tree.
+- The arrow keys cross it in one step. Up and down come out of it in the column they came from.
+- A cell is selected when its own column is. A range that starts or ends on a wide cell takes in every column under it. A copy writes its text once and leaves the cells it covers empty.
+- A screen reader hears how many columns the cell covers (`aria-colspan`).
+- `gridSheet` merges the cells of the sheet, and `gridScene` and the first HTML draw one cell. With `columns` of its own a sheet still covers only what is covered on screen, and writes the value of a covered column when the column over it is not in the sheet.
+- With `merge` on the same column, equal values in rows next to each other join only when their cells cover the same columns. They stand as one block with the text once.
+- An open editor whose cell another one comes to cover is closed and its draft given up, as when its column is hidden. `createPlainGrid` and a pivot read no `colSpan`.
+
+## Flash on change
+
+`flashChanges: true` marks a cell for a second and a half when its value changes from outside.
+
+- From outside is whatever the user did not do in this grid: a change that arrives from the server, a refused save that puts the value back, another view over the same store, an undo, and the app's own code. An edit, a paste, a fill, a cut, and what the columns work out of them are not marked.
+- The mark is a ring and a tint, and an arrow up or down when a number rose or fell, so it does not depend on color. The arrow stands in the padding of the cell. Set the tint with `--fs-grid-flash-bg` and the ring with `--fs-grid-focus`.
+- With `prefers-reduced-motion: reduce` no cell is marked.
+- The live region says the new value of the focused cell (`messages.cellChanged`) and of no other. A cell that is being edited follows the rule of [cell editing](#cell-editing).
+- A record that comes, goes, or moves is not marked, nor is a value in a row detail, a total, or a pivot.
 
 ## Column state
 
@@ -1030,6 +1073,7 @@ grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, 
 | Select all | Header checkbox. Every record that passes the filter (collapsed rows included). Indeterminate when only some are selected or a filter hides selected rows, and a click then selects all. A click when checked clears everything, including selected rows the filter hides (same as range mode) | Enter or Space on the header checkbox cell |
 | Range | Drag. Auto-scroll within 32px of the edge or beyond it. Shift+click extends the active range. Ctrl/Cmd+click adds a range | Shift+arrow moves the opposite corner. An arrow without Shift clears the range |
 | Copy | | Ctrl/Cmd+C. The range, else the selected rows (all visible columns), else the focused cell. TSV and an HTML table, values through `format` |
+| Cut | | Ctrl/Cmd+X, with `clipboard: { cut: true }`. Copies and then clears the cells as one undo step |
 | Paste | | Ctrl/Cmd+V. Writes the TSV in display order from the top left of the active range (else the focused cell). Reaches off-screen rows. If the range is an integer multiple of the block, fills by repetition |
 | Fill | Drag the handle at the bottom right corner of the active range down or right | Alt+Enter enters fill mode. Shift+Down/Right arrow extends the target and Shift+Up/Left shrinks it. Enter fills like a handle drag, Escape cancels |
 
@@ -1047,6 +1091,14 @@ grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, 
 - Fill continues a least-squares line, like Excel, when there are two or more numbers (1, 2 → 3, 4), and continues dates the same way when there are two or more `YYYY-MM-DD` dates. A single value or any other value repeats in order. Trailing-number increment in text (item 1 → item 2) is not done.
 - If `set` or the store throws during a paste or fill write, no cell is written (the Store applies a transaction only when the write runs to the end, so there is no undo entry either). The selection stays, and the live region announces `messages.writeFailed(error)`, as in cell editing. Paste still calls `onPaste` in this case, with `written: 0` and the parse errors. The write error itself is not put in `onPaste`, because the app's `set` or store threw it.
 - When the block to paste is longer than the data rows, only the rows that fit are written, and the live region announces the number of leftover rows and columns. A whole Excel column (1,000,000 rows) is handled as one transaction.
+- `clipboard: { headers: true, cut: true }` adds the column headers as the first row of every copy, and turns on Ctrl/Cmd+X. `grid.copy({ headers, cut })` does the same from a button or a menu of the app's own, which a user on a touch screen needs. It resolves to false when there was nothing to copy or the browser refused the clipboard.
+
+  ```ts
+  const grid = createGrid(container, { source: store, columns, cellSelection: true, clipboard: { cut: true } });
+  copyButton.onclick = () => grid.copy({ headers: true });
+  ```
+
+- A cut takes the cells a copy takes and clears those that Delete would clear, by the same rules: a cell that takes no edit is copied and keeps its value, and a cell whose column refuses an empty value is counted as rejected (`messages.cut`). The clearing is one transaction, so one undo gives every cell back. Nothing is cleared when nothing was copied. A paste does not know which row of a copy holds headers, so copy without them to paste into a grid.
 - Copy and paste use `clipboardData` of the native `copy` and `paste` events. There is no permission prompt, and Ctrl/Cmd+C and V and the browser menu take the same path. Inside a filter input, the browser default applies.
 
 ## Chart link
@@ -1094,6 +1146,26 @@ link(); // right after creation. onRowsChange is not called on creation
 - When empty. No pivot, a refusal (`'partial-data'`, `'too-large'`), waiting for the first server answer, or a server error yields no points or lines. While asking again, the values of the previous table.
 - When to call it again. Filter, data, sort, collapse, and arrival of a server answer fire `onRowsChange`. A new `pivot` rebuilds the grid, so call it after the rebuild (wrappers: React `ref`, Vue `engine` watch, Angular after `ApplicationRef.tick()` following the input change, Svelte after `flushSync()`).
 
+## The sum of the selected cells
+
+```ts
+const grid = createGrid(container, {
+  source: store,
+  columns,
+  cellSelection: true,
+  selectionSummary: true,                            // a line under the rows
+  onSelectionSummaryChange: (s) => {                 // for a place of the app's own, with or without the line
+    footer.textContent = s?.numbers ? `${s.sum} in ${s.numbers} cells` : '';
+  },
+});
+grid.getSelectionSummary();                          // { cells, numbers, sum, average, min, max } or null
+```
+
+- Only numbers are added up. Text, dates, checkboxes, and empty cells count in `cells` and in nothing else, and the line says so: `Count 3 of 4 cells · Sum 12 · …`. Without one number it says `4 cells, no numbers`, and `average`, `min`, and `max` are null.
+- The cells are those of every range that are shown now, each of them once. A row a filter hides and a hidden column are left out, as in a copy. Selected rows are no cells, so without `cellSelection` there is no summary.
+- Numbers of one column are written as its cells are, by its `format` or the grid's `locale`. Numbers of several columns are written plain, or in the `locale`, with two decimals at most. `messages.selectionSummary` replaces the whole text.
+- The line takes 32 px from the height of the grid and is a `role="status"`, so a screen reader reads it after the size of the selection. With `autoHeight` it stands under the last row. It is worked out again when the selection, the data, or a filter changes, once a frame at most.
+
 ## Cell editing
 
 ```ts
@@ -1139,7 +1211,7 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 - The editor box carries `tabindex="-1"`. WebKit gives a clicked button no focus and focuses the focusable box around it instead, so without this a click on a button inside the editor would close the edit.
 - A framework editor draws its control later, so `el` is an empty host. It takes focus through `focus` after the control exists, and applies the attributes it receives through `aria` to its own control. Role and ARIA are not copied to the host, so a screen reader reads the name once.
 - A cell is editable when its column has `set` and the source has `transact`. Rows whose source `editable(id)` is false (for example, a loading row) open no editor, are not cleared by Delete or Backspace, and paste and fill do not write them (they do not count in the written cell count). This is the only per-record edit lock: what `readOnly` does in the other views, the source does in the Grid ([`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#locking-edits)). To make a whole column read-only, give that column no `set`. The editor is the column's `editor` name, else the per-type default (text, number, date, and select for set). A `time` column uses `date` or `datetime`, a `duration` column uses `duration`.
-- One cell is edited at a time.
+- One cell is edited at a time, or one row with [`rowEditing`](#edit-a-whole-row).
 - If the draft is text, it goes through "Text into a value" below. Otherwise (checkbox, select choice) it is used as is. Then `validate`. On error, the editor stays open with `aria-invalid="true"`, the message linked through `aria-describedby` and announced through the live region. Typing again removes the message, and the next commit validates again.
 - Text into a value. Editor text and pasted text take the same path. The column's `parse` is the whole of it where there is one. Without it, a column with `options` matches the labels of those values first (the column's `format`, else the value as it is) and then the text of the values themselves. Matching nothing, empty text clears the cell (null) as it does for every other type, and anything else is rejected with `messages.notOption`. Empty text is the choice whose label is empty where the list holds one. Without `options`, the per-type default: number accepts a decimal with only a sign, digits, one decimal point, and an exponent, date a `YYYY-MM-DD` that is a real date, empty text is null, and anything else is the text itself.
 - Reading the locale form too. Besides a plain decimal and an ISO date, a number or date column reads the form the grid's `locale` writes (the runtime locale without one): a grouped number (`1,234`, `1,234.50`) and that locale's numeric date (`12/25/2026` in `en-US`, with or without a leading 0 on the month and the day). Any other shape is rejected rather than guessed at. Latin digits and the Gregorian calendar only; a currency sign or a percentage (`$1,234.50`, `12%`) is not read.
@@ -1168,3 +1240,35 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 - During async validation, `aria-busy="true"` and a "Checking…" message. Typing during validation drops that validation. Clicks during validation are ignored.
 
 - The default `date` editor is the browser's `input type=date` (unless `segmentedInput` is given), and the default select editor is a native `select`, so both keep the browser's keyboard behavior.
+
+## Edit a whole row
+
+```ts
+const grid = createGrid(container, {
+  source: store,
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name, set: (r, v) => ({ ...r, name: String(v) }) },
+    { id: 'start', header: 'Start', value: (r) => r.start, type: 'date', set: (r, v) => ({ ...r, start: v }) },
+    { id: 'end', header: 'End', value: (r) => r.end, type: 'date', set: (r, v) => ({ ...r, end: v }),
+      validate: (v, r) => (String(v) >= r.start ? null : 'Ends before it starts') },   // r has the start typed beside it
+  ],
+  rowEditing: true,
+});
+grid.editRow('t12', 'end');        // opens the row by id, with the focus in a column. False when nothing opens
+```
+
+With `rowEditing`, what opens the editor of a cell (Enter, F2, a typed character, Backspace, a double click, a second tap) opens the editors of every cell of the row that takes an edit. `editRow` opens a row with or without the option, for a button of the app's own.
+
+| Action | Keyboard | Pointer and touch |
+|---|---|---|
+| Next, previous editor | Tab, Shift+Tab. They go around the row | Press the editor |
+| Save | Enter | The button with the check mark under the editor, or a press outside the row. Focus leaving for elsewhere saves too |
+| Cancel | Escape | The button with the cross |
+
+- A save writes the cells the user changed as one transaction, so one undo gives them all back.
+- Once a cell has changed, every open cell is checked. Its `validate` gets the record with the other changes of the row in it, so a start and an end can move together, and a start that passes the end is refused on the end. One refused cell writes nothing: the row stays open, the focus goes to the first refused cell, its message stands under it, and the live region names each refused cell (`messages.rowInvalid`). A check that answers later holds the save until it answers.
+- A cell with no `set`, a cell its column's `editable` refuses, and a record whose source `editable` is false have no editor. Enter on such a cell opens the others of its row.
+- The editor of a column left out by [`priority`](#columns-on-a-narrow-screen) opens in the detail of the row, which opens for it. Pinned columns and cells scrolled out of view keep their editors.
+- When another source changes the same record, a cell the user has changed keeps the draft, the live region says so, and the save replaces the value. A cell the user has left alone shows the new value and is not written. When one cell stops taking an edit, since its `editable` refuses it now or a [wider cell](#a-cell-over-several-columns) covers it, its editor closes, a draft in it is given up and announced, and the other editors stay. When the record, one of the columns, or the last editor goes, the edit is discarded and announced.
+- Space on a checkbox cell still toggles that cell alone, and Space inside the row toggles its draft.
+- A screen reader hears the name of the row, the number of cells, and the keys when the row opens, and the number of saved cells when it closes. Each editor has the name of its column.

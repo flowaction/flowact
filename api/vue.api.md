@@ -715,6 +715,21 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
     };
+    minimap: {
+        type: PropType<Options["minimap"]>;
+    };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    ports: {
+        type: PropType<Options["ports"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -796,6 +811,21 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
     };
+    minimap: {
+        type: PropType<Options["minimap"]>;
+    };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    ports: {
+        type: PropType<Options["ports"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -834,6 +864,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
+    };
+    pivotResize: {
+        type: BooleanConstructor;
     };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
@@ -888,6 +921,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     cellSelection: {
         type: BooleanConstructor;
     };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
+    };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -901,6 +940,15 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
     stickyGroups: {
+        type: BooleanConstructor;
+    };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
+    rowNumbers: {
+        type: BooleanConstructor;
+    };
+    flashChanges: {
         type: BooleanConstructor;
     };
     groupTotals: {
@@ -962,6 +1010,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    selectionSummaryChange: (_: SelectionSummary | null) => true;
     pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
@@ -982,6 +1031,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
+    };
+    pivotResize: {
+        type: BooleanConstructor;
     };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
@@ -1036,6 +1088,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     cellSelection: {
         type: BooleanConstructor;
     };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
+    };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -1049,6 +1107,15 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
     stickyGroups: {
+        type: BooleanConstructor;
+    };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
+    rowNumbers: {
+        type: BooleanConstructor;
+    };
+    flashChanges: {
         type: BooleanConstructor;
     };
     groupTotals: {
@@ -1106,18 +1173,24 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onSelectionSummaryChange?: (_: SelectionSummary | null) => any;
     onPageChange?: (_: GridPageInfo) => any;
     onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
+    rowEditing: boolean;
+    selectionSummary: boolean;
     headerWrap: boolean;
     headerFilters: boolean;
     rowSelection: boolean;
     checkboxSelection: boolean;
     stickyGroups: boolean;
+    rowNumbers: boolean;
+    flashChanges: boolean;
     autoHeight: boolean;
     cellSelection: boolean;
+    pivotResize: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export interface GridEditor {
@@ -1172,7 +1245,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<KanbanMessages>>;
+        type: PropType<KanbanOptions<AnyRecord>["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1213,6 +1286,12 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     canDrop: {
         type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
     };
+    columnEdit: {
+        type: PropType<KanbanOptions<AnyRecord>["columnEdit"]>;
+    };
+    canChangeColumn: {
+        type: PropType<KanbanOptions<AnyRecord>["canChangeColumn"]>;
+    };
     now: {
         type: PropType<KanbanOptions<AnyRecord>["now"]>;
     };
@@ -1249,6 +1328,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     move: (_: KanbanEvents["move"]) => true;
     moveRefused: (_: KanbanEvents["moveRefused"]) => true;
     collapsedChange: (_: KanbanEvents["collapsedChange"]) => true;
+    columnChange: (_: KanbanEvents["columnChange"]) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -1297,7 +1377,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<KanbanMessages>>;
+        type: PropType<KanbanOptions<AnyRecord>["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1337,6 +1417,12 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     };
     canDrop: {
         type: PropType<KanbanOptions<AnyRecord>["canDrop"]>;
+    };
+    columnEdit: {
+        type: PropType<KanbanOptions<AnyRecord>["columnEdit"]>;
+    };
+    canChangeColumn: {
+        type: PropType<KanbanOptions<AnyRecord>["canChangeColumn"]>;
     };
     now: {
         type: PropType<KanbanOptions<AnyRecord>["now"]>;
@@ -1380,6 +1466,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
     onCollapsedChange?: (_: KanbanCollapsed) => any;
+    onColumnChange?: (_: import("@flowact/kanban").KanbanColumnChange) => any;
 }>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const PivotPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -1399,6 +1486,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     };
     calendarSystem: {
         type: StringConstructor;
+    };
+    moreValues: {
+        type: BooleanConstructor;
     };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
@@ -1430,6 +1520,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     calendarSystem: {
         type: StringConstructor;
     };
+    moreValues: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
     };
@@ -1439,7 +1532,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
 }>> & Readonly<{
     onColumnStateChange?: (_: ColumnState) => any;
     onPivotChange?: (_: GridPivot) => any;
-}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {
+    moreValues: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     series: {
@@ -1515,6 +1610,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     };
     tooltipItem: {
         type: PropType<Options["tooltipItem"]>;
+    };
+    cursor: {
+        type: PropType<Options["cursor"]>;
     };
 }>, {
     engine: import("vue").ShallowRef<PlotEngine<any> | null, PlotEngine<any> | null>;
@@ -1603,6 +1701,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     };
     tooltipItem: {
         type: PropType<Options["tooltipItem"]>;
+    };
+    cursor: {
+        type: PropType<Options["cursor"]>;
     };
 }>> & Readonly<{
     onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
@@ -1803,6 +1904,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    canLink: {
+        type: PropType<Options["canLink"]>;
+    };
     dropIn: {
         type: PropType<Options["dropIn"]>;
     };
@@ -1817,6 +1921,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    links: {
+        type: PropType<Options["links"]>;
     };
     locale: {
         type: StringConstructor;
@@ -1835,7 +1942,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<SchedulerMessages>>;
+        type: PropType<Options["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -1884,6 +1991,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     viewChange: (_: SchedulerView) => true;
     dateChange: (_: ReturnType<SchedulerEngine["getDate"]>) => true;
     selectionChange: (_: SelectionChange) => true;
+    linkSelectionChange: (_: {
+        readonly ids: readonly string[];
+    }) => true;
     collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
@@ -1967,6 +2077,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    canLink: {
+        type: PropType<Options["canLink"]>;
+    };
     dropIn: {
         type: PropType<Options["dropIn"]>;
     };
@@ -1981,6 +2094,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    links: {
+        type: PropType<Options["links"]>;
     };
     locale: {
         type: StringConstructor;
@@ -1999,7 +2115,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
     };
     messages: {
-        type: PropType<Partial<SchedulerMessages>>;
+        type: PropType<Options["messages"]>;
     };
     icons: {
         type: PropType<IconMap>;
@@ -2045,6 +2161,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
+    onLinkSelectionChange?: (_: {
+        readonly ids: readonly string[];
+    }) => any;
     onViewChange?: (_: SchedulerView) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
 }>, {

@@ -2,6 +2,8 @@
 
 **The open source UI kit for apps that run on plans.** 117 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
 
+The parts of a plan that other kits often sell are free here too: automatic scheduling, the critical path, baselines, split tasks, and the load of each resource.
+
 Free under Apache 2.0. No paid tier, no license key, no telemetry.
 
 [![npm](https://img.shields.io/npm/v/flowact?color=1740C8)](https://www.npmjs.com/package/flowact) [![CI](https://github.com/flowaction/flowact/actions/workflows/ci.yml/badge.svg)](https://github.com/flowaction/flowact/actions/workflows/ci.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-1740C8)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-1740C8)](CONTRIBUTING.md)
@@ -208,7 +210,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 0.7.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
+Version 0.8.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

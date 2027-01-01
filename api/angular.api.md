@@ -180,6 +180,11 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     container?: GraphOptions<R>['container'];
     layout?: GraphOptions<R>['layout'];
     edgeLabel?: GraphOptions<R>['edgeLabel'];
+    minimap?: GraphOptions<R>['minimap'];
+    resizeHandles?: GraphOptions<R>['resizeHandles'];
+    ports?: GraphOptions<R>['ports'];
+    minNodeSize?: GraphOptions<R>['minNodeSize'];
+    canResize?: GraphOptions<R>['canResize'];
     selection?: readonly Id[] | undefined;
     boxSelection?: boolean | undefined;
     filter?: GraphOptions<R>['filter'];
@@ -215,6 +220,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     connection?: Connection<R> | undefined;
     support?: QuerySupport | undefined;
     pivot?: GridOptions<R>['pivot'];
+    pivotResize?: GridOptions<R>['pivotResize'];
     pivotEngine?: GridOptions<R>['pivotEngine'];
     loadComputed?: GridOptions<R>['loadComputed'];
     view?: GridOptions<R>['view'];
@@ -232,11 +238,16 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     rowSelection?: boolean | undefined;
     checkboxSelection?: boolean | undefined;
     cellSelection?: boolean | undefined;
+    clipboard?: GridOptions<R>['clipboard'];
+    selectionSummary?: GridOptions<R>['selectionSummary'];
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridOptions<R>['selection'] | undefined;
     page?: GridOptions<R>['page'];
     openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
+    rowEditing?: GridOptions<R>['rowEditing'];
+    rowNumbers?: GridOptions<R>['rowNumbers'];
+    flashChanges?: GridOptions<R>['flashChanges'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
@@ -260,6 +271,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly menu: EventEmitter<MenuInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
     readonly openDetailsChange: EventEmitter<readonly Id[]>;
+    readonly selectionSummaryChange: EventEmitter<SelectionSummary | null>;
     readonly pageChange: EventEmitter<GridPageInfo>;
     readonly rowsChange: EventEmitter<DerivedRows>;
     readonly queryChange: EventEmitter<RowQuery<R>>;
@@ -331,6 +343,8 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     overdue?: KanbanOptions<R>['overdue'];
     readOnly?: KanbanOptions<R>['readOnly'];
     canDrop?: KanbanOptions<R>['canDrop'];
+    columnEdit?: KanbanOptions<R>['columnEdit'];
+    canChangeColumn?: KanbanOptions<R>['canChangeColumn'];
     now?: KanbanOptions<R>['now'];
     locale?: string | undefined;
     hourCycle?: KanbanOptions<R>['hourCycle'];
@@ -346,6 +360,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly move: EventEmitter<KanbanEvents['move']>;
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapsedChange: EventEmitter<KanbanEvents['collapsedChange']>;
+    readonly columnChange: EventEmitter<KanbanEvents['columnChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;
@@ -376,6 +391,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     columnState?: ColumnState | undefined;
     locale?: string | undefined;
     calendarSystem?: string | undefined;
+    moreValues?: boolean | undefined;
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];
     readonly pivotChange: EventEmitter<GridPivot>;
@@ -419,6 +435,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     animation?: PlotOptions<R>['animation'];
     tooltip?: PlotOptions<R>['tooltip'];
     tooltipItem?: PlotItem | null | undefined;
+    cursor?: PlotOptions<R>['cursor'];
     readonly tooltipItemChange: EventEmitter<PlotItem | null>;
     readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]>;
     readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]>;
@@ -486,11 +503,13 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    canLink?: SchedulerOptions<R, U>['canLink'];
     dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
     gridView?: SchedulerOptions<R, U>['gridView'];
+    links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];
     calendarSystem?: string | undefined;
@@ -513,6 +532,9 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly viewChange: EventEmitter<SchedulerView>;
     readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<{
+        readonly ids: readonly string[];
+    }>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;

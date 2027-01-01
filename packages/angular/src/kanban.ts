@@ -96,6 +96,9 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Input() overdue?: KanbanOptions<R>['overdue'];
   @Input() readOnly?: KanbanOptions<R>['readOnly'];
   @Input() canDrop?: KanbanOptions<R>['canDrop'];
+  /** Moving and renaming columns by hand. See `KanbanOptions.columnEdit`. A change recreates the board. */
+  @Input() columnEdit?: KanbanOptions<R>['columnEdit'];
+  @Input() canChangeColumn?: KanbanOptions<R>['canChangeColumn'];
   @Input() now?: KanbanOptions<R>['now'];
   /** Locale, hour cycle and `Intl` calendar id of the `cardDate` text. A change recreates the board. */
   @Input() locale?: string | undefined;
@@ -120,6 +123,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Output() readonly move: EventEmitter<KanbanEvents['move']> = new EventEmitter();
   @Output() readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']> = new EventEmitter();
   @Output() readonly collapsedChange: EventEmitter<KanbanEvents['collapsedChange']> = new EventEmitter();
+  @Output() readonly columnChange: EventEmitter<KanbanEvents['columnChange']> = new EventEmitter();
   @Output() readonly open: EventEmitter<OpenInfo<R>> = new EventEmitter();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
@@ -174,6 +178,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
       onMove: (e) => this.move.emit(e),
       onMoveRefused: (e) => this.moveRefused.emit(e),
       onCollapsedChange: (e) => this.collapsedChange.emit(e),
+      onColumnChange: (e) => this.columnChange.emit(e),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       card: (el) => {

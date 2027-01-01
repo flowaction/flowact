@@ -4,7 +4,8 @@ import { createStore, type Id } from '@flowact/data';
 import { isoDate, isoDateTime, keyField } from '@flowact/time';
 import { assignmentLanes, valueLanes, type LaneField } from '@flowact/timeline';
 import { assignmentField, type Assignment, type Minute, type Predecessor } from '@flowact/scheduling';
-import { bandItems, bandMove, itemBox, itemTimes, laneItems, linkLines, placeLanes, readLinks, stackRows, type Item, type ItemTimes, type LaneSize, type TimelineFields } from '../src/layout.ts';
+import { bandItems, bandMove, itemBox, itemTimes, laneItems, laneLinks, placeLanes, stackRows, type Item, type ItemTimes, type LaneSize, type TimelineFields } from '../src/layout.ts';
+import { readLinks } from '@flowact/timeline/internal';
 
 const DAY = 1440;
 const at = (iso: string): number => Date.parse(`${iso}Z`) / 60_000;
@@ -244,7 +245,7 @@ test('link lines: between the first drawn boxes in lane order, routed from the s
     { id: 'b:0', source: 'a', target: 'b', type: 'FS' as const },
     { id: 'c:0', source: 'gone', target: 'c', type: 'FS' as const },
   ];
-  const [line, ...rest] = linkLines(links, lanes, top, size);
+  const [line, ...rest] = laneLinks(links, lanes, top, size);
   assert.deepEqual(rest, [], 'an end with no box draws nothing');
   const mid = (lane: number) => top(lane) + size.padding / 2 + size.itemHeight / 2;
   assert.deepEqual([line!.points.slice(0, 2), line!.points.slice(-2)], [[10, mid(0)], [20, mid(1)]], 'from the end of a to the start of b in its first lane');
@@ -254,7 +255,7 @@ test('link lines: between the first drawn boxes in lane order, routed from the s
 test('link lines keep their run across rows off boxes: one free column in the span, else at most two steps toward the target, else as routed', () => {
   const top = (lane: number) => lane * 50;
   const links = [{ id: 'b:0', source: 'a', target: 'b', type: 'FS' as const }];
-  const route = (blockers: readonly Item<null>[]) => linkLines(links, place([item('a', 0, 0, 40), ...blockers, item('b', 3, 140, 160)], 4, { start: 0, end: 300 }), top, size)[0]!.points;
+  const route = (blockers: readonly Item<null>[]) => laneLinks(links, place([item('a', 0, 0, 40), ...blockers, item('b', 3, 140, 160)], 4, { start: 0, end: 300 }), top, size)[0]!.points;
   // Box middles at lane top + 13.5; lane 0 ends at 50.5 and lane 3 starts at 149.5 (the lane lines).
   assert.deepEqual(route([item('x', 1, 40, 100)]), [40, 13.5, 50, 13.5, 50, 50.5, 110, 50.5, 110, 149.5, 130, 149.5, 130, 163.5, 140, 163.5], 'a stub from the box edge in the free column');
   assert.deepEqual(route([item('x', 1, 40, 80), item('y', 1, 115, 200), item('z', 2, 0, 110)]), [40, 13.5, 50, 13.5, 50, 50.5, 90, 50.5, 90, 99.5, 120, 99.5, 120, 149.5, 130, 149.5, 130, 163.5, 140, 163.5], 'steps along the gaps above the rows that block it');
@@ -279,8 +280,8 @@ test('rtl link lines: the ltr route mirrored, so FS leaves the source end on its
   const rows = stackRows(items, o.x, 1);
   const links = [{ id: 'b:0', source: 'a', target: 'b', type: 'FS' as const }];
   const top = (lane: number) => lane * 100;
-  const [ltr] = linkLines(links, placeLanes(items, rows, 2, o), top, size);
-  const [rtl] = linkLines(links, placeLanes(items, rows, 2, { ...o, direction: 'rtl' }), top, size, 100);
+  const [ltr] = laneLinks(links, placeLanes(items, rows, 2, o), top, size);
+  const [rtl] = laneLinks(links, placeLanes(items, rows, 2, { ...o, direction: 'rtl' }), top, size, 100);
   assert.deepEqual(rtl!.points, ltr!.points.map((v, k) => (k % 2 === 0 ? 100 - v : v)));
   assert.deepEqual([rtl!.points[0], rtl!.points.at(-2), rtl!.left, rtl!.right], [90, 80, 100 - ltr!.right, 100 - ltr!.left]);
 });

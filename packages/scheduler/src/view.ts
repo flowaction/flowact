@@ -12,10 +12,13 @@ import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, 
 import { AmbiguousTimeError, dateText, type DateFields, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { assignmentLanes, cellsIn, dragStep, fitZoom, IDLE, nonWorkingRuns, timeAt, timeScale, xOf, type DragConfig, type DragState, type ItemPreview, type LaneField, type TickCell, type TimeScale, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import type { LinkLine } from '@flowact/timeline/internal';
 import { applyPatch, deleteOccurrence, editOccurrence, type SchedulerRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
 import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, type EventEditorContext, type EventEditorFactory } from './editor.ts';
 import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
 import type { SchedulerGridView } from './grid-view.ts';
+import type { SchedulerLinkMessages } from './link-messages.ts';
+import type { SchedulerLinkPart, SchedulerLinkQuery, SchedulerLinks } from './links.ts';
 import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
@@ -421,6 +424,20 @@ export interface SchedulerOptions<R, U = unknown> {
    */
   readonly gridView?: SchedulerGridView<R>;
   /**
+   * Draws the links of `fields.predecessors` between events in the resource timelines and `day-timeline`, and lets the
+   * user make, choose, and delete them: pass `schedulerLinks` from this package. A view without a time axis across draws
+   * none. A link moves no event. Read when the scheduler is created.
+   */
+  readonly links?: SchedulerLinks<R>;
+  /**
+   * Whether the user may link `source` to `target`, asked with both records and the type while the link is drawn and
+   * again when it is dropped. False marks the line `data-refused` and writes nothing. Default none, which allows every
+   * link that is not a second one of its type, does not close a loop, and ends at an event that is not read only.
+   */
+  readonly canLink?: (link: SchedulerLinkQuery<R>) => boolean;
+  /** The chosen links changed by the user, or by an edit that took one away; never from `setLinkSelection`. Ids are `<target id>:<index in its predecessors>`. */
+  readonly onLinkSelectionChange?: (change: { readonly ids: readonly string[] }) => void;
+  /**
    * Adds a date grid to the default editor's date and date-and-time inputs: pass `dateGrid` from `@flowact/time-editor`.
    * Its rows start on `weekStart` and it shows `locale` and `calendarSystem`. Default: none, so its code is left out of a
    * bundle that does not import it.
@@ -451,8 +468,8 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly toolbar?: boolean;
   /** Accessible name of the scheduler region. */
   readonly label?: string;
-  /** Replaces some or all of `DEFAULT_MESSAGES`. Read when the scheduler is created. */
-  readonly messages?: Partial<SchedulerMessages>;
+  /** Replaces some or all of `DEFAULT_MESSAGES`, and of `DEFAULT_LINK_MESSAGES` with `links`. Read when the scheduler is created. */
+  readonly messages?: Partial<SchedulerMessages & SchedulerLinkMessages>;
   /**
    * Replaces the toolbar's `chevron-left` and `chevron-right` and the repeating event mark `repeat` with SVG path data or
    * markup. Read when the scheduler is created; other icons follow the preset's icon set.
@@ -573,6 +590,10 @@ export interface Scheduler<R = unknown> {
    * hold and repeats. Does not fire `onSelectionChange`, and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
+  /** The chosen links, as `onLinkSelectionChange` reports them; empty without the `links` option. */
+  getLinkSelection(): readonly string[];
+  /** Shows these links as chosen, dropping ids no link has. Does not fire `onLinkSelectionChange`. */
+  setLinkSelection(ids: readonly string[]): void;
   today(): void;
   next(): void;
   previous(): void;
@@ -1014,7 +1035,7 @@ interface RowGroup {
 type Span = { readonly start: Minute; readonly end: Minute };
 
 /** A keyboard target in a resource timeline row: `data-nav` of an event or "+K", and its x on the time axis. */
-type LaneNav = { readonly id: string; readonly x: number };
+export type LaneNav = { readonly id: string; readonly x: number };
 
 /** A column after the resource names: its place from the row's start, and its text in a row, empty for "Unassigned". */
 interface ResourceColumn {
@@ -1034,7 +1055,7 @@ interface LaneTick {
 }
 
 /** The resource timeline or the day timeline drawn now. */
-interface Timeline {
+export interface Timeline {
   /** 'time' under cells shorter than a day (`resource-day`, `day-timeline`), else 'days': how gestures snap. */
   readonly surface: Surface;
   /** The time cells, cut to the range, and the header row over them, empty when they say enough. */
@@ -1066,6 +1087,8 @@ interface Timeline {
    * `scale`, which spans the first. Null in the resource timeline, whose rows share the range's axis.
    */
   readonly days: readonly number[] | null;
+  /** The lines between events, in px from the start of the time axis and the top of the first row; only with the `links` option. */
+  readonly links?: (() => readonly LinkLine[]) | undefined;
 }
 
 /** Height of row `i`. */
@@ -1281,6 +1304,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   let contents: EventContent<R>[] = [];
   /** The description box, only with `tooltip`; built below, once the panes are mounted. */
   let tip: Tooltip | null = null;
+  /** The links between events, only with the option; built with the rest of the screen, before the first draw. */
+  let links: SchedulerLinkPart | undefined;
   const groups = options.groups;
   const hiddenGroups = new Set(groups?.hidden);
   const groupOf = (o: Occurrence): RecordGroup | undefined => {
@@ -1722,6 +1747,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const id = occOf(e)?.id;
       if (id !== undefined) markSelected(e, id);
     }
+    links?.place();
   };
   /**
    * A gesture's selection: applied to the boxes and the rows, then reported. A controlled scheduler only reports it.
@@ -3019,6 +3045,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       },
       nav: [],
       days: shownDays,
+      links: links?.lines,
     };
     timeline = tl;
     host.style.setProperty('--fs-sched-lw', `${tl.lead + width}px`);
@@ -3111,7 +3138,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           const label = drawnName ? [drawnName.el, nameText] : [nameText];
           cells.forEach((c, k) => void (c.textContent = tl.columns[k]!.text(row.key as Id | null)));
           lane.dataset.row = String(i);
-          const nodes: HTMLElement[] = [];
+          const nodes: Element[] = [];
           const top = 2 + tl.head(i);
           const { group } = row;
           if (foldButton) {
@@ -3148,6 +3175,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           }
           const r = layout[i] as ResourceRow;
           const from = rowFrom(tl, i);
+          const crossing = links?.row(i);
+          if (crossing) nodes.push(crossing);
           for (const b of r.buffers ?? []) nodes.push(bufferEl(b.occurrence, `inset-inline-start:${b.x}px;top:${top + b.lane * laneH}px;width:${b.width}px;height:${laneH - 2}px`));
           for (const item of r.items) {
             const o = item.occurrence;
@@ -3155,7 +3184,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
             const after = o.end > rowTo(tl, i);
             const style = `inset-inline-start:${item.x}px;top:${top + item.lane * laneH}px;width:${item.width}px;height:${laneH - 2}px`;
             const label = !shownDays ? `${eventLabel(o)}, ${row.name}` : before || after ? `${eventLabel(o)}, ${msgs.continues(fmt.dayLong(from), before, after)}` : eventLabel(o);
-            const b = eventButton(o, 'timeline', style, [o.allDay || (shownDays && before) ? titleOf(o) : `${fmt.time(o.start)} ${titleOf(o)}`], own, label);
+            const linked = links?.describe(o.id);
+            const b = eventButton(o, 'timeline', style, [o.allDay || (shownDays && before) ? titleOf(o) : `${fmt.time(o.start)} ${titleOf(o)}`], own, linked ? `${label}, ${linked}` : label);
             if (item.width < MIN_TEXT_PX) {
               b.dataset.bare = '';
               // With `tooltip` the app's box names a bare event; the two must not show at once.
@@ -3216,6 +3246,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.addEventListener('scroll', () => {
       if (activeIn(grid)?.closest('.fs-sched-lrow[hidden]')) grid.focus({ preventScroll: true });
       syncLaneTab();
+      links?.place();
     });
     if (laneScroll) {
       grid.scrollTop = laneScroll.top;
@@ -3298,7 +3329,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
-    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '');
+    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
     const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
@@ -3334,6 +3365,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       refocusRow = null;
       focusDrawn(wanted, row);
     }
+    links?.drawn();
     tip?.sync();
   }
 
@@ -3603,7 +3635,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (id !== undefined && gesture.kind === 'none' && store.has(id)) select([id]);
   });
   main.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || gesture.kind !== 'none') return;
+    if (e.button !== 0 || gesture.kind !== 'none' || links?.down(e)) return;
     const t = e.target as Element;
     if (t.closest('.fs-sched-overflow, .fs-sched-more')) return;
     const ev = t.closest<HTMLElement>('.fs-sched-ev');
@@ -3817,6 +3849,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if ((a !== keyFrom || a === slotEl) && a instanceof HTMLElement && main.contains(a) && a.getAttribute('role') !== 'grid') a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   main.addEventListener('keydown', (e) => {
+    if (links?.key(e)) return;
     const g = gesture;
     if (g.kind === 'keys') {
       const step = snap * MINUTE;
@@ -4823,7 +4856,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     dialog.replaceChildren(heading, el('p', 'fs-card-desc', msgs.scopePrompt(action, titleOf(o))), choices, alert, button(msgs.cancel, end, undefined, 'ghost', ''));
     // The dialog's own Escape fires its close event a task later, after the next input may have read the old state; this ends it at once.
     dialog.onkeydown = (e) => {
-      if (e.key !== 'Escape' || e.isComposing) return;
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       end();
     };
@@ -5099,7 +5132,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     });
     // The dialog's own Escape fires its close event a task later; this ends the session at once.
     box.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       closeEditor();
     });
@@ -5280,6 +5313,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       render();
     },
     getSelection: () => [...selected],
+    getLinkSelection: () => links?.getSelection() ?? [],
+    setLinkSelection: (ids) => links?.setSelection(ids),
     setSelection(ids) {
       const next = asIds(ids);
       if (sameSelection(next)) return;
@@ -5328,6 +5363,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       tip?.destroy();
       offMenu?.();
       offDrop?.();
+      links?.destroy();
       unsubscribe();
       unsubscribeResources?.();
       resized.disconnect();
@@ -5406,10 +5442,29 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         return o === undefined ? null : { ...contentContext(o, (anchor.dataset.surface as EventSurface | undefined) ?? 'agenda'), anchor };
       },
       // A drag, a keyboard move, the editor, the scope dialog and the "+K" list each keep Escape and the pointer.
-      busy: () => gesture.kind !== 'none' || editing !== null || dialog.open || pop.matches(':popover-open'),
+      busy: () => gesture.kind !== 'none' || editing !== null || dialog.open || pop.matches(':popover-open') || links?.active() === true,
       draw: tooltip,
     });
   }
+  links = options.links?.({
+    root,
+    main,
+    store,
+    options,
+    rtl,
+    lane: () => laneH,
+    timeline: () => timeline,
+    grid: () => laneList?.element,
+    occOf,
+    locked: (id) => refuseReadOnly({ id } as Occurrence),
+    busy: () => gesture.kind !== 'none' || editing !== null || dialog.open,
+    selected: () => (selected.size === 1 ? [...selected][0] : undefined),
+    nav: laneNav,
+    focus: focusLane,
+    write: written,
+    refused: refusedText,
+    announce,
+  });
   render();
   loadRange();
   return api;

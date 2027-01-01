@@ -107,3 +107,10 @@ test('the input pivot is not changed', () => {
   movePivot(BASE, defs, fields('cost'), 'values', 0);
   assert.equal(JSON.stringify(BASE), before);
 });
+
+test('a column takes its own function among the values only when that is offered', () => {
+  const own = defs.map((d) => (d.id === 'owner' ? { ...d, aggregate: () => 1 } : d));
+  const full: GridPivot = { rows: [], columns: [], values: [{ column: 'owner', fn: 'count' }, { column: 'owner', fn: 'countUnique' }] };
+  assert.equal(movePivot(full, own, fields('owner'), 'values', 99), null);
+  assert.deepEqual(movePivot(full, own, fields('owner'), 'values', 99, true)?.pivot.values?.at(-1), { column: 'owner', fn: 'own' });
+});

@@ -121,8 +121,15 @@ export function readMspdi(input: string | Uint8Array): MspdiFile {
   const at = new Map<MspdiElement, number>();
   const root = tree(xml, at);
   if (root.element.name !== 'Project') throw new MspdiError('not-mspdi', `MSPDI: the root element at ${at.get(root.element)} is ${root.element.name}, not Project`);
-  const project = root.element;
-  const where = (e: MspdiElement) => `${e.name} at ${at.get(e)}`;
+  return fileOf(root.element, root.trailing, at);
+}
+
+/**
+ * The file of a `Project` element, whose groups get the records in place of their elements. A `Resource` or `Calendar`
+ * that is a record already is held as it is. `at` has the source offset of each element, for the errors.
+ */
+export function fileOf(project: MspdiElement, trailing: string, at?: Map<MspdiElement, number>): MspdiFile {
+  const where = (e: MspdiElement) => `${e.name} at ${at?.get(e)}`;
 
   /** Replaces each `item` under `group` with a record built from it, in place, so the tree holds the records. */
   const records = <R extends MspdiRecord>(group: string, item: string, make: (e: MspdiElement, id: string) => R): R[] => {
@@ -138,7 +145,7 @@ export function readMspdi(input: string | Uint8Array): MspdiFile {
         if (seen.has(id)) throw new MspdiError('duplicate-uid', `MSPDI: ${where(e)} repeats UID ${id}`);
         seen.add(id);
         const r = make(e, id);
-        at.set(r, at.get(e)!);
+        at?.set(r, at.get(e)!);
         kids[i] = r;
         out.push(r);
       });
@@ -146,11 +153,14 @@ export function readMspdi(input: string | Uint8Array): MspdiFile {
     return out;
   };
 
-  const record = (e: MspdiElement, id: string) => ({ ...e, id }) as MspdiRecord;
+  const record = (e: MspdiElement, id: string) => ('id' in e ? e : { ...e, id }) as MspdiRecord;
   const byTask = new Map<string, MspdiRecord[]>();
   for (const a of records('Assignments', 'Assignment', record)) {
     const task = integer(mspdiText(a, 'TaskUID'));
-    if (task !== undefined) byTask.set(task, [...(byTask.get(task) ?? []), a]);
+    if (task === undefined) continue;
+    const held = byTask.get(task);
+    if (held) held.push(a);
+    else byTask.set(task, [a]);
   }
   // A blank row of the task list has no place in the outline: Project writes it at OutlineLevel 0, or at none.
   const outline: { level: number; id: string }[] = [];
@@ -164,7 +174,7 @@ export function readMspdi(input: string | Uint8Array): MspdiFile {
     outline.push({ level, id });
     return { ...e, id, ...(parent === undefined ? {} : { parent }), ...(clocked(e) && { durationUnit: 'elapsed' as const }), predecessors: links(e), assignments: byTask.get(id) ?? [] } as MspdiTask;
   }).filter((t) => !isBlankRow(t));
-  return { project, tasks, resources: records('Resources', 'Resource', record), calendars: records('Calendars', 'Calendar', record), trailing: root.trailing };
+  return { project, tasks, resources: records('Resources', 'Resource', record), calendars: records('Calendars', 'Calendar', record), trailing };
 }
 
 /** Whether a `Task` element is a blank row of the task list, which holds a row number and no task. */

@@ -1,4 +1,5 @@
 // For the views and framework packages in this repository, not for apps: any of it may change in any release.
+export { arrowMarker } from './arrow.ts';
 export { edgeScroll } from './auto-scroll.ts';
 export type { EdgeScroll } from './auto-scroll.ts';
 export { announce, keyArea, placeInOrder } from './a11y.ts';

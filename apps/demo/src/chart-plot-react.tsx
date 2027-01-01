@@ -45,6 +45,7 @@ const demo: PlotDemo = {
   rotation: () => set({ rotation: next.rotation }),
   radius: () => set({ radius: next.radius }),
   tooltipItem: () => set({ tooltipItem: next.tooltipItem }),
+  cursor: () => set({ cursor: next.cursor }),
   loading: () => set({ loading: true }),
   hidden: () => set({ hidden: next.hidden }),
   zoomed: () => set({ zoomed: next.zoomed }),

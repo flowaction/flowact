@@ -23,6 +23,8 @@ export interface FirstViewRow {
   readonly at?: number;
   /** How many columns the cell at `at` covers. The row is drawn as a group's. */
   readonly span?: number;
+  /** How many columns each cell covers, 0 for one that another covers. Every cell covers its own when absent. */
+  readonly covers?: readonly number[];
 }
 
 export interface FirstViewColumn {
@@ -82,7 +84,7 @@ export function firstViewHtml(table: FirstViewTable, first?: boolean | FirstView
     const at = r.indent ? ` data-indent="${Number(r.indent)}"` : '';
     const own = r.at ?? 0;
     const wide = r.group ? columns.length : r.span;
-    return `<tr>${r.cells.map((c, d) => cell(c, wide && d === own ? -1 : d > own ? d + (r.span ?? 1) - 1 : d, `${wide && d === own ? ` colspan="${wide}"` : ''}${wide ? ' data-group' : ''}${d === own ? at : ''}`)).join('')}</tr>`;
+    return `<tr>${r.cells.map((c, d) => (r.covers?.[d] === 0 ? '' : cell(c, wide && d === own ? -1 : d > own ? d + (r.span ?? 1) - 1 : d, `${wide && d === own ? ` colspan="${wide}"` : r.covers ? ` colspan="${Number(r.covers[d])}"` : ''}${wide ? ' data-group' : ''}${d === own ? at : ''}`))).join('')}</tr>`;
   };
   const band = (cells: NonNullable<FirstViewTable['bands']>[number]): string => {
     let html = '';

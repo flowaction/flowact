@@ -2,14 +2,15 @@ import { deriveBuckets, type Connection, type Id, type RowSource, type Store } f
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
 import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
 import { createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
 import { addUnits, cellsIn, dragStep, IDLE, minuteAt, nonWorkingRuns, scaleWidth, spanX, timeAt, timeScale, unitStart, xOf, type DragConfig, type DragState, type ItemDragMode, type ItemGrab, type LaneField, type ScaleTextCell, type TickCell, type TimeScale, type TimeSpan, type UnitStep } from '@flowact/timeline';
+import { readLinks, type ItemLink, type LinkLine } from '@flowact/timeline/internal';
 import { clearTimes, dropSpan, itemGrab, stepSpan, undatedTimes, writeSpan, type Span } from './edit.ts';
-import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, linkLines, MIN_ITEM_PX, NARROW_PX, placeLanes, readLinks, stackRows, type Item, type ItemLink, type ItemTimes, type LaneLayout, type LaneSize, type LinkLine, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
+import { bandItems, bandMove, inRange, itemBox, itemTimes, LANE_SIZE, laneItems, laneLinks, MIN_ITEM_PX, NARROW_PX, placeLanes, stackRows, type Item, type ItemTimes, type LaneLayout, type LaneSize, type MoreGroup, type PlacedItem, type PlaceOptions, type TimelineFields } from './layout.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
 import { DEFAULT_MESSAGES, type TimelineViewMessages } from './messages.ts';
 import { PRESET_NAMES, presetCalendar, presetRange, presetsOf, presetSnap, presetZoom, shiftDate, type TimelinePreset } from './range.ts';
@@ -1125,12 +1126,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'fs-tl-links');
     svg.setAttribute('aria-hidden', 'true');
-    const marker = doc.createElementNS(SVG_NS, 'marker');
-    marker.id = `fs-tl-arrow-${id}`;
-    for (const [k, v] of Object.entries({ viewBox: '0 0 7 8', refX: '7', refY: '4', markerWidth: '3.5', markerHeight: '4', orient: 'auto' })) marker.setAttribute(k, v);
-    const tip = doc.createElementNS(SVG_NS, 'path');
-    tip.setAttribute('d', 'M0,0L7,4L0,8z');
-    marker.append(tip);
+    const marker = arrowMarker(doc, `fs-tl-arrow-${id}`);
     const defs = doc.createElementNS(SVG_NS, 'defs');
     defs.append(marker);
     const g = doc.createElementNS(SVG_NS, 'g');
@@ -1251,7 +1247,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // A row is its lane cell and the row's bottom border.
     laneAxis.setAxis(measuredAxis(laneViews.map((v) => laneHeight(v) + 1)));
     lanesBox.style.height = `${axisExtent(laneAxis.axis)}px`;
-    if (linkGroup) lines = linkLines(stacked.links, laneViews.map((v) => v.layout), (i) => itemStart(laneAxis.axis, i), size, rtl ? width : undefined);
+    if (linkGroup) lines = laneLinks(stacked.links, laneViews.map((v) => v.layout), (i) => itemStart(laneAxis.axis, i), size, rtl ? width : undefined);
     timeAxis.setAxis(fixedAxis(Math.ceil(width / TILE_PX), TILE_PX));
     // Limit: placed on each draw, not on a timer; a view left open past midnight moves its line on the next draw.
     const now = nowAt() / MINUTE;
@@ -2481,7 +2477,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // The dialog's own Escape fires its close event a task later; this ends the edit at once. A control that uses
     // Escape itself, such as an open picker, prevents its default.
     dialog.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       close();
     });

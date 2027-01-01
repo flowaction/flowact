@@ -5,7 +5,7 @@
  */
 import { createGrid, createPivotPanel, type ColumnState, type GridPivot } from '@flowact/grid';
 import { LOCALE } from './messages.ts';
-import { options, store, type GridPivotPanelDemo } from './grid-pivot-setup.ts';
+import { moreValues, options, store, type GridPivotPanelDemo } from './grid-pivot-setup.ts';
 
 if (new URLSearchParams(location.search).has('rtl')) document.documentElement.dir = 'rtl';
 const root = document.getElementById('root') as HTMLElement;
@@ -18,6 +18,7 @@ const panel = createPivotPanel(document.getElementById('panel') as HTMLElement, 
   columns: options.columns,
   pivot,
   columnState: grid.getColumnState(),
+  moreValues,
   ...LOCALE,
   onPivotChange(next) {
     pivot = next;

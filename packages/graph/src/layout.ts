@@ -1,6 +1,20 @@
 import type { Id } from '@flowact/data';
 import type { EdgeId, Point } from './contract.ts';
 
+/** The box side a port is on. In an RTL view left and right are mirrored, as x is. */
+export type PortSide = 'top' | 'right' | 'bottom' | 'left';
+
+/** A named point on a node's border where edges start and end. */
+export interface NodePort {
+  /** Unique in its node; what `GraphEdge.sourcePort` and `targetPort` hold. */
+  readonly id: string;
+  readonly side: PortSide;
+  /** How far along the side, 0 (left or top) to 1. Default 0.5, the middle. */
+  readonly at?: number;
+  /** What the port is called in names and announcements. Default the id. */
+  readonly label?: string;
+}
+
 /** A node to lay out: its size, and with `fixed` a point the layout keeps. */
 export interface LayoutNode {
   readonly id: Id;
@@ -8,6 +22,7 @@ export interface LayoutNode {
   readonly height: number;
   readonly fixed?: Point;
   readonly parent?: Id;
+  readonly ports?: readonly NodePort[];
 }
 
 export interface LayoutEdge {
@@ -20,6 +35,10 @@ export interface LayoutEdge {
    * kinds get points `END_GAP` apart.
    */
   readonly look?: string;
+  /** The port of the source node the edge leaves from; one the node does not have counts as none. */
+  readonly sourcePort?: string;
+  /** The port of the target node the edge goes into. */
+  readonly targetPort?: string;
 }
 
 /** A layout input: no store, no record, no accessor. The same input, order included, gives the same layout. */
@@ -51,6 +70,27 @@ export interface GraphLayout {
   readonly parents: ReadonlyMap<Id, EdgePath>;
   readonly width: number;
   readonly height: number;
+}
+
+/** The port of `ports` with that id; undefined without one. */
+export const portOf = (ports: readonly NodePort[] | undefined, id: string | undefined): NodePort | undefined => (id === undefined ? undefined : ports?.find((p) => p.id === id));
+
+/** A port's side as a number, as `endSide` gives it: 0 right, 1 bottom, 2 left, 3 top. */
+export const sideOf = (p: NodePort): number => ['right', 'bottom', 'left', 'top'].indexOf(p.side);
+
+/** How far along its side a port is, 0 to 1. */
+export const shareOf = (p: NodePort): number => Math.min(1, Math.max(0, p.at ?? 0.5));
+
+/** Where port `p` of a node in box `b` is. */
+export function portPoint(b: NodeBox, p: NodePort): Point {
+  const s = sideOf(p), t = shareOf(p);
+  return s % 2 === 0 ? { x: s ? b.x : b.x + b.width, y: b.y + t * b.height } : { x: b.x + t * b.width, y: s === 1 ? b.y + b.height : b.y };
+}
+
+/** `points` as drawn where they end at a port: short of its middle by its circle's radius, so the arrow head shows. */
+export function beforePort(points: readonly Point[]): readonly Point[] {
+  const [p, q] = [points.at(-2)!, points.at(-1)!];
+  return [...points.slice(0, -1), { x: q.x - 5 * Math.sign(q.x - p.x), y: q.y - 5 * Math.sign(q.y - p.y) }];
 }
 
 export const center = (b: NodeBox): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
@@ -93,7 +133,7 @@ const WORK = 1_000_000;
  * boxes looks at every box. The result calls `see` once for each box that may touch the rectangle and gives the steps
  * it took.
  */
-function boxCells(boxes: readonly NodeBox[]): (x0: number, x1: number, y0: number, y1: number, see: (i: number) => void) => number {
+export function boxCells(boxes: readonly NodeBox[]): (x0: number, x1: number, y0: number, y1: number, see: (i: number) => void) => number {
   const cells = new Map<number, number[]>(), wide: number[] = [];
   boxes.forEach((b, n) => {
     const [x1, y1] = [b.x + b.width, b.y + b.height];
@@ -387,7 +427,7 @@ export function bundle(nodes: ReadonlyMap<Id, NodeBox>, edges: readonly LayoutEd
 }
 
 /** `points` less repeated points and each point on the line through its two neighbors. */
-function trim(points: readonly Point[]): Point[] {
+export function trim(points: readonly Point[]): Point[] {
   const p = points.filter((q, i) => !i || q.x !== points[i - 1]!.x || q.y !== points[i - 1]!.y);
   return p.filter((q, i) => !i || i === p.length - 1 || !((p[i - 1]!.x === q.x && q.x === p[i + 1]!.x) || (p[i - 1]!.y === q.y && q.y === p[i + 1]!.y)));
 }

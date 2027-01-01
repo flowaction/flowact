@@ -26,6 +26,7 @@ import {
   type GridSearch,
   type GridPivot,
   type GridPageInfo,
+  type SelectionSummary,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -166,6 +167,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() support?: QuerySupport | undefined;
   /** Shows the records as a pivot. See `GridOptions.pivot`. A change recreates the grid. */
   @Input() pivot?: GridOptions<R>['pivot'];
+  /** Lets the user set the widths of a pivot's columns. See `GridOptions.pivotResize`. A change recreates the grid. */
+  @Input() pivotResize?: GridOptions<R>['pivotResize'];
   /** `gridPivot` from `@flowact/grid`, which `pivot` needs. See `GridOptions.pivotEngine`. A change recreates the grid. */
   @Input() pivotEngine?: GridOptions<R>['pivotEngine'];
   /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
@@ -190,6 +193,10 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() rowSelection?: boolean | undefined;
   @Input() checkboxSelection?: boolean | undefined;
   @Input() cellSelection?: boolean | undefined;
+  /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
+  @Input() clipboard?: GridOptions<R>['clipboard'];
+  /** Shows the count, sum, average, minimum and maximum of the selected cells under the rows. See `GridOptions.selectionSummary`. A change recreates the grid. */
+  @Input() selectionSummary?: GridOptions<R>['selectionSummary'];
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridOptions<R>['selection'] | undefined;
   /** The page of rows shown. See `GridOptions.page`. */
@@ -198,6 +205,12 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() openDetails?: GridOptions<R>['openDetails'];
   /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
   @Input() stickyGroups?: GridOptions<R>['stickyGroups'];
+  /** Edits every cell of a row at once. See `GridOptions.rowEditing`. A change recreates the grid. */
+  @Input() rowEditing?: GridOptions<R>['rowEditing'];
+  /** Adds a column that numbers the rows as shown. See `GridOptions.rowNumbers`. A change recreates the grid. */
+  @Input() rowNumbers?: GridOptions<R>['rowNumbers'];
+  /** Marks a cell for a moment when its value changes from outside. See `GridOptions.flashChanges`. A change recreates the grid. */
+  @Input() flashChanges?: GridOptions<R>['flashChanges'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
   @Input() groupTotals?: GridOptions<R>['groupTotals'];
   /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
@@ -236,6 +249,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly pasted = new EventEmitter<PasteResult>();
   /** The user opened or shut a detail: every record whose detail is open now. */
   @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
+  /** What the numbers in the selected cells add up to changed. Null without a selected cell. */
+  @Output() readonly selectionSummaryChange = new EventEmitter<SelectionSummary | null>();
   /** The page shown or the number of pages changed. */
   @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
@@ -302,6 +317,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       onPaste: (r) => this.pasted.emit(r),
+      onSelectionSummaryChange: (v) => this.selectionSummaryChange.emit(v),
       onPageChange: (v) => this.pageChange.emit(v),
       onOpenDetailsChange: (v) => this.openDetailsChange.emit(v),
       onRowsChange: (r) => this.rowsChange.emit(r),
@@ -335,6 +351,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   /** The grid's `locale` and `calendarSystem`. See `PivotPanelOptions.locale`. A change recreates the panel. */
   @Input() locale?: string | undefined;
   @Input() calendarSystem?: string | undefined;
+  /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
+  @Input() moreValues?: boolean | undefined;
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<PivotPanelMessages> | undefined;
   @Input() icons?: PivotPanelOptions<R>['icons'];

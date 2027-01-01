@@ -87,6 +87,7 @@ export const Kanban = /* @__PURE__ */ takesRef(function Kanban<R>(props: KanbanP
       onMove: (e) => latest.current.onMove?.(e),
       onMoveRefused: (e) => latest.current.onMoveRefused?.(e),
       onCollapsedChange: (e) => latest.current.onCollapsedChange?.(e),
+      onColumnChange: (e) => latest.current.onColumnChange?.(e),
       card: (el) => ({
         update: (record, index) => portals.set(el, () => latest.current.renderCard(record, index)),
         flush: portals.flush,

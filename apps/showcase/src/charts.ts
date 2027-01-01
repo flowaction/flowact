@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import Bars, { rows as bars } from './charts/bars.tsx';
+import BoxPlot, { rows as boxPlot } from './charts/box-plot.tsx';
 import Bubbles, { rows as bubbles } from './charts/bubbles.tsx';
 import Bullet, { rows as bullet } from './charts/bullet.tsx';
 import Burndown from './charts/burndown.tsx';
@@ -40,7 +41,7 @@ interface Shown {
 const shown = (Draw: unknown, rows?: readonly object[]): Shown => ({ Draw: Draw as Shown['Draw'], ...(rows && { rows }) });
 
 export const CHARTS: Readonly<Record<ChartName, Shown>> = {
-  bars: shown(Bars, bars), bubbles: shown(Bubbles, bubbles), bullet: shown(Bullet, bullet), burndown: shown(Burndown), 'busy-hours': shown(BusyHours, busyHours), candles: shown(Candles, candles),
+  bars: shown(Bars, bars), 'box-plot': shown(BoxPlot, boxPlot), bubbles: shown(Bubbles, bubbles), bullet: shown(Bullet, bullet), burndown: shown(Burndown), 'busy-hours': shown(BusyHours, busyHours), candles: shown(Candles, candles),
   donut: shown(Donut, donut), funnel: shown(Funnel, funnel), gauge: shown(Gauge, gauge), goal: shown(Goal, goal), 'how-long': shown(HowLong), lines: shown(Lines, lines),
   'many-points': shown(ManyPoints), 'nested-donut': shown(NestedDonut, nestedDonut), 'over-under': shown(OverUnder, overUnder), radar: shown(Radar, radar),
   ranges: shown(Ranges, ranges), ranked: shown(Ranked, ranked), rings: shown(Rings, rings), sankey: shown(Sankey, sankey), scatter: shown(Scatter, scatter),

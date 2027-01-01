@@ -57,6 +57,7 @@
         onOpen: (o) => props.onOpen?.(o),
         ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
         onPaste: (r) => props.onPaste?.(r),
+        onSelectionSummaryChange: (v) => props.onSelectionSummaryChange?.(v),
         onPageChange: (v) => props.onPageChange?.(v),
         onOpenDetailsChange: (v) => props.onOpenDetailsChange?.(v),
         onRowsChange: (r) => props.onRowsChange?.(r),

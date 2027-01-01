@@ -10,7 +10,7 @@ import { filterOf, setFilter, type ColumnDef, type ColumnState } from './columns
 import { FILTER_STYLE, filterEditors } from './filters.ts';
 import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type PivotPanelMessages, type PivotPanelZone } from './messages.ts';
 import { pivotCalendar } from './group.ts';
-import { FNS, PIVOT_SHOWS, type GridPivot, type GridPivotLevel, type GridPivotValue } from './pivot.ts';
+import { FNS, showsOf, type GridPivot, type GridPivotLevel, type GridPivotValue, type PivotShow } from './pivot.ts';
 import { createPopup } from './popup.ts';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
 import { BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -33,6 +33,11 @@ export interface PivotPanelOptions<R> {
   /** The grid's `locale` and `calendarSystem`: in a calendar without quarters, a date level offers no quarter unit. */
   readonly locale?: string;
   readonly calendarSystem?: string;
+  /**
+   * Offers running totals, and a column's own `aggregate` function, among what a value can be. Default false. A value
+   * that is one of them already shows as it is either way.
+   */
+  readonly moreValues?: boolean;
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. */
   readonly messages?: Partial<PivotPanelMessages>;
   /** Replaces the toolbar icons (`arrow-up`, `arrow-down`, `more-vertical`, `x`) with SVG path data or markup. */
@@ -59,22 +64,23 @@ const AXES: readonly Axis[] = ['rows', 'columns'];
 const ZONES: readonly PivotPanelZone[] = ['fields', ...AXES, 'values'];
 const sameValue = (a: GridPivotValue, b: GridPivotValue): boolean => a.column === b.column && a.fn === b.fn && a.show === b.show;
 const UNITS: readonly BucketUnit[] = ['day', 'week', 'month', 'quarter', 'year'];
-const SHOWS = ['value', ...PIVOT_SHOWS] as const;
 const DRAG_START_PX = 5;
 
 const fieldOf = (l: GridPivotLevel | GridPivotValue): string => (typeof l === 'string' ? l : l.column);
 /** Which aggregates a field takes and which level it makes: the grid's pivot reads a column's type the same way. */
 const kindOf = <R>(d: ColumnDef<R> | undefined): keyof typeof FNS =>
   d?.time !== undefined || d?.type === 'date' ? 'date' : (d?.type ?? (d?.duration ? 'number' : 'text')) === 'number' ? 'number' : 'other';
+/** The aggregates a field takes, its column's own function last when that is offered. */
+const fnsOf = <R>(d: ColumnDef<R> | undefined, own: boolean): readonly GridPivotValue['fn'][] => [...FNS[kindOf(d)], ...(own && typeof d?.aggregate === 'function' ? (['own'] as const) : [])];
 
 /**
  * The pivot after moving the item at `from` to area `to`, before the item shown at index `at` there (past the end is
  * the end), and the item's index in `to`; null when the move is refused or changes nothing. Fields to an area adds the
  * field: a date column as a month level, another by value, and a value with the first aggregate of its type not in
- * Values yet. Between Rows and Columns the level keeps its unit. To Fields removes. A field sits once across Rows and
+ * Values yet, the column's own function among them with `own`. Between Rows and Columns the level keeps its unit. To Fields removes. A field sits once across Rows and
  * Columns, so placing it on an axis while it is on one is refused, as is a value when Values has every aggregate.
  */
-export function movePivot<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], from: Spot, to: PivotPanelZone, at: number): { readonly pivot: GridPivot; readonly index: number } | null {
+export function movePivot<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], from: Spot, to: PivotPanelZone, at: number, own = false): { readonly pivot: GridPivot; readonly index: number } | null {
   const levels: Record<Axis, GridPivotLevel[]> = { rows: [...pivot.rows], columns: [...pivot.columns] };
   const values = [...(pivot.values ?? [])];
   let level: GridPivotLevel | undefined;
@@ -101,7 +107,7 @@ export function movePivot<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], fr
   const kind = kindOf(defs.find((d) => d.id === field));
   if (to === 'values') {
     if (value) return place(values, value);
-    const fn = FNS[kind].find((f) => !values.some((v) => sameValue(v, { column: field, fn: f })));
+    const fn = fnsOf(defs.find((d) => d.id === field), own).find((f) => !values.some((v) => sameValue(v, { column: field, fn: f })));
     return fn ? place(values, { column: field, fn }) : null;
   }
   if ([...levels.rows, ...levels.columns].some((l) => fieldOf(l) === field)) return null;
@@ -152,6 +158,9 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
   adoptStyle(doc.documentElement, TOKENS_CSS);
   for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, FILTER_STYLE, STYLE]) adoptStyle(container, css);
   const msgs: Required<PivotPanelMessages> = { ...DEFAULT_PIVOT_PANEL_MESSAGES, ...options.messages };
+  const more = options.moreValues === true;
+  /** An app's text may know the shares alone, and answers nothing for a running total. */
+  const share = (show: PivotShow | 'value'): string => msgs.share(show) ?? DEFAULT_PIVOT_PANEL_MESSAGES.share(show);
   const filterMsgs = { ...DEFAULT_MESSAGES, from: msgs.from, to: msgs.to };
   const quarters = ((): boolean => {
     try {
@@ -180,10 +189,11 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
   live.setAttribute('role', 'status');
 
   const header = (id: string): string => defs.find((d) => d.id === id)?.header ?? id;
+  const fnText = (fn: GridPivotValue['fn']): string => (fn === 'own' ? msgs.ownAggregate : msgs.aggregate(fn));
   const zoneName = (zone: PivotPanelZone): string => msgs.zone(zone);
   const itemsOf = (zone: PivotPanelZone): readonly { readonly id: string; readonly text: string }[] => {
     if (zone === 'fields') return defs.map((d) => ({ id: d.id, text: d.header }));
-    if (zone === 'values') return (pivot.values ?? []).map((v) => ({ id: v.column, text: msgs.value(header(v.column), msgs.aggregate(v.fn)) + (v.show ? ` ${msgs.share(v.show)}` : '') }));
+    if (zone === 'values') return (pivot.values ?? []).map((v) => ({ id: v.column, text: msgs.value(header(v.column), fnText(v.fn)) + (v.show ? ` ${share(v.show)}` : '') }));
     return pivot[zone].map((l) => {
       if (typeof l === 'string') return { id: l, text: header(l) };
       return { id: l.column, text: 'ranges' in l ? msgs.rangesLevel(header(l.column)) : msgs.dateLevel(header(l.column), msgs.unit(l.unit)) };
@@ -317,7 +327,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
 
   /** Applies a move and announces it. Returns the area focus goes to: Fields after an add, else where the item went or was. */
   const move = (from: Spot, to: PivotPanelZone, at: number): PivotPanelZone | null => {
-    const r = movePivot(pivot, defs, from, to, at);
+    const r = movePivot(pivot, defs, from, to, at, more);
     if (!r) return null;
     const name = header(itemsOf(from.zone)[from.index]!.id);
     pivot = r.pivot;
@@ -393,7 +403,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
         if (focus) areas[focus].list.focus();
       });
       b.className = 'fs-item';
-      disable(b, movePivot(pivot, defs, from, to, Infinity) === null);
+      disable(b, movePivot(pivot, defs, from, to, Infinity, more) === null);
       children.push(b);
     };
     const choice = <T extends string>(label: string, all: readonly T[], current: T, name: (v: T) => string, taken: (v: T) => boolean, pick: (v: T) => void): void => {
@@ -433,14 +443,13 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
     if (zone === 'values') {
       const values = pivot.values ?? [];
       const v = values[index]!;
-      /** A date's min and max are dates, which are no share of anything. */
-      const shares = (fn: GridPivotValue['fn']): boolean => kind !== 'date' || fn === 'count' || fn === 'countUnique';
-      const made = (fn: GridPivotValue['fn'], show: GridPivotValue['show']): GridPivotValue => ({ column: id, fn, ...(show && shares(fn) && { show }) });
+      const shows = (fn: GridPivotValue['fn']) => showsOf(kind === 'date', fn).filter((s) => more || s === v.show || !s.startsWith('running'));
+      const made = (fn: GridPivotValue['fn'], show: GridPivotValue['show']): GridPivotValue => ({ column: id, fn, ...(show && shows(fn).includes(show) && { show }) });
       const taken = (next: GridPivotValue): boolean => values.some((w) => sameValue(w, next));
       const put = (next: GridPivotValue, said: string): void => change({ ...pivot, values: values.map((w, k) => (k === index ? next : w)) }, said);
-      choice(msgs.summarizeBy, FNS[kind], v.fn, msgs.aggregate, (fn) => taken(made(fn, v.show)), (fn) => put(made(fn, v.show), msgs.summarized(header(id), msgs.aggregate(fn))));
-      const showOf = (s: (typeof SHOWS)[number]): GridPivotValue['show'] => (s === 'value' ? undefined : s);
-      if (shares(v.fn)) choice(msgs.showAs, SHOWS, v.show ?? 'value', msgs.share, (s) => taken(made(v.fn, showOf(s))), (s) => put(made(v.fn, showOf(s)), msgs.shownAs(header(id), msgs.share(s))));
+      choice(msgs.summarizeBy, fnsOf(def, more || v.fn === 'own'), v.fn, fnText, (fn) => taken(made(fn, v.show)), (fn) => put(made(fn, v.show), msgs.summarized(header(id), fnText(fn))));
+      const showOf = (s: PivotShow | 'value'): GridPivotValue['show'] => (s === 'value' ? undefined : s);
+      if (shows(v.fn).length) choice(msgs.showAs, ['value', ...shows(v.fn)], v.show ?? 'value', share, (s) => taken(made(v.fn, showOf(s))), (s) => put(made(v.fn, showOf(s)), msgs.shownAs(header(id), share(s))));
     }
     // Every date field takes its date filter here. On the row axis the grid's row header filter cell edits the same
     // filter, but only with `headerFilters`; without it a filter set before a move to Rows would have no input.
@@ -476,7 +485,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       return y < r.top + r.height / 2;
     });
     const at = k < 0 ? items.length : k;
-    return movePivot(pivot, defs, drag.from, zone, at) ? { zone, at } : null;
+    return movePivot(pivot, defs, drag.from, zone, at, more) ? { zone, at } : null;
   };
   const endDrag = (): void => {
     if (!drag) return;

@@ -43,7 +43,7 @@ export function searcher(read: () => { delay?: number | undefined; clearable?: b
     key(event: KeyboardEvent): void {
       const input = event.target as HTMLInputElement;
       // An input method takes Enter and Escape for itself while it composes.
-      if (event.isComposing || event.defaultPrevented) return;
+      if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
       if (event.key === 'Enter') run(input.value);
       else if (event.key === 'Escape' && input.value !== '' && !input.readOnly && read().clearable !== false) {
         // A dialog around it stays open for the first Escape.

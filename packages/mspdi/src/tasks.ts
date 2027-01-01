@@ -74,7 +74,7 @@ const ALL_DAY: DayHours = [[0, 1440]];
 const valueOf = <R, V>(task: R, field: keyof R | { read(task: R): V | undefined } | undefined): V | undefined =>
   field === undefined ? undefined : typeof field === 'object' ? field.read(task) : (task[field] as V | undefined);
 
-const block = (name: string, body: readonly string[]) => [`<${name}>`, ...body.map((l) => `  ${l}`), `</${name}>`];
+export const block = (name: string, body: readonly string[]) => [`<${name}>`, ...body.map((l) => `  ${l}`), `</${name}>`];
 /** The `DayWorking` and `WorkingTimes` of a `WeekDay` or `Exception`. An end at 24:00 is written 00:00:00. */
 function hoursLines(hours: DayHours): string[] {
   const times = workingTimes(hours);
@@ -83,8 +83,8 @@ function hoursLines(hours: DayHours): string[] {
     ...(times.length ? block('WorkingTimes', times.flatMap(([from, to]) => block('WorkingTime', [`<FromTime>${from}</FromTime>`, `<ToTime>${to}</ToTime>`]))) : []),
   ];
 }
-const nameLines = (name: string | undefined) => (name === undefined ? [] : [`<Name>${escapeXml(mspdiName(name))}</Name>`]);
-const period = (from: number, to: number) => {
+export const nameLines = (name: string | undefined) => (name === undefined ? [] : [`<Name>${escapeXml(mspdiName(name))}</Name>`]);
+export const period = (from: number, to: number) => {
   const date = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
   return block('TimePeriod', [`<FromDate>${date(from)}T00:00:00</FromDate>`, `<ToDate>${date(to)}T23:59:00</ToDate>`]);
 };

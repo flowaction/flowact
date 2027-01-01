@@ -41,12 +41,13 @@ import {
   type UnitStep,
   type ZoomLevel,
 } from '@flowact/timeline';
+import { followLinks, linkEnds, linkProblem, linkType, longestMiddle, nextLink } from '@flowact/timeline/internal';
 import { createScrollAxis, createScrollCap, fixedAxis, ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselineReader, baselineTop, type BaselineDates, type BaselineInfo, type CalendarColumn, type GanttBaseline } from './baseline.ts';
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
 import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
-import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
+import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
@@ -55,7 +56,7 @@ import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRang
 import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -989,15 +990,6 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt-load:focus .fs-gantt-bucket[data-active]{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:1px;z-index:1}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
-/** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
-function longestMiddle(points: readonly number[]): { x: number; y: number } {
-  let [best, at] = [-1, 0];
-  for (let k = 0; k + 3 < points.length; k += 2) {
-    const length = Math.abs(points[k + 2]! - points[k]!) + Math.abs(points[k + 3]! - points[k + 1]!);
-    if (length > best) [best, at] = [length, k];
-  }
-  return { x: (points[at]! + points[at + 2]!) / 2, y: (points[at + 1]! + points[at + 3]!) / 2 };
-}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let instances = 0;
 
@@ -1195,9 +1187,6 @@ const keyOf = (s: Span): string => `${s.start}:${s.end}`;
 const writeKey = (at: Span, segments: readonly Segment[] | undefined): string => (segments ? segments.map(keyOf).join() : keyOf(at));
 /** The segments of a pressed split task bar (`.fs-gantt-segment`) let the pointer edit them too. */
 const BAR_SELECTOR = '.fs-gantt-bar,.fs-gantt-segment';
-/** Link types in the order ArrowRight steps through them in a keyboard link, as the source and target ends. */
-const LINK_ENDS: readonly (readonly [BarSide, BarSide])[] = [['end', 'start'], ['start', 'start'], ['end', 'end'], ['start', 'end']];
-const linkType = (from: BarSide, to: BarSide): GanttLink['type'] => `${from === 'start' ? 'S' : 'F'}${to === 'start' ? 'S' : 'F'}` as GanttLink['type'];
 /** The lower-case keys that start a keyboard edit of a bar: move, link, progress, split, join. */
 const EDIT_KEYS = new Set(['enter', 'p', 's', 'j']);
 /** Where the task detail dialog puts what `taskEditor` needs; shared by name, as the grid's `cancelEdit` hook is. */
@@ -1410,17 +1399,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   svg.setAttribute('aria-hidden', 'true');
   svg.style.position = 'absolute';
   const defs = doc.createElementNS(SVG_NS, 'defs');
-  const arrow = (id: string, color: string): SVGMarkerElement => {
-    const m = doc.createElementNS(SVG_NS, 'marker');
-    m.id = id;
-    for (const [k, v] of Object.entries({ viewBox: '0 0 7 8', refX: '7', refY: '4', markerWidth: '3.5', markerHeight: '4', orient: 'auto' })) m.setAttribute(k, v);
-    const p = doc.createElementNS(SVG_NS, 'path');
-    p.setAttribute('d', 'M0,0L7,4L0,8z');
-    p.style.fill = color;
-    m.append(p);
-    return m;
-  };
-  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrow(`${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
+  defs.append(arrowMarker(doc, `${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrowMarker(doc, `${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrowMarker(doc, `${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
   // Two groups, plain first: SVG paints in document order, so a plain link crossing a critical one no longer hides it.
   const plainLinks = doc.createElementNS(SVG_NS, 'g');
   const criticalLinks = doc.createElementNS(SVG_NS, 'g');
@@ -3028,13 +3007,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** Keeps the chosen links chosen after the store changed: an edit can take one away, or move it in its list. */
   function followChosen(): void {
     if (!chosen.size) return;
-    const next = new Map<string, GanttLink>();
-    for (const { id, source, target, type } of chosen.values()) {
-      const alike = predecessors.get(target)?.filter((p) => p.source === source && p.type === type);
-      // Two links can differ in their lag alone, so the one still in its place comes first.
-      const l = alike?.find((p) => p.id === id) ?? alike?.[0];
-      if (l) next.set(l.id, l);
-    }
+    const next = followLinks(chosen, (target) => predecessors.get(target));
     const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
     chosen = next;
     if (!same) reportLinks();
@@ -4379,10 +4352,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (!editable(target)) return void sayLocked(target);
     const f = fields.predecessors as Exclude<typeof fields.predecessors, undefined | ((r: R) => unknown)>;
     const preds = reader.times.predecessors(store.get(target) as R) ?? [];
-    // Only a second link of the same type between the same tasks is a duplicate; one of another type is allowed.
-    if (preds.some((p) => p.source === source && (p.type ?? 'FS') === type)) return refuse(target, { kind: 'duplicate' });
-    const path = findPath((id) => (successors.get(id) ?? []).map((l) => l.target), target, source);
-    if (path) return refuse(target, { kind: 'cycle', cycles: [{ tasks: path, links: [] }] });
+    const problem = linkProblem(source, target, type, preds, (id) => (successors.get(id) ?? []).map((l) => l.target));
+    if (problem) return refuse(target, problem.kind === 'cycle' ? { kind: 'cycle', cycles: [{ tasks: problem.path, links: [] }] } : { kind: problem.kind });
     const write: Write = (d) => d.update(target, (r) => writeField<R, readonly Predecessor[]>(r, f, [...preds, { source, type }]));
     save(target, write, () => msg.linked(nameOf(source), nameOf(target), type), write);
   };
@@ -5120,8 +5091,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (e.altKey || e.shiftKey || !(arrow || vertical)) return false;
       let to = over;
       if (arrow) {
-        const i = LINK_ENDS.findIndex(([a, b]) => a === s.side && b === over.side);
-        const [side, end] = LINK_ENDS[(i + (key === 'ArrowLeft' ? LINK_ENDS.length - 1 : 1)) % LINK_ENDS.length]!;
+        const [side, end] = linkEnds(linkType(s.side, over.side), key === 'ArrowLeft' ? -1 : 1);
         s.side = side;
         to = { id: over.id, side: end };
       } else {
@@ -5175,8 +5145,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (e.key.toLowerCase() === 'k') {
       const ring = [...(predecessors.get(id) ?? []), ...(successors.get(id) ?? [])];
       if (!ring.length) return false;
-      const at = ring.findIndex((l) => chosen.has(l.id));
-      const l = ring[at < 0 ? (e.shiftKey ? ring.length - 1 : 0) : (at + (e.shiftKey ? ring.length - 1 : 1)) % ring.length]!;
+      const l = nextLink(ring, chosen, e.shiftKey)!;
       chooseLinks(new Map([[l.id, l]]));
       return true;
     }

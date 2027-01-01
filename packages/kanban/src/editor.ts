@@ -312,7 +312,7 @@ function relationList<R>(host: HTMLElement, record: R, was: readonly Relation[],
   input.addEventListener('input', () => (input.value.trim() ? find() : close()));
   input.addEventListener('blur', close);
   input.addEventListener('keydown', (e) => {
-    if (e.isComposing) return;
+    if (e.isComposing || e.keyCode === 229) return;
     const open = matches.length > 0;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();

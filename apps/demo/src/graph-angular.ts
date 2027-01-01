@@ -32,7 +32,7 @@ performance.mark('fs:render-start');
   imports: [Graph, GraphNode, NodeView],
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
-    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" [boxSelection]="o.boxSelection" [filter]="filter()" [view]="shown()" (viewChange)="o.onViewChange?.($event)" (selectionChange)="report($event)" (open)="opened($event)" (menu)="onMenu($event)">
+    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" [boxSelection]="o.boxSelection" [minimap]="o.minimap" [ports]="o.ports" [resizeHandles]="o.resizeHandles" [minNodeSize]="o.minNodeSize" [canResize]="o.canResize" [filter]="filter()" [view]="shown()" (viewChange)="o.onViewChange?.($event)" (selectionChange)="report($event)" (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsGraphNode let-record><fs-node [text]="text(record)" /></ng-template>
     </fs-graph>
   `,

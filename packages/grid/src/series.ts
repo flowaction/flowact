@@ -7,6 +7,8 @@ import type { Id, RowSource } from '@flowact/data';
 import type { TimeField } from '@flowact/time';
 import { resolveColumn, timeOf, type ColumnDef } from './columns.ts';
 import type { Grid } from './grid.ts';
+import { coveredIn } from './span.ts';
+import { STATE } from './state.ts';
 
 export interface SelectedSeries<R> {
   /** The records with a selected cell shown in a number column, in display order. */
@@ -50,6 +52,7 @@ export function selectedSeries<R>(
   };
   const rows = grid.getRows();
   const { ranges } = grid.getSelection();
+  const lay = STATE.get(grid)?.()[1];
   const records = new Map<Id, R>();
   const series = grid
     .getColumnState()
@@ -64,7 +67,8 @@ export function selectedSeries<R>(
       const values = new Map<R, number>();
       for (const row of ids) {
         const r = options.source.get(row);
-        if (r === undefined) continue;
+        // A copy has nothing where a wider cell covers this one.
+        if (r === undefined || (lay && coveredIn(lay, r, id))) continue;
         records.set(row, r);
         const v = value(r);
         if (typeof v === 'number') values.set(r, v);

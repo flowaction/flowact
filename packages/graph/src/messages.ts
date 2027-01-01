@@ -20,6 +20,10 @@ export interface GraphMessages {
    * announces the edge it would make with this text too.
    */
   edge(source: string, target: string, kind: string | undefined, marks?: readonly string[]): string;
+  /** What the help says after `help` in a graph whose nodes have ports (`GraphOptions.ports`). */
+  readonly portHelp: string;
+  /** An end of an edge at a port: the name of its node and the port's label. Used in the `source` and `target` of `edge`, and in `end`. */
+  port(node: string, port: string): string;
   /** What `L` announces: connect mode starts at the node named `source`. */
   connectFrom(source: string): string;
   /**
@@ -113,6 +117,8 @@ export interface GraphMessages {
 export interface EdgeEnd {
   /** The other end's name. */
   readonly name: string;
+  /** The label of the port the edge has on the node the list is of, when it has one. */
+  readonly port?: string;
   /** The edge's `kind` as stored. */
   readonly kind: string | undefined;
   /** The edge's mark names (`GraphOptions.marks`). */
@@ -133,6 +139,8 @@ export const DEFAULT_MESSAGES: GraphMessages = {
   help: 'Arrow keys move to the nearest node in that direction, Home and End to the first and last node. ] and [ go to the outgoing and incoming edges; on an edge, Enter goes to its other end and Escape back. Plus and minus zoom. L on a node starts a connection: arrow keys choose the target, K the kind, Enter connects, Escape cancels. On an edge, K changes its kind, Delete removes it, and F2 opens its editor where there is one. Enter on a movable node starts a move: arrow keys move it, Enter saves, Escape cancels. R on a resizable node starts a resize the same way. F2 on a node opens its editor where there is one, and N adds a node where nodes can be added. Space adds a node to the selection or drops it, Shift Space the run from the last one; on a group node Space collapses or expands it and Control Space selects it. Where a box can select nodes, Control A selects every node and Escape clears the selection. A move of a selected node moves every selected node. Control Enter on a node asks the app to open it. P on a node chooses its parent: arrow keys choose, Enter saves, Delete removes the parent, Escape cancels.',
   zoom: (percent) => `Zoom ${percent}`,
   edge: (source, target, kind, marks = []) => `${source} to ${target}${kind === undefined ? '' : `, ${kind}`}${marks.map((m) => `, ${m}`).join('')}`,
+  portHelp: 'While a connection is being made, O chooses the port of the node it has reached, or of the one it starts from.',
+  port: (node, port) => `${node}, ${port}`,
   connectFrom: (source) => `Connecting from ${source}`,
   connectCancelled: 'Connection cancelled',
   saved: (edge) => `Saved ${edge}`,
@@ -145,7 +153,7 @@ export const DEFAULT_MESSAGES: GraphMessages = {
   incoming: 'Incoming edges',
   outgoing: 'Outgoing edges',
   end: (e) => {
-    const more = [e.kind, ...e.marks, e.values].filter((t) => t !== undefined && t !== '');
+    const more = [e.port, e.kind, ...e.marks, e.values].filter((t) => t !== undefined && t !== '');
     return more.length ? `${e.name} (${more.join(', ')})` : e.name;
   },
   links: (incoming, outgoing) =>

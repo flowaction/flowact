@@ -49,6 +49,7 @@ export interface FirstViewRow {
     readonly indent?: number;
     readonly at?: number;
     readonly span?: number;
+    readonly covers?: readonly number[];
 }
 
 export interface FirstViewTable {
