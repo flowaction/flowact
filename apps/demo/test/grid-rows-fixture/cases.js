@@ -114,6 +114,22 @@ export const cases = {
     const opened = [];
     return { store, detail: true, opened, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', onOpenDetailsChange: (ids) => opened.push(ids) } };
   },
+  /** `?rows` orders (12) in 3 regions of 2 teams, each with a quantity and a cost. */
+  report(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 12) }, (_, i) => ({ id: `r${i}`, name: `Order ${i}`, region: ['East', 'North', 'West'][i % 3], team: `Team ${i % 2}`, qty: i, cost: 10 * i })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: {
+        source: store,
+        columns: [id, text('name', 'Name'), { ...text('qty', 'Qty'), type: 'number', aggregate: 'sum' }, { ...text('cost', 'Cost'), type: 'number', aggregate: 'sum' }],
+        label: 'Orders',
+        rowSelection: true,
+        query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] },
+      },
+    };
+  },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {
     const store = make(Array.from({ length: 400 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, region: `Region ${Math.floor(i / 100)}`, team: `Team ${Math.floor((i % 100) / 20)}` })));

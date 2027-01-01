@@ -4203,6 +4203,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     derived: whole,
     totalsOnTop: over === 1,
     get: (id) => source.get(id) as R,
+    picked,
     groupBy,
     messages: msgs,
   });

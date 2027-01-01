@@ -195,6 +195,9 @@ test('a style callback writes colors that read back', async () => {
   const [dig, pour] = expected.slice(1, 3) as unknown[][];
   assert.deepEqual(cellsOf(back.rows).slice(1, 3), [dig, [...pour!.slice(0, 2), { y: 2026, m: 3, d: 9 }]], 'fill, text colour, and format read back; a date cell reads back plain');
   assert.throws(() => sheetOf(view, 'xlsx', { columns: [{ id: 'nope' }] }), /no column "nope"/);
+  const grouped = { ...view, derived: deriveRows(src, { groupBy: [{ value: (r: Task) => r.id % 2 }], aggregates: [{ key: 'cost', fn: 'sum', value: (r: Task) => r.cost }] }), picked: (id: string | number) => id === 1 };
+  const chosen = sheetOf(grouped, 'csv', { columns: [{ id: 'name' }, { id: 'cost' }], rows: 'selected' });
+  assert.deepEqual([sheetValues(chosen.rows), 'level' in chosen.rows[1]! && chosen.rows[1].level], [[['Name', 'Cost'], ['Pour', '$80']], 0], 'the selected record alone: no group row, no level, no summary row');
   const plain = sheetOf(view, 'xlsx');
   assert.deepEqual([sheetValues(plain.rows)[0], plain.freeze], [['Name', 'Due'], { rows: 1, cols: 1 }], 'no options: the visible columns, Name frozen');
 });

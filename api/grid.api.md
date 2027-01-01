@@ -435,7 +435,7 @@ export interface GridSceneOptions<R> extends SceneOptions {
     readonly rows?: {
         readonly from: number;
         readonly to: number;
-    };
+    } | 'selected';
     readonly cells?: Readonly<Record<string, (row: Extract<Row, {
         kind: 'record';
     }>, record: R, box: GridSceneBox) => readonly SceneItem[] | undefined>>;
@@ -612,6 +612,7 @@ export interface SheetOptions<R> {
     readonly columns?: readonly SheetColumn[];
     readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
     readonly bands?: boolean;
+    readonly rows?: 'selected';
 }
 
 export interface TimeEditing {

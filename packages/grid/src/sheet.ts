@@ -47,6 +47,12 @@ export interface SheetOptions<R> {
    * columns merged. False writes the header row alone, the shape code that reads the CSV back expects.
    */
   readonly bands?: boolean;
+  /**
+   * `'selected'` writes the selected records alone, in display order as a flat list: no group row, outline level or
+   * summary row, whose totals are of every record. A selected record that a filter or a folded row hides is left out.
+   * Every row when absent.
+   */
+  readonly rows?: 'selected';
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
@@ -103,6 +109,8 @@ export interface SheetView<R> {
   /** The summary row stands above the rows, not after them. */
   readonly totalsOnTop?: boolean;
   readonly get: (id: Id) => R;
+  /** Whether a record is selected. */
+  readonly picked?: (id: Id) => boolean;
   /** The query's group levels, above every grouped record. */
   readonly groupBy: readonly GroupLevel<R>[] | undefined;
   readonly messages: Pick<GridMessages, 'total' | 'aggregate' | 'groupRow'>;
@@ -160,9 +168,11 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     return { cells };
   });
   rows.push(out.map((o) => bold(o.header ?? o.col.header)));
-  const totals = cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
+  const flat = options.rows === 'selected';
+  const totals = !flat && cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
   if (view.totalsOnTop) rows.push(...totals);
   for (const row of derived.rows) {
+    if (flat && !(row.kind === 'record' && view.picked?.(row.id))) continue;
     if (row.kind === 'group') {
       // The first cell is the group's name, so only the first column's own aggregate stays in its text.
       const label = groupLabel(row, view.groupBy, cols.slice(0, 1), view.messages.aggregate);
@@ -171,7 +181,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
       continue;
     }
     const record = view.get(row.id);
-    const level = (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
+    const level = flat ? 0 : (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
     rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
@@ -196,7 +206,8 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
  *
  * `options.columns` picks the columns, visible or hidden, in its order, each with its own header text and number
  * format; the freeze then covers the leading columns pinned at the start on screen. `options.style` styles each record cell,
- * such as a fill and a text colour. Group rows keep the label the grid shows. Throws a RangeError for an unknown id.
+ * such as a fill and a text colour. Group rows keep the label the grid shows. `options.rows` writes the selected records
+ * alone. Throws a RangeError for an unknown id.
  *
  * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
  * lines in display order with their tree level, and the total line. Row header cells hold the labels on screen; value

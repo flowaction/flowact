@@ -11,6 +11,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill), [`flowact/chart`](packages/chart/README.md#pressing-and-menus-onpress-onmenu): `onMenu` tells the app the record or the mark and the place of a right click, a long press, or Shift+F10, as in the other views, so it can draw a menu of its own.
+- [`flowact/grid`](packages/grid/README.md#export): `rows: 'selected'` of `gridSheet` and `gridScene` writes or draws the selected rows alone.
 
 ## 0.5.0 (2026-12-31)
 
