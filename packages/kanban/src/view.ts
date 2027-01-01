@@ -549,7 +549,6 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
         let cv = cellAt.get(lane.id)?.get(col.id);
         if (!cv) {
           const cellEl = el('div', 'fs-kb-cell');
-          cellEl.setAttribute('role', 'list');
           cellEl.tabIndex = -1;
           const canvas = el('div', 'fs-kb-canvas', cellEl);
           // So a card is a child of its list: NVDA gives the arrow keys to a focused `listitem` only then.
@@ -701,6 +700,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       const ids = shown(li, ci);
       cv.el.tabIndex = cv === tabCell ? 0 : -1;
       const gap = target && target.lane === li && target.column === ci ? target.index : -1;
+      // A cell with no card takes focus itself, and NVDA keeps the arrow keys on a focused `list` but not on a `listbox`,
+      // which it says as a list too.
+      cv.el.setAttribute('role', ids.length || gap >= 0 ? 'list' : 'listbox');
       if (blocked && gap >= 0) cv.el.dataset.drop = 'blocked';
       else delete cv.el.dataset.drop;
       cv.canvas.style.height = `${(ids.length + (gap >= 0 ? 1 : 0)) * slotH + GAP}px`;
