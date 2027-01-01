@@ -29,9 +29,11 @@ const orders = computed(() =>
   ORDERS.filter((one) => !late.value || one.state === 'Late')
 );
 const groups = computed(() =>
-  [...Map.groupBy(orders.value, (one) => one[by.value])].sort(
-    ([, a], [, b]) => total(b) - total(a)
-  )
+  [...new Set(orders.value.map((one) => one[by.value]))]
+    .map(
+      (name) => [name, orders.value.filter((one) => one[by.value] === name)] as const
+    )
+    .sort(([, a], [, b]) => total(b) - total(a))
 );
 </script>
 

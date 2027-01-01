@@ -128,7 +128,7 @@ const choose = ({
           <Form
             @submit="
               (values) => {
-                const made = String(values.name);
+                const made = String(values['name']);
                 keep(made);
                 names = [...kept.keys()];
                 name = made;

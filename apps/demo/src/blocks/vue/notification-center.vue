@@ -105,13 +105,18 @@ const fresh = computed(() =>
     </Stack>
     <template v-if="shown.length">
       <Stack
-        v-for="[day, list] in [...Map.groupBy(shown, ({ day }) => day)]"
+        v-for="day in [...new Set(shown.map((one) => one.day))]"
         :key="day"
         :gap="2"
       >
         <Heading as="h3" :size="4">{{ day }}</Heading>
         <ItemList divided>
-          <li v-for="{ id, who, text, fresh: isNew } in list" :key="id">
+          <li
+            v-for="{ id, who, text, fresh: isNew } in shown.filter(
+              (one) => one.day === day
+            )"
+            :key="id"
+          >
             <Item size="sm" style="flex-wrap: wrap">
               <ItemMedia><Avatar :name="who" size="sm" decorative /></ItemMedia>
               <ItemContent style="flex: 1 1 180px">

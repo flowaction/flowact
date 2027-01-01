@@ -26,7 +26,9 @@ const NAMES = [
   'Sara Costa',
   'Tomas Berg',
 ];
-const GROUPS = [...Map.groupBy(NAMES, (name) => name[0]!)];
+const GROUPS = [...new Set(NAMES.map((name) => name[0]!))].map(
+  (letter) => [letter, NAMES.filter((name) => name.startsWith(letter))] as const
+);
 
 /** A long list under headings that stay in sight, with a way to jump to a letter. */
 @Component({
@@ -106,7 +108,8 @@ export class GroupedList {
     const { scrollTop, children } = event.currentTarget as HTMLDivElement;
     const heads = [...children] as HTMLElement[];
     this.at.set(
-      heads.findLast((one) => one.offsetTop <= scrollTop + 2)?.dataset.letter ?? 'A'
+      heads.filter((one) => one.offsetTop <= scrollTop + 2).at(-1)?.dataset['letter'] ??
+        'A'
     );
   };
 }

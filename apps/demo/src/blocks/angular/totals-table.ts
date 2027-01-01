@@ -101,9 +101,12 @@ export class TotalsTable {
     ORDERS.filter((one) => !this.late() || one.state === 'Late')
   );
   protected readonly groups = computed(() =>
-    [...Map.groupBy(this.orders(), (one) => one[this.by()])].sort(
-      ([, a], [, b]) => total(b) - total(a)
-    )
+    [...new Set(this.orders().map((one) => one[this.by()]))]
+      .map(
+        (name) =>
+          [name, this.orders().filter((one) => one[this.by()] === name)] as const
+      )
+      .sort(([, a], [, b]) => total(b) - total(a))
   );
   protected readonly groupBy = ([next]: string[]) => {
     if (next) this.by.set(next as 'region' | 'state' | 'customer');

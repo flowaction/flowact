@@ -30,7 +30,7 @@
   let refused = $state(false);
   const submit = async (values: FormValues) => {
     refused = false;
-    if (await ask(values)) toast.success(`Hello, ${String(values.email)}`);
+    if (await ask(values)) toast.success(`Hello, ${String(values['email'])}`);
     else refused = true;
   };
 </script>

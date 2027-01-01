@@ -23,12 +23,6 @@ const at = shallowRef(START);
 const kept = shallowRef(START);
 let from = undefined as { x: number; y: number } | undefined;
 const ratio = computed(() => (shape.value === 'round' ? '1' : '3 / 1'));
-const picture = ({ x, y, zoom }: typeof START) => ({
-  backgroundImage: PICTURE,
-  backgroundSize: `${zoom * (shape.value === 'round' ? 134 : 100)}%`,
-  backgroundPosition: `${x}% ${y}%`,
-  backgroundRepeat: 'no-repeat',
-});
 const hold = (is: number) => Math.min(100, Math.max(0, is));
 </script>
 

@@ -31,7 +31,7 @@ const ask = async ({ password }: FormValues) => {
 const refused = ref(false);
 const submit = async (values: FormValues) => {
   refused.value = false;
-  if (await ask(values)) toast.success(`Hello, ${String(values.email)}`);
+  if (await ask(values)) toast.success(`Hello, ${String(values['email'])}`);
   else refused.value = true;
 };
 </script>

@@ -214,7 +214,7 @@ export class PlanVersions {
     }
   };
   protected readonly submit = (values: FormValues) => {
-    const made = String(values.name);
+    const made = String(values['name']);
     this.keep(made);
     this.names.set([...this.kept.keys()]);
     this.name.set(made);
