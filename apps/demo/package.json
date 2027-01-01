@@ -59,7 +59,7 @@
     "@angular/compiler-cli": "22.3.0",
     "@angular/platform-server": "22.3.0",
     "@babel/core": "8.1.0",
-    "@sveltejs/vite-plugin-svelte": "6.2.4",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@tiptap/core": "3.35.4",
     "@tiptap/pm": "3.35.4",
     "@tiptap/starter-kit": "3.35.4",
