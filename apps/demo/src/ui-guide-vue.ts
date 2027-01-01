@@ -1,5 +1,5 @@
 /** UI kit guide, Vue: the sections of ui-guide-react.tsx. */
-import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut, type FormValues } from '@flowact/ui-vue';
+import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, NumberInput, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut, type FormValues } from '@flowact/ui-vue';
 import { createApp, defineComponent, h, ref } from 'vue';
 import { change, mountPage } from './ui-basics-setup.ts';
 import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
@@ -15,11 +15,12 @@ const Order = defineComponent({
           h('fieldset', { key: row.key, 'aria-label': `Line ${at + 1}` }, [
             h(Field, { label: 'Title', name: `lines.${at}.title` }, () => h(Input, { defaultValue: row.value.title })),
             h(Field, { label: 'Size', name: `lines.${at}.size` }, () => h(Select, { items: SIZES, defaultValue: row.value.size })),
+            h(Field, { label: 'Count', name: `lines.${at}.count` }, () => h(NumberInput, { defaultValue: row.value.count })),
             h(Button, { onPress: () => form.move('lines', at, at - 1), disabled: at === 0 }, () => 'Up'),
             h(Button, { onPress: () => form.remove('lines', at) }, () => 'Remove'),
           ]),
         ),
-        h(Button, { onPress: () => form.add('lines', { title: '', size: 's' }) }, () => 'Add a line'),
+        h(Button, { onPress: () => form.add('lines', { title: '', size: 's', count: null }) }, () => 'Add a line'),
         h('output', { 'data-of': 'dirty' }, form.dirty ? 'Not saved' : 'Saved'),
         h('output', { 'data-of': 'changed' }, form.changed.join(' ')),
         h('output', { 'data-of': 'visited' }, form.visited.join(' ')),

@@ -2,7 +2,7 @@
 import type { FloatingPlace, FormValues, StandardSchema, TourStep } from '@flowact/ui';
 import { change } from './ui-basics-setup.ts';
 
-export const LINES = [{ title: 'Frames', size: 'm' }, { title: 'Glass', size: 'l' }];
+export const LINES: readonly { title: string; size: string; count: number | null }[] = [{ title: 'Frames', size: 'm', count: 8 }, { title: 'Glass', size: 'l', count: null }];
 export const SIZES = [{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }];
 
 /** Every line has a title. */

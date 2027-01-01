@@ -1,5 +1,5 @@
 /** UI kit guide, React. StrictMode, so a double mount shows. */
-import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-react';
+import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, NumberInput, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-react';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, mountPage } from './ui-basics-setup.ts';
@@ -15,11 +15,12 @@ function Order() {
         <fieldset key={row.key} aria-label={`Line ${at + 1}`}>
           <Field label="Title" name={`lines.${at}.title`}><Input defaultValue={row.value.title} /></Field>
           <Field label="Size" name={`lines.${at}.size`}><Select items={SIZES} defaultValue={row.value.size} /></Field>
+          <Field label="Count" name={`lines.${at}.count`}><NumberInput defaultValue={row.value.count} /></Field>
           <Button onPress={() => form.move('lines', at, at - 1)} disabled={at === 0}>Up</Button>
           <Button onPress={() => form.remove('lines', at)}>Remove</Button>
         </fieldset>
       ))}
-      <Button onPress={() => form.add('lines', { title: '', size: 's' })}>Add a line</Button>
+      <Button onPress={() => form.add('lines', { title: '', size: 's', count: null })}>Add a line</Button>
       <output data-of="dirty">{form.dirty ? 'Not saved' : 'Saved'}</output>
       <output data-of="changed">{form.changed.join(' ')}</output>
       <output data-of="visited">{form.visited.join(' ')}</output>

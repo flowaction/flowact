@@ -50,12 +50,34 @@ export const SCENARIOS = {
     await title(page, 2).fill('Sills');
     await button(page, 'Save').click();
     await says(page, 'dirty', 'Saved');
-    assert.deepEqual(JSON.parse(await lastTold(page, 'saved')).lines, [{ title: 'Oak frames', size: 'm' }, { title: 'Sills', size: 's' }]);
+    assert.deepEqual(JSON.parse(await lastTold(page, 'saved')).lines, [{ title: 'Oak frames', size: 'm', count: '8' }, { title: 'Sills', size: 's' }]);
     await button(line(page, 1), 'Remove').click();
     await says(page, 'changed', 'lines');
     await button(page, 'Reset').click();
     await says(page, 'dirty', 'Saved');
     assert.deepEqual(await titles(page), ['lines.0.title=Oak frames', 'lines.1.title=Sills'], 'a reset goes back to what was kept');
+  },
+  async 'form: after a save a reset gives each number of a row back as a number, and removing every row leaves focus in the form'(page) {
+    const count = (at) => line(page, at).getByRole('textbox', { name: 'Count' });
+    for (const [at, typed, next] of [[1, '12', '13'], [2, '5', '6']]) {
+      await count(at).fill(typed);
+      await count(at).press('Tab');
+      await button(page, 'Save').click();
+      await says(page, 'dirty', 'Saved');
+      await count(at).fill('20');
+      await count(at).press('Tab');
+      await says(page, 'changed', `lines.${at - 1}.count`);
+      await button(page, 'Reset').click();
+      await soon(() => count(at).inputValue(), typed);
+      await count(at).press('ArrowUp');
+      await soon(() => count(at).inputValue(), next, 'a step counts from it');
+      await button(page, 'Reset').click();
+      await says(page, 'dirty', 'Saved');
+    }
+    await button(line(page, 2), 'Remove').click();
+    await says(page, 'changed', 'lines');
+    await button(line(page, 1), 'Remove').press('Enter');
+    await soon(() => page.evaluate(() => document.activeElement.textContent.trim()), 'Add a line');
   },
   async 'tour: it goes from part to part, reads each out and ends where it began'(page) {
     const at = (name) => page.getByRole('dialog', { name, exact: true });

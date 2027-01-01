@@ -2,7 +2,7 @@
 // repeated part. The values stay in the page, so this holds only names, and the framework packages draw from it.
 import { activeIn } from '@flowact/dom/internal';
 import { hubOf } from './field.ts';
-import { formValues, type FormValues } from './form.ts';
+import { formValues } from './form.ts';
 import { keepsFocus } from './submit.ts';
 
 /** The repeated parts of a form by name, each with the values its rows start with. */
@@ -59,6 +59,29 @@ export type FormHandle<Rows extends FormRows = FormRows> = FormStatus<Rows> & Fo
 
 const text = (value: FormDataEntryValue): string => (typeof value === 'string' ? `=${value}` : value.name === '' && value.size === 0 ? '' : `${value.name}/${value.size}/${value.lastModified}`);
 
+/** What the form would send, with its disabled fields: an app disables them while it saves, and they hold their values. */
+function dataOf(form: HTMLFormElement): FormData {
+  const data = new FormData(form);
+  for (const el of form.elements as Iterable<Element> as Iterable<HTMLInputElement | HTMLSelectElement>) {
+    if (!el.name || !el.matches('input:disabled,select:disabled,textarea:disabled') || /^(submit|button|reset|image)$/.test(el.type)) continue;
+    if ('selectedOptions' in el) for (const one of el.selectedOptions) data.append(el.name, one.value);
+    else if (el.type === 'file') for (const file of el.files ?? []) data.append(el.name, file);
+    else if (!/^(checkbox|radio)$/.test(el.type) || el.checked) data.append(el.name, el.value);
+  }
+  return data;
+}
+
+const isPlain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
+/** The value of a field, which is text, as the kind of value the row had there. */
+function alike(was: unknown, now: unknown): unknown {
+  if (Array.isArray(was)) return (now === undefined ? [] : [now].flat()).map((one) => alike(was[0], one));
+  if (typeof was === 'number') return now === undefined || now === '' ? null : Number.isNaN(Number(now)) ? now : Number(now);
+  if (typeof was === 'boolean') return now !== undefined && now !== 'false';
+  return isPlain(was) && isPlain(now) ? merged(was, now, Object.keys(now)) : now;
+}
+/** A row with what its fields hold. What no field shows stays. */
+const merged = (was: Record<string, unknown>, now: Record<string, unknown>, names: readonly string[]): object => ({ ...was, ...Object.fromEntries(names.map((name) => [name, alike(was[name], now[name])])) });
+
 type Lists = Record<string, readonly FormRow[]>;
 /** A field of a row by the key of its row, so it is the same field after a move. */
 interface Spot {
@@ -99,18 +122,18 @@ export function createForm<Rows extends FormRows = FormRows>(options: FormOption
   };
   const idOf = (name: string): string => {
     const spot = spotOf(name);
-    return spot ? JSON.stringify([spot.list, spot.key, spot.rest]) : name;
+    return spot ? `\0${JSON.stringify([spot.list, spot.key, spot.rest])}` : name;
   };
-  /** Everything the form would send, by field. */
+  /** Everything the form holds, by field. */
   const hold = (): Map<string, string> => {
     const out = new Map<string, string>();
-    for (const [name, value] of form ? new FormData(form) : []) out.set(idOf(name), `${out.get(idOf(name)) ?? ''}${text(value)}\n`);
+    for (const [name, value] of form ? dataOf(form) : []) out.set(idOf(name), `${out.get(idOf(name)) ?? ''}${text(value)}\n`);
     return out;
   };
   /** The name a field has now. Undefined for one whose row is gone, or was not there at the start: the list says that. */
   const nameOf = (id: string): string | undefined => {
-    if (!id.startsWith('[')) return id;
-    const [list, key, rest] = JSON.parse(id) as [string, string, string];
+    if (!id.startsWith('\0')) return id;
+    const [list, key, rest] = JSON.parse(id.slice(1)) as [string, string, string];
     const at = status.rows[list]?.findIndex((one) => one.key === key) ?? -1;
     return at < 0 || !first[list]?.some((one) => one.key === key) ? undefined : [list, at, ...(rest ? [rest] : [])].join('.');
   };
@@ -142,20 +165,26 @@ export function createForm<Rows extends FormRows = FormRows>(options: FormOption
     waiting = setTimeout(look);
   };
 
-  const focusIn = (prefix: string) => {
+  const focusIn = (prefix: string): boolean => {
     const root = [...hubOf(form!).entries].map((entry) => ({ el: entry.root as Element, name: entry.name() ?? '' }));
     const all = [...root, ...[...form!.elements].map((el) => ({ el, name: (el as HTMLInputElement).name }))].filter(({ name }) => name === prefix || name?.startsWith(`${prefix}.`));
     all.sort((a, b) => (a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1));
     for (const { el } of all) {
       const to = [el, ...el.querySelectorAll('*')].find((one) => (one as HTMLElement).tabIndex >= 0 && one.checkVisibility()) as HTMLElement | undefined;
-      if (to) return to.focus();
+      if (to) {
+        to.focus();
+        return true;
+      }
     }
+    return false;
   };
   /** Shows other rows. `focus` names the row that takes focus, `undefined` keeps it where it is, even when its element moves. */
   const turn = (list: string, rows: readonly FormRow[], focus?: number) => {
     begin();
     const had = form && activeIn(form);
     const inside = had && form!.contains(had) ? (had as HTMLElement) : undefined;
+    // Where focus goes when no row is left: what follows the one that had it, such as the button that adds one.
+    const order = inside ? [...form!.querySelectorAll<HTMLElement>('*')].filter((el) => el.tabIndex >= 0) : [];
     show({ rows: { ...status.rows, [list]: rows } });
     // Two frames: some frameworks draw in the first.
     const root = form;
@@ -167,15 +196,19 @@ export function createForm<Rows extends FormRows = FormRows>(options: FormOption
       const now = activeIn(root);
       const lost = !now || now === root.ownerDocument.body;
       if (inside.isConnected && focus === undefined) return void (lost && inside.focus());
-      if (lost || focus !== undefined) focusIn(`${list}.${focus ?? 0}`);
+      if ((!lost && focus === undefined) || focusIn(`${list}.${Math.max(0, focus ?? 0)}`) || !lost) return;
+      const at = order.indexOf(inside);
+      [...order.slice(at), ...order.slice(0, Math.max(0, at)).reverse()].find((el) => el.isConnected && el.checkVisibility())?.focus();
     }));
   };
-  /** What a row would start with now. A box that is off sends nothing, and what no field shows stays. */
+  /** What a row would start with now. A box that is off sends nothing. */
   const heldBy = (path: string, value: object): object => {
     if (!form) return value;
-    const names = [...form.elements].flatMap((el) => ((el as HTMLInputElement).name?.startsWith(`${path}.`) ? (el as HTMLInputElement).name.slice(path.length + 1).split('.')[0]! : []));
-    const now = path.split('.').reduce<unknown>((at, key) => (at as FormValues | undefined)?.[key], formValues(form)) as object | undefined;
-    return { ...value, ...Object.fromEntries(names.map((name) => [name, undefined])), ...now };
+    const fields = ([...form.elements] as HTMLInputElement[]).filter((el) => el.name?.startsWith(`${path}.`)).map((el) => [el.name.slice(path.length + 1).split('.')[0]!, el] as const);
+    // A number field that started empty says by its markup that it holds a number.
+    const numbers = fields.filter(([name, el]) => (value as Record<string, unknown>)[name] == null && (/^(number|range)$/.test(el.type) || el.dataset['slot']?.startsWith('number-input'))).map(([name]) => [name, 0]);
+    const now = path.split('.').reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], formValues(form, dataOf(form)));
+    return merged({ ...value, ...Object.fromEntries(numbers) }, isPlain(now) ? now : {}, [...new Set(fields.map(([name]) => name))]);
   };
   const rowsOf = (list: string): readonly FormRow[] => status.rows[list] ?? [];
 
@@ -238,7 +271,14 @@ export function createForm<Rows extends FormRows = FormRows>(options: FormOption
       return () => {
         clearTimeout(waiting);
         for (const [type, run, capture] of on) el.removeEventListener(type, run as EventListener, capture);
-        if (form === el) form = undefined;
+        if (form !== el) return;
+        form = undefined;
+        // The fields are gone with what was typed, so the next time it opens it starts over.
+        queueMicrotask(() => {
+          if (form) return;
+          left.clear();
+          show({ rows: first, dirty: false, changed: [], visited: [] });
+        });
       };
     },
   };

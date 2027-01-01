@@ -1,6 +1,6 @@
 <!-- UI kit guide, Svelte: the sections of ui-guide-react.tsx. -->
 <script lang="ts">
-  import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-svelte';
+  import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, Input, NumberInput, Select, TableOfContents, Tour, useClipboard, useElementSize, useForm, useOpen, useShortcut } from '@flowact/ui-svelte';
   import { change } from './ui-basics-setup.ts';
   import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui-guide-setup.ts';
 
@@ -24,11 +24,12 @@
         <fieldset aria-label={`Line ${at + 1}`}>
           <Field label="Title" name={`lines.${at}.title`}><Input defaultValue={row.value.title} /></Field>
           <Field label="Size" name={`lines.${at}.size`}><Select items={SIZES} defaultValue={row.value.size} /></Field>
+          <Field label="Count" name={`lines.${at}.count`}><NumberInput defaultValue={row.value.count} /></Field>
           <Button onPress={() => form.move('lines', at, at - 1)} disabled={at === 0}>Up</Button>
           <Button onPress={() => form.remove('lines', at)}>Remove</Button>
         </fieldset>
       {/each}
-      <Button onPress={() => form.add('lines', { title: '', size: 's' })}>Add a line</Button>
+      <Button onPress={() => form.add('lines', { title: '', size: 's', count: null })}>Add a line</Button>
       <output data-of="dirty">{form.dirty ? 'Not saved' : 'Saved'}</output>
       <output data-of="changed">{form.changed.join(' ')}</output>
       <output data-of="visited">{form.visited.join(' ')}</output>

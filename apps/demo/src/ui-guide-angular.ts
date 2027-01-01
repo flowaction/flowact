@@ -1,5 +1,5 @@
 /** UI kit guide, Angular: the sections of ui-guide-react.tsx. */
-import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, Select, TableOfContents, Tour, Trigger, useClipboard, useElementSize, useForm, useOpen, useShortcut, type FormValues } from '@flowact/ui-angular';
+import { Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, NumberInput, Select, TableOfContents, Tour, Trigger, useClipboard, useElementSize, useForm, useOpen, useShortcut, type FormValues } from '@flowact/ui-angular';
 import { Component, signal, provideZonelessChangeDetection } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
@@ -7,7 +7,7 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
 
 @Component({
   selector: 'fs-ui-guide',
-  imports: [Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, Select, TableOfContents, Tour, Trigger],
+  imports: [Button, Checkbox, Collapsible, Field, FloatingPanel, Form, FsMount, Input, NumberInput, Select, TableOfContents, Tour, Trigger],
   template: `<main class="ui-inputs">
     <section id="form">
       <h2>Form state</h2>
@@ -18,11 +18,12 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
           <fieldset [attr.aria-label]="'Line ' + (at + 1)">
             <fs-field label="Title" [name]="'lines.' + at + '.title'"><input fsInput [defaultValue]="row.value.title" /></fs-field>
             <fs-field label="Size" [name]="'lines.' + at + '.size'"><fs-select [items]="SIZES" [defaultValue]="row.value.size" /></fs-field>
+            <fs-field label="Count" [name]="'lines.' + at + '.count'"><fs-number-input [defaultValue]="row.value.count" /></fs-field>
             <button fsButton (press)="form.move('lines', at, at - 1)" [disabled]="at === 0">Up</button>
             <button fsButton (press)="form.remove('lines', at)">Remove</button>
           </fieldset>
         }
-        <button fsButton (press)="form.add('lines', { title: '', size: 's' })">Add a line</button>
+        <button fsButton (press)="form.add('lines', { title: '', size: 's', count: null })">Add a line</button>
         <output data-of="dirty">{{ form.dirty() ? 'Not saved' : 'Saved' }}</output>
         <output data-of="changed">{{ form.changed().join(' ') }}</output>
         <output data-of="visited">{{ form.visited().join(' ') }}</output>
