@@ -77,6 +77,8 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() tooltip?: PlotOptions<R>['tooltip'];
   /** The item whose tooltip shows; null shows none. */
   @Input() tooltipItem?: PlotItem | null | undefined;
+  /** `plotCursor()`: the same one in several plots shows where the reader is in all of them. */
+  @Input() cursor?: PlotOptions<R>['cursor'];
   /** The core's `onTooltipItemChange`. */
   @Output() readonly tooltipItemChange = new EventEmitter<PlotItem | null>();
   /** The core's `onPress`, passed when the output has a listener at creation. */

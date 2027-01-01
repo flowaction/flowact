@@ -46,6 +46,8 @@ export type { ErrorBarOptions, ErrorBars } from './kinds/error-bars.ts';
 export { errorBars } from './kinds/error-bars.ts';
 export type { ErrorBarMessages } from './kinds/error-bars-messages.ts';
 export { DEFAULT_ERROR_BAR_MESSAGES } from './kinds/error-bars-messages.ts';
+export type { PlotCursor } from './plot/cursor.ts';
+export { plotCursor } from './plot/cursor.ts';
 export type { RangeAreaOptions } from './kinds/range-area.ts';
 export { rangeArea } from './kinds/range-area.ts';
 export type { RangeAreaMessages } from './kinds/range-area-messages.ts';

@@ -612,13 +612,14 @@ plot.destroy();
 | `tooltipContent` | `(ctx: TooltipContext) => Node \| string \| null`. Content in place of the default title and value lines. Null shows no tooltip at that point | none |
 | `tooltipItem` | `PlotItem \| null` (`{ series: id, index }`). The point whose tooltip shows without a pointer or the keyboard | `null` |
 | `onTooltipItemChange` | `(item: PlotItem \| null) => void`. Called when the pointer, a key, or Escape shows the tooltip of another point or hides it. Not called for `tooltipItem` and `setTooltipItem` | none |
+| `cursor` | `plotCursor()`, the same one in several plots: see [One cursor over several plots](#one-cursor-over-several-plots) | none |
 | `onPress` | Called with `PressInfo<R>` (`{ series?, index, row?, event }`) on a press on a mark and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
 
 `plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is 16,567 B minified and gzipped.
 
 | member | Meaning |
 |---|---|
-| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
+| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
 | `setDataset(rows)` | Draws new rows with the same series and axes |
 | `setSeries(series)` | Replaces the series list. A list of the same kinds with shallowly equal options draws nothing new (the image stays when a wrapper passes a new array each render) |
 | `setAxes({ x?, y?, rotation?, radius? })` | Replaces only the axis lists given |
@@ -907,6 +908,30 @@ createPlot(container, {
 | Accessibility | The tooltip is `aria-hidden="true"`. Screen readers hear the same point from the keyboard navigation's live region; the tooltip repeats what the screen shows. Color is not the only cue (series name text) |
 | CSS | `.fs-chart-tooltip` (border `--fs-chart-axis`, background `--fs-chart-surface`, text `--fs-chart-text`). It uses only the adopted stylesheet and CSSOM (`style.left`, `style.top`, swatch `style.background`), so it works under a strict CSP |
 | Wrappers | React `renderTooltip` (portal), the Vue `tooltip` slot, Angular `<ng-template fsPlotTooltip let-tip>`, and the Svelte `tooltipContent` snippet render the content as framework components in the caller's tree (each wrapper README). `tooltip` recreates, `tooltipItem` is a setter, `onTooltipItemChange` a callback |
+
+### One cursor over several plots
+
+Plots with the same months, days, or numbers on an axis show where the reader is in any of them: a dashed line in each, and the tooltip of each that has one. Make one cursor and pass it to every plot:
+
+```ts
+const cursor = plotCursor();
+const x = [{ field: 'month' }];
+createPlot(upper, { dataset: months, x, series: [bar({ value: 'sold', label: 'Sold' })], tooltip: plotTooltip(), cursor });
+createPlot(lower, { dataset: months, x, series: [line({ value: 'price', label: 'Price' })], tooltip: plotTooltip(), cursor });
+```
+
+| Rule | Content |
+|---|---|
+| Axis | A plot follows on its first x axis, or on its first y axis where the categories are there. A category goes to the plots that have it, a wall-clock time to those with a time axis, and a number to those with a number axis. The plots need not have the same rows, width, or zoom. A polar plot and a pie take no part |
+| Pointer, touch | The category under the pointer. On a time or number axis the point of a line or a range area nearest to it, else the place itself. A tap keeps it shown until a tap elsewhere, as for the tooltip |
+| Keyboard | The point the keyboard cursor is on |
+| Tooltip | Of the same series id where the plot has it there, else of the first series with a point. On a time or number axis the nearest point of a line or a range area. `onTooltipItemChange` is called only in the plot the reader is in |
+| Putting it away | Escape, the pointer leaving, and the focus leaving, in every plot at once |
+| Screen reader | Only the plot with the focus speaks |
+| Unlinking | `update({ cursor: undefined })`, another cursor in its place, or `destroy()`. The plot's listeners go with it |
+| Output | The line is not in the PDF, the images, or the sheet |
+
+With `zoomed` and `onZoomChange` the same plots also zoom together ([Zoom, pan, brush](#zoom-pan-brush-zoom-brush)).
 
 ### Output (`plotScene`)
 

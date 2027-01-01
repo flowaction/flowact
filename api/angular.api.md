@@ -419,6 +419,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     animation?: PlotOptions<R>['animation'];
     tooltip?: PlotOptions<R>['tooltip'];
     tooltipItem?: PlotItem | null | undefined;
+    cursor?: PlotOptions<R>['cursor'];
     readonly tooltipItemChange: EventEmitter<PlotItem | null>;
     readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]>;
     readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]>;

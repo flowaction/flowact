@@ -9,6 +9,7 @@ import { PARTS_STYLE } from '../parts/style.ts';
 import { dataTables } from '../parts/tables.ts';
 import type { PlotAxis } from './axes.ts';
 import type { PlotRenderer, Renderer } from './canvas.ts';
+import type { CursorLink, CursorPlug, PlotCursor } from './cursor.ts';
 import { made, mirrorBox, mirrorPath, type Mark, type PlotMark, type Series } from './draw.ts';
 import type { HighlightPlug, PlotHighlight } from './highlight.ts';
 import { drawPlot, prepare, type Drawn, type PlotAxes, type PlotLayout, type Prepared } from './layout.ts';
@@ -88,6 +89,11 @@ export interface PlotOptions<R> {
   /** Called when the pointer, the keyboard, or Escape shows the tooltip of another item or hides it. Not called for `tooltipItem`. */
   readonly onTooltipItemChange?: (item: PlotItem | null) => void;
   /**
+   * `plotCursor()`: the same one in several plots shows where the reader is in one of them in all, with a line and their
+   * tooltips. Default none.
+   */
+  readonly cursor?: PlotCursor;
+  /**
    * The reader pressed a mark: a click on it, or Enter on the point the keyboard cursor is on. The press reads the
    * mark element under the pointer, so a slice or a ribbon answers for its own shape; a kind that draws its points
    * in bulk, and a `plotCanvas` layer, leave no element per point, and a click on those reports nothing.
@@ -111,7 +117,7 @@ export interface PlotLegendClick {
 
 /** The options `update` takes, each optional. A key given as undefined goes back to its default, as if left out at creation. */
 // A new key is its name here and its line in PREPARES; `update` merges it into the state that draw reads.
-export type PlotUpdate<R> = { readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem']?: PlotOptions<R>[K] | undefined };
+export type PlotUpdate<R> = { readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined };
 
 export interface Plot<R> {
   /**
@@ -168,7 +174,7 @@ const shallow = (a: object, b: object): boolean => {
   });
 };
 /** Whether a change of each `update` key reads the series, rows, and axes again, or only draws. */
-const PREPARES: Readonly<Record<keyof PlotUpdate<unknown>, boolean>> = { series: true, dataset: true, x: true, y: true, rotation: true, radius: true, loading: false, hidden: true, references: true, animation: false, highlighted: false, zoomed: false, tooltipItem: false };
+const PREPARES: Readonly<Record<keyof PlotUpdate<unknown>, boolean>> = { series: true, dataset: true, x: true, y: true, rotation: true, radius: true, loading: false, hidden: true, references: true, animation: false, highlighted: false, zoomed: false, tooltipItem: false, cursor: false };
 const refsOf = (s: { readonly references?: readonly PlotReference[] | undefined }): readonly ReferencePlug[] => (s.references ?? []) as unknown as readonly ReferencePlug[];
 const sameSeries = (a: readonly Series<never>[], b: readonly Series<never>[]): boolean =>
   a.length === b.length && a.every((s, i) => made(s).kind === made(b[i]!).kind && shallow(made(s).options, made(b[i]!).options));
@@ -400,6 +406,12 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     paintHighlight?.();
     table.fill();
     tip?.draw(drawn);
+    link?.draw();
+  };
+  let link: CursorLink | undefined;
+  const join = (): void => {
+    link?.leave();
+    link = (state.cursor as unknown as CursorPlug | undefined)?.join({ box, svg, rtl, drawn: () => drawn, from: () => shownFrom, tip: (item) => tip?.set(item ?? state.tooltipItem ?? null) });
   };
 
   svg.addEventListener('keydown', (e) => {
@@ -423,6 +435,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     const said = lists[to.series]!.say(to.index);
     sayIn(live, zoom ? zoom.moved(e.shiftKey, from ?? undefined, lists[to.series]!.box(to.index), said) : said);
     tip?.focus(to);
+    link?.focus(to);
   });
 
   if (options.onPress) {
@@ -441,6 +454,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   }, options.onMenu, () => [cursorPath, cursorRect].find((e) => e.isConnected) ?? null);
 
   draw(true);
+  join();
   // Only a new size draws again: the observer's first call, at the size just drawn, would cut the first animation short.
   const resize = new ResizeObserver(() => {
     if (box.clientWidth !== size.width || box.clientHeight !== size.height) draw();
@@ -459,10 +473,11 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
       state = next;
       // A highlight or a tooltip item alone needs no new draw list; a zoom alone follows the pointer or a linked plot, so
       // it does not animate.
-      const drawing = keys.filter((k) => k !== 'highlighted' && k !== 'tooltipItem');
+      const drawing = keys.filter((k) => k !== 'highlighted' && k !== 'tooltipItem' && k !== 'cursor');
       if (drawing.length > 0) draw(drawing.some((k) => k !== 'zoomed'));
       else if (keys.includes('highlighted')) paintHighlight?.();
       if (keys.includes('tooltipItem')) tip?.set(next.tooltipItem ?? null);
+      if (keys.includes('cursor')) join();
     },
     setZoom: (zoomed) => plot.update({ zoomed }),
     setDataset: (dataset) => plot.update({ dataset }),
@@ -479,6 +494,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
       resize.disconnect();
       unTheme();
       layer?.destroy();
+      link?.leave();
       tip?.destroy();
       offMenu?.();
       root.remove();

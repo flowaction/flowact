@@ -484,6 +484,10 @@ export interface PlotAxisZoom {
     readonly filter?: 'keep' | 'discard';
 }
 
+export interface PlotCursor {
+    readonly [CURSOR]: true;
+}
+
 export interface PlotHighlight {
     readonly [HIGHLIGHT]: true;
 }
@@ -613,6 +617,7 @@ export interface PlotOptions<R> {
     readonly tooltipContent?: (ctx: TooltipContext) => Node | string | null;
     readonly tooltipItem?: PlotItem | null;
     readonly onTooltipItemChange?: (item: PlotItem | null) => void;
+    readonly cursor?: PlotCursor;
     readonly onPress?: (press: PressInfo<R>) => void;
     readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
@@ -676,7 +681,7 @@ export interface PlotTooltip {
 }
 
 export type PlotUpdate<R> = {
-    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem']?: PlotOptions<R>[K] | undefined;
+    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined;
 };
 
 export interface PlotZoom {
@@ -1106,6 +1111,8 @@ export declare const pie: <R>(options: PieOptions<R>) => Series<R>;
 export declare function plotAnimation(): PlotAnimation;
 
 export declare function plotCanvas(limits?: CanvasLimits): PlotRenderer;
+
+export declare function plotCursor(): PlotCursor;
 
 export declare function plotHighlight(options?: PlotHighlightOptions): PlotHighlight;
 
