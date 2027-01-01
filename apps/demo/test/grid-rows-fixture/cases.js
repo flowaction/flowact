@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
-import { calculatedColumns, createPivotPanel, gridCalculated, gridNotes, gridPivot, gridScene } from '@flowact/grid';
+import { calculatedColumns, createPivotPanel, gridBands, gridCalculated, gridNotes, gridPivot, gridScene, gridSheet } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -394,6 +394,41 @@ export const cases = {
       window.gantt = createGantt(el, { store: tasks, fields: { name: 'name', start: 'start', end: 'end' }, calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }), gridWidth: 420, columns: [text('name', 'Name'), { ...text('cost', 'Cost', 90), type: 'number' }], calculatedColumns: calculatedColumnsOption, onColumnStateChange: (s) => states.push(s) });
     };
     return { store, states, asked, options, gantt };
+  },
+  /**
+   * 30 tasks under Plan (two dates and a length, which is what stays), Actual inside Cost, and two columns in no band.
+   * `?none` has the bands without the option, `?closed` starts with Plan collapsed, and `?gantt` is for the table of one.
+   */
+  bands(params) {
+    const store = make(Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, start: '2027-03-01', end: '2027-03-09', days: i + 1, labor: i, parts: i * 2, cost: i * 3, owner: 'Ann' })));
+    const states = [];
+    const number = (key, header, headerBands, bandShow) => ({ ...text(key, header, 110), type: 'number', headerBands, ...(bandShow && { bandShow }) });
+    const columns = [
+      { ...id, width: 90, pin: 'start' },
+      text('name', 'Name', 120),
+      { ...text('start', 'Start', 110), type: 'date', headerBands: ['Plan'] },
+      { ...text('end', 'End', 110), type: 'date', headerBands: ['Plan'] },
+      number('days', 'Days', ['Plan'], 'always'),
+      number('labor', 'Labor', ['Cost', 'Actual']),
+      number('parts', 'Parts', ['Cost', 'Actual']),
+      number('cost', 'Total', ['Cost', 'Sum']),
+      text('owner', 'Owner', 120),
+    ];
+    const bands = gridBands();
+    const columnState = { columns: [], sort: [], filters: {}, collapsedBands: [['Plan']] };
+    const options = { source: store, columns, label: 'Tasks', zone: 'UTC', cellSelection: true, onColumnStateChange: (s) => states.push(s), ...(!params.has('none') && { bands }), ...(params.has('closed') && { columnState }) };
+    /** The same option in the task table of a Gantt, in place of the grid. */
+    const gantt = async () => {
+      const [{ createGantt, ganttSheet }, { minuteFromCivil, WorkCalendar }] = await Promise.all([import('@flowact/gantt'), import('@flowact/scheduling')]);
+      const at = (day) => minuteFromCivil({ year: 2027, month: 3, day });
+      const day = [[9 * 60, 17 * 60]];
+      window.grid.destroy();
+      const tasks = make([{ id: 1, name: 'Draw', days: 4, labor: 5, start: at(1), end: at(5) }, { id: 2, name: 'Build', days: 9, labor: 7, start: at(8), end: at(19) }]);
+      const el = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'height:300px' }));
+      window.gantt = createGantt(el, { store: tasks, fields: { name: 'name', start: 'start', end: 'end' }, calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }), columns: [text('name', 'Name', 120), number('labor', 'Labor', ['Plan']), number('days', 'Days', ['Plan'])], bands, columnState, onColumnStateChange: (s) => states.push(s) });
+      return ganttSheet(window.gantt).rows[1].map((c) => c.value);
+    };
+    return { store, states, options, gantt, gridScene, gridSheet, readFont };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {
