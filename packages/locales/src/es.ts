@@ -1046,6 +1046,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, a la baja`,
     describe: (series, count, first, last, low, high) => described(series, count, `${n(count, 'vela')}, primer inicio ${first}, último fin ${last}, mínimo ${low}, máximo ${high}`),
   },
+  drill: {
+    path: 'Niveles',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, nivel ${level}`,
+    opens: (point) => `${point}. Enter abre el nivel siguiente`,
+    failed: (label, error) => `No se pudo cargar ${label}: ${reason(error)}`,
+    retry: 'Reintentar',
+  },
   errorBars: {
     value: 'Valor',
     low: 'Inferior',
@@ -1065,6 +1073,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}: ${n(cells, 'celda')}, ${count === 0 ? 'sin valores' : `${count} con valor, mínimo ${low}, máximo ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${n(all, 'valor', 'valores')} en ${n(bins, 'intervalo')} de ${range(from, to)}, la mayoría de ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `de ${from} a menos de ${to}`,
+    bin: 'Intervalo',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${n(count, 'sector', 'sectores')}, total ${total}, el mayor ${largest} con ${share}`), share: 'Porcentaje' },
@@ -1093,6 +1106,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Valor de color',
     point: (series, parts) => `${series}: ${parts.map(([head, text]) => `${head} ${text}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Acercar', zoomOut: 'Alejar' },
   toolbar: { toolbar: (name) => `Herramientas de ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: ${n(leaves, 'elemento')} de último nivel, total ${total}, el mayor ${largest}`, trail: (names) => names.join(' / '), path: 'Ruta' },
   waterfall: {

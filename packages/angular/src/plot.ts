@@ -82,6 +82,12 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() tooltipItem?: PlotItem | null | undefined;
   /** `plotCursor()`: the same one in several plots shows where the reader is in all of them. */
   @Input() cursor?: PlotOptions<R>['cursor'];
+  /** `plotDrill(options)`: a press on a mark opens the level under it. A change recreates the plot. */
+  @Input() drill?: PlotOptions<R>['drill'];
+  /** The path to the level shown. */
+  @Input() drilled?: PlotOptions<R>['drilled'];
+  /** The core's `onDrillChange`, named as the `drilled` input's change so `[(drilled)]` binds both ways. */
+  @Output() readonly drilledChange: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onDrillChange']>>[0]> = new EventEmitter();
   /** The core's `onTooltipItemChange`. */
   @Output() readonly tooltipItemChange = new EventEmitter<PlotItem | null>();
   /** The core's `onPress`, passed when the output has a listener at creation. */
@@ -138,6 +144,7 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onBrush: (range) => this.brushed.emit(range),
       onHighlightChange: (item) => this.highlightChange.emit(item),
       onTooltipItemChange: (item) => this.tooltipItemChange.emit(item),
+      onDrillChange: (path) => this.drilledChange.emit(path),
       ...(this.press.observed && { onPress: (press: Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]) => this.press.emit(press) }),
       ...(this.menu.observed && { onMenu: (menu: Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]) => this.menu.emit(menu) }),
       ...(template && {

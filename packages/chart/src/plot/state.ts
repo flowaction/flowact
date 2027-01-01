@@ -1,6 +1,7 @@
 import type { Table } from '../parts/tables.ts';
 import type { Drawn, LegendItem } from './layout.ts';
 import type { LegendPlug } from './legend.ts';
+import type { OverviewStrip } from './overview.ts';
 
 /**
  * What the output functions (`plotScene`, `plotSheet`) read of a plot and its public API does not give, at the moment of
@@ -25,6 +26,8 @@ export interface PlotState {
   /** The screen's draw at its size with text measured by `measure` and mark colors read by `color`; undefined while loading. */
   draw(measure: (text: string, size?: number) => number, color?: (value: string) => string): Drawn | undefined;
   tables(): readonly Table[];
+  /** The overview strips under the image, top to bottom. */
+  strips?: (() => readonly OverviewStrip[]) | undefined;
 }
 
 /** Registered by `createPlot`. `src/index.ts` does not export it. */

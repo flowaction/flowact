@@ -1030,6 +1030,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}、下降`,
     describe: (series, count, first, last, low, high) => described(series, count, `ローソク足${count}本、最初の開始 ${first}、最後の終了 ${last}、最小 ${low}、最大 ${high}`),
   },
+  drill: {
+    path: '階層',
+    name: (plot, labels) => [plot, ...labels].join('、'),
+    opened: (label, level) => `${label}、階層${level}`,
+    opens: (point) => `${point}。Enterキーで次の階層を開きます`,
+    failed: (label, error) => `${label}を読み込めませんでした：${reason(error)}`,
+    retry: '再試行',
+  },
   errorBars: {
     value: '値',
     low: '下限',
@@ -1049,6 +1057,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}：セル${cells}個、${count === 0 ? '値なし' : `値のあるセル${count}個、最小 ${low}、最大 ${high}`}`,
     cell: (x, y) => `${y}、${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)}の${bins}区間に${all}個の値、最多は${range(most.from, most.to)}で${most.count}`),
+    range: (from, to) => `${from}以上${to}未満`,
+    bin: '範囲',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `スライス${count}個、合計 ${total}、最大は${largest}で${share}`), share: '構成比' },
@@ -1077,6 +1090,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '色の値',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('、')}`,
   },
+  overview: { zoomIn: '拡大', zoomOut: '縮小' },
   toolbar: { toolbar: (name) => `${name}のツール` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：末端の項目${leaves}件、合計 ${total}、最大の項目 ${largest}`, trail: (names) => names.join(' / '), path: 'パス' },
   waterfall: {

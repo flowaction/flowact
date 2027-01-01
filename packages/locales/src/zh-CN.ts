@@ -1037,6 +1037,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}，下跌`,
     describe: (series, count, first, last, low, high) => described(series, count, `${count} 根蜡烛线，首个开始 ${first}，末个结束 ${last}，最低 ${low}，最高 ${high}`),
   },
+  drill: {
+    path: '层级',
+    name: (plot, labels) => [plot, ...labels].join('，'),
+    opened: (label, level) => `${label}，第 ${level} 层`,
+    opens: (point) => `${point}。按 Enter 键打开下一层`,
+    failed: (label, error) => `无法加载“${label}”：${reason(error)}`,
+    retry: '重试',
+  },
   errorBars: {
     value: '值',
     low: '下限',
@@ -1056,6 +1064,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}：${cells} 个单元格，${count === 0 ? '无值' : `${count} 个有值，最低 ${low}，最高 ${high}`}`,
     cell: (x, y) => `${y}，${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)} 的 ${bins} 个区间中共 ${all} 个值，最多的区间为 ${range(most.from, most.to)}：${most.count}`),
+    range: (from, to) => `${from} 至不足 ${to}`,
+    bin: '范围',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${count} 个扇区，总计 ${total}，最大扇区 ${largest}，占 ${share}`), share: '占比' },
@@ -1084,6 +1097,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '颜色值',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('，')}`,
   },
+  overview: { zoomIn: '放大', zoomOut: '缩小' },
   toolbar: { toolbar: (name) => `“${name}”工具` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：${leaves} 个末级项，总计 ${total}，最大项 ${largest}`, trail: (names) => names.join(' / '), path: '路径' },
   waterfall: {

@@ -236,6 +236,8 @@ export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
 
 export declare const DEFAULT_CANDLESTICK_MESSAGES: CandlestickMessages;
 
+export declare const DEFAULT_DRILL_MESSAGES: DrillMessages;
+
 export declare const DEFAULT_ERROR_BAR_MESSAGES: ErrorBarMessages;
 
 export declare const DEFAULT_FUNNEL_MESSAGES: FunnelMessages;
@@ -244,9 +246,13 @@ export declare const DEFAULT_GAUGE_MESSAGES: GaugeMessages;
 
 export declare const DEFAULT_HEATMAP_MESSAGES: HeatmapMessages;
 
+export declare const DEFAULT_HISTOGRAM_MESSAGES: HistogramMessages;
+
 export declare const DEFAULT_LINE_MESSAGES: LineMessages;
 
 export declare const DEFAULT_MESSAGES: Required<ChartMessages>;
+
+export declare const DEFAULT_OVERVIEW_MESSAGES: OverviewMessages;
 
 export declare const DEFAULT_PIE_MESSAGES: PieMessages;
 
@@ -267,6 +273,30 @@ export declare const DEFAULT_TOOLBAR_MESSAGES: ToolbarMessages;
 export declare const DEFAULT_TREEMAP_MESSAGES: TreemapMessages;
 
 export declare const DEFAULT_WATERFALL_MESSAGES: WaterfallMessages;
+
+export interface DrillLevel {
+    readonly series?: readonly Series<any>[];
+    readonly dataset?: readonly any[];
+    readonly x?: readonly (PlotAxis<any, 'bottom' | 'top'> | TimeAxis<any>)[];
+    readonly y?: readonly PlotAxis<any, 'start' | 'end'>[];
+    readonly rotation?: readonly RotationAxis<any>[];
+    readonly radius?: readonly RadiusAxis<any>[];
+    readonly references?: readonly PlotReference[];
+}
+
+export interface DrillMessages {
+    readonly path: string;
+    name(plot: string, labels: readonly string[]): string;
+    opened(label: string, level: number): string;
+    opens(point: string): string;
+    failed(label: string, error: unknown): string;
+    readonly retry: string;
+}
+
+export interface DrillStep {
+    readonly id: string | number;
+    readonly label: string;
+}
 
 export interface DurationData<R> {
     readonly kind: 'durations';
@@ -366,6 +396,24 @@ export interface HeatmapOptions<R> extends CartesianOptions {
     readonly messages?: Partial<HeatmapMessages>;
 }
 
+export interface HistogramMessages {
+    describe(series: string, values: number, bins: number, from: string, to: string, most: {
+        readonly from: string;
+        readonly to: string;
+        readonly count: string;
+    }): string;
+    range(from: string, to: string): string;
+    readonly bin: string;
+}
+
+export interface HistogramOptions<R> extends Pick<BarOptions<R>, 'id' | 'label' | 'color' | 'format' | 'x' | 'y' | 'stack' | 'labelPlacement' | 'radius' | 'minSize'> {
+    readonly value: Field<R, number>;
+    readonly bins?: number;
+    readonly binWidth?: number;
+    readonly labels?: 'value' | ((count: number) => string | null | undefined);
+    readonly messages?: Partial<HistogramMessages>;
+}
+
 export type IconMap = Partial<Record<IconName, string>>;
 
 export type IconName = 'chevron-down' | 'chevron-up' | 'chevron-left' | 'chevron-right' | 'more-vertical' | 'more-horizontal' | 'x' | 'plus' | 'minus' | 'check' | 'calendar' | 'clock' | 'search' | 'filter' | 'sort-asc' | 'sort-desc' | 'arrow-up' | 'arrow-down' | 'zoom-in' | 'zoom-out' | 'reset' | 'today' | 'repeat' | 'settings' | 'grip-vertical' | 'trash' | 'pencil' | 'link' | 'alert' | 'info' | 'maximize' | 'download';
@@ -398,6 +446,11 @@ export interface MarkMenuInfo<R> extends PressInfo<R> {
 }
 
 export type MarkerShape = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'star';
+
+export interface OverviewMessages {
+    readonly zoomIn: string;
+    readonly zoomOut: string;
+}
 
 export type PathData = readonly (number | 'M' | 'L' | 'C' | 'Z')[];
 
@@ -450,6 +503,7 @@ export interface Plot<R> {
     setZoom(zoom: readonly PlotRange[]): void;
     setHighlight(item: PlotItem | null): void;
     setTooltipItem(item: PlotItem | null): void;
+    setDrill(path: readonly DrillStep[]): void;
     layout(): PlotLayout | null;
     destroy(): void;
 }
@@ -480,12 +534,25 @@ export interface PlotAxis<R, P extends string> {
 
 export interface PlotAxisZoom {
     readonly min?: number;
-    readonly slider?: boolean;
+    readonly slider?: boolean | PlotOverview;
     readonly filter?: 'keep' | 'discard';
 }
 
 export interface PlotCursor {
     readonly [CURSOR]: true;
+}
+
+export interface PlotDrill<R> {
+    readonly [DRILL]: (rows: readonly R[]) => void;
+}
+
+export interface PlotDrillOptions<R> {
+    into(mark: Omit<PressInfo<R>, 'event'>, path: readonly DrillStep[]): DrillStep | null;
+    load(path: readonly DrillStep[], from: {
+        readonly rows: readonly R[];
+        readonly signal: AbortSignal;
+    }): DrillLevel | Promise<DrillLevel>;
+    readonly messages?: Partial<DrillMessages>;
 }
 
 export interface PlotHighlight {
@@ -621,6 +688,13 @@ export interface PlotOptions<R> {
     readonly cursor?: PlotCursor;
     readonly onPress?: (press: PressInfo<R>) => void;
     readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
+    readonly drill?: PlotDrill<R>;
+    readonly drilled?: readonly DrillStep[];
+    readonly onDrillChange?: (path: readonly DrillStep[]) => void;
+}
+
+export interface PlotOverview {
+    readonly [OVERVIEW]: true;
 }
 
 export interface PlotPaint {
@@ -636,10 +710,12 @@ export interface PlotPartMessages {
     readonly boxPlot?: Partial<BoxPlotMessages> | undefined;
     readonly bullet?: Partial<BulletMessages> | undefined;
     readonly candlestick?: Partial<CandlestickMessages> | undefined;
+    readonly drill?: Partial<DrillMessages> | undefined;
     readonly errorBars?: Partial<ErrorBarMessages> | undefined;
     readonly funnel?: Partial<FunnelMessages> | undefined;
     readonly gauge?: Partial<GaugeMessages> | undefined;
     readonly heatmap?: Partial<HeatmapMessages> | undefined;
+    readonly histogram?: Partial<HistogramMessages> | undefined;
     readonly line?: Partial<LineMessages> | undefined;
     readonly pie?: Partial<PieMessages> | undefined;
     readonly radar?: Partial<RadarMessages> | undefined;
@@ -647,6 +723,7 @@ export interface PlotPartMessages {
     readonly rangeArea?: Partial<RangeAreaMessages> | undefined;
     readonly sankey?: Partial<SankeyMessages> | undefined;
     readonly scatter?: Partial<ScatterMessages> | undefined;
+    readonly overview?: Partial<OverviewMessages> | undefined;
     readonly toolbar?: Partial<ToolbarMessages> | undefined;
     readonly treemap?: Partial<TreemapMessages> | undefined;
     readonly waterfall?: Partial<WaterfallMessages> | undefined;
@@ -703,7 +780,7 @@ export interface PlotTooltip {
 }
 
 export type PlotUpdate<R> = {
-    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined;
+    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor' | 'drilled']?: PlotOptions<R>[K] | undefined;
 };
 
 export interface PlotZoom {
@@ -1066,6 +1143,13 @@ export interface TreemapOptions<R> extends SeriesOptions {
     readonly messages?: Partial<TreemapMessages>;
 }
 
+export interface TrendLineOptions<R> extends CartesianOptions {
+    readonly value: Field<R, number>;
+    readonly window?: number;
+    readonly connectNulls?: boolean;
+    readonly messages?: Partial<LineMessages>;
+}
+
 export interface ValueData<R> {
     readonly kind: 'values';
     readonly records: readonly R[];
@@ -1124,6 +1208,8 @@ export declare const gauge: <R = unknown>(options: GaugeOptions) => Series<R>;
 
 export declare const heatmap: <R>(options: HeatmapOptions<R>) => Series<R>;
 
+export declare const histogram: <R>(options: HistogramOptions<R>) => Series<R>;
+
 export declare function historyPoints(changes: readonly FieldChange[], field: string): Map<Id, SparkPoint[]>;
 
 export declare const line: <R>(options: LineOptions<R>) => Series<R>;
@@ -1136,9 +1222,15 @@ export declare function plotCanvas(limits?: CanvasLimits): PlotRenderer;
 
 export declare function plotCursor(): PlotCursor;
 
+export declare function plotDrill<R>(options: PlotDrillOptions<R>): PlotDrill<R>;
+
 export declare function plotHighlight(options?: PlotHighlightOptions): PlotHighlight;
 
 export declare function plotLegend(options?: PlotLegendOptions): PlotLegend;
+
+export declare function plotOverview(options?: {
+    readonly messages?: Partial<OverviewMessages>;
+}): PlotOverview;
 
 export declare function plotScene<R>(plot: Plot<R>, options: PlotSceneOptions): Scene;
 
@@ -1182,6 +1274,8 @@ export declare const sunburst: <R>(options: SunburstOptions<R>) => Series<R>;
 export declare function timeAxis<R>(options: TimeAxisOptions<R>): TimeAxis<R>;
 
 export declare const treemap: <R>(options: TreemapOptions<R>) => Series<R>;
+
+export declare const trendLine: <R>(options: TrendLineOptions<R>) => Series<R>;
 
 export declare const waterfall: <R>(options: WaterfallOptions<R>) => Series<R>;
 ```

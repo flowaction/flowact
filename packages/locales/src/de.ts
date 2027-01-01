@@ -1064,6 +1064,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, fallend`,
     describe: (series, count, first, last, low, high) => described(series, count, `${counted(count, 'Kerze', 'Kerzen')}, erster Start ${first}, letztes Ende ${last}, Minimum ${low}, Maximum ${high}`),
   },
+  drill: {
+    path: 'Ebenen',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, Ebene ${level}`,
+    opens: (point) => `${point}. Eingabetaste öffnet die nächste Ebene`,
+    failed: (label, error) => `${label} konnte nicht geladen werden: ${reason(error)}`,
+    retry: 'Erneut versuchen',
+  },
   errorBars: {
     value: 'Wert',
     low: 'Untergrenze',
@@ -1083,6 +1091,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, count, filled, low, high) => `${series}: ${cells(count)}, ${filled === 0 ? 'keine Werte' : `${filled} mit Werten, Minimum ${low}, Maximum ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${counted(all, 'Wert', 'Werte')} in ${counted(bins, 'Klasse', 'Klassen')} von ${range(from, to)}, die meisten von ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `${from} bis unter ${to}`,
+    bin: 'Bereich',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${counted(count, 'Segment', 'Segmente')}, gesamt ${total}, größtes ${largest} mit ${share}`), share: 'Anteil' },
@@ -1111,6 +1124,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Farbwert',
     point: (series, parts) => `${series}: ${parts.map(([head, value]) => `${head} ${value}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Vergrößern', zoomOut: 'Verkleinern' },
   toolbar: { toolbar: (name) => `Werkzeuge für ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: ${counted(leaves, 'Element', 'Elemente')} auf der untersten Ebene, gesamt ${total}, größtes ${largest}`, trail: (names) => names.join(' / '), path: 'Pfad' },
   waterfall: {

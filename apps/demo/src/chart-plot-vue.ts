@@ -39,6 +39,7 @@ const demo: PlotDemo = {
   radius: () => void (props.radius = next.radius),
   tooltipItem: () => void (props.tooltipItem = next.tooltipItem),
   cursor: () => void (props.cursor = next.cursor),
+  drilled: () => void (props.drilled = next.drilled),
   loading: () => void (props.loading = true),
   hidden: () => void (props.hidden = next.hidden),
   zoomed: () => void (props.zoomed = next.zoomed),

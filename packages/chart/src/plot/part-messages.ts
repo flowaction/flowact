@@ -6,6 +6,7 @@ import type { ErrorBarMessages } from '../kinds/error-bars-messages.ts';
 import type { FunnelMessages } from '../kinds/funnel-messages.ts';
 import type { GaugeMessages } from '../kinds/gauge-messages.ts';
 import type { HeatmapMessages } from '../kinds/heatmap-messages.ts';
+import type { HistogramMessages } from '../kinds/histogram-messages.ts';
 import type { LineMessages } from '../kinds/line-messages.ts';
 import type { PieMessages } from '../kinds/pie-messages.ts';
 import type { RadarMessages } from '../kinds/radar-messages.ts';
@@ -15,6 +16,8 @@ import type { SankeyMessages } from '../kinds/sankey-messages.ts';
 import type { ScatterMessages } from '../kinds/scatter-messages.ts';
 import type { TreemapMessages } from '../kinds/treemap-messages.ts';
 import type { WaterfallMessages } from '../kinds/waterfall-messages.ts';
+import type { DrillMessages } from './drill-messages.ts';
+import type { OverviewMessages } from './overview-messages.ts';
 import type { ToolbarMessages } from './toolbar-messages.ts';
 
 /**
@@ -26,10 +29,12 @@ export interface PlotPartMessages {
   readonly boxPlot?: Partial<BoxPlotMessages> | undefined;
   readonly bullet?: Partial<BulletMessages> | undefined;
   readonly candlestick?: Partial<CandlestickMessages> | undefined;
+  readonly drill?: Partial<DrillMessages> | undefined;
   readonly errorBars?: Partial<ErrorBarMessages> | undefined;
   readonly funnel?: Partial<FunnelMessages> | undefined;
   readonly gauge?: Partial<GaugeMessages> | undefined;
   readonly heatmap?: Partial<HeatmapMessages> | undefined;
+  readonly histogram?: Partial<HistogramMessages> | undefined;
   readonly line?: Partial<LineMessages> | undefined;
   readonly pie?: Partial<PieMessages> | undefined;
   readonly radar?: Partial<RadarMessages> | undefined;
@@ -37,6 +42,7 @@ export interface PlotPartMessages {
   readonly rangeArea?: Partial<RangeAreaMessages> | undefined;
   readonly sankey?: Partial<SankeyMessages> | undefined;
   readonly scatter?: Partial<ScatterMessages> | undefined;
+  readonly overview?: Partial<OverviewMessages> | undefined;
   readonly toolbar?: Partial<ToolbarMessages> | undefined;
   readonly treemap?: Partial<TreemapMessages> | undefined;
   readonly waterfall?: Partial<WaterfallMessages> | undefined;

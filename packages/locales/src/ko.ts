@@ -1039,6 +1039,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, 하락`,
     describe: (series, count, first, last, low, high) => described(series, count, `캔들 ${count}개, 첫 시작 ${first}, 마지막 종료 ${last}, 최소 ${low}, 최대 ${high}`),
   },
+  drill: {
+    path: '단계',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, ${level}단계`,
+    opens: (point) => `${point}. Enter를 누르면 다음 단계가 열립니다`,
+    failed: (label, error) => `${label}: 불러오지 못했습니다. ${reason(error)}`,
+    retry: '다시 시도',
+  },
   errorBars: {
     value: '값',
     low: '하한',
@@ -1058,6 +1066,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}: 셀 ${cells}개, ${count === 0 ? '값 없음' : `값 있는 셀 ${count}개, 최소 ${low}, 최대 ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)} 구간 ${bins}개에 값 ${all}개, 가장 많은 구간 ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `${from} 이상 ${to} 미만`,
+    bin: '범위',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `조각 ${count}개, 합계 ${total}, 가장 큰 조각 ${largest} ${share}`), share: '비율' },
@@ -1086,6 +1099,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '색상 값',
     point: (series, parts) => `${series}: ${parts.map(([head, value]) => `${head} ${value}`).join(', ')}`,
   },
+  overview: { zoomIn: '확대', zoomOut: '축소' },
   toolbar: { toolbar: (name) => `${name} 도구` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: 최하위 항목 ${leaves}개, 합계 ${total}, 가장 큰 항목 ${largest}`, trail: (names) => names.join(' / '), path: '경로' },
   waterfall: {

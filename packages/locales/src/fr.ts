@@ -1043,6 +1043,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, baisse`,
     describe: (series, count, first, last, low, high) => described(series, count, `${n(count, 'chandelier')}, premier début ${first}, dernière fin ${last}, minimum ${low}, maximum ${high}`),
   },
+  drill: {
+    path: 'Niveaux',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, niveau ${level}`,
+    opens: (point) => `${point}. Entrée ouvre le niveau suivant`,
+    failed: (label, error) => `Impossible de charger ${label}\u00a0: ${reason(error)}`,
+    retry: 'Réessayer',
+  },
   errorBars: {
     value: 'Valeur',
     low: 'Bas',
@@ -1062,6 +1070,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}\u00a0: ${n(cells, 'cellule')}, ${count === 0 ? 'aucune valeur' : `${count} avec une valeur, minimum ${low}, maximum ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${n(all, 'valeur')} en ${n(bins, 'tranche')} de ${range(from, to)}, le plus grand nombre de ${range(most.from, most.to)}\u00a0: ${most.count}`),
+    range: (from, to) => `de ${from} à moins de ${to}`,
+    bin: 'Tranche',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${n(count, 'secteur')}, total ${total}, le plus grand ${largest} avec ${share}`), share: 'Part' },
@@ -1090,6 +1103,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Valeur de couleur',
     point: (series, parts) => `${series}\u00a0: ${parts.map(([head, text]) => `${head} ${text}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière' },
   toolbar: { toolbar: (name) => `Outils\u00a0: ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}\u00a0: ${n(leaves, 'élément')} de dernier niveau, total ${total}, le plus grand ${largest}`, trail: (names) => names.join(' / '), path: 'Chemin' },
   waterfall: {

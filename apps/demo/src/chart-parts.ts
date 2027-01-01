@@ -1,5 +1,5 @@
-/** Bullet, waterfall, sunburst, box, range area and error bar plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
-import { bar, boxPlot, bullet, createPlot, errorBars, line, plotTooltip, rangeArea, sunburst, waterfall } from '@flowact/chart';
+/** Bullet, waterfall, sunburst, box, range area, error bar, trend line and histogram plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
+import { bar, boxPlot, bullet, createPlot, errorBars, histogram, line, plotTooltip, rangeArea, sunburst, trendLine, waterfall } from '@flowact/chart';
 
 const root = document.getElementById('root') as HTMLElement;
 if (new URLSearchParams(location.search).get('dir') === 'rtl') root.dir = 'rtl';
@@ -43,6 +43,20 @@ const plots = {
     dataset: [{ page: 'Home', mean: 1.2, spread: 0.3, last: 1, least: 0.8 }, { page: 'Search', mean: 2.5, spread: -0.5, last: 2, least: 1.5, most: 3 }, { page: 'Help', mean: 0.9, last: 1.1 }],
     x: [{ field: 'page' }],
     series: [bar({ value: 'mean', label: 'Now', error: errorBars({ margin: 'spread' }) }), line({ value: 'last', label: 'Before', error: errorBars({ low: 'least', high: 'most' }) })],
+    tooltip: plotTooltip(),
+  }),
+  trendLine: createPlot(section('trendLine'), {
+    label: 'Orders per month',
+    dataset: [{ month: 'January', orders: 10 }, { month: 'February', orders: 16 }, { month: 'March', orders: 13 }, { month: 'April' }, { month: 'May', orders: 21 }, { month: 'June', orders: 30 }],
+    x: [{ field: 'month' }],
+    series: [bar({ value: 'orders', label: 'Orders' }), trendLine({ value: 'orders', label: 'Trend' }), trendLine({ value: 'orders', label: 'Three-month average', window: 3, connectNulls: true })],
+  }),
+  histogram: createPlot(section('histogram'), {
+    label: 'Order values',
+    dataset: [4, 12, 18, 23, 25, 26, 27, 31, 34, 38, 39, 42, 47, 55, 71].map((euros) => ({ euros })),
+    x: [{ scale: 'linear', label: 'Euros' }],
+    y: [{ label: 'Orders' }],
+    series: [histogram({ value: 'euros', label: 'Orders', binWidth: 10, labels: 'value' })],
     tooltip: plotTooltip(),
   }),
 };

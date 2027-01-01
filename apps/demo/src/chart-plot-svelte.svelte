@@ -21,6 +21,7 @@
   let radius = $state.raw<PlotOptions<Week>['radius']>();
   let tooltipItem = $state.raw<PlotOptions<Week>['tooltipItem']>(options.tooltipItem);
   let cursor = $state.raw<PlotOptions<Week>['cursor']>();
+  let drilled = $state.raw<PlotOptions<Week>['drilled']>();
   let label = $state(options.label);
   let loading = $state(false);
   let hidden = $state.raw<PlotOptions<Week>['hidden']>();
@@ -39,6 +40,7 @@
     radius = change.radius ?? radius;
     tooltipItem = change.tooltipItem ?? tooltipItem;
     cursor = change.cursor ?? cursor;
+    drilled = change.drilled ?? drilled;
     label = change.label ?? label;
     loading = change.loading ?? loading;
     hidden = change.hidden ?? hidden;
@@ -51,4 +53,4 @@
 </script>
 
 {#snippet tooltipContent(ctx: TooltipContext)}<PlotTip label={ctx.label} />{/snippet}
-<Plot bind:this={plot} {series} {dataset} {x} {y} {rotation} {radius} {label} {loading} {hidden} {references} {animation} {highlighted} {tooltipItem} {cursor} {tooltipContent} overlay={options.overlay} legend={options.legend} onHiddenChange={options.onHiddenChange} onLegendClick={options.onLegendClick} onHighlightChange={options.onHighlightChange} zoom={options.zoom} {zoomed} highlight={options.highlight} onZoomChange={options.onZoomChange} onBrush={options.onBrush} tooltip={options.tooltip} onTooltipItemChange={options.onTooltipItemChange} onPress={options.onPress} onMenu={options.onMenu} />
+<Plot bind:this={plot} {series} {dataset} {x} {y} {rotation} {radius} {label} {loading} {hidden} {references} {animation} {highlighted} {tooltipItem} {cursor} {drilled} drill={options.drill} onDrillChange={options.onDrillChange} {tooltipContent} overlay={options.overlay} legend={options.legend} onHiddenChange={options.onHiddenChange} onLegendClick={options.onLegendClick} onHighlightChange={options.onHighlightChange} zoom={options.zoom} {zoomed} highlight={options.highlight} onZoomChange={options.onZoomChange} onBrush={options.onBrush} tooltip={options.tooltip} onTooltipItemChange={options.onTooltipItemChange} onPress={options.onPress} onMenu={options.onMenu} />
