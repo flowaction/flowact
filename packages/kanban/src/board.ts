@@ -6,6 +6,9 @@ import type { FieldOf, Id, RecordField, RowSource, Scalar, SortKey, Store, Trans
 import type { RankField, RankOrder } from '@flowact/dom';
 import { ORDER_KEYS, ranksBetween } from '@flowact/dom/internal';
 
+/** px. The width of a collapsed column. */
+export const COLLAPSED_WIDTH = 48;
+
 /** A field read, and turned into a patch: a key patches itself, an accessor the top-level keys its write changed. */
 export interface Access<R, V> {
   read(record: R): V | undefined;
