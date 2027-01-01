@@ -193,6 +193,25 @@ test('an end moves to another port by O and by a drop on it, and canConnect pick
   await end(tab);
 });
 
+test('a task link keeps its type and its lag', { skip }, async () => {
+  const tab = await open('graph.html?pert&reconnect');
+  const links = () => tab.evaluate(() => window.store.ids().flatMap((id) => (window.store.get(id).preds ?? []).map((p) => ({ ...p, target: id }))));
+  await tab.evaluate(() => window.store.transact((d) => d.update('t6', (r) => ({ ...r, preds: [{ source: 't4', type: 'SS', lag: 960 }] }))));
+  await frames(tab);
+  const was = await links();
+  await tab.evaluate(() => window.graph.focusNode('t6'));
+  await press(tab, '[');
+  for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+    await press(tab, 's', key, 'Enter');
+    if ((await status(tab)).startsWith('Saved')) break;
+  }
+  const lost = was.filter((l) => l.target === 't6');
+  const now = (await links()).filter((l) => l.target === 't6');
+  assert.deepEqual(now, [{ ...lost[0], source: now[0].source }]);
+  assert.notEqual(now[0].source, 't4');
+  await end(tab);
+});
+
 test('a locked end, a locked target, and a graph without the option move nothing', { skip }, async () => {
   const tab = await open('graph.html?reconnect&lock=102,203');
   await edge(tab, 101, 102);

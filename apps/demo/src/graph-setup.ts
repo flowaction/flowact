@@ -96,11 +96,6 @@ const links = grid && params.has('links')
   ? createStore<Link>({ getId: (l) => l.id, records: records().flatMap((r) => r.after.map((a) => ({ id: `l${linked++}`, from: a.source, to: r.id, ...(a.kind && { kind: a.kind }), note: `${a.source}-${r.id}` }))) })
   : undefined;
 if (links) Object.assign(window, { links });
-const deny = params.get('deny')?.split(',');
-const joins = {
-  ...(params.has('reconnect') && { reconnect: graphReconnect }),
-  ...(deny && { canConnect: (q: { target: GridNode; targetPort?: string }) => !deny.includes(String(q.target.id)) && !deny.includes(q.targetPort ?? '') }),
-};
 const edit = params.has('edit') && grid && {
   history: graphHistory,
   removal: graphRemoval,
@@ -146,6 +141,11 @@ export const startSelection = params.has('selection') ? params.get('selection')!
 /** `?lock=all` locks every record, `?lock=1,2` those ids, as the shared edit-guard rules ask of every view. */
 const lock = params.get('lock');
 const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) => lock.split(',').includes(String((r as GridNode).id)));
+const deny = params.get('deny')?.split(',');
+const joins = {
+  ...(params.has('reconnect') && { reconnect: graphReconnect }),
+  ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
+};
 /** What every page passes besides its own data: the texts, the selection and open signals, and the edit guard. */
 const signals = {
   ...(startSelection && { selection: startSelection }),
@@ -160,6 +160,7 @@ const signals = {
   ...(params.has('open') && { onOpen }),
   ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
+  ...joins,
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),
 };
@@ -177,7 +178,6 @@ export const options = (
         ...(groups && params.has('containers') && { container: () => 'group' as const }),
         ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
         ...edit,
-        ...joins,
         ...view,
         ...signals,
       }
