@@ -160,6 +160,30 @@ test('assignments by key alone: units, work, one more person, one less, and one 
   await close(tab);
 });
 
+test('a value typed by way of 0 keeps the hours planned for each period', { skip }, async () => {
+  const tab = await open();
+  const id = await tab.evaluate(() => {
+    const t = window.store.ids().map((i) => window.store.get(i)).find((r) => r.team?.length && !r.fixed && !r.locked);
+    const half = (t.start + t.end) / 2;
+    window.store.transact((d) => d.update(t.id, (r) => ({ ...r, team: [{ resource: r.team[0].resource, units: 1, phases: [{ start: r.start, end: half, units: 1 }, { start: half, end: r.end, units: 0.5 }] }] })));
+    return t.id;
+  });
+  const before = (await record(tab, id)).team;
+  await edit(tab, id);
+  const box = await section(tab, 'Assignments');
+  const units = box.locator('[name=units]').first();
+  for (const text of ['0', '0.', '50']) await units.fill(text);
+  const work = box.locator('[name=work]').first();
+  const shown = await work.inputValue();
+  for (const text of ['0', shown]) await work.fill(text);
+  await save(tab);
+  await gone(tab);
+  const after = (await record(tab, id)).team;
+  assert.deepEqual(after[0].phases?.map((p) => [p.start, p.end]), before[0].phases.map((p) => [p.start, p.end]));
+  assert.deepEqual(after[0].phases.map((p) => Math.round(p.units * 1000) / 1000), [0.5, 0.25]);
+  await close(tab);
+});
+
 test('a task that keeps its work: fewer units give a later end, said before the save, and so does its total work', { skip }, async () => {
   const tab = await open('?fixed=work');
   await edit(tab, 'wire');

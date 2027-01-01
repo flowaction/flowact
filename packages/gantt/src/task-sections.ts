@@ -446,8 +446,9 @@ export function assignmentSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>)
     units.addEventListener('input', () => {
       const next = readUnits(units.value);
       if (next === undefined || units.value === shown) return;
-      const had = now.units ?? 1;
-      now = had > 0 ? scaleUnits(now, next / had) : { ...now, units: next };
+      // From the assignment as it was: a 0 on the way to another value would leave its periods nothing to grow from.
+      const had = from.units ?? 1;
+      now = { ...(had > 0 ? scaleUnits(from, next / had) : { ...from, units: next }), resource: now.resource };
       shown = units.value;
       // On a task that keeps its work, other units mean another length, so the work shown stands.
       if (slot && (fixed === undefined || fixed === 'duration')) showWork();
@@ -457,7 +458,7 @@ export function assignmentSection<R>(el: HTMLElement, ctx: TaskEditorContext<R>)
       if (typeof next !== 'number' || next === minutes) return;
       minutes = next;
       typed = true;
-      now = spreadWork(span!, now, cal, next);
+      now = { ...spreadWork(span!, from, cal, next), resource: now.resource };
       showUnits();
     });
     return {
