@@ -190,6 +190,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() rowSelection?: boolean | undefined;
   @Input() checkboxSelection?: boolean | undefined;
   @Input() cellSelection?: boolean | undefined;
+  /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
+  @Input() clipboard?: GridOptions<R>['clipboard'];
   @Input() selectAll?: GridOptions<R>['selectAll'];
   @Input() selection?: GridOptions<R>['selection'] | undefined;
   /** The page of rows shown. See `GridOptions.page`. */

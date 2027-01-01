@@ -170,6 +170,7 @@ export interface Grid<R> {
     getSelection(): GridSelection | GridQuerySelection;
     setSelection(selection: GridSelectionInput): void;
     selectAll(): void;
+    copy(options?: GridClipboard): Promise<boolean>;
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
     setRowHeights(heights: RowHeights<R> | undefined): void;
@@ -193,6 +194,11 @@ export interface Grid<R> {
     getPivotSeries(): PivotSeries;
     getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
+}
+
+export interface GridClipboard {
+    readonly headers?: boolean;
+    readonly cut?: boolean;
 }
 
 export interface GridDraft<R> {
@@ -266,6 +272,9 @@ export interface GridMessages {
     }[], cutRows: number, cutCols: number): string;
     readonly copyNeedsShape: string;
     copied(rows: number, cols: number): string;
+    cut?(cells: number, rejected?: readonly {
+        readonly message: string;
+    }[]): string;
     history(kind: 'undo' | 'redo'): string;
     cannotSort(header: string): string;
     maxSort(max: number): string;
@@ -375,6 +384,7 @@ export interface GridOptions<R> {
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
+    readonly clipboard?: GridClipboard;
     readonly onPaste?: (result: PasteResult) => void;
     readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
     readonly onRowsChange?: (rows: DerivedRows) => void;
@@ -576,9 +586,9 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
 
-export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

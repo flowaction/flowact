@@ -2,6 +2,7 @@
 import type { Id, Row } from '@flowact/data';
 import type { CellFocus } from '@flowact/virtual';
 import { adoptStyle } from '../adopt-style.ts';
+import type { Column } from '../columns.ts';
 import { MODIFIERS, sameRow, type CellError, type Core, type Pasted } from '../grid.ts';
 import { clearRanges, copyBlock, deselectCell, putRange, recordsBetween, type GridSelection, type GridQuerySelection, type Rect } from '../selection.ts';
 
@@ -18,6 +19,33 @@ const FILL_ARROWS: Readonly<Record<string, { readonly down: boolean; readonly gr
 /** A fill target: down to display row `at`, or right to display column `at`. */
 type FillTo = { readonly down: boolean; readonly at: number };
 const RANGE_LINE = 'var(--fs-grid-focus,var(--fs-ring,#2563eb))';
+
+/**
+ * Clears cells through the checks and the one write a paste of empty cells goes through, so the lot is one undo step,
+ * and tells `done` how many. A cell of a column with no `set`, or of a record the source keeps out of editing, is left
+ * alone and counted in neither number; one whose column cannot read an empty value is refused, as that paste is
+ * refused. False when not one of them may be written or read empty.
+ */
+export function clearCells<R>(core: Core<R>, rows: readonly Id[], cols: readonly Column<R>[], done: (cells: number, rejected: readonly CellError[]) => void): boolean {
+  const cells: Pasted<R>[] = [];
+  const refused: CellError[] = [];
+  for (const id of rows) {
+    // Range mode: a row whose record has not arrived is neither cleared nor counted.
+    const record = core.source.get(id) as R | undefined;
+    if (record === undefined) continue;
+    for (const def of cols) {
+      if (!core.opens(def, id)) continue;
+      const value = core.valueOf(def, '', record, true);
+      if (value instanceof Error) refused.push({ row: id, col: def.id, text: '', message: value.message });
+      else cells.push({ id, def, value, record, text: '' });
+    }
+  }
+  if (!cells.length && !refused.length) return false;
+  core.writeChecked(cells, refused, (written, rejected) => {
+    if (written !== null) done(written, rejected);
+  });
+  return true;
+}
 
 export function cellRanges<R>(core: Core<R>) {
   const { container, doc, sx, pos, cellAtPoint, track, edgeScroll, apply, focusRect, span, setFocus, source, defOf, opens, valueOf, writeChecked, announce, msgs, show, fill, actOn, cellSel, dataCols, rtl, adopt, isData, arrow, reveal, grid, focused } = core;
@@ -127,36 +155,14 @@ export function cellRanges<R>(core: Core<R>) {
   };
 
   /**
-   * Delete over a range of cells clears them: the cells a copy would take, which are the ones shown now, written
-   * through the checks and the one write a paste of empty cells goes through, so the lot is one undo step. A cell of
-   * a column with no `set`, or of a record the source keeps out of editing, is left alone and counted in neither
-   * number; one whose column cannot read an empty value is refused, as that paste is refused. False when the shown
-   * cells are one or none, or when several ranges do not line up into a block: Delete then opens an empty editor.
+   * Delete over a range of cells clears them: the cells a copy would take, which are the ones shown now. False when
+   * they are one or none, when several ranges do not line up into a block, and when no cell may be cleared: Delete
+   * then opens an empty editor.
    */
   const clearRange = (): boolean => {
     const block = core.sel.ranges.length ? copyBlock(core.sel.ranges, pos) : null;
     if (!block || block.rows.length * block.cols.length < 2) return false;
-    const cells: Pasted<R>[] = [];
-    const refused: CellError[] = [];
-    for (const id of block.rows) {
-      // Range mode: a row of the range whose record has not arrived is neither cleared nor counted.
-      const record = source.get(id) as R | undefined;
-      if (record === undefined) continue;
-      for (const c of block.cols) {
-        const def = defOf(c);
-        if (!opens(def, id)) continue;
-        const value = valueOf(def, '', record, true);
-        if (value instanceof Error) refused.push({ row: id, col: c, text: '', message: value.message });
-        else cells.push({ id, def, value, record, text: '' });
-      }
-    }
-    // Not one cell of the range may be written or read empty: the gesture is left to the editor, which opens on none
-    // of them either, so a read-only grid answers Delete as it did before.
-    if (!cells.length && !refused.length) return false;
-    writeChecked(cells, refused, (written, rejected) => {
-      if (written !== null) announce(msgs.cleared(written, rejected));
-    });
-    return true;
+    return clearCells(core, block.rows, block.cols.flatMap((c) => defOf(c) ?? []), (cells, rejected) => announce(msgs.cleared(cells, rejected)));
   };
 
   /** The far corner of the source and its fill target. */

@@ -1030,6 +1030,7 @@ grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, 
 | Select all | Header checkbox. Every record that passes the filter (collapsed rows included). Indeterminate when only some are selected or a filter hides selected rows, and a click then selects all. A click when checked clears everything, including selected rows the filter hides (same as range mode) | Enter or Space on the header checkbox cell |
 | Range | Drag. Auto-scroll within 32px of the edge or beyond it. Shift+click extends the active range. Ctrl/Cmd+click adds a range | Shift+arrow moves the opposite corner. An arrow without Shift clears the range |
 | Copy | | Ctrl/Cmd+C. The range, else the selected rows (all visible columns), else the focused cell. TSV and an HTML table, values through `format` |
+| Cut | | Ctrl/Cmd+X, with `clipboard: { cut: true }`. Copies and then clears the cells as one undo step |
 | Paste | | Ctrl/Cmd+V. Writes the TSV in display order from the top left of the active range (else the focused cell). Reaches off-screen rows. If the range is an integer multiple of the block, fills by repetition |
 | Fill | Drag the handle at the bottom right corner of the active range down or right | Alt+Enter enters fill mode. Shift+Down/Right arrow extends the target and Shift+Up/Left shrinks it. Enter fills like a handle drag, Escape cancels |
 
@@ -1047,6 +1048,14 @@ grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, 
 - Fill continues a least-squares line, like Excel, when there are two or more numbers (1, 2 → 3, 4), and continues dates the same way when there are two or more `YYYY-MM-DD` dates. A single value or any other value repeats in order. Trailing-number increment in text (item 1 → item 2) is not done.
 - If `set` or the store throws during a paste or fill write, no cell is written (the Store applies a transaction only when the write runs to the end, so there is no undo entry either). The selection stays, and the live region announces `messages.writeFailed(error)`, as in cell editing. Paste still calls `onPaste` in this case, with `written: 0` and the parse errors. The write error itself is not put in `onPaste`, because the app's `set` or store threw it.
 - When the block to paste is longer than the data rows, only the rows that fit are written, and the live region announces the number of leftover rows and columns. A whole Excel column (1,000,000 rows) is handled as one transaction.
+- `clipboard: { headers: true, cut: true }` adds the column headers as the first row of every copy, and turns on Ctrl/Cmd+X. `grid.copy({ headers, cut })` does the same from a button or a menu of the app's own, which a user on a touch screen needs. It resolves to false when there was nothing to copy or the browser refused the clipboard.
+
+  ```ts
+  const grid = createGrid(container, { source: store, columns, cellSelection: true, clipboard: { cut: true } });
+  copyButton.onclick = () => grid.copy({ headers: true });
+  ```
+
+- A cut takes the cells a copy takes and clears those that Delete would clear, by the same rules: a cell that takes no edit is copied and keeps its value, and a cell whose column refuses an empty value is counted as rejected (`messages.cut`). The clearing is one transaction, so one undo gives every cell back. Nothing is cleared when nothing was copied. A paste does not know which row of a copy holds headers, so copy without them to paste into a grid.
 - Copy and paste use `clipboardData` of the native `copy` and `paste` events. There is no permission prompt, and Ctrl/Cmd+C and V and the browser menu take the same path. Inside a filter input, the browser default applies.
 
 ## Chart link

@@ -181,6 +181,21 @@ export const cases = {
       },
     };
   },
+  /** Four parts whose stock cannot be empty, and the third of them closed. A copy has the headers and cells can be cut; `?plain` leaves that out. */
+  clip(params) {
+    const store = make(['a', 'b', 'c', 'd'].map((id, i) => ({ id, name: `Part ${id}`, n: i + 1, closed: id === 'c' })));
+    const editable = (r) => !r.closed;
+    return {
+      store,
+      options: {
+        source: store,
+        columns: [id, { ...text('name', 'Name'), editable }, { ...text('n', 'In stock'), type: 'number', editable, validate: (v) => (v === null ? 'Needs a number' : null) }],
+        label: 'Parts',
+        cellSelection: true,
+        ...(!params.has('plain') && { clipboard: { headers: true, cut: true } }),
+      },
+    };
+  },
   /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
   detail(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));

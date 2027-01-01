@@ -888,6 +888,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     cellSelection: {
         type: BooleanConstructor;
     };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -1038,6 +1041,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     cellSelection: {
         type: BooleanConstructor;
+    };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
     };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;

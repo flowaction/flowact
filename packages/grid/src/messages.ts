@@ -99,6 +99,8 @@ export interface GridMessages {
   pasted(written: number, rejected: readonly { readonly message: string }[], cutRows: number, cutCols: number): string;
   readonly copyNeedsShape: string;
   copied(rows: number, cols: number): string;
+  /** After a cut: `cells` were copied and cleared. Cells that take no edit are in neither number. */
+  cut?(cells: number, rejected?: readonly { readonly message: string }[]): string;
   /** Ctrl/Cmd+Z or redo outside an editor. */
   history(kind: 'undo' | 'redo'): string;
   /** Range mode: header title and announcement of a column the server cannot sort by. */
@@ -272,6 +274,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   },
   copyNeedsShape: 'Cannot copy these ranges together: they must share their rows or their columns',
   copied: (rows, cols) => `Copied ${counted(rows, 'row')} by ${counted(cols, 'column')}`,
+  cut: (cells, rejected = []) => `Cut ${counted(cells, 'cell')}${refused(rejected)}`,
   history: (kind) => (kind === 'undo' ? 'Undone' : 'Redone'),
   cannotSort: (header) => `The server cannot sort by ${header}`,
   maxSort: (max) => `The server sorts by at most ${counted(max, 'column')}`,

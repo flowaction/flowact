@@ -26,6 +26,7 @@ import { foldsOf, pivotOf, STATE, viewOf, type GridState, type GridView } from '
 import { placeRows, type GridPage, type GridPageInfo, type GroupTotals, type PinnedRows } from './rows.ts';
 import type { RowOrder } from './order.ts';
 import { EMPTY_SELECTION, clearRanges, clipSelection, copyBlock, extendRows, fillValues, flipExcept, parseByType, parseTsv, putRange, rangeBetween, recordsBetween, rectOf, selectionOf, selectOnly, setRows, toHtml, toTsv, toggleRow, type CellRange, type GridQuerySelection, type GridSelection, type GridSelectionInput, type Positions, type Rect } from './selection.ts';
+import { gridClipboard, type GridClipboard } from './parts/clipboard.ts';
 import { rowDetails } from './parts/details.ts';
 import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
@@ -266,6 +267,8 @@ export interface GridOptions<R> {
    * one of its cells, reported once per gesture with `part: 'row'`. The app draws the menu at `x` and `y`.
    */
   readonly onMenu?: (menu: MenuInfo<R>) => void;
+  /** What a copy holds besides the cells, and whether cells can be cut. Default: a copy holds the cells, and nothing is cut. */
+  readonly clipboard?: GridClipboard;
   /** Fires after every paste with the cells written and the cells `parse` rejected. A paste whose write throws writes nothing and reports `written: 0`. */
   readonly onPaste?: (result: PasteResult) => void;
   /** Cell editors added to or replacing the built-in ones (`EDITORS`), by the name a column gives in `editor`. */
@@ -380,6 +383,12 @@ export interface Grid<R> {
    * the query itself with `selectAll: 'query'`. Does nothing without a selection mode.
    */
   selectAll(): void;
+  /**
+   * Copies what Ctrl/Cmd+C copies, for a button of the app's own, which a user without a keyboard needs. `headers` is that
+   * of `clipboard` unless given, and `cut` clears the cells once they are copied. Call it from a click: browsers
+   * give the clipboard to nothing else. False when there is nothing to copy or the browser refuses, and nothing is then cleared.
+   */
+  copy(options?: GridClipboard): Promise<boolean>;
   /** Keeps the state of columns whose id stays. */
   setColumns(columns: readonly ColumnDef<R>[]): void;
   /** Replaces `rowClass` and draws the rows on screen again. */
@@ -559,6 +568,13 @@ export interface Editor {
   readonly wrap: HTMLElement;
   readonly control: CellEditor;
   readonly msg: HTMLElement;
+}
+
+/** The cells a copy takes, and their text with the headers above it when asked for. */
+export interface Copied<R> {
+  readonly rows: readonly Id[];
+  readonly cols: readonly Column<R>[];
+  readonly cells: readonly (readonly string[])[];
 }
 
 export type CellWrite<R> = { readonly id: Id; readonly def: Column<R>; readonly value: Scalar };
@@ -815,6 +831,7 @@ interface Parts {
   readonly fold?: typeof foldColumns;
   readonly pages?: typeof gridPages;
   readonly rowEdit?: typeof rowEditing;
+  readonly clipboard?: typeof gridClipboard;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
@@ -845,6 +862,10 @@ export interface Core<R> {
   readonly commitEdit: (then: After, steal?: boolean) => void;
   readonly connection: Connection<R> | undefined;
   readonly container: HTMLElement;
+  /** What a copy takes now. Null, and the reason announced, when there is nothing or the ranges do not line up. */
+  readonly copied: (headers?: boolean) => Copied<R> | null;
+  /** Answers a copy or cut event of the grid's. Null when it is not the grid's or copied nothing. */
+  readonly copyEvent: (e: ClipboardEvent) => Copied<R> | null;
   readonly dataCols: (from: number, to?: number) => Column<R>[];
   readonly defOf: (id: string) => Column<R> | undefined;
   readonly doc: Document;
@@ -996,12 +1017,12 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
-export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
  * A grid without the parts that few grids turn on, for a view that stands on one, such as the task list of a Gantt, or
@@ -1052,6 +1073,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
+  let clip: ReturnType<typeof gridClipboard<R>> | undefined;
   let sticky: StickyRows | undefined;
   let totals: ReturnType<typeof groupTotals<R>> | undefined;
   let tall: ReturnType<typeof pageScroll<R>> | undefined;
@@ -3044,13 +3066,16 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     return new Error(msgs.notNumber(t));
   };
 
-  /** What a copy takes: the ranges (Excel's multiple-selection rule), else the selected rows, else the focused cell. Null when there is nothing or the ranges do not line up. */
-  const copyCells = (): string[][] | null => {
+  /** The ranges (Excel's multiple-selection rule), else the selected rows, else the focused cell. */
+  const copied = (headers?: boolean): Copied<R> | null => {
     let rows: readonly Id[];
     let cols: readonly string[];
     if (sel.ranges.length) {
       const block = copyBlock(sel.ranges, pos);
-      if (!block) return null;
+      if (!block) {
+        if (sel.ranges.length > 1) announce(msgs.copyNeedsShape);
+        return null;
+      }
       ({ rows, cols } = block);
     } else if (rowSel && (selRows.size || all)) {
       // A query selection also holds rows the grid has not received; a copy takes the selected rows it has.
@@ -3065,10 +3090,12 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     }
     if (!rows.length) return null;
     const byId = new Map([...defs, ...lay.cols].map((d) => [d.id, d]));
-    return rows.map((id) => {
+    const taken = cols.map((c) => byId.get(c) as Column<R>);
+    const cells = rows.map((id) => {
       const record = source.get(id) as R;
-      return cols.map((c) => display(byId.get(c) as Column<R>, record));
+      return taken.map((c) => display(c, record));
     });
+    return { rows, cols: taken, cells: headers ? [taken.map((c) => c.header), ...cells] : cells };
   };
 
   /**
@@ -3778,21 +3805,17 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   // Firefox sends copy and paste to the body when focus is on an element that does not take text, such as a cell, so
   // the document listens and the grid acts while it holds focus.
-  const copy = (e: ClipboardEvent): void => {
+  const copy = (e: ClipboardEvent): Copied<R> | null => {
     const at = focused();
-    if (!grid.contains(at) || isEditor(at) || inContent(at)) return;
-    const cells = copyCells();
-    if (!cells) {
-      if (sel.ranges.length < 2) return;
-      // Copies nothing: WebKit's own copy of an empty selection would empty the clipboard.
-      e.preventDefault();
-      announce(msgs.copyNeedsShape);
-      return;
-    }
-    e.preventDefault();
-    e.clipboardData?.setData('text/plain', toTsv(cells));
-    e.clipboardData?.setData('text/html', toHtml(cells));
-    announce(msgs.copied(cells.length, cells[0]?.length ?? 0));
+    if (!grid.contains(at) || isEditor(at) || inContent(at)) return null;
+    const block = copied(options.clipboard?.headers);
+    // Ranges that do not line up copy nothing: WebKit's own copy of an empty selection would empty the clipboard.
+    if (block || sel.ranges.length > 1) e.preventDefault();
+    if (!block) return null;
+    e.clipboardData?.setData('text/plain', toTsv(block.cells));
+    e.clipboardData?.setData('text/html', toHtml(block.cells));
+    announce(msgs.copied(block.rows.length, block.cols.length));
+    return block;
   };
   const pasted = (e: ClipboardEvent): void => {
     const tsv = e.clipboardData?.getData('text/plain');
@@ -4118,7 +4141,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   const cancelEdit = (): void => void dispatch({ type: 'cancel' });
   const core: Core<R> = {
-    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, begin, body, bodyTop, branched, bring, cellAtPoint, cellSel, cancelEdit, checkEdit, checkValue, colAxis, columnsFor, commitEdit, connection, container, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editInput: () => void dispatch({ type: 'input' }), editingId, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusEditor, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeEditor, makeFootCell, menuItem, message, mounted, msgs, nameOf, noteEditor, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, readDraft, redrawDetails: () => details?.redraw(), refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
+    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, begin, body, bodyTop, branched, bring, cellAtPoint, cellSel, cancelEdit, checkEdit, checkValue, colAxis, columnsFor, commitEdit, connection, container, copied, copyEvent: copy, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editInput: () => void dispatch({ type: 'input' }), editingId, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusEditor, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeEditor, makeFootCell, menuItem, message, mounted, msgs, nameOf, noteEditor, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, readDraft, redrawDetails: () => details?.redraw(), refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
     get defs() {
       return defs;
     },
@@ -4271,6 +4294,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     rows = parts.rowEdit?.(core);
   }
   finding = parts.search?.(core);
+  clip = parts.clipboard?.(core);
 
   const unsubscribe = source.subscribe(refresh);
   const unsubscribeAggregates = connection?.subscribe(reaggregate);
@@ -4294,6 +4318,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       show(take.all ? { all: take.all, anchor: clipped.anchor, ranges: clipped.ranges } : clipped);
     },
     selectAll,
+    copy: async (o) => clip?.copy(o) ?? false,
     setColumns(columns) {
       const next = withSelect(columns);
       plan = planOf(columns);
@@ -4377,6 +4402,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       gauge.disconnect();
       details?.destroy();
       tall?.destroy();
+      clip?.destroy();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();

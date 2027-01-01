@@ -5,6 +5,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## Unreleased
 
 - [`flowact/grid`](packages/grid/README.md#edit-a-whole-row): `rowEditing` and `editRow(id)` open the editors of every cell of a row at once. Tab goes through them, Enter saves them as one undo step, and Escape gives them all back.
+- [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill): `clipboard` puts the column headers in a copy and turns on cut, which clears the copied cells as one undo step. `copy()` does both from a button of the app's own.
 
 ## 0.7.0 (2027-01-01)
 

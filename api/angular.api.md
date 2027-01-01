@@ -232,6 +232,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     rowSelection?: boolean | undefined;
     checkboxSelection?: boolean | undefined;
     cellSelection?: boolean | undefined;
+    clipboard?: GridOptions<R>['clipboard'];
     selectAll?: GridOptions<R>['selectAll'];
     selection?: GridOptions<R>['selection'] | undefined;
     page?: GridOptions<R>['page'];

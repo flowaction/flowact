@@ -151,6 +151,7 @@ export const GRID = {
   rowSelection: 'recreate',
   checkboxSelection: 'recreate',
   cellSelection: 'recreate',
+  clipboard: 'recreate',
   selectAll: 'recreate',
   selection: 'setter',
   page: 'setter',

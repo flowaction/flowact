@@ -155,6 +155,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     rowSelection: { type: Boolean, default: undefined },
     checkboxSelection: { type: Boolean },
     cellSelection: { type: Boolean },
+    /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
+    clipboard: { type: Object as PropType<GridOptions<AnyRecord>['clipboard']> },
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: [Array, Object] as PropType<GridOptions<AnyRecord>['selection']> },
