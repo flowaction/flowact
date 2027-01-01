@@ -254,3 +254,77 @@ for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-s
     await tab.close();
   });
 }
+
+for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-svelte.html', 'graph-angular.html', 'graph.html?dir=rtl']) {
+  test(`${page}: a drag of an edge or a corner resizes the node in one undo step, within the least size and what canResize allows`, { skip }, async () => {
+    const tab = await open(`${page}${page.includes('?') ? '&' : '?'}resize`);
+    const ID = 102, dir = page.includes('rtl') ? -1 : 1;
+    const record = () => tab.evaluate((i) => (({ x, y, w, h }) => ({ x, y, w, h }))(window.store.get(i)), ID);
+    const was = await record();
+    /** Hovers the node and gives a client point on its handle. */
+    const grip = async (x, y) => {
+      const b = await tab.$eval(`.fs-graph-node[data-id="${ID}"]`, (e) => (({ x, y, width, height }) => [x + width / 2, y + height / 2])(e.getBoundingClientRect()));
+      await tab.mouse.move(...b);
+      await frames(tab);
+      // A quarter down a side, clear of the connect handle at its middle.
+      return tab.$eval(`.fs-graph-resize>[data-x="${x}"][data-y="${y}"]`, (e, k) => (({ x, y, width, height }) => [x + width / 2, y + height * k])(e.getBoundingClientRect()), y ? 0.5 : 0.25);
+    };
+    const by = async (x, y, dx, dy) => {
+      const from = await grip(x, y);
+      await drag(tab, from, [from[0] + dx * dir, from[1] + dy]);
+    };
+    await by(1, 0, 40, 30);
+    assert.deepEqual(await record(), { ...was, w: 200, h: 48 }, 'an edge changes one side');
+    assert.match(await status(tab), /resized/i);
+    assert.equal(await tab.evaluate(() => document.activeElement.dataset.id), String(ID), 'the node has focus');
+    await by(-1, -1, -20, -10);
+    assert.deepEqual(await record(), { x: was.x - 20, y: was.y - 10, w: 220, h: 58 }, 'a start corner moves the node too');
+    await tab.evaluate(() => window.store.undo());
+    await frames(tab);
+    assert.deepEqual(await record(), { ...was, w: 200, h: 48 }, 'one undo step');
+    await by(-1, 0, 300, 0);
+    assert.deepEqual(await record(), { x: was.x + 120, y: was.y, w: 80, h: 48 }, 'no smaller than minNodeSize');
+    await by(1, 1, 400, 0);
+    assert.equal((await record()).w, 80, 'canResize refused');
+    assert.match(await status(tab), /not saved|refused/i);
+    // Escape during a drag leaves the node.
+    const from = await grip(1, 1);
+    await tab.mouse.move(...from);
+    await tab.mouse.down();
+    await tab.mouse.move(from[0] + 30 * dir, from[1] + 30, { steps: 3 });
+    await tab.keyboard.press('Escape');
+    await tab.mouse.up();
+    await frames(tab);
+    assert.deepEqual(await record(), { x: was.x + 120, y: was.y, w: 80, h: 48 });
+    // The same limits hold for the keys.
+    await tab.keyboard.press('r');
+    for (let k = 0; k < 5; k++) await tab.keyboard.press(dir < 0 ? 'ArrowRight' : 'ArrowLeft');
+    await tab.keyboard.press('ArrowDown');
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    assert.deepEqual(await record(), { x: was.x + 120, y: was.y, w: 80, h: 58 });
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+  });
+}
+
+test('a finger drags the handle of the node it tapped, and a graph without the option has no handles', { skip }, async (t) => {
+  if (!cdpGate(t)) return;
+  const tab = await open('graph.html?resize', { hasTouch: true, isMobile: true, viewport: { width: 800, height: 900 } });
+  const cdp = await tab.context().newCDPSession(tab);
+  const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+  await tab.tap('.fs-graph-node[data-id="101"]');
+  await frames(tab);
+  const from = await tab.$eval('.fs-graph-resize>[data-x="1"][data-y="1"]', (e) => (({ x, y, width, height }) => [x + width / 2, y + height / 2, width])(e.getBoundingClientRect()));
+  assert.ok(from[2] >= 24, `the handle is ${from[2]} px`);
+  await touch('touchStart', from);
+  for (const k of [5, 15, 30]) await touch('touchMove', [from[0] + k, from[1] + k]);
+  await touch('touchEnd');
+  await frames(tab);
+  assert.deepEqual(await tab.evaluate(() => (({ w, h }) => [w, h])(window.store.get(101))), [190, 78]);
+  await tab.close();
+  const plain = await open('graph.html');
+  await plain.hover('.fs-graph-node[data-id="101"]');
+  assert.equal(await plain.$('.fs-graph-resize'), null);
+  await plain.close();
+});

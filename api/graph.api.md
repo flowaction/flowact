@@ -161,6 +161,9 @@ export interface GraphOptions<R> {
     readonly boxSelection?: boolean;
     readonly filter?: (record: R) => boolean;
     readonly minimap?: GraphMinimap;
+    readonly resizeHandles?: GraphResizeHandles;
+    readonly minNodeSize?: Size;
+    readonly canResize?: (resize: NodeResize<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
     readonly onSelectionChange?: (change: SelectionChange) => void;
@@ -185,6 +188,8 @@ export type GraphRefusal = {
 } | {
     readonly kind: 'read-only';
 };
+
+export type GraphResizeHandles = (root: HTMLElement) => ResizeView;
 
 export interface GraphSceneOptions<R = unknown> extends SceneOptions {
     readonly node?: (id: Id, record: R, box: NodeBox) => readonly SceneItem[];
@@ -252,6 +257,12 @@ export interface NodeEditor {
 export type NodeEditorFactory<R> = (el: HTMLElement, record: R) => NodeEditor;
 
 export type NodeFactory<R> = (el: HTMLElement) => NodeView<R>;
+
+export interface NodeResize<R> {
+    readonly id: Id;
+    readonly record: R;
+    readonly size: Size;
+}
 
 export interface NodeText {
     readonly name: string;
@@ -353,6 +364,16 @@ export type PointField<R> = RecordField<R, Point | undefined> | {
     readonly y: FieldOf<R, number | undefined>;
 };
 
+export interface ResizeEdge {
+    readonly x: -1 | 0 | 1;
+    readonly y: -1 | 0 | 1;
+}
+
+export interface ResizeView {
+    readonly el: HTMLElement;
+    edge(target: Element): ResizeEdge | undefined;
+}
+
 export interface Size {
     readonly width: number;
     readonly height: number;
@@ -374,6 +395,8 @@ export interface TreeOptions {
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
 
 export declare const graphMinimap: GraphMinimap;
+
+export declare const graphResizeHandles: GraphResizeHandles;
 
 export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
 

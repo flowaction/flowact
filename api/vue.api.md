@@ -718,6 +718,15 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     minimap: {
         type: PropType<Options["minimap"]>;
     };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -801,6 +810,15 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     minimap: {
         type: PropType<Options["minimap"]>;
+    };
+    resizeHandles: {
+        type: PropType<Options["resizeHandles"]>;
+    };
+    minNodeSize: {
+        type: PropType<Options["minNodeSize"]>;
+    };
+    canResize: {
+        type: PropType<Options["canResize"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;

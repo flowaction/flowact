@@ -59,6 +59,12 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() edgeLabel?: GraphOptions<R>['edgeLabel'];
   /** A small picture of the whole graph: pass `graphMinimap`. See `GraphOptions.minimap`. */
   @Input() minimap?: GraphOptions<R>['minimap'];
+  /** Handles to resize a node by pointer: pass `graphResizeHandles`. See `GraphOptions.resizeHandles`. */
+  @Input() resizeHandles?: GraphOptions<R>['resizeHandles'];
+  /** The least size a resize leaves. See `GraphOptions.minNodeSize`. */
+  @Input() minNodeSize?: GraphOptions<R>['minNodeSize'];
+  /** Whether a node may take a new size. See `GraphOptions.canResize`. */
+  @Input() canResize?: GraphOptions<R>['canResize'];
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
 

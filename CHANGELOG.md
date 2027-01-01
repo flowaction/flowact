@@ -5,6 +5,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## Unreleased
 
 - [`flowact/graph`](packages/graph/README.md#the-minimap): `minimap: graphMinimap` draws the whole graph small in a corner with the part in view marked. A press or a drag on it moves the view.
+- [`flowact/graph`](packages/graph/README.md#resizing-a-node): `resizeHandles: graphResizeHandles` resizes a node by its edges and corners. `minNodeSize` sets the least size and `canResize` refuses one, for the pointer and for `R`.
 
 ## 0.7.0 (2027-01-01)
 

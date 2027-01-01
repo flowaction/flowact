@@ -16,6 +16,7 @@ import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
 import type { GraphMinimap } from './minimap.ts';
+import type { GraphResizeHandles, ResizeEdge } from './resize.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
 import { END_GAP, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
@@ -41,6 +42,14 @@ export interface GraphView {
   readonly zoom: number;
   readonly x: number;
   readonly y: number;
+}
+
+/** A resize about to be saved, as `canResize` is asked about it. */
+export interface NodeResize<R> {
+  readonly id: Id;
+  /** The record as it is stored, before the resize. */
+  readonly record: R;
+  readonly size: Size;
 }
 
 export interface GraphOptions<R> {
@@ -147,6 +156,16 @@ export interface GraphOptions<R> {
    * there is none, and its code stays out of the bundle.
    */
   readonly minimap?: GraphMinimap;
+  /**
+   * Handles to resize a node by its edges and corners: pass `graphResizeHandles`. They show on a node whose size the
+   * view may write (`fields.size`), as `R` resizes it by keys. Without it there are none, and their code stays out of the
+   * bundle.
+   */
+  readonly resizeHandles?: GraphResizeHandles;
+  /** The least size a resize leaves, by pointer and by keys. Default 20 x 20. */
+  readonly minNodeSize?: Size;
+  /** Whether a node may take the size a resize gives it. False saves nothing, and the refusal is read out. Default: any size. */
+  readonly canResize?: (resize: NodeResize<R>) => boolean;
   /** The view to start at, in place of the one `fit` gives. Applied once there are nodes and the graph has a size. */
   readonly view?: GraphView;
   /**
@@ -343,8 +362,10 @@ const DRAG_PX = 4;
 const HANDLE_CLEAR = 14;
 /** How near, in screen px, to the scrollport's edge a held drag scrolls the view, as kanban's board does. */
 const EDGE = 48;
-/** The smallest side a resize leaves, zoom 1 CSS px. */
-const MIN_SIDE = 20;
+/** The smallest size a resize leaves, zoom 1 CSS px, without `minNodeSize`. */
+const MIN_SIZE: Size = { width: 20, height: 20 };
+/** The sides `R` moves, by the arrow keys. */
+const END: ResizeEdge = { x: 1, y: 1 };
 /** The gap between the focused node and a node added under it, zoom 1 CSS px. */
 const ADD_GAP = 24;
 let serial = 0;
@@ -401,8 +422,8 @@ interface EdgeFocus {
  */
 interface Move {
   readonly id: Id;
-  /** A resize writes the size field; a move the position field. */
-  readonly resize: boolean;
+  /** The sides a resize moves, which writes the size field; undefined for a move, which writes the position field. */
+  readonly resize: ResizeEdge | undefined;
   readonly from: NodeBox;
   at: NodeBox;
   /** The id of the pointer a drag steers it with; undefined for a keyboard move. */
@@ -584,6 +605,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   handle.className = 'fs-graph-handle';
   handle.setAttribute('aria-hidden', 'true');
   let handleOf: Id | undefined;
+  const grips = options.resizeHandles?.(root);
+  /** The node whose resize handles show. */
+  let gripOf: Id | undefined;
+  const minSize = options.minNodeSize ?? MIN_SIZE;
   /** Each drawn group node's collapse button, the pointer path of Space; hidden from assistive technology, which has Space. */
   const toggles = new Map<Id, HTMLElement>();
   /** The one HTML stand-in for the focused edge, over its path. */
@@ -741,6 +766,19 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const o = canvas.getBoundingClientRect();
     return { x: (rtl ? o.right - c.x : c.x - o.left) / zoom - scene.origin.x, y: (c.y - o.top) / zoom - scene.origin.y };
   };
+  /** Puts the resize handles over their node, and takes them off one that is no longer drawn or may not be resized. */
+  const placeGrips = (): void => {
+    if (gripOf === undefined) return;
+    if (!drawn.has(gripOf) || scene.containers.has(gripOf) || !resizable(gripOf)) return dropGrips();
+    place(grips!.el, gripOf);
+    grips!.el.style.setProperty('--_z', String(1 / zoom));
+    grips!.el.toggleAttribute('data-fixed', !movable(gripOf));
+    if (!grips!.el.parentNode) stage.append(grips!.el);
+  };
+  const dropGrips = (): void => {
+    gripOf = undefined;
+    grips!.el.remove();
+  };
   /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
   const draw = (): void => {
     const area = view();
@@ -848,6 +886,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       t.setAttribute('aria-expanded', String(!collapsed.has(id)));
       t.firstElementChild!.toggleAttribute('data-open', !collapsed.has(id));
     }
+    placeGrips();
     const edges = new Set(edgesIn(scene, area));
     // A node drawn away from its box has its edges drawn wherever it goes, as a positioned node's edges are (sceneOf).
     const moving = new Map<EdgeId, readonly Point[]>();
@@ -1129,9 +1168,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     for (const id of ids) if (best === undefined || before(id, best) !== last) best = id;
     return best;
   };
+  /** The node element that is or holds `el`, or that the resize handle `el` is of. */
+  const nodeAt = (el: Element): Element | null => (gripOf !== undefined && grips!.edge(el) ? drawn.get(gripOf)!.el : el.closest('.fs-graph-node'));
   /** The node whose element is or holds `el`. */
   const idOf = (el: Element): Id | undefined => {
-    const node = el.closest('.fs-graph-node');
+    const node = nodeAt(el);
     for (const [id, d] of drawn) if (d.el === node) return id;
     return undefined;
   };
@@ -1528,7 +1569,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     new Map((chosen.has(id) ? selected : []).filter((x) => x !== id && scene.order.has(x) && movable(x)).map((x) => [x, scene.layout.nodes.get(x)!]));
   /** What a move of node `id` calls what it moves. */
   const movedName = (id: Id, others: number): string => (others ? msgs.nodes(count.format(others + 1)) : nameOf(id));
-  const startMove = (id: Id, pointer: number | undefined, client: Point = { x: 0, y: 0 }, resize = false): void => {
+  const startMove = (id: Id, pointer: number | undefined, client: Point = { x: 0, y: 0 }, resize?: ResizeEdge): void => {
     const b = scene.layout.nodes.get(id)!;
     move = { id, resize, from: b, at: b, pointer, press: client, grip: { x: 0, y: 0 }, client, dragging: false, others: resize || pointer !== undefined ? new Map() : along(id) };
     mark('refused', undefined);
@@ -1536,14 +1577,20 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     draw();
     announceMove();
   };
+  /** Box `b` with the sides `edge` moves `dx` and `dy` further, no smaller than the least size; its other sides stay. */
+  const grow = (b: NodeBox, edge: ResizeEdge, dx: number, dy: number): NodeBox => {
+    const width = edge.x ? Math.max(minSize.width, b.width + edge.x * dx) : b.width;
+    const height = edge.y ? Math.max(minSize.height, b.height + edge.y * dy) : b.height;
+    return { x: edge.x < 0 ? b.x + b.width - width : b.x, y: edge.y < 0 ? b.y + b.height - height : b.y, width, height };
+  };
   const announceMove = (): void => {
     const { id, at, resize, others } = move!;
     const f = (n: number): string => coord.format(Math.round(n));
     sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : msgs.moving(movedName(id, others.size), f(at.x), f(at.y)));
   };
   /**
-   * Ends the move: writes the position field alone, or for a resize the size field alone, rounded to whole px, when it
-   * changed, as one transaction. A keyboard gesture that changed nothing says it saved nothing; a press that did not
+   * Ends the move: writes the position field alone, or for a resize the size field, with the position when a start or
+   * top side moved, rounded to whole px, when it changed, as one transaction. A keyboard gesture that changed nothing says it saved nothing; a press that did not
    * drag says nothing.
    */
   const finishMove = (): void => {
@@ -1558,10 +1605,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     // One another write removed during the gesture is not moved.
     const rest = [...others].filter(([x]) => store.has(x));
     const name = movedName(id, rest.length);
+    const corner = { x: Math.round(at.x), y: Math.round(at.y) };
+    const shifts = resize && (corner.x !== Math.round(from.x) || corner.y !== Math.round(from.y));
     try {
+      if (resize && options.canResize?.({ id, record: store.get(id)!, size: v }) === false) throw null;
       store.transact(
         (d) => {
-          d.update(id, (r) => (resize ? withSize(r, fields.size!, v) : withPoint(r, position!, v)));
+          d.update(id, (r) => (resize ? withSize(shifts ? withPoint(r, position!, corner) : r, fields.size!, v) : withPoint(r, position!, v)));
           for (const [x, b] of rest) d.update(x, (r) => withPoint(r, position!, { x: Math.round(b.x + at.x - from.x), y: Math.round(b.y + at.y - from.y) }));
         },
         { origin: 'user' },
@@ -1599,7 +1649,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** Enter on a movable node starts a keyboard move, R on a resizable one a resize. Returns whether one started. */
   const moveFrom = (e: KeyboardEvent, at: Element): boolean => {
-    const resize = e.key.toLowerCase() === 'r';
+    const resize = e.key.toLowerCase() === 'r' ? END : undefined;
     const id = (e.key === 'Enter' || resize) && at !== edgeEl ? idOf(at) : undefined;
     if (id === undefined) return false;
     // On a locked node the key says why, where the graph has that gesture at all: a field the key would write.
@@ -1618,7 +1668,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     } else if (e.key === 'Enter' && g.pointer === undefined) finishMove();
     else if (arrow && g.pointer === undefined) {
       const [dx, dy] = [arrow[0] * MOVE_STEP, arrow[1] * MOVE_STEP];
-      g.at = g.resize ? { ...g.at, width: Math.max(MIN_SIDE, g.at.width + dx), height: Math.max(MIN_SIDE, g.at.height + dy) } : { ...g.at, x: g.at.x + dx, y: g.at.y + dy };
+      g.at = g.resize ? grow(g.at, g.resize, dx, dy) : { ...g.at, x: g.at.x + dx, y: g.at.y + dy };
       draw();
       drawn.get(g.id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       announceMove();
@@ -1829,7 +1879,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   /** Shows the connect handle on the node under the pointer, on its trailing side, and its text where the box cuts it. */
   const over = (e: PointerEvent): void => {
     const el = (e.target as Element).closest('.fs-graph-node,.fs-graph-handle');
-    if (el === handle || connect || steering()) return;
+    if (el === handle || connect || steering() || grips?.edge(e.target as Element)) return;
     // The fixed node size cuts a long text at the end of a line: the whole of it, which the node is named by, is also
     // the tooltip. Read on hover, where it costs one layout and is what the tooltip needs, not on every draw.
     const node = el as HTMLElement | null;
@@ -1838,6 +1888,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       const id = node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight ? idOf(node) : undefined;
       if (id === undefined) node.removeAttribute('title');
       else node.title = nameOf(id);
+    }
+    if (grips) {
+      gripOf = el ? idOf(el) : undefined;
+      if (gripOf === undefined) dropGrips();
+      else placeGrips();
     }
     handleOf = el && (edges?.writable || lanes) ? idOf(el) : undefined;
     if (handleOf !== undefined && !editable(handleOf)) handleOf = undefined;
@@ -1881,7 +1936,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         g.grip = { x: p.x - g.from.x, y: p.y - g.from.y };
         root.setPointerCapture(m.pointerId);
         handle.remove();
-        g.others = along(g.id);
+        if (!g.resize) g.others = along(g.id);
       }
       edgeFrame ||= doc.defaultView!.requestAnimationFrame(edgeScroll);
       return follow();
@@ -1919,7 +1974,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const follow = (): void => {
     const g = move!;
     const p = under(g.client);
-    g.at = { ...g.from, x: p.x - g.grip.x, y: p.y - g.grip.y };
+    const [x, y] = [p.x - g.grip.x, p.y - g.grip.y];
+    g.at = g.resize ? grow(g.from, g.resize, x - g.from.x, y - g.from.y) : { ...g.from, x, y };
     draw();
   };
   /** A scroll or a zoom moves the canvas under a drag's pointer: a dragging node and a connect preview stay under it. */
@@ -2066,8 +2122,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       e.preventDefault();
       return focusEdge(id, scene.edges.get(id)!.source, 'out');
     }
-    const node = (e.target as Element).closest('.fs-graph-node');
+    const node = nodeAt(e.target as Element);
     const id = node ? idOf(node) : undefined;
+    const edge = grips?.edge(e.target as Element);
+    if (edge) drawn.get(id!)!.el.focus({ preventScroll: true });
     // A container covers what it holds, a lane the whole layout, so a press on its empty area pans as off the nodes.
     if (node && !(id !== undefined && scene.containers.has(id))) {
       const inner = e.composedPath()[0] as HTMLElement;
@@ -2075,6 +2133,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       // anywhere on it does, but no drag from it moves the node, so the control's own drag works.
       const control = inner.isContentEditable || inner.closest(CONTROL) !== null;
       if (id !== undefined && !connect && !move) {
+        if (edge) {
+          // A press that drags nowhere picks the node, as on the rest of it.
+          tapped = id;
+          return startMove(id, e.pointerId, { x: e.clientX, y: e.clientY }, edge);
+        }
         // Shift takes the run from the anchor and Ctrl/Cmd adds or drops it, as the task grid does; the press can
         // still become a drag. A finger settles the pick on the tap's click, as the Gantt's bars do, so a swipe that
         // starts on a node pans and leaves the selection where it was: a swipe sends no click, a tap does.
@@ -2147,7 +2210,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const inner = e.composedPath()[0] as HTMLElement;
     // A double click on a control in a node template is the control's own, as its keys are.
     if (editing || connect || steering() || onToggle.includes(true) || !canvas.contains(target) || inner.isContentEditable || inner.closest(CONTROL)) return;
-    const node = target.closest('.fs-graph-node');
+    const node = nodeAt(target);
     if (node) {
       const id = idOf(node);
       if (id === undefined) return;
@@ -2250,7 +2313,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   ];
   for (const [type, fn, opts] of listeners) root.addEventListener(type, fn, opts);
   const offMenu = options.onMenu && watchMenu<R>(root, (target) => {
-    const node = target.closest('.fs-graph-node');
+    const node = nodeAt(target);
     const id = node ? idOf(node) : undefined;
     const record = id === undefined ? undefined : store.get(id);
     return id === undefined || record === undefined ? null : { id, record, part: 'node' };
