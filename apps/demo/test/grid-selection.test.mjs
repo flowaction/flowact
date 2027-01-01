@@ -62,7 +62,7 @@ async function cell(tab, row, col) {
     const shown = window.grid.getColumnState().columns.filter((c) => !c.hidden);
     const col = shown[d];
     if (col.pin) return;
-    const pinned = shown.filter((c) => c.pin === 'left').reduce((w, c) => w + c.width, 0);
+    const pinned = shown.filter((c) => c.pin === 'start').reduce((w, c) => w + c.width, 0);
     const x = shown.slice(0, d).filter((c) => !c.pin).reduce((w, c) => w + c.width, 0);
     if (x < g.scrollLeft || x + col.width > g.scrollLeft + g.clientWidth - pinned) g.scrollLeft = Math.max(0, x - 200);
   }, [row, ORDER.indexOf(col)]);
@@ -327,7 +327,7 @@ test('a range keeps its cells through a column move; a removed column or deleted
   await click(tab, 5, 'm3', ['Shift']);
   await tab.evaluate((ids) => window.grid.setSelection({ ...window.grid.getSelection(), rows: ids }), recordsIn(rows, 3, 4));
   const sel = await selection(tab);
-  await tab.evaluate(() => window.grid.pinColumn('m2', 'right'));
+  await tab.evaluate(() => window.grid.pinColumn('m2', 'end'));
   await frames(tab);
   assert.deepEqual(await selection(tab), sel, 'moving a column changes no selected cell');
   assertCellsDrawn(rows, await drawn(tab), sel.ranges);

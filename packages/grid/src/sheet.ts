@@ -173,7 +173,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
-  const left = out.findIndex((o) => o.setting.pin !== 'left' || o.setting.hidden);
+  const left = out.findIndex((o) => o.setting.pin !== 'start' || o.setting.hidden);
   return {
     name: view.name,
     rows,

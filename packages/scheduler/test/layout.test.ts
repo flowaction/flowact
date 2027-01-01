@@ -142,7 +142,7 @@ test('time grid oracle: same-column items never overlap, overlapping items share
 });
 
 test('month grid oracle: segments cover each occurrence days exactly, lanes never overlap, visible plus "+N more" equals the cell total', () => {
-  const weekdays: Weekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  const weekdays = [1, 2, 3, 4, 5, 6, 0];
   for (let seed = 1; seed <= 300; seed++) {
     const rand = prng(seed);
     const year = int(rand, 2024, 2028);

@@ -10,7 +10,14 @@ import { changedValue, formatDuration, parseDuration, type DurationBasis, type D
 import { groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
-export type Pin = 'left' | 'right';
+/** The side a pinned column stays on: `start` is left on screen, right in a right-to-left page. */
+export type Pin = 'start' | 'end';
+
+/** `pin`; RangeError unless it is a side or none. `left` and `right` are read from a saved state only. */
+function checkedPin<P extends Pin | null | undefined>(id: string, pin: P): P {
+  if (pin != null && pin !== 'start' && pin !== 'end') throw new RangeError(`column "${id}": pin must be 'start' or 'end': ${String(pin)}`);
+  return pin;
+}
 
 /** Picks the header filter editor: text operators, number or date range, or a checkbox list of distinct values. */
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -318,6 +325,7 @@ const totalText =
  */
 export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, msgs: Pick<GridMessages, 'notDateTime' | 'notDuration'> = DEFAULT_MESSAGES, loc?: LocalText, units?: DurationUnits): Column<R> {
   const { time: field, duration, workDay, aggregate, ...rest } = def as ColumnDef<R> & Column<R>;
+  checkedPin(def.id, def.pin);
   const fn = typeof aggregate === 'function' ? undefined : aggregate;
   const name = typeof aggregate === 'function' ? { of: aggregate } : { ...(fn && { fn }) };
   const dates = def.dateFormat ? localText(loc?.options ?? {}, def.dateFormat) : loc;
@@ -439,7 +447,7 @@ export interface ColumnGroup {
 }
 
 export interface ColumnState {
-  /** Every column, hidden ones included. Left-pinned first, then unpinned, then right-pinned; display order within each side. */
+  /** Every column, hidden ones included. Start-pinned first, then unpinned, then end-pinned; display order within each side. */
   readonly columns: readonly ColumnSetting[];
   /** Sort keys by priority. */
   readonly sort: readonly SortItem[];
@@ -463,7 +471,9 @@ const isDateColumn = <R>(def: ColumnDef<R>): boolean => def.time !== undefined |
 export const groupings = <R>(def: ColumnDef<R>): readonly (BucketUnit | undefined)[] =>
   !def.groupable ? [] : !isDateColumn(def) ? [undefined] : def.groupable === true ? ['month'] : def.groupable;
 
-const SIDE: Readonly<Record<string, number>> = { left: 0, null: 1, right: 2 };
+const SIDE: Readonly<Record<string, number>> = { start: 0, null: 1, end: 2 };
+/** The sides a saved state names. Before 0.5 they were `left` and `right`. */
+const PINS: ReadonlyMap<unknown, Pin> = new Map([['start', 'start'], ['end', 'end'], ['left', 'start'], ['right', 'end']]);
 const sideOf = (c: ColumnSetting): number => SIDE[String(c.pin)] as number;
 const minWidthOf = <R>(def: ColumnDef<R>): number => def.minWidth ?? 40;
 /** px. Caps widths from drags and from saved state alike. */
@@ -607,7 +617,7 @@ export function normalizeState<R>(defs: readonly ColumnDef<R>[], state?: ColumnS
     const def = byId.get(id);
     if (!def || seen.has(id)) continue;
     seen.add(id);
-    columns.push({ id, width: clampWidth(def, finite(c.width) ?? initialWidth(def)), pin: c.pin === 'left' || c.pin === 'right' ? c.pin : null, hidden: c.hidden === true });
+    columns.push({ id, width: clampWidth(def, finite(c.width) ?? initialWidth(def)), pin: PINS.get(c.pin) ?? null, hidden: c.hidden === true });
   }
   for (const def of defs) {
     if (seen.has(def.id)) continue;
@@ -707,11 +717,11 @@ export function setHidden(state: ColumnState, id: string, hidden: boolean): Colu
  */
 export function setPin(state: ColumnState, id: string, pin: Pin | null): ColumnState {
   const c = state.columns.find((x) => x.id === id);
-  if (!c || c.pin === pin) return state;
+  if (!c || c.pin === checkedPin(id, pin)) return state;
   const rest = state.columns.filter((x) => x.id !== id);
-  const lefts = rest.filter((x) => x.pin === 'left').length;
-  const rights = rest.filter((x) => x.pin === 'right').length;
-  const at = pin === 'left' || (pin === null && c.pin === 'left') ? lefts : rest.length - rights;
+  const lefts = rest.filter((x) => x.pin === 'start').length;
+  const rights = rest.filter((x) => x.pin === 'end').length;
+  const at = pin === 'start' || (pin === null && c.pin === 'start') ? lefts : rest.length - rights;
   return { ...state, columns: [...rest.slice(0, at), { ...c, pin }, ...rest.slice(at)] };
 }
 

@@ -304,7 +304,7 @@ test('grid-pivot.html: a filtered, sorted, pinned, and folded pivot exports to C
   await tab.evaluate(() => window.grid.setColumnState({ columns: [], sort: [], filters: { due: { kind: 'date', from: '2025-04-01', to: '2026-09-30' } } }));
   await frames(tab);
   await tab.locator('.fs-grid-head [role=columnheader]', { hasText: 'Cost sum' }).first().click();
-  await tab.evaluate(() => window.grid.pinColumn('[]0', 'left'));
+  await tab.evaluate(() => window.grid.pinColumn('[]0', 'start'));
   await frames(tab);
   assert.equal((await tab.evaluate(() => window.grid.getColumnState())).sort.length, 1, 'a value column sorts the lines');
   await tab.locator('.fs-grid-body [role=row][aria-expanded=true] .fs-grid-toggle').first().click();

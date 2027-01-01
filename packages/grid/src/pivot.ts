@@ -174,7 +174,7 @@ export interface PivotShown {
   /** Column ids in display order. */
   readonly ids: readonly string[];
   readonly widths: readonly number[];
-  /** Left-pinned columns, frozen with the header rows. */
+  /** Start-pinned columns, frozen with the header rows. */
   readonly left: number;
   /** The bands as `place` gave them. */
   readonly bands: readonly (readonly PivotBand[])[];
@@ -478,7 +478,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
     header: msgs.pivotRowHeader(rows.map((a) => a.header)) || msgs.total,
     value: (l) => l.label,
     width: Math.max(VALUE_WIDTH, ...rows.map((a) => a.width)) + INDENT_PX * Math.max(rows.length - 1, 0),
-    pin: 'left',
+    pin: 'start',
     sortValue: (l) => l.order,
     filterable: false,
   };
@@ -569,7 +569,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
           .filter((c) => index.has(c.id))
           .sort((a, b) => index.get(a.id)! - index.get(b.id)!);
         const own = normalizeState(defs, next);
-        return { columns: [...side('left'), ...middle, ...side('right')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
+        return { columns: [...side('start'), ...middle, ...side('end')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
       },
       place(at, left, right) {
         const sideOf = (d: number): number => (d < left ? 0 : d < right ? 1 : 2);

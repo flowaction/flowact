@@ -75,7 +75,7 @@ test('a row class colours the pinned and the plain cells alike, and the selectio
     `
     const { el } = shown().find((r) => r.el.classList.contains('demo-row-high'));
     const cells = cellsOf(el);
-    const pinned = cells.find((c) => c.dataset.pin === 'left' && c.getAttribute('aria-colindex') !== '1');
+    const pinned = cells.find((c) => c.dataset.pin === 'start' && c.getAttribute('aria-colindex') !== '1');
     const plain = cells.find((c) => !c.dataset.pin);
     return {
       want: colour(getComputedStyle(el).getPropertyValue('--fs-grid-cell-bg')),
@@ -228,7 +228,7 @@ test('without the hooks no row or cell carries a class and the cells keep their 
     return {
       classes: [...new Set(shown().flatMap((r) => [...r.el.classList]))],
       demo: document.querySelectorAll('[class*=demo-row],[class*=demo-cell]').length,
-      pinned: getComputedStyle(cells.find((c) => c.dataset.pin === 'left')).backgroundColor,
+      pinned: getComputedStyle(cells.find((c) => c.dataset.pin === 'start')).backgroundColor,
       page: colour(getComputedStyle(grid).backgroundColor),
     };`,
   );

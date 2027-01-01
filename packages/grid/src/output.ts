@@ -68,7 +68,7 @@ const anchor = (align: 'start' | 'center' | 'end' | undefined): SceneText['ancho
 const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup => ({ kind: 'group', role, ...(name === undefined ? {} : { name }), items });
 
 /**
- * The grid's scene, for `paginate` and the writers. Headers repeat on every page (`repeat.top`), left-pinned columns
+ * The grid's scene, for `paginate` and the writers. Headers repeat on every page (`repeat.top`), start-pinned columns
  * repeat at the start edge (`repeat.start`), and pages cut between rows and between columns. A right-to-left grid
  * gives a mirrored scene. A pivot that shows a note in place of its table gives that note. Throws in range mode,
  * where the grid holds only the loaded rows, and for a grid `createGrid` or `createPlainGrid` did not make.

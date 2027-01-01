@@ -102,7 +102,7 @@ export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
 export interface GridFocus {
   /** Index into the derived rows. Header rows count up from the body: -1 is the row right above row 0. The summary row is the row after the last. */
   readonly row: number;
-  /** Display column: left-pinned, then unpinned, then right-pinned visible columns. */
+  /** Display column: start-pinned, then unpinned, then end-pinned visible columns. */
   readonly col: number;
   /** Null on a header row and on the summary row. */
   readonly data: Row | null;
@@ -185,10 +185,10 @@ export interface GridOptions<R> {
   readonly onFocusChange?: (focus: GridFocus) => void;
   /** Click, Ctrl/Cmd+click, Shift+click, Shift+Up/Down, and Space select rows. With `cellSelection` on, clicks select cells and rows are picked through the checkbox column and Space. */
   readonly rowSelection?: boolean;
-  /** Adds a left-pinned checkbox column (`SELECT_COLUMN`) whose header checkbox selects every row that passes the filters. Turns on `rowSelection`. */
+  /** Adds a start-pinned checkbox column (`SELECT_COLUMN`) whose header checkbox selects every row that passes the filters. Turns on `rowSelection`. */
   readonly checkboxSelection?: boolean;
   /**
-   * Lets the user put rows in an order that is kept in a field of the record. Adds a left-pinned column of handles
+   * Lets the user put rows in an order that is kept in a field of the record. Adds a start-pinned column of handles
    * (`MOVE_COLUMN`): a drag moves the row, or every selected row when it is one of them, and a press opens a menu with
    * the same moves. Alt+Up and Alt+Down pass the neighboring row; in a tree Alt+Left moves the row out of its parent
    * and Alt+Right into the row above. The grid shows the rows in that order while neither a column nor `query.sort`
@@ -208,7 +208,7 @@ export interface GridOptions<R> {
    */
   readonly stickyGroups?: boolean;
   /**
-   * Draws an area of the app's own under a record's row, as tall as its content. Adds a left-pinned column of buttons
+   * Draws an area of the app's own under a record's row, as tall as its content. Adds a start-pinned column of buttons
    * (`DETAIL_COLUMN`) that open and shut it. Called when an open row first comes into view; the area then stays in the
    * page until it shuts, so what the user typed and scrolled in it is there when the row comes back. Not in a pivot,
    * nor on a pinned row. Exports leave it out.
@@ -411,11 +411,11 @@ export interface Grid<R> {
    * over the visible columns, and the summary row. Record cells hold the value (the `format` text when the column has
    * one); a date column's ISO value becomes ISO 8601 text for 'csv' and a date or date-time cell for 'xlsx', in the
    * grid's zone. A group row holds its label in the first cell and its outline level; the summary row holds each
-   * aggregate as a value. The sheet is named after `label`, freezes the header row and the left-pinned columns, and
+   * aggregate as a value. The sheet is named after `label`, freezes the header row and the start-pinned columns, and
    * takes the column widths. Throws in range mode, where the grid holds only the loaded rows.
    *
    * `options.columns` picks the columns, visible or hidden, in its order, each with its own header text and number
-   * format; the freeze then covers the leading columns pinned left on screen. `options.style` styles each record cell,
+   * format; the freeze then covers the leading columns pinned at the start on screen. `options.style` styles each record cell,
    * such as a fill and a text colour. Group rows keep the label the grid shows. Throws a RangeError for an unknown id.
    *
    * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
@@ -458,7 +458,7 @@ export interface Layout<R> {
   readonly right: number;
   readonly leftWidth: number;
   readonly rightWidth: number;
-  /** Unpinned columns, offsets from the end of the left-pinned block. */
+  /** Unpinned columns, offsets from the end of the start-pinned block. */
   readonly center: Axis;
   /** Sticky offset of a pinned column from its own edge. */
   readonly stick: readonly number[];
@@ -474,8 +474,8 @@ function layoutOf<R>(defs: readonly Column<R>[], settings: readonly ColumnSettin
   const shown = settings.filter((c) => !c.hidden && byId.has(c.id));
   const cols = shown.map((c) => byId.get(c.id) as Column<R>);
   const widths = flexed(cols, shown.map((c) => c.width), view);
-  const left = shown.filter((c) => c.pin === 'left').length;
-  const right = cols.length - shown.filter((c) => c.pin === 'right').length;
+  const left = shown.filter((c) => c.pin === 'start').length;
+  const right = cols.length - shown.filter((c) => c.pin === 'end').length;
   const stick = widths.map(() => 0);
   let leftWidth = 0;
   for (let d = 0; d < left; d++) {
@@ -966,7 +966,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Select all means the query itself: the app asked for it and the server pages the rows. */
   const allQuery = rowSel && open !== undefined && options.selectAll === 'query';
   const controlled = options.selection !== undefined;
-  const selectDef: Column<R> = { id: SELECT_COLUMN, header: msgs.selectColumn, value: () => null, width: 40, minWidth: 40, pin: 'left', align: 'center', sortable: false, filterable: false, searchable: false };
+  const selectDef: Column<R> = { id: SELECT_COLUMN, header: msgs.selectColumn, value: () => null, width: 40, minWidth: 40, pin: 'start', align: 'center', sortable: false, filterable: false, searchable: false };
   // In range mode the order of the rows is the server's.
   const rowOrder = pivot || open ? undefined : options.rowOrder;
   const rowDetail = pivot ? undefined : options.rowDetail;
@@ -1480,10 +1480,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (align) c.style.textAlign = align === 'center' ? align : (align === 'end') !== rtl ? 'right' : 'left';
     if (lay.cols[d]?.type === 'number') c.dataset.numeric = '';
     if (d < lay.left) {
-      c.dataset.pin = 'left';
+      c.dataset.pin = 'start';
       c.style.insetInlineStart = `${lay.stick[d]}px`;
     } else if (d >= lay.right) {
-      c.dataset.pin = 'right';
+      c.dataset.pin = 'end';
       c.style.insetInlineEnd = `${lay.stick[d]}px`;
       if (d === lay.right) c.style.marginInlineStart = 'auto';
     } else {
@@ -1537,7 +1537,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const makeGroupCell = (): HTMLElement => {
     const c = doc.createElement('div');
     c.className = 'fs-grid-cell fs-grid-group';
-    c.dataset.pin = 'left';
+    c.dataset.pin = 'start';
     c.style.insetInlineStart = '0px';
     c.setAttribute('role', 'gridcell');
     c.setAttribute('aria-colindex', '1');
@@ -1726,10 +1726,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       for (let d = b.from; d < b.to; d++) w += lay.widths[d] as number;
       c.style.width = `${w}px`;
       if (b.from < lay.left) {
-        c.dataset.pin = 'left';
+        c.dataset.pin = 'start';
         c.style.insetInlineStart = `${lay.stick[b.from]}px`;
       } else {
-        c.dataset.pin = 'right';
+        c.dataset.pin = 'end';
         c.style.insetInlineEnd = `${lay.stick[b.to - 1]}px`;
         if (b.from === lay.right) c.style.marginInlineStart = 'auto';
       }
@@ -3354,11 +3354,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       if (dir !== 'desc') sorts.push([msgs.sortDescending, () => commit({ ...state, sort: [{ col: id, dir: 'desc' }] }), 'sort-desc']);
       if (dir) sorts.push([msgs.unsort, () => commit({ ...state, sort: state.sort.filter((s) => s.col !== id) }), 'x']);
     }
-    // Labels name the side on screen: in RTL the start side, pin 'left', is on the right.
+    // Labels name the side on screen: in RTL the start side, pin 'start', is on the right.
     const [toStart, toEnd] = rtl ? [msgs.pinRight, msgs.pinLeft] : [msgs.pinLeft, msgs.pinRight];
     const [backward, forward] = rtl ? [msgs.moveRight, msgs.moveLeft] : [msgs.moveLeft, msgs.moveRight];
-    if (pin !== 'left') places.push([toStart, () => commit(setPin(state, id, 'left'))]);
-    if (pin !== 'right') places.push([toEnd, () => commit(setPin(state, id, 'right'))]);
+    if (pin !== 'start') places.push([toStart, () => commit(setPin(state, id, 'start'))]);
+    if (pin !== 'end') places.push([toEnd, () => commit(setPin(state, id, 'end'))]);
     if (pin) places.push([msgs.unpin, () => commit(setPin(state, id, null))]);
     // A pivot's columns sort and pin only: the pivot gives their order and widths.
     if (!pivot) {

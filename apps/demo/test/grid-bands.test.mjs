@@ -174,7 +174,7 @@ test('reorder, hide, show, pin, resize and a restored state each leave the bands
     window.grid.setColumnState({ ...s, columns: s.columns.map((c) => (c.id === 'm2' ? { ...c, hidden: false } : c)) });
   });
   assert.deepEqual(await labelsOf(tab), [['', 'Plan', 'Actual']], 'showing it puts the column back under the band');
-  await tab.evaluate(() => window.grid.pinColumn('m1', 'left'));
+  await tab.evaluate(() => window.grid.pinColumn('m1', 'start'));
   assert.deepEqual(await labelsOf(tab), [['', 'Plan', 'Plan', 'Actual']], 'the pinned column leaves the band in the middle and makes its own');
   const before = await read(tab, 'return bandRows()[0][1].width;');
   const grip = await headerBox(tab, 'Estimate h');

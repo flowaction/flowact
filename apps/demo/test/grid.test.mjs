@@ -702,7 +702,7 @@ test('pin and unpin from the menu and the API keep focus on the same column', { 
   assert.deepEqual(await active(tab).then((a) => [a.col, a.label]), [30, 'Remaining h'], 'unpinned next to the side it left');
   await tab.evaluate(() => window.grid.focusCell(4, 3));
   const before = await active(tab);
-  await tab.evaluate(() => window.grid.pinColumn('m1', 'right'));
+  await tab.evaluate(() => window.grid.pinColumn('m1', 'end'));
   order = ['name', 'id', 'region', 'm2', ...ids().slice(6), 'm3', 'm1'];
   await scrollTo(tab, 0, 0);
   await check(tab, {}, order);
@@ -755,7 +755,7 @@ test('the column state saved from onColumnStateChange restores the same DOM in a
   await tab.keyboard.press('Enter');
   await focusHeader(tab, 'Region');
   await tab.keyboard.press('Control+Shift+ArrowRight');
-  await tab.evaluate(() => window.grid.pinColumn('m4', 'left'));
+  await tab.evaluate(() => window.grid.pinColumn('m4', 'start'));
   await focusHeader(tab, 'Points');
   await menu(tab, 'Hide column');
   await tab.getByLabel('Region filter: All').click();
@@ -860,7 +860,7 @@ test('with no rows the header keeps the tab stop; with no columns the grid eleme
 
 test('the tree column is the treeColumn id and keeps the toggle through pinning and reorder', { skip }, async () => {
   const tab = await open();
-  await tab.evaluate(() => window.grid.pinColumn('name', 'right'));
+  await tab.evaluate(() => window.grid.pinColumn('name', 'end'));
   let order = ['id', ...ids().slice(2), 'name'];
   await check(tab, {}, order, 'name');
   await tab.evaluate(() => window.grid.focusCell(1, 29));

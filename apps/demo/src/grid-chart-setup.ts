@@ -29,7 +29,7 @@ const hours = (key: string) => (r: Issue): number | null => {
 const created = keyField<Issue>(['fields', 'created'], isoDateTime);
 
 const columns: readonly ColumnDef<Issue>[] = [
-  { id: 'key', header: 'Key', value: (r) => r.key, width: 100, pin: 'left' },
+  { id: 'key', header: 'Key', value: (r) => r.key, width: 100, pin: 'start' },
   { id: 'summary', header: 'Summary', value: (r) => String(r.fields.summary), width: 240 },
   { id: 'status', header: 'Status', value: status, width: 120 },
   { id: 'created', header: 'Created', time: created, width: 180 },

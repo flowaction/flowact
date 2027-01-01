@@ -230,13 +230,13 @@ test('APG rearrangeable listbox keys: move between items, place, order, and remo
 
 test('the settings dialog sets the date filter of a date field on any axis or off them, keeping the grid pins', { skip }, async () => {
   const tab = await open(pageOf('vanilla'));
-  await tab.evaluate(() => window.grid.pinColumn('[]0', 'right'));
+  await tab.evaluate(() => window.grid.pinColumn('[]0', 'end'));
   await focusArea(tab, 'columns');
   await tab.keyboard.press('Enter');
   await tab.fill('.fs-pivot-panel [role=dialog] input[aria-label="Due from"]', '2025-03-01');
   await tab.fill('.fs-pivot-panel [role=dialog] input[aria-label="Due to"]', '2025-05-31');
   assert.deepEqual(await tab.evaluate(() => window.grid.getColumnState().filters), { due: { kind: 'date', from: '2025-03-01', to: '2025-05-31' } });
-  assert.equal(await tab.evaluate(() => window.grid.getColumnState().columns.find((c) => c.id === '[]0')?.pin), 'right', 'a panel filter keeps the pin the grid had');
+  assert.equal(await tab.evaluate(() => window.grid.getColumnState().columns.find((c) => c.id === '[]0')?.pin), 'end', 'a panel filter keeps the pin the grid had');
   await tab.waitForFunction(() => [...document.querySelectorAll('.fs-grid .fs-grid-band')].some((b) => b.textContent === 'Mar 2025'));
   assert.deepEqual(
     (await bands(tab)).filter((b) => /20\d\d/.test(b)),

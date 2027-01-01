@@ -334,7 +334,7 @@ test('a value column pinned from its menu stays beside the row header with its o
   });
   assert.equal(Math.round(box.pinned.left), Math.round(box.rows.right), 'beside the row header at the scrolled end');
   assert.deepEqual([Math.round(box.band.left), Math.round(box.band.width)], [Math.round(box.pinned.left), Math.round(box.pinned.width)], 'its band over it');
-  assert.deepEqual((await tab.evaluate(() => window.grid.getColumnState().columns)).filter((c) => c.pin).map((c) => [c.id, c.pin]), [['fs-pivot-rows', 'left'], ['[]0', 'left']]);
+  assert.deepEqual((await tab.evaluate(() => window.grid.getColumnState().columns)).filter((c) => c.pin).map((c) => [c.id, c.pin]), [['fs-pivot-rows', 'start'], ['[]0', 'start']]);
   assert.deepEqual(tab.errors, []);
   await tab.done();
 });
@@ -344,7 +344,7 @@ const restore = (tab, apply) =>
   tab.evaluate((how) => {
     const set = how === 'prop' ? window.demo.columnState : (s) => window.grid.setColumnState(s);
     const march = window.grid.getColumnState().columns[5].id;
-    window.grid.pinColumn(march, 'right');
+    window.grid.pinColumn(march, 'end');
     set({ ...window.grid.getColumnState(), sort: [{ col: march, dir: 'desc' }] });
     const saved = window.grid.getColumnState();
     set({ ...saved, filters: { due: { kind: 'date', from: '2026-01-01', to: '2026-01-31' } } });
@@ -411,14 +411,14 @@ for (const how of ['cell', 'setColumnState']) {
     await twoStep(tab, '2027-03-01', '2027-03-10', how);
     assert.deepEqual((await heads(tab)).map((h) => h.key), ['ROWS', 'Zed', 'Total'], 'Zed is the one owner in the filter days');
     await tab.evaluate(() => {
-      window.grid.pinColumn('["Zed"]0', 'right');
+      window.grid.pinColumn('["Zed"]0', 'end');
       window.grid.setColumnState({ ...window.grid.getColumnState(), sort: [{ col: '["Zed"]0', dir: 'desc' }] });
     });
     await twoStep(tab, '2027-03-12', '2027-03-31', how);
     assert.deepEqual(await heads(tab), [
-      { key: 'ROWS', pin: 'left', sort: null, glyph: '' },
+      { key: 'ROWS', pin: 'start', sort: null, glyph: '' },
       { key: 'Total', pin: null, sort: null, glyph: '' },
-      { key: 'Zed', pin: 'right', sort: 'descending', glyph: '▼' },
+      { key: 'Zed', pin: 'end', sort: 'descending', glyph: '▼' },
     ]);
     assert.deepEqual(tab.errors, []);
     await tab.done();
@@ -440,7 +440,7 @@ test("cell: a filter's from step that hides a sorted column that is not pinned, 
   assert.ok((await heads(tab)).every((h) => h.key === 'ROWS' || h.pin === null), 'no value column is pinned');
   await twoStep(tab, '2027-03-12', '2027-03-31', 'cell');
   assert.deepEqual(await heads(tab), [
-    { key: 'ROWS', pin: 'left', sort: null, glyph: '' },
+    { key: 'ROWS', pin: 'start', sort: null, glyph: '' },
     { key: 'Zed', pin: null, sort: 'descending', glyph: '▼' },
     { key: 'Total', pin: null, sort: null, glyph: '' },
   ]);
@@ -495,7 +495,7 @@ function modelView(tasks, m) {
     return a.i - b.i;
   });
   const side = (pin) => m.pins.filter((p) => p.pin === pin && shown.includes(p.key)).map((p) => p.key);
-  const order = [...side('left'), ...shown.filter((k) => !m.pins.some((p) => p.key === k)), ...side('right')];
+  const order = [...side('start'), ...shown.filter((k) => !m.pins.some((p) => p.key === k)), ...side('end')];
   return {
     heads: order.map((key) => {
       const at = sort.findIndex((s) => s.key === key);
@@ -527,7 +527,7 @@ function cycle(sort, key, add) {
 /** A pin lands at the inner edge of its side, the end of the left pins or the start of the right ones. */
 function pinTo(pins, key, pin) {
   const rest = pins.filter((p) => p.key !== key);
-  return pin ? [...rest.filter((p) => p.pin === 'left'), { key, pin }, ...rest.filter((p) => p.pin === 'right')] : rest;
+  return pin ? [...rest.filter((p) => p.pin === 'start'), { key, pin }, ...rest.filter((p) => p.pin === 'end')] : rest;
 }
 
 // The oracle checks the pivot model, which no browser changes: every seed in Chrome, the first 25 in Firefox and
@@ -548,7 +548,7 @@ test(`random oracle, ${ORACLE_SEEDS} seeds: sort, menu sort and pin, two-step da
   for (let seed = 1; seed <= ORACLE_SEEDS; seed++) {
     const r = random(seed);
     const how = seed % 2 ? 'setColumnState' : 'cell';
-    const m = { pins: [{ key: 'ROWS', pin: 'left' }], sort: [], filter: {} };
+    const m = { pins: [{ key: 'ROWS', pin: 'start' }], sort: [], filter: {} };
     const log = [];
     await tab.evaluate((p) => window.demo.pivot(p, { headerFilters: true }), OWNER_COLUMNS);
     await frames(tab);
@@ -576,14 +576,14 @@ test(`random oracle, ${ORACLE_SEEDS} seeds: sort, menu sort and pin, two-step da
         const items = await tab.$$eval('[role=menuitem]', (els) => els.map((b) => b.textContent));
         const dir = m.sort.find((s) => s.key === key)?.dir;
         const pin = m.pins.find((p) => p.key === key)?.pin;
-        const want = [dir !== 'asc' && 'Sort ascending', dir !== 'desc' && 'Sort descending', dir && 'Unsort', pin !== 'left' && 'Pin to left', pin !== 'right' && 'Pin to right', pin && 'Unpin'].filter(Boolean);
+        const want = [dir !== 'asc' && 'Sort ascending', dir !== 'desc' && 'Sort descending', dir && 'Unsort', pin !== 'start' && 'Pin to left', pin !== 'end' && 'Pin to right', pin && 'Unpin'].filter(Boolean);
         assert.deepEqual(items, want, `seed ${seed}: the menu of ${key}`);
         const item = items[Math.floor(r() * items.length)];
         log.push(`${item} ${key}`);
         await tab.click(`[role=menuitem]:text-is("${item}")`);
         if (item === 'Sort ascending' || item === 'Sort descending') m.sort = [{ key, dir: item === 'Sort ascending' ? 'asc' : 'desc' }];
         else if (item === 'Unsort') m.sort = m.sort.filter((s) => s.key !== key);
-        else m.pins = pinTo(m.pins, key, item === 'Pin to left' ? 'left' : item === 'Pin to right' ? 'right' : null);
+        else m.pins = pinTo(m.pins, key, item === 'Pin to left' ? 'start' : item === 'Pin to right' ? 'end' : null);
       } else if (kind < 0.9) {
         const from = r() < 0.25 ? '' : randomDay(r);
         const to = r() < 0.25 ? '' : randomDay(r);
@@ -612,11 +612,11 @@ test('an unpinned column goes back to its pivot place: the total column last, th
   const ids = () => tab.evaluate(() => window.grid.getColumnState().columns.map((c) => c.id));
   const start = await ids();
   await tab.evaluate(() => {
-    window.grid.pinColumn('[]0', 'left');
+    window.grid.pinColumn('[]0', 'start');
     window.grid.pinColumn('[]0', null);
   });
   assert.deepEqual(await ids(), start, 'the total sum column last but one again');
-  await tab.evaluate(() => window.grid.pinColumn('fs-pivot-rows', 'right'));
+  await tab.evaluate(() => window.grid.pinColumn('fs-pivot-rows', 'end'));
   await frames(tab);
   await tab.evaluate(() => window.grid.focusCell(-1, 54));
   await tab.keyboard.press('Alt+ArrowDown');
