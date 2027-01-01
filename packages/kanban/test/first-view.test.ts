@@ -36,3 +36,9 @@ test('lanes are rows, and the limit holds for a cell', () => {
   const lanes = { ...options, lane: 'team' as const, lanes: [{ id: 'a', label: 'Red' }, { id: 'b', label: 'Blue' }] };
   assert.deepEqual(rows(kanbanFirstView(lanes, { card: (c) => c.name, rows: 1 })).slice(1), ['Red 2|', 'One &lt;br&gt;;+1;||', 'Blue 1|', '|Done;|']);
 });
+
+test('a card has the board\'s height, and with `auto` the height of its text', () => {
+  const css = (cardHeight: number | 'auto') => /li\{[^}]*\}/.exec(kanbanFirstView({ ...options, cardHeight }, { card: (c) => c.name }))![0];
+  assert.match(css(60), /height:60px/);
+  assert.doesNotMatch(css('auto'), /height:/);
+});

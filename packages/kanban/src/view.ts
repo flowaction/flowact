@@ -12,6 +12,7 @@ import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEd
 import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
 import { cardDates, type CardDate } from './date.ts';
 import { fieldEditor, type CardEditor, type CardEditorFactory, type CardField } from './editor.ts';
+import { cardHeights, ESTIMATE, GAP, type CardHeights } from './heights.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
 import { adoptStyle, BADGE_CSS, BASE_CSS, FIELD_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { noSelection, pruneSelection, selectCard, step, successor, type GridPos, type Selection, type StepKey } from './interaction.ts';
@@ -79,9 +80,12 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
   readonly store: Store<R>;
   /** Creates the view of one card element. */
   readonly card: (el: HTMLElement) => CardView<R>;
-  /** Card height in px. */
-  readonly cardHeight: number;
-  /** Height of a lane's card area in px. Default: four cards. */
+  /**
+   * Card height in px, one for every card, or `'auto'` for cards as tall as what they hold. An `'auto'` card is measured
+   * when it is drawn and whenever its size changes; one not drawn yet counts with an estimate.
+   */
+  readonly cardHeight: number | 'auto';
+  /** Height of a lane's card area in px. Default: four cards, of 96 px each with `cardHeight: 'auto'`. */
   readonly laneHeight?: number;
   /** Column width in px. Default 272. */
   readonly columnWidth?: number;
@@ -225,8 +229,8 @@ export interface Kanban<R> {
    * cannot reorder a cell: its drop slot sits where the sort puts the cards, and a drop writes only the column and lane.
    */
   setSort(keys: readonly SortKey<R>[] | null): void;
-  /** Keeps the card at the top of each cell there. */
-  setCardHeight(px: number): void;
+  /** Changes `cardHeight`. Keeps the card at the top of each cell there. */
+  setCardHeight(height: number | 'auto'): void;
   isCollapsed(kind: CollapseKind, id: Scalar): boolean;
   setCollapsed(kind: CollapseKind, id: Scalar, collapsed: boolean): void;
   /** Shows exactly these columns and lanes collapsed, from `getCollapsed` or saved data. Ids the board does not hold are kept. */
@@ -240,7 +244,6 @@ export interface Kanban<R> {
   destroy(): void;
 }
 
-const GAP = 8;
 const COLLAPSED_WIDTH = 48;
 const DRAG_THRESHOLD = 5;
 const EDGE = 48;
@@ -257,6 +260,8 @@ interface Slot<R> {
   id: Id | null;
   record: R | undefined;
   index: number;
+  /** Put in the page since the last measuring, with `cardHeight: 'auto'`. */
+  fresh: boolean;
   /** The relation count marker, made on first use. */
   marker: HTMLElement | null;
   /** The `cardDate` text and overdue icon, made on first use. */
@@ -324,7 +329,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   const win = doc.defaultView as Window;
   const uid = `fs-kb${++serial}`;
   let config: BoardConfig<R> = options;
-  let cardHeight = options.cardHeight;
+  /** The heights of the cards with `cardHeight: 'auto'`, or null when `cardHeight` is the height of every card. */
+  let heights: CardHeights | null = options.cardHeight === 'auto' ? cardHeights(ESTIMATE) : null;
+  let cardHeight = options.cardHeight === 'auto' ? ESTIMATE : options.cardHeight;
   let slotH = cardHeight + GAP;
   const columnWidth = options.columnWidth ?? 272;
   const hasLanes = options.lane !== undefined;
@@ -344,7 +351,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
    * Four card slots scaled by the theme's `--fs-density`, rounded to whole slots: the card height is an
    * explicit option and does not scale, so a lane of 4 x density slots would end mid-card.
    */
-  const laneDefault = (): number => Math.max(1, Math.round(4 * readDensity(container))) * slotH + GAP;
+  const laneDefault = (): number => Math.max(1, Math.round(4 * readDensity(container))) * (heights ? ESTIMATE + GAP : slotH) + GAP;
   let laneHeight = options.laneHeight ?? laneDefault();
 
   adoptStyle(doc.documentElement, TOKENS_CSS);
@@ -362,6 +369,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   const rtl = win.getComputedStyle(container).direction === 'rtl';
   root.style.direction = rtl ? 'rtl' : 'ltr';
   const KEYS = rtl ? RTL_KEYS : LTR_KEYS;
+  root.classList.toggle('fs-kb-auto', heights !== null);
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', options.label ?? msgs.board);
   const grid = el('div', 'fs-kb-grid', root);
@@ -413,6 +421,12 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   let dirty = false;
   let refreshFrame = 0;
   let scrollFrame = 0;
+  let sizeFrame = 0;
+  /**
+   * What the board last scrolled to, a card or with a null id the drop place, while heights it has not measured yet can
+   * still push it out of view. `at` is where the board and its cells were scrolled then; a scroll elsewhere ends it.
+   */
+  let goal: { readonly id: Id | null; readonly show: () => void; at: string } | null = null;
   let suppressClick = false;
   /** The element a card press landed on. Its touch events keep targeting it after the drag unmounts the card. */
   let pressTarget: EventTarget | null = null;
@@ -646,6 +660,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   /** Returns a card element to the pool; the caller drops it from its cell's map. */
   const release = (slot: Slot<R>): void => {
     slot.id = null;
+    sizes.unobserve(slot.el);
     slot.el.remove();
     spare.push(slot);
   };
@@ -663,14 +678,101 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       cardEl.setAttribute('role', 'listitem');
       cardEl.setAttribute('aria-labelledby', cardEl.id);
       cv.canvas.append(cardEl);
-      slot = { el: cardEl, view: factory(cardEl), id: null, record: undefined, index: -1, marker: null, date: null };
+      slot = { el: cardEl, view: factory(cardEl), id: null, record: undefined, index: -1, fresh: false, marker: null, date: null };
       slotOf.set(cardEl, slot);
     } else {
       cv.canvas.append(slot.el);
       slot.record = undefined;
     }
+    if (heights) measure(slot);
     return slot;
   };
+
+  const heightOf = (id: Id): number => heights?.of(id) ?? cardHeight;
+  /** Where card `index` of `ids` starts below the first card's top, with no drop place among them. */
+  const startOf = (ids: readonly Id[], index: number): number => heights?.start(ids, index) ?? index * slotH;
+  /** The index the drop place has in the cell, or -1. */
+  const gapOf = (cv: CellView<R>): number =>
+    drag.kind === 'drag' && drag.target?.lane === cv.lane && drag.target.column === cv.column ? drag.target.index : -1;
+  /** The height of the drop place: that of the card the drag started from. */
+  const dropHeight = (): number => (drag.kind === 'drag' ? heightOf(drag.from) : cardHeight);
+  /** Where card `index` is drawn on the cell's canvas, below the drop place when that comes first. */
+  const topOf = (cv: CellView<R>, index: number): number => {
+    const gap = gapOf(cv);
+    return GAP + startOf(shown(cv.lane, cv.column), index) + (gap >= 0 && index >= gap ? dropHeight() + GAP : 0);
+  };
+  /** Puts the cell's mounted cards and its drop place where the heights say, and sizes the canvas. */
+  const place = (cv: CellView<R>): void => {
+    cv.canvas.style.height = `${topOf(cv, shown(cv.lane, cv.column).length)}px`;
+    for (const slot of cv.slots.values()) slot.el.style.transform = `translateY(${topOf(cv, slot.index)}px)`;
+    const gap = gapOf(cv);
+    if (gap < 0) return;
+    ph.style.height = `${dropHeight()}px`;
+    ph.style.transform = `translateY(${GAP + startOf(shown(cv.lane, cv.column), gap)}px)`;
+  };
+
+  /** Starts measuring a card. Observed anew for each record, since a size that stays the same is not reported. */
+  const measure = (slot: Slot<R>): void => {
+    slot.fresh = true;
+    sizes.observe(slot.el, { box: 'border-box' });
+  };
+  /** Where the board and its cells are scrolled. */
+  const scrolled = (): string => [root.scrollLeft, root.scrollTop, ...cells.flat().map((cv) => cv.el.scrollTop)].join();
+  /**
+   * The card that keeps its place on the screen while heights change: the one the board scrolled to, else the first in
+   * view, before one that came with this draw and that nobody has seen. None in a cell at its top, which stays there.
+   */
+  const held = (cv: CellView<R>): Slot<R> | undefined => {
+    const { scrollTop } = cv.el;
+    if (!heights || !scrollTop || !cv.slots.size) return undefined;
+    const aimed = goal && goal.id !== null && cv.slots.get(goal.id);
+    if (aimed) return aimed;
+    const box = root.getBoundingClientRect();
+    const canvas = cv.canvas.getBoundingClientRect().top;
+    const from = Math.max(scrollTop, box.top + root.clientTop - canvas);
+    const to = Math.min(scrollTop + cv.el.clientHeight, box.bottom - canvas);
+    const seen = [...cv.slots.values()]
+      .filter((slot) => slot.id !== null && topOf(cv, slot.index) < to && topOf(cv, slot.index) + heights!.of(slot.id) > from)
+      .sort((a, b) => a.index - b.index);
+    return seen.find((slot) => !slot.fresh) ?? seen[0];
+  };
+  /**
+   * The sizes of the drawn cards, the first ones and every later change: content, text written after `update` by a
+   * framework, a font, a column width. It runs after layout and before the frame is drawn, so cards move to their right
+   * place before they are seen. Cards that came into view by it are drawn in the next frame: put in here, they would be
+   * observed too late for this one, which browsers report as an error.
+   */
+  const sizes = new ResizeObserver((entries) => {
+    if (!heights) return;
+    const next = new Map<Id, number>();
+    const keep = cells.flat().flatMap((cv) => {
+      const slot = held(cv);
+      return slot ? [{ cv, slot, top: topOf(cv, slot.index) }] : [];
+    });
+    for (const e of entries) {
+      const slot = slotOf.get(e.target);
+      // Whole px, so text stays sharp. A card of a hidden board, or one taken out, has none and keeps the height it had.
+      const h = Math.ceil(e.borderBoxSize[0]?.blockSize ?? 0);
+      if (!slot || slot.id === null || !h) continue;
+      slot.fresh = false;
+      next.set(slot.id, h);
+    }
+    if (!heights.set(next)) return;
+    for (const cv of cells.flat()) place(cv);
+    for (const { cv, slot, top } of keep) {
+      const by = topOf(cv, slot.index) - top;
+      if (by) cv.el.scrollTop += by;
+    }
+    if (goal) {
+      goal.show();
+      goal.at = scrolled();
+    }
+    sizeFrame ||= win.requestAnimationFrame(() => {
+      sizeFrame = 0;
+      paint();
+      if (drag.kind === 'drag' && drag.via === 'pointer') retarget();
+    });
+  });
 
   /** The one card in the tab order: the focused card, else the first card of the first open cell. */
   const tabbable = (): Id | null => {
@@ -700,20 +802,20 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       const { lane: li, column: ci } = cv;
       const ids = shown(li, ci);
       cv.el.tabIndex = cv === tabCell ? 0 : -1;
-      const gap = target && target.lane === li && target.column === ci ? target.index : -1;
+      const gap = gapOf(cv);
       // A cell with no card takes focus itself, and NVDA keeps the arrow keys on a focused `list` but not on a `listbox`,
       // which it says as a list too.
       cv.el.setAttribute('role', ids.length || gap >= 0 ? 'list' : 'listbox');
       if (blocked && gap >= 0) cv.el.dataset.drop = 'blocked';
       else delete cv.el.dataset.drop;
-      cv.canvas.style.height = `${(ids.length + (gap >= 0 ? 1 : 0)) * slotH + GAP}px`;
       const want = new Map<Id, number>();
       if (open(li, ci) && r.height > 0 && r.right > left && r.left < right) {
         const from = Math.max(0, top - r.top) + scrollTop;
         const to = Math.min(r.height, bottom - r.top) + scrollTop;
         if (to > from) {
-          const end = Math.min(ids.length, Math.ceil(to / slotH) + 1);
-          for (let i = Math.max(0, Math.floor((from - GAP) / slotH) - 1); i < end; i++) want.set(ids[i] as Id, i);
+          // A card below the drop place is drawn lower than `ids` says, so the range starts that much higher.
+          const { start, end } = heights?.range(ids, from - GAP - (gap >= 0 ? dropHeight() + GAP : 0), to) ?? { start: Math.max(0, Math.floor((from - GAP) / slotH) - 1), end: Math.min(ids.length, Math.ceil(to / slotH) + 1) };
+          for (let i = start; i < end; i++) want.set(ids[i] as Id, i);
         }
       }
       // The tab stop stays mounted so focus and the tab order survive scrolling it out of view.
@@ -738,8 +840,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
           slot.id = id;
           cv.slots.set(id, slot);
         }
-        slot.el.style.transform = `translateY(${GAP + (gap >= 0 && i >= gap ? i + 1 : i) * slotH}px)`;
-        slot.el.style.height = `${cardHeight}px`;
+        slot.el.style.height = heights ? '' : `${cardHeight}px`;
         slot.el.dataset.id = String(id);
         slot.el.tabIndex = id === tab ? 0 : -1;
         slot.el.setAttribute('aria-posinset', String(i + 1));
@@ -761,9 +862,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       }
       if (gap >= 0) {
         if (ph.parentElement !== cv.canvas) cv.canvas.append(ph);
-        ph.style.transform = `translateY(${GAP + gap * slotH}px)`;
         order.splice(above, 0, ph);
       }
+      place(cv);
       // The page order is the screen order, after a scroll recycled the elements out of it (WCAG 1.3.2).
       placeInOrder(order);
     }
@@ -849,6 +950,8 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     if (destroyed) return;
     dirty = false;
     win.cancelAnimationFrame(refreshFrame);
+    goal = null;
+    heights?.prune((id) => store.has(id));
     // Closing first puts focus back on the card, so the focus handling below passes it on.
     if (editing && !store.has(editing.id)) {
       closeEditor();
@@ -973,20 +1076,34 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
 
   const placeOf = (t: GridPos): CardPlace => ({ column: board.columns[t.column]?.id ?? null, lane: board.lanes[t.lane]?.id ?? null, index: t.index });
 
-  const scrollCellTo = (li: number, ci: number, index: number): void => {
+  /** Scrolls the cell so a card or drop place of `height` at `index` is in view. */
+  const scrollCellTo = (li: number, ci: number, index: number, height: number): void => {
     const cv = cells[li]?.[ci];
     if (!cv) return;
-    const y = GAP + index * slotH;
+    const y = GAP + startOf(shown(li, ci), index);
+    const end = y + height + GAP - cv.el.clientHeight;
     if (y - GAP < cv.el.scrollTop) cv.el.scrollTop = y - GAP;
-    else if (y + cardHeight + GAP > cv.el.scrollTop + cv.el.clientHeight) cv.el.scrollTop = y + cardHeight + GAP - cv.el.clientHeight;
+    // A card taller than its cell shows its top.
+    else if (end > cv.el.scrollTop) cv.el.scrollTop = heights ? Math.min(end, y - GAP) : end;
+  };
+  const showDrop = (): void => {
+    if (drag.kind !== 'drag' || !drag.target) return;
+    scrollCellTo(drag.target.lane, drag.target.column, drag.target.index, dropHeight());
   };
 
   /** Scrolls the card's cell, then the board, so the card is in view below the sticky column headers, and mounts it. */
   const reveal = (id: Id): boolean => {
+    if (!bring(id)) return false;
+    paint();
+    if (heights) goal = { id, show: () => void bring(id), at: scrolled() };
+    return true;
+  };
+  const bring = (id: Id): boolean => {
     const p = where.get(id);
     const cv = p && cells[p.lane]?.[p.column];
     if (!p || !cv || !open(p.lane, p.column)) return false;
-    scrollCellTo(p.lane, p.column, p.index);
+    const height = heightOf(id);
+    scrollCellTo(p.lane, p.column, p.index, height);
     const box = root.getBoundingClientRect();
     const view = {
       top: box.top + root.clientTop + (colHeads[0]?.el.offsetHeight ?? 0),
@@ -995,8 +1112,8 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       right: box.left + root.clientLeft + root.clientWidth,
     };
     const cell = cv.el.getBoundingClientRect();
-    const top = cv.canvas.getBoundingClientRect().top + GAP + p.index * slotH;
-    const bottom = top + cardHeight;
+    const top = cv.canvas.getBoundingClientRect().top + GAP + startOf(shown(p.lane, p.column), p.index);
+    const bottom = top + height;
     if (top < view.top) root.scrollTop -= view.top - top;
     else if (bottom > view.bottom) root.scrollTop += Math.min(bottom - view.bottom, top - view.top);
     // Inline x runs from the start edge, so a cell wider than the view shows its start in both directions.
@@ -1004,7 +1121,6 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     const dx = cs < vs ? cs - vs : ce > ve ? Math.min(ce - ve, cs - vs) : 0;
     // Horizontal scroll is only ever moved by a physical delta: rtl `scrollLeft` origins have differed between engines, deltas have not.
     root.scrollLeft += rtl ? -dx : dx;
-    paint();
     return true;
   };
 
@@ -1171,6 +1287,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     const d: Extract<Drag, { kind: 'drag' }> = { kind: 'drag', via, from: id, name, ids: [], moving: new Set(), rest: [], target: null, x, y, ghost };
     liftCards(d, ids);
     drag = d;
+    goal = null;
     showNotice(null);
     if (via === 'keyboard') {
       const before = (board.cells[p.lane]?.[p.column]?.ids ?? []).slice(0, p.index).filter((x) => !d.moving.has(x)).length;
@@ -1203,9 +1320,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     const cv = cellEl ? cellOf.get(cellEl) : undefined;
     if (!cv || !open(cv.lane, cv.column)) return null;
     if (config.sort?.length) return { lane: cv.lane, column: cv.column, index: sortedSlot(drag, cv.lane, cv.column) };
-    const n = board.cells[cv.lane]?.[cv.column]?.ids.length ?? 0;
+    const ids = board.cells[cv.lane]?.[cv.column]?.ids ?? [];
     const offset = y - cv.canvas.getBoundingClientRect().top - GAP;
-    const above = Math.max(0, Math.min(n, Math.floor((offset - cardHeight / 2) / slotH) + 1));
+    const above = heights?.above(ids, offset) ?? Math.max(0, Math.min(ids.length, Math.floor((offset - cardHeight / 2) / slotH) + 1));
     const lifted = drag.ids.filter((id) => {
       const p = where.get(id);
       return p?.lane === cv.lane && p.column === cv.column && p.index < above;
@@ -1499,10 +1616,12 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
         const to = sorted ? step({ ...from, index: 0 }, k, (l, c) => (open(l, c) ? 1 : 0), board.lanes.length, board.columns.length) : step(from, k, (l, c) => (open(l, c) ? (d.rest[l]?.[c]?.length ?? 0) + 1 : 0), board.lanes.length, board.columns.length);
         const stay = sorted && to.lane === from.lane && to.column === from.column;
         d.target = sorted ? { ...to, index: sortedSlot(d, to.lane, to.column) } : to;
-        scrollCellTo(d.target.lane, d.target.column, d.target.index);
+        showDrop();
         paint();
         ph.focus({ preventScroll: true });
-        ph.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const intoView = (): void => ph.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        intoView();
+        if (heights) goal = { id: null, show: () => (showDrop(), intoView()), at: scrolled() };
         announce(stay ? `${slotText(d.target, d)} ${msgs.sorted}` : slotText(d.target, d));
       } else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
@@ -1566,6 +1685,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     (e) => {
       const cv = e.target === root ? undefined : cellOf.get(e.target as Element);
       if (e.target !== root && !cv) return;
+      if (goal && goal.at !== scrolled()) goal = null;
       paint(cv);
       if (drag.kind === 'drag' && drag.via === 'pointer') retarget();
     },
@@ -1623,16 +1743,29 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       config = keys ? { ...rest, sort: keys } : rest;
       refresh();
     },
-    setCardHeight(px) {
-      const ratio = (px + GAP) / slotH;
-      const tops = cells.flat().map((cv) => [cv, cv.el.scrollTop] as const);
-      cardHeight = px;
-      slotH = px + GAP;
+    setCardHeight(next) {
+      if (next === 'auto' && heights) return;
+      /** The card at the top of each cell, and how much of it is scrolled away. */
+      const tops = cells.flat().map((cv) => {
+        const ids = shown(cv.lane, cv.column);
+        const { scrollTop } = cv.el;
+        const i = heights?.at(ids, scrollTop) ?? Math.floor(scrollTop / slotH);
+        const size = startOf(ids, i + 1) - startOf(ids, i);
+        return [cv, ids, i, size ? (scrollTop - startOf(ids, i)) / size : 0] as const;
+      });
+      // The cards start from the height they had, so a board that turns to 'auto' moves only by what it measures.
+      heights = next === 'auto' ? cardHeights(cardHeight) : null;
+      sizes.disconnect();
+      for (const slot of cells.flat().flatMap((cv) => [...cv.slots.values()])) if (heights) measure(slot);
+      if (next !== 'auto') cardHeight = next;
+      slotH = cardHeight + GAP;
+      goal = null;
+      root.classList.toggle('fs-kb-auto', heights !== null);
       if (options.laneHeight === undefined) laneHeight = laneDefault();
-      ph.style.height = `${px}px`;
+      ph.style.height = `${cardHeight}px`;
       decorate();
       paint();
-      for (const [cv, top] of tops) cv.el.scrollTop = Math.round(top * ratio);
+      for (const [cv, ids, i, part] of tops) cv.el.scrollTop = Math.round(startOf(ids, i) + part * (startOf(ids, i + 1) - startOf(ids, i)));
       paint();
     },
     isCollapsed: (kind, id) => collapsed[kind].has(id),
@@ -1649,7 +1782,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       unsubscribe();
       offTheme();
       resize.disconnect();
+      sizes.disconnect();
       win.cancelAnimationFrame(refreshFrame);
+      win.cancelAnimationFrame(sizeFrame);
       releaseAll();
       for (const slot of spare.splice(0)) slot.view.destroy();
       root.remove();
@@ -1661,6 +1796,6 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     decorate();
     paint();
   });
-  STATE.set(kanban as Kanban<unknown>, () => [options, defs, cardHeight, laneHeight, dateOf, related, msgs, rtl, root] as KanbanState<unknown>);
+  STATE.set(kanban as Kanban<unknown>, () => [options, defs, heights ? 'auto' : cardHeight, laneHeight, dateOf, related, msgs, rtl, root] as KanbanState<unknown>);
   return kanban;
 }

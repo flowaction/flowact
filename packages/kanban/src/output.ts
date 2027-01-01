@@ -7,6 +7,7 @@ import type { Id } from '@flowact/data';
 import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type Font, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText } from '@flowact/export';
 import type { WipState } from './board.ts';
+import { GAP } from './heights.ts';
 import { STATE, type KanbanState } from './state.ts';
 import type { Kanban } from './view.ts';
 
@@ -52,7 +53,6 @@ const THEME = {
 type ThemeName = keyof typeof THEME;
 
 /** The screen's sizes (view.ts, style.ts) in px. */
-const GAP = 8;
 const COLUMN_PX = 272;
 const COLLAPSED_PX = 48;
 const HEAD_PX = 40;
@@ -86,8 +86,9 @@ const longHex = (c: string): string => (/^#[\da-f]{3,4}$/i.test(c) ? `#${[...c.s
  * The board as a scene of what its screen draws: the column headers with their
  * counts and WIP state, then each lane's header and cells with every card the cell holds, in board order. A collapsed
  * column keeps its narrow width and draws no cards; a collapsed lane draws its header only. In an `rtl` board the scene
- * mirrors as the screen does. Selection, focus, drag and the editor are not drawn. Must be called where the board is,
- * in a browser, with the board shown: a card without a `card` template draws the text its screen `card` view writes.
+ * mirrors as the screen does. With `cardHeight: 'auto'` every card is measured, the ones not on screen too, and a card
+ * is taller than on screen where its text in the scene's font needs it. Selection, focus, drag and the editor are not
+ * drawn. Must be called where the board is, in a browser, with the board shown: a card without a `card` template draws the text its screen `card` view writes.
  */
 export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>): Scene {
   const state = STATE.get(kanban as Kanban<unknown>);
@@ -101,7 +102,6 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
   const board = kanban.getBoard();
   const hasLanes = opts.lane !== undefined;
   const columnWidth = opts.columnWidth ?? COLUMN_PX;
-  const slotH = cardHeight + GAP;
 
   const theme = options.theme ?? 'screen';
   const css = theme === 'screen' ? root.ownerDocument.defaultView!.getComputedStyle(root) : null;
@@ -142,6 +142,7 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
   // The screen card view writes each card's text into an element of the board for the length of one read.
   const probe = root.ownerDocument.createElement('div');
   probe.className = 'fs-kb-card';
+  if (cardHeight === 'auto') probe.style.width = `${columnWidth - 2 * GAP}px`;
   root.append(probe);
   // An element not rendered gives no `innerText`: its card view's lines run together as `textContent`, or are dropped.
   if (!probe.checkVisibility({ visibilityProperty: true })) {
@@ -166,6 +167,38 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
     // A framework flush can run a pending update that recreates the board, taking the probe out of the document.
     if (!probe.isConnected) throw new RangeError('kanbanScene read card text from a board that a card view flush recreated');
     return probe.innerText;
+  };
+
+  /** What a card draws. Its text is laid out only to measure it, and again where it is drawn. */
+  interface Look {
+    readonly id: Id;
+    readonly record: R;
+    readonly lines: readonly string[];
+    readonly rel: number;
+    readonly date: string;
+    readonly late: boolean;
+    readonly height: number;
+  }
+  const textRoom = (w: number, rel: number): number => w - padX - (rel ? REL_PAD + cardBorder : padX);
+  const look = (id: Id, index: number, w: number): Look | undefined => {
+    const record = store.get(id);
+    if (record === undefined) return undefined;
+    const lines = read(record, index).split('\n').map((s) => s.trim()).filter(Boolean);
+    const rel = related.get(id)?.size ?? 0;
+    const [date, late] = dateOf?.(record) ?? ['', false];
+    let height = cardHeight === 'auto' ? 0 : cardHeight;
+    if (cardHeight === 'auto') {
+      // The relation count and the date are the board's own and change the card's padding, so they are in for the measure.
+      const own = [rel && 'fs-kb-rel', date && 'fs-kb-date'].filter(Boolean).map((cls) => Object.assign(root.ownerDocument.createElement('span'), { className: cls }));
+      probe.append(...own);
+      height = probe.offsetHeight;
+      for (const e of own) e.remove();
+      if (!options.card) {
+        const n = lines.reduce((sum, s) => sum + text(s, 0, 0, { size: TEXT_PX, fill: fg, maxWidth: textRoom(w, rel), maxLines: Infinity }).length, 0);
+        height = Math.max(height, Math.ceil(padY + n * line(TEXT_PX) + (date ? DATE_PAD + cardBorder : padY)));
+      }
+    }
+    return { id, record, lines, rel, date, late, height };
   };
 
   const items: SceneItem[] = [];
@@ -227,22 +260,36 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
         if (kanban.isCollapsed('lane', lane.id)) return;
       }
       const open = board.columns.map((c) => !kanban.isCollapsed('column', c.id));
-      const most = Math.max(0, ...board.cells[li]!.map((c, ci) => (open[ci] ? c.ids.length : 0)));
-      const h = Math.max(laneHeight, most * slotH + GAP);
+      const looks = board.cells[li]!.map((c, ci) => (open[ci] ? c.ids.map((id, i) => look(id, i, widths[ci]! - 2 * GAP)) : []));
+      /** The top and bottom of each card of each cell, from the lane's top. */
+      const spans = looks.map((cell) => {
+        let end = 0;
+        return cell.map((l) => {
+          const top = end + GAP;
+          end = top + (l?.height ?? (cardHeight === 'auto' ? -GAP : cardHeight));
+          return [top, end] as const;
+        });
+      });
+      const h = Math.max(laneHeight, ...spans.map((cell) => (cell.at(-1)?.[1] ?? 0) + GAP));
       board.columns.forEach((col, ci) => {
         const cell = board.cells[li]![ci]!;
         const at = xs[ci]!;
         const w = widths[ci]!;
         const cellItems: SceneItem[] = [{ kind: 'rect', x: x(at, w), y, width: w, height: h, radius: cellRadius, fill: color('--fs-kb-cell') }];
         if (cell.wip !== 'ok') cellItems.push({ kind: 'rect', x: x(at, w) + RING / 2, y: y + RING / 2, width: w - RING, height: h - RING, radius: Math.max(0, cellRadius - RING / 2), stroke: cell.wip === 'at' ? warn : over, strokeWidth: RING });
-        if (open[ci]) cell.ids.forEach((id, i) => {
-          const record = store.get(id);
-          if (record !== undefined) cellItems.push(card(id, record, i, at + GAP, y + GAP + i * slotH, w - 2 * GAP));
+        looks[ci]!.forEach((l, i) => {
+          if (l) cellItems.push(card(l, i, at + GAP, y + spans[ci]![i]![0], w - 2 * GAP));
         });
         const name = hasLanes ? `${col.label}, ${lane.label}` : col.label;
         items.push({ kind: 'group', role: 'figure', name: msgs.cell(name, cell.ids.length, cell.count, cell.limit, cell.wip === 'ok' ? '' : msgs.wip(cell.wip, false)), items: cellItems });
       });
-      for (let i = 1; i <= most; i++) rows.push(y + GAP + i * slotH - GAP / 2);
+      // A page breaks where it cuts no card of any cell. With cards of one height that is below every card.
+      let reach = 0;
+      for (const [top, end] of spans.flat().sort((a, b) => a[0] - b[0])) {
+        if (reach && top > reach) rows.push(y + reach + Math.min(GAP, top - reach) / 2);
+        reach = Math.max(reach, end);
+      }
+      if (reach) rows.push(y + reach + GAP / 2);
       y += h;
       rows.push(y);
     });
@@ -253,27 +300,23 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
   }
 
   /** A card at the inline start offset `at` and `top`: its box, its content, its relation count and date. */
-  function card(id: Id, record: R, index: number, at: number, top: number, w: number): SceneItem {
-    const said = read(record, index);
-    const lines = said.split('\n').map((s) => s.trim()).filter(Boolean);
-    const box = { x: x(at, w), y: top, width: w, height: cardHeight };
-    const rel = related.get(id)?.size ?? 0;
-    const [date, late] = dateOf?.(record) ?? ['', false];
+  function card({ id, record, lines, rel, date, late, height }: Look, index: number, at: number, top: number, w: number): SceneItem {
+    const box = { x: x(at, w), y: top, width: w, height };
     const inner: SceneItem[] = [];
     if (options.card) inner.push(...options.card({ id, record, index, box }));
     else {
-      const room = w - padX - (rel ? REL_PAD + cardBorder : padX);
+      const room = textRoom(w, rel);
       let ty = top + padY;
       for (const s of lines) {
-        if (ty >= top + cardHeight) break;
+        if (ty >= top + height) break;
         const laid = text(s, at + padX, ty, { size: TEXT_PX, fill: color('--fs-kb-text'), maxWidth: room, maxLines: Infinity });
         inner.push(...laid);
         ty += laid.length * line(TEXT_PX);
       }
     }
     if (rel) inner.push(...text(`${REL_MARK}${rel}`, at + w - padX, top + padY, { size: SMALL_PX, fill: muted, anchor: 'end' }));
-    if (date) inner.push(...text(date, at + padX, top + cardHeight - cardBorder - DATE_BOTTOM - line(SMALL_PX), { size: SMALL_PX, fill: late ? lateFill : muted, maxWidth: w - 2 * padX, auto: true }));
-    const edge: SceneItem[] = cardLine ? [{ kind: 'rect', x: box.x + cardBorder / 2, y: top + cardBorder / 2, width: w - cardBorder, height: cardHeight - cardBorder, radius: Math.max(0, cardRadius - cardBorder / 2), stroke: cardLine, strokeWidth: cardBorder }] : [];
+    if (date) inner.push(...text(date, at + padX, top + height - cardBorder - DATE_BOTTOM - line(SMALL_PX), { size: SMALL_PX, fill: late ? lateFill : muted, maxWidth: w - 2 * padX, auto: true }));
+    const edge: SceneItem[] = cardLine ? [{ kind: 'rect', x: box.x + cardBorder / 2, y: top + cardBorder / 2, width: w - cardBorder, height: height - cardBorder, radius: Math.max(0, cardRadius - cardBorder / 2), stroke: cardLine, strokeWidth: cardBorder }] : [];
     return {
       kind: 'group',
       role: 'figure',

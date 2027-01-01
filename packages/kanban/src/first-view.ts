@@ -33,7 +33,8 @@ export function kanbanFirstView<R>(options: Omit<KanbanOptions<R>, 'card' | 'edi
       label: options.label ?? options.messages?.board ?? DEFAULT_MESSAGES.board,
       columns: board.columns.map((c) => ({ header: `${c.label} ${c.limit === null ? c.count : `${c.count} / ${c.limit}`}`, width: options.columnWidth ?? 272 })),
       rows,
-      itemHeight: options.cardHeight,
+      // Without it a card is as tall as its text.
+      ...(options.cardHeight !== 'auto' && { itemHeight: options.cardHeight }),
     },
     first,
   );

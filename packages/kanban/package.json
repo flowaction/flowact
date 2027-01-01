@@ -30,7 +30,8 @@
     "@flowact/export": "workspace:*",
     "@flowact/time": "workspace:*",
     "@flowact/time-editor": "workspace:*",
-    "@flowact/ui-css": "workspace:*"
+    "@flowact/ui-css": "workspace:*",
+    "@flowact/virtual": "workspace:*"
   },
   "flowact": {
     "allow": [
@@ -39,7 +40,8 @@
       "@flowact/export",
       "@flowact/time",
       "@flowact/time-editor",
-      "@flowact/ui-css"
+      "@flowact/ui-css",
+      "@flowact/virtual"
     ],
     "forbid": [
       "@mui/*",

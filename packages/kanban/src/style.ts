@@ -48,6 +48,10 @@ position:relative;overflow:auto;height:100%;box-sizing:border-box;background:var
 .fs-kb-name{flex:none;font-size:14px;font-weight:500;line-height:1.35;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .fs-kb-labels{display:flex;flex-wrap:wrap;gap:4px;flex:none;max-height:var(--fs-badge-h,20px);overflow:hidden}
 .fs-kb-tag{--_t:var(--_c,var(--fs-kb-muted));background:color-mix(in oklab,var(--_t) 15%,var(--fs-kb-card));color:color-mix(in oklab,var(--_t) 48%,var(--fs-tag-ink,var(--fs-kb-text)))}
+/* The board keeps the place itself while it measures. The gutter stays, so a bar that comes does not wrap the cards anew. */
+.fs-kb-auto .fs-kb-cell{overflow-anchor:none;scrollbar-gutter:stable}
+.fs-kb-auto .fs-kb-name{-webkit-line-clamp:none}
+.fs-kb-auto .fs-kb-labels{max-height:none}
 .fs-kb-progress{flex:none;height:4px;border-radius:2px;background:var(--fs-muted,var(--fs-kb-cell));overflow:hidden}
 .fs-kb-progress>i{display:block;height:100%;border-radius:inherit;background:var(--fs-kb-accent)}
 .fs-kb-meta{display:flex;align-items:center;gap:12px;flex:none;min-height:24px;margin-top:auto}

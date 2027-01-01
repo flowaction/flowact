@@ -165,7 +165,7 @@ export interface Kanban<R> {
     setLanes(lanes: readonly KanbanLane[]): void;
     setFilter(filter: ((record: R) => boolean) | undefined): void;
     setSort(keys: readonly SortKey<R>[] | null): void;
-    setCardHeight(px: number): void;
+    setCardHeight(height: number | 'auto'): void;
     isCollapsed(kind: CollapseKind, id: Scalar): boolean;
     setCollapsed(kind: CollapseKind, id: Scalar, collapsed: boolean): void;
     setCollapsed(collapsed: KanbanCollapsed): void;
@@ -261,7 +261,7 @@ export interface KanbanMessages {
 export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
     readonly store: Store<R>;
     readonly card: (el: HTMLElement) => CardView<R>;
-    readonly cardHeight: number;
+    readonly cardHeight: number | 'auto';
     readonly laneHeight?: number;
     readonly columnWidth?: number;
     readonly label?: string;
