@@ -1294,7 +1294,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     for (const m of members) {
       if (changed.has(m.id)) continue;
       const got = of(over, m);
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       for (const o of got) {
         ops.push(o);
         if (o.op === 'remove') changed.set(o.id, undefined);
@@ -4540,7 +4540,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         places.map((at) => at.occ),
         (over, m) => editOccurrence(over, writer, m, m.instance ? scope : 'this', changeOf(places.find((at) => at.occ === m)!)),
       );
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       went = got.done;
       return got.ops;
     };
@@ -4561,7 +4561,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     } catch (err) {
       return announce(timeRefusal(err));
     }
-    if (!('refused' in ops)) commit(ops);
+    if (!('kind' in ops)) commit(ops);
   }
 
   /**
@@ -4592,8 +4592,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
             alert.textContent = result;
             return;
           }
-          if ('refused' in result) {
-            alert.textContent = (result.refused === 'rdate' ? msgs.rdateRefused : msgs.scopeRefused)(label);
+          if ('kind' in result) {
+            alert.textContent = (result.kind === 'rdate' ? msgs.rdateRefused : msgs.scopeRefused)(label);
             return;
           }
           settled = true;
@@ -4646,7 +4646,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     /** Every member's delete under one scope, which only the ones that repeat read. */
     const under = (scope: EditScope): PatchOp<R>[] | EditRefusal => {
       const got = groupOps(ordered, (over, m) => deleteOccurrence(over, writer, m, m.instance ? scope : 'this'));
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       went = got.done;
       return got.ops;
     };

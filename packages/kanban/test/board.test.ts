@@ -118,7 +118,7 @@ test('a sorted board moves a card by writing only the column or lane that change
   assert.deepEqual(ok(b.planMove(['a'], { column: 'todo', lane: 'x', index: 3 })).patches, [], 'no reorder inside a cell');
   assert.deepEqual(ok(b.planMove(['h'], { column: 'todo', lane: 'y', index: 0 })).patches, [{ id: 'h', patch: { status: 'todo' } }]);
   assert.deepEqual(ok(b.planMove(['g'], { column: 'done', lane: 'x', index: 0 })).patches, [{ id: 'g', patch: { team: 'x' } }]);
-  assert.equal(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'x', index: 0 })).reason, 'wip', 'WIP limits still hold');
+  assert.equal(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'x', index: 0 })).kind, 'wip', 'WIP limits still hold');
   const plan = ok(b.planMove(['a', 'h'], { column: 'todo', lane: 'x', index: 0 }));
   assert.deepEqual(plan.patches, [{ id: 'h', patch: { status: 'todo', team: 'x' } }], 'a moved card already in the cell is not written');
   applyMove(s, plan);
@@ -470,15 +470,15 @@ for (const filtered of [false, true]) {
         const breach = (colIn > 0 && limit?.max !== undefined && colCount + colIn > limit.max) || (cellIn > 0 && limit?.perLane?.get(lane) !== undefined && cellCount + cellIn > limit.perLane.get(lane)!);
 
         if (!COLUMNS.includes(column)) {
-          assert.equal(refusal(plan).reason, 'unknown-column');
+          assert.equal(refusal(plan).kind, 'unknown-column');
           continue;
         }
         if (!LANES.includes(lane)) {
-          assert.equal(refusal(plan).reason, 'unknown-lane');
+          assert.equal(refusal(plan).kind, 'unknown-lane');
           continue;
         }
         if (breach && limit?.policy === 'block') {
-          assert.equal(refusal(plan).reason, 'wip', `seed ${seed} step ${step}`);
+          assert.equal(refusal(plan).kind, 'wip', `seed ${seed} step ${step}`);
           hits.wip++;
           continue;
         }

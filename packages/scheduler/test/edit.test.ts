@@ -98,7 +98,7 @@ test('a new rule with "following" keeps the old rule before the instance; the ne
   const win = { from: at('2026-03-01'), to: at('2026-06-01') };
   const fourth = occurrences(src, win)[3] as Occurrence;
   assert.equal(fmt(fourth.start), '2026-03-09 09:00');
-  assert.deepEqual(editOccurrence(src, writer(), fourth, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=1', exdate: [] }), { refused: 'unshiftable-rule' }, 'its one Monday is before the instance');
+  assert.deepEqual(editOccurrence(src, writer(), fourth, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=1', exdate: [] }), { kind: 'unshiftable-rule' }, 'its one Monday is before the instance');
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), fourth, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4', exdate: [] }))));
   assert.deepEqual(occurrences(src, win).map((o) => fmt(o.start).slice(0, 10)), ['2026-03-02', '2026-03-04', '2026-03-06', '2026-03-09', '2026-03-16', '2026-03-23']);
   assert.equal(s.get('n0')?.rrule, 'FREQ=WEEKLY;COUNT=3;BYDAY=MO');
@@ -126,10 +126,10 @@ test('a series with RDATE draws those instances, refuses "following" edits and d
   assert.deepEqual(drawn.map((o) => `${fmt(o.start)} ${fmt(o.end)} ${fmt(o.instance!.start)}`), ['2026-03-02', '2026-03-05', '2026-03-09', '2026-03-16', '2026-03-19', '2026-03-23'].map((d) => `${d} 09:00 ${d} 10:00 ${d} 09:00`));
   const [first, , second] = drawn as Occurrence[];
   const later = retime(second!.start + HOUR, second!.end + HOUR);
-  assert.deepEqual(editOccurrence(src, writer(), second!, 'following', later), { refused: 'rdate' });
-  assert.deepEqual(editOccurrence(src, writer(), second!, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=TU', exdate: [] }), { refused: 'rdate' }, 'with a new rule');
+  assert.deepEqual(editOccurrence(src, writer(), second!, 'following', later), { kind: 'rdate' });
+  assert.deepEqual(editOccurrence(src, writer(), second!, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=TU', exdate: [] }), { kind: 'rdate' }, 'with a new rule');
   assert.deepEqual(applied(editOccurrence(src, writer(), second!, 'this', later)), [{ op: 'add', record: { id: 'n0', start: at('2026-03-09 10:00'), end: at('2026-03-09 11:00'), rid: { series: 's', start: at('2026-03-09 09:00') } } }]);
-  assert.deepEqual(deleteOccurrence(src, writer(), second!, 'following'), { refused: 'rdate' }, 'the cut would keep the 03-19 RDATE');
+  assert.deepEqual(deleteOccurrence(src, writer(), second!, 'following'), { kind: 'rdate' }, 'the cut would keep the 03-19 RDATE');
   assert.deepEqual(applied(deleteOccurrence(src, writer(), first!, 'following')), [{ op: 'remove', id: 's' }], 'from the first instance it deletes the whole series');
   assert.deepEqual(deleteOccurrence(src, writer(), second!, 'this'), [{ op: 'update', id: 's', record: { ...s.get('s')!, exdate: [at('2026-03-09 09:00')] } }]);
   assert.deepEqual(deleteOccurrence(src, writer(), second!, 'all'), [{ op: 'remove', id: 's' }]);
@@ -252,7 +252,7 @@ test('all: the rule moves when it can represent the moved series, and the helper
     const [first] = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') }) as [Occurrence];
     const delta = days * DAY + hours * HOUR;
     const out = editOccurrence(src, writer(), first, 'all', retime(first.start + delta, first.end + delta));
-    if (result === null) assert.deepEqual(out, { refused: 'unshiftable-rule' }, rrule);
+    if (result === null) assert.deepEqual(out, { kind: 'unshiftable-rule' }, rrule);
     else assert.equal(applied(out).find((p) => p.op === 'update')?.record.rrule, result, rrule);
   }
 });
@@ -273,7 +273,7 @@ test('all: a UTC UNTIL is compared to the series end, so a DST change that cuts 
     return editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY));
   };
   // Mar 7 09:00 EST is 14:00Z, after the UNTIL; moved a day it is Mar 8 09:00 EDT, 13:00Z, before the moved UNTIL.
-  assert.deepEqual(series('20260307T133000Z'), { refused: 'unshiftable-rule' });
+  assert.deepEqual(series('20260307T133000Z'), { kind: 'unshiftable-rule' });
   assert.equal(applied(series('20260307T150000Z')).find((p) => p.op === 'update')?.record.rrule, 'FREQ=DAILY;UNTIL=20260308T150000Z');
 });
 
@@ -403,7 +403,7 @@ test('recurring edits: patches then expansion equal the edit applied to the expa
         log.push(`move ${scope} ${fmt(inst.start)} to ${fmt(start)}+${dur / MINUTE}m`);
         const result = editOccurrence(src, w, o, scope, retime(start, start + dur));
         if (!Array.isArray(result)) {
-          assert.deepEqual(result, { refused: 'unshiftable-rule' });
+          assert.deepEqual(result, { kind: 'unshiftable-rule' });
           assert.ok(scope !== 'this' && !ALWAYS_SHIFTABLE.has(base), `seed ${seed}: ${base} refused\n${log.join('\n')}`);
           moves.refused++;
           ops = [];

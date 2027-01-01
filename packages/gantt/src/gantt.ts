@@ -1583,7 +1583,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
           if (made) d.add(made);
         });
       } catch (err) {
-        if (err instanceof ScheduleRefusal) asked(err.reason);
+        if (err instanceof ScheduleRefusal) asked(err.refusal);
         throw err;
       }
       const added = typed === blank ? undefined : tx?.changes.find((c) => c.before === undefined)?.id;
@@ -1665,7 +1665,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       ...options.gridMessages,
       writeFailed: (err) =>
         err instanceof ScheduleRefusal || err instanceof EditRefused
-          ? msg.refused(err.reason, nameOf)
+          ? msg.refused(err.refusal, nameOf)
           : err instanceof OverlapRefusal
             ? overlapText(err)
             : (options.gridMessages?.writeFailed ?? GRID_MESSAGES.writeFailed)(err),
@@ -3753,7 +3753,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     try {
       tx = store.transact(write);
     } catch (err) {
-      if (err instanceof ScheduleRefusal) return edit ? refuseOrAsk(id, err.reason, edit, text, saved) : refuse(id, err.reason);
+      if (err instanceof ScheduleRefusal) return edit ? refuseOrAsk(id, err.refusal, edit, text, saved) : refuse(id, err.refusal);
       if (err instanceof OverlapRefusal) return notify(id, overlapText(err));
       if (err instanceof AmbiguousTimeError) return notify(id, (options.timeEditorMessages?.ambiguousTime ?? TIME_MESSAGES.ambiguousTime)(err.zone));
       endSession();
@@ -4044,7 +4044,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       try {
         next = { ...record, ...view.read() };
       } catch (err) {
-        alert.textContent = err instanceof EditRefused ? msg.refused(err.reason, nameOf) : err instanceof Error ? err.message : String(err);
+        alert.textContent = err instanceof EditRefused ? msg.refused(err.refusal, nameOf) : err instanceof Error ? err.message : String(err);
         return;
       }
       // Only the keys the draft changed, so an untouched task saves nothing and takes no undo step. A key the draft

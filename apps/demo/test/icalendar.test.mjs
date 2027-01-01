@@ -272,8 +272,8 @@ test('an imported RRULE with RDATE refuses a "This and following" move and delet
   const exported = () => lines(writeIcs(file, store.ids().map((x) => store.get(x))));
   const second = occurrences(source, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 11, 1) }).find((o) => o.start === Date.parse('2026-11-09T08:00Z'));
   const later = (r) => icsFields.end.write(icsFields.start.write(r, t('2026-11-09T09:00'), 'UTC'), t('2026-11-09T10:00'), 'UTC');
-  assert.deepEqual(editOccurrence(source, icsWriter, second, 'following', later), { refused: 'rdate' });
-  assert.deepEqual(deleteOccurrence(source, icsWriter, second, 'following'), { refused: 'rdate' }, 'a cut at 11-09 would keep the 11-05 RDATE');
+  assert.deepEqual(editOccurrence(source, icsWriter, second, 'following', later), { kind: 'rdate' });
+  assert.deepEqual(deleteOccurrence(source, icsWriter, second, 'following'), { kind: 'rdate' }, 'a cut at 11-09 would keep the 11-05 RDATE');
   assert.deepEqual(exported(), lines(text), 'nothing written');
 
   store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, second, 'this', later)));

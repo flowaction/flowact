@@ -56,7 +56,7 @@ export type LevelRefusal =
   | { readonly kind: 'periods' }
   | { readonly kind: 'unknown-resources'; readonly resources: readonly Id[] }
   /** The schedule refuses: a cycle, or the write `autoSchedule` would refuse. */
-  | { readonly kind: 'schedule'; readonly reason: Refusal };
+  | { readonly kind: 'schedule'; readonly refusal: Refusal };
 
 export type LevelPlan =
   | {
@@ -130,7 +130,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
   const unknown = (request.resources ?? []).filter((id) => !source.resources.has(id));
   if (unknown.length > 0) return refuse({ kind: 'unknown-resources', resources: unknown });
   const slack = source.slack();
-  if (!(slack instanceof Map)) return refuse({ kind: 'schedule', reason: slack as Refusal });
+  if (!(slack instanceof Map)) return refuse({ kind: 'schedule', refusal: slack as Refusal });
   const targets = new Set(request.resources ?? source.resources.keys());
   const from = periods[0]!.start;
   const to = periods.at(-1)!.end;
@@ -346,7 +346,7 @@ export function planLeveling<R>(source: LevelSource<R>, request: LevelRequest<R>
   }
   if (starts.size === 0) return { ok: true, tasks: new Map(), unresolved, starts };
   const p = source.preview(starts);
-  if (!p.ok) return refuse({ kind: 'schedule', reason: p.refusal });
+  if (!p.ok) return refuse({ kind: 'schedule', refusal: p.refusal });
   const listed = new Set(unresolved);
   for (const [id, at] of p.tasks) {
     const r = source.get(id);

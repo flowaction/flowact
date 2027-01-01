@@ -241,7 +241,7 @@ test('oracle: autoSchedule previews and commits what a full reschedule gives, th
       }
       const before = store.ids().map((id) => store.get(id));
       if (want && !want.ok) {
-        assert.throws(() => store.transact(write), (err) => err instanceof ScheduleRefusal && (assert.deepEqual(err.reason, want.refusal, label), true), label);
+        assert.throws(() => store.transact(write), (err) => err instanceof ScheduleRefusal && (assert.deepEqual(err.refusal, want.refusal, label), true), label);
         assert.deepEqual(store.ids().map((id) => store.get(id)), before, `${label}: refused edit leaves the store`);
         seen.refusals!++;
         count(want.refusal.kind);
