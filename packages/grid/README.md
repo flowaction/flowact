@@ -71,6 +71,7 @@ grid.findNext();                 // To the next matching row. -1 goes back
 grid.getFound();                 // { at, count }, or null when no search is running
 grid.focusCell(row, col);        // A negative row is a header row. -1 is the row just above the body
 grid.getColumnState();
+grid.getView();                  // The column state, open rows, and pivot as plain data, for the `view` option. See Column state
 grid.setColumnState(state);      // Does not call onColumnStateChange
 grid.pinColumn('qty', 'right');  // 'left' | 'right' | null
 grid.getSheet('xlsx');           // Visible rows and columns as a flowact/export Sheet. 'csv' | 'xlsx' (SheetFormat), second argument SheetOptions (column selection, cell style, band rows). See Export
@@ -87,6 +88,19 @@ grid.destroy();
 - The value `onFocusChange` receives is `GridFocus` (`row`, `col`, `data`: the `Row` of that row. null for header rows and summary rows).
 - `ColumnFilter` and `SortItem` are re-exports of the `flowact/data` types.
 - With 0 rows, a header cell holds the tab stop. With 0 columns, the grid element itself holds it. When columns return, a cell takes focus back.
+
+### A plain grid
+
+```ts
+import { createPlainGrid, gridSheet } from 'flowact/grid';
+
+const grid = createPlainGrid(container, { source, columns });
+const sheet = gridSheet(grid, 'xlsx');
+```
+
+`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
+
+`gridSheet(grid, format, options)` gives what `getSheet` gives, for a grid that has no such method.
 
 ## Messages
 
@@ -231,7 +245,8 @@ createGrid(container, {
 - `queryOf` adds a column's `aggregate` (`'sum'`, `'avg'`, `'min'`, `'max'`, `'count'`) to `RowQuery.aggregates` keyed by the column id. `deriveRows` computes the values per group (`Row.aggregates`) and overall (`DerivedRows.totals`). The grid computes nothing. `aggregates` already in the query stay, and the new ones are appended.
 - Aggregation covers records that pass the filter. In a tree, context ancestors kept only because of filtered children are not counted.
 - `'sum'`, `'avg'`, `'min'`, and `'max'` count only number values. `'count'` counts non-empty values (excluding null and `''`). Averages go to the second decimal place.
-- Time columns accept only `'min'`, `'max'`, and `'count'`, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
+- `aggregate` also takes a function of the group's records, for a total none of the five gives, such as a weighted average: `aggregate: (records) => weighted(records)`. The number shows as a value of the column with no function name before it (minutes in a `duration` column, wall-clock ms in a `time` column), and null shows nothing. A function is not sent to a server: where the server gives the totals, its own value for that column shows, or none.
+- Time columns accept only `'min'`, `'max'`, `'count'`, and a function, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
 - A column's `format` writes its aggregates too. The group row, the summary row, a pivot value, the screen, a copy, and the PNG, PDF and print scene all read as the cells do (`1470 h`). One line stands for several records, so `format` is given no record: as for a value-level pivot member, a `format` that gives empty text or throws reading the record it was not given leaves the total as a column with no `format` writes it (`1,470` for a number, `72h` for a duration). `'count'` counts records rather than holding a value of the column, so it follows no `format`. The totals of group rows and the summary row in `getSheet` stay number cells (export section).
 - A group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
 - If any visible column has an `aggregate`, a summary row sits below the body. CSS sticky keeps it at the bottom during vertical scroll. Its cells follow pinned columns and the horizontal column window like body cells. The tree column cell without an aggregation shows `Total`.
@@ -261,7 +276,7 @@ createGrid(container, {
 });
 ```
 
-- Engine. `pivot` is data only (the value the configuration panel edits). The computation and layout code comes in through `pivotEngine: gridPivot`. createGrid does not reference `gridPivot`, so a bundle that does not import it contains no pivot code and no `derivePivot` or bucket functions from `flowact/data`. Giving `pivot` without `pivotEngine` throws a RangeError on creation.
+- Engine. `pivot` is data only (the value the configuration panel edits). The computation and layout code comes in through `pivotEngine: gridPivot`. createGrid does not reference `gridPivot`, so a bundle that does not import it contains no pivot code and no `derivePivot` from `flowact/data`. Giving `pivot` without `pivotEngine` throws a RangeError on creation.
 - The computation is `derivePivot` from `flowact/data`. The rules are in the pivot section of the [data README](https://github.com/flowaction/flowact/blob/main/packages/data/README.md). The Grid passes the records that pass column filters and `query.filter`, and draws the result. It recomputes on store changes, filter changes, sort changes, collapse, and `setColumns`. From `query` it uses only `collapsed` (see tree below).
 - Row layout. One body row per row axis line. A subtotal line is a parent row above its children, indented 16px per level in the left-pinned row header column. The grand total line is the summary row, and its header text is `messages.total`. With no row axis levels, the grand total line is the only body row and there is no summary row. The header of the row header column is `messages.pivotRowHeader` (by default the row axis column headers joined with ` / `). When that text is empty (no row axis levels), it is `messages.total`.
 - Column layout. Each column axis line gives as many Grid columns as there are `values` (one `count` when there are no values). Subtotal columns follow their child columns. The grand total column is last. Each column axis level adds one band row above the header row. A parent member's band covers its child columns and subtotal column. Subtotal and grand total band text is `messages.total`. The band cell above the row header column shows the header of that level's column. Band text stays on the visible side of the band when columns scroll horizontally. RTL flips per the Grid's direction rules.
@@ -270,9 +285,20 @@ createGrid(container, {
 - Calendar. Date cell bounds and cell names use the same calendar. That is `calendarSystem`, or else the default calendar of `locale` (the runtime locale when absent) (`persian` for `fa`). Even without `locale`, cell names are `Intl` text in the runtime locale.
 - Date reading. A `time` column counts null from the field as an empty date and undefined as an unreadable date. A date column without `time` reads cell text (`YYYY-MM-DD`, `YYYY-MM-DD HH:mm[:ss]`, with `T` or a space). Text it cannot read and non-text values are unreadable dates. null and empty text are empty dates.
 - Values. number columns take sum, avg, min, max, count, countUnique. date columns take count, min, max, countUnique. Others take count, countUnique. Cell text matches Grid aggregation (averages to the second decimal place, duration text for duration columns, `Intl.NumberFormat` when `locale` is given). min and max of a date column are that column's date text. countUnique is the number of distinct wall-clock times. A cell with no records shows count 0, sum 0, and empty text for min, max, and avg.
+- Shares. `show: 'percent-of-total'`, `'percent-of-row'`, or `'percent-of-column'` on a value shows it as a share of the pivot's grand total, of its row's total, or of its column's total. The header adds `% of total`, `% of row`, or `% of column` (`messages.pivotShare`). The text has one decimal at most, in the grid's `locale` when it is given. The cell value is the fraction (`0.25`), so sort, charts, and `getSheet` use it, and an `xlsx` cell has a percent format. Both numbers come from the cells of the pivot, so a server's answer needs nothing more, and collapsed lines change nothing. The cell is empty where the total is empty or 0. A date column's `min` and `max` are no share, and a RangeError says so. One column and aggregate may stand beside its own share: `[{ column: 'cost', fn: 'sum' }, { column: 'cost', fn: 'sum', show: 'percent-of-row' }]`.
+- Records behind a cell. `getPivotFilter(row, col)` returns the condition those records pass, a `FilterNode`, with the positions of `GridFocus`. It is the pivot's own filters and `where`, and the members of the cell's lines, ANDed. Subtotals, the grand total, and empty dates have theirs, and the row header column gives its whole line. Give it to another grid as `columnState.where`, or to a server that takes one. The grand total of an unfiltered pivot is `{ kind: 'and', nodes: [] }`, every record.
+
+  ```ts
+  onFocusChange: ({ row, col }) => {
+    const where = grid.getPivotFilter(row, col);
+    if (where) detail.setColumnState({ ...detail.getColumnState(), where });
+  },
+  ```
+
+  It is null without a cell there and where no column filter picks exactly those records, which the grid checks by counting them: a `ranges` cell that starts or ends within a day, a number that is not finite, a value level of a `values` column, and the empty and unreadable dates of a `time` column that has both. A function in `query.filter` is not data and is not in the condition, so give the other grid the same `query.filter`. Behind a server's pivot nothing is counted, since the store may not hold the records.
 - Date filter. When a column of a calendar-unit date level has a date filter with both `from` and `to`, every cell for those days is shown, empty cells included. The first and last cells are not cut. As in the Grid date filter, bounds accept only `YYYY-MM-DD` (a bound with a time is dropped from `columnState`), and the range is [`from` 00:00, the day after `to` 00:00). Values with a time are judged by their date in `zone`, so 23:59:59 on the `to` day is in and 00:00 the next day is out. When there is only one bound, a bound is not a date (`2026-02-30`, year 0), or `from` is after `to`, only cells with values are shown. When filling would exceed 1,000,000 cells, nothing is filled and only cells with values are shown (when two or more levels would fill, none fills). Column filters on column axis date levels behave the same. A filter on a column outside the axes only filters records, and keeps empty date and unreadable date cells of the axis field. The grand total after filtering is the number of records that passed the filter. When a filter or data changes the columns, focus stays on the same line and the same column id (in the same position if the column disappears).
 - Size. When row line count x column line count exceeds 1,000,000, the grid area shows `messages.pivotTooLarge` (numbers use `Intl.NumberFormat` of `locale`) and nothing is thrown. When a filter or data change brings it within the cap, the table is drawn again.
-- Invalid options. RangeError on creation and on `setColumns`. `pivot` without `pivotEngine` (on creation), a missing column id, a date level on a column without dates, a level with both `unit` and `ranges`, an aggregation outside the column type's list, the same column and aggregation twice, quarter in a calendar without quarters, a `calendarSystem` Intl does not know, `ranges` outside the bucket range [0000-12-25, 10000-01-08), overlapping or out-of-order `ranges`, `weekStart` outside 0 to 6. Nothing is thrown during data changes, filter changes, or scroll. Combining with range mode is covered under server pivot below.
+- Invalid options. RangeError on creation and on `setColumns`. `pivot` without `pivotEngine` (on creation), a missing column id, a date level on a column without dates, a level with both `unit` and `ranges`, an aggregation outside the column type's list, the same column, aggregation, and `show` twice, `show` on the min or max of a date column, quarter in a calendar without quarters, a `calendarSystem` Intl does not know, `ranges` outside the bucket range [0000-12-25, 10000-01-08), overlapping or out-of-order `ranges`, `weekStart` outside 0 to 6. Nothing is thrown during data changes, filter changes, or scroll. Combining with range mode is covered under server pivot below.
 - Sort. Header activation (click, Enter, Space, Shift for several keys) and the column menu are the Grid sort as is, and sort only sibling lines under the same parent. Subtotal lines stay above their children and the grand total line stays in the summary row. Value columns sort by cell value, and empty cells (empty text for min, max, avg) go last in both directions. The row header column sorts by member order (pivot result order), and descending reverses that order. Out-of-range, empty, and unreadable dates and null in a value level go last in both directions, in this order.
 - Column pinning. The column menu (Alt+↓) and `pinColumn` pin value columns and the row header column to the left or right. Pinned columns keep the order they were pinned in. The rest keep pivot order. Unpinning (menu `Unpin`, `pinColumn(id, null)`) returns the column to its pivot position (the row header column first, the grand total column last). A band whose columns were separated by pinning is split per side and drawn again above those columns. On a pinned side, a position with no band (band rows below subtotal and grand total columns) is an empty band. The menu has only sort and pinning.
 - Column state. In a pivot, `columns` and `sort` in `columnState`, `getColumnState`, and `onColumnStateChange` refer to pivot columns. The row header column id is `fs-pivot-rows`. A value column id is the JSON array of member keys along the column line path followed by the value number (`[]0` is the first value of the grand total column, `[1735689600000]1` is the second value of the date cell starting at that time). A member key is the value, the cell start wall-clock ms for date cells, or a special member name (`outside`, `empty`, `unreadable`). NaN and infinity are wrapped in an array like `["NaN"]` to tell them apart from null. When a data or filter change removes a column, its pinning and sort stay in place in the column state and come back when the column is visible again (even when the two-step input of `from` then `to` hides the column for a moment). Sort numbers count only sort keys of visible columns. State given with `setColumnState` (the wrapper `columnState` prop takes this path too) is reconciled to the view that state's `filters` produce, so giving back a saved state also restores pinning and sort of columns that become visible again under that filter. `filters` use Grid column ids as is, and filters of columns removed by `setColumns` are dropped.
@@ -322,7 +348,7 @@ panel.destroy();
 - Drop rules. One field appears at most once across Rows and Columns combined. A drag that would place that field on an axis again shows no drop line and changes nothing when dropped. The same button in the configuration dialog is `aria-disabled`. A date column (`time` field or `type: 'date'`) added to an axis becomes a month level. Others become value levels. A value added to Values takes the first aggregation from that column type's list (number: sum, avg, min, max, count, countUnique. date: count, min, max, countUnique. others: count, countUnique) not yet in Values. When the whole list is already there, it is refused. Items added or moved through the configuration dialog go to the end of the receiving zone. A drag places them where dropped.
 - Each zone is an APG rearrangeable listbox (`role="listbox"`, single selection, selection follows focus, `aria-activedescendant`. An empty zone has `aria-activedescendant=""`). Each zone has one toolbar, which is one tab stop. Inside it, left and right arrows, Home, and End move between buttons (RTL follows screen direction). The buttons are Move up, Move down, Settings, Remove. Fields has only Settings. Buttons that do not apply are `aria-disabled`, so focus is not lost.
 - Keyboard (listbox). Up and down arrows, Home, End, and a character (the next item starting with that character. Only one character is matched, and several characters are not chained into a search) move and select items. Alt+up and Alt+down move order inside Rows, Columns, and Values. Enter opens the configuration dialog. Delete removes an item from Rows, Columns, or Values, and does nothing in Fields. Escape closes the dialog and returns focus to where it was opened (the item, or the Settings button when opened from the toolbar). During a drag, it cancels from right after the press.
-- Configuration dialog. A native popover (`role="dialog"`). A Fields item has Add to Rows, Add to Columns, Add to Values. A Rows or Columns item has Move to the other axis and Remove, and a date level has Group by (day to year, no quarter in a calendar without quarters). A Values item has Remove and Summarize by (aggregations already in Values are disabled). A date field, regardless of axis, has from and to date inputs like the Grid date filter, which edit that column's filter in `columnState.filters`. For a row axis date field, the grid row header filter cell (when `headerFilters` is set) also edits the same filter. Unit and aggregation choices and filter input apply immediately without closing the dialog.
+- Configuration dialog. A native popover (`role="dialog"`). A Fields item has Add to Rows, Add to Columns, Add to Values. A Rows or Columns item has Move to the other axis and Remove, and a date level has Group by (day to year, no quarter in a calendar without quarters). A Values item has Remove, Summarize by, and Show as (the value itself, or its percent of the total, row, or column), where what is already in Values is disabled. The min and max of a date have no Show as. A date field, regardless of axis, has from and to date inputs like the Grid date filter, which edit that column's filter in `columnState.filters`. For a row axis date field, the grid row header filter cell (when `headerFilters` is set) also edits the same filter. Unit and aggregation choices and filter input apply immediately without closing the dialog.
 - Announcements. The panel's live region (`role="status"`) reads the result. `Owner added to Rows, 1 of 2.`, `Due moved to Columns, 1 of 1.`, `Owner moved up, 1 of 2.`, `Cost removed from Values.`, `Due grouped by Quarter.`, `Cost summarized by Average.` The messages are the `PivotPanelMessages` table (default `DEFAULT_PIVOT_PANEL_MESSAGES`), and `messages` replaces part of it.
 - Focus after a move. After adding from Fields, focus stays on the Fields item, and the receiving zone's active item is the added item. Moving between axes makes focus follow the moved item in that zone. Reordering within a zone keeps focus on the item, so the same key can be pressed again. After a removal, focus goes to the next item, else the previous item, else the empty zone listbox. An action taken with a toolbar button (Remove included) leaves focus on that button. When `setPivot` or `setColumns` changes the value from outside, any open dialog and drag close.
 - Pointer drag. Mouse and pen drag from anywhere on an item. Touch drags only from the grip at the item's start (`touch-action: none` is only on the grip, so a list full of items still scrolls by touch). The grip's touch area is about 24px, larger than its drawn shape. Moving more than 5px starts the drag, and the dragged item's text follows the pointer. Releasing the button outside the panel ends the drag on the next pointer move. The drop position is a horizontal line above or below an item. For Fields and empty zones it is the zone border. Positions that are refused or would change nothing show no indicator. Escape cancels.
@@ -360,7 +386,7 @@ panel.destroy();
 - Announcements. The panel's live region (`role="status"`) reads the result. `Name added, 1 of 2.`, `Name removed.`, and `Match any.` come from the `FilterPanelMessages` table, and `messages` replaces some of it. The defaults are `DEFAULT_FILTER_PANEL_MESSAGES` for the panel's own text and the grid's `DEFAULT_MESSAGES` for the value editors.
 - Redrawing. A value edit changes that node and nothing else, so focus is not lost while typing. A column change rebuilds only that condition's value area. `setWhere` does nothing when given a tree equal in content to the one on screen (`sameValue`, since reading it into the grid's column state makes new objects), so a wrapper that holds that value in state and passes it back as a prop does not redraw the panel. `setColumns` leaves the tree alone, so a new `columns` array on every render does not take away a condition whose value is still being filled in.
 - Wrappers. React `FilterPanel`, Vue `FilterPanel` (a `whereChange` event), Svelte `FilterPanel`, Angular `fs-filter-panel` (`[(where)]`). `columns` and `where` are setters, so the panel and its focus stay, while `support`, `messages`, and `icons` recreate the panel on change, so do not pass a new object for them on every render.
-- Bundle size (minified, gzip). `createGrid` alone is 55,838 B. Importing `createFilterPanel` as well makes it 58,946 B (+3,108 B).
+- Bundle size (minified, gzip). `createGrid` alone is 73,735 B. Importing `createFilterPanel` as well makes it 76,675 B (+2,940 B).
 
 ## Search and find
 
@@ -490,8 +516,11 @@ createGrid(container, {
 - Until the server sends a `total` or its last page the row count is unknown, so `aria-rowcount` is `-1` and the server search result count (`messages.rowsFound`) is not announced either. The window's length is the rows received plus one empty block until then, and a reader told that number reads it as the end of the table. From `RowPage.total` or `end` on, the real count is announced (`RowWindow.counted`).
 - On every scroll, the grid reports the visible rows and the overscan range through `RowWindow.show`. The data layer handles 100-row block requests, cursors, and short responses.
 - A row not yet received shows as a row with `aria-busy="true"` and a single `Loading…` cell. When a block request fails, the empty rows of that block show `Rows did not load: <error>` and a `Retry` button. The button, or Enter or Space on that cell, calls `RowWindow.retry`.
+- A column with a `compare` function does not sort in range mode, whatever `support` says, and gives the same reason: a function cannot be sent, and the server's own order may differ from it.
 - A column whose key is not in `support` has sorting and filtering turned off. The header `title` is `The server cannot sort by <column>`, the filter cell is `No server filter` (with the reason in its title), and clicking sort makes the live region announce the reason. A text filter offers only the operators in `support`. `No date` and `Has date` in a date column menu show only when the `support.filter` of that key has `'blank'`. The grid accepts up to `maxSort` sort keys; beyond that it refuses and announces it. Unsupported keys and operators in a saved column state are dropped on read.
-- Tree and group rows are off. The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). `query` is not used. The Grid does not re-sort or filter the order the server gives.
+- Group rows are the server's. The levels of the column state's `group` go out as `ServerQuery.group` when `support.group` takes them, and the rest are dropped, as is every level past `depth`. With `query.parent` and `support.tree: true` the records are a tree the server answers a level at a time; the function itself is not called. Every group and record starts closed, `query.expandedGroups` and `query.expanded` name the open ones, and `onQueryChange` reports them. Opening a row asks for its own rows on screen, in blocks of 100. Closing it and opening it again asks for nothing. Counts and totals of group rows are the server's, and go stale with the summary row's. Without the declaration nothing groups, whatever `query` says. The adapter's side is in [Groups and trees the server makes](https://github.com/flowaction/flowact/blob/main/packages/data/README.md#groups-and-trees-the-server-makes).
+- The row count of a grouped query is known once every group of the first level has arrived, and of a tree never, so select all by query then announces no number.
+- The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). Nothing else of `query` is used. The Grid does not re-sort or filter the order the server gives.
 - `getSheet` throws. The grid holds only the rows it received, so it cannot export the whole set. Build the export on the server with the same `ServerQuery`.
 - `getRows().rows` is an array that reads the window directly. Rows not yet received are holes (undefined), and `count` is the window length. When a block arrives, the grid does not copy 100,000 row ids into an array.
 - Set filter values come from the column's `options`. Without them, they come from the values of the records received into the store. With the default `selectAll: 'received'`, select all through the header checkbox, Ctrl/Cmd+A, or `selectAll()` picks only the rows received for the current query. It does not pick records that remain in the store from the server total or from a previous sort or filter. Rows received after that are not selected, and the header checkbox becomes indeterminate. The selection persists across sort and filter changes, as in local mode. If the selection holds rows not received for the current query, the header checkbox is indeterminate even when no received row is selected. Clicking it then adds the received rows; clicking it when checked clears everything, including rows from earlier queries. The live region announces the total number of selected rows.
@@ -566,7 +595,140 @@ createGrid(el, { headerWrap: true, columns: [{ id: 'name', header: 'Name of the 
 - The Gantt's own table does not take it. The scale header on the right is not rebuilt when a column width changes, so the two sides would stop lining up.
 - Exports and output do not use the header height.
 
+## Row order
+
+`rowOrder` lets the user put rows in an order of their own, kept in a field of the record.
+
+```ts
+createGrid(container, {
+  source: store,                   // needs transact
+  columns,
+  query: { parent: (r) => r.parent },
+  rowOrder: {
+    field: 'rank',                 // a string field that holds the row's place
+    parent: 'parent',              // optional: a move may also give a row another tree parent
+    canDrop: ({ record, to }) => to.parent !== 'archive',  // optional: asked for a new parent, null for the top level
+  },
+});
+```
+
+- The grid adds a left-pinned column of handles (`MOVE_COLUMN`). A drag moves the row, or every selected row when the pressed one is selected, and children go with their parent. A line shows where the rows land, and a frame shows the row they go into. Escape cancels.
+- A press on a handle, or Enter on its cell, opens a menu with the same moves, for a user who does not drag.
+- Alt+Up and Alt+Down move the row past its neighbor. With `parent`, Alt+Left moves it out one level and Alt+Right into the row above. In a right-to-left grid Left and Right swap.
+- A move writes the moved records alone, in one transaction, so one undo puts it back. The value is an order key, the same kind the Kanban uses (`keyBetween` in `flowact/kanban`). Records without a key stand last, in the order of the source, and the first move beside them gives every row of that parent a key. A service with another notation passes `field: { read, write, order }` (`RankField`).
+- While a column or `query.sort` sorts the rows, nothing moves and the live region says why (`messages.moveSorted`). A locked record (`editable` of the source), a place in another group, a row's own child, and a parent `canDrop` refuses are refused too (`messages.moveRefused`).
+- While the user groups the rows (`ColumnState.group`) no row moves either, and the grid says so.
+- In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
+
+## Pinned rows
+
+`pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
+
+```ts
+createGrid(container, { source, columns, pinnedRows: { top: ['plan'], bottom: ['input'], totals: 'top' } });
+grid.setPinnedRows({ top: ['plan', 'last-year'] });
+```
+
+- `top` and `bottom` are record ids, shown in that order. A pinned record leaves its own place in the list, so it shows once. It shows whatever the filters, the search, or a collapsed parent hide, and it is not sorted. Totals, group counts, and the header checkbox still count only the records that pass the filters.
+- Pinned rows are the first and the last rows of `getRows()`, so row and cell selection, copy, paste, `getSheet`, and `gridScene` have them where the screen has them. Arrow keys pass from a pinned row to the row beside it.
+- In a tree or a grouped grid a pinned record stands outside its parent and its group. Its children stay where they are.
+- `totals: 'top'` puts the summary row under the header rows. The default is `'bottom'`. Sheets and PDF pages follow it, and a PDF repeats it on every page with the headers.
+- Range mode and a pivot pin no records. They take `totals` alone.
+- Pin fewer rows than fit in the height of the grid. The rows that scroll have only what is left.
+
+## Group headers that stay
+
+`stickyGroups: true` keeps the header of a group at the top of the rows while its records scroll under it. With several levels the headers of the outer groups stay above it, one row each, and the next group pushes them away.
+
+- The header that stays is a copy for the eye. The group row keeps its own place, so `aria-rowindex`, the keyboard, and a screen reader see no second row. A press on the copy goes to the group row, and a press on its arrow opens or shuts the group.
+- A focused row never stands under the headers that stay.
+- It works for the groups of `query.groupBy`, those a user makes, and those a server makes in range mode. A tree parent (`query.parent`) does not stay, and a pivot has no such headers.
+
+## Row details
+
+`rowDetail` draws an area of the app's own under a row: a form, a list, a chart, another grid. The grid adds a left-pinned column of buttons (`DETAIL_COLUMN`) that open and shut it.
+
+```ts
+createGrid(container, {
+  source,
+  columns,
+  rowDetail(el, { id, record }) {
+    const box = document.createElement('div');
+    box.textContent = record.note;
+    el.append(box);
+    return {
+      update: (next) => void (box.textContent = next.record.note),  // the record changed
+      unmount: () => {},                                            // the detail shut, or the grid went
+    };
+  },
+  openDetails: ['a'],
+  onOpenDetailsChange: (ids) => {},
+});
+grid.setOpenDetails(['a', 'b']);
+grid.getOpenDetails();
+```
+
+In React `rowDetail` is a render function, `rowDetail={(record) => <Note record={record} />}`. In Vue it is the `rowDetail` slot (`#rowDetail="{ record }"`), in Svelte the `rowDetail` snippet (`{#snippet rowDetail({ record })}`), and in Angular an `<ng-template fsGridDetail let-record>` child (`GridDetail`).
+
+- A detail is as tall as its content, also when that changes. It is as wide as the visible part of the grid and does not scroll sideways with the columns.
+- It is drawn when its row first comes into view and stays in the page until it shuts. What the user typed in it and how far they scrolled in it is there when the row comes back, whatever the number of rows. So opening thousands of details keeps in the page all those the user has scrolled past.
+- While a filter, a shut parent, or another page hides the row, the detail waits unseen. When the record is removed, the detail is taken down.
+- Enter or Space on the button's cell opens and shuts it. The down arrow goes from an open row to its detail, and from there to the next row. Enter goes in to the first control and Escape comes back out. Inside, every other key belongs to the content.
+- A screen reader reads a detail as a row of its own, so an open one counts in `aria-rowcount` and `aria-rowindex`.
+- `getSheet`, `gridScene`, and copy leave details out. A pinned row and a pivot have none.
+
+## Pages
+
+`page` shows the rows a page at a time in place of one long scroll. The buttons are the app's own; `Pagination` of the UI kit takes the same numbers.
+
+```tsx
+const [page, setPage] = useState({ page: 1, size: 50 });   // page counts from 1
+const [total, setTotal] = useState(0);
+
+<Grid source={store} columns={columns} label="Orders" page={page}
+  onPageChange={(p) => { setPage({ page: p.page, size: p.size }); setTotal(p.total); }} />
+<Pagination page={page.page} pageSize={page.size} total={total} onPageChange={(n) => setPage({ ...page, page: n })} />
+```
+
+`grid.setPage({ page, size })` turns the page without a wrapper, `grid.setPage(null)` shows every row again, and `grid.getPage()` gives `page`, `size`, `pages`, and `total`. `onPageChange` gives the same once after creation and then whenever the page or the total changes.
+
+A page counts the outermost rows: records, the groups of the first level, or the roots of a tree, each with everything open in it. So a group is never cut in two, and a page of open groups holds more rows than `size`.
+
+| Works over | What |
+|---|---|
+| Every page | Sort, filters, groups, totals and the summary row, `findNext`, which turns to the page of the match, the header checkbox and the selected rows, `getSheet`, and `gridScene` |
+| The page shown | `getRows`, the keyboard, cell ranges and Ctrl/Cmd+A in a grid with `cellSelection`, copy, paste, fill, dragging a row, Shift for a range of rows, and `gridScene` with `rows` or `visible` |
+
+- A new sort, filter, search, or grouping by the user goes back to page 1. When the page shown no longer exists, the last one shows. A page asked for before a full load arrived waits for its records.
+- A new page starts at its top, with the first row as the active one. An open cell edit is written first, and one whose `validate` is still running when it has answered; a value it refuses is dropped, and the live region says so.
+- Pinned rows and the summary row stand on every page and are not counted.
+- `aria-rowcount` counts the rows of all pages, and `aria-rowindex` gives a row's place among them.
+- Alt with an arrow key takes a row past the end of its page, and the grid turns to it.
+- In range mode the grid asks the server for the rows of the page shown. Without a `total` from the server, `total` is the rows received and one block more until the last page came, so it grows as the user goes on. The header checkbox takes the rows received so far, on whatever page, or the whole query with `selectAll: 'query'`.
+- `getView()` holds the page. A pivot has no pages.
+
+## Merged cells
+
+`merge: true` on a column shows equal values in rows next to each other as one cell, with the text once.
+
+```ts
+{ id: 'region', header: 'Region', value: (r) => r.region, merge: true }
+```
+
+- Only the drawing changes. Every record keeps its own cell, so the keyboard, a selection, an edit, a paste, and a screen reader find each value, and an edit writes one record. The active cell shows its own text.
+- The text stands in the first row of the run. When that row is above the view, it stands in the first row that shows whole.
+- A run ends at a group row, an open detail, and a pinned row. Empty cells do not join.
+- Copy, `getSheet`, and `gridScene` write the value in every row.
+- The branch column of a tree does not merge, nor does a pivot.
+
 ## Column state
+
+A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.
+
+```ts
+const RANKS = ['Low', 'Medium', 'High'];
+{ id: 'priority', header: 'Priority', value: (r) => r.priority, compare: (a, b) => RANKS.indexOf(String(a)) - RANKS.indexOf(String(b)) }
+```
 
 ```ts
 interface ColumnState {
@@ -574,6 +736,7 @@ interface ColumnState {
   sort: { col: string; dir: 'asc' | 'desc' }[];                                             // priority order
   filters: Record<string, ColumnFilter>;                                                     // by column id. Combined with AND
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
+  group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
 }
 type FilterNode =
   | { kind: 'condition'; key: string; filter: ColumnFilter; not?: boolean }                  // key is a column id. not is the exact complement
@@ -587,6 +750,7 @@ type ColumnFilter =
 ```
 
 - The type of a `columns` entry is `ColumnSetting`.
+- `flex` on a column definition gives the column a share of the width the visible columns leave free: next to `flex: 1`, `flex: 2` takes twice as much. The share comes on top of `width`, which stays the least the column takes, and follows the size of the grid. It ends when a user sets the column's width. `ColumnState` keeps `width` alone, never the share.
 - It holds only data, no functions. Save it with `JSON.stringify` and restore it as is. On restore, the grid drops unknown column ids, duplicates, invalid widths and directions, and filters with no effect, and appends new columns with their definition defaults. A saved copy is not trusted. Non-array `columns` or `sort`, null entries, and filter fields of the wrong shape are dropped without throwing. Width is at least `minWidth` and at most `MAX_WIDTH` (4000px).
 - `filters` uses only own properties built with `Object.fromEntries`. A column id of `__proto__` or `constructor` does not touch the prototype, and inherited keys are not read as filters. A set filter converts its values to a `Set` for each query.
 - The set filter list and the set value list of `createFilterPanel` show a value as the cell shows it, and list the values in the order of their labels; only a column that shows its values in the locale's text (a number, a date, a time) keeps the order of the value, which that text does not hold (`16.11.2026` comes before `19.10.2026` as text). The text is the locale text where there is one, else the column's `format`, else the value as it is. A column that shows labels therefore shows the same labels in its editor and in both filters. The choices of a column with `options` are named without a record, so a `format` that reads one and throws, or that names nothing, leaves the value as it is.
@@ -595,6 +759,34 @@ type ColumnFilter =
 - `where` is a tree of conditions beside the column filters, and both apply. When a column has a column filter and a condition, both filter it. Values compare by the same rules as a column filter, and `not` inverts the result, so a row with an empty value falls on one side of a condition and its `not`.
 - `where` is read as untrusted JSON. A condition with no value and an empty group are dropped, and the whole tree goes when any one part names an unknown column, a column with `filterable: false`, a shape that does not fit, or 9 levels of groups or more. Dropping one branch would narrow an OR without saying so.
 - A pivot applies `where` when it picks records. A date axis range still comes from the column's date filter alone, never from `where`.
+
+### Grouping by the user
+
+```ts
+const columns = [
+  { id: 'region', header: 'Region', value: (r) => r.region, groupable: true },
+  { id: 'due', header: 'Due', value: (r) => r.due, type: 'date', groupable: ['month', 'year'] },
+];
+grid.setColumnState({ ...grid.getColumnState(), group: [{ col: 'region' }, { col: 'due', unit: 'month' }] });
+```
+
+- `groupable` on a column adds `Group by this column` to its menu, and `Ungroup` while rows are grouped by it. For a date column the items name a calendar unit, `Group by month` for `true` or one item for each unit listed. A new level goes inside those there are, and another unit takes the place of the column's own level. The menu opens by pointer, touch, and Alt+Down as before. A column without `groupable` has none of these items, and the app can still group by it through the state; `groupable: false` keeps the state from it too.
+- `ColumnState.group` (`ColumnGroup[]`) takes the place of `query.groupBy` while it has a level. It is data, so it is saved with the rest of the state, and an unknown column, a second level of one column, or a unit on a column without dates is dropped on restore.
+- Groups stand in the column's own order (`compare`, else the value's), and the text is the cell's. A calendar cell has the first day of the cell as its value, `YYYY-MM-DD`, and shows as the pivot shows it, in `locale` and `calendarSystem`, with weeks from `weekStart`. Empty values are one group, the last, and a value that is no date groups by itself.
+- Server aggregates of a full load (`connection.aggregates`) are those of the app's own `groupBy`. While the user's levels apply, group rows show none and the summary row keeps the server's totals.
+- A pivot keeps `group` in its state and does not group by it. The Gantt groups by its own `groupBy` alone.
+- `query.expandedGroups` and `query.expanded` name the only open groups and records, for rows that start closed. They take the place of `collapsedGroups` and `collapsed`.
+
+### One view as data
+
+```ts
+localStorage.setItem('orders', JSON.stringify(grid.getView()));
+createGrid(el, { ...options, view: JSON.parse(localStorage.getItem('orders')) });
+```
+
+- `getView()` returns a `GridView`: the column state with its groups, sort, and filters, the folded or open rows, and the pivot. A new grid given it as `view`, with the same columns and records, shows the same rows. With `rowDetail` it holds the open details, and with `page` the page. A search and a selection are not in it.
+- `view` takes the place of `columnState`, `pivot`, and the folded rows of `query`. It is read when the grid is created, so the wrappers create the grid again when it changes.
+- A saved view is not trusted. The state is read by the rules above, and a pivot that no longer fits the columns is dropped. A view with a pivot needs `pivotEngine`, as the option does.
 
 ## Interaction
 
@@ -843,6 +1035,12 @@ const grid = createGrid(container, {
   ],
   editors: { color: (ctx) => myColorEditor(ctx) },  // adds to EDITORS or replaces the same name
 });
+```
+
+`editable: (record) => boolean` on a column locks single cells: where it gives false no editor opens, and paste, fill, and clearing pass the cell by. `source.editable(id)` does the same for a whole record. A locked cell has `aria-readonly`.
+
+```ts
+{ id: 'price', header: 'Price', value: (r) => r.price, set, editable: (r) => !r.invoiced }
 ```
 
 ```ts

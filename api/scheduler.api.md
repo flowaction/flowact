@@ -10,6 +10,10 @@ export interface AgendaDay {
     readonly occurrences: readonly Occurrence[];
 }
 
+export interface CollapsedRows {
+    readonly ids: readonly Id[];
+}
+
 export declare const DEFAULT_MESSAGES: Required<SchedulerMessages>;
 
 export interface DaySegment {
@@ -238,6 +242,11 @@ export interface Scheduler {
     next(): void;
     previous(): void;
     createEvent(range?: EventRange): boolean;
+    setCollapsed(id: Id, collapsed: boolean): void;
+    setCollapsed(rows: CollapsedRows): void;
+    isCollapsed(id: Id): boolean;
+    getCollapsed(): CollapsedRows;
+    dropIn(item: DragItem): boolean;
     copyEvents(): number;
     pasteEvents(): number;
     destroy(): void;
@@ -303,6 +312,9 @@ export interface SchedulerMessages {
     allDayPeriod(days: string): string;
     readonly selected: string;
     slot(when: string, resource?: string): string;
+    total(when: string, total: string): string;
+    folded(resource: string, collapsed: boolean, count: number): string;
+    readonly foldKeys: string;
     more(count: number): string;
     moreEvents(count: number, when: string): string;
     moreOnDay(count: number, day: string): string;
@@ -370,7 +382,12 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly eventContent?: EventContentFactory<R>;
     readonly tooltip?: TooltipFactory<SchedulerTooltipContext<R>>;
     readonly create?: (range: EventRange, copied?: R) => R | null;
+    readonly dropIn?: (drop: DropIn) => R | null;
     readonly view?: SchedulerView;
+    readonly narrow?: {
+        readonly width: number;
+        readonly view: SchedulerView;
+    };
     readonly views?: readonly SchedulerView[];
     readonly date?: WallTime;
     readonly weekStart?: Weekday;
@@ -404,6 +421,8 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly messages?: Partial<SchedulerMessages>;
     readonly icons?: IconMap;
     readonly resources?: SchedulerResources<R, U>;
+    readonly collapsed?: CollapsedRows;
+    readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly groups?: SchedulerGroups<R>;
     readonly member?: SchedulerMember<R>;
     readonly filter?: (record: R) => boolean;
@@ -411,6 +430,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly onViewChange?: (view: SchedulerView) => void;
     readonly onDateChange?: (date: WallTime) => void;
 }
@@ -428,6 +448,8 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly refuseOverlap?: boolean;
     readonly need?: number;
     readonly fillDays?: boolean;
+    parent?(resource: U): Id | null | undefined;
+    total?(records: readonly R[], range: WallRange): string;
 }
 
 export interface SchedulerSceneBox {

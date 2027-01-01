@@ -21,7 +21,7 @@ function byDefinition(day: number, firstDay: number, minimalDays: number) {
   };
   let year = yearOf(start + 6);
   if (start < weekOne(year)) year--;
-  return { start, number: (start - weekOne(year)) / 7 + 1 };
+  return { start, number: (start - weekOne(year)) / 7 + 1, year };
 }
 
 test('every first day and fewest days of week 1 numbers each day as the definition does, across year ends and at years 1 and 9999', () => {
@@ -40,13 +40,13 @@ test('every first day and fewest days of week 1 numbers each day as the definiti
 
 test('the default numbers ISO 8601 weeks in Monday rows, and the US rule numbers the week of January 1 as week 1', () => {
   const iso = weekRows();
-  assert.deepEqual(iso.week(dayOf(2026, 11, 29)), { start: dayOf(2026, 11, 28), number: 53 }, 'ISO 2026-W53');
-  assert.deepEqual(iso.week(dayOf(2027, 0, 3)), { start: dayOf(2026, 11, 28), number: 53 }, 'its Sunday');
-  assert.deepEqual(iso.week(dayOf(2021, 0, 1)), { start: dayOf(2020, 11, 28), number: 53 }, '2021-01-01 is in 2020-W53');
+  assert.deepEqual(iso.week(dayOf(2026, 11, 29)), { start: dayOf(2026, 11, 28), number: 53, year: 2026 }, 'ISO 2026-W53');
+  assert.deepEqual(iso.week(dayOf(2027, 0, 3)), { start: dayOf(2026, 11, 28), number: 53, year: 2026 }, 'its Sunday');
+  assert.deepEqual(iso.week(dayOf(2021, 0, 1)), { start: dayOf(2020, 11, 28), number: 53, year: 2020 }, '2021-01-01 is in 2020-W53');
   assert.equal(iso.row(dayOf(2026, 11, 29)), dayOf(2026, 11, 28), 'a row starts on Monday, as the other views do');
   const us = weekRows(0, { firstDay: 0, minimalDays: 1 });
-  assert.deepEqual(us.week(dayOf(2026, 11, 31)), { start: dayOf(2026, 11, 27), number: 1 });
-  assert.deepEqual(us.week(dayOf(2026, 11, 26)), { start: dayOf(2026, 11, 20), number: 52 });
+  assert.deepEqual(us.week(dayOf(2026, 11, 31)), { start: dayOf(2026, 11, 27), number: 1, year: 2027 });
+  assert.deepEqual(us.week(dayOf(2026, 11, 26)), { start: dayOf(2026, 11, 20), number: 52, year: 2026 });
 });
 
 test('a row starts on weekStart, and the week a row shows, the one holding its fourth day, holds at least 4 of its days', () => {

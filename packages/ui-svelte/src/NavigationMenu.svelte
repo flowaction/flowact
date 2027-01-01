@@ -1,19 +1,7 @@
 <!-- The pages of a site in a row, with panels. The `panel` snippet is what the panel of an item with `panel` shows. -->
 <script lang="ts">
-  import {
-    adoptWith,
-    hasPanel,
-    holdsPage,
-    mountChevron,
-    NAVIGATION_CLASS as CLASS,
-    NAVIGATION_MESSAGES,
-    NAVIGATION_STYLE,
-    navigationKey,
-    navigationTop,
-    watchNarrow,
-    type NavigationMenuItem as Item,
-    type NavigationMenuProps,
-  } from '@flowact/ui';
+  import { mountChevron, type NavigationMenuItem as Item, type NavigationMenuProps } from '@flowact/ui';
+  import { adoptWith, hasPanel, holdsPage, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow } from '@flowact/ui/internal';
   import { NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuItem, NavigationMenuList, NavigationMenuTrigger, NavigationMenuViewport } from '@ui-sdk/svelte/navigation-menu';
   import { setContext, type Component, type Snippet } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';

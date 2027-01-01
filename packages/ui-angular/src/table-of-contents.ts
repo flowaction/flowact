@@ -1,4 +1,5 @@
-import { CONTENTS_CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type Attrs, type ContentsItem, type ContentsState, mountContents, pressContents } from '@flowact/ui';
+import type { Attrs, ContentsItem } from '@flowact/ui';
+import { CONTENTS_CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type ContentsState, mountContents, pressContents } from '@flowact/ui/internal';
 import { Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { maybeNumber, mounted } from './form-control.ts';

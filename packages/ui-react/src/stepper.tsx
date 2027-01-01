@@ -1,6 +1,7 @@
 'use client';
 
-import { buttonLook, mountAlert, mountCheck, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass, type StepItem as Item, type StepperProps } from '@flowact/ui';
+import { mountCheck, type StepItem as Item, type StepperProps } from '@flowact/ui';
+import { buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/react/stepper';
 import { type ComponentPropsWithRef, createContext, type ReactNode, use } from 'react';
 import { ItemIcon } from './item-icon.tsx';

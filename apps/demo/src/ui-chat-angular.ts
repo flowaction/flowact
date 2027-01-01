@@ -3,7 +3,7 @@ import { Attachment, AttachmentGroup, Avatar, Bubble, BubbleGroup, BubbleReactio
 import { Component, computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileState, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
+import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileStatus, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
 
 @Component({
   selector: 'fs-ui-chat',
@@ -151,7 +151,7 @@ import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed
 
     <form id="prompts" (submit)="save($event)">
       <h2>PromptInput</h2>
-      <fs-prompt-input label="With files" attach accept=".csv,image/*" maxFiles="3" maxSize="5000" [defaultFiles]="FILES" [fileState]="fileState" (reject)="rejected($event)" (submit)="change('files', $event.files.length)" />
+      <fs-prompt-input label="With files" attach accept=".csv,image/*" maxFiles="3" maxSize="5000" [defaultFiles]="FILES" [fileStatus]="fileStatus" (reject)="rejected($event)" (submit)="change('files', $event.files.length)" />
       <fs-prompt-input label="Note" name="note" submitOn="mod+enter" minRows="3" maxRows="5" [value]="draft()" (valueChange)="draft.set($event)" [messages]="FRENCH" (submit)="change('note', $event.text)">
         <button fsButton size="sm" variant="ghost" (press)="draft.set('A draft')">Use a draft</button>
       </fs-prompt-input>
@@ -189,7 +189,7 @@ class PageComponent {
   readonly QUESTIONS = QUESTIONS;
   readonly SHORT_QUESTIONS = SHORT_QUESTIONS;
   readonly TOKENS = TOKENS;
-  readonly fileState = fileState;
+  readonly fileStatus = fileStatus;
   readonly late = () => 'late text';
 
   change(name: string, value: string | number | boolean): void {

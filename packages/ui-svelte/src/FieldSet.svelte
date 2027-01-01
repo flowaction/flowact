@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, FIELD_CLASS, FORM_FIELD_CSS, type FieldSetProps } from '@flowact/ui';
+  import type { FieldSetProps } from '@flowact/ui';
+  import { adoptWith, FIELD_CLASS, FORM_FIELD_CSS } from '@flowact/ui/internal';
   import { FieldDescription, FieldLegend, FieldSet } from '@ui-sdk/svelte/field';
   import type { Snippet } from 'svelte';
   import type { HTMLFieldsetAttributes } from 'svelte/elements';

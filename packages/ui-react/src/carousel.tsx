@@ -1,6 +1,7 @@
 'use client';
 
-import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious, type CarouselProps } from '@flowact/ui';
+import type { CarouselProps } from '@flowact/ui';
+import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { Carousel as Root, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/react/carousel';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useAdopt } from './part.tsx';

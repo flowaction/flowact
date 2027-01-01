@@ -1,5 +1,6 @@
 /** What the four pages of the newer entry components share, so each page draws the same thing. */
 import type { Item, SortableItem, TreeViewItem } from '@flowact/ui';
+import { change } from './ui-basics-setup.ts';
 
 export const PEOPLE: readonly Item[] = [
   { value: 'ana', label: 'Ana Silva', description: 'Design' },
@@ -38,3 +39,10 @@ export const PLACES: readonly TreeViewItem[] = [
   { value: 'asia', label: 'Asia', children: [{ value: 'japan', label: 'Japan' }, { value: 'nepal', label: 'Nepal', disabled: true }] },
   { value: 'moon', label: 'Moon' },
 ];
+/** A branch whose children come when it opens. */
+export const FAR: readonly TreeViewItem[] = [{ value: 'saturn', label: 'Saturn', children: [] }, { value: 'mars', label: 'Mars' }];
+export const loadFar = (put: (items: readonly TreeViewItem[]) => void) => async (value: string): Promise<void> => {
+  change('load', value);
+  await new Promise((done) => setTimeout(done, 50));
+  put(FAR.map((item) => (item.value === value ? { ...item, children: [{ value: 'titan', label: 'Titan' }, { value: 'rhea', label: 'Rhea' }] } : item)));
+};

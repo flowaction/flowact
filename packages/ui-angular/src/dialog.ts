@@ -1,15 +1,5 @@
-import {
-  ALERT_DIALOG_MESSAGES,
-  closeAttrs,
-  DIALOG_CLASS,
-  mountClose,
-  mountDialog,
-  type AlertDialogMessages,
-  type Attrs,
-  type CloseMessages,
-  type OverlaySize,
-  type SheetSide,
-} from '@flowact/ui';
+import type { AlertDialogMessages, Attrs, CloseMessages, OverlaySize, SheetSide } from '@flowact/ui';
+import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS, mountClose, mountDialog } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, Directive, input, type Signal, viewChild } from '@angular/core';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@ui-sdk/angular/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/angular/dialog';

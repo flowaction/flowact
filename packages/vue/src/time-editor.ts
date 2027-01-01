@@ -98,7 +98,7 @@ function setupEditor<V extends Value | CalendarSpec, P extends object, K extends
   return { host, engine };
 }
 
-export const TimeEditor = defineComponent({
+export const TimeEditor = /* @__PURE__ */ defineComponent({
   name: 'FsTimeEditor',
   props: {
     modelValue: { type: [Object, null] as PropType<TimeEditorOptions['value']>, required: true },
@@ -136,7 +136,7 @@ export const TimeEditor = defineComponent({
 });
 
 /** The range as one `modelValue`, so it binds with one `v-model`; the core options' `start` and `end`. */
-export const TimeRangeEditor = defineComponent({
+export const TimeRangeEditor = /* @__PURE__ */ defineComponent({
   name: 'FsTimeRangeEditor',
   props: {
     modelValue: { type: Object as PropType<TimeRange>, required: true },
@@ -174,7 +174,7 @@ export const TimeRangeEditor = defineComponent({
   },
 });
 
-export const DurationEditor = defineComponent({
+export const DurationEditor = /* @__PURE__ */ defineComponent({
   name: 'FsDurationEditor',
   props: {
     modelValue: { type: [Number, null] as PropType<DurationEditorOptions['value']>, required: true },
@@ -197,7 +197,7 @@ export const DurationEditor = defineComponent({
   },
 });
 
-export const RecurrenceEditor = defineComponent({
+export const RecurrenceEditor = /* @__PURE__ */ defineComponent({
   name: 'FsRecurrenceEditor',
   props: {
     modelValue: { type: Object as PropType<RecurrenceValue>, required: true },
@@ -227,7 +227,7 @@ export const RecurrenceEditor = defineComponent({
   },
 });
 
-export const WorkCalendarEditor = defineComponent({
+export const WorkCalendarEditor = /* @__PURE__ */ defineComponent({
   name: 'FsWorkCalendarEditor',
   props: {
     modelValue: { type: Object as PropType<CalendarSpec>, required: true },

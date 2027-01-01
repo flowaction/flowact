@@ -99,7 +99,7 @@ export class TaskContextMenu {
           type: 'radio',
           value: state,
           onChange: (next) => this.put(id, { state: next }),
-          options: STATES.map((value) => ({ value, label: value })),
+          items: STATES.map((value) => ({ value, label: value })),
         },
       ],
     },

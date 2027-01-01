@@ -1,6 +1,7 @@
 <!-- Beside icons alone, the rows under a row stand in a menu. -->
 <script lang="ts">
-  import { flyoutEntries, SIDEBAR_CLASS as CLASS, sidebarName, type SidebarItem } from '@flowact/ui';
+  import type { SidebarItem } from '@flowact/ui';
+  import { flyoutEntries, SIDEBAR_CLASS as CLASS, sidebarName } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import Menu from './Menu.svelte';
   import Tooltip from './Tooltip.svelte';

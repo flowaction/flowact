@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, mountClear, type InputClearProps } from '@flowact/ui';
+  import type { InputClearProps } from '@flowact/ui';
+  import { INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, mountClear } from '@flowact/ui/internal';
   import { InputClear } from '@ui-sdk/svelte/input';
   import type { HTMLButtonAttributes } from 'svelte/elements';
 

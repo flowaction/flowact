@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, TAGS_INPUT_PROPS, type TagsHandle, type TagsInputProps, type TagsInputState } from '@flowact/ui';
+  import type { TagsInputProps } from '@flowact/ui';
+  import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, TAGS_INPUT_PROPS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
   import { Input } from '@ui-sdk/svelte/input';
   import { onMount, tick } from 'svelte';
   import { given, ownValue } from './given.ts';

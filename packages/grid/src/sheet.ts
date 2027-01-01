@@ -7,7 +7,9 @@
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
+import type { Grid, PlainGrid } from './grid.ts';
 import type { GridMessages } from './messages.ts';
+import { STATE } from './state.ts';
 
 /**
  * Which writer the sheet is for. Time cells differ: ISO 8601 text for CSV, date or date-time cells for XLSX. So do
@@ -46,8 +48,8 @@ export interface SheetOptions<R> {
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
-/** An aggregate with its function, as in `sum 42`; empty when there is no value to aggregate. */
-export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${name(col.agg.fn)} ${(col.agg.screen ?? col.agg.show)(v)}` : '');
+/** An aggregate with its function, as in `sum 42`, or alone when the app computes it; empty when there is no value to aggregate. */
+export const aggText = <R>(col: Column<R>, v: number | null | undefined, name: (fn: AggregateFn) => string): string => (col.agg && v !== null && v !== undefined ? `${col.agg.fn ? `${name(col.agg.fn)} ` : ''}${(col.agg.screen ?? col.agg.show)(v)}` : '');
 
 /** A group row's text: its value, record count, and each aggregate, as in `North (12) · Cost sum 340`. */
 export function groupLabel<R>(row: Extract<Row, { kind: 'group' }>, levels: readonly GroupLevel<R>[] | undefined, cols: readonly Column<R>[], name: (fn: AggregateFn) => string): string {
@@ -96,6 +98,8 @@ export interface SheetView<R> {
   readonly column: (id: string) => readonly [Column<R>, ColumnSetting] | undefined;
   readonly treeId: string | undefined;
   readonly derived: DerivedRows;
+  /** The summary row stands above the rows, not after them. */
+  readonly totalsOnTop?: boolean;
   readonly get: (id: Id) => R;
   /** The query's group levels, above every grouped record. */
   readonly groupBy: readonly GroupLevel<R>[] | undefined;
@@ -154,6 +158,8 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     return { cells };
   });
   rows.push(out.map((o) => bold(o.header ?? o.col.header)));
+  const totals = cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
+  if (view.totalsOnTop) rows.push(...totals);
   for (const row of derived.rows) {
     if (row.kind === 'group') {
       // The first cell is the group's name, so only the first column's own aggregate stays in its text.
@@ -166,13 +172,22 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     const level = (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
     rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
   }
-  if (cols.some((c) => c.agg)) rows.push(out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals))));
+  if (!view.totalsOnTop) rows.push(...totals);
   const left = out.findIndex((o) => o.setting.pin !== 'left' || o.setting.hidden);
   return {
     name: view.name,
     rows,
     columns: out.map((o) => ({ width: Math.round(o.setting.width / PX_PER_CHAR) })),
-    freeze: { rows: bands.length + 1, cols: left === -1 ? out.length : left },
+    freeze: { rows: bands.length + 1 + (view.totalsOnTop ? totals.length : 0), cols: left === -1 ? out.length : left },
     ...(merges.length && { merges }),
   };
+}
+
+/** What `Grid.getSheet` gives, for a grid that `createPlainGrid` made, which has no such method. */
+export function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet {
+  const read = STATE.get(grid);
+  if (!read) throw new TypeError('gridSheet takes a grid that createGrid or createPlainGrid made');
+  const state = read();
+  // A pivot and range mode are of `createGrid` alone, which has the answer for both.
+  return state[6] || state[11] ? (grid as Grid<R>).getSheet(format, options) : sheetOf(state[17]() as SheetView<R>, format, options);
 }

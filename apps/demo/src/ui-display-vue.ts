@@ -55,7 +55,7 @@ const Page = defineComponent({
 
         h('section', { id: 'tag' }, [
           h('h2', 'Tag'),
-          h('div', { class: 'ui-row' }, [h(Tag, { label: 'Plain' }), h(Tag, { label: 'Primary', tone: 'primary' }), h(Tag, { label: 'Success', tone: 'success', size: 'lg', icon: STAR }), h(Tag, { label: 'Warning', tone: 'warning', look: 'outline', size: 'sm' }), h(Tag, { label: 'Danger', tone: 'danger', look: 'solid' })]),
+          h('div', { class: 'ui-row' }, [h(Tag, { label: 'Plain' }), h(Tag, { label: 'Primary', tone: 'primary' }), h(Tag, { label: 'Success', tone: 'success', size: 'lg', icon: STAR }), h(Tag, { label: 'Warning', tone: 'warning', variant: 'outline', size: 'sm' }), h(Tag, { label: 'Danger', tone: 'danger', variant: 'solid' })]),
           h('div', { class: 'ui-row' }, [
             ...tags.value.map((tag) => h(Tag, { key: tag, label: tag, tone: 'info', removable: true, onRemove: () => (change('remove', tag), (tags.value = tags.value.filter((one) => one !== tag))) })),
             h(Tag, { label: 'Kept', removable: true, disabled: true, messages: { remove: (label: string) => `Enlever ${label}` } }),
@@ -83,9 +83,9 @@ const Page = defineComponent({
           h('h2', 'Indicator'),
           h('div', { class: 'ui-row' }, [
             h(Indicator, { label: '3 unread messages', count: 3 }, square),
-            h(Indicator, { label: '120 updates', count: 120, tone: 'primary', placement: 'top-start' }, square),
-            h(Indicator, { label: 'Ten or more', count: 12, max: 9, size: 'sm', tone: 'info', placement: 'bottom-start' }, square),
-            h(Indicator, { label: 'Online', tone: 'success', shape: 'circle', placement: 'bottom-end' }, () => h(Avatar, { name: 'Ada Lovelace', size: 'lg' })),
+            h(Indicator, { label: '120 updates', count: 120, tone: 'primary', position: 'top-start' }, square),
+            h(Indicator, { label: 'Ten or more', count: 12, max: 9, size: 'sm', tone: 'info', position: 'bottom-start' }, square),
+            h(Indicator, { label: 'Online', tone: 'success', shape: 'circle', position: 'bottom-end' }, () => h(Avatar, { name: 'Ada Lovelace', size: 'lg' })),
             h(Indicator, { label: 'Nothing new', count: 0, showZero: true, tone: 'warning' }, square),
             h(Indicator, { label: 'Never read', count: 0 }, square),
             h(Indicator, { label: 'Never read either', visible: false }, square),

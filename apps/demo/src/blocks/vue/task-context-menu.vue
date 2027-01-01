@@ -41,7 +41,7 @@ const menu = ({ id, who, state }: (typeof FIRST)[number]): readonly MenuEntry[] 
         type: 'radio',
         value: state,
         onChange: (next) => put(id, { state: next }),
-        options: STATES.map((value) => ({ value, label: value })),
+        items: STATES.map((value) => ({ value, label: value })),
       },
     ],
   },

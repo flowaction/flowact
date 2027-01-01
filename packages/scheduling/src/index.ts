@@ -7,6 +7,7 @@ export type {
   Cause,
   Conflict,
   Constraint,
+  CriticalMeasure,
   Cycle,
   DatedConstraintType,
   LagUnit,
@@ -19,13 +20,15 @@ export type {
   ScheduleTask,
   TaskDurationUnit,
 } from './schedule.ts';
+export type { CalendarRule } from './expand.ts';
+export { expandCalendar } from './expand.ts';
 export { schedule, ScheduleError } from './schedule.ts';
 export type { Segment, SegmentField, SegmentSpan, SegmentValue, SegmentWrite, WorkSegment } from './segments.ts';
 export { joinSegments, keySegments, moveSegment, placeSegments, resizeSegment, shiftSegments, splitSegment, workSegments } from './segments.ts';
 export type { AutoScheduleOptions, AutoScheduler, CalendarChange, CalendarResult, DateField, Predecessor, Preview, Refusal, ScheduleCalendars, TaskFieldMap, TaskKind } from './auto-schedule.ts';
 export type { FixedValue } from './effort.ts';
 export { autoSchedule, isUnscheduled, readField, ScheduleRefusal, writeField } from './auto-schedule.ts';
-export type { Assignment, AssignmentBase, AssignmentField, AssignmentPhase, DatesAssignment, LengthAssignment, ResourceSource, TaskAssignment, TaskCalendars } from './resources.ts';
+export type { Assignment, AssignmentBase, AssignmentField, AssignmentPhase, Capacity, CapacityInterval, DatesAssignment, LengthAssignment, ResourceSource, TaskAssignment, TaskCalendars } from './resources.ts';
 export { assignmentField, taskCalendars } from './resources.ts';
 export type { LevelPlan, LevelRefusal, LevelRequest, LevelResult } from './level.ts';
 export type { LoadItem, OverlapOptions } from './load.ts';

@@ -1,9 +1,10 @@
-import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type ColorMode, type ColorModeMessages, type ToggleSize } from '@flowact/ui';
+import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
+import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
 import { computed, defineComponent, h, onMounted, type PropType, shallowRef, watch } from 'vue';
 import { ToggleGroup } from './toggle.ts';
 
 /** System, light or dark for the whole page. The app stores what `update:modelValue` says and hands it back. */
-export const ColorModeSwitch = defineComponent({
+export const ColorModeSwitch = /* @__PURE__ */ defineComponent({
   name: 'FsColorModeSwitch',
   props: {
     modelValue: String as PropType<ColorMode>,

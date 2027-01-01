@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, type ResizableHandleProps } from '@flowact/ui';
+  import type { ResizableHandleProps } from '@flowact/ui';
+  import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS } from '@flowact/ui/internal';
   import { ResizableHandle } from '@ui-sdk/svelte/resizable';
 
   const { label, grip, class: extra, ...rest }: ResizableHandleProps & { class?: string } = $props();

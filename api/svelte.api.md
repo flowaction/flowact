@@ -108,7 +108,10 @@ export interface GridExports<R = AnyRecord> {
     engine(): GridEngine<R> | null;
 }
 
-export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors'>> {
+export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors' | 'rowDetail'>> {
+    readonly rowDetail?: Snippet<[
+        RowDetailContext<R>
+    ]> | undefined;
     readonly cells?: Readonly<Record<string, Snippet<[
         GridCellArgs<R>
     ]>>> | undefined;

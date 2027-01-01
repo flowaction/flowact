@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { buttonAttrs, CLASS, mountButton, pressButton, type ButtonProps } from '@flowact/ui';
+  import { buttonAttrs, CLASS, pressButton, type ButtonProps } from '@flowact/ui';
+  import { mountButton } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
 

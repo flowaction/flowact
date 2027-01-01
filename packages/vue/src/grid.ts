@@ -1,10 +1,10 @@
 /**
  * Vue wrapper over the framework-free grid. Prop changes go through the grid's setters, so the grid,
  * its scroll position, and its focus survive them. A scoped slot `cell-<column id>` renders that
- * column's cells, and components in `editors` render cell editors, as Teleport children of this
+ * column's cells, a `rowDetail` slot draws the detail area of a record, and components in `editors` render cell editors, as Teleport children of this
  * component. Grid events are emitted; the grid instance is exposed as `engine`.
  */
-import type { Connection, DerivedRows, FilterNode, QuerySupport, RowQuery, Scalar } from '@flowact/data';
+import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import type { OpenInfo } from '@flowact/dom';
 import {
   createFilterPanel,
@@ -24,12 +24,16 @@ import {
   type GridOptions,
   type GridPivot,
   type GridSearch,
+  type GridPageInfo,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
   type PasteResult,
   type PivotPanel as PivotPanelEngine,
-  type PivotPanelMessages, type IconMap } from '@flowact/grid';
+  type PivotPanelMessages,
+  type RowDetailFactory,
+  type IconMap,
+} from '@flowact/grid';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
@@ -111,7 +115,7 @@ export function slotColumns(cols: readonly ColumnDef<AnyRecord>[], slots: Slots,
 const CREATE = keysOf(GRID, 'recreate');
 const OPTIONS = keysOf(GRID, 'recreate', 'setter');
 
-export const Grid = defineComponent({
+export const Grid = /* @__PURE__ */ defineComponent({
   name: 'FsGrid',
   props: {
     source: { type: Object as PropType<GridSource<AnyRecord>>, required: true },
@@ -125,6 +129,8 @@ export const Grid = defineComponent({
     pivotEngine: { type: Function as PropType<GridOptions<AnyRecord>['pivotEngine']> },
     /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
     loadComputed: { type: Function as PropType<GridOptions<AnyRecord>['loadComputed']> },
+    /** A view saved from `getView`. See `GridOptions.view`. A change recreates the grid. */
+    view: { type: Object as PropType<GridOptions<AnyRecord>['view']> },
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
     query: { type: Object as PropType<RowQuery<AnyRecord>> },
     rowHeight: { type: Number },
@@ -146,6 +152,16 @@ export const Grid = defineComponent({
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    /** The page of rows shown. See `GridOptions.page`. */
+    page: { type: Object as PropType<GridOptions<AnyRecord>['page']> },
+    /** The records whose detail is open. See `GridOptions.openDetails`. */
+    openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
+    /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
+    stickyGroups: { type: Boolean },
+    /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
+    pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
+    /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
+    rowOrder: { type: Object as PropType<GridOptions<AnyRecord>['rowOrder']> },
     /** The zone `time` columns show, filter, and write times in. See `GridOptions.zone`. A change recreates the grid. */
     zone: { type: String },
     calendar: { type: Object as PropType<GridOptions<AnyRecord>['calendar']> },
@@ -171,6 +187,8 @@ export const Grid = defineComponent({
     selectionChange: (_: GridSelection | GridQuerySelection) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
+    pageChange: (_: GridPageInfo) => true,
+    openDetailsChange: (_: readonly Id[]) => true,
     rowsChange: (_: DerivedRows) => true,
     queryChange: (_: RowQuery<AnyRecord>) => true,
   },
@@ -181,17 +199,26 @@ export const Grid = defineComponent({
 
     const columnsOf = (cols: readonly ColumnDef<AnyRecord>[]): ColumnDef<AnyRecord>[] => slotColumns(cols, slots, teleports);
 
+    const rowDetail: RowDetailFactory<AnyRecord> = (el, at) => {
+      const show = (next: typeof at): void => teleports.set(el, () => slots.rowDetail?.(next));
+      show(at);
+      return { update: show, unmount: () => teleports.delete(el) };
+    };
+
     const create = (): void => {
       const { editors } = props;
       engine.value = createGrid(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
         columns: columnsOf(props.columns),
+        ...(slots.rowDetail && { rowDetail }),
         editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, vueEditor(teleports, () => props.editors?.[name])])),
         onFocusChange: (f) => emit('focusChange', f),
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onSelectionChange: (s) => emit('selectionChange', s),
         onOpen: (o) => emit('open', o),
         onPaste: (r) => emit('paste', r),
+        onPageChange: (v) => emit('pageChange', v),
+        onOpenDetailsChange: (v) => emit('openDetailsChange', v),
         onRowsChange: (r) => emit('rowsChange', r),
         onQueryChange: (q) => emit('queryChange', q),
       });
@@ -220,6 +247,9 @@ export const Grid = defineComponent({
     watch(() => props.query, (q) => engine.value?.setQuery(q ?? {}));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.page, (v) => engine.value?.setPage(v ?? null));
+    watch(() => props.openDetails, (v) => engine.value?.setOpenDetails(v ?? []));
+    watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
     return { engine, host, teleports };
   },
   expose: ['engine'],
@@ -236,7 +266,7 @@ const PANEL_OPTIONS = keysOf(PIVOT_PANEL, 'recreate', 'setter');
  * so the panel and its focus survive them. Emits `pivotChange` and `columnStateChange`: bind the grid's `pivot` and
  * `columnState` to the same values. The panel instance is exposed as `engine`.
  */
-export const PivotPanel = defineComponent({
+export const PivotPanel = /* @__PURE__ */ defineComponent({
   name: 'FsPivotPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
@@ -297,7 +327,7 @@ const FILTER_OPTIONS = keysOf(FILTER_PANEL, 'recreate', 'setter');
  * its focus survive them. Emits `whereChange`: put it into the grid's column state as `where`, and bind `where` back
  * to the state the grid reports, which drops a tree it cannot apply. The panel instance is exposed as `engine`.
  */
-export const FilterPanel = defineComponent({
+export const FilterPanel = /* @__PURE__ */ defineComponent({
   name: 'FsFilterPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },

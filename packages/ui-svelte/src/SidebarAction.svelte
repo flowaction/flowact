@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountMore, mountSvg, SIDEBAR_CLASS as CLASS, type SidebarAction } from '@flowact/ui';
+  import type { SidebarAction } from '@flowact/ui';
+  import { mountMore, mountSvg, SIDEBAR_CLASS as CLASS } from '@flowact/ui/internal';
   import Button from './Button.svelte';
   import Menu from './Menu.svelte';
 

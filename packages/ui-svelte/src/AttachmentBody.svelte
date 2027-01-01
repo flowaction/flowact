@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { attachmentView, mountFileIcon, mountPreview, type AttachmentProps, type Loose, safeHref } from '@flowact/ui';
+  import type { AttachmentProps } from '@flowact/ui';
+  import { attachmentView, mountFileIcon, mountPreview, type Loose, safeHref } from '@flowact/ui/internal';
 
   // The picture or icon and the text of an attachment, here and in a PromptInput.
   const { preview, onOpen, ...props }: Loose<AttachmentProps> & { preview?: File | undefined; onOpen?: (() => void) | undefined } = $props();

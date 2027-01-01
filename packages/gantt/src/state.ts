@@ -1,5 +1,5 @@
 import type { DerivedRows, Id, Store } from '@flowact/data';
-import type { Grid } from '@flowact/grid';
+import type { PlainGrid } from '@flowact/grid';
 import type { Minute, ScheduledTask } from '@flowact/scheduling';
 import type { DateTextOptions } from '@flowact/time';
 import type { TimeScale, TimeUnit, ZoomLevel } from '@flowact/timeline';
@@ -7,7 +7,7 @@ import type { GanttBaseline } from './baseline.ts';
 import type { BarInfo, Gantt, GanttLayer, GanttMarker, GanttOptions } from './gantt.ts';
 import type { LoadRow } from './load.ts';
 import type { GanttMessages } from './messages.ts';
-import type { GanttFields, GanttLink, TaskReader, TaskSpan } from './tasks.ts';
+import type { GanttFields, GanttLink, StatusRun, TaskReader, TaskSpan } from './tasks.ts';
 
 /**
  * What the output functions (`ganttSheet`, `ganttScene`) read of a Gantt and its public API does not give, the values
@@ -15,7 +15,7 @@ import type { GanttFields, GanttLink, TaskReader, TaskSpan } from './tasks.ts';
  * `createGantt` the bytes of each key.
  */
 export type GanttState<R> = readonly [
-  grid: Grid<R>,
+  grid: PlainGrid<R>,
   rows: DerivedRows,
   store: Store<R>,
   fields: GanttFields<R>,
@@ -62,8 +62,8 @@ export type GanttState<R> = readonly [
    * so these are not the element's `scrollLeft` and `scrollTop`.
    */
   view: { readonly x: number; readonly y: number },
-  /** Where the work was last reported (`GanttOptions.statusDate`), drawn as a line and never written. */
-  statusDate: Minute | null,
+  /** The status date of a record, and of the rows `[from, to)` in runs (`statusDate`, `statusDates`). */
+  status: { of(id: Id): Minute | null; runs(from: number, to: number): readonly StatusRun[] },
 ];
 
 /** Registered by `createGantt`. A Gantt does not carry its record type, so its records read as unknown. */

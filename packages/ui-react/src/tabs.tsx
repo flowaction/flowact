@@ -1,6 +1,7 @@
 'use client';
 
-import { mountTabNav, pressTabLink, TABS_STYLE, tabLinkAttrs, tabsAttrs, tabsClass, type TabItem as Item, type TabNavItem as NavItem, type TabNavProps, type TabsProps } from '@flowact/ui';
+import type { TabItem as Item, TabNavItem as NavItem, TabNavProps, TabsProps } from '@flowact/ui';
+import { mountTabNav, pressTabLink, TABS_STYLE, tabLinkAttrs, tabsAttrs, tabsClass } from '@flowact/ui/internal';
 import { Tabs as TabsRoot, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { type ComponentPropsWithRef, createContext, type ReactNode, type Ref, use, useCallback } from 'react';
 import { ItemIcon } from './item-icon.tsx';

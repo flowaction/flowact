@@ -65,6 +65,12 @@ const Page = defineComponent({
             h(Button, { type: 'reset' }, () => 'Reset'),
           ]),
         ]),
+        h('form', { id: 'periods', class: 'ui-fields', onSubmit: submitted }, [
+          h(DatePicker, { 'aria-label': 'US week', unit: 'week', locale: 'en-US', name: 'us', defaultValue: '2026-12-30', 'onUpdate:modelValue': said('us') }),
+          h(DatePicker, { 'aria-label': 'ISO week', unit: 'week', locale: 'en-GB', name: 'iso', min: '2026-12-02', max: '2027-01-13', defaultValue: '2026-12-30', 'onUpdate:modelValue': said('iso') }),
+          h(Calendar, { 'aria-label': 'Open week', unit: 'week', locale: 'en-GB', name: 'open', defaultValue: '2026-12-30', 'onUpdate:modelValue': said('open') }),
+          h(MonthPicker, { 'aria-label': 'Quarter', unit: 'quarter', name: 'quarter', max: '2027-05', defaultValue: '2026-11', 'onUpdate:modelValue': said('quarter') }),
+        ]),
         h(Form, { id: 'fields', class: 'ui-fields', onSubmit: said('fields') }, () => [
           h(Field, { label: 'Ship by', name: 'ship', required: true }, () => h(DatePicker)),
           h(Field, { label: 'Stay', name: 'stay', required: true }, () => h(DatePicker, { range: true })),
@@ -101,7 +107,7 @@ const Page = defineComponent({
           h(Button, { onPress: () => (lines.value = [...makeOlder(10), ...lines.value]) }, () => 'Ten above'),
           h(
             VirtualScroller,
-            { label: 'Lines', items: lines.value, itemKey: lineKey, estimate: 40, gap: 4, height: 320, controller, onEndReached: () => change('end', String(lines.value.length)) },
+            { label: 'Lines', items: lines.value, itemKey: lineKey, estimate: 40, gap: 4, height: 320, controller, onReachEnd: () => change('end', String(lines.value.length)) },
             { default: ({ item, index }: { item: Line; index: number }) => h('div', { class: 'ui-line' }, [h('b', index + 1), ` ${item.text} `, h('button', { type: 'button' }, `Open ${item.id}`)]) },
           ),
         ]),

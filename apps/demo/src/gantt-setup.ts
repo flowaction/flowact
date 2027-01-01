@@ -3,8 +3,10 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, wbsColumn, type GanttBaseline, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
+import { dragInOption } from './drag-in-demo.ts';
+import { menuOption } from './menu-demo.ts';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import { autoSchedule, refuseOverlap, type LevelPlan, type LevelRequest, type Minute, type Preview, type ScheduleCalendars, type ScheduledTask, type ScheduleResult } from '@flowact/scheduling';
@@ -49,6 +51,8 @@ const create = (values: Partial<Row>): Row | null => {
   return values.name === 'Refused' ? null : ({ id: `new${created.length}`, kind: 'task', ...values } as Row);
 };
 Object.assign(globalThis, { created });
+const asked: unknown[] = [];
+Object.assign(globalThis, { asked });
 const named = (c: ColumnDef<Row>): ColumnDef<Row> => (creating && c.id === 'name' ? { ...c, value: (r) => r.name ?? null, set: (r, v) => (typeof v === 'string' && v !== '' ? { ...r, name: v } : r) } : c);
 /** `?messages=custom` edits Start through the time editor, so its texts show; `?create` does too, in the page's format. */
 const startTime = (customMessages && format !== 'iso') || creating ? (typeof fields.start === 'string' ? keyField<Row>('start', minutes) : fields.start) : undefined;
@@ -303,6 +307,11 @@ export const onOpen = (open: OpenInfo<Row>): void => {
   opens.push({ id: open.id, part: open.part, type: open.event.type, name: open.record.name });
   if (params.get('open') === 'prevent') open.event.preventDefault();
 };
+/** What the Gantt reported of folded rows and of links the user chose (`?links`), by name, in order. */
+export const signals: [name: 'collapsed' | 'links', value: CollapsedRows | SelectionChange][] = [];
+export const onCollapsedChange = (rows: CollapsedRows): void => void signals.push(['collapsed', rows]);
+export const onLinkSelectionChange = (change: SelectionChange): void => void signals.push(['links', change]);
+Object.assign(window, { signals });
 /** `?selection=A,B`: the ids the page holds as the controlled selection, undefined without it. */
 export const startSelection = params.has('selection') ? (params.get('selection') as string).split(',').filter(Boolean) : undefined;
 
@@ -405,7 +414,16 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   onOpen,
+  onCollapsedChange,
+  onLinkSelectionChange,
+  ...(params.has('links') && { linkSelection: true }),
+  ...menuOption,
   ...(creating && { create }),
+  // `?dragin`: every place the page was asked about is in `asked`; `?noparent` refuses a parent, `?lock=` a job.
+  ...dragInOption(({ id, title }) => ({ id, name: title, kind: 'task' }) as Row, asked),
+  ...(params.has('noparent') && { canDrop: ({ to }) => !to.parent }),
+  ...(params.has('lock') && { readOnly: (r) => r.id === params.get('lock') }),
+  ...(params.has('editor') && { editor: taskEditor }),
   ...(connection && { connection }),
   ...(params.has('readonly') && { readOnly: true }),
   ...(customMessages && { messages: GANTT, gridMessages: GRID, timeEditorMessages: TIME }),
@@ -461,6 +479,8 @@ export interface GanttDemo {
   layers(list: readonly GanttLayer[]): void;
   /** Shows this alternative schedule, or none, through the `alternative` prop on the wrapper pages. */
   alternative(tasks: Alternative | null): void;
+  /** Folds these rows and opens the rest, through the `collapsed` prop on the wrapper pages. */
+  collapsed(rows: CollapsedRows): void;
   /** Draws these baselines, or the date pair alone with undefined, through the `baselines` prop on the wrapper pages. */
   baselines(list: readonly GanttBaseline[] | undefined): void;
   /** Draws on these calendars, through the `calendar` and `calendars` props on the wrapper pages. */

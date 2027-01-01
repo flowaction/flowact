@@ -136,7 +136,7 @@ function Panels() {
             setSizes(next);
             change('sizes', next.map(Math.round).join('/'));
           }}
-          onSizesCommit={(next) => change('commit', next.map(Math.round).join('/'))}
+          onSizesChangeEnd={(next) => change('commit', next.map(Math.round).join('/'))}
         >
           <ResizablePanel className="pad" minSize={20} maxSize="70%" collapsible>
             List

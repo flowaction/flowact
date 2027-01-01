@@ -1,4 +1,5 @@
-import { adoptWith, INDICATOR_STYLE, indicatorView, type IndicatorProps, type Tone } from '@flowact/ui';
+import type { IndicatorProps, Tone } from '@flowact/ui';
+import { adoptWith, INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { host } from './item-icon.ts';
@@ -18,10 +19,10 @@ export class Indicator {
   readonly showZero = input(false, { transform: booleanAttribute });
   readonly tone = input<Tone>();
   readonly size = input<'sm' | 'md'>();
-  readonly placement = input<IndicatorProps['placement']>();
+  readonly position = input<IndicatorProps['position']>();
   readonly shape = input<'square' | 'circle'>();
   readonly visible = input(true, { transform: booleanAttribute });
-  protected readonly view = computed(() => indicatorView({ ...given({ count: this.count(), max: this.max(), tone: this.tone(), size: this.size(), placement: this.placement(), shape: this.shape() }), showZero: this.showZero(), visible: this.visible() }));
+  protected readonly view = computed(() => indicatorView({ ...given({ count: this.count(), max: this.max(), tone: this.tone(), size: this.size(), position: this.position(), shape: this.shape() }), showZero: this.showZero(), visible: this.visible() }));
 
   constructor() {
     const element = host();

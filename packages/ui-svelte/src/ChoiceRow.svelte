@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { choiceClass, type ChoiceVariant } from '@flowact/ui';
+  import type { ChoiceVariant } from '@flowact/ui';
+  import { choiceClass } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
 
   // The label and the description beside a control.

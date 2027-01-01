@@ -1,6 +1,6 @@
 // What a form knows about itself beside its errors: the fields that were changed and visited, and the rows of a
 // repeated part. The values stay in the page, so this holds only names, and the framework packages draw from it.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { hubOf } from './field.ts';
 import { formValues, type FormValues } from './form.ts';
 import { keepsFocus } from './submit.ts';

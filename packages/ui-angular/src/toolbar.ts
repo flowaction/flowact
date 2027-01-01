@@ -1,4 +1,5 @@
-import { adoptWith, buttonAttrs, mountButton, pressButton, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { buttonAttrs, pressButton, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { adoptWith, mountButton, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, Directive, input, output } from '@angular/core';
 import { Toolbar as Root, ToolbarButton as Item, ToolbarGroup as Group, ToolbarInput as Field, ToolbarLink as Anchor, ToolbarSeparator as Line } from '@ui-sdk/angular/toolbar';
 import { adopts, drawAttrs, given } from './part.ts';

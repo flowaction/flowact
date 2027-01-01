@@ -11,8 +11,21 @@ export interface TreeSelectMessages extends TreeViewMessages {
   /** Names the tree that opens. */
   options: string;
   clear: string;
+  /** Names the search box. */
+  search: string;
+  /** Read out, not shown: how many items a search leaves. */
+  results: (count: number) => string;
+  /** Shown and read out when a search leaves none. */
+  empty: string;
 }
-export const TREE_SELECT_MESSAGES: Pick<TreeSelectMessages, 'placeholder' | 'options' | 'clear'> = { placeholder: 'Select', options: 'Options', clear: 'Clear' };
+export const TREE_SELECT_MESSAGES: Omit<TreeSelectMessages, keyof TreeViewMessages> = {
+  placeholder: 'Select',
+  options: 'Options',
+  clear: 'Clear',
+  search: 'Search',
+  results: (count) => `${count} ${count === 1 ? 'result' : 'results'}`,
+  empty: 'No results',
+};
 
 export interface TreeSelectProps<Icon = string> extends Pick<TreeViewProps<Icon>, 'items' | 'checkStrategy' | 'defaultExpanded' | 'loadChildren' | 'lines'> {
   /** The chosen values, one at most unless `multiple`. */
@@ -21,6 +34,12 @@ export interface TreeSelectProps<Icon = string> extends Pick<TreeViewProps<Icon>
   defaultValue?: readonly string[];
   /** Gives every item a checkbox. `checkStrategy` says what the value lists. */
   multiple?: boolean;
+  /**
+   * Puts a search box over the tree. Typing leaves the items whose label holds the text, with the branches above them
+   * open. An item it does not show keeps its state, and the checkbox of a branch then stands for the items shown.
+   * Children that `loadChildren` has not brought yet are not searched.
+   */
+  searchable?: boolean;
   /** Without `multiple`, a branch only opens and cannot be chosen. */
   leavesOnly?: boolean;
   /** Names a value that is not among `items`, such as one whose branch is not loaded yet. Without it the value itself shows. */
@@ -61,18 +80,106 @@ export const treeSelectTakes = (props: { items: readonly TreeViewItem<unknown>[]
   return item !== undefined && !item.disabled && !(props.leavesOnly === true && item.children !== undefined);
 };
 
-export const TREE_SELECT_CLASS = { root: 'fs-tree-select', field: 'fs-field fs-input-group fs-tree-select-field', input: 'fs-input', popup: 'fs-tree-select-pop' } as const;
+/** Small letters without accents, so `orleans` finds Orléans. */
+const fold = (text: string): string => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+export interface TreeSearch<Icon> {
+  readonly items: readonly TreeViewItem<Icon>[];
+  /** The branches with a found item below them. */
+  readonly expanded: string[];
+  readonly count: number;
+}
+/** What a search leaves of a tree: the found items, all that is below a found branch, and the branches above. */
+export function treeSearch<Icon>(items: readonly TreeViewItem<Icon>[], query: string): TreeSearch<Icon> {
+  const text = fold(query.trim());
+  const expanded: string[] = [];
+  let count = 0;
+  const walk = (all: readonly TreeViewItem<Icon>[]): TreeViewItem<Icon>[] =>
+    all.flatMap((item) => {
+      const own = fold(item.label).includes(text);
+      if (own) count++;
+      const below = walk(item.children ?? []);
+      if (below.length > 0) expanded.push(item.value);
+      return own ? [item] : below.length > 0 ? [{ ...item, children: below }] : [];
+    });
+  return { items: walk(items), expanded, count };
+}
+/** The words of the status line under the search box. */
+export const treeSearchStatus = (query: string, count: number, messages: Partial<TreeSelectMessages> | undefined): string => {
+  const words = { ...TREE_SELECT_MESSAGES, ...messages };
+  return query.trim() === '' ? '' : count === 0 ? words.empty : words.results(count);
+};
+
+const leavesOf = (items: readonly TreeViewItem<unknown>[]): string[] => items.flatMap((item) => (item.children?.length ? leavesOf(item.children) : [item.value]));
+/**
+ * The checked values after a press in a searched tree: `next` lists the checked leaves of `shown`, and the leaves the
+ * search hides keep their state. A value that is not among `items` stays.
+ */
+export function treeSelectMerge(items: readonly TreeViewItem<unknown>[], shown: readonly TreeViewItem<unknown>[], values: readonly string[], next: readonly string[], strategy: TreeSelectProps['checkStrategy']): string[] {
+  const found = values.map((value) => treeItemOf(items, value)?.item);
+  const leaves = new Set(leavesOf(found.filter((item) => item !== undefined)));
+  for (const value of leavesOf(shown)) leaves.delete(value);
+  for (const value of next) leaves.add(value);
+  const out = values.filter((_, i) => found[i] === undefined);
+  const walk = (item: TreeViewItem<unknown>): boolean => {
+    if (!item.children?.length) {
+      if (leaves.has(item.value)) out.push(item.value);
+      return leaves.has(item.value);
+    }
+    const at = out.push(item.value);
+    const whole = item.children.map(walk).every(Boolean);
+    if (whole && strategy === 'trunk') out.length = at;
+    if (!whole || (strategy ?? 'leaf') === 'leaf') out.splice(at - 1, 1);
+    return whole;
+  };
+  items.forEach(walk);
+  return out;
+}
+
+/**
+ * The keys between the search box and the tree, on the element that holds both. Down or Enter goes from the box to the
+ * first item found, and Up goes from the first item back. Escape empties a box with text before it closes the popover.
+ */
+export function mountTreeSearch(root: Element | null): void {
+  if (!root) return;
+  // The property and not a listener: a framework may call this again for the same element.
+  (root as HTMLElement).onkeydown = (e) => {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    const input = root.querySelector('input') as HTMLInputElement;
+    const items = [...root.querySelectorAll<HTMLElement>('[role=treeitem]')];
+    if (e.target === input && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+      // Enter would send a form around it.
+      e.preventDefault();
+      const text = fold(input.value.trim());
+      const found = text === '' ? undefined : items.find((item) => fold(item.querySelector('.fs-tree-text')?.textContent ?? '').includes(text));
+      (found ?? items.find((item) => item.tabIndex === 0) ?? items[0])?.focus();
+    } else if (e.target === input && e.key === 'Escape' && input.value !== '') {
+      e.preventDefault();
+      e.stopPropagation();
+      // The element's own setter: React hides a write through the property from itself.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (e.key === 'ArrowUp' && e.target === items[0]) {
+      e.preventDefault();
+      input.focus();
+    }
+  };
+}
+
+export const TREE_SELECT_CLASS = { root: 'fs-tree-select', field: 'fs-field fs-input-group fs-tree-select-field', input: 'fs-input', popup: 'fs-tree-select-pop', search: 'fs-tree-select-search', box: 'fs-tree-select-box', group: 'fs-field fs-input-group', status: 'fs-tree-select-status' } as const;
 export const TREE_SELECT_CSS =
   INPUT_GROUP_CSS +
   STORE_CSS +
   '.fs-tree-select{position:relative;display:block;min-width:0;width:100%}.fs-tree-select-field{position:relative;cursor:pointer}.fs-tree-select-field > .fs-input{cursor:inherit;text-overflow:ellipsis}.fs-tree-select-field:not([data-readonly]):has(> [readonly]){background:var(--fs-field-bg);--_shadow:var(--fs-field-shadow)}.fs-tree-select-field:is([data-readonly],:has(> :disabled)){cursor:default}' +
-  '.fs-popover.fs-tree-select-pop > .fs-popover-body{max-height:min(320px,calc(var(--_room) - 2 * var(--fs-pop-border-width)));padding:4px}.fs-tree-select-pop{min-width:200px;max-width:calc(100vw - 16px)}';
+  '.fs-popover.fs-tree-select-pop > .fs-popover-body{max-height:min(320px,calc(var(--_room) - 2 * var(--fs-pop-border-width)));padding:4px}.fs-tree-select-pop{min-width:200px;max-width:calc(100vw - 16px)}' +
+  // The box stays while the tree scrolls under it.
+  '.fs-tree-select-search{display:grid;gap:4px;min-width:0}.fs-tree-select-box{position:sticky;inset-block-start:-4px;z-index:2;margin:-4px;padding:4px;background:var(--fs-pop-bg,var(--fs-bg))}.fs-tree-select-status{padding:8px;color:var(--fs-muted-fg);font-size:13px;text-align:center}' +
+  '.fs-tree-select-status:not([data-empty]){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}';
 const adopt = adoptWith(TREE_SELECT_CSS);
 
-/** The closed field is a combobox that opens a tree. */
-export const treeSelectAttrs = (open: boolean, invalid: boolean | undefined): Attrs => ({
+/** The closed field is a combobox that opens a tree, or with `searchable` a dialog with a search box and a tree. */
+export const treeSelectAttrs = (open: boolean, invalid: boolean | undefined, searchable?: boolean): Attrs => ({
   role: 'combobox',
-  'aria-haspopup': 'tree',
+  'aria-haspopup': searchable ? 'dialog' : 'tree',
   'aria-expanded': String(open),
   ...(invalid === true && { 'aria-invalid': 'true' }),
 });

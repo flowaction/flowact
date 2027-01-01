@@ -23,7 +23,8 @@ const PER_KIND = 5 * 1024;
 const PER_BAR_KIND = 2 * 1024;
 const PER_PLUG = 5 * 1024;
 // +44 B since 26_580 B: the live region goes through the shared `announce` of `@flowact/dom` (WCAG 4.1.3).
-const CHART = 26_624;
+// -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
+const CHART = 23_711;
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const BAR_KINDS = ['bullet', 'waterfall'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];

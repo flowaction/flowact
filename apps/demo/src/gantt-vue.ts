@@ -42,6 +42,7 @@ const statusDate = shallowRef(options.statusDate);
 const layers = shallowRef(options.layers);
 const alternative = shallowRef(options.alternative ?? null);
 const baselines = shallowRef(options.baselines);
+const collapsed = shallowRef(options.collapsed);
 const cals = shallowRef<ScheduleCalendars>({ calendar: options.calendar, ...(options.calendars && { calendars: options.calendars }) });
 const columns = shallowRef(options.columns);
 const timeEditorMessages = shallowRef(options.timeEditorMessages);
@@ -61,7 +62,7 @@ const inlineProps = () => (inlinePage ? (void tick.value, { zoomLevels: inlineZo
 const app = createApp({
   setup() {
     provide('parent-value', 'parent');
-    return () => h(Gantt, { ...rest, zoom: zoom.value, ...(columnState.value && { columnState: columnState.value }), ...(selection.value && { selection: selection.value }), ...(markers.value && { markers: markers.value }), ...(statusDate.value !== undefined && { statusDate: statusDate.value }), ...(layers.value && { layers: layers.value }), alternative: alternative.value, ...(baselines.value && { baselines: baselines.value }), columns: columns.value, calendar: cals.value.calendar, calendars: cals.value.calendars, ...(timeEditorMessages.value && { timeEditorMessages: timeEditorMessages.value }), ...(messages.value && { messages: messages.value }), ...liveProps(), ...inlineProps(), ref: gantt }, { 'cell-duration': ({ value }: { value: Scalar }) => h(DaysCell, { value }), ...(coreBar && { bar: (ctx: { record: Row; info: { progress?: number } }) => h(BarText, { ctx }) }), ...(coreTip && { tooltip: (ctx: GanttTooltipContext<Row>) => h(TooltipText, { ctx }) }) });
+    return () => h(Gantt, { ...rest, zoom: zoom.value, ...(columnState.value && { columnState: columnState.value }), ...(selection.value && { selection: selection.value }), ...(markers.value && { markers: markers.value }), ...(statusDate.value !== undefined && { statusDate: statusDate.value }), ...(layers.value && { layers: layers.value }), alternative: alternative.value, ...(baselines.value && { baselines: baselines.value }), ...(collapsed.value && { collapsed: collapsed.value }), columns: columns.value, calendar: cals.value.calendar, calendars: cals.value.calendars, ...(timeEditorMessages.value && { timeEditorMessages: timeEditorMessages.value }), ...(messages.value && { messages: messages.value }), ...liveProps(), ...inlineProps(), ref: gantt }, { 'cell-duration': ({ value }: { value: Scalar }) => h(DaysCell, { value }), ...(coreBar && { bar: (ctx: { record: Row; info: { progress?: number } }) => h(BarText, { ctx }) }), ...(coreTip && { tooltip: (ctx: GanttTooltipContext<Row>) => h(TooltipText, { ctx }) }) });
   },
 });
 app.mount('#root');
@@ -82,6 +83,7 @@ const demo: GanttDemo = {
   layers: (l) => void (layers.value = l),
   alternative: (a) => void (alternative.value = a),
   baselines: (b) => void (baselines.value = b),
+  collapsed: (rows) => void (collapsed.value = rows),
   calendars: (c) => void (cals.value = c),
   columns: (n) => void (columns.value = options.columns.slice(0, n)),
   timeEditorMessages: (m) => void (timeEditorMessages.value = m),

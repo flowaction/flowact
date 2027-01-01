@@ -263,7 +263,7 @@ export const PromptInput = PromptInputComponent as unknown as Component<PromptIn
 export const Questionnaire = QuestionnaireComponent as unknown as Component<OnBox<QuestionnaireProps>, NoExports, 'value' | 'step'>;
 export const TraceStep = TraceStepComponent as unknown as Component<WithChildren<TraceStepProps>, NoExports, 'open'>;
 
-import type { ColorPickerProps, FileUploadProps, NumberInputProps, OtpInputProps, RatingProps, RefusedFile, SliderProps, SliderValue, TagsInputProps } from '@flowact/ui';
+import type { ColorPickerProps, FileUploadProps, NumberInputProps, OtpInputProps, RatingProps, RejectedFile, SliderProps, SliderValue, TagsInputProps } from '@flowact/ui';
 import ColorPickerComponent from './ColorPicker.svelte';
 import FileUploadComponent from './FileUpload.svelte';
 import NumberInputComponent from './NumberInput.svelte';
@@ -272,7 +272,7 @@ import RatingComponent from './Rating.svelte';
 import SliderComponent from './Slider.svelte';
 import TagsInputComponent from './TagsInput.svelte';
 
-export type { ColorPickerFormat, ColorPickerMessages, ColorPickerProps, ColorSwatch, FileRefusal, FileStatus, FileUploadMessages, FileUploadProps, NumberInputMessages, NumberInputProps, OtpInputProps, RatingMessages, RatingProps, RefusedFile, SliderMark, SliderMessages, SliderProps, SliderValue, TagsInputMessages, TagsInputProps } from '@flowact/ui';
+export type { ColorPickerFormat, ColorPickerMessages, ColorPickerProps, ColorSwatch, FileStatus, FileUploadMessages, FileUploadProps, NumberInputMessages, NumberInputProps, OtpInputProps, RatingMessages, RatingProps, SliderMark, SliderMessages, SliderProps, SliderValue, TagsInputMessages, TagsInputProps } from '@flowact/ui';
 
 /** `onChange` runs while the value changes, `onChangeEnd` once the drag, the key or the typing ends. */
 interface Changing<Value> {
@@ -289,7 +289,7 @@ interface GenericSlider {
   z_$$bindings?: 'value';
 }
 export const ColorPicker = ColorPickerComponent as unknown as Component<OnBox<ColorPickerProps & Changing<string | null>>, NoExports, 'value'>;
-export const FileUpload = FileUploadComponent as unknown as Component<OnBox<FileUploadProps & { onChange?: (value: File[]) => void; onRefuse?: (refused: RefusedFile[]) => void }>, NoExports, 'value'>;
+export const FileUpload = FileUploadComponent as unknown as Component<OnBox<FileUploadProps & { onChange?: (value: File[]) => void; onReject?: (rejected: readonly RejectedFile[]) => void }>, NoExports, 'value'>;
 export const NumberInput = NumberInputComponent as unknown as Component<OnText<NumberInputProps & Changing<number | null>>, NoExports, 'value'>;
 export const OtpInput = OtpInputComponent as unknown as Component<OnBox<OtpInputProps & { onChange?: (value: string) => void; onComplete?: (value: string) => void }>, NoExports, 'value'>;
 export const Rating = RatingComponent as unknown as Component<OnBox<RatingProps & { onChange?: (value: number | null) => void; icon?: IconSource }>, NoExports, 'value'>;

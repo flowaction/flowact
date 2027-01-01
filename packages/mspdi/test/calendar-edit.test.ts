@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { mspdiCalendars, mspdiText, readMspdi, writeMspdi, type MspdiFile } from '@flowact/mspdi';
-import { WorkCalendar, type CalendarSpec, type DayHours } from '@flowact/scheduling';
+import { mspdiCalendars, mspdiText, readMspdi, setMspdiCapacity, writeMspdi, type MspdiFile } from '@flowact/mspdi';
+import { WorkCalendar, type CalendarSpec, type DayHours, type Minute } from '@flowact/scheduling';
 
 const dir = new URL('../../../fixtures/contracts/mspdi/', import.meta.url);
 const source = (file: string) => readFileSync(new URL(file, dir), 'utf8');
@@ -450,4 +450,28 @@ test('a run of edits written and read back keeps the working time of every day',
       assert.ok(mspdiCalendars(file).calendars.has(other), `calendar ${other} is still there`);
     }
   }
+});
+
+test('AvailabilityPeriods read as capacity over time, and a written capacity reads back', () => {
+  const periods = `<AvailabilityPeriods>
+        <AvailabilityPeriod><AvailableFrom>1984-01-01T00:00:00</AvailableFrom><AvailableTo>2026-03-31T23:59:00</AvailableTo><AvailableUnits>1</AvailableUnits></AvailabilityPeriod>
+        <AvailabilityPeriod><AvailableFrom>2026-04-01T00:00:00</AvailableFrom><AvailableTo>2049-12-31T23:59:00</AvailableTo><AvailableUnits>2</AvailableUnits></AvailabilityPeriod>
+      </AvailabilityPeriods>`;
+  const april = (Date.UTC(2026, 3, 1) / 60_000) as Minute;
+  const capacityOf = (text: string, i = 0) => {
+    const file = readMspdi(text);
+    return mspdiCalendars(file).resources.capacity(file.resources[i]!);
+  };
+  const text = AWKWARD.replace('<MaxUnits>1</MaxUnits>\n      <CalendarUID>2</CalendarUID>', `<MaxUnits>1</MaxUnits>\n      <CalendarUID>2</CalendarUID>\n      ${periods}`);
+  const want = [{ end: april, units: 1 }, { start: april, units: 2 }];
+  assert.deepEqual(capacityOf(text), want);
+  assert.equal(capacityOf(text, 1), 0.5, 'a resource without periods keeps MaxUnits');
+
+  const file = readMspdi(AWKWARD);
+  const written = writeMspdi(file, { resources: [setMspdiCapacity(file.resources[0]!, want), file.resources[1]!] });
+  assert.deepEqual(capacityOf(written), want);
+  assert.match(written, /<AvailableTo>2026-03-31T23:59:00<\/AvailableTo>/);
+  const again = readMspdi(written);
+  assert.equal(capacityOf(writeMspdi(again, { resources: [setMspdiCapacity(again.resources[0]!, 3), again.resources[1]!] })), 3);
+  assert.throws(() => setMspdiCapacity(file.resources[0]!, [{ units: 1 }, { start: april, units: 2 }]), RangeError);
 });

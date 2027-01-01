@@ -1,4 +1,5 @@
-import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR, type RatingMessages } from '@flowact/ui';
+import type { RatingMessages } from '@flowact/ui';
+import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { Rating as UiRating, RatingItem } from '@ui-sdk/angular/rating';
 import { FsAttrs } from './attrs.ts';

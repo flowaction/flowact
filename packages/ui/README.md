@@ -104,8 +104,15 @@ The kit also works on a page that enforces Trusted Types (`require-trusted-types
 | `CLASS` | The `flowact/ui-css` class each part carries. The four frameworks read the same text |
 | `adoptUiStyle(el)` | Puts the primitive rules in the root `el` lives in (a shadow root or the document) and the default tokens on the document |
 | `mountChevron(el)`, `mountCheck(el)` | Draw the chevron and the check inside `el`, following the preset's icon set |
+| `maskText(text, mask)`, `unmaskText(text, mask)` | Puts the fixed characters of a MaskedInput mask into a text, and takes them out |
+| `formValues(form)` | What `onSubmit` of `Form` gets: the fields of a form as an object, by name |
+| `checkSchema(schema, value)` | Runs a Standard Schema. Gives `{ value }`, or `{ errors }` by field name, in a promise when the schema is asynchronous |
+| `fileDetail(file)` | The kind and the size of a file in words, such as "PDF, 1.2 MB" |
+| `createVirtualController()` | The `controller` of a VirtualScroller, with `scrollToIndex(index, { align })` |
 
-The types are `Attrs`, `ButtonProps`, `ButtonVariant`, `DialogProps`, `Item`, `SelectMessages` and `SelectProps`.
+The types are those of the props: `ButtonProps`, `DialogProps`, `SelectProps` and the others, with the types they are made of, such as `Item` and `SelectMessages`.
+
+`flowact/ui/internal` is not for apps. It holds what the four framework packages share, and [any release may change it](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md#internal-entries).
 
 ## Keyboard
 

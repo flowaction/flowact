@@ -1,6 +1,6 @@
 // TimePicker and DateTimePicker: the date picker of date.ts with a time of day, over the same editor of
 // @flowact/time-editor. Values are the wall clock as text. No time zone is read and none is converted.
-import { DEFAULT_MESSAGES, segmentedInput, type TimeEditorMessages } from '@flowact/time-editor';
+import { createRangeEditor, createTimeEditor, DEFAULT_MESSAGES, segmentedInput, type TimeEditorMessages } from '@flowact/time-editor';
 import { DATE_MESSAGES, guardOptions, mountPicker, type DateHandle, type DateMessages, type DateState, type PickerKind, type PickerPreset } from './date.ts';
 
 /** Every word a TimePicker puts on screen or in the accessibility tree by itself. The times follow `locale`. */
@@ -118,6 +118,8 @@ const outside = (state: DateState, time: string): boolean => {
 };
 const TIME_KIND: PickerKind = {
   type: 'time',
+  one: createTimeEditor,
+  range: createRangeEditor,
   messages: TIME_MESSAGES,
   word: (state) => (state.messages as Partial<TimeMessages> | undefined)?.time ?? TIME_MESSAGES.time,
   check: (text, state) => (text ? timeOf(text, state) : null),
@@ -153,6 +155,8 @@ const localDay = (): string => {
 };
 const DATE_TIME_KIND: PickerKind = {
   type: 'datetime-local',
+  one: createTimeEditor,
+  range: createRangeEditor,
   messages: DATE_TIME_MESSAGES,
   word: (state) => (state.messages as Partial<DateTimeMessages> | undefined)?.dateTime ?? DATE_TIME_MESSAGES.dateTime,
   check: checkDateTime,

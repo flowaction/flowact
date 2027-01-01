@@ -1,4 +1,5 @@
-import { closeAttrs, mountClose, mountPopover, mountTour, openDetails, placement, POPOVER_CLASS, TOUR_CLASS, tourStays, tourView, type Attrs, type TourMessages, type TourStep } from '@flowact/ui';
+import type { Attrs, TourMessages, TourStep } from '@flowact/ui';
+import { closeAttrs, mountClose, mountPopover, mountTour, openDetails, placement, POPOVER_CLASS, TOUR_CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { afterRenderEffect, Component, computed, input, linkedSignal, numberAttribute, output, signal, untracked } from '@angular/core';
 import { Popover as PopoverRoot, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle } from '@ui-sdk/angular/popover';
 import { FsAttrs } from './attrs.ts';

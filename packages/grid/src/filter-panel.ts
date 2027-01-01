@@ -6,7 +6,7 @@
 import { sameValue, type ColumnFilter, type FilterNode, type FilterSupport, type QuerySupport, type Scalar } from '@flowact/data';
 import { BASE_CSS, FIELD_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
-import { announce as sayIn } from '@flowact/dom';
+import { announce as sayIn } from '@flowact/dom/internal';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
 import { isActive, MAX_WHERE_DEPTH, optionText, type ColumnDef } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';

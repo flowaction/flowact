@@ -6,7 +6,7 @@
  * a change of a prop with neither recreates the board. Board events are emitted; the board instance is exposed as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { createKanban, type CardEditorFactory, type CardField, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type LaneDef, type IconMap } from '@flowact/kanban';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType } from 'vue';
 import { FOCUSABLE } from './grid.ts';
@@ -35,7 +35,7 @@ const LIVE = keysOf(KANBAN, 'live');
 const UPDATE = keysOf(KANBAN, 'update');
 const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
 
-export const Kanban = defineComponent({
+export const Kanban = /* @__PURE__ */ defineComponent({
   name: 'FsKanban',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
@@ -92,6 +92,7 @@ export const Kanban = defineComponent({
     moveRefused: (_: KanbanEvents['moveRefused']) => true,
     collapseChange: (_: KanbanEvents['collapseChange']) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
     const host = ref<HTMLElement | null>(null);
@@ -112,6 +113,7 @@ export const Kanban = defineComponent({
         onMoveRefused: (e) => emit('moveRefused', e),
         onCollapseChange: (e) => emit('collapseChange', e),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         card: (el) => ({
           update: (record, index) => cards.set(el, () => slots.card?.({ record, index })),
           flush: () => instance.update(),

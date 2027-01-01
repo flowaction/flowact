@@ -1,4 +1,5 @@
-import { createForm, type FormHandle, type FormOptions, type FormRows } from '@flowact/ui';
+import type { FormHandle, FormOptions, FormRows } from '@flowact/ui';
+import { createForm } from '@flowact/ui/internal';
 import { shallowReactive } from 'vue';
 
 /** What was changed and visited in a Form, its rows of repeated fields, and a reset. Give it to the Form as `form`. It is reactive: read `form.dirty` where it is used. */

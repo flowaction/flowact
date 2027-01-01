@@ -1,6 +1,6 @@
 // One source for what a button is, so the four framework packages differ only
 // in how they put these attributes on the element.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { SPINNER_CSS, buttonLook } from './parts.ts';
 import { adoptWith } from './style.ts';
 import type { Attrs, ButtonProps, IconButtonProps } from './types.ts';

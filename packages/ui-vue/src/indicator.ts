@@ -1,9 +1,10 @@
-import { INDICATOR_STYLE, indicatorView, type IndicatorProps, type Tone } from '@flowact/ui';
+import type { IndicatorProps, Tone } from '@flowact/ui';
+import { INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 
 /** The default slot is what the mark sits on. */
-export const Indicator = defineComponent({
+export const Indicator = /* @__PURE__ */ defineComponent({
   name: 'FsIndicator',
   props: {
     label: { type: String, required: true },
@@ -12,7 +13,7 @@ export const Indicator = defineComponent({
     showZero: Boolean,
     tone: String as PropType<Tone>,
     size: String as PropType<'sm' | 'md'>,
-    placement: String as PropType<NonNullable<IndicatorProps['placement']>>,
+    position: String as PropType<NonNullable<IndicatorProps['position']>>,
     shape: String as PropType<'square' | 'circle'>,
     visible: { type: Boolean, default: true },
   },

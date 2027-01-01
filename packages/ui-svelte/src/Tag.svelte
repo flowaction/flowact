@@ -1,18 +1,19 @@
 <script lang="ts">
-  import { adoptWith, mountCheck, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey, type TagProps } from '@flowact/ui';
+  import { mountCheck, type TagProps } from '@flowact/ui';
+  import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
   import { Toggle } from '@ui-sdk/svelte/toggle';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import ItemIcon from './ItemIcon.svelte';
 
-  let { label, icon, tone, look, size, removable, onRemove, selectable, selected = $bindable(), defaultSelected, onChange, disabled, messages, class: extra, onkeydown, ...rest }: TagProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLSpanElement>, keyof TagProps | 'class' | 'children'> = $props();
+  let { label, icon, tone, variant, size, removable, onRemove, selectable, selected = $bindable(), defaultSelected, onChange, disabled, messages, class: extra, onkeydown, ...rest }: TagProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLSpanElement>, keyof TagProps | 'class' | 'children'> = $props();
   const remove = () => onRemove?.();
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: the keys come from the buttons inside. -->
 <span
   {...rest}
-  {...tagAttrs({ ...(tone && { tone }), ...(look && { look }), ...(size && { size }) })}
+  {...tagAttrs({ ...(tone && { tone }), ...(variant && { variant }), ...(size && { size }) })}
   class={[tagClass(disabled), extra]}
   onkeydown={(event) => {
     onkeydown?.(event);

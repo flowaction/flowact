@@ -1,6 +1,6 @@
 import { toInstant, toWall, wallFields, wallTime, type Instant, type WallTime } from '@flowact/recurrence';
 import type { TimeFormat, TimeValue } from './value.ts';
-import { zoneName } from './zone.ts';
+import { givenName } from './zone.ts';
 
 const MINUTE = 60_000;
 /** 0001-01-01T00:00Z. The formats read a value, or with a zone its instant, before it as unreadable. */
@@ -112,7 +112,7 @@ export const isoDateTime: TimeFormat<string> = {
   format(value: TimeValue, zone, prev, recordZone) {
     const n = notationOf(prev);
     const instant = instantIn(value.wall, zone, prev === undefined || value.dateOnly ? undefined : instantOf(prev));
-    const local = n.offset === 'Z' ? (instant as number as WallTime) : toWall(instant, (recordZone !== undefined && zoneName(recordZone)) || zone);
+    const local = n.offset === 'Z' ? (instant as number as WallTime) : toWall(instant, (recordZone !== undefined && givenName(recordZone)) || zone);
     const f = wallFields(local);
     const ms = (((local % 1000) + 1000) % 1000);
     let text = `${dateText(local)}T${pad(f.hour)}:${pad(f.minute)}`;

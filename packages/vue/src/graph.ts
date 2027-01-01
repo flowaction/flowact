@@ -1,14 +1,14 @@
 /**
  * Vue wrapper over the framework-free graph view. The scoped slot `node` ({ record, index }) renders each drawn node
- * as a Teleport child of this component; a node leaving the drawn area removes its Teleport. A change of `selection`
- * goes through the view's setter; a change of any other prop recreates the view. `selectionChange` and `open` are
- * emitted; the view instance is exposed as `engine`.
+ * as a Teleport child of this component; a node leaving the drawn area removes its Teleport. A change of `selection`,
+ * `filter` or `view` goes through the view's setter; a change of any other prop recreates the view. `selectionChange`,
+ * `viewChange` and `open` are emitted; the view instance is exposed as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
-import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
-import { GRAPH, defined, keep, keysOf } from './options.ts';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
+import { createGraph, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { GRAPH, defined, keep, keysOf, same } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
 type Options = GraphOptions<AnyRecord>;
@@ -16,7 +16,7 @@ type Options = GraphOptions<AnyRecord>;
 const CREATE = keysOf(GRAPH, 'recreate');
 const OPTIONS = keysOf(GRAPH, 'recreate', 'setter');
 
-export const Graph = defineComponent({
+export const Graph = /* @__PURE__ */ defineComponent({
   name: 'FsGraph',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
@@ -40,12 +40,18 @@ export const Graph = defineComponent({
     edgeLabel: { type: Function as PropType<Options['edgeLabel']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
+    boxSelection: { type: Boolean },
+    filter: { type: Function as PropType<Options['filter']> },
+    view: { type: Object as PropType<GraphView> },
   },
   emits: {
     selectionChange: (_: SelectionChange) => true,
+    viewChange: (_: GraphView) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<GraphEngine<AnyRecord> | null>(null);
     const nodes = createTeleports();
@@ -54,7 +60,9 @@ export const Graph = defineComponent({
       engine.value = createGraph(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
         onSelectionChange: (c) => emit('selectionChange', c),
+        onViewChange: (v) => emit('viewChange', v),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         node: (el) => ({
           update: (record, index) => nodes.set(el, () => slots.node?.({ record, index })),
           destroy: () => nodes.delete(el),
@@ -79,6 +87,9 @@ export const Graph = defineComponent({
       },
     );
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.filter, (f) => engine.value?.setFilter(f));
+    // By content: a view written inline is a new object on every render.
+    watch(() => props.view, (v, was) => v && !same(v, was) && engine.value?.setView(v));
     return { engine, host, nodes };
   },
   expose: ['engine'],

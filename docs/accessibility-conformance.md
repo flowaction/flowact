@@ -4,7 +4,7 @@ This report says how flowact meets WCAG 2.2 levels A and AA, the Revised Section
 It is a list of the present state, faults included. It is not a certificate, and nobody outside the project has
 reviewed it.
 
-- Product: flowact 0.2.1, a UI library for web pages.
+- Product: flowact 0.4.0, a UI library for web pages.
 - Date: 2026-12-31.
 - Structure: the sections follow the order of the VPAT 2.5Rev International edition (April 2025). The wording and the
   tables are our own, and this is not a completed VPAT form. One difference matters to a reviewer: the form keeps "Not

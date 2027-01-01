@@ -14,6 +14,7 @@ import { isoDateTime, isoLocalDateTime, keyField, type WallTime } from '@flowact
 import { listContainer, listPopup } from './dialog-list.ts';
 import { CALENDAR, customMessages, KANBAN, TIME } from './messages.ts';
 import { uniqueTask } from './sample-names.ts';
+import { menuOption } from './menu-demo.ts';
 
 export interface Task {
   readonly id: number;
@@ -152,6 +153,7 @@ export const signals = {
     selections.push([...change.ids]);
     if (params.has('apply')) (window as unknown as { demo?: KanbanDemo }).demo?.selection(change.ids);
   },
+  ...menuOption,
   ...(params.has('open') && {
     onOpen: (open: OpenInfo<Task>): void => {
       opens.push({ id: open.id, part: open.part, type: open.event.type, name: open.record.title });

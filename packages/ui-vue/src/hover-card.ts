@@ -1,4 +1,4 @@
-import { mountPopover, POPOVER_CLASS as CLASS } from '@flowact/ui';
+import { mountPopover, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
 import { HoverCard as HoverCardRoot, HoverCardArrow, HoverCardContent, HoverCardTrigger } from '@ui-sdk/vue/hover-card';
 import { defineComponent, h } from 'vue';
 import type { MaybeSlots } from './slots.ts';
@@ -6,7 +6,7 @@ import { asRef, drawTrigger, openProps, type TriggerSlot } from './dialog.ts';
 import { placed, placeProps } from './popover.ts';
 
 /** A preview of what a link points to. The `trigger` slot draws that link. */
-export const HoverCard = defineComponent({
+export const HoverCard = /* @__PURE__ */ defineComponent({
   name: 'FsHoverCard',
   inheritAttrs: false,
   props: { ...openProps, ...placeProps, delay: Number, closeDelay: Number, arrow: Boolean, disabled: Boolean },

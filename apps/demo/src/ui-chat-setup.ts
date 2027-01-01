@@ -146,6 +146,6 @@ export const choiceOnly = (keep: (answers: QuestionnaireAnswers) => void) => (an
 export const answered = (name: string, answers: QuestionnaireAnswers) => change(name, JSON.stringify(answers));
 
 export const FILES = [new File(['x'.repeat(2400)], 'orders.csv', { type: 'text/csv' }), new File([decodeURIComponent(PICTURE.split(',')[1] as string)], 'map.svg', { type: 'image/svg+xml' })];
-export const fileState = (file: File) => (file.name === 'orders.csv' ? ({ state: 'uploading', progress: 40 } as const) : undefined);
+export const fileStatus = (file: File) => (file.name === 'orders.csv' ? ({ state: 'uploading', progress: 40 } as const) : undefined);
 /** Other words, to show that no English is left behind. */
 export const FRENCH = { send: 'Envoyer', stop: 'Arrêter', attach: 'Joindre', files: 'Fichiers' } as const;

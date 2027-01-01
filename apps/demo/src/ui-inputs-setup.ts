@@ -32,8 +32,8 @@ export const FILES: readonly File[] = [
   new File(['a'.repeat(2_400)], 'notes.txt', { type: 'text/plain' }),
   new File(['a'.repeat(900)], 'waiting.csv', { type: 'text/csv' }),
 ];
-const STATUS: Record<string, FileStatus> = { 'logo.svg': { done: true }, 'plan.pdf': { progress: 40 }, 'notes.txt': { error: 'The connection was lost.' }, 'waiting.csv': { progress: null } };
-export const statusOf = (file: File): FileStatus | undefined => STATUS[file.name];
+const STATUS: Record<string, FileStatus> = { 'logo.svg': { state: 'done' }, 'plan.pdf': { progress: 40 }, 'notes.txt': { state: 'error', detail: 'The connection was lost.' }, 'waiting.csv': { progress: null } };
+export const fileStatus = (file: File): FileStatus | undefined => STATUS[file.name];
 export const noDraft = (file: File): string | undefined => (file.name.startsWith('draft') ? 'Finish the draft first.' : undefined);
 export const FILE_WORDS = { drop: 'Posez un fichier ici', browse: 'Parcourir' } as const;
 

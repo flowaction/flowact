@@ -20,7 +20,8 @@ interface TaskFields<Id> {
   readonly parent?: Id;
   /**
    * Which project the task belongs to. The critical path method groups the tasks by this key and measures each
-   * group against its own span, so every project in one input keeps the critical path and the slack it has alone.
+   * group against its own span, and an ALAP task goes to the end of its own project, or in a plan from the end an ASAP
+   * task to its start, so every project in one input keeps the dates, the critical path and the slack it has alone.
    * A task without one takes its parent's; with none above it either, it joins the tasks that name no project. No
    * task naming one, the usual case, leaves one group and the result the input had before the key existed.
    */
@@ -29,6 +30,11 @@ interface TaskFields<Id> {
   readonly calendar?: string;
   /** Ignored on summary tasks. Without one, a task is ASAP when planning from the start and ALAP when planning from the end. */
   readonly constraint?: Constraint;
+  /**
+   * A second dated constraint, held together with `constraint`, such as start no earlier than one day and finish no
+   * later than another. ASAP and ALAP here do nothing.
+   */
+  readonly secondConstraint?: Constraint;
   /** Pins the start. The engine never moves the task and reports the bounds it breaks as conflicts. */
   readonly fixedStart?: Minute;
   /**
@@ -90,6 +96,13 @@ export interface ScheduleLink<Id, LinkId> {
 /** `start`: plan forward, every task as soon as possible. `end`: plan backward, every task as late as possible. */
 export type ProjectAnchor = { readonly start: Minute } | { readonly end: Minute };
 
+/**
+ * Which tasks are critical: those with `slack` work minutes of total slack or less, or those on the longest path, the
+ * chains of links that place the project's last work. A task late against its constraint has negative slack and is off
+ * the longest path unless the project's end waits for it.
+ */
+export type CriticalMeasure = { readonly slack: number } | 'longest-path';
+
 export interface ScheduleInput<Id, LinkId> {
   readonly tasks: Iterable<ScheduleTask<Id>>;
   readonly links: Iterable<ScheduleLink<Id, LinkId>>;
@@ -107,6 +120,8 @@ export interface ScheduleInput<Id, LinkId> {
   readonly gaps?: 'preserve' | 'compress';
   /** What is known up to here: a task not started, and the work a started one has left, starts no earlier. */
   readonly statusDate?: Minute;
+  /** The status date of each project (`ScheduleTask.projectKey`). A project left out takes `statusDate`. */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
   /**
    * A started task whose predecessors are not done: `retain` (default) keeps its links on the work it has left,
    * `override` ignores the links into it.
@@ -117,6 +132,8 @@ export interface ScheduleInput<Id, LinkId> {
    * Every task then has NaN slack and `critical: false`, and `criticalLinks` is empty. Default `true`.
    */
   readonly criticalPath?: boolean;
+  /** Default `{ slack: 0 }`. */
+  readonly critical?: CriticalMeasure;
 }
 
 /** Why a task sits where it does: the bound that placed it. */
@@ -140,7 +157,7 @@ export interface ScheduledTask<LinkId> {
   readonly totalSlack: number;
   /** Work minutes the task can slip without moving any successor. Never more than `totalSlack`. */
   readonly freeSlack: number;
-  /** `totalSlack <= 0`. */
+  /** Whether `ScheduleInput.critical` counts the task: by default `totalSlack <= 0`. */
   readonly critical: boolean;
   /**
    * Earliest the task can start, from its links, constraints and calendar alone. The scheduled `start` is this one
@@ -264,8 +281,9 @@ interface Graph {
   readonly sk: Snap[];
   readonly ek: Snap[];
   readonly lo: number[];
-  /** Whether the task's dated constraint reads a start (SNET, SNLT, MSO) rather than an end. Only a milestone reads it. */
-  readonly conS: boolean[];
+  /** Whether the dated constraint behind `lo` or `hi` reads a start (SNET, SNLT, MSO) rather than an end. Only a milestone reads it. */
+  readonly loS: boolean[];
+  readonly hiS: boolean[];
   /** Whether the stored start in `keep` names the start of the work at that position, not the end of the work before it. */
   readonly keepS: boolean[];
   readonly hi: number[];
@@ -506,7 +524,7 @@ function hubLimits(g: Graph, p: Placement, s: number, placed: Placement | null):
  * and what a task has done sit there too.
  */
 const farBound = (g: Graph, i: number, forward: boolean): readonly [bound: number, cause: number, atStart: boolean] =>
-  forward ? [g.hi[i]!, CONSTRAINT, g.conS[i]!] : g.from[i]! > g.lo[i]! ? [g.from[i]!, g.fromC[i]!, true] : [g.lo[i]!, CONSTRAINT, g.conS[i]!];
+  forward ? [g.hi[i]!, CONSTRAINT, g.hiS[i]!] : g.from[i]! > g.lo[i]! ? [g.from[i]!, g.fromC[i]!, true] : [g.lo[i]!, CONSTRAINT, g.loS[i]!];
 
 /**
  * Earliest start position for leaf `v`: links, its constraint's lower bound, and the start anchor. Sets `boundCause`
@@ -517,7 +535,7 @@ function lower(g: Graph, p: Placement, v: number, anchor: number): number {
   let cause = boundCause;
   let atStart = boundStart;
   if (g.lo[v]! > best) (best = g.lo[v]!), (cause = CONSTRAINT);
-  if (g.conS[v] && g.lo[v]! > atStart) atStart = g.lo[v]!;
+  if (g.loS[v] && g.lo[v]! > atStart) atStart = g.lo[v]!;
   const a = earliest(g.cal[v]!, g.dur[v]!, false, anchor);
   // What has happened sits where it happened: the project anchor does not reach a task with actual dates.
   if (g.as[v] === null) {
@@ -617,6 +635,31 @@ function tailOf(pattern: readonly WorkSegment[], remaining: number): { offset: n
   return { offset: tail[0]!.offset, span: end + extra - tail[0]!.offset, head, tail };
 }
 
+/** The project of task `i`: its own key, or its nearest ancestor's that has one. */
+function projectOf<Id>(live: readonly ScheduleTask<Id>[], parent: readonly number[], i: number): string | number | undefined {
+  for (let a = i; a >= 0; a = parent[a]!) if (live[a]!.projectKey !== undefined) return live[a]!.projectKey;
+  return undefined;
+}
+
+function statusOf<Id>(input: ScheduleInput<Id, unknown>, live: readonly ScheduleTask<Id>[], parent: readonly number[], i: number): Minute | undefined {
+  const key = input.statusDates && projectOf(live, parent, i);
+  return (key !== undefined ? input.statusDates!.get(key) : undefined) ?? input.statusDate;
+}
+
+/** Narrows the bounds of leaf `i`, whose length is `d`, to dated constraint `c`. ASAP and ALAP bound nothing. */
+function constrain<Id>(g: Graph, i: number, t: ScheduleTask<Id>, c: Constraint, d: number): void {
+  if (c.type === 'ASAP' || c.type === 'ALAP') return;
+  const bounds = CONSTRAINT_BOUNDS[c.type];
+  if (!bounds) throw new ScheduleError(`task ${String(t.id)}: unknown constraint ${String(c.type)}`);
+  const [l, h] = bounds(g.cal[i]!, d, asMinute((c as { readonly date: Minute }).date));
+  const start = c.type === 'SNET' || c.type === 'SNLT' || c.type === 'MSO';
+  // At the same bound, one that reads a start places a milestone there, as a link does.
+  if (l > g.lo[i]!) (g.lo[i] = l), (g.loS[i] = start);
+  else if (l === g.lo[i]! && start) g.loS[i] = true;
+  if (h < g.hi[i]!) (g.hi[i] = h), (g.hiS[i] = start);
+  else if (h === g.hi[i]! && start) g.hiS[i] = true;
+}
+
 /** Snaps, constraint bounds, pin and kept start of task `i`, from its calendar and duration already in `g`. */
 function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolean, preserve: boolean, status: Minute | undefined, override: boolean): void {
   let d = (g.col[i] = g.dur[i]!);
@@ -624,7 +667,7 @@ function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolea
   g.sk[i] = d > 0 ? S : milestoneSnap;
   g.ek[i] = d > 0 ? E : milestoneSnap;
   g.lo[i] = -Infinity;
-  g.conS[i] = false;
+  g.loS[i] = g.hiS[i] = false;
   g.hi[i] = Infinity;
   g.mode[i] = OTHER;
   g.fixed[i] = null;
@@ -665,24 +708,19 @@ function setFields<Id>(g: Graph, i: number, t: ScheduleTask<Id>, forward: boolea
       g.fromC[i] = now > base ? STATUS : ACTUAL;
       g.linked[i] = !override;
     }
-    const c = t.kind === 'summary' ? undefined : t.constraint;
     g.mode[i] = g.fixed[i] === null ? ASAP : OTHER;
     // Only the constraints on the end reach the work a task has left.
-    if (c && (c.type === 'FNET' || c.type === 'FNLT' || c.type === 'MFO')) [g.lo[i], g.hi[i]] = CONSTRAINT_BOUNDS[c.type](cal, d, asMinute(c.date));
+    if (t.kind !== 'summary') for (const c of [t.constraint, t.secondConstraint]) if (c && (c.type === 'FNET' || c.type === 'FNLT' || c.type === 'MFO')) constrain(g, i, t, c, d);
     return;
   }
   if (status !== undefined) g.from[i] = earliest(cal, d, false, status);
-  const type = (t.kind === 'summary' ? undefined : t.constraint?.type) ?? (forward ? 'ASAP' : 'ALAP');
-  if (type === 'ASAP') g.mode[i] = ASAP;
-  else if (type === 'ALAP') g.mode[i] = ALAP;
-  else {
-    const bounds = CONSTRAINT_BOUNDS[type];
-    if (!bounds) throw new ScheduleError(`task ${String(t.id)}: unknown constraint ${String(type)}`);
-    const [l, h] = bounds(cal, d, asMinute((t.constraint as { date: number }).date));
-    g.lo[i] = l;
-    g.hi[i] = h;
-    g.conS[i] = type === 'SNET' || type === 'SNLT' || type === 'MSO';
+  const type = t.kind === 'summary' ? undefined : t.constraint?.type;
+  g.mode[i] = type === 'ASAP' ? ASAP : type === 'ALAP' ? ALAP : OTHER;
+  if (t.kind !== 'summary') {
+    if (t.constraint) constrain(g, i, t, t.constraint, d);
+    if (t.secondConstraint) constrain(g, i, t, t.secondConstraint, d);
   }
+  if (type === undefined && g.lo[i] === -Infinity && g.hi[i] === Infinity) g.mode[i] = forward ? ASAP : ALAP;
   if (t.fixedStart !== undefined) g.fixed[i] = earliest(cal, d, false, t.fixedStart);
   else if (preserve && t.start !== undefined) {
     g.keep[i] = g.sk[i] === S ? minPos(cal, S, t.start) : maxPos(cal, E, t.start);
@@ -787,7 +825,8 @@ function compile<Id, LinkId>(input: ScheduleInput<Id, LinkId>, forward: boolean,
     sk: new Array<Snap>(n),
     ek: new Array<Snap>(n),
     lo: new Array<number>(n),
-    conS: new Array<boolean>(n),
+    loS: new Array<boolean>(n),
+    hiS: new Array<boolean>(n),
     keepS: new Array<boolean>(n),
     hi: new Array<number>(n),
     mode: new Array<number>(n),
@@ -812,7 +851,7 @@ function compile<Id, LinkId>(input: ScheduleInput<Id, LinkId>, forward: boolean,
     key: [],
     targets: [],
   };
-  live.forEach((t, i) => setFields(graph, i, t, forward, preserve, input.statusDate, input.outOfSequence === 'override'));
+  live.forEach((t, i) => setFields(graph, i, t, forward, preserve, statusOf(input, live, parent, i), input.outOfSequence === 'override'));
 
   const linkIds: LinkId[] = [];
   const known = (id: Id) => index.has(id) || skipped.has(id);
@@ -911,8 +950,10 @@ interface State<Id, LinkId> {
   readonly conflicts: (number[] | undefined)[];
   /** Tasks to place again in the first pass, the last pass, and the summary rollup of the last pass. */
   readonly dirty: readonly [Uint8Array, Uint8Array, Uint8Array];
-  /** The derived anchor: the finish of the first pass planning forward, its start planning backward. */
-  far: number;
+  /** Which project each task is in, numbered from 0. All 0 where no task names one. */
+  readonly group: readonly number[];
+  /** The derived anchor of each project: the finish of its first pass planning forward, its start planning backward. */
+  far: readonly number[];
   start: number;
   finish: number;
 }
@@ -1062,7 +1103,7 @@ export class Engine<Id, LinkId> {
 
   /**
    * Replaces tasks (by id) and the incoming links of tasks (by target id), then places again what that can move.
-   * Needs `grouped`. A change to the summary tree or to which tasks are scheduled compiles everything again; a change to a
+   * Needs `grouped`. A change to the summary tree, a project key, or which tasks are scheduled compiles everything again; a change to a
    * task that stays unscheduled under the same parent places nothing.
    */
   update(tasks: Iterable<ScheduleTask<Id>>, links: ReadonlyMap<Id, readonly ScheduleLink<Id, LinkId>[]> = new Map()): void {
@@ -1078,7 +1119,7 @@ export class Engine<Id, LinkId> {
       // An unscheduled task that moves in the tree can leave a summary with no scheduled child, or give it one.
       if (old.unscheduled && t.unscheduled && old.parent === t.parent) continue;
       const i = s.index.get(t.id);
-      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i])) rebuild = true;
+      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i]) || old.projectKey !== t.projectKey) rebuild = true;
       else edited.push([i, t]);
     }
     for (const [id, list] of links) {
@@ -1092,8 +1133,8 @@ export class Engine<Id, LinkId> {
 
     const { g, live } = s;
     const olds = edited.map(([i]) => {
-      const was = [g.cal[i]!, g.dur[i]!, g.sk[i]!, g.ek[i]!, g.lo[i]!, g.hi[i]!, g.conS[i]!, g.mode[i]!, g.fixed[i] ?? null, g.keep[i] ?? null, g.keepS[i]!, live[i]!, g.as[i] ?? null, g.ae[i] ?? null, g.col[i]!, g.from[i]!, g.fromC[i]!, g.linked[i]!] as const;
-      this.later(() => ([g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.conS[i], g.mode[i], g.fixed[i], g.keep[i], g.keepS[i], live[i], g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i]] = was));
+      const was = [g.cal[i]!, g.dur[i]!, g.sk[i]!, g.ek[i]!, g.lo[i]!, g.hi[i]!, g.loS[i]!, g.mode[i]!, g.fixed[i] ?? null, g.keep[i] ?? null, g.keepS[i]!, live[i]!, g.as[i] ?? null, g.ae[i] ?? null, g.col[i]!, g.from[i]!, g.fromC[i]!, g.linked[i]!, g.hiS[i]!] as const;
+      this.later(() => ([g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.loS[i], g.mode[i], g.fixed[i], g.keep[i], g.keepS[i], live[i], g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i], g.hiS[i]] = was));
       return was;
     });
     for (const [i, t] of edited) {
@@ -1102,7 +1143,7 @@ export class Engine<Id, LinkId> {
     }
     for (const [i, t] of edited) g.dur[i] = durationOf(t, g.cal[i]!, g.hub[i]!);
     edited.forEach(([i, t], k) => {
-      setFields(g, i, t, this.forward, this.preserve, this.settings.statusDate, this.settings.outOfSequence === 'override');
+      setFields(g, i, t, this.forward, this.preserve, statusOf(this.settings, live, g.parent, i), this.settings.outOfSequence === 'override');
       if (this.moves(i, olds[k]!)) this.touch(i);
       if (g.hub[i]) return;
       for (const l of g.outgoing[i]!) {
@@ -1135,6 +1176,12 @@ export class Engine<Id, LinkId> {
     const { graph: g, ids, linkIds, live, index } = compile(input, this.forward, this.preserve, this.grouped);
     const old = this.s;
     if (old) this.later(() => (this.s = old));
+    const numbers = new Map<string | number | undefined, number>();
+    const group = live.map((_, i) => {
+      const key = projectOf(live, g.parent, i);
+      if (!numbers.has(key)) numbers.set(key, numbers.size);
+      return numbers.get(key)!;
+    });
     this.s = {
       g,
       ids,
@@ -1148,7 +1195,8 @@ export class Engine<Id, LinkId> {
       last: new Placement(g.n),
       conflicts: new Array<undefined>(g.n).fill(undefined),
       dirty: [new Uint8Array(g.n), new Uint8Array(g.n), new Uint8Array(g.n)],
-      far: NaN,
+      group,
+      far: [],
       start: NaN,
       finish: NaN,
     };
@@ -1198,9 +1246,9 @@ export class Engine<Id, LinkId> {
    */
   private moves(i: number, was: readonly unknown[]): boolean {
     const { g, first } = this.s;
-    const now = [g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.conS[i], g.mode[i], g.fixed[i]];
+    const now = [g.cal[i], g.dur[i], g.sk[i], g.ek[i], g.lo[i], g.hi[i], g.loS[i], g.mode[i], g.fixed[i]];
     if (now.some((v, k) => v !== was[k])) return true;
-    if ([g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i]].some((v, k) => v !== was[k + 12])) return true;
+    if ([g.as[i], g.ae[i], g.col[i], g.from[i], g.fromC[i], g.linked[i], g.hiS[i]].some((v, k) => v !== was[k + 12])) return true;
     const q = first.q[i]!;
     // The same stored start on the other side of the same work position moves nothing but what a milestone shows.
     if (g.keep[i] === was[9]) return g.keepS[i] !== was[10];
@@ -1435,12 +1483,13 @@ export class Engine<Id, LinkId> {
       if (f & (fw ? MOVED : BOUND)) this.readers(i, d1, fw);
     }
 
-    let far = this.anchor;
-    if (s.leaves.length > 0) {
-      far = fw ? -Infinity : Infinity;
-      for (const i of s.leaves) far = fw ? Math.max(far, first.srcEnd[i]!) : Math.min(far, first.srcStart[i]!);
+    const { group, far: wasFar } = s;
+    const far: number[] = [];
+    for (const i of s.leaves) {
+      const k = group[i]!;
+      far[k] = fw ? Math.max(far[k] ?? -Infinity, first.srcEnd[i]!) : Math.min(far[k] ?? Infinity, first.srcStart[i]!);
     }
-    if (far !== s.far && !all) for (const i of s.leaves) if (this.mover(i)) d2[i] = 1;
+    if (!all) for (const i of s.leaves) if (far[group[i]!] !== wasFar[group[i]!] && this.mover(i)) d2[i] = 1;
     s.far = far;
 
     for (let k = 0; k < n; k++) {
@@ -1454,7 +1503,7 @@ export class Engine<Id, LinkId> {
         if (fw) hubLimits(g, last, i, first);
         else last.rollup(g, i);
       } else if (this.mover(i)) {
-        const q = fw ? upper(g, last, i, far, first) : lower(g, last, i, far);
+        const q = fw ? upper(g, last, i, far[group[i]!]!, first) : lower(g, last, i, far[group[i]!]!);
         // Moved on, a milestone leaves the start its first-pass bound read behind, so it shows the end of the work there.
         if (fw ? q >= first.q[i]! : q <= first.q[i]!) last.set(g, i, q, boundCause, q === first.q[i] && first.start[i] === first.srcStart[i]);
         else last.copy(first, i);
@@ -1487,8 +1536,7 @@ export class Engine<Id, LinkId> {
       }
     }
 
-    s.start = fw ? this.anchor : far;
-    s.finish = fw ? far : this.anchor;
+    s.start = s.finish = this.anchor;
     if (s.leaves.length > 0) {
       s.start = Infinity;
       s.finish = -Infinity;
@@ -1518,23 +1566,12 @@ export class Engine<Id, LinkId> {
   /**
    * Each task's critical path window, as [start, finish] instants: the span its own project reached in the schedule,
    * or `from` to `to` for every task where no task names a project. A link out of the window still bounds its source,
-   * so a task can be critical because another project needs it.
+   * so a task can be critical because another project needs it. `whole` reads the input as one project.
    */
-  private windows(from: number, to: number): readonly [from: readonly number[], to: readonly number[]] {
+  private windows(from: number, to: number, whole: boolean): readonly [from: readonly number[], to: readonly number[]] {
     const { g, live, last, leaves } = this.s;
-    const keys = new Array<string | number | undefined>(g.n);
-    const known = new Uint8Array(g.n);
-    let named = false;
-    const keyOf = (i: number): string | number | undefined => {
-      if (known[i]) return keys[i];
-      known[i] = 1;
-      const own = live[i]!.projectKey;
-      if (own !== undefined) named = true;
-      const a = g.parent[i]!;
-      return (keys[i] = own ?? (a >= 0 ? keyOf(a) : undefined));
-    };
-    for (let i = 0; i < g.n; i++) keyOf(i);
-    if (!named) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
+    const keys = live.map((_, i) => projectOf(live, g.parent, i));
+    if (whole || keys.every((k) => k === undefined)) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
     const spans = new Map<string | number | undefined, [number, number]>();
     for (const i of leaves) {
       const span = spans.get(keys[i]);
@@ -1550,7 +1587,36 @@ export class Engine<Id, LinkId> {
     return [lo, hi];
   }
 
-  result(cpm: boolean): ScheduleResult<Id, LinkId> {
+  /**
+   * Marks the tasks and the links that place each project's last unfinished work: from the leaves that cannot end later
+   * without moving that end, back over every link whose bound is the early start it gave.
+   */
+  private longestPath(early: Placement, critical: boolean[], criticalLinks: Set<LinkId>): void {
+    const { g, live, leaves, linkIds } = this.s;
+    const ends = new Map<string | number | undefined, number>();
+    const open = leaves.filter((i) => g.ae[i] === null);
+    const keys = new Map(open.map((i) => [i, projectOf(live, g.parent, i)]));
+    for (const i of open) ends.set(keys.get(i), Math.max(ends.get(keys.get(i)) ?? -Infinity, early.srcEnd[i]!));
+    const stack = open.filter((i) => latest(g.cal[i]!, g.dur[i]!, true, ends.get(keys.get(i))!) <= early.q[i]!);
+    while (stack.length > 0) {
+      const v = stack.pop()!;
+      if (critical[v]) continue;
+      critical[v] = true;
+      for (let a = g.parent[v]!; a >= 0 && !critical[a]; a = g.parent[a]!) critical[a] = true;
+      if (!g.linked[v]) continue;
+      for (const l of g.incoming[v]!) {
+        const side = g.fromEnd[l] ? early.srcEnd : early.srcStart;
+        const x = side[g.src[l]!]!;
+        if (linkBound(g, l, v, x) !== early.q[v]) continue;
+        const from = g.leaves[g.src[l]!]!.filter((u) => side[u] === x && g.ae[u] === null);
+        if (from.length > 0) criticalLinks.add(linkIds[l]!);
+        stack.push(...from);
+      }
+    }
+  }
+
+  /** `whole` measures slack against the whole plan, whatever project a task names. */
+  result(cpm: boolean, whole = false): ScheduleResult<Id, LinkId> {
     const s = this.s;
     if (s.cycles) return { ok: false, cycles: s.cycles };
     const { g, order, last: sched, ids, linkIds, live } = s;
@@ -1559,9 +1625,11 @@ export class Engine<Id, LinkId> {
     const free = total.slice();
     const critical = new Array<boolean>(g.n).fill(false);
     const criticalLinks = new Set<LinkId>();
+    const measure = this.settings.critical ?? { slack: 0 };
+    if (measure !== 'longest-path' && Number.isNaN(measure.slack)) throw new ScheduleError('critical.slack must be a number of work minutes');
     let window: readonly [early: Placement, late: Placement] | undefined;
     if (cpm) {
-      const [cpmStart, cpmFinish] = this.windows(forward ? this.anchor : s.start, forward ? s.finish : this.anchor);
+      const [cpmStart, cpmFinish] = this.windows(forward ? this.anchor : s.start, forward ? s.finish : this.anchor, whole);
       const early = new Placement(g.n);
       forwardSweep(g, order, early, (v) => {
         const f = g.fixed[v];
@@ -1592,9 +1660,10 @@ export class Engine<Id, LinkId> {
       for (let i = 0; i < g.n; i++) {
         // Finished work has no room to slip: NaN, as without the critical path.
         if (total[i] === Infinity) total[i] = free[i] = NaN;
-        critical[i] = total[i]! <= 0;
+        if (measure !== 'longest-path') critical[i] = total[i]! <= measure.slack;
       }
-      g.src.forEach((u, l) => {
+      if (measure === 'longest-path') this.longestPath(early, critical, criticalLinks);
+      else g.src.forEach((u, l) => {
         if (!critical[u] || !critical[g.tgt[l]!]) return;
         const binding = g.targets[l]!.some((v) => {
           if (!critical[v] || !g.linked[v]) return false;

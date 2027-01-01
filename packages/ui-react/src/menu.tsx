@@ -1,6 +1,7 @@
 'use client';
 
-import { chooseItem, MENU_CLASS as CLASS, menuKey, mountCheck, mountSvg, mountMenu, mountShortcut, mountNext, placement, type MenuEntry, type MenuItemContent, type MenuProps, safeHref } from '@flowact/ui';
+import { mountCheck, type MenuEntry, type MenuItemContent, type MenuProps } from '@flowact/ui';
+import { chooseItem, MENU_CLASS as CLASS, menuKey, mountSvg, mountMenu, mountShortcut, mountNext, placement, safeHref } from '@flowact/ui/internal';
 import { ariaKeyshortcuts, formatShortcut } from '@ui-sdk/core';
 import {
   Menu,
@@ -85,7 +86,7 @@ function Entry({ item, ...shared }: { item: MenuEntry } & Shared) {
           value={menuKey(item)}
           label={item.label}
           {...({ disabled: item.disabled, checked: item.checked, defaultChecked: item.defaultChecked, closeOnSelect: item.closeOnSelect } as object)}
-          onCheckedChange={(next) => item.onCheckedChange?.(next)}
+          onCheckedChange={(next) => item.onChange?.(next)}
         >
           <Row item={item} renderItem={renderItem} end={checked} />
         </MenuCheckboxItem>
@@ -94,7 +95,7 @@ function Entry({ item, ...shared }: { item: MenuEntry } & Shared) {
       return (
         <MenuRadioGroup className={CLASS.group} {...({ value: item.value, defaultValue: item.defaultValue } as object)} onValueChange={(next: string) => item.onChange?.(next)}>
           {item.label !== undefined && <MenuGroupLabel className={CLASS.groupLabel}>{item.label}</MenuGroupLabel>}
-          {item.options.map((option) => (
+          {item.items.map((option) => (
             <MenuRadioItem key={option.value} className={CLASS.item} value={option.value} label={option.label} {...({ disabled: option.disabled, closeOnSelect: item.closeOnSelect } as object)}>
               <Row item={option} renderItem={renderItem} end={checked} />
             </MenuRadioItem>

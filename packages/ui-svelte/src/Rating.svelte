@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR, type RatingProps } from '@flowact/ui';
+  import type { RatingProps } from '@flowact/ui';
+  import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
   import { Rating, RatingItem } from '@ui-sdk/svelte/rating';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

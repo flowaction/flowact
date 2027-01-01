@@ -1,6 +1,7 @@
 <!-- The rows of a Command, and of every group in it. -->
 <script lang="ts">
-  import { COMMAND_CLASS as CLASS, MENU_CLASS, mountNext, mountSvg, type CommandEntry, type CommandItem as Item, safeHref } from '@flowact/ui';
+  import type { CommandEntry, CommandItem as Item } from '@flowact/ui';
+  import { COMMAND_CLASS as CLASS, MENU_CLASS, mountNext, mountSvg, safeHref } from '@flowact/ui/internal';
   import { CommandGroup, CommandGroupLabel, CommandItem, CommandItemText, CommandSeparator, CommandShortcut } from '@ui-sdk/svelte/command';
   import type { Snippet } from 'svelte';
   import Self from './CommandRows.svelte';

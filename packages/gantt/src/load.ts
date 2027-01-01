@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@flowact/grid';
 import type { Id, RowSource, Scalar } from '@flowact/data';
-import { assignmentField, loadItems, resourceLoad, type Assignment, type LoadItem, type Minute, type ResourceSource, type WorkCalendar } from '@flowact/scheduling';
+import { assignmentField, loadItems, resourceLoad, type Assignment, type Capacity, type LoadItem, type Minute, type ResourceSource, type WorkCalendar } from '@flowact/scheduling';
 import { indexIntervals, type IntervalIndex } from '@flowact/virtual';
 import { readInactive, type GanttFields, type TaskReader, type TaskSpan } from './tasks.ts';
 import { DEFAULT_MESSAGES, type GanttMessages } from './messages.ts';
@@ -17,7 +17,7 @@ export interface LoadRow {
   readonly name: string;
   /** Where its available minutes come from: its own calendar, or the default one. `Gantt.setCalendars` replaces it. */
   calendar: WorkCalendar;
-  readonly capacity: number;
+  readonly capacity: Capacity;
   items: readonly LoadItem[];
   index: IntervalIndex<number>;
 }

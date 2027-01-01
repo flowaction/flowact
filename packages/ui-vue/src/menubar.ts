@@ -1,4 +1,5 @@
-import { MENU_CLASS, MENUBAR_STYLE, menubarTrigger, type MenuActionEntry, type MenubarMenu, type MenuItemContent } from '@flowact/ui';
+import type { MenuActionEntry, MenubarMenu, MenuItemContent } from '@flowact/ui';
+import { MENU_CLASS, MENUBAR_STYLE, menubarTrigger } from '@flowact/ui/internal';
 import { Menu, MenuContent, MenuTrigger } from '@ui-sdk/vue/menu';
 import { Menubar as Root } from '@ui-sdk/vue/menubar';
 import { type Component, defineComponent, h, type PropType } from 'vue';
@@ -8,7 +9,7 @@ import { entries, type Shared } from './menu.ts';
 import { placed } from './popover.ts';
 
 /** The menus of an application in a row. The `item` slot draws a row's label in the app's own way. */
-export const Menubar = defineComponent({
+export const Menubar = /* @__PURE__ */ defineComponent({
   name: 'FsMenubar',
   props: {
     menus: { type: Array as PropType<readonly MenubarMenu[]>, required: true },

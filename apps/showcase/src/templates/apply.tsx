@@ -35,7 +35,7 @@ export function Apply() {
           <CheckboxGroup label="Days you can work" items={DAYS} value={days} onChange={setDays}/>
         </FieldSet>
         <Separator />
-        <FieldSet legend="Papers" id="apply-papers"><FileUpload aria-label="Papers" multiple maxSize={5_000_000} hint="PDF or a picture, up to 5 MB" value={files} onChange={setFiles} /><Checkbox label="Keep my papers for a year" name="keep" /></FieldSet>
+        <FieldSet legend="Papers" id="apply-papers"><FileUpload aria-label="Papers" multiple maxSize={5_000_000} description="PDF or a picture, up to 5 MB" value={files} onChange={setFiles} /><Checkbox label="Keep my papers for a year" name="keep" /></FieldSet>
         <Button type="submit" variant="primary">Send it</Button>
       </Form>
     </div>

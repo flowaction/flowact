@@ -1,0 +1,125 @@
+// Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
+import { connect, createStore } from '@flowact/data';
+import { readFont } from '@flowact/export';
+import { gridScene } from '@flowact/grid';
+
+const make = (records) => createStore({ getId: (r) => r.id, records });
+const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
+const text = (key, header, width = 140) => ({ id: key, header, value: (r) => r[key] ?? null, set: (r, v) => ({ ...r, [key]: v }), width });
+
+export const cases = {
+  /** Six rows and a tree of three, none with an order key yet. `?flat` leaves out the parent field. */
+  order(params) {
+    const store = make([
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: `Row ${id}`, parent: null })),
+      { id: 'c1', name: 'Child 1', parent: 'c' },
+      { id: 'c2', name: 'Child 2', parent: 'c' },
+    ]);
+    return {
+      store,
+      options: {
+        source: store,
+        columns: [id, { ...text('name', 'Name'), groupable: true }],
+        query: { parent: (r) => r.parent },
+        label: 'Rows',
+        rowSelection: true,
+        rowOrder: { field: 'rank', ...(!params.has('flat') && { parent: 'parent' }), canDrop: ({ to }) => to.parent !== 'f' },
+      },
+    };
+  },
+  /** `?rows` records (200) with a number each, whose sum is the summary row. */
+  pins(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, n: i })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }, { ...text('n', 'Odd'), id: 'odd', type: 'number', aggregate: (rows) => rows.filter((r) => r.n % 2).length }], label: 'Rows', cellSelection: true },
+    };
+  },
+  /** Two regions of 300 records that a server groups and pages. */
+  server() {
+    const store = make([]);
+    const connection = connect(
+      store,
+      {
+        async loadRows({ parent, start, count }) {
+          if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300, aggregates: {} })) };
+          return { end: start + count >= 300, records: Array.from({ length: Math.max(0, Math.min(300 - start, count)) }, (_, i) => ({ id: `${parent[0]}${start + i}`, region: parent[0] })) };
+        },
+        save: async () => ({}),
+      },
+      { getId: (r) => r.id },
+    );
+    const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
+    return { store, options: { source: store, connection, support, stickyGroups: true, label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
+  },
+  /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
+  pages() {
+    const store = make(Array.from({ length: 95 }, (_, i) => ({ id: `r${i}`, region: ['East', 'North', 'South', 'West'][i % 4], n: i })));
+    const pages = [];
+    return {
+      store,
+      pages,
+      options: {
+        source: store,
+        columns: [id, { ...text('region', 'Region'), groupable: true }, { ...text('n', 'N'), type: 'number', aggregate: 'sum' }],
+        label: 'Rows',
+        checkboxSelection: true,
+        page: { page: 1, size: 20 },
+        onPageChange: (p) => pages.push([p.page, p.pages, p.total]),
+        rowOrder: { field: 'rank' },
+      },
+    };
+  },
+  /** A server with 300 records that never says how many it has; `window.asked` lists the first row of each request. */
+  blocks() {
+    const store = make([]);
+    const asked = [];
+    const connection = connect(
+      store,
+      {
+        async loadRows({ start, count }) {
+          asked.push(start);
+          return { end: start + count >= 300, records: Array.from({ length: Math.max(0, Math.min(300 - start, count)) }, (_, i) => ({ id: `r${start + i}`, region: 'East' })) };
+        },
+        save: async () => ({}),
+      },
+      { getId: (r) => r.id },
+    );
+    return { store, asked, options: { source: store, connection, support: { sort: [], maxSort: 0, filter: {} }, label: 'Rows', columns: [id, text('region', 'Region')], page: { page: 13, size: 20 } } };
+  },
+  /** Runs of ten equal teams in 100 rows, the first two of them without one. */
+  merge() {
+    const store = make(Array.from({ length: 100 }, (_, i) => ({ id: `r${i}`, team: i < 2 ? null : `Team ${Math.floor(i / 10)}`, n: 1 })));
+    return { store, options: { source: store, columns: [id, { ...text('team', 'Team'), merge: true }, text('n', 'N')], label: 'Rows', cellSelection: true } };
+  },
+  /** A name column that takes spare width twice as fast as a note, and a note that a closed record does not take. */
+  cells() {
+    const store = make(['a', 'b', 'c'].map((id) => ({ id, name: `Row ${id}`, note: id, done: false, closed: id === 'b' })));
+    const editable = (r) => !r.closed;
+    return {
+      store,
+      options: {
+        source: store,
+        columns: [id, { ...text('name', 'Name'), flex: 2 }, { ...text('note', 'Note'), flex: 1, editable }, { ...text('done', 'Done'), editor: 'checkbox', editable }],
+        label: 'Rows',
+        cellSelection: true,
+      },
+    };
+  },
+  /** `?rows` records (200) whose detail area the page draws in its framework: a note to type and a box that scrolls. */
+  detail(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));
+    const opened = [];
+    return { store, detail: true, opened, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', onOpenDetailsChange: (ids) => opened.push(ids) } };
+  },
+  /** 400 records in 4 regions of 5 teams each. */
+  groups() {
+    const store = make(Array.from({ length: 400 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, region: `Region ${Math.floor(i / 100)}`, team: `Team ${Math.floor((i % 100) / 20)}` })));
+    return {
+      store,
+      options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', stickyGroups: true, query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] } },
+    };
+  },
+};

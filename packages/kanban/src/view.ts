@@ -5,7 +5,8 @@
  * Enter or a double click on a card opens its editor in a modal dialog; a save is one store transaction.
  */
 import { historyKey, sameValue, type FieldOf, type Id, type Relation, type RelationField, type Scalar, type SortKey, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, rootOf, type DropQuery, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
+import { onThemeChange, readDensity, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
+import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu } from '@flowact/dom/internal';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type ColumnDef, type LaneDef, type MoveRefusal, type WipState } from './board.ts';
@@ -90,6 +91,12 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
    * the handler nothing changes. Read when the board is created.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asked for a menu on a card (`part` `card`): a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * the focused card. The app draws its own at `x`, `y` (client pixels). `preventDefault()` on `event` stops the built-in menu.
+   * Whether it is set is read when the view is created.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /**
    * Which cards may not be edited: `true` for the whole board, or a rule asked about each record. A locked card is
    * not dragged, by pointer, touch or keyboard, and opens no editor; it is still selected, opened and read out as
@@ -1424,6 +1431,11 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   function holdTouch(e: Event): void {
     if (drag.kind === 'press' || (drag.kind === 'drag' && drag.via === 'pointer')) e.preventDefault();
   }
+  const offMenu = options.onMenu && watchMenu<R>(root, (target) => {
+    const id = cardId(target);
+    const record = id === null ? undefined : store.get(id);
+    return id === null || record === undefined ? null : { id, record, part: 'card' };
+  }, options.onMenu);
   root.addEventListener('contextmenu', (e) => {
     if (drag.kind === 'hold' || (drag.kind === 'drag' && drag.via === 'pointer')) e.preventDefault();
   });
@@ -1615,6 +1627,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       listeners.clear();
       closeEditor();
       endDrag();
+      offMenu?.();
       unsubscribe();
       offTheme();
       resize.disconnect();

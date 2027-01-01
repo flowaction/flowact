@@ -1,4 +1,5 @@
-import { CODE_BLOCK_STYLE, codeView, fitCode, type CodeBlockMessages, type CodeLines, type CodeToken } from '@flowact/ui';
+import type { CodeBlockMessages, CodeLines, CodeToken } from '@flowact/ui';
+import { CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { CopyButton } from './copy-button.ts';
 import { ref, useStyle } from './item-icon.ts';
@@ -6,7 +7,7 @@ import { ref, useStyle } from './item-icon.ts';
 const lines = [Array, String] as PropType<CodeLines>;
 
 /** The slot `actions` holds buttons of the app beside the one that copies. */
-export const CodeBlock = defineComponent({
+export const CodeBlock = /* @__PURE__ */ defineComponent({
   name: 'FsCodeBlock',
   props: {
     code: { type: String, required: true },

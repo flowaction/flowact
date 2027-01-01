@@ -1,11 +1,12 @@
-import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs, type SkipLinkMessages } from '@flowact/ui';
+import type { SkipLinkMessages } from '@flowact/ui';
+import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { ref } from './item-icon.ts';
 
 const adopt = ref(mountSkipLink);
 
 /** The first thing in the page: seen once it has focus, it takes the keyboard to `target`. */
-export const SkipLink = defineComponent({
+export const SkipLink = /* @__PURE__ */ defineComponent({
   name: 'FsSkipLink',
   props: { target: { type: String, required: true }, messages: Object as PropType<Partial<SkipLinkMessages>> },
   setup: (props, { slots }) => () =>

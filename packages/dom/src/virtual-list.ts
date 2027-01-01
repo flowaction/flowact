@@ -4,7 +4,7 @@
  * factory, and every view created is destroyed exactly once, so a wrapper can mount a framework
  * component in a row and trust the unmount.
  */
-import { ROW_OVERSCAN_PX, axisExtent, createScrollAxis, createScrollCap, fixedAxis, itemStart, type ScrollAxis } from '@flowact/virtual';
+import { ROW_OVERSCAN_PX, axisExtent, createScrollAxis, createScrollCap, fixedAxis, itemStart, measuredAxis, type ScrollAxis } from '@flowact/virtual';
 import { placeInOrder } from './a11y.ts';
 
 export interface RowView<T> {
@@ -18,8 +18,8 @@ export type RowFactory<T> = (el: HTMLElement) => RowView<T>;
 
 export interface VirtualListOptions<T> {
   readonly count: number;
-  /** Fixed row height in px. */
-  readonly rowHeight: number;
+  /** Row height in px: one for every row, or each row's own, read again by `setCount`. */
+  readonly rowHeight: number | ((index: number) => number);
   readonly item: (index: number) => T;
   readonly row: RowFactory<T>;
   readonly overscanPx?: number;
@@ -67,7 +67,9 @@ export function createVirtualList<T>(container: HTMLElement, options: VirtualLis
   scroller.append(canvas);
   container.append(scroller);
 
-  const axis: ScrollAxis = createScrollAxis(fixedAxis(count, rowHeight), options.overscanPx ?? ROW_OVERSCAN_PX);
+  const heightOf = typeof rowHeight === 'number' ? () => rowHeight : rowHeight;
+  const heights = () => (typeof rowHeight === 'number' ? fixedAxis(count, rowHeight) : measuredAxis(Array.from({ length: count }, (_, i) => rowHeight(i))));
+  const axis: ScrollAxis = createScrollAxis(heights(), options.overscanPx ?? ROW_OVERSCAN_PX);
   // Rows past what a browser lays out: the canvas holds a window of them and `cap.offset` slides it. Under the cap
   // the offset stays 0 and every row keeps the place it had.
   const cap = createScrollCap();
@@ -83,11 +85,12 @@ export function createVirtualList<T>(container: HTMLElement, options: VirtualLis
     // position and adds no scrollable length.
     const { start, end } = axis.range();
     const away = cap.extent < axisExtent(axis.axis) && (index < start || index >= end);
-    slot.el.style.transform = `translateY(${away ? -rowHeight : itemStart(axis.axis, index) - cap.offset}px)`;
+    slot.el.style.transform = `translateY(${away ? -heightOf(index) : itemStart(axis.axis, index) - cap.offset}px)`;
   };
 
   const place = (slot: Slot<T>, index: number): void => {
     slot.index = index;
+    slot.el.style.height = `${heightOf(index)}px`;
     position(slot, index);
     slot.view.update(item(index), index);
   };
@@ -104,7 +107,7 @@ export function createVirtualList<T>(container: HTMLElement, options: VirtualLis
     let slot = spare.pop();
     if (!slot) {
       const el = doc.createElement('div');
-      el.style.cssText = `position:absolute;top:0;left:0;right:0;height:${rowHeight}px`;
+      el.style.cssText = 'position:absolute;top:0;left:0;right:0';
       if (options.rowClass) el.className = options.rowClass;
       canvas.append(el);
       slot = { el, view: row(el), index: -1 };
@@ -185,7 +188,7 @@ export function createVirtualList<T>(container: HTMLElement, options: VirtualLis
     },
     setCount(next) {
       count = next;
-      axis.setAxis(fixedAxis(count, rowHeight));
+      axis.setAxis(heights());
       sizeCanvas();
       for (const [index, slot] of byIndex) place(slot, index);
     },

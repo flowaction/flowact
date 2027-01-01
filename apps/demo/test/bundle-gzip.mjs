@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { compile } from 'svelte/compiler';
 
 export const repo = new URL('../../../', import.meta.url).pathname;
 const esbuild = createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild');
@@ -21,30 +22,53 @@ function workspace(root) {
         const sub = ['.', ...rest].join('/');
         const ex = JSON.parse(readFileSync(`${root}packages/${pkg}/package.json`, 'utf8')).exports ?? { '.': './src/index.ts' };
         const file = ex[sub] ?? ex[sub.replace(/[^/]+$/, '*')]?.replace('*', rest.at(-1));
-        return { path: `${root}packages/${pkg}/${file}` };
+        return { path: `${root}packages/${pkg}/${typeof file === 'object' ? (file.svelte ?? file.default) : file}` };
       });
+      b.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({ contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'ts' }));
     },
   };
 }
+
+const options = (contents, root, external) => ({
+  stdin: { contents, resolveDir: root, loader: 'ts' },
+  bundle: true,
+  external,
+  minify: true,
+  format: 'esm',
+  write: false,
+  metafile: true,
+  plugins: [workspace(root)],
+  logLevel: 'error',
+});
 
 /**
  * gzip bytes of a bundle of `contents` (module text, resolved from `root`), and the modules that put bytes in it.
  * `external` keeps those packages out, for a measurement of what a package adds to an app that already has them.
  */
 export async function bundle(contents, root = repo, { external = [] } = {}) {
-  const r = await esbuild.build({
-    stdin: { contents, resolveDir: root, loader: 'ts' },
-    bundle: true,
-    external,
-    minify: true,
-    format: 'esm',
-    write: false,
-    metafile: true,
-    plugins: [workspace(root)],
-    logLevel: 'error',
-  });
+  const r = await esbuild.build(options(contents, root, external));
   const inputs = Object.values(r.metafile.outputs)[0].inputs;
   return { gzip: gzipSync(r.outputFiles[0].contents).length, modules: Object.keys(inputs).filter((p) => inputs[p].bytesInOutput > 0) };
+}
+
+/**
+ * The same bundle cut at each `import()`, as an app's bundler cuts it: `first`, the gzip bytes of the entry and what it
+ * imports at once, `later`, those of the chunks that wait for a call, and the modules of `first`.
+ */
+export async function chunks(contents, root = repo, { external = [] } = {}) {
+  const r = await esbuild.build({ ...options(contents, root, external), splitting: true, outdir: '/out' });
+  const { outputs } = r.metafile;
+  const now = new Set();
+  const follow = (key) => {
+    if (now.has(key)) return;
+    now.add(key);
+    for (const { path, kind } of outputs[key].imports) if (kind === 'import-statement' && outputs[path]) follow(path);
+  };
+  follow(Object.keys(outputs).find((key) => outputs[key].entryPoint));
+  const name = (path) => path.split('/').at(-1);
+  const size = (keys) => (keys.length ? gzipSync(Buffer.concat(keys.map((key) => r.outputFiles.find((f) => name(f.path) === name(key)).contents))).length : 0);
+  const modules = [...now].flatMap((key) => Object.entries(outputs[key].inputs).flatMap(([path, { bytesInOutput }]) => (bytesInOutput > 0 ? [path] : [])));
+  return { first: size([...now]), later: size(Object.keys(outputs).filter((key) => !now.has(key))), modules };
 }
 
 /**

@@ -1,6 +1,7 @@
 'use client';
 
-import { createFloating, type FloatingPanelProps, type FloatingState } from '@flowact/ui';
+import type { FloatingPanelProps } from '@flowact/ui';
+import { createFloating, type FloatingState } from '@flowact/ui/internal';
 import { useRef, useState } from 'react';
 import { Dialog, type OverlayAttributes, type OverlayContent, shown, type TriggerProps } from './dialog.tsx';
 

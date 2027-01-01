@@ -89,10 +89,10 @@ export function recordsBetween(rows: readonly Row[], from: number, to: number): 
   return walk(rows, from, to).flatMap((r) => (r?.kind === 'record' ? [r.id] : []));
 }
 
-/** The range spanning two display cells; `skip` drops columns a range never holds (the checkbox column). Null when nothing is left. */
-export function rangeBetween(rows: readonly Row[], cols: readonly string[], from: { row: number; col: number }, to: { row: number; col: number }, skip?: string): CellRange | null {
+/** The range spanning two display cells; `skip` drops columns a range never holds (the grid's own). Null when nothing is left. */
+export function rangeBetween(rows: readonly Row[], cols: readonly string[], from: { row: number; col: number }, to: { row: number; col: number }, skip?: ReadonlySet<string | undefined>): CellRange | null {
   const r = recordsBetween(rows, from.row, to.row);
-  const c = walk(cols, from.col, to.col).filter((id) => id !== skip);
+  const c = walk(cols, from.col, to.col).filter((id) => !skip?.has(id));
   return r.length && c.length ? { rows: r, cols: c } : null;
 }
 

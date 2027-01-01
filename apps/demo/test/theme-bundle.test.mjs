@@ -54,7 +54,20 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, and the Tab that goes through its sections before it leaves the cell.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +10 B: the last button of a field stands in its place before a hidden textarea too, here and in the views below.
-  ['createGrid', 'grid', 41_265, 63_920],
+  // +134 B: a column's `compare` for its sort and a function as its aggregate. +3,497 B: rows grouped by columns, from
+  // the menu and from a saved state, with the calendar cells of dates (about 700 B, which a Gantt already holds), the
+  // server's groups and trees over a window a branch, and the whole view as data. +305 B: the text of a pivot value
+  // shown as a percent and the filter behind a pivot cell. A grid that groups nothing still carries them.
+  // +3,137 B: rows the user moves (`rowOrder`), with the handle, its menu, the keys, and the order key they write.
+  // +1,076 B: pinned rows and the summary row at the top. +749 B: group headers that stay, and +340 B to read them
+  // from a server's groups and to refuse a move while the user groups. +1,804 B: the detail area under a row.
+  // +498 B: merged cells, `flex`, and cells locked one by one. +1,055 B: pages. A grid with none of them carries them.
+  // +244 B: those together: keys inside a detail, an edit whose check outlasts its page, and a server's groups asked again.
+  // -3,023 B: the text cell editors hold no time list and no clock, and the alias table of time zones comes only with a
+  // key field or `zoneName`. The four views below lose the same.
+  ['createGrid', 'grid', 41_265, 73_747],
+  // The grid without its optional parts, which the Gantt draws its task list with.
+  ['createPlainGrid', 'grid', 41_265, 59_269],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -113,7 +126,18 @@ const COMPONENTS = [
   // the band under each bar, the line, the texts of the bar name, and the rule that a finished bar does not drag.
   // +124 B: `segmentedInput` handed to the date editors: the grid's part above, and the task dialog's.
   // +33 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createGantt', 'gantt', 84_308, 127_175],
+  // +3,271 B: the grid's grouping and data options, as in the grid above. `groupable` is off in a Gantt, whose own
+  // `groupBy` groups it, and the pane still carries the code.
+  // +8,619 B: the grid's rows, pages and column options above, which its task grid carries.
+  // +4,116 B: the collapsed state as data, critical by a measure, capacity over time, a second constraint and its marks
+  // and texts, the progress line, choosing and deleting links, rows shaded by their own calendar, the fixed axis, and
+  // the menu gestures. A Gantt with none of these options still carries them.
+  // +606 B: a status date per project, over its own rows and in the scheduling pass.
+  // -17,789 B: the task list is a plain grid.
+  // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
+  // step or in the task dialog, and the choice of links that stays on the same one.
+  // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
+  ['createGantt', 'gantt', 84_308, 128_053],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -150,7 +174,10 @@ const COMPONENTS = [
   // +11 B: the quiet text of tabs and segments reads a color of its own, checked against the fill it is on.
   // +94 B: a focused event whose time changes from outside keeps the focus, and the grid its scroll.
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createScheduler', 'scheduler', 57_511, 84_396],
+  // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
+  // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
+  // +88 B: the folded resource groups as one state to save and hand back.
+  ['createScheduler', 'scheduler', 57_511, 83_177],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -168,7 +195,7 @@ const COMPONENTS = [
   // goes through the one `announce`.
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createKanban', 'kanban', 28_882, 40_706],
+  ['createKanban', 'kanban', 28_882, 35_775],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -208,7 +235,8 @@ const COMPONENTS = [
   // same `drop` as any other place, with its own refusal, the drop box over the list, and the editor's button.
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimelineView', 'timeline-view', 24_717, 57_586],
+  // +195 B: the same capacity over time.
+  ['createTimelineView', 'timeline-view', 24_717, 53_641],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
@@ -223,13 +251,23 @@ const COMPONENTS = [
   // of: the lock at every gesture start and at both ends of an edge, and the layout's parent paths joined into the
   // scene as read-only edges. A graph with none of these options still carries them.
   // +38 B more: the live region goes through the one `announce` (WCAG 4.1.3).
-  ['createGraph', 'graph', 22_569, 36_545],
+  // +1,786 B: the view as data (`view`, `getView`, `setView`, `onViewChange`, `fit(ids)`, `scrollToNode`, `focusNode`),
+  // `filter`, the selection box by mouse, finger and key, and a move that takes the whole selection. A graph with none
+  // of these options still carries them.
+  ['createGraph', 'graph', 22_569, 39_005],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
   // +36 B: date and time fields that shrink and wrap on a narrow or zoomed page.
-  ['createTimeEditor', 'time-editor', 10_916, 18_385],
+  // -3,298 B: the rule editor's styles come with the rule editor, and no alias table of time zones.
+  ['createTimeEditor', 'time-editor', 10_916, 15_087],
+  // The editor without `picker`, which the views and the date pickers of the kit use.
+  ['createPlainTimeEditor', 'time-editor', 10_916, 12_536],
 ];
+
+/** What only an option of the full grid, the `picker` of a time editor or a key field needs. */
+const OPTIONAL = /packages\/(grid\/src\/(parts\/|pivot-panel|filter-panel)|time-editor\/src\/time-picker|time\/src\/tz-aliases)/;
+const FULL = ['createGrid', 'createTimeEditor'];
 
 const setModules = (modules) => modules.filter((m) => SET_MODULE.test(m)).map((m) => m.replace(/.*theme\/src\/(.*)\.ts$/, '$1')).sort();
 
@@ -258,5 +296,19 @@ test('each component alone stays at its recorded gzip and holds no theme module'
     t.diagnostic(`${entry} ${gzip} B gzip, recorded ${now} B, +${gzip - base} B since cec38ce8`);
     assert.ok(Math.abs(gzip - now) <= slack(now), `${entry} ${gzip} B, ${gzip - now} B from ${now} B`);
     assert.deepEqual(modules.filter((m) => m.includes('packages/theme/')), [], entry);
+    if (!FULL.includes(entry)) assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], entry);
+  }
+});
+
+test('a view of a framework adds at most 4 KiB to its createX and brings no other view', { skip }, async (t) => {
+  const external = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', 'svelte/*', '@angular/*', 'rxjs', 'rxjs/*'];
+  for (const [view, pkg] of [['Gantt', 'gantt'], ['Scheduler', 'scheduler'], ['Kanban', 'kanban'], ['TimelineView', 'timeline-view'], ['Graph', 'graph']]) {
+    const alone = (await bundle(`export { create${view} } from '@flowact/${pkg}';`)).gzip;
+    for (const framework of ['react', 'vue', 'svelte', 'angular']) {
+      const { gzip, modules } = await bundle(`export { ${view} } from '@flowact/${framework}';`, undefined, { external });
+      t.diagnostic(`${framework} ${view} ${gzip} B gzip, +${gzip - alone} B`);
+      assert.ok(gzip - alone <= 4096, `${framework} ${view} adds ${gzip - alone} B`);
+      assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], `${framework} ${view}`);
+    }
   }
 });

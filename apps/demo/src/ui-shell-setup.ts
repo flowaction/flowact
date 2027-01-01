@@ -136,8 +136,8 @@ export const menus = (page: { ruler: boolean; setRuler: (on: boolean) => void; z
   {
     label: 'View',
     items: [
-      { type: 'checkbox', label: 'Ruler', checked: page.ruler, onCheckedChange: page.setRuler },
-      { type: 'radio', label: 'Zoom', value: page.zoom, onChange: page.setZoom, options: [{ value: 'fit', label: 'Fit' }, { value: 'full', label: '100%' }] },
+      { type: 'checkbox', label: 'Ruler', checked: page.ruler, onChange: page.setRuler },
+      { type: 'radio', label: 'Zoom', value: page.zoom, onChange: page.setZoom, items: [{ value: 'fit', label: 'Fit' }, { value: 'full', label: '100%' }] },
     ],
   },
   { label: 'Help', disabled: true, items: [] },

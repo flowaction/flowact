@@ -1,4 +1,5 @@
-import { mountTour, type OpenChangeDetails, TOUR_CLASS as CLASS, type TourMessages, tourStays, type TourStep, tourView } from '@flowact/ui';
+import type { OpenChangeDetails, TourMessages, TourStep } from '@flowact/ui';
+import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { defineComponent, h, onUpdated, type PropType, ref as box } from 'vue';
 import { Button } from './button.ts';
 import { openProps } from './dialog.ts';

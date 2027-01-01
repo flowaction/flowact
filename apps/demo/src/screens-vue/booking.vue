@@ -35,7 +35,7 @@ const submit = ({ title }: FormValues) => {
     <Form @submit="submit">
       <FieldGroup>
         <Field label="Day"><DatePicker v-model="date" :min="FIRST" :is-date-disabled="weekend" /></Field>
-        <ToggleGroup v-if="times.length" v-model="picked" label="Free times" class="screen-times" :items="times" :spacing="2" variant="outline" />
+        <ToggleGroup v-if="times.length" v-model="picked" label="Free times" class="screen-times" :items="times" :gap="2" variant="outline" />
         <Empty v-else><EmptyTitle>No time is free on this day</EmptyTitle></Empty>
         <Field label="What for" name="title" required><Input /></Field>
         <Button type="submit" variant="primary" :disabled="!picked.length">Book</Button>

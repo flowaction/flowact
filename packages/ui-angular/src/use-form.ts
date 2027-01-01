@@ -1,4 +1,5 @@
-import { createForm, type FormActions, type FormOptions, type FormRows, type FormStatus } from '@flowact/ui';
+import type { FormActions, FormOptions, FormRows, FormStatus } from '@flowact/ui';
+import { createForm } from '@flowact/ui/internal';
 import { computed, signal, type Signal } from '@angular/core';
 
 /** What `useForm` gives: the state as signals, and what changes it. */

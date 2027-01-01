@@ -64,9 +64,10 @@ export interface GridEditorProps<R> {
     readonly aria: Readonly<Record<string, string>>;
 }
 
-export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors'> {
+export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors' | 'rowDetail'> {
     readonly columns: readonly GridColumn<R>[];
     readonly editors?: Readonly<Record<string, GridEditor<R>>>;
+    readonly rowDetail?: (record: R, id: Id) => ReactNode;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<GridEngine<R>>;

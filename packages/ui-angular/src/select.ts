@@ -1,4 +1,5 @@
-import { adoptWith, ariaLabel, type Attrs, chosenIcon, CLASS, controlAttrs, type Item, labelOf, type ListEntry, listRows, mountCheck, mountChevron, mountSvg, mountSelect, mountClose, SELECT_CSS, SELECT_MESSAGES, type SelectMessages, type SelectOptions, type SelectSize } from '@flowact/ui';
+import { ariaLabel, type Attrs, CLASS, type Item, type ListEntry, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectMessages, type SelectOptions, type SelectSize } from '@flowact/ui';
+import { adoptWith, chosenIcon, controlAttrs, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, output } from '@angular/core';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/angular/select';

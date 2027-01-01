@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
-  import { adoptWith, ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious, type CarouselProps } from '@flowact/ui';
+  import type { CarouselProps } from '@flowact/ui';
+  import { adoptWith, ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
   import { Carousel, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/svelte/carousel';
   import type { Snippet } from 'svelte';
 

@@ -1,4 +1,5 @@
-import { createCopier, listenShortcut, openActions, sizeRef, type ClipboardOptions, type CopyState, type ElementSize, type OpenActions } from '@flowact/ui';
+import type { ClipboardOptions, CopyState, ElementSize, OpenActions } from '@flowact/ui';
+import { createCopier, listenShortcut, openActions, sizeRef } from '@flowact/ui/internal';
 import { afterNextRender, DestroyRef, inject, signal, type Signal, type WritableSignal } from '@angular/core';
 import { announce, matchesShortcut } from '@ui-sdk/core';
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { maskAttrs, maskText, mountMask, type MaskedInputProps } from '@flowact/ui';
+  import { maskText, type MaskedInputProps } from '@flowact/ui';
+  import { maskAttrs, mountMask } from '@flowact/ui/internal';
   import { given } from './given.ts';
   import Input from './Input.svelte';
 

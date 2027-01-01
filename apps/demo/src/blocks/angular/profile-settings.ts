@@ -52,7 +52,7 @@ const FIRST = {
               [maxSize]="2_000_000"
               variant="button"
               [list]="false"
-              hint="Up to 2 MB"
+              description="Up to 2 MB"
               (valueChange)="pick($event.at(-1))"
               [aria]="{ 'aria-label': 'Your picture' }"
             />

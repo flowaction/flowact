@@ -1,6 +1,7 @@
 <!-- Leads through a screen, one part at a time. -->
 <script lang="ts">
-  import { mountTour, type OpenChangeDetails, TOUR_CLASS as CLASS, type TourProps, tourStays, tourView } from '@flowact/ui';
+  import type { OpenChangeDetails, TourProps } from '@flowact/ui';
+  import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
   import { untrack } from 'svelte';
   import Button from './Button.svelte';
   import Popover from './Popover.svelte';

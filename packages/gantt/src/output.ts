@@ -6,17 +6,18 @@
  * then the load panel of a Gantt with resources. Selection, focus, edit previews, badges, handles, and consumer layers are left out, and `barContent` is drawn by the `bar` option.
  */
 import type { Id } from '@flowact/data';
-import { paintedColor, sceneColor } from '@flowact/dom';
-import { cssStripes, layoutText, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
+import { paintedColor, sceneColor } from '@flowact/dom/internal';
+import { cssStripes, layoutText, type LegendEntry, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
+import type { LegendPart } from './messages.ts';
 import { gridScene } from '@flowact/grid';
-import { overAllocated, type Actual, type Constraint, type Minute } from '@flowact/scheduling';
+import { overAllocated, type Actual, type Constraint, type Minute, type WorkCalendar } from '@flowact/scheduling';
 import { addUnits, indexLinks, nonWorkingRuns, routeLinks, scaleWidth, spanX, ticks, timeAt, timeScale, unitStart, xOf, type TickCell, type TimeScale } from '@flowact/timeline';
 import { fixedAxis } from '@flowact/virtual';
 import { BASELINE_DIM, baselineTop, type GanttBaseline } from './baseline.ts';
 import type { BarContentContext, Gantt } from './gantt.ts';
 import { loadIn, type LoadRow } from './load.ts';
 import { STATE, type GanttState } from './state.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, dayBox, unloadedPredecessors, type TaskSpan } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, dayBox, fixedRange, progressLine, unloadedPredecessors, type TaskSpan } from './tasks.ts';
 
 /** A bar's box in scene px. */
 export interface GanttSceneBox {
@@ -85,6 +86,7 @@ const COLORS = {
   '--fs-gantt-unloaded': '#475569',
   '--fs-gantt-actual': '#15803d',
   '--fs-gantt-status': '#7c3aed',
+  '--fs-gantt-progress-line': '#7c3aed',
   '--fs-gantt-load': '#60a5fa',
   '--fs-gantt-capacity': '#e2e8f0',
 } as const;
@@ -127,6 +129,7 @@ const TOKENS: Record<ColorName, string> = {
   '--fs-gantt-unloaded': '--fs-muted-fg',
   '--fs-gantt-actual': '--fs-time-actual',
   '--fs-gantt-status': '--fs-time-status',
+  '--fs-gantt-progress-line': '--fs-time-status',
   '--fs-gantt-load': '--fs-primary',
   '--fs-gantt-capacity': '--fs-muted',
 };
@@ -242,12 +245,26 @@ function perRow({ state, from, to, top }: Frame, draw: (id: Id, record: unknown,
  */
 function shading({ state, scale, x0, top, from, to, color, stripes, todayStyle }: Frame): SceneItem[] {
   const fill = color('--fs-gantt-shade');
-  const runs = nonWorkingRuns(scale, state[31].calendar, 0, scaleWidth(scale));
-  const height = (to - from) * state[23];
-  const items = runs.flatMap((r): SceneItem[] => {
-    const box = { x: x0 + r.x, y: top, width: r.width, height };
-    return [{ kind: 'rect', ...box, fill }, ...(stripes ? [stripes(box)] : [])];
-  });
+  const { calendar, rowShading } = state[31];
+  const [rows, store, reader, rh] = [state[1], state[2], state[4], state[23]];
+  const height = (to - from) * rh;
+  const cached = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
+  const runs = (own: WorkCalendar, y: number, h: number): SceneItem[] => {
+    if (!cached.has(own)) cached.set(own, nonWorkingRuns(scale, own, 0, scaleWidth(scale)));
+    return cached.get(own)!.flatMap((r): SceneItem[] => {
+      const box = { x: x0 + r.x, y, width: r.width, height: h };
+      return [{ kind: 'rect', ...box, fill }, ...(stripes ? [stripes(box)] : [])];
+    });
+  };
+  const items = runs(calendar, top, height);
+  // A row on a calendar of its own, blank and then shaded by it, as on screen.
+  for (let i = from; rowShading && i < to; i++) {
+    const row = rows.rows[i];
+    if (row?.kind !== 'record' || !store.has(row.id)) continue;
+    const own = reader.calendarOf(store.get(row.id));
+    const y = top + (i - from) * rh;
+    if (own !== calendar) items.push({ kind: 'rect', x: x0, y, width: scaleWidth(scale), height: rh, fill: color('--fs-grid-bg') }, ...runs(own, y, rh));
+  }
   const today = state[18];
   if (todayStyle.band && today !== null) {
     const { x, width } = dayBox(scale, today);
@@ -285,7 +302,7 @@ function baselines(frame: Frame): SceneItem[] {
  */
 function actuals(frame: Frame): SceneItem[] {
   const { state, scale, x0, color } = frame;
-  const [, , , , reader, spans, , , , , , , , , , , , , , , , , , , barH, barTop, , , , rtl, , , info, , , statusDate] = state;
+  const [, , , , reader, spans, , , , , , , , , , , , , , , , , , , barH, barTop, , , , rtl, , , info, , , status] = state;
   const fill = color('--fs-gantt-actual');
   return perRow(frame, (id, r, y) => {
     const span = spans.get(id);
@@ -294,7 +311,7 @@ function actuals(frame: Frame): SceneItem[] {
     if (bar.actualStart === undefined) return undefined;
     const cal = reader.calendarOf(r);
     const act: Actual = bar.actualEnd !== undefined ? { start: bar.actualStart, end: bar.actualEnd } : { start: bar.actualStart, ...(bar.remaining !== undefined && { remaining: bar.remaining }) };
-    const reach = actualReach(act, span, cal, statusDate);
+    const reach = actualReach(act, span, cal, status.of(id));
     const box = spanX(scale, bar.actualStart, Math.max(bar.actualStart, reach.to) as Minute);
     // Nothing says how far it has got: a mark at the start, not a band that would read as the whole bar done.
     const width = reach.known ? box.width : ACTUAL_MARK;
@@ -342,20 +359,24 @@ function deadlines(frame: Frame): SceneItem[] {
           return t === undefined ? undefined : { kind: 'rect', x: x0 + xOf(scale, t) - 1, y: y + 2, width: 2, height: rh - 4, fill };
         });
   if (!options.constraints) return out;
-  return out.concat(
-    perRow(frame, (_, r, y) => {
-      const c = reader.read<Constraint>(r, fields.constraint);
-      if (!c || !('date' in c)) return undefined;
-      const side = constraintSide(c);
-      const x = x0 + xOf(scale, c.date);
-      const [top, h] = [y + 2, rh - 4];
-      const line: SceneItem = { kind: 'rect', x: x - 1, y: top, width: 2, height: h, fill: ink };
-      if (side === 'fixed') return group('artifact', [line, { kind: 'rect', x: x - 4, y: top, width: 8, height: 2, fill: ink }, { kind: 'rect', x: x - 4, y: top + h - 2, width: 8, height: 2, fill: ink }]);
-      // The head points toward later times for `after`, earlier for `before`; later is leftward right to left.
-      const k = (side === 'after') !== rtl ? 1 : -1;
-      return group('artifact', [line, { kind: 'path', d: `M ${x + k} ${top} L ${x + 6 * k} ${top + 4} L ${x + k} ${top + 8} Z`, fill: ink }]);
-    }),
-  );
+  for (const field of [fields.constraint, fields.secondConstraint]) {
+    if (field === undefined) continue;
+    out.push(
+      ...perRow(frame, (_, r, y) => {
+        const c = reader.read<Constraint>(r, field);
+        if (!c || !('date' in c)) return undefined;
+        const side = constraintSide(c);
+        const x = x0 + xOf(scale, c.date);
+        const [top, h] = [y + 2, rh - 4];
+        const line: SceneItem = { kind: 'rect', x: x - 1, y: top, width: 2, height: h, fill: ink };
+        if (side === 'fixed') return group('artifact', [line, { kind: 'rect', x: x - 4, y: top, width: 8, height: 2, fill: ink }, { kind: 'rect', x: x - 4, y: top + h - 2, width: 8, height: 2, fill: ink }]);
+        // The head points toward later times for `after`, earlier for `before`; later is leftward right to left.
+        const k = (side === 'after') !== rtl ? 1 : -1;
+        return group('artifact', [line, { kind: 'path', d: `M ${x + k} ${top} L ${x + 6 * k} ${top + 4} L ${x + k} ${top + 8} Z`, fill: ink }]);
+      }),
+    );
+  }
+  return out;
 }
 
 /** The dashed box of each unloaded predecessor with dates, or one mark at the row's leading edge, as on screen. */
@@ -404,10 +425,27 @@ function links({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
     if (!points) return [];
     let d = '';
     for (let k = 0; k < points.length; k += 2) d += `${k ? ' L' : 'M'} ${x0 + points[k]!} ${y0 + points[k + 1]!}`;
-    const crit = options.critical === true && (critical?.links.has(link.id) ?? false);
+    const crit = !!options.critical && (critical?.links.has(link.id) ?? false);
     return [{ kind: 'path', d, stroke: color(crit ? '--fs-gantt-critical' : '--fs-gantt-link'), strokeWidth: LINK_W, arrow: true }];
   });
   return [group('artifact', paths)];
+}
+
+/** The progress line of `options.progressLine` down the status date, over the links as on screen. */
+function progress({ state, scale, x0, top, from, to, color }: Frame): SceneItem[] {
+  const [, rows, store, , reader, spans] = state;
+  const [rh, info] = [state[23], state[32]];
+  const runs = state[31].progressLine ? state[35].runs(from, to) : [];
+  if (!runs.length) return [];
+  const point: Parameters<typeof progressLine>[5] = (i) => {
+    const row = rows.rows[i];
+    if (row?.kind !== 'record') return undefined;
+    const span = spans.get(row.id);
+    return span && { point: { ...info(row.id, span), ...(span.segments && { parts: span.segments }) }, calendar: reader.calendarOf(store.get(row.id)) };
+  };
+  const lines = runs.map((run) => progressLine(scale, run.at, run.from, run.to, rh, point));
+  const d = lines.flatMap((line) => line.map(([x, y], k) => `${k ? 'L' : 'M'} ${x0 + x} ${top - from * rh + y}`)).join(' ');
+  return [group('artifact', [{ kind: 'path', d, stroke: color('--fs-gantt-progress-line'), strokeWidth: 2 }])];
 }
 
 /**
@@ -421,9 +459,9 @@ function markers({ state, scale, x0, top, from, to, color, text, todayStyle, sta
   const out: SceneItem[] = [];
   const line = todayStyle.width;
   if (today !== null && line > 0) out.push(group('artifact', [{ kind: 'rect', x: x0 + xOf(scale, today) - line / 2, y: top, width: line, height: h, fill: color('--fs-gantt-today') }]));
-  const statusDate = state[35];
-  if (statusDate !== null && statusWidth > 0) {
-    out.push(group('figure', [{ kind: 'rect', x: x0 + xOf(scale, statusDate) - statusWidth / 2, y: top, width: statusWidth, height: h, fill: color('--fs-gantt-status') }], state[17].statusDate(statusDate)));
+  for (const run of statusWidth > 0 ? state[35].runs(from, to) : []) {
+    const box = { x: x0 + xOf(scale, run.at) - statusWidth / 2, y: top + (run.from - from) * rh, width: statusWidth, height: (run.to - run.from) * rh };
+    out.push(group('figure', [{ kind: 'rect', ...box, fill: color('--fs-gantt-status') }], state[17].statusDate(run.at, run.project)));
   }
   for (const m of list) {
     const { x, width: w } = m.end !== undefined && m.end > m.at ? spanX(scale, m.at, m.end) : { x: xOf(scale, m.at), width: 0 };
@@ -540,7 +578,7 @@ function bars({ state, scale, x0, top, from, to, color: themed, paint, outlined,
     color = paint(record);
     own = color !== themed;
     const info = barInfo(id, span);
-    const crit = options.critical === true && (critical?.tasks.get(id)?.critical ?? false);
+    const crit = !!options.critical && (critical?.tasks.get(id)?.critical ?? false);
     const cw = crit ? criticalWidth : 1;
     const b = box(span, y);
     const items: SceneItem[] = [];
@@ -666,8 +704,35 @@ function loadPanel({ state, x0, scale, color, text }: Frame, list: readonly Load
   return [group('figure', [group('artifact', [{ kind: 'clip', x: x0, y, width: T, height: h, items: buckets }, ...lines]), ...texts], state[17].loadPanel)];
 }
 
+/** What the marks this scene draws mean, for the legend of a page frame. A mark the Gantt does not draw is left out. */
+function legend({ state, scale, from, to, color }: Frame): LegendEntry[] {
+  const [, rows, , fields, , spans, , list, , , , , , , , , , msgs, today, , , alternative] = state;
+  const [options, plans] = [state[31], state[33]];
+  const kinds = new Set(rows.rows.slice(from, to).map((r) => (r.kind === 'record' ? spans.get(r.id)?.kind : undefined)));
+  const inside = (t: Minute | null): boolean => t !== null && t >= scale.origin && t <= scale.end;
+  const reported = state[35].runs(from, to).some((run) => inside(run.at));
+  const entry = (on: unknown, part: LegendPart, mark: LegendEntry['mark'], name: ColorName, border?: ColorName): LegendEntry[] =>
+    on ? [{ label: msgs.legend(part), mark, color: color(name), ...(border && { border: color(border) }) }] : [];
+  return [
+    ...entry(kinds.has('task'), 'task', 'bar', '--fs-gantt-bar', '--fs-gantt-bar-line'),
+    ...entry(options.critical, 'critical', 'bar', '--fs-gantt-critical-bg', '--fs-gantt-critical'),
+    ...entry(kinds.has('summary'), 'summary', 'bar', '--fs-gantt-summary'),
+    ...entry(kinds.has('milestone'), 'milestone', 'diamond', '--fs-gantt-milestone'),
+    ...entry(fields.progress, 'progress', 'bar', '--fs-gantt-progress'),
+    ...entry(fields.actualStart, 'actual', 'line', '--fs-gantt-actual'),
+    ...entry(!alternative && plans.list.length, 'baseline', 'bar', '--fs-gantt-baseline'),
+    ...entry(alternative, 'alternative', 'bar', '--fs-gantt-alternative'),
+    ...entry(options.slack, 'slack', 'line', '--fs-gantt-slack'),
+    ...entry(fields.deadline, 'deadline', 'line', '--fs-gantt-deadline'),
+    ...entry(list.length, 'link', 'line', '--fs-gantt-link'),
+    ...entry(inside(today), 'today', 'line', '--fs-gantt-today'),
+    ...entry(reported, 'statusDate', 'line', '--fs-gantt-status'),
+    ...entry(options.progressLine && reported, 'progressLine', 'line', '--fs-gantt-progress-line'),
+  ];
+}
+
 /** Timeline layers bottom to top, in the screen's `LAYERS` order; its `edit` layer draws only interaction state. */
-const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, baselines, slacks, bars, actuals, deadlines, unloaded, links, markers];
+const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, baselines, slacks, bars, actuals, deadlines, unloaded, links, progress, markers];
 
 /**
  * The Gantt's scene, for `paginate` and the writers. The task grid, as `gridScene` draws it, sits at the start edge
@@ -792,6 +857,8 @@ export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions
       };
       time = { from: widen(start, before, -1), to: widen(end, after, 1) };
     } else time = { from: screen.origin, to: screen.end };
+    const { start, end } = fixedRange({ start: time.from, end: time.to }, settings.timeRange, unit, weekStart, calendarSystem);
+    time = { from: start, to: end };
   }
   const scale = scaleOf(time.from, time.to, rtl ? 'rtl' : undefined);
 
@@ -918,6 +985,7 @@ export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions
     ],
     bands: { rows: [...Array.from({ length: to - from + 1 }, (_, k) => head + k * rh), H, ...list.map((_, k) => H + (k + 1) * rh)], columns: [...cuts] },
     repeat: { top: head, start: G + SPLIT },
+    legend: legend(frame),
     missing: [...missing.values()],
   };
 }

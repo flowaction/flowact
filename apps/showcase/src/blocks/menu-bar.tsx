@@ -20,7 +20,7 @@ export default function MenuBar() {
     { label: 'File', items: [{ value: 'new', label: 'New' }, { value: 'print', label: 'Print', onSelect: () => print() }] },
     { label: 'Edit', items: [{ value: 'undo', label: 'Undo', disabled: !past.length }] },
     { label: 'Insert', items: [{ value: 'date', label: 'Today' }, { value: 'list', label: 'Numbers before the lines', disabled: !text }] },
-    { label: 'View', items: [{ type: 'checkbox' as const, label: 'Wide lines', checked: wide, onCheckedChange: setWide }, { type: 'separator' as const }, { type: 'radio' as const, value: size, onChange: setSize, options: [{ value: '14', label: 'Small letters' }, { value: '18', label: 'Large letters' }] }] },
+    { label: 'View', items: [{ type: 'checkbox' as const, label: 'Wide lines', checked: wide, onChange: setWide }, { type: 'separator' as const }, { type: 'radio' as const, value: size, onChange: setSize, items: [{ value: '14', label: 'Small letters' }, { value: '18', label: 'Large letters' }] }] },
   ];
   return (
     <Stack gap={3}>

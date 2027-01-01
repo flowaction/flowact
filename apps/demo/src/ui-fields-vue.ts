@@ -31,7 +31,7 @@ const Page = defineComponent({
         h('section', { id: 'types' }, TYPES.map((type) => h(Field, { key: type, label: `Type ${type}`, name: type, orientation: 'horizontal' }, () => h(Input, { type })))),
         h('section', { id: 'groups' }, [
           h(InputGroup, () => [h(InputGroupAddon, () => '$'), h(Input, { 'aria-label': 'Price in dollars', defaultValue: '12' }), h(InputGroupAddon, () => '.00')]),
-          h(InputGroup, { size: 'lg' }, () => [h(InputGroupAddon, { look: 'solid' }, () => 'https://'), h(Input, { 'aria-label': 'Site', placeholder: shown.value ? 'example or sample' : 'example' }), h(InputGroupAddon, { look: 'solid' }, () => '.com')]),
+          h(InputGroup, { size: 'lg' }, () => [h(InputGroupAddon, { variant: 'solid' }, () => 'https://'), h(Input, { 'aria-label': 'Site', placeholder: shown.value ? 'example or sample' : 'example' }), h(InputGroupAddon, { variant: 'solid' }, () => '.com')]),
           h(InputGroup, { size: 'sm' }, () => [
             h(InputGroupAddon, () => h('svg', { class: 'fs-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: ICON_SEARCH }))),
             h(Input, { type: 'search', 'aria-label': 'Search people', defaultValue: 'Hollis', 'onUpdate:modelValue': (value: string) => change('search', value) }),

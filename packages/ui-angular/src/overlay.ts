@@ -1,4 +1,5 @@
-import { type FocusTarget, type OpenChangeDetails, openDetails } from '@flowact/ui';
+import type { FocusTarget, OpenChangeDetails } from '@flowact/ui';
+import { openDetails } from '@flowact/ui/internal';
 import { booleanAttribute, Directive, ElementRef, inject, Injector, input, type OnInit, output, runInInjectionContext, type Signal } from '@angular/core';
 import { menuContextTrigger } from '@ui-sdk/core/renderer';
 import { type PrimitiveHandle, usePart } from '@ui-sdk/angular/primitive';

@@ -6,10 +6,10 @@
  * `dateChange`, with `selectionChange` and `open`, are outputs; the view instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createTimelineView, type ItemContentContext, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, TemplateRef, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { createChanged, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, mountTemplate, liveChanged } from './templates.ts';
 import { defined, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 
 /** What an `fsTimelineViewItem` template gets: the item's record as the implicit `let-record`, and the content context by name. */
@@ -67,6 +67,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() itemColor?: TimelineViewOptions<R, L, P>['itemColor'];
   @Input() readOnly?: TimelineViewOptions<R, L, P>['readOnly'];
   @Input() canDrop?: TimelineViewOptions<R, L, P>['canDrop'];
+  @Input() dropIn?: TimelineViewOptions<R, L, P>['dropIn'];
   @Input() filter?: TimelineViewOptions<R, L, P>['filter'];
   @Input() undated?: boolean | undefined;
   /** Period mode when its provider has `loadPeriod`. See `TimelineViewOptions.connection`. */
@@ -93,6 +94,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Output() readonly dateChange: EventEmitter<TimelineEngine['date']> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
   /** Read when the view is created. */
   @ContentChild(TimelineViewItem) item?: TimelineViewItem<R>;
@@ -156,6 +158,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
       onDateChange: (d) => this.dateChange.emit(d),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
     });
   }
 }

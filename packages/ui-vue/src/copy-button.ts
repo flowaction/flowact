@@ -1,10 +1,11 @@
-import { CLASS, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
+import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
+import { COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { announce } from '@ui-sdk/core';
 import { defineComponent, h, onBeforeUnmount, type PropType, shallowRef } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
 
 /** `copy` says whether the browser let it. */
-export const CopyButton = defineComponent({
+export const CopyButton = /* @__PURE__ */ defineComponent({
   name: 'FsCopyButton',
   props: {
     value: { type: [String, Function] as PropType<string | (() => string)>, required: true },

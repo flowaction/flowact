@@ -1,4 +1,5 @@
-import { type FieldSize, mountSearch, SEARCH_MESSAGES, searcher, type SearchMessages } from '@flowact/ui';
+import type { FieldSize, SearchMessages } from '@flowact/ui';
+import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, type PropType } from 'vue';
 import { Input, InputClear, InputGroup } from './input.ts';
 import { maybe, ref } from './item-icon.ts';
@@ -7,7 +8,7 @@ import { InputGroupAddon, Spinner } from './parts.ts';
 const text = { type: String, default: undefined };
 
 /** A box to search with. Attributes go to the input, `class` to the box around it. */
-export const SearchInput = defineComponent({
+export const SearchInput = /* @__PURE__ */ defineComponent({
   name: 'FsSearchInput',
   inheritAttrs: false,
   props: {

@@ -1,7 +1,5 @@
-import {
-  adoptWith, ariaLabel, boxAnchor, chosenIcon, CLASS, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, type ComboboxManyProps, type ComboboxOneProps, comboboxStatus,
-  controlAttrs, given, type Item, labelOf, type ListEntry, listRows, type ListStatus, mountCheck, mountChevron, mountCombobox, mountPlus, mountClose, searchReporter,
-} from '@flowact/ui';
+import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxOneProps, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron } from '@flowact/ui';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
@@ -24,7 +22,7 @@ type Events = 'onQueryChange' | 'onSearch' | 'onLoadMore';
 /** `create` is a prop and an event at once: it may return a promise, which keeps the row busy. */
 type Own<P> = Omit<P, Events> & { 'onUpdate:query'?: (query: string) => void; onSearch?: (text: string) => void; onLoadMore?: () => void };
 
-export const Combobox = defineComponent({
+export const Combobox = /* @__PURE__ */ defineComponent({
   name: 'FsCombobox',
   inheritAttrs: false,
   props: { ...SHARED, query: { type: String, default: undefined }, filter: any, status: String, onCreate: Function, freeText: flag, maxSelected: Number, keepQuery: flag },

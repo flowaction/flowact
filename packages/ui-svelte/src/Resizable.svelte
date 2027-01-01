@@ -1,10 +1,11 @@
 <!-- Panels a person resizes: `ResizablePanel`, `ResizableHandle`, `ResizablePanel`. It fills its box. -->
 <script lang="ts">
-  import { adoptWith, RESIZABLE_CLASS, RESIZABLE_STYLE, type ResizableProps } from '@flowact/ui';
+  import type { ResizableProps } from '@flowact/ui';
+  import { adoptWith, RESIZABLE_CLASS, RESIZABLE_STYLE } from '@flowact/ui/internal';
   import { Resizable } from '@ui-sdk/svelte/resizable';
   import type { Snippet } from 'svelte';
 
-  let { sizes = $bindable(), defaultSizes, onSizesChange, onSizesCommit, orientation, disabled, step, largeStep, autoSaveId, class: extra, children, ...rest }: ResizableProps & { class?: string; children?: Snippet } = $props();
+  let { sizes = $bindable(), defaultSizes, onSizesChange, onSizesChangeEnd, orientation, disabled, step, largeStep, autoSaveId, class: extra, children, ...rest }: ResizableProps & { class?: string; children?: Snippet } = $props();
 </script>
 
 <Resizable
@@ -15,7 +16,7 @@
     sizes = next;
     onSizesChange?.(next);
   }}
-  onLayoutCommit={(next: number[]) => onSizesCommit?.(next)}
+  onLayoutCommit={(next: number[]) => onSizesChangeEnd?.(next)}
   class={[RESIZABLE_CLASS.root, extra]}
   {@attach adoptWith(...RESIZABLE_STYLE)}
 >

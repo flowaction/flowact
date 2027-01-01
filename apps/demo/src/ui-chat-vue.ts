@@ -3,7 +3,7 @@ import { Attachment, AttachmentGroup, Avatar, Bubble, BubbleGroup, BubbleReactio
 import type { QuestionnaireAnswers } from '@flowact/ui';
 import { createApp, defineComponent, h, ref, shallowRef } from 'vue';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileState, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
+import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileStatus, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
 
 const VARIANTS = ['primary', 'secondary', 'muted', 'tinted', 'outline', 'ghost', 'danger'] as const;
 const removed = (name: string) => () => change('remove', name);
@@ -152,7 +152,7 @@ const Page = defineComponent({
           },
           [
             h('h2', 'PromptInput'),
-            h(PromptInput, { label: 'With files', attach: true, accept: '.csv,image/*', maxFiles: 3, maxSize: 5000, defaultFiles: FILES, fileState, onReject: (files) => change('reject', files.map((one) => one.reasons.join('+')).join()), onSubmit: ({ files }) => change('files', String(files.length)) }),
+            h(PromptInput, { label: 'With files', attach: true, accept: '.csv,image/*', maxFiles: 3, maxSize: 5000, defaultFiles: FILES, fileStatus, onReject: (files) => change('reject', files.map((one) => one.reasons.join('+')).join()), onSubmit: ({ files }) => change('files', String(files.length)) }),
             h(
               PromptInput,
               { label: 'Note', name: 'note', submitOn: 'mod+enter', minRows: 3, maxRows: 5, modelValue: draft.value, 'onUpdate:modelValue': (next) => (draft.value = next), messages: FRENCH, onSubmit: ({ text }) => change('note', text) },

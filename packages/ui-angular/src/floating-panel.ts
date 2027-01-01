@@ -1,4 +1,5 @@
-import { createFloating, DIALOG_CLASS, type FloatingPanelMessages, type FloatingPlace } from '@flowact/ui';
+import type { FloatingPanelMessages, FloatingPlace } from '@flowact/ui';
+import { createFloating, DIALOG_CLASS } from '@flowact/ui/internal';
 import { booleanAttribute, Component, input, output, type Signal, viewChild } from '@angular/core';
 import { Dialog as DialogRoot } from '@ui-sdk/angular/dialog';
 import { HOST, IMPORTS, TEMPLATE, Window } from './dialog.ts';

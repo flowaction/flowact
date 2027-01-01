@@ -13,16 +13,25 @@ import { activeIn } from './focus.ts';
  * scroll step moves the one row it recycled. Moving every row after it instead was a long task on a slow machine
  * (`apps/demo/test/grid.test.mjs` "4x CPU wheel scroll on both axes has no long task, no slow page frame, no blank
  * frame" saw 16). The element holding focus does not move either: moving it blurs it, which would commit an open
- * editor. The others fall in place around it.
+ * editor. The others fall in place around it. Nor do those `stays` names, whose content would lose its scroll place:
+ * the rest are ordered between them, unless they are out of order themselves.
  */
-export function placeInOrder(els: Iterable<Element>): void {
+export function placeInOrder(els: Iterable<Element>, stays: (el: Element) => boolean = () => false): void {
   const want = [...els];
   const parent = want[0]?.parentElement;
   if (!parent) return;
   /** Where the parent holds each element now, read in one pass: the walk below asks the page for nothing. */
   const place = new Map<Element, number>();
   for (let i = 0, kids = parent.children; i < kids.length; i++) place.set(kids[i]!, i);
-  const keep = new Set(rising(want.map((el) => (el.parentElement === parent ? place.get(el)! : -1))));
+  const at = want.map((el) => (el.parentElement === parent ? place.get(el)! : -1));
+  let fixed = want.flatMap((el, i) => (at[i]! >= 0 && stays(el) ? [i] : []));
+  if (fixed.some((i, k) => k > 0 && at[fixed[k - 1]!]! > at[i]!)) fixed = [];
+  const keep = new Set(fixed);
+  for (let k = 0; k <= fixed.length; k++) {
+    const [from, to] = [k ? fixed[k - 1]! : -1, fixed[k] ?? want.length];
+    const [lo, hi] = [from < 0 ? -1 : at[from]!, to < want.length ? at[to]! : Infinity];
+    for (const i of rising(at.slice(from + 1, to).map((p) => (p > lo && p < hi ? p : -1)))) keep.add(from + 1 + i);
+  }
   const active = activeIn(parent);
   /** Walking from the end, the element the one in hand belongs before; null for the end of the parent. */
   let next: Element | null = null;

@@ -1,6 +1,7 @@
 'use client';
 
-import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, mountContents, pressContents, type TableOfContentsProps } from '@flowact/ui';
+import type { TableOfContentsProps } from '@flowact/ui';
+import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, mountContents, pressContents } from '@flowact/ui/internal';
 import { type ComponentPropsWithoutRef, useEffect, useRef, useState } from 'react';
 
 type Native = Omit<ComponentPropsWithoutRef<'nav'>, keyof TableOfContentsProps | 'children'> & { [data: `data-${string}`]: unknown };

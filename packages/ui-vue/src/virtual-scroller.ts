@@ -1,9 +1,10 @@
-import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualController, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+import type { VirtualController, VirtualScrollerProps } from '@flowact/ui';
+import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, ref, shallowRef } from 'vue';
 import type { MaybeSlots } from './slots.ts';
 
 /** Thousands of rows of any height, with only those in view in the page. The default slot draws one row from `{ item, index }`. */
-export const VirtualScroller = defineComponent({
+export const VirtualScroller = /* @__PURE__ */ defineComponent({
   name: 'FsVirtualScroller',
   props: {
     items: { type: Array as PropType<readonly unknown[]>, required: true },
@@ -16,7 +17,7 @@ export const VirtualScroller = defineComponent({
     initialIndex: Number,
     controller: Object as PropType<VirtualController>,
   },
-  emits: { endReached: () => true, rangeChange: (_range: { start: number; end: number }) => true },
+  emits: { reachEnd: () => true, rangeChange: (_range: { start: number; end: number }) => true },
   slots: Object as MaybeSlots<{ default: { item: any; index: number } }>,
   setup(props, { slots, emit }) {
     const root = ref<HTMLElement>();
@@ -25,7 +26,7 @@ export const VirtualScroller = defineComponent({
     const state = () =>
       ({
         ...Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)),
-        onEndReached: () => emit('endReached'),
+        onReachEnd: () => emit('reachEnd'),
         onRangeChange: (range) => emit('rangeChange', range),
       }) as VirtualScrollerProps<unknown>;
     onMounted(() => (handle = mountVirtual(root.value as HTMLElement, state(), (next) => (rows.value = next))));

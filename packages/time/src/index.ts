@@ -4,7 +4,7 @@ export { instantIn, isoDate, isoDateTime } from './iso.ts';
 export { epochMs } from './epoch.ts';
 export { isoLocalDateTime, minutes } from './local.ts';
 export { isFloating, keyField, type KeyFieldOptions } from './field.ts';
-export { AmbiguousTimeError, zoneName } from './zone.ts';
+export { AmbiguousTimeError, zoneName, zonesDiffer } from './zone.ts';
 export { readBound, toDateOnly, writeBound } from './bound.ts';
 export type { DurationField, DurationFormat } from './duration.ts';
 export { keyDuration, milliseconds, seconds, workUnits } from './duration.ts';

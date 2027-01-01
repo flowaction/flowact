@@ -1,6 +1,7 @@
 'use client';
 
-import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountCheck, mountClose, mountMinus, mountSvg, type Attrs, type CheckboxGroupProps, type CheckboxProps, type ChoiceGroupProps, type ChoiceProps, type RadioGroupProps, type SwitchProps } from '@flowact/ui';
+import { mountCheck, type Attrs, type CheckboxGroupProps, type CheckboxProps, type ChoiceGroupProps, type ChoiceProps, type RadioGroupProps, type SwitchProps } from '@flowact/ui';
+import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
 import { Checkbox as CheckboxRoot, CheckboxGroup as CheckboxGroupRoot } from '@ui-sdk/react/checkbox';
 import { Radio, RadioGroup as RadioGroupRoot } from '@ui-sdk/react/radio';
 import { Switch as SwitchRoot } from '@ui-sdk/react/switch';

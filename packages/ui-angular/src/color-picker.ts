@@ -1,4 +1,5 @@
-import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle, type ColorPickerFormat, type ColorPickerMessages, type ColorSwatch, type FieldSize } from '@flowact/ui';
+import { mountChevron, type ColorPickerFormat, type ColorPickerMessages, type ColorSwatch, type FieldSize } from '@flowact/ui';
+import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { ColorPicker as UiColorPicker, ColorPickerArea, ColorPickerAreaThumb, ColorPickerEyeDropper, ColorPickerInput, ColorPickerSlider, ColorPickerSliderThumb, ColorPickerSwatch, ColorPickerSwatches, ColorPickerSwatchItem } from '@ui-sdk/angular/color-picker';

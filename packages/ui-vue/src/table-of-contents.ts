@@ -1,4 +1,5 @@
-import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type ContentsItem, type ContentsState, mountContents, pressContents } from '@flowact/ui';
+import type { ContentsItem } from '@flowact/ui';
+import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type ContentsState, mountContents, pressContents } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref as box, shallowRef, watch } from 'vue';
 
 /** Links to the headings of a long page, with the one the reader is at marked. */

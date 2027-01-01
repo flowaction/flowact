@@ -41,6 +41,7 @@ let regroup: NonNullable<SchedulerDemo['regroup']> = () => {};
 let setToolbar: NonNullable<SchedulerDemo['toolbar']> = () => {};
 let showCalendar: SchedulerDemo['calendar'] = () => {};
 let pick: SchedulerDemo['selection'] = () => {};
+let foldRows: SchedulerDemo['collapsed'] = () => {};
 let setFilter: SchedulerDemo['filter'] = () => {};
 let bump = (): void => {};
 
@@ -54,11 +55,13 @@ function Page() {
   const [calendar, setCalendar] = useState(options.calendar);
   const [toolbar, showToolbar] = useState(options.toolbar);
   const [selection, setSelection] = useState(options.selection);
+  const [collapsed, setCollapsed] = useState(options.collapsed);
   // The text, not the function: `filter` below is written inline, so every render passes a new one, as an app's markup does.
   const [text, showOnly] = useState(filterText);
   const [, setTick] = useState(0);
   bump = () => flushSync(() => setTick((t) => t + 1));
   pick = (ids) => flushSync(() => setSelection(ids));
+  foldRows = (rows) => flushSync(() => setCollapsed(rows));
   setFilter = (next) => flushSync(() => showOnly(next));
   setToolbar = (on) => flushSync(() => showToolbar(on));
   showCalendar = (same) => flushSync(() => setCalendar(same ? lunchAgain() : LUNCH));
@@ -85,6 +88,7 @@ function Page() {
         {...(calendar && { calendar })}
         {...(toolbar !== undefined && { toolbar })}
         {...(selection && { selection })}
+        {...(collapsed && { collapsed })}
         {...(text && { filter: titleHas(text)! })}
         {...(inlinePage && { views: inlineViews(), hours: inlineHours() })}
         onViewChange={(v) => {
@@ -110,5 +114,5 @@ flushSync(() => root.render(<Page />));
 // Event content commits in the portal flush the scheduler's first render queued, before this microtask.
 queueMicrotask(() => performance.mark('fs:first-render'));
 
-const demo: SchedulerDemo = { show: (v, d) => show(v, d), calendar: (same) => showCalendar(same), filter: (text) => setFilter(text), selection: (ids) => pick(ids), shout: () => shout(), timeEditorMessages: (m) => setTimeEditorMessages(m), messages: (m) => setMessages(m), regroup: (unhide) => regroup(unhide), toolbar: (on) => setToolbar(on), bump: () => bump(), unmount: () => root.unmount() };
+const demo: SchedulerDemo = { show: (v, d) => show(v, d), calendar: (same) => showCalendar(same), filter: (text) => setFilter(text), selection: (ids) => pick(ids), collapsed: (rows) => foldRows(rows), shout: () => shout(), timeEditorMessages: (m) => setTimeEditorMessages(m), messages: (m) => setMessages(m), regroup: (unhide) => regroup(unhide), toolbar: (on) => setToolbar(on), bump: () => bump(), unmount: () => root.unmount() };
 Object.assign(window, { store, txLog, navLog, contentLog, editorLog, selections, opens, demo });

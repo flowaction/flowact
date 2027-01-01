@@ -14,7 +14,7 @@ type Options = ChartOptions<AnyRecord>;
 const CREATE = keysOf(CHART, 'recreate');
 const OPTIONS = keysOf(CHART, 'recreate', 'setter');
 
-export const Chart = defineComponent({
+export const Chart = /* @__PURE__ */ defineComponent({
   name: 'FsChart',
   props: {
     data: { type: Object as PropType<Options['data']>, required: true },

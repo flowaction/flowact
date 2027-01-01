@@ -1,4 +1,5 @@
-import { adoptWith, inputAttrs, keepTyped, mountChevron, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled, type Attrs, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
+import { mountChevron, type Attrs, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
+import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { pageLocale } from '@ui-sdk/core';

@@ -1,6 +1,7 @@
 'use client';
 
-import { MENTION_CLASS, mountMention, type MentionEvents, type MentionHandle, type MentionProps, type MentionState } from '@flowact/ui';
+import type { MentionEvents, MentionProps } from '@flowact/ui';
+import { MENTION_CLASS, mountMention, type MentionHandle, type MentionState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useEffect, useRef } from 'react';
 import { Textarea } from './input.tsx';
 

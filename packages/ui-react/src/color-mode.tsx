@@ -1,6 +1,7 @@
 'use client';
 
-import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type COLOR_MODE_PROPS, type ColorMode, type ColorModeSwitchProps } from '@flowact/ui';
+import type { ColorMode, ColorModeSwitchProps } from '@flowact/ui';
+import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type COLOR_MODE_PROPS } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useEffect, useState } from 'react';
 import { ToggleGroup } from './toggle.tsx';
 

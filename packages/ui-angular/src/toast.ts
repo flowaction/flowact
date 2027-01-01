@@ -1,4 +1,5 @@
-import { buttonAttrs, CLASS, mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type Attrs, type LibraryToaster, type ToastApi, type ToastMessages, type ToastPosition, type ToastTone } from '@flowact/ui';
+import { buttonAttrs, CLASS, type Attrs, type ToastApi, type ToastMessages, type ToastPosition, type ToastTone } from '@flowact/ui';
+import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, type TemplateRef } from '@angular/core';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/angular/toast';
 import { FsAttrs } from './attrs.ts';
@@ -33,7 +34,7 @@ export const createToaster = (options: { duration?: number } = {}): ToastApi<Toa
     [align]="side().align"
     [maxVisible]="limit()"
     [expanded]="expanded()"
-    [shortcut]="$any(shortcut())"
+    [shortcut]="$any(shortcut() || null)"
     [pendingAnnouncement]="texts().pending"
   >
     @for (item of region.state().toasts; track item.toast.id) {
@@ -67,7 +68,7 @@ export class Toaster {
   readonly limit = input(3);
   readonly expanded = input(false, { transform: booleanAttribute });
   /** The key that moves focus to the newest toast and back; null for none. */
-  readonly shortcut = input<string | null>('F6');
+  readonly shortcut = input<string | false>('F6');
   readonly messages = input<Partial<ToastMessages>>();
   protected readonly texts = computed(() => ({ ...TOAST_MESSAGES, ...this.messages() }));
   protected readonly shown = computed<object>(() => queues.get(this.toaster()) ?? queue);

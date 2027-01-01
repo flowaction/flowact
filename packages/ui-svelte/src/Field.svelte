@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { asList, FIELD_CLASS, FIELD_START, fieldError, mountAlert, mountField, type FieldProps, type Mounted } from '@flowact/ui';
+  import type { FieldProps } from '@flowact/ui';
+  import { asList, FIELD_CLASS, FIELD_START, fieldError, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
   import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/svelte/field';
   import { onMount, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

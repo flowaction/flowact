@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, PROMPT_INPUT_STYLE, promptBlocked, promptChanged, promptFile, type PromptInputProps, promptSend, promptWords, sendPrompt } from '@flowact/ui';
+import type { PromptInputProps } from '@flowact/ui';
+import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, PROMPT_INPUT_STYLE, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from '@flowact/ui/internal';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/react/file-input';
 import { createInputController, Textarea } from '@ui-sdk/react/textarea';
 import { type ComponentPropsWithRef, type ReactNode, type Ref, useCallback, useLayoutEffect, useRef, useState } from 'react';
@@ -11,14 +12,14 @@ type Native = Omit<ComponentPropsWithRef<'textarea'>, keyof PromptInputProps | '
 const given = (props: object): object => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field. */
-export function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileState, messages, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
+export function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
   const [text] = useState(createInputController);
   const [picked] = useState(createFileInputController);
   const [typed, setTyped] = useState(defaultValue ?? '');
   const [held, setHeld] = useState<readonly File[]>(defaultFiles ?? []);
   const [sending, setSending] = useState(false);
   const words = promptWords(messages);
-  const props = { busy, disabled, onSubmit, onStop, messages, fileState };
+  const props = { busy, disabled, onSubmit, onStop, messages, fileStatus };
   const send = promptSend(props, promptBlocked(props, value ?? typed, files ?? held, sending));
   const field = useRef<HTMLTextAreaElement | null>(null);
   const outer = useAdopt(PROMPT_INPUT_STYLE, ref as never);
@@ -46,7 +47,7 @@ export function PromptInput({ label, value, defaultValue, onChange, onSubmit, bu
     >
       <FileInputDropzone className={className ? `fs-field fs-prompt ${className}` : 'fs-field fs-prompt'} ref={adoptPrompt} onClick={(event) => pressBox(event as never, text)}>
         <FileInputList className="fs-prompt-files" aria-label={words.files}>
-          <FileInputItem render={(item, { file }) => <PromptFile item={item} file={file} fileState={fileState} messages={messages} />} />
+          <FileInputItem render={(item, { file }) => <PromptFile item={item} file={file} fileStatus={fileStatus} messages={messages} />} />
         </FileInputList>
         <Textarea
           {...(rest as object)}
@@ -82,8 +83,8 @@ export function PromptInput({ label, value, defaultValue, onChange, onSubmit, bu
   );
 }
 
-function PromptFile({ item, file, fileState, messages }: { item: object; file: File } & Pick<{ [K in keyof PromptInputProps]: PromptInputProps[K] | undefined }, 'fileState' | 'messages'>) {
-  const { preview, ...props } = promptFile(file, { fileState, messages });
+function PromptFile({ item, file, fileStatus, messages }: { item: object; file: File } & Pick<{ [K in keyof PromptInputProps]: PromptInputProps[K] | undefined }, 'fileStatus' | 'messages'>) {
+  const { preview, ...props } = promptFile(file, { fileStatus, messages });
   const view = attachmentView(props);
   return (
     <div {...item} {...view.attrs} className={view.class}>

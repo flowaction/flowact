@@ -243,6 +243,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -267,6 +270,21 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
+    };
+    rowShading: {
+        type: BooleanConstructor;
+    };
+    linkSelection: {
+        type: BooleanConstructor;
+    };
+    timeRange: {
+        type: PropType<Options["timeRange"]>;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -277,7 +295,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -341,6 +359,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     scheduler: {
         type: PropType<GanttPreviewer<AnyRecord>>;
@@ -377,7 +398,10 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     columnStateChange: (_: ColumnState) => true;
     zoomChange: (_: string) => true;
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
+    linkSelectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -410,6 +434,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -434,6 +461,21 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     hideNonWorking: {
         type: BooleanConstructor;
     };
+    progressLine: {
+        type: BooleanConstructor;
+    };
+    statusDates: {
+        type: PropType<Options["statusDates"]>;
+    };
+    rowShading: {
+        type: BooleanConstructor;
+    };
+    linkSelection: {
+        type: BooleanConstructor;
+    };
+    timeRange: {
+        type: PropType<Options["timeRange"]>;
+    };
     decimalDuration: {
         type: PropType<Options["decimalDuration"]>;
     };
@@ -444,7 +486,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: NumberConstructor;
     };
     critical: {
-        type: BooleanConstructor;
+        type: PropType<Options["critical"]>;
     };
     slack: {
         type: BooleanConstructor;
@@ -509,6 +551,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     scheduler: {
         type: PropType<GanttPreviewer<AnyRecord>>;
     };
@@ -538,16 +583,21 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
 }>> & Readonly<{
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
+    onLinkSelectionChange?: (_: SelectionChange) => any;
 }>, {
+    slack: boolean;
     hideNonWorking: boolean;
     headerFilters: boolean;
-    critical: boolean;
-    slack: boolean;
+    progressLine: boolean;
     constraints: boolean;
     conflictChoices: boolean;
+    rowShading: boolean;
+    linkSelection: boolean;
     inheritCalendar: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -614,13 +664,24 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>, {
     engine: import("vue").ShallowRef<GraphEngine<any> | null, GraphEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     nodes: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
+    viewChange: (_: GraphView) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -684,11 +745,23 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>> & Readonly<{
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onViewChange?: (_: GraphView) => any;
 }>, {
     fit: boolean;
+    boxSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -710,6 +783,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
     };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
@@ -759,6 +835,21 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
+    };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
+    };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
     };
     zone: {
         type: StringConstructor;
@@ -806,6 +897,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    pageChange: (_: GridPageInfo) => true;
+    openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
     queryChange: (_: RowQuery<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -827,6 +920,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     loadComputed: {
         type: PropType<GridOptions<AnyRecord>["loadComputed"]>;
+    };
+    view: {
+        type: PropType<GridOptions<AnyRecord>["view"]>;
     };
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
@@ -877,6 +973,21 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     selection: {
         type: PropType<GridSelection | GridQuerySelection>;
     };
+    page: {
+        type: PropType<GridOptions<AnyRecord>["page"]>;
+    };
+    openDetails: {
+        type: PropType<GridOptions<AnyRecord>["openDetails"]>;
+    };
+    stickyGroups: {
+        type: BooleanConstructor;
+    };
+    pinnedRows: {
+        type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
+    };
+    rowOrder: {
+        type: PropType<GridOptions<AnyRecord>["rowOrder"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -919,6 +1030,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onPageChange?: (_: GridPageInfo) => any;
+    onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
@@ -926,6 +1039,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     headerFilters: boolean;
     rowSelection: boolean;
     checkboxSelection: boolean;
+    stickyGroups: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1053,6 +1167,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     moveRefused: (_: KanbanEvents["moveRefused"]) => true;
     collapseChange: (_: KanbanEvents["collapseChange"]) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -1160,9 +1275,14 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     };
 }>> & Readonly<{
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onMove?: (_: import("@flowact/kanban").DragInfo & {
         readonly from: readonly import("@flowact/kanban").CardPlace[];
         readonly to: import("@flowact/kanban").CardPlace;
+    }) => any;
+    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
+        readonly to: import("@flowact/kanban").CardPlace;
+        readonly refusal: import("@flowact/kanban").MoveRefusal;
     }) => any;
     onSelectionChange?: (_: import("@flowact/dom").SelectionChange) => any;
     onFocusChange?: (_: {
@@ -1170,10 +1290,6 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     }) => any;
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
-    onMoveRefused?: (_: import("@flowact/kanban").DragInfo & {
-        readonly to: import("@flowact/kanban").CardPlace;
-        readonly refusal: import("@flowact/kanban").MoveRefusal;
-    }) => any;
     onCollapseChange?: (_: {
         readonly kind: import("@flowact/kanban").CollapseKind;
         readonly id: import("@flowact/data").Scalar;
@@ -1579,6 +1695,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     hours: {
         type: PropType<Options["hours"]>;
     };
+    narrow: {
+        type: PropType<Options["narrow"]>;
+    };
     calendar: {
         type: PropType<Options["calendar"]>;
     };
@@ -1590,6 +1709,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     maxLanes: {
         type: NumberConstructor;
@@ -1637,6 +1759,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resources: {
         type: PropType<Options["resources"]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     groups: {
         type: PropType<Options["groups"]>;
     };
@@ -1666,7 +1791,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     viewChange: (_: SchedulerView) => true;
     dateChange: (_: SchedulerEngine["date"]) => true;
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -1726,6 +1853,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     hours: {
         type: PropType<Options["hours"]>;
     };
+    narrow: {
+        type: PropType<Options["narrow"]>;
+    };
     calendar: {
         type: PropType<Options["calendar"]>;
     };
@@ -1737,6 +1867,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     canDrop: {
         type: PropType<Options["canDrop"]>;
+    };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
     };
     maxLanes: {
         type: NumberConstructor;
@@ -1784,6 +1917,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resources: {
         type: PropType<Options["resources"]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     groups: {
         type: PropType<Options["groups"]>;
     };
@@ -1807,7 +1943,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
 }>> & Readonly<{
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: SchedulerView) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
 }>, {
@@ -2175,6 +2313,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     filter: {
         type: PropType<Options["filter"]>;
     };
@@ -2228,6 +2369,7 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     dateChange: (_: TimelineEngine["date"]) => true;
     selectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     store: {
         type: PropType<Store<AnyRecord>>;
@@ -2287,6 +2429,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     canDrop: {
         type: PropType<Options["canDrop"]>;
     };
+    dropIn: {
+        type: PropType<Options["dropIn"]>;
+    };
     filter: {
         type: PropType<Options["filter"]>;
     };
@@ -2333,6 +2478,7 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     };
 }>> & Readonly<{
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
     onPresetChange?: (_: TimelinePreset) => any;

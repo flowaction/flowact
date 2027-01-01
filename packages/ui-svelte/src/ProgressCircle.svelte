@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, PROGRESS_CIRCLE_CSS, progressCircleView, type ProgressCircleProps } from '@flowact/ui';
+  import type { ProgressCircleProps } from '@flowact/ui';
+  import { adoptWith, PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountDateTimePicker, type DateValue } from '@flowact/ui';
+  import type { DateValue } from '@flowact/ui';
+  import { mountDateTimePicker } from '@flowact/ui/internal';
   import DateField from './DateField.svelte';
 
   let { value = $bindable(), ...props }: { value?: DateValue } & Record<string, unknown> = $props();

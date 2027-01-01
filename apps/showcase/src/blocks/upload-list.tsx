@@ -15,15 +15,15 @@ export default function UploadList() {
     const timer = setInterval(() => setSent((now) => Object.fromEntries(files.map(({ name }) => [name, failed.includes(name) ? 0 : Math.min(100, (now[name] ?? 0) + 14)]))), 250);
     return () => clearInterval(timer);
   }, [files, failed, waiting]);
-  const statusOf = useMemo(() => {
+  const fileStatus = useMemo(() => {
     const lost = new Set(failed);
     const parts = new Map(Object.entries(sent));
-    return ({ name }: File): FileStatus => (lost.has(name) ? { error: 'The connection was lost' } : (parts.get(name) ?? 0) < 100 ? { progress: parts.get(name) ?? 0 } : { done: true });
+    return ({ name }: File): FileStatus => (lost.has(name) ? { state: 'error', detail: 'The connection was lost' } : (parts.get(name) ?? 0) < 100 ? { progress: parts.get(name) ?? 0 } : { state: 'done' });
   }, [failed, sent]);
   const broken = files.filter(({ name }) => failed.includes(name));
   return (
     <Stack gap={3}>
-      <FileUpload aria-label="Papers" multiple maxSize={5_000_000} hint="Up to 5 MB each" value={files} onChange={setFiles} statusOf={statusOf} />
+      <FileUpload aria-label="Papers" multiple maxSize={5_000_000} description="Up to 5 MB each" value={files} onChange={setFiles} fileStatus={fileStatus} />
       <Stack direction="row" gap={2} align="center" wrap>
         {files.length ? <Text tone="muted" size="sm" role="status">{files.filter(({ name }) => sent[name] === 100).length} of {files.length} sent</Text> : <Button onPress={() => setFiles(SAMPLE.map(([name, size]) => new File([new Uint8Array(size)], name)))}>Try it with three files</Button>}
         {broken.length > 0 && <Button size="sm" onPress={() => setFailed([])}>Try {broken.length} again</Button>}

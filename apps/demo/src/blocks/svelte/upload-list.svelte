@@ -28,15 +28,15 @@
     }, 250);
     return () => clearInterval(timer);
   });
-  const statusOf = $derived.by(() => {
+  const fileStatus = $derived.by(() => {
     const lost = new Set(failed);
     const parts = new Map(Object.entries(sent));
     return ({ name }: File): FileStatus =>
       lost.has(name)
-        ? { error: 'The connection was lost' }
+        ? { state: 'error', detail: 'The connection was lost' }
         : (parts.get(name) ?? 0) < 100
           ? { progress: parts.get(name) ?? 0 }
-          : { done: true };
+          : { state: 'done' };
   });
   const broken = $derived(files.filter(({ name }) => failed.includes(name)));
 </script>
@@ -46,12 +46,12 @@
     aria-label="Papers"
     multiple
     maxSize={5_000_000}
-    hint="Up to 5 MB each"
+    description="Up to 5 MB each"
     value={files}
     onChange={(next) => {
       files = next;
     }}
-    {statusOf}
+    {fileStatus}
   />
   <Stack direction="row" gap={2} align="center" wrap>
     {#if files.length}

@@ -326,7 +326,7 @@ const COMPONENTS = {
     recreate: { keys: 'messages', change: (tab) => tab.evaluate(() => window.demo.messages({})) },
     events: {
       // `?open=prevent` adds an open handler that stops the editor, so the double click below opens no modal dialog.
-      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent`,
+      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass`,
       act: async (tab) => {
         await tab.evaluate(() => window.events.splice(0));
         await (await tab.$('.fs-kb-card[data-id="2"]')).click();
@@ -340,6 +340,7 @@ const COMPONENTS = {
         await tab.keyboard.press('Escape');
         await frames(tab);
         await tab.dblclick('.fs-kb-card[data-id="2"]');
+        await tab.click('.fs-kb-card[data-id="2"]', { button: 'right' });
         await tab.click('button[aria-label="Collapse column Testing"]');
         // Prop changes report nothing on the vanilla page; a wrapper must not add events for them.
         await tab.evaluate(() => window.demo.filter('Task'));
@@ -348,8 +349,8 @@ const COMPONENTS = {
         await tab.evaluate(() => window.demo.columns(window.columns.filter((c) => c.id !== 'review')));
         await frames(tab);
       },
-      log: '[...window.events, ...window.opens.map((o) => ["open", o])]',
-      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open' },
+      log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map(({ x, y, ...m }) => ["menu", m])]',
+      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.kanban,
@@ -390,6 +391,11 @@ const COMPONENTS = {
         change: (tab) => tab.evaluate(() => { const s = window.gantt.getColumnState(); window.demo.columnState({ ...s, columns: s.columns.map((c) => (c.id === 'name' ? { ...c, width: 240 } : c.id === 'end' ? { ...c, hidden: true } : c)), sort: [{ col: 'name', dir: 'desc' }] }); }),
         shows: (tab) => tab.evaluate(() => window.gantt.getColumnState().sort),
         expect: [{ col: 'name', dir: 'desc' }],
+      },
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.collapsed({ ids: window.store.ids().slice(0, 1) })),
+        shows: (tab) => tab.evaluate(() => window.gantt.getCollapsed().ids.length),
+        expect: 1,
       },
       // The map a task's `calendar` key picks from. The page puts one task on `all-day` and lets the schedule place it,
       // so the dates then agree with the calendars in force, which `change` asserts. `all-day` taken over by the 5x8
@@ -432,7 +438,7 @@ const COMPONENTS = {
     },
     recreate: { keys: 'columns', change: (tab) => tab.evaluate(() => window.demo.columns(3)), shows: ganttColumns, expect: ['Task 240px descending', 'Start 102px none'], why: 'the new Gantt keeps the columnState prop' },
     events: {
-      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html`,
+      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&menu=pass`,
       act: async (tab) => {
         await tab.focus('.fs-gantt [role=columnheader][aria-colindex="2"]');
         await tab.keyboard.press('Enter');
@@ -447,9 +453,14 @@ const COMPONENTS = {
         await frames(tab);
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
+        await tab.click('.fs-gantt-bar[data-id][data-kind=task]', { button: 'right' });
+        await tab.evaluate(() => window.gantt.focusBar(window.store.ids().find((id) => window.store.get(id).preds?.length)));
+        await tab.keyboard.press('k');
+        await tab.click('.fs-gantt .fs-grid-toggle');
+        await frames(tab);
       },
-      log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
+      log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x: _x, y: _y, ...m }) => ["menu", m]), window.signals)',
+      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
     },
     template: {
       log: templates.gantt,
@@ -489,6 +500,12 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.scheduler.getSelection().length),
         expect: 3,
       },
+      // What a fold draws is scheduler-groups.test.mjs; here the state only has to reach the instance.
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.collapsed({ ids: ['t0'] })),
+        shows: (tab) => tab.evaluate(() => window.scheduler.getCollapsed().ids),
+        expect: ['t0'],
+      },
       // A text no sample title holds, so the count after it is the same whatever month the setters above left open.
       // Which records a filter keeps is scheduler-filter.test.mjs; here it only has to reach the instance.
       filter: {
@@ -509,10 +526,11 @@ const COMPONENTS = {
       why: 'the new scheduler draws no toolbar',
     },
     events: {
-      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open`,
+      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass&resources=6&teams=2`,
       act: async (tab) => {
         // Space on an event selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day view three days on, where the page may draw no event.
+        await tab.click('.fs-sched-ev', { button: 'right' });
         await tab.focus('.fs-sched-ev');
         await tab.keyboard.press('Space');
         await frames(tab);
@@ -522,12 +540,14 @@ const COMPONENTS = {
         await tab.click('.fs-sched-bar [aria-label="Next month"]');
         await tab.click('.fs-sched-bar button:text-is("Today")');
         await frames(tab);
-        await tab.evaluate((d) => window.demo.show('day', window.scheduler.date + 3 * d), DAY);
+        await tab.evaluate((d) => window.demo.show('resource-week', window.scheduler.date + 3 * d), DAY);
+        await frames(tab);
+        await tab.click('.fs-sched-fold');
         await frames(tab);
       },
-      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open' },
-      after: (log) => assert.equal(log.length, 5, 'the view and date the props set are not reported back'),
+      log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
+      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu', onCollapsedChange: 'collapsed' },
+      after: (log) => assert.equal(log.length, 7, 'the view and date the props set are not reported back'),
     },
     template: {
       log: templates.scheduler,
@@ -584,10 +604,11 @@ const COMPONENTS = {
       why: 'the new view draws no toolbar',
     },
     events: {
-      page: (fw) => `timeline-view${fw === 'vanilla' ? '' : `-${fw}`}.html?open`,
+      page: (fw) => `timeline-view${fw === 'vanilla' ? '' : `-${fw}`}.html?open&menu=pass`,
       act: async (tab) => {
         // Space on an item selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day preset three days on, where the page may draw no item.
+        await tab.click('.fs-tl-item', { button: 'right' });
         await tab.focus('.fs-tl-item');
         await tab.keyboard.press('Space');
         await frames(tab);
@@ -600,9 +621,9 @@ const COMPONENTS = {
         await tab.evaluate((d) => window.demo.show('day', window.timeline.date + 3 * d), DAY);
         await frames(tab);
       },
-      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]))',
-      fired: { onPresetChange: 'preset', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open' },
-      after: (log) => assert.equal(log.length, 6, 'the preset and date the props set are not reported back'),
+      log: 'window.changes.concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
+      fired: { onPresetChange: 'preset', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu' },
+      after: (log) => assert.equal(log.length, 7, 'the preset and date the props set are not reported back'),
     },
   },
   Chart: {
@@ -746,19 +767,32 @@ const COMPONENTS = {
         shows: (tab) => tab.evaluate(() => window.graph.getSelection().length),
         expect: 3,
       },
+      filter: {
+        change: (tab) => tab.evaluate(() => window.demo.set({ filter: (r) => r.id <= 5 })),
+        shows: (tab) => tab.evaluate(() => [window.graph.scrollToNode(5), window.graph.scrollToNode(6)]),
+        expect: [true, false],
+      },
+      view: {
+        change: (tab) => tab.evaluate(() => window.demo.set({ view: { zoom: 2, x: 10, y: 0 } })),
+        shows: (tab) => tab.evaluate(() => window.graph.getView()),
+        expect: { zoom: 2, x: 10, y: 0 },
+      },
     },
     recreate: { keys: 'label', change: (tab) => tab.evaluate(() => window.demo.label('Renamed network')) },
     events: {
       // `?open` adds the open handler, which the page leaves out otherwise, as an app with no detail screen does.
-      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?open`,
+      page: (fw) => `graph${fw === 'vanilla' ? '' : `-${fw}`}.html?open&menu=pass`,
       act: async (tab) => {
+        await tab.click('.fs-graph-node[data-id="1"]', { button: 'right' });
         await tab.click('.fs-graph-node[data-id="1"]');
         await frames(tab);
         await tab.keyboard.press('ControlOrMeta+Enter');
         await frames(tab);
+        await tab.evaluate(() => window.graph.fit());
+        await frames(tab);
       },
-      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]))',
-      fired: { onSelectionChange: 'selection', onOpen: 'open' },
+      log: 'window.selections.map((s) => ["selection", s]).concat(window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]), window.views.map((v) => ["view", v]))',
+      fired: { onSelectionChange: 'selection', onViewChange: 'view', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: graphTemplates,
@@ -775,12 +809,16 @@ const COMPONENTS = {
 
 const EDITOR_TABLES = ['TIME_EDITOR', 'TIME_RANGE_EDITOR', 'DURATION_EDITOR', 'RECURRENCE_EDITOR', 'WORK_CALENDAR_EDITOR'];
 
+/** Grid keys whose checks through the four wrappers stand beside the feature: grid-row-pins, grid-row-pages, and grid-row-detail. */
+const GRID_ROWS = { setter: ['openDetails', 'page', 'pinnedRows'], callback: ['onOpenDetailsChange', 'onPageChange'] };
+
 test('every setter and callback key of each wrapper options.ts table has a contract check', () => {
   for (const fw of WRAPPERS) {
     const table = kinds(fw);
     for (const [component, spec] of Object.entries(COMPONENTS)) {
-      assert.deepEqual(Object.keys(spec.setters).sort(), table[spec.table].setter, `${fw} ${component} setter keys`);
-      assert.deepEqual(Object.keys(spec.events?.fired ?? {}).sort(), table[spec.table].callback, `${fw} ${component} callback keys`);
+      const rows = component === 'Grid' ? GRID_ROWS : { setter: [], callback: [] };
+      assert.deepEqual([...Object.keys(spec.setters), ...rows.setter].sort(), table[spec.table].setter, `${fw} ${component} setter keys`);
+      assert.deepEqual([...Object.keys(spec.events?.fired ?? {}), ...rows.callback].sort(), table[spec.table].callback, `${fw} ${component} callback keys`);
     }
     assert.deepEqual(Object.keys(PIVOT_PANEL.setters).sort(), table.PIVOT_PANEL.setter, `${fw} PivotPanel setter keys`);
     assert.deepEqual(Object.keys(PIVOT_PANEL.fired).sort(), table.PIVOT_PANEL.callback, `${fw} PivotPanel callback keys`);
@@ -799,7 +837,7 @@ const wrapperSource = (fw) =>
     .replace(/\/\/[^\n]*/g, '');
 /** The keys of the `props` object of `export const <name> = defineComponent({`, top level only. */
 function vueProps(source, name) {
-  const from = source.indexOf(`export const ${name} = defineComponent({`);
+  const from = source.search(new RegExp(`export const ${name} =\\s+defineComponent\\(`));
   assert.ok(from >= 0, `vue component ${name} not found`);
   const at = source.indexOf('props: {', from);
   const keys = [];

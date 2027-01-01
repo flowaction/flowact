@@ -1,6 +1,7 @@
 <!-- Links to the headings of a long page, with the one the reader is at marked. -->
 <script lang="ts">
-  import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, mountContents, pressContents, type TableOfContentsProps } from '@flowact/ui';
+  import type { TableOfContentsProps } from '@flowact/ui';
+  import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, mountContents, pressContents } from '@flowact/ui/internal';
   import { onMount, untrack } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs, type InputClearProps, type InputGroupProps, type InputProps, type PasswordInputProps, type TextareaProps } from '@flowact/ui';
+import type { InputClearProps, InputGroupProps, InputProps, PasswordInputProps, TextareaProps } from '@flowact/ui';
+import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
 import { Input as LibInput, InputClear as LibClear, InputGroup as LibGroup } from '@ui-sdk/react/input';
 import { PasswordInput as LibPassword, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/react/password-input';
 import { Textarea as LibTextarea } from '@ui-sdk/react/textarea';

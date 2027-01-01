@@ -1,6 +1,6 @@
 /** Graph view demo, vanilla: the data of graph-setup.ts, each node showing its title; with `?pert`, the PERT node template. */
 import { createGraph, type NodeFactory } from '@flowact/graph';
-import { log, nodeControls, nodeText, opens, options, pertView, selections, store, type GraphDemo, type Node } from './graph-setup.ts';
+import { log, nodeControls, nodeText, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
 
 const root = document.getElementById('root') as HTMLElement;
 /** What the `?node=controls` button heard, so a test sees its own press went through and the graph's did not. */
@@ -44,6 +44,10 @@ const demo: GraphDemo = {
   messages: (messages) => remake({ messages }),
   locale: (locale) => remake({ locale }),
   selection: (ids) => graph.setSelection(ids),
+  set: (p) => {
+    if ('filter' in p) graph.setFilter(p.filter);
+    if (p.view) graph.setView(p.view);
+  },
   unmount: () => graph.destroy(),
 };
-Object.assign(window, { graph, store, log, demo, selections, opens, probe, pert: pertView });
+Object.assign(window, { graph, store, log, demo, selections, views, opens, probe, pert: pertView });

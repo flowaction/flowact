@@ -1,4 +1,5 @@
-import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type FieldMessages, type FieldProps, type Mounted } from '@flowact/ui';
+import type { FieldMessages, FieldProps } from '@flowact/ui';
+import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, Directive, effect, ElementRef, inject, input, signal, TemplateRef, untracked } from '@angular/core';
 import { SIGNAL, signalSetFn } from '@angular/core/primitives/signals';

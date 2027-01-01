@@ -1,4 +1,5 @@
-import { adoptWith, fromTreeValue, mountCheck, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps, safeHref } from '@flowact/ui';
+import { mountCheck, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
+import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, safeHref } from '@flowact/ui/internal';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/vue/tree';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref as box, type VNode } from 'vue';
 import { type IconSource, itemIcon, ref } from './item-icon.ts';
@@ -25,7 +26,7 @@ const rows = (items: readonly TreeViewItem[], checkable: boolean, failed: string
   });
 
 /** `v-model` holds the selected values, `v-model:checked` the checked ones and `v-model:expanded` the open branches. */
-export const TreeView = defineComponent({
+export const TreeView = /* @__PURE__ */ defineComponent({
   name: 'FsTreeView',
   props: {
     items: { type: Array as PropType<readonly TreeViewItem[]>, required: true },

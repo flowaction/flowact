@@ -1,6 +1,7 @@
 <!-- A Dialog that leaves the page usable, moved by its head and sized by its corner. -->
 <script lang="ts">
-  import { createFloating, type FloatingPanelProps } from '@flowact/ui';
+  import type { FloatingPanelProps } from '@flowact/ui';
+  import { createFloating } from '@flowact/ui/internal';
   import { type Snippet, untrack } from 'svelte';
   import Dialog from './Dialog.svelte';
 

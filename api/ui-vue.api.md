@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type ClipboardOptions, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxManyProps, type ComboboxMessages, type ComboboxOneProps, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type ContentsItem, type CopyButtonMessages, type CopyButtonProps, type CopyState, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type ElementSize, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FloatingPanelMessages, type FloatingPanelProps, type FloatingPlace, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenActions, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectManyProps, type SelectMessages, type SelectOneProps, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TableOfContentsProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TourMessages, type TourProps, type TourStep, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
+export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type ClipboardOptions, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxManyProps, type ComboboxMessages, type ComboboxOneProps, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type ContentsItem, type CopyButtonMessages, type CopyButtonProps, type CopyState, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type ElementSize, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FloatingPanelMessages, type FloatingPanelProps, type FloatingPlace, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenActions, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectManyProps, type SelectMessages, type SelectOneProps, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TableOfContentsProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TourMessages, type TourProps, type TourStep, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
 
 export declare const Accordion: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     icon: PropType<"chevron" | "plus" | "none">;
@@ -262,7 +262,7 @@ export declare const AvatarGroup: import("vue").DefineComponent<import("vue").Ex
 
 export declare const Badge: import("./part.ts").PartComponent<{
     tone?: import("@flowact/ui").Tone;
-    look?: "solid" | "soft" | "outline";
+    variant?: "solid" | "soft" | "outline";
     size?: "sm" | "md";
 }>;
 
@@ -342,6 +342,7 @@ export declare const Calendar: import("vue").DefineComponent<import("vue").Extra
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -370,6 +371,7 @@ export declare const Calendar: import("vue").DefineComponent<import("vue").Extra
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -515,9 +517,9 @@ export declare const Carousel: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:page"?: (_page: number) => any;
 }>, {
     drag: boolean;
-    orientation: "vertical" | "horizontal";
     interval: number;
-    align: "start" | "end" | "center";
+    orientation: "vertical" | "horizontal";
+    align: "end" | "start" | "center";
     page: number;
     step: number | "auto";
     loop: boolean;
@@ -1060,12 +1062,12 @@ export declare const CommandDialog: import("vue").DefineComponent<import("vue").
     "onUpdate:query"?: (_query: string) => any;
     "onUpdate:pages"?: (_pages: string[]) => any;
 }>, {
-    open: boolean;
-    defaultOpen: boolean;
     filter: NonNullable<false | "contains" | "startsWith" | "fuzzy" | ((item: {
         label: string;
         keywords?: readonly string[];
     }, query: string) => boolean | number) | undefined>;
+    open: boolean;
+    defaultOpen: boolean;
     loop: boolean;
     shortcut: string | false;
     closeOnSelect: boolean;
@@ -1184,6 +1186,7 @@ export declare const DatePicker: import("vue").DefineComponent<import("vue").Ext
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -1218,6 +1221,7 @@ export declare const DatePicker: import("vue").DefineComponent<import("vue").Ext
         default: undefined;
     };
     range: BooleanConstructor;
+    unit: PropType<"day" | "week">;
     min: StringConstructor;
     max: StringConstructor;
     isDateDisabled: PropType<(date: string) => boolean>;
@@ -1690,8 +1694,8 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
         type: BooleanConstructor;
         default: boolean;
     };
-    statusOf: PropType<(file: File) => FileStatus | undefined>;
-    hint: StringConstructor;
+    fileStatus: PropType<(file: File) => FileStatus | undefined>;
+    description: StringConstructor;
     name: StringConstructor;
     form: StringConstructor;
     required: {
@@ -1707,7 +1711,7 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:modelValue': (_value: File[]) => true;
-    refuse: (_refused: RefusedFile[]) => true;
+    reject: (_rejected: readonly RejectedFile[]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     modelValue: {
         type: PropType<readonly File[]>;
@@ -1737,8 +1741,8 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
         type: BooleanConstructor;
         default: boolean;
     };
-    statusOf: PropType<(file: File) => FileStatus | undefined>;
-    hint: StringConstructor;
+    fileStatus: PropType<(file: File) => FileStatus | undefined>;
+    description: StringConstructor;
     name: StringConstructor;
     form: StringConstructor;
     required: {
@@ -1751,8 +1755,8 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
     };
     messages: PropType<Partial<FileUploadMessages>>;
 }>> & Readonly<{
-    onRefuse?: (_refused: RefusedFile[]) => any;
     "onUpdate:modelValue"?: (_value: File[]) => any;
+    onReject?: (_rejected: readonly RejectedFile[]) => any;
 }>, {
     defaultValue: readonly File[];
     disabled: boolean | undefined;
@@ -1884,8 +1888,8 @@ export declare const HoverCard: import("vue").DefineComponent<import("vue").Extr
     "onUpdate:open"?: (_open: boolean) => any;
 }>, {
     open: boolean;
-    defaultOpen: boolean;
     arrow: boolean;
+    defaultOpen: boolean;
     disabled: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
@@ -1966,12 +1970,12 @@ export declare const Indicator: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
         required: true;
     };
-    count: (NumberConstructor | StringConstructor)[];
+    count: (StringConstructor | NumberConstructor)[];
     max: NumberConstructor;
     showZero: BooleanConstructor;
     tone: PropType<Tone>;
     size: PropType<"sm" | "md">;
-    placement: PropType<NonNullable<IndicatorProps["placement"]>>;
+    position: PropType<NonNullable<IndicatorProps["position"]>>;
     shape: PropType<"square" | "circle">;
     visible: {
         type: BooleanConstructor;
@@ -1984,12 +1988,12 @@ export declare const Indicator: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
         required: true;
     };
-    count: (NumberConstructor | StringConstructor)[];
+    count: (StringConstructor | NumberConstructor)[];
     max: NumberConstructor;
     showZero: BooleanConstructor;
     tone: PropType<Tone>;
     size: PropType<"sm" | "md">;
-    placement: PropType<NonNullable<IndicatorProps["placement"]>>;
+    position: PropType<NonNullable<IndicatorProps["position"]>>;
     shape: PropType<"square" | "circle">;
     visible: {
         type: BooleanConstructor;
@@ -2079,7 +2083,7 @@ export declare const InputGroup: import("vue").DefineComponent<import("vue").Ext
 
 export declare const InputGroupAddon: import("./part.ts").PartComponent<{
     block?: boolean;
-    look?: "plain" | "solid";
+    variant?: "plain" | "solid";
 }>;
 
 export declare const Item: import("./part.ts").PartComponent<{
@@ -2392,6 +2396,7 @@ export declare const MessageStatus: import("./part.ts").PartComponent<{
 export declare const MessageTime: import("./part.ts").PartComponent<object>;
 
 export declare const MonthPicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    unit: PropType<"month" | "quarter">;
     isMonthDisabled: PropType<(month: string) => boolean>;
     placeholder: StringConstructor;
     messages: PropType<Partial<MonthMessages>>;
@@ -2420,6 +2425,7 @@ export declare const MonthPicker: import("vue").DefineComponent<import("vue").Ex
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:modelValue': (_value: string | null) => boolean;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    unit: PropType<"month" | "quarter">;
     isMonthDisabled: PropType<(month: string) => boolean>;
     placeholder: StringConstructor;
     messages: PropType<Partial<MonthMessages>>;
@@ -2973,10 +2979,10 @@ export declare const Popover: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:open"?: (_open: boolean, _details: OpenChangeDetails) => any;
 }>, {
     open: boolean;
+    arrow: boolean;
     defaultOpen: boolean;
     closeButton: boolean;
     modal: boolean;
-    arrow: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
     default: {
@@ -3076,11 +3082,11 @@ export declare const PromptInput: import("vue").DefineComponent<import("vue").Ex
     attach: BooleanConstructor;
     files: PropType<readonly File[]>;
     defaultFiles: PropType<readonly File[]>;
-    accept: StringConstructor;
+    accept: PropType<string | readonly string[]>;
     maxFiles: NumberConstructor;
     maxSize: NumberConstructor;
     onSubmit: PropType<NonNullable<PromptInputProps["onSubmit"]>>;
-    fileState: PropType<NonNullable<PromptInputProps["fileState"]>>;
+    fileStatus: PropType<NonNullable<PromptInputProps["fileStatus"]>>;
     messages: PropType<Partial<PromptInputMessages>>;
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -3106,11 +3112,11 @@ export declare const PromptInput: import("vue").DefineComponent<import("vue").Ex
     attach: BooleanConstructor;
     files: PropType<readonly File[]>;
     defaultFiles: PropType<readonly File[]>;
-    accept: StringConstructor;
+    accept: PropType<string | readonly string[]>;
     maxFiles: NumberConstructor;
     maxSize: NumberConstructor;
     onSubmit: PropType<NonNullable<PromptInputProps["onSubmit"]>>;
-    fileState: PropType<NonNullable<PromptInputProps["fileState"]>>;
+    fileStatus: PropType<NonNullable<PromptInputProps["fileStatus"]>>;
     messages: PropType<Partial<PromptInputMessages>>;
 }>> & Readonly<{
     onStop?: () => any;
@@ -3315,7 +3321,7 @@ export declare const Resizable: import("vue").DefineComponent<import("vue").Extr
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:sizes': (_sizes: number[]) => true;
-    sizesCommit: (_sizes: number[]) => true;
+    sizesChangeEnd: (_sizes: number[]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     orientation: PropType<"horizontal" | "vertical">;
     sizes: PropType<readonly number[]>;
@@ -3326,7 +3332,7 @@ export declare const Resizable: import("vue").DefineComponent<import("vue").Extr
     autoSaveId: StringConstructor;
 }>> & Readonly<{
     "onUpdate:sizes"?: (_sizes: number[]) => any;
-    onSizesCommit?: (_sizes: number[]) => any;
+    onSizesChangeEnd?: (_sizes: number[]) => any;
 }>, {
     disabled: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -3669,10 +3675,10 @@ export declare const Sidebar: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:expanded"?: (_expanded: Record<string, boolean>) => any;
     "onUpdate:width"?: (_width: number) => any;
 }>, {
+    value: string | null;
     open: boolean;
     defaultOpen: boolean;
-    value: string | null;
-    side: "start" | "end";
+    side: "end" | "start";
     loading: boolean;
     shortcut: string | false;
     resizable: boolean;
@@ -4316,7 +4322,7 @@ export declare const Tag: import("vue").DefineComponent<import("vue").ExtractPro
     };
     icon: PropType<IconSource>;
     tone: PropType<Tone>;
-    look: PropType<"solid" | "soft" | "outline">;
+    variant: PropType<"solid" | "soft" | "outline">;
     size: PropType<"sm" | "md" | "lg">;
     removable: BooleanConstructor;
     selectable: BooleanConstructor;
@@ -4342,7 +4348,7 @@ export declare const Tag: import("vue").DefineComponent<import("vue").ExtractPro
     };
     icon: PropType<IconSource>;
     tone: PropType<Tone>;
-    look: PropType<"solid" | "soft" | "outline">;
+    variant: PropType<"solid" | "soft" | "outline">;
     size: PropType<"sm" | "md" | "lg">;
     removable: BooleanConstructor;
     selectable: BooleanConstructor;
@@ -4625,7 +4631,7 @@ export declare const Toaster: import("vue").DefineComponent<import("vue").Extrac
     };
     expanded: BooleanConstructor;
     shortcut: {
-        type: PropType<string | null>;
+        type: PropType<string | false>;
         default: undefined;
     };
     messages: PropType<Partial<ToastMessages>>;
@@ -4643,13 +4649,13 @@ export declare const Toaster: import("vue").DefineComponent<import("vue").Extrac
     };
     expanded: BooleanConstructor;
     shortcut: {
-        type: PropType<string | null>;
+        type: PropType<string | false>;
         default: undefined;
     };
     messages: PropType<Partial<ToastMessages>>;
 }>> & Readonly<{}>, {
     expanded: boolean;
-    shortcut: string | null;
+    shortcut: string | false;
     toaster: ToastApi<ToastContent>;
     limit: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -4718,7 +4724,7 @@ export declare const ToggleGroup: import("vue").DefineComponent<import("vue").Ex
         type: PropType<"horizontal" | "vertical">;
         default: string;
     };
-    spacing: PropType<NonNullable<ToggleGroupProps["spacing"]>>;
+    gap: PropType<NonNullable<ToggleGroupProps["gap"]>>;
     variant: PropType<NonNullable<ToggleGroupProps["variant"]>>;
     size: PropType<ToggleSize>;
     disabled: BooleanConstructor;
@@ -4757,7 +4763,7 @@ export declare const ToggleGroup: import("vue").DefineComponent<import("vue").Ex
         type: PropType<"horizontal" | "vertical">;
         default: string;
     };
-    spacing: PropType<NonNullable<ToggleGroupProps["spacing"]>>;
+    gap: PropType<NonNullable<ToggleGroupProps["gap"]>>;
     variant: PropType<NonNullable<ToggleGroupProps["variant"]>>;
     size: PropType<ToggleSize>;
     disabled: BooleanConstructor;
@@ -4927,8 +4933,8 @@ export declare const Tooltip: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:open"?: (_open: boolean) => any;
 }>, {
     open: boolean;
-    defaultOpen: boolean;
     arrow: boolean;
+    defaultOpen: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -5072,6 +5078,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -5118,6 +5125,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     };
     multiple: BooleanConstructor;
     checkStrategy: PropType<NonNullable<TreeSelectProps["checkStrategy"]>>;
+    searchable: BooleanConstructor;
     leavesOnly: BooleanConstructor;
     labelFor: PropType<(value: string) => string | undefined>;
     defaultExpanded: {
@@ -5142,6 +5150,7 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     defaultExpanded: readonly string[];
     lines: boolean;
     modelValue: readonly string[];
+    searchable: boolean;
     leavesOnly: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -5322,7 +5331,7 @@ export declare const VirtualScroller: import("vue").DefineComponent<import("vue"
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    endReached: () => true;
+    reachEnd: () => true;
     rangeChange: (_range: {
         start: number;
         end: number;
@@ -5344,7 +5353,7 @@ export declare const VirtualScroller: import("vue").DefineComponent<import("vue"
     initialIndex: NumberConstructor;
     controller: PropType<VirtualController>;
 }>> & Readonly<{
-    onEndReached?: () => any;
+    onReachEnd?: () => any;
     onRangeChange?: (_range: {
         start: number;
         end: number;

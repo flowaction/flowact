@@ -1,6 +1,7 @@
 'use client';
 
-import { ACCORDION_CSS, accordionClass, mountChevron, mountMinus, mountPlus, triggerIcons, type AccordionItemProps, type AccordionProps, type CollapsibleProps } from '@flowact/ui';
+import { mountChevron, type AccordionItemProps, type AccordionProps, type CollapsibleProps } from '@flowact/ui';
+import { ACCORDION_CSS, accordionClass, mountMinus, mountPlus, triggerIcons } from '@flowact/ui/internal';
 import { Accordion as AccordionRoot, AccordionHeader, AccordionItem as ItemRoot, AccordionPanel, AccordionTrigger } from '@ui-sdk/react/accordion';
 import { Collapsible as CollapsibleRoot, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { type ComponentPropsWithRef, createContext, createElement, use } from 'react';

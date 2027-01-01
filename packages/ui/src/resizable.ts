@@ -12,7 +12,7 @@ export interface ResizableProps {
   /** On every move. */
   onSizesChange?: (sizes: number[]) => void;
   /** Once the hand or the key lets go, for saving. */
-  onSizesCommit?: (sizes: number[]) => void;
+  onSizesChangeEnd?: (sizes: number[]) => void;
   disabled?: boolean;
   /** What an arrow key moves a handle by, in percent. 1 unless said. */
   step?: number;

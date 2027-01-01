@@ -1,6 +1,7 @@
 <!-- A box that scrolls, with scrollbars of the theme. Give it a height, or a `max-height`. -->
 <script lang="ts">
-  import { mountScrollArea, scrollAxes, scrollViewAttrs, type ScrollAreaProps } from '@flowact/ui';
+  import type { ScrollAreaProps } from '@flowact/ui';
+  import { mountScrollArea, scrollAxes, scrollViewAttrs } from '@flowact/ui/internal';
   import { ScrollArea, ScrollAreaContent, ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from '@ui-sdk/svelte/scroll-area';
   import type { Snippet } from 'svelte';
 

@@ -2,13 +2,70 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## 0.6.0 (unreleased)
+## Unreleased
 
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: three components. `Tour` leads through a screen one part at a time, `TableOfContents` follows the headings of a long page, and `FloatingPanel` is a window to move and size while the page stays usable.
 - `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: four helpers the components use themselves: `useShortcut` for keys anywhere on the page, `useClipboard`, `useElementSize`, and `useOpen` for an open and closed state.
 - `flowact/ui`: The `shortcut` of a `CommandDialog` and a `Sidebar` no longer runs while a person types in a field, when it is a single letter or sign.
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
+
+## Unreleased
+
+- **Breaking**, [`flowact/ui`](packages/ui/README.md#api), [`flowact/dom`](packages/dom/README.md#api): Both export only what their READMEs list. What the framework packages and the views share is in `flowact/ui/internal` and `flowact/dom/internal`, which [no version promises anything about](docs/compatibility.md#internal-entries).
+- **Breaking**, [`flowact/ui`](packages/ui/README.md): One name for one thing. `look` of Badge, Tag, and InputGroupAddon is `variant`, `onSizesCommit` of Resizable is `onSizesChangeEnd`, `onEndReached` of VirtualScroller is `onReachEnd`, `spacing` of ToggleGroup is `gap`, `placement` of Indicator is `position`, and `shortcut` of Toaster is turned off with `false`. In a menu, a checkbox row takes `onChange` and a radio group takes `items`. [The list](docs/migration-0.5.md#ui-kit) has an example of each.
+- **Breaking**, [`flowact/ui`](packages/ui/README.md): FileUpload and PromptInput speak alike. Both take `onReject`, `fileStatus` with one `FileStatus`, and a list in `accept`. `hint` of FileUpload is `description`. It now shows a file that is being processed.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/grid`](packages/grid/README.md), [`flowact/ui`](packages/ui/README.md): Smaller scripts. A Gantt is 17 kB smaller with gzip and the others 2 to 6 kB. A view of the Vue and Angular packages no longer brings the Grid along. The [sizes](apps/site/src/content/docs/guides/license.mdx) are in the guide.
+- [`flowact/grid`](packages/grid/README.md#a-plain-grid): `createPlainGrid` makes a grid without the code for row order, details, pages, cell ranges, search, a server, and pivots. `gridSheet` writes its sheet.
+- [`flowact/time-editor`](packages/time-editor/README.md#api): `createPlainTimeEditor` and `createPlainRangeEditor` leave out the time list and the clock of `picker`.
+- [`flowact/time`](packages/time/README.md#original-zone): `zonesDiffer` says whether two zone names are of two places.
+- [`flowact/graph`](packages/graph/README.md#the-view-as-data): The view is data an app can save. `view` and `setView` show a zoom and a place, `getView` reads them, and `onViewChange` reports what changes them. `fit(ids)` fits chosen nodes, and `scrollToNode` and `focusNode` bring one into view.
+- [`flowact/graph`](packages/graph/README.md#selecting-several-nodes): `boxSelection` lets a person select nodes by drawing a box with a mouse or a finger, or with Ctrl/Cmd+A. A move of a selected node now moves every selected node, as one undo step.
+- [`flowact/graph`](packages/graph/README.md#showing-some-of-the-nodes): `filter` and `setFilter` show only the nodes a rule keeps, and the links between them.
+
+## 0.4.0 (2026-12-31)
+
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/graph`](packages/graph/README.md): `onMenu` tells the app the record and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): an element of the app can be dragged in from outside with `dragSource`, by mouse, pen, or finger. `dropIn` makes the record, and a `dropIn(item)` method opens the editor on it for a person who does not drag.
+- [`flowact/gantt`](packages/gantt/README.md#dragging-in-from-outside): `dropIn` and `dropIn(item)` as in the Scheduler. The drop says the date, the task, and whether it goes before it, after it, or into it.
+- [`flowact/scheduler`](packages/scheduler/README.md): `narrow` names the view to show while the scheduler is narrower than a width, and the view from before comes back with the room. The event editor fits a 320 px screen.
+- [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height. The folded groups are data an app can save, with `collapsed`, `getCollapsed`, `setCollapsed`, and `onCollapsedChange`.
+- [`flowact/dom`](packages/dom/README.md): `rowHeight` of `createVirtualList` can be a function, for rows of different heights.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. The up and down arrows on the day go by a week. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/time-editor`](packages/time-editor/README.md): The date grid takes `unit: 'week'`, and `weekRows` gives the week of a day.
+- [`flowact/ui`](packages/ui/README.md): `searchable` puts a search box into a TreeSelect. Typing narrows the tree, and what the search hides keeps its state.
+- [`flowact/gantt`](packages/gantt/README.md#selecting-and-opening): `onMenu` tells the app the task and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
+- [`flowact/export`](packages/export/README.md#pages-for-drawings): Pages for drawings. `pageFrame` puts a title block, page numbers, and a legend on every page, `scale: { pages: 2 }` fits a scene to a number of pages, and `size` takes A3 to A0, Tabloid, and ANSI C to E. PDF and print draw the same pages.
+- [`flowact/gantt`](packages/gantt/README.md#editing): With `linkSelection` the user chooses dependency lines with a pointer, a finger, or K, and deletes them with Delete or the button on the line. `onLinkSelectionChange` reports the chosen ids.
+- [`flowact/gantt`](packages/gantt/README.md#api): `timeRange` fixes the start and the end of the time axis, and `rowShading` shades the row of a task by the task's own calendar. Both hold in every output.
+- [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date): `progressLine` draws the progress line at the status date, back for the tasks that are behind and on for the ones that are ahead, on screen and in every output.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules), [`flowact/gantt`](packages/gantt/README.md#api): A task can have two dated constraints, such as start no earlier than one day and finish no later than another. `fields.secondConstraint` maps the second, and the task detail editor edits it.
+- [`flowact/scheduling`](packages/scheduling/README.md#cycles-and-other-time-zones): `expandCalendar` makes a calendar from a cycle longer than a week or from office hours in another time zone.
+- [`flowact/scheduling`](packages/scheduling/README.md#load-calculation): The capacity of a resource can change over time. `capacity` gives a number or intervals with units of their own, and the load, free time, overlap refusal, and leveling follow it in the Gantt and the Scheduler. [`flowact/mspdi`](packages/mspdi/README.md#working-calendar) reads `AvailabilityPeriods` and writes them with `setMspdiCapacity`.
+- [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
+- [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules): Fixed: with project keys, an ALAP task goes to the end of its own project, where its slack is already measured, and no longer to the end of the latest one. A change of the project key places it again.
+- [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): Fixed: a change of a task's project key measures the critical path and the slack again.
+
+## 0.3.0 (2026-12-31)
+
+- [`flowact/grid`](packages/grid/README.md#row-order): `rowOrder` lets a person put rows in order by drag, Alt with an arrow key, or a menu, one row or all selected ones, and under another parent in a tree. The order is kept in a field you name.
+- [`flowact/grid`](packages/grid/README.md#pinned-rows): `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.
+- [`flowact/grid`](packages/grid/README.md#group-headers-that-stay): `stickyGroups` keeps the headers of a group and of the groups around it in view while the group scrolls.
+- [`flowact/grid`](packages/grid/README.md#row-details): `rowDetail` draws an area of your own under a row. It opens with a button or a key, takes the height of its content, and keeps what was typed in it while its row is scrolled away.
+- [`flowact/grid`](packages/grid/README.md#merged-cells): `merge` on a column shows equal neighboring values as one cell, and every record keeps its own value.
+- [`flowact/grid`](packages/grid/README.md#pages): `page` shows the rows a page at a time, of local records or a server's, next to the kit's `Pagination`.
+- [`flowact/grid`](packages/grid/README.md#column-state): `flex` on a column shares the free width of the grid, and `editable(record)` locks single cells.
+- [`flowact/data`](packages/data/README.md#saving-in-batches): `connect({ hold: true })` keeps edits until `flush()` sends them as one save or `discard()` puts back the server's values.
+- [`flowact/data`](packages/data/README.md#groups-and-trees-the-server-makes): A server can group and nest the rows it pages. It declares so in `QuerySupport.group` and `tree`, and `RowRequest.parent` names the branch. Adapters without them are asked what they always were.
+- [`flowact/grid`](packages/grid/README.md#column-state): A column takes `compare`, the order its values sort and group in, and `aggregate` takes a function of the records.
+- [`flowact/grid`](packages/grid/README.md#grouping-by-the-user): Users group rows from the column menu of a column with `groupable`, by its values or by a calendar unit. The levels are plain data in `ColumnState.group`.
+- [`flowact/grid`](packages/grid/README.md#one-view-as-data): `getView()` returns groups, open rows, sort, filters, and pivot as one JSON value, and the `view` option restores it.
+- [`flowact/grid`](packages/grid/README.md#range-mode): With a server that pages its rows, groups and trees come from the server, each branch when it is opened.
+- [`flowact/grid`](packages/grid/README.md#pivot): A pivot value takes `show`, a percent of the total, of its row, or of its column. The pivot panel has it as Show as.
+- [`flowact/grid`](packages/grid/README.md#pivot): `getPivotFilter(row, col)` gives the condition of the records behind a pivot cell, for the filter of another grid or a server.
+- [`flowact/data`](packages/data/README.md): `refresh()` asks again for a query that had no rows, so records added since show. A save that is refused after an earlier one was taken no longer puts back a value the server sent before that earlier save.
 
 ## 0.2.1 (2026-12-31)
 

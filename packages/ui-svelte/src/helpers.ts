@@ -1,4 +1,5 @@
-import { createCopier, listenShortcut, openActions, sizeRef, type ClipboardOptions, type CopyState, type ElementSize, type OpenActions } from '@flowact/ui';
+import type { ClipboardOptions, CopyState, ElementSize, OpenActions } from '@flowact/ui';
+import { createCopier, listenShortcut, openActions, sizeRef } from '@flowact/ui/internal';
 import { announce, matchesShortcut } from '@ui-sdk/core';
 import { onDestroy, onMount } from 'svelte';
 import { fromStore, writable } from 'svelte/store';

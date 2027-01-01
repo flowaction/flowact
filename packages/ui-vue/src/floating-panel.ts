@@ -1,4 +1,5 @@
-import { createFloating, type FloatingPanelMessages, type FloatingPlace, type OpenChangeDetails } from '@flowact/ui';
+import type { FloatingPanelMessages, FloatingPlace, OpenChangeDetails } from '@flowact/ui';
+import { createFloating } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { Dialog, focusProps, maybe, openProps, type OverlaySlots } from './dialog.ts';
 import { Held } from './held.ts';

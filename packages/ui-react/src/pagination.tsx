@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, type PaginationProps, pressPages } from '@flowact/ui';
+import type { PaginationProps } from '@flowact/ui';
+import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
 import { Pagination as Root, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/react/pagination';
 import { createElement, type ComponentPropsWithoutRef, type ElementType, type MouseEvent } from 'react';
 

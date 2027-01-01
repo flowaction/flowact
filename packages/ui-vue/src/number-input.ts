@@ -1,4 +1,5 @@
-import { inputAttrs, keepTyped, mountChevron, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
+import { mountChevron, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
+import { inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { pageLocale } from '@ui-sdk/core';
 import { parseNumber } from '@ui-sdk/core/number';
 import { NumberInput as LibNumber, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/vue/number-input';
@@ -10,7 +11,7 @@ const CSS = [NUMBER_INPUT_CSS];
 const number = { type: Number as PropType<number | null>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the text input. */
-export const NumberInput = defineComponent({
+export const NumberInput = /* @__PURE__ */ defineComponent({
   name: 'FsNumberInput',
   inheritAttrs: false,
   props: {

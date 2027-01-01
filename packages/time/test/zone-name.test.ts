@@ -8,7 +8,9 @@ import { MERGED, RENAMED } from '../src/tz-aliases.ts';
 const linked = [...new Set(`${RENAMED}\n${MERGED}`.split(/\s/))];
 const resolved = (name: string) => new Intl.DateTimeFormat('en-US', { timeZone: name }).resolvedOptions().timeZone;
 
-async function keepingAliases(): Promise<typeof zoneName> {
+async function keepingAliases(): Promise<typeof zoneName>;
+async function keepingAliases<T>(read: (zone: typeof import('../src/zone.ts')) => T): Promise<T>;
+async function keepingAliases(read?: (zone: typeof import('../src/zone.ts')) => unknown): Promise<unknown> {
   const Real = Intl.DateTimeFormat;
   class KeepsAliases extends Real {
     readonly #given: string | undefined;
@@ -25,7 +27,8 @@ async function keepingAliases(): Promise<typeof zoneName> {
   // WebKit and Firefox list UTC among their primary names; Chrome, whose list node shares, does not.
   Intl.supportedValuesOf = (key) => [...supported(key), ...(key === 'timeZone' ? ['UTC'] : [])];
   try {
-    const fresh = (await import(new URL('../src/zone.ts?keeps-aliases', import.meta.url).href)) as typeof import('../src/zone.ts');
+    const fresh = (await import(new URL(`../src/zone.ts?keeps-aliases${read ? '-unnamed' : ''}`, import.meta.url).href)) as typeof import('../src/zone.ts');
+    if (read) return read(fresh);
     for (const name of linked) fresh.zoneName(name);
     return fresh.zoneName;
   } finally {
@@ -67,4 +70,16 @@ test('two names of one location compare equal on a runtime that keeps aliases; t
   assert.equal(keeping('Australia/ACT'), keeping('Australia/Sydney'));
   assert.equal(keeping('Etc/UTC'), keeping('UTC'));
   assert.notEqual(keeping('UTC'), keeping('Atlantic/Reykjavik'));
+});
+
+test('zones differ with the table of links and without it', async () => {
+  const pairs = [['US/Eastern', 'America/New_York', false], ['Asia/Kolkata', 'Asia/Calcutta', false], ['Europe/Paris', 'Europe/Berlin', true], ['UTC', 'Africa/Abidjan', true], ['US/Eastern', 'Asia/Seoul', true], ['Mars/Olympus', 'UTC', false]] as const;
+  const answers = (zone: typeof import('../src/zone.ts')) => pairs.map(([a, b]) => zone.zonesDiffer(a, b));
+  const want = pairs.map(([, , differ]) => differ);
+  assert.deepEqual(answers({ ...(await import('../src/zone.ts')) }), want);
+  assert.deepEqual(await keepingAliases((zone) => {
+    const before = answers(zone);
+    zone.zoneName('UTC');
+    return [before, answers(zone)];
+  }), [want, want]);
 });

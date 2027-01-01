@@ -182,6 +182,12 @@ export interface FilterGroup {
 
 export type FilterNode = FilterCondition | FilterGroup;
 
+/** One level the server groups rows by: the whole value of a key, or with `unit` the calendar cell its date falls in, by `weekStart` and `calendarSystem` as `bucketStart` reads them. */
+export interface GroupItem extends BucketOptions {
+  readonly col: string;
+  readonly unit?: BucketUnit;
+}
+
 /** The sort and filter for the server to apply. Keys are strings the consumer and the adapter agree on; Grid uses column ids. */
 export interface ServerQuery {
   /** By priority. */
@@ -197,10 +203,41 @@ export interface ServerQuery {
    * somewhere in the record, case ignored. Present only when `QuerySupport.search` is true.
    */
   readonly search?: string;
+  /** Group levels, the outermost first. Present only when `QuerySupport.group` takes every one of them. */
+  readonly group?: readonly GroupItem[];
+  /** Records are asked for as a tree, a branch at a time. Present only when `QuerySupport.tree` is true. */
+  readonly tree?: true;
+}
+
+/** One group of a server's answer: a row that opens into the rows below it. */
+export interface RowGroup {
+  /** The value its records share; for a level with a `unit`, the first day of the calendar cell as `YYYY-MM-DD`. Null for records without one. */
+  readonly value: Scalar;
+  /** Records in the group that pass the filter, at every depth below it. */
+  readonly count: number;
+  /** How many groups of the next level are in it, when the server knows. Not read on the last level, where `count` says it. */
+  readonly rows?: number;
+  /** The group's totals, keyed and valued as `RowPage.totals`. Shown as sent. */
+  readonly aggregates?: Aggregates;
+}
+
+/** The part of a grouped or tree query one window holds: the rows directly below `parent`. */
+export interface RowBranch {
+  /** `RowRequest.parent`. */
+  readonly parent: readonly Scalar[];
+  /** How many rows it holds, when the row above it said so. */
+  readonly count?: number;
 }
 
 export interface RowRequest {
   readonly query: ServerQuery;
+  /**
+   * Present with `query.group` or `query.tree`: the path to the rows asked for, empty at the top. The first values are
+   * those of `query.group`, one a level, and any after them are record ids of a tree, each the parent of the next.
+   * `start` and `count` count the rows directly below the path. While it is shorter than `query.group` the answer is
+   * `RowPage.groups` of the next level; from there on it is records.
+   */
+  readonly parent?: readonly Scalar[];
   /** Row index in the server's order for `query`, from 0. */
   readonly start: number;
   readonly count: number;
@@ -210,8 +247,12 @@ export interface RowRequest {
 }
 
 export interface RowPage<R> {
-  /** Rows from `start` in server order. May be fewer than `count`; the rest is asked for again. */
+  /** Rows from `start` in server order. May be fewer than `count`; the rest is asked for again. Empty when the answer is `groups`. */
   readonly records: readonly R[];
+  /** The groups below `RowRequest.parent`, in server order, in place of `records`, while that path is shorter than `query.group`. */
+  readonly groups?: readonly RowGroup[];
+  /** With `query.tree`, how many children each of `records` has, in their order. A record without a number has none. */
+  readonly children?: readonly number[];
   /** No rows follow. */
   readonly end: boolean;
   /** Continues from `start + records.length`. */
@@ -243,6 +284,18 @@ export interface QuerySupport {
    * before the key would ignore it and answer with rows that passed only the filters.
    */
   readonly search?: boolean;
+  /** What the server groups by. Without it the server gets no `ServerQuery.group` and no `RowRequest.parent`, so an adapter written before them is asked what it always was. */
+  readonly group?: GroupSupport;
+  /** The server answers records a branch at a time (`ServerQuery.tree`). */
+  readonly tree?: boolean;
+}
+
+/** What a server groups rows by. */
+export interface GroupSupport {
+  /** By key, whether the server groups by the whole value (`'value'`) and by which calendar units. */
+  readonly keys: Readonly<Record<string, readonly ('value' | BucketUnit)[]>>;
+  /** Most levels in one request. */
+  readonly depth: number;
 }
 
 /** The part of a filter tree a server applies. A condition's operators are its key's `QuerySupport.filter` list. */
@@ -306,10 +359,22 @@ export interface Connection<R> {
   readonly aggregatesStale: boolean;
   /** Called after the server sent aggregates. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
-  /** Saves not yet answered. */
+  /** Saves not yet answered. With `ConnectOptions.hold`, the records whose edits the server has not answered yet, held ones included. */
   readonly pending: number;
-  /** Resolves when every queued save has been answered, or at once after `dispose`. */
+  /** Resolves when every queued save has been answered, or at once after `dispose`. With `hold` it waits for the save `flush` sent, not for edits still held. */
   idle(): Promise<void>;
+  /**
+   * With `hold`, sends every edit held so far as one `save`, one change a record, and resolves once the server has
+   * answered. An edit made meanwhile is held for the next one. Rejects with the server's error when it refused the
+   * whole save, and the edits stay held, so the app can send them again or `discard` them; `onReject` is called for
+   * the records of a partial refusal only. Without `hold`, the same as `idle`.
+   */
+  flush(): Promise<void>;
+  /**
+   * Takes back every edit not sent yet, as one load, and drops it from undo history: each record shows what the server
+   * last said about it, else its value from before the edits. A save in flight goes on, and its edits stay.
+   */
+  discard(): void;
   /**
    * Stops syncing. Queued saves are dropped (`pending` is 0) and never sent. The answer to a save already in flight is
    * ignored: a result is not loaded, and a rejection rolls nothing back and does not call `onReject`, so the store
@@ -320,8 +385,12 @@ export interface Connection<R> {
   dispose(): void;
   /** Aborts row and period requests in flight, forgets the rows and periods received, and asks again for what shows. The store keeps its records. */
   refresh(): void;
-  /** With `loadRows`: the rows of one query in server order. A new sort or filter is a new window; dispose the old one. */
-  rows?(query: ServerQuery): RowWindow;
+  /**
+   * With `loadRows`: the rows of one query in server order. A new sort or filter is a new window; dispose the old one.
+   * With `query.group` or `query.tree` a window holds the rows directly below one `branch`, the top one without it, so
+   * a group that opens is a window of its own that asks for nothing but what shows of it.
+   */
+  rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
   /**
    * With `loadPeriod`: `range` (half-open wall time of `zone`) shows. Asks only for the parts neither received nor in
    * flight; a new zone aborts and forgets them. A store record that overlaps an asked part but is missing from its
@@ -348,10 +417,16 @@ export interface RowWindow {
   readonly end: boolean;
   /** The `totals` of this query's latest page that sent them. */
   readonly totals: Aggregates | undefined;
-  /** `totals` came from a page asked for while an edit was queued, or an edit followed. Changes with the edit's store transaction. */
+  /** `totals`, or a group row's count and aggregates, came from a page asked for while an edit was queued, or an edit followed. Changes with the edit's store transaction. */
   readonly totalsStale: boolean;
-  /** The row's id, or undefined while the row has not arrived. */
+  /** The row's id, or undefined while the row has not arrived or is a group. */
   id(index: number): Id | undefined;
+  /** The row's group, or undefined while the row has not arrived or is a record. */
+  group(index: number): RowGroup | undefined;
+  /** Children of the row's record, as `RowPage.children` said. 0 for any other row. */
+  children(index: number): number;
+  /** Where a record is, by id, or a group, by the JSON text of its path (`Row.key`). -1 when it has not arrived here. */
+  indexOf(key: Id): number;
   /**
    * Why the request for the row's block failed: on its empty rows, or on every row of a block a rejected save marked
    * to be asked for again. Undefined otherwise.
@@ -384,6 +459,12 @@ export interface ConnectOptions<R> {
    * write one. A load or a push is the server's own word and is never refused.
    */
   readonly owns?: (record: R) => boolean;
+  /**
+   * Keeps the user's edits until the app calls `flush` or `discard`, for a screen with a Save button. Undo and redo work
+   * on held edits as on any other, and an edit undone before it was sent is never sent. Pushes, pages and `refresh` leave
+   * a record with a held edit as the user sees it. Default false: each edit is saved as it is made.
+   */
+  readonly hold?: boolean;
   /** Called after a rejected save was rolled back, with the edits that were undone, as this connection saved them. */
   readonly onReject?: (error: unknown, reverted: readonly Transaction<R>[]) => void;
 }
@@ -409,6 +490,20 @@ interface Queued<R> {
   readonly changes: readonly Change<R>[];
 }
 
+/** What two changes of one record in a row come to, or null when the second takes the first back. */
+function join<R>(a: Change<R>, b: Change<R>): Change<R> | null {
+  const { id, before } = a;
+  const { after } = b;
+  /** Where the record stood before `a`, when `a` or `b` moved it, and where it stands after `b`. */
+  const from = a.from ?? (a.after === undefined ? a.index : b.from);
+  const index = b.index ?? a.index;
+  if (before === undefined) return after === undefined ? null : { id, after, ...(index !== undefined && { index }) };
+  if (after === undefined) return { id, before, index: from ?? (b.index as number) };
+  const moved = from !== undefined && from !== index;
+  if (!moved && before === after) return null;
+  return { id, before, after, ...(moved && { from, ...(index !== undefined && { index }) }) };
+}
+
 export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: ConnectOptions<R>): Connection<R> {
   const { getId } = options;
   const owns = options.owns ?? (() => true);
@@ -422,6 +517,8 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       })
     : undefined;
   const queue: Queued<R>[] = [];
+  /** How many of `queue`, from its start, the save in flight carries. */
+  let sent = 0;
   let flushing: Promise<void> = Promise.resolve();
   /** Whether a drain is running. One at a time: see `start`. */
   let draining = false;
@@ -447,8 +544,9 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     else d.update(id, () => r);
   };
 
-  const flights = new Set<{ readonly noWrite: Set<Id>; readonly noRemove: Set<Id> }>();
-  const touched = (ids: readonly Id[], set: 'noWrite' | 'noRemove'): void => {
+  /** `answered`: records a save or a push spoke about while the request was away, whose values in its answer may be older. */
+  const flights = new Set<{ readonly noWrite: Set<Id>; readonly noRemove: Set<Id>; readonly answered: Set<Id> }>();
+  const touched = (ids: readonly Id[], set: 'noWrite' | 'noRemove' | 'answered'): void => {
     for (const f of flights) for (const id of ids) f[set].add(id);
   };
 
@@ -459,6 +557,8 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * holds now. An entry goes as soon as the record has nothing queued.
    */
   const confirmed = new Map<Id, R | undefined>();
+  /** `confirmed` as it was when the save in flight went out: once the server takes that save, those values are old. */
+  let heard: ReadonlyMap<Id, R | undefined> = confirmed;
   const waiting = (): Set<Id> => new Set(queue.flatMap((q) => q.changes.map((c) => c.id)));
   /** Drops what the server said about records that have no edit waiting any more: the saves since are the truth. */
   const settle = (): void => {
@@ -487,12 +587,14 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       },
       { origin: 'load' },
     );
-    touched([...(result.records ?? []).map(getId), ...(result.removed ?? [])], 'noWrite');
+    const ids = [...(result.records ?? []).map(getId), ...(result.removed ?? [])];
+    touched(ids, 'noWrite');
+    touched(ids, 'answered');
   };
 
   const request = async <T>(signal: AbortSignal, call: () => Promise<T>, records: (answer: T) => readonly R[], removeIfAbsent?: (record: R) => boolean): Promise<T | null> => {
     if (disposed) return null;
-    const flight = { noWrite: new Set(queue.flatMap((q) => q.changes.map((c) => c.id))), noRemove: new Set<Id>() };
+    const flight = { noWrite: new Set(queue.flatMap((q) => q.changes.map((c) => c.id))), noRemove: new Set<Id>(), answered: new Set<Id>() };
     flights.add(flight);
     let answer: T;
     try {
@@ -505,11 +607,13 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     }
     if (signal.aborted || disposed) return null;
     const written: Id[] = [];
+    const queued = waiting();
     store.transact((d) => {
       const sent = new Set<Id>();
       for (const r of records(answer)) {
         const id = getId(r);
         sent.add(id);
+        if (queued.has(id) && !flight.answered.has(id)) confirmed.set(id, r);
         if (flight.noWrite.has(id)) continue;
         put(d, r);
         written.push(id);
@@ -522,9 +626,18 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
   };
 
   const loadRows = provider.loadRows?.bind(provider);
-  const rows = (query: ServerQuery): RowWindow => {
+  const rows = (query: ServerQuery, branch?: RowBranch): RowWindow => {
+    const parent = query.group || query.tree ? (branch?.parent ?? []) : undefined;
     const opened = openWindow<R>(
-      { store, getId, seen, edits: () => edits, loadIntoStore: (start, count, cursor, signal) => request(signal, () => loadRows!({ query, start, count, cursor, signal }), (page) => page.records) },
+      {
+        store,
+        getId,
+        seen,
+        edits: () => edits,
+        ...(parent && parent.length < (query.group?.length ?? 0) && { groupsBelow: parent }),
+        ...(branch?.count !== undefined && { count: branch.count }),
+        loadIntoStore: (start, count, cursor, signal) => request(signal, () => loadRows!({ query, ...(parent && { parent }), start, count, cursor, signal }), (page) => page.records),
+      },
       () => windows.delete(opened),
     );
     windows.add(opened);
@@ -603,13 +716,15 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * undo takes back what the other source kept.
    */
   const revert = (items: readonly Queued<R>[]): void => {
+    /** Records the save in flight still carries: they go back to what was sent. */
+    const kept = waiting();
     for (const q of items) store.forget(q.tx, q.changes.map((c) => c.id));
     store.transact(
       (d) => {
         for (const q of [...items].reverse()) {
           for (const c of [...q.changes].reverse()) {
             // What the server last said about the record, else where the edit found it.
-            const back = confirmed.has(c.id) ? confirmed.get(c.id) : c.before;
+            const back = confirmed.has(c.id) && !kept.has(c.id) ? confirmed.get(c.id) : c.before;
             const exists = d.get(c.id) !== undefined;
             if (back === undefined) {
               if (exists) d.remove(c.id);
@@ -650,13 +765,13 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * record's part only. A record another record names (a parent, a dependency) is not followed: the connection
    * cannot know which fields hold an id, so a server that must undo more than the record it names throws instead.
    */
-  const refuse = (answered: Queued<R>, refused: readonly Refusal[]): void => {
+  const refuse = (answered: readonly Queued<R>[], refused: readonly Refusal[]): void => {
     const ids = new Set(refused.map((r) => r.id));
     const part = (q: Queued<R>): Queued<R> | undefined => {
       const changes = q.changes.filter((c) => ids.has(c.id));
       return changes.length ? { tx: q.tx, changes } : undefined;
     };
-    const items = [part(answered), ...queue.map(part)].filter((q): q is Queued<R> => q !== undefined);
+    const items = [...answered, ...queue].map(part).filter((q): q is Queued<R> => q !== undefined);
     if (items.length === 0) return;
     const rest = queue.map((q) => ({ tx: q.tx, changes: q.changes.filter((c) => !ids.has(c.id)) })).filter((q) => q.changes.length > 0);
     queue.length = 0;
@@ -666,6 +781,25 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     for (const r of refused) {
       const mine = items.map((q) => ({ ...q.tx, changes: q.changes.filter((c) => c.id === r.id) })).filter((tx) => tx.changes.length > 0);
       if (mine.length) told(r.error, mine);
+    }
+  };
+
+  /** Takes in the answer to the save that carried `items`, the first ones of the queue. */
+  const accept = (items: readonly Queued<R>[], result: SaveResult<R>): void => {
+    queue.splice(0, items.length);
+    sent = 0;
+    if (disposed) return;
+    const carried = new Set(items.flatMap((q) => q.changes.map((c) => c.id)));
+    touched([...carried], 'answered');
+    try {
+      // A refusal speaks for the save it answers: an id this save did not carry is not one of its records.
+      const refused = (result.refused ?? []).filter((r) => carried.has(r.id));
+      for (const id of carried) if (heard.has(id) && confirmed.get(id) === heard.get(id) && !refused.some((r) => r.id === id)) confirmed.delete(id);
+      applyResult(result, refused.length ? new Set(refused.map((r) => r.id)) : undefined);
+      if (refused.length) refuse(items, refused);
+      settle();
+    } catch (err) {
+      page(err);
     }
   };
 
@@ -684,10 +818,13 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       }
       const next = queue[0] as Queued<R>;
       let result: SaveResult<R>;
+      sent = 1;
+      heard = new Map(confirmed);
       try {
         result = await provider.save(next.changes);
       } catch (error) {
         const reverted = queue.splice(0);
+        sent = 0;
         if (disposed) {
           draining = false;
           return;
@@ -704,22 +841,62 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
         told(error, reverted.map((q) => ({ ...q.tx, changes: q.changes })));
         continue;
       }
-      queue.shift();
-      if (disposed) {
-        draining = false;
-        return;
-      }
-      try {
-        // A refusal speaks for the save it answers: an id this save did not carry is not one of its records.
-        const carried = new Set(next.changes.map((c) => c.id));
-        const refused = (result.refused ?? []).filter((r) => carried.has(r.id));
-        applyResult(result, refused.length ? new Set(refused.map((r) => r.id)) : undefined);
-        if (refused.length) refuse(next, refused);
-        settle();
-      } catch (err) {
-        page(err);
+      accept([next], result);
+    }
+  };
+
+  /** By record, what the queued edits `items` come to. Null for a record they leave as it was. */
+  const net = (items: readonly Queued<R>[], only?: ReadonlySet<Id>): Map<Id, Change<R> | null> => {
+    const out = new Map<Id, Change<R> | null>();
+    for (const q of items) {
+      for (const c of q.changes) {
+        if (only && !only.has(c.id)) continue;
+        const was = out.get(c.id);
+        out.set(c.id, was ? join(was, c) : c);
       }
     }
+    return out;
+  };
+
+  /**
+   * Drops the held edits of records that are back where they started, such as an edit and its undo: the server has
+   * nothing to save for them. What it said about such a record meanwhile shows at once, since nothing is newer now.
+   */
+  const prune = (ids: ReadonlySet<Id>): void => {
+    const held = queue.splice(sent);
+    const gone = new Set([...net(held, ids)].flatMap(([id, c]) => (c === null ? [id] : [])));
+    queue.push(...(gone.size ? held.map((q) => ({ tx: q.tx, changes: q.changes.filter((c) => !gone.has(c.id)) })).filter((q) => q.changes.length > 0) : held));
+    const queued = waiting();
+    const said = [...gone].filter((id) => confirmed.has(id) && !queued.has(id)).map((id) => [id, confirmed.get(id)] as const);
+    settle();
+    if (!said.length) return;
+    store.transact(
+      (d) => {
+        for (const [id, r] of said) {
+          if (r !== undefined) put(d, r);
+          else if (d.get(id) !== undefined) d.remove(id);
+        }
+      },
+      { origin: 'load' },
+    );
+  };
+
+  /** Sends the held edits as one save. A rejection leaves them held, with those made since. */
+  const sendHeld = async (): Promise<void> => {
+    if (disposed || !queue.length) return;
+    const items = [...queue];
+    sent = items.length;
+    heard = new Map(confirmed);
+    let result: SaveResult<R>;
+    try {
+      result = await provider.save([...net(items).values()].filter((c) => c !== null));
+    } catch (error) {
+      sent = 0;
+      if (disposed) return;
+      prune(waiting());
+      throw error;
+    }
+    accept(items, result);
   };
 
   /**
@@ -728,7 +905,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * the same save. `flushing` stays the one promise that covers all of it, so `idle()` waits for the whole run.
    */
   const start = (): void => {
-    if (draining || !queue.length || disposed) return;
+    if (options.hold || draining || !queue.length || disposed) return;
     draining = true;
     flushing = drain();
   };
@@ -742,6 +919,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     touched(changes.map((c) => c.id), 'noWrite');
     queue.push({ tx, changes });
     edits++;
+    if (options.hold) prune(new Set(changes.map((c) => c.id)));
     start();
   });
   const unsubscribePush = provider.subscribe?.(applyResult);
@@ -753,15 +931,29 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
     // Asked for before any edit, so it reflects none.
     if ('records' in loaded) receive(loaded.aggregates, 0);
     const keep = new Set(records.map(getId));
+    /** Records edited before the load arrived keep the edit, which is still on its way. */
+    const queued = waiting();
     store.transact(
       (d) => {
-        for (const id of store.ids()) if (!keep.has(id) && owns(d.get(id) as R)) d.remove(id);
-        for (const r of records) put(d, r);
+        for (const id of store.ids()) if (!keep.has(id) && !queued.has(id) && owns(d.get(id) as R)) d.remove(id);
+        for (const r of records) {
+          if (queued.has(getId(r))) confirmed.set(getId(r), r);
+          else put(d, r);
+        }
       },
       { origin: 'load' },
     );
     complete = true;
   });
+
+  const idle = async (): Promise<void> => {
+    // A drain that ends can be followed at once by another, for an edit the app made from `onReject`. Wait until
+    // awaiting the current one leaves no newer one behind.
+    for (let seen = flushing; !disposed; seen = flushing) {
+      await seen;
+      if (flushing === seen) return;
+    }
+  };
 
   return {
     ready,
@@ -769,7 +961,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       return complete;
     },
     get pending() {
-      return queue.length;
+      return options.hold ? waiting().size : queue.length;
     },
     get aggregates() {
       return aggregates;
@@ -781,13 +973,19 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    idle: async () => {
-      // A drain that ends can be followed at once by another, for an edit the app made from `onReject`. Wait until
-      // awaiting the current one leaves no newer one behind.
-      for (let seen = flushing; !disposed; seen = flushing) {
-        await seen;
-        if (flushing === seen) return;
-      }
+    idle,
+    flush() {
+      if (!options.hold) return idle();
+      const run = flushing.then(sendHeld);
+      flushing = run.catch(() => {});
+      return run;
+    },
+    discard() {
+      const items = queue.splice(sent);
+      if (!items.length) return;
+      revert(items);
+      settle();
+      reaskRolledBack(items);
     },
     dispose() {
       disposed = true;

@@ -1,5 +1,6 @@
 <script lang="ts" generics="Output">
-  import { FORM_CLASS, FORM_START, mountForm, type FormProps, type Mounted } from '@flowact/ui';
+  import type { FormProps } from '@flowact/ui';
+  import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
   import { onMount, type Snippet } from 'svelte';
   import type { HTMLFormAttributes } from 'svelte/elements';
   import { given } from './given.ts';

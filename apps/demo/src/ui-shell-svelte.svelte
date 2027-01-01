@@ -159,7 +159,7 @@
           sizes = next;
           change('sizes', rounded(next));
         }}
-        onSizesCommit={(next) => change('commit', rounded(next))}
+        onSizesChangeEnd={(next) => change('commit', rounded(next))}
       >
         <ResizablePanel class="pad" minSize={20} maxSize="70%" collapsible>List</ResizablePanel>
         <ResizableHandle label="Resize the list" grip />

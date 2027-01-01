@@ -1,6 +1,7 @@
 <!-- A Button of the toolbar, and the button in the `trigger` snippet of a menu or a popover in it. -->
 <script lang="ts">
-  import { toolLook, type ToolbarButtonProps } from '@flowact/ui';
+  import type { ToolbarButtonProps } from '@flowact/ui';
+  import { toolLook } from '@flowact/ui/internal';
   import { ToolbarButton } from '@ui-sdk/svelte/toolbar';
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';

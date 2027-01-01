@@ -5,7 +5,7 @@
  */
 import type { Scalar } from '@flowact/data';
 import { toDateOnly } from '@flowact/time';
-import { createDurationEditor, createTimeEditor, type DurationBasis, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
+import { createDurationEditor, createPlainTimeEditor, type DurationBasis, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { optionText, timeOf, timeText, type ColumnDef, type ColumnType } from './columns.ts';
 
 /** What the time editors take from the grid and the column's field besides the value: `@flowact/time-editor` options. */
@@ -141,7 +141,7 @@ function shared<R>(ctx: EditorContext<R>, editor: { readonly element: HTMLElemen
 function time<R>(ctx: EditorContext<R>, dateOnly: boolean): CellEditor {
   const start = ctx.typed === '' || typeof ctx.value !== 'string' ? null : (timeOf(ctx.value) ?? null);
   const { zone, recordZone, calendar, messages, floating, dateGrid, segmentedInput, locale, hourCycle, calendarSystem, weekStart } = ctx.time;
-  const editor = createTimeEditor(ctx.doc.createElement('div'), {
+  const editor = createPlainTimeEditor(ctx.doc.createElement('div'), {
     label: ctx.column.header,
     value: start && dateOnly ? toDateOnly(start) : start,
     dateOnly,

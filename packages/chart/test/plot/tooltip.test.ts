@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { placeTooltip } from '@flowact/dom';
+import { placeTooltip } from '@flowact/dom/internal';
 import { bar } from '../../src/kinds/bar.ts';
 import { line } from '../../src/kinds/line.ts';
 import { pie } from '../../src/kinds/pie.ts';

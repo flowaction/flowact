@@ -1,6 +1,7 @@
 'use client';
 
-import { mountTour, TOUR_CLASS as CLASS, type TourProps, tourStays, tourView } from '@flowact/ui';
+import type { TourProps } from '@flowact/ui';
+import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './button.tsx';
 import { classes, type OverlayAttributes } from './dialog.tsx';

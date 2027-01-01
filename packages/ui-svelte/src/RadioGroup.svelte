@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CHOICE_STYLE, choicesClass, groupAttrs, type Attrs, type RadioGroupProps } from '@flowact/ui';
+  import type { Attrs, RadioGroupProps } from '@flowact/ui';
+  import { adoptWith, CHOICE_STYLE, choicesClass, groupAttrs } from '@flowact/ui/internal';
   import { Radio, RadioGroup } from '@ui-sdk/svelte/radio';
   import type { HTMLAttributes } from 'svelte/elements';
   import ChoiceRow from './ChoiceRow.svelte';

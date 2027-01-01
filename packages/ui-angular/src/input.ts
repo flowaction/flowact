@@ -1,4 +1,5 @@
-import { adoptWith, fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs, type Attrs, type FieldSize, type InputClearMessages, type PasswordInputMessages, type PasswordInputProps, type TextareaProps } from '@flowact/ui';
+import type { Attrs, FieldSize, InputClearMessages, PasswordInputMessages, PasswordInputProps, TextareaProps } from '@flowact/ui';
+import { adoptWith, fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, Directive, effect, inject, input, numberAttribute, output, signal } from '@angular/core';
 import { Input as UiInput, InputClear as UiInputClear, InputGroup as UiInputGroup } from '@ui-sdk/angular/input';
 import { PasswordInput as UiPasswordInput, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/angular/password-input';

@@ -1,4 +1,5 @@
-import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType, type CloseMessages, type OpenChangeDetails, type OverlayAlign, type OverlayAnchor, type OverlaySide, type PlacementProps } from '@flowact/ui';
+import type { CloseMessages, OpenChangeDetails, OverlayAlign, OverlayAnchor, OverlaySide, PlacementProps } from '@flowact/ui';
+import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/vue/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/vue/tooltip';
 import { defineComponent, h, type PropType } from 'vue';
@@ -10,7 +11,7 @@ export const placeProps = { side: String as PropType<OverlaySide>, align: String
 export const placed = (props: { side?: OverlaySide | undefined; align?: OverlayAlign | undefined; sideOffset?: number | undefined; arrow?: boolean }) => placement(props as PlacementProps & { arrow?: boolean });
 
 /** A small task beside its trigger. Without a `title`, give it an `aria-label`. */
-export const Popover = defineComponent({
+export const Popover = /* @__PURE__ */ defineComponent({
   name: 'FsPopover',
   inheritAttrs: false,
   props: {
@@ -57,7 +58,7 @@ export const Popover = defineComponent({
  * A few words about its trigger, on hover and on keyboard focus. Attributes go to the trigger, so a tooltip can stand
  * in the `trigger` slot of another overlay: `<template #trigger="props"><Tooltip v-bind="props" text="Share">`.
  */
-export const Tooltip = defineComponent({
+export const Tooltip = /* @__PURE__ */ defineComponent({
   name: 'FsTooltip',
   inheritAttrs: false,
   props: {

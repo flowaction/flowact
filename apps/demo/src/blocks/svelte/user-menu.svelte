@@ -25,7 +25,7 @@
       type: 'checkbox',
       label: 'Show me as away',
       checked: status === 'away',
-      onCheckedChange: (away) => {
+      onChange: (away) => {
         status = away ? 'away' : 'online';
       },
     },

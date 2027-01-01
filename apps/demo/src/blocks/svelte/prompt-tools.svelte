@@ -70,7 +70,7 @@
         label,
         checked: looks.includes(value),
         closeOnSelect: false,
-        onCheckedChange: (on: boolean) => {
+        onChange: (on: boolean) => {
           looks = on ? [...looks, value] : looks.filter((one) => one !== value);
         },
       }))}

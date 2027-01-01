@@ -1,4 +1,6 @@
-import { INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountPopover, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSelectAttrs, treeSelectExpanded, treeSelectTakes, treeSelectText, type Attrs, type FieldSize, type TreeSelectHandle, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { mountChevron, type Attrs, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { INNER_BUTTON, inputAttrs, mountClear, mountPopover, mountSearch, mountTreeSearch, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
+import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Input as UiInput } from '@ui-sdk/angular/input';
 import { Popover, PopoverContent } from '@ui-sdk/angular/popover';
@@ -9,7 +11,7 @@ import { TreeView, type TreeViewItem } from './tree-view.ts';
 
 @Component({
   selector: 'fs-tree-select',
-  imports: [UiInput, Popover, PopoverContent, TreeView, FsAttrs, FsMount],
+  imports: [UiInput, Popover, PopoverContent, TreeView, FsAttrs, FsMount, NgTemplateOutlet],
   template: `<div #root [class]="css.root">
     <div [class]="css.field" [fsAttrs]="look()">
       <input uiInput [class]="css.input" autocomplete="off" [value]="text()" [disabled]="disabled()" readOnly [fsAttrs]="attrs()" />
@@ -18,13 +20,26 @@ import { TreeView, type TreeViewItem } from './tree-view.ts';
     </div>
     <ng-container uiPopover [open]="open()" (openChange)="open.set($event)">
       <div *uiPopoverContent="$any(place)" [class]="popup" data-width="trigger" [attr.aria-label]="words().options"><div [class]="body" [fsMount]="adopt">
-        @if (multiple()) {
-          <fs-tree-view [aria]="{ id: tree }" [items]="items()" [label]="words().options" selection="none" checkable [checkStrategy]="checkStrategy()" [checked]="current()" (checkedChange)="put($event)" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
-        } @else {
-          <fs-tree-view [aria]="{ id: tree }" [items]="items()" [label]="words().options" [value]="current()" (valueChange)="choose($event)" (action)="act($event.value)" [expandOnPress]="leavesOnly()" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
-        }
+        @if (searchable()) {
+          <div [class]="css.search" [fsMount]="keys">
+            <div [class]="css.box"><div [class]="css.group" data-size="sm">
+              <span class="fs-icon fs-icon-slot" [fsMount]="glass"></span>
+              <!-- Not the kit's Input, which would take the name and the error of a Field around this. -->
+              <input #box type="search" [class]="css.input" autocomplete="off" [attr.aria-label]="words().search" [value]="query()" (input)="query.set(box.value)" />
+            </div></div>
+            <div role="status" [class]="css.status" [attr.data-empty]="found()?.count === 0 ? '' : null">{{ status() }}</div>
+            <div [hidden]="found()?.count === 0">@for (one of [found() ? query() : '']; track one) {<ng-container [ngTemplateOutlet]="all" />}</div>
+          </div>
+        } @else {<ng-container [ngTemplateOutlet]="all" />}
       </div></div>
     </ng-container>
+    <ng-template #all>
+        @if (multiple()) {
+          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" selection="none" checkable [checkStrategy]="merges() ? 'leaf' : checkStrategy()" [checked]="current()" (checkedChange)="check($event)" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
+        } @else {
+          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" [value]="current()" (valueChange)="choose($event)" (action)="act($event.value)" [expandOnPress]="leavesOnly()" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
+        }
+    </ng-template>
   </div>`,
   host: { '[style.display]': `'contents'` },
 })
@@ -35,6 +50,7 @@ export class TreeSelect extends FormControlInputs {
   readonly valueChange = output<string[]>();
   readonly multiple = input(false, { transform: booleanAttribute });
   readonly checkStrategy = input<NonNullable<TreeSelectProps['checkStrategy']>>('leaf');
+  readonly searchable = input(false, { transform: booleanAttribute });
   readonly leavesOnly = input(false, { transform: booleanAttribute });
   readonly labelFor = input<(value: string) => string | undefined>();
   readonly defaultExpanded = input<readonly string[]>();
@@ -49,11 +65,18 @@ export class TreeSelect extends FormControlInputs {
   /** Undefined until it changes, so the default shows. */
   private readonly kept = signal<readonly string[] | undefined>(undefined);
   protected readonly open = signal(false);
+  protected readonly query = signal('');
+  protected readonly found = computed(() => (this.searchable() && this.query().trim() !== '' ? treeSearch(this.items(), this.query()) : undefined));
+  /** Whether what is checked in the tree has to be put together with what the search hides. */
+  protected readonly merges = computed(() => this.found() !== undefined && this.checkStrategy() !== 'independent');
+  protected readonly status = computed(() => treeSearchStatus(this.query(), this.found()?.count ?? 0, this.messages()));
+  protected readonly keys = mountTreeSearch;
+  protected readonly glass = mountSearch;
   protected readonly current = computed<readonly string[]>(() => this.now() ?? this.kept() ?? this.defaultValue());
   protected readonly words = computed(() => ({ ...TREE_SELECT_MESSAGES, ...this.messages() }));
   protected readonly text = computed(() => treeSelectText({ items: this.items(), labelFor: this.labelFor() }, this.current()));
   protected readonly look = computed<Attrs>(() => ({ ...inputAttrs({ size: this.size() }), 'data-readonly': this.readOnly() || undefined }));
-  protected readonly attrs = computed<Attrs>(() => ({ placeholder: this.placeholder() ?? this.words().placeholder, ...treeSelectAttrs(this.open(), this.wrong()), ...this.aria() }));
+  protected readonly attrs = computed<Attrs>(() => ({ placeholder: this.placeholder() ?? this.words().placeholder, ...treeSelectAttrs(this.open(), this.wrong(), this.searchable()), ...this.aria() }));
   protected readonly css: Readonly<Record<string, string>> = TREE_SELECT_CLASS;
   protected readonly popup: string = `${POPOVER_CLASS.popover} ${TREE_SELECT_CLASS.popup}`;
   protected readonly body: string = POPOVER_CLASS.body;
@@ -70,7 +93,7 @@ export class TreeSelect extends FormControlInputs {
     let handle: TreeSelectHandle | undefined;
     const read = () => ({ values: this.current(), text: this.text(), open: this.open(), name: this.name(), form: this.form(), required: this.required(), readOnly: this.readOnly() });
     mounted(() => {
-      const own = (handle = mountTreeSelect(this.root().nativeElement, () => untracked(read), { open: (next) => this.open.set(next), reset: () => this.put(this.defaultValue()) }));
+      const own = (handle = mountTreeSelect(this.root().nativeElement, () => untracked(read), { open: (next) => (next && this.query.set(''), this.open.set(next)), reset: () => this.put(this.defaultValue()) }));
       this.tree = own.id;
       return () => own.destroy();
     });
@@ -83,11 +106,14 @@ export class TreeSelect extends FormControlInputs {
 
   /** Read as the popover opens, and not again while the choice changes. */
   protected expanded(): string[] {
-    return untracked(() => treeSelectExpanded(this.items(), this.current(), this.defaultExpanded()));
+    return untracked(() => this.found()?.expanded ?? treeSelectExpanded(this.items(), this.current(), this.defaultExpanded()));
   }
   protected put(next: readonly string[]): void {
     this.kept.set(next);
     this.report(this.value, this.valueChange, [...next]);
+  }
+  protected check(next: string[]): void {
+    this.put(this.merges() ? treeSelectMerge(this.items(), this.found()!.items, this.current(), next, this.checkStrategy()) : next);
   }
   protected choose(next: string[]): void {
     if (next[0] !== undefined && this.takes(next[0])) this.put(next);

@@ -1,4 +1,4 @@
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { Attrs } from '@flowact/ui';
 import { afterNextRender, booleanAttribute, computed, DestroyRef, Directive, inject, input, type InputSignal, numberAttribute, output, type OutputEmitterRef, type Signal } from '@angular/core';
 import { SIGNAL, signalSetFn } from '@angular/core/primitives/signals';

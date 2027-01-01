@@ -1,6 +1,7 @@
 <!-- Buttons, toggles, menus and fields with one tab stop. `Toggle` and `ToggleGroup` join by themselves. -->
 <script lang="ts">
-  import { adoptWith, TOOLBAR_CLASS, TOOLBAR_STYLE, toolbarAttrs, type ToolbarProps } from '@flowact/ui';
+  import type { ToolbarProps } from '@flowact/ui';
+  import { adoptWith, TOOLBAR_CLASS, TOOLBAR_STYLE, toolbarAttrs } from '@flowact/ui/internal';
   import { Toolbar } from '@ui-sdk/svelte/toolbar';
   import type { Snippet } from 'svelte';
 

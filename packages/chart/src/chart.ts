@@ -1,6 +1,6 @@
 import { dateText, isoDateTime, type DateFields, type DateTextOptions, type TimeField, type TimeValue, type WallTime } from '@flowact/time';
 import type { WallRange } from '@flowact/recurrence';
-import { announce as sayIn } from '@flowact/dom';
+import { announce as sayIn } from '@flowact/dom/internal';
 import { axisOf, chartCalendar, countScale, type Axis, type Tick } from './axis.ts';
 import { barsOf, type Bars, type BucketData } from './bucket.ts';
 import { calendarOf, HEAT, heatScale, readDays, type DayValue } from './calendar.ts';

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, firstValue, inputAttrs, isGroup, mountChevron, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS, type Item, type NativeSelectProps } from '@flowact/ui';
+  import { mountChevron, type Item, type NativeSelectProps } from '@flowact/ui';
+  import { adoptWith, firstValue, inputAttrs, isGroup, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS } from '@flowact/ui/internal';
   import { FieldControl } from '@ui-sdk/svelte/field';
   import { onMount, untrack } from 'svelte';
   import type { HTMLSelectAttributes } from 'svelte/elements';

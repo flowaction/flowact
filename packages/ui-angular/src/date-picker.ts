@@ -1,4 +1,5 @@
-import { mountCalendar, mountDatePicker, type Attrs, type DateHandle, type DateMessages, type DateState, type DateValue, type PickerPreset } from '@flowact/ui';
+import type { Attrs, DateMessages, DateValue, PickerPreset } from '@flowact/ui';
+import { mountCalendar, mountDatePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, DestroyRef, Directive, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
 import { FormValue } from './form-control.ts';
 import { given } from './part.ts';
@@ -65,6 +66,8 @@ export abstract class PickerField<Value extends DateValue, Messages> extends For
 @Directive()
 abstract class DateField extends PickerField<NonNullable<DateValue>, DateMessages> {
   readonly range = input(false, { transform: booleanAttribute });
+  /** With `'week'` a pick takes the whole week and the value is its first day. */
+  readonly unit = input<'day' | 'week'>();
   readonly isDateDisabled = input<(date: string) => boolean>();
   readonly unbroken = input(false, { transform: booleanAttribute });
   readonly endName = input<string>();
@@ -73,7 +76,7 @@ abstract class DateField extends PickerField<NonNullable<DateValue>, DateMessage
   readonly months = input<number>();
 
   protected more(): DateState {
-    return { ...given({ isDateDisabled: this.isDateDisabled(), endName: this.endName(), weekStart: this.weekStart(), months: this.months() }), range: this.range(), unbroken: this.unbroken(), weekNumbers: this.weekNumbers() };
+    return { ...given({ unit: this.unit(), isDateDisabled: this.isDateDisabled(), endName: this.endName(), weekStart: this.weekStart(), months: this.months() }), range: this.range(), unbroken: this.unbroken(), weekNumbers: this.weekNumbers() };
   }
 }
 

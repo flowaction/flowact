@@ -1,4 +1,5 @@
-import { ACCORDION_CSS, accordionClass, mountChevron, mountMinus, mountPlus, triggerIcons, type AccordionProps, type HeadingLevel } from '@flowact/ui';
+import { mountChevron, type AccordionProps, type HeadingLevel } from '@flowact/ui';
+import { ACCORDION_CSS, accordionClass, mountMinus, mountPlus, triggerIcons } from '@flowact/ui/internal';
 import { Accordion as AccordionRoot, AccordionHeader, AccordionItem as ItemRoot, AccordionPanel, AccordionTrigger } from '@ui-sdk/vue/accordion';
 import { Collapsible as CollapsibleRoot, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible';
 import { defineComponent, h, inject, type InjectionKey, type PropType, provide } from 'vue';
@@ -18,7 +19,7 @@ const shared = {
 
 const inside = (label: string, look: Look) => [h('span', { class: 'fs-acc-title' }, label), ...triggerIcons(look.icon, look.iconPosition).map((one) => h('span', { key: one.name, class: one.class, ref: ref(MOUNT[one.name]) }))];
 
-export const Accordion = defineComponent({
+export const Accordion = /* @__PURE__ */ defineComponent({
   name: 'FsAccordion',
   props: {
     modelValue: { type: Array as PropType<readonly string[]>, default: undefined },
@@ -52,7 +53,7 @@ export const Accordion = defineComponent({
   },
 });
 
-export const AccordionItem = defineComponent({
+export const AccordionItem = /* @__PURE__ */ defineComponent({
   name: 'FsAccordionItem',
   props: { value: { type: String, required: true }, label: { type: String, required: true }, disabled: Boolean },
   setup(props, { slots }) {
@@ -65,7 +66,7 @@ export const AccordionItem = defineComponent({
   },
 });
 
-export const Collapsible = defineComponent({
+export const Collapsible = /* @__PURE__ */ defineComponent({
   name: 'FsCollapsible',
   props: { label: { type: String, required: true }, open: maybe, defaultOpen: maybe, ...shared },
   emits: { 'update:open': (_open: boolean) => true },

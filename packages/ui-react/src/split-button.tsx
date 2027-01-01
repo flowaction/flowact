@@ -1,6 +1,7 @@
 'use client';
 
-import { mountChevron, mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS, type SplitButtonProps } from '@flowact/ui';
+import { mountChevron, type SplitButtonProps } from '@flowact/ui';
+import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { Button, IconButton } from './button.tsx';
 import { classes } from './dialog.tsx';

@@ -73,6 +73,7 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
       ...(editor && { editor: reactEditor(portals, () => latest.current.editor) }),
       onSelectionChange: (e) => latest.current.onSelectionChange?.(e),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       onFocusChange: (e) => latest.current.onFocusChange?.(e),
       onDragStart: (e) => latest.current.onDragStart?.(e),
       onDragCancel: (e) => latest.current.onDragCancel?.(e),

@@ -4,7 +4,7 @@ import type { QuestionnaireAnswers } from '@flowact/ui';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileState, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
+import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileStatus, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
 
 function Page() {
   const [talk, setTalk] = useState(START);
@@ -211,7 +211,7 @@ function Page() {
         }}
       >
         <h2>PromptInput</h2>
-        <PromptInput label="With files" attach accept=".csv,image/*" maxFiles={3} maxSize={5000} defaultFiles={FILES} fileState={fileState} onReject={(files) => change('reject', files.map((one) => one.reasons.join('+')).join())} onSubmit={({ files }) => change('files', String(files.length))} />
+        <PromptInput label="With files" attach accept=".csv,image/*" maxFiles={3} maxSize={5000} defaultFiles={FILES} fileStatus={fileStatus} onReject={(files) => change('reject', files.map((one) => one.reasons.join('+')).join())} onSubmit={({ files }) => change('files', String(files.length))} />
         <PromptInput label="Note" name="note" submitOn="mod+enter" minRows={3} maxRows={5} value={draft} onChange={setDraft} messages={FRENCH} onSubmit={({ text }) => change('note', text)}>
           <Button size="sm" variant="ghost" onPress={() => setDraft('A draft')}>
             Use a draft

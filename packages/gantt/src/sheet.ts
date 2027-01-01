@@ -1,5 +1,5 @@
 import type { Sheet } from '@flowact/export';
-import type { SheetCellContext, SheetFormat, SheetOptions } from '@flowact/grid';
+import { gridSheet, type SheetCellContext, type SheetFormat, type SheetOptions } from '@flowact/grid';
 import type { Gantt } from './gantt.ts';
 import { STATE } from './state.ts';
 
@@ -29,7 +29,7 @@ export function ganttSheet<R = unknown>(gantt: Gantt, format: SheetFormat = 'xls
   const ids = new Set(grid.getColumnState().columns.map((c) => c.id));
   const unknown = picked?.find((c) => !ids.has(c.id));
   if (unknown) throw new RangeError(`ganttSheet: no column ${JSON.stringify(unknown.id)}`);
-  const sheet = grid.getSheet(format, (style ? { ...options, style: (c) => (tasks.has(c.record) ? style(c as SheetCellContext<R>) : undefined) } : options) as SheetOptions<unknown> | undefined);
+  const sheet = gridSheet(grid, format, (style ? { ...options, style: (c) => (tasks.has(c.record) ? style(c as SheetCellContext<R>) : undefined) } : options) as SheetOptions<unknown> | undefined);
   // Sheet row i + 1 is derived row i, after the header row; a summary row comes after the last.
   return {
     ...sheet,

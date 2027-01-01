@@ -1,7 +1,7 @@
 // VirtualScroller: thousands of rows of any height with only those in view in the page. The window arithmetic is
 // @flowact/virtual's, the one the grid and the Gantt scroll with. The list of @flowact/dom takes one height for
 // every row, so what is here measures rows. Each framework package draws the rows itself, so they stay in its tree.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { axisExtent, createScrollAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { adoptWith } from './style.ts';
 import type { Attrs } from './types.ts';
@@ -34,12 +34,12 @@ export interface VirtualScrollerProps<T> {
   /** The row it opens on. */
   initialIndex?: number;
   /** Runs when the last row comes near, for a list that loads as it goes: once, and again after other items came, told by `itemKey`, or the reader went away from the end and back. */
-  onEndReached?: () => void;
+  onReachEnd?: () => void;
   /** The rows in view changed. */
   onRangeChange?: (range: { start: number; end: number }) => void;
   controller?: VirtualController;
 }
-export const VIRTUAL_PROPS = ['items', 'label', 'itemKey', 'estimate', 'gap', 'overscan', 'height', 'initialIndex', 'onEndReached', 'onRangeChange', 'controller'] as const;
+export const VIRTUAL_PROPS = ['items', 'label', 'itemKey', 'estimate', 'gap', 'overscan', 'height', 'initialIndex', 'onReachEnd', 'onRangeChange', 'controller'] as const;
 
 export const VIRTUAL_CLASS = { root: 'fs-virtual', canvas: 'fs-virtual-canvas', row: 'fs-virtual-row' } as const;
 
@@ -137,7 +137,7 @@ export function mountVirtual<T>(root: HTMLElement, first: VirtualScrollerProps<T
     }
     if (range.end === count && reached !== count) {
       reached = count;
-      props.onEndReached?.();
+      props.onReachEnd?.();
     }
   };
   const place = () => {

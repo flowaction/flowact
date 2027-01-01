@@ -5,6 +5,8 @@ Public surface of the package's `.` export, generated from its declarations with
 ```ts
 export { type ColumnFilter, type FilterCondition, type FilterGroup, type FilterNode, type SortItem } from '@flowact/data';
 
+export { type RankField, type RankOrder } from '@flowact/dom';
+
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
 export interface CellContext<R> {
@@ -54,10 +56,13 @@ export interface ColumnDef<R> {
     };
     readonly width?: number;
     readonly minWidth?: number;
+    readonly flex?: number;
     readonly pin?: Pin;
     readonly align?: 'start' | 'center' | 'end';
     readonly type?: ColumnType;
     readonly sortable?: boolean;
+    readonly compare?: (a: Scalar, b: Scalar) => number;
+    readonly groupable?: boolean | readonly BucketUnit[];
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
@@ -67,11 +72,18 @@ export interface ColumnDef<R> {
     readonly format?: (value: Scalar, record: R) => string;
     readonly cellClass?: (value: Scalar, record: R) => string | undefined;
     readonly set?: (record: R, value: Scalar) => R;
+    readonly editable?: (record: R) => boolean;
+    readonly merge?: boolean;
     readonly parse?: (text: string, record: R) => Scalar | Error;
     readonly editor?: string;
     readonly options?: readonly Scalar[];
     readonly validate?: (value: Scalar, record: R) => string | null | PromiseLike<string | null>;
-    readonly aggregate?: AggregateFn;
+    readonly aggregate?: AggregateFn | ((records: readonly R[]) => number | null);
+}
+
+export interface ColumnGroup {
+    readonly col: string;
+    readonly unit?: BucketUnit;
 }
 
 export interface ColumnSetting {
@@ -86,6 +98,7 @@ export interface ColumnState {
     readonly sort: readonly SortItem[];
     readonly filters: Readonly<Record<string, ColumnFilter>>;
     readonly where?: FilterNode;
+    readonly group?: readonly ColumnGroup[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -94,7 +107,9 @@ export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, ke
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
-export declare const DEFAULT_PIVOT_PANEL_MESSAGES: PivotPanelMessages;
+export declare const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages>;
+
+export declare const DETAIL_COLUMN = "fs-detail";
 
 export declare const EDITORS: Readonly<Record<string, <R>(ctx: EditorContext<R>) => CellEditor>>;
 
@@ -157,17 +172,24 @@ export interface Grid<R> {
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
     setRowHeights(heights: RowHeights<R> | undefined): void;
+    setPinnedRows(pinned: PinnedRows): void;
+    setOpenDetails(ids: readonly Id[]): void;
+    setPage(page: GridPage | null): void;
+    getPage(): GridPageInfo | null;
+    getOpenDetails(): readonly Id[];
     setSearch(search: GridSearch | null): boolean;
     findNext(step?: 1 | -1): boolean;
     getFound(): GridFound | null;
     setQuery(query: RowQuery<R>): void;
     focusCell(row: number, col: number): void;
     getColumnState(): ColumnState;
+    getView(): GridView;
     setColumnState(state: ColumnState): void;
     pinColumn(id: string, pin: Pin | null): void;
     getSheet(format: SheetFormat, options?: SheetOptions<R>): Sheet;
     getPivotRefusal(): 'partial-data' | 'too-large' | null;
     getPivotSeries(): PivotSeries;
+    getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
 }
 
@@ -241,11 +263,28 @@ export interface GridMessages {
     rowsFound?(rows: number): string;
     found?(found: GridFound | null, header: string, text: string): string;
     readonly cannotSearch?: string;
+    readonly moveColumn?: string;
+    moveRow?(name: string): string;
+    readonly moveUp?: string;
+    readonly moveDown?: string;
+    readonly moveOut?: string;
+    readonly moveIn?: string;
+    rowsMoved?(rows: number, place: 'before' | 'after' | 'into', target: string): string;
+    readonly moveSorted?: string;
+    readonly moveGrouped?: string;
+    readonly moveRefused?: string;
+    readonly detailColumn?: string;
+    toggleDetail?(open: boolean, name: string): string;
+    detailOf?(name: string): string;
     sortPriority(header: string, priority: number): string;
     columnMenu(header: string): string;
     readonly sortAscending: string;
     readonly sortDescending: string;
     readonly unsort: string;
+    readonly groupByColumn?: string;
+    groupByUnit?(unit: BucketUnit): string;
+    readonly ungroup?: string;
+    rowsGrouped?(headers: readonly string[]): string;
     readonly pinLeft: string;
     readonly pinRight: string;
     readonly unpin: string;
@@ -279,6 +318,7 @@ export interface GridMessages {
     readonly pivotUnreadable: string;
     pivotRowHeader(headers: readonly string[]): string;
     readonly pivotCountUnique: string;
+    pivotShare?(show: PivotShow): string;
     pivotTooLarge(maxCells: string): string;
     readonly pivotPartialData: string;
     pivotFailed(error: unknown): string;
@@ -301,10 +341,19 @@ export interface GridOptions<R> {
     readonly rowClass?: (row: Row, record: R | undefined) => string | undefined;
     readonly search?: GridSearch;
     readonly columnState?: ColumnState;
+    readonly view?: GridView;
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly onFocusChange?: (focus: GridFocus) => void;
     readonly rowSelection?: boolean;
     readonly checkboxSelection?: boolean;
+    readonly rowOrder?: RowOrder<R>;
+    readonly pinnedRows?: PinnedRows;
+    readonly stickyGroups?: boolean;
+    readonly rowDetail?: RowDetailFactory<R>;
+    readonly page?: GridPage;
+    readonly onPageChange?: (page: GridPageInfo) => void;
+    readonly openDetails?: readonly Id[];
+    readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
     readonly selection?: GridSelection | GridQuerySelection;
@@ -330,6 +379,16 @@ export interface GridOptions<R> {
     readonly pivotEngine?: GridPivotEngine;
 }
 
+export interface GridPage {
+    readonly page: number;
+    readonly size: number;
+}
+
+export interface GridPageInfo extends GridPage {
+    readonly pages: number;
+    readonly total: number;
+}
+
 export interface GridPivot {
     readonly rows: readonly GridPivotLevel[];
     readonly columns: readonly GridPivotLevel[];
@@ -352,6 +411,7 @@ export type GridPivotLevel = string | {
 export interface GridPivotValue {
     readonly column: string;
     readonly fn: AggregateFn | 'countUnique';
+    readonly show?: PivotShow;
 }
 
 export interface GridQuerySelection {
@@ -402,12 +462,32 @@ export interface GridSource<R> extends RowSource<R> {
     editable?(id: Id): boolean;
 }
 
+export interface GridView {
+    readonly version: 1;
+    readonly state: ColumnState;
+    readonly collapsedGroups?: readonly string[];
+    readonly expandedGroups?: readonly string[];
+    readonly collapsed?: readonly Id[];
+    readonly expanded?: readonly Id[];
+    readonly pivot?: GridPivot;
+    readonly openDetails?: readonly Id[];
+    readonly page?: GridPage;
+}
+
+export declare const MOVE_COLUMN = "fs-move";
+
 export interface PasteResult {
     readonly written: number;
     readonly errors: readonly CellError[];
 }
 
 export type Pin = 'left' | 'right';
+
+export interface PinnedRows {
+    readonly top?: readonly Id[] | undefined;
+    readonly bottom?: readonly Id[] | undefined;
+    readonly totals?: 'top' | 'bottom' | undefined;
+}
 
 export interface PivotPanel<R> {
     setPivot(pivot: GridPivot): void;
@@ -431,6 +511,9 @@ export interface PivotPanelMessages {
     unit(unit: BucketUnit): string;
     readonly summarizeBy: string;
     aggregate(fn: AggregateFn | 'countUnique'): string;
+    readonly showAs?: string;
+    share?(show: PivotShow | 'value'): string;
+    shownAs?(item: string, share: string): string;
     dateLevel(item: string, unit: string): string;
     rangesLevel(item: string): string;
     value(item: string, fn: string): string;
@@ -472,7 +555,29 @@ export interface PivotSeries {
     }[];
 }
 
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
+
+export type PlainGrid<R> = Omit<Grid<R>, 'getSheet' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+
+export interface RowDetailContext<R> {
+    readonly id: Id;
+    readonly record: R;
+}
+
+export type RowDetailFactory<R> = (el: HTMLElement, detail: RowDetailContext<R>) => {
+    update?(detail: RowDetailContext<R>): void;
+    unmount?(): void;
+};
+
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
+
+export interface RowOrder<R> {
+    readonly field: FieldOf<R, string> | RankField<R>;
+    readonly parent?: FieldOf<R, Id | null> | RecordField<R, Id | null>;
+    readonly canDrop?: (drop: DropQuery<R>) => boolean;
+}
 
 export declare const SELECT_COLUMN = "fs-select";
 
@@ -528,9 +633,13 @@ export declare function createGrid<R>(container: HTMLElement, options: GridOptio
 
 export declare function createPivotPanel<R>(container: HTMLElement, options: PivotPanelOptions<R>): PivotPanel<R>;
 
+export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
+
 export declare const gridPivot: GridPivotEngine;
 
-export declare function gridScene<R>(grid: Grid<R>, options: GridSceneOptions<R>): Scene;
+export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
+
+export declare function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet;
 
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
 

@@ -67,6 +67,12 @@ import { change, chosen, controller, DAYS, early, lineKey, lunch, makeLines, mak
           <button fsButton type="reset">Reset</button>
         </section>
       </form>
+      <form id="periods" class="ui-fields" (submit)="submitted($event)">
+        <fs-date-picker unit="week" locale="en-US" name="us" defaultValue="2026-12-30" (valueChange)="said('us')($event)" [aria]="{ 'aria-label': 'US week' }" />
+        <fs-date-picker unit="week" locale="en-GB" name="iso" min="2026-12-02" max="2027-01-13" defaultValue="2026-12-30" (valueChange)="said('iso')($event)" [aria]="{ 'aria-label': 'ISO week' }" />
+        <fs-calendar unit="week" locale="en-GB" name="open" defaultValue="2026-12-30" (valueChange)="said('open')($event)" [aria]="{ 'aria-label': 'Open week' }" />
+        <fs-month-picker unit="quarter" name="quarter" max="2027-05" defaultValue="2026-11" (valueChange)="said('quarter')($event)" [aria]="{ 'aria-label': 'Quarter' }" />
+      </form>
       <form fsForm id="fields" class="ui-fields" [onSubmit]="sendFields">
         <fs-field label="Ship by" name="ship" required><fs-date-picker /></fs-field>
         <fs-field label="Stay" name="stay" required><fs-date-picker range /></fs-field>
@@ -113,7 +119,7 @@ import { change, chosen, controller, DAYS, early, lineKey, lunch, makeLines, mak
         <button fsButton (press)="controller.scrollToIndex(9999)">Go to the end</button>
         <button fsButton (press)="keepFive()">Keep five</button>
         <button fsButton (press)="tenAbove()">Ten above</button>
-        <fs-virtual-scroller label="Lines" [items]="lines()" [itemKey]="lineKey" [estimate]="40" [gap]="4" [height]="320" [controller]="controller" (endReached)="change('end', '' + lines().length)">
+        <fs-virtual-scroller label="Lines" [items]="lines()" [itemKey]="lineKey" [estimate]="40" [gap]="4" [height]="320" [controller]="controller" (reachEnd)="change('end', '' + lines().length)">
           <ng-template let-line let-index="index">
             <div class="ui-line">
               <b>{{ index + 1 }}</b> {{ line.text }} <button type="button">Open {{ line.id }}</button>

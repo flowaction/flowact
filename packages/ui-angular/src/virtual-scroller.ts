@@ -1,4 +1,5 @@
-import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type Attrs, type VirtualController, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+import type { Attrs, VirtualController, VirtualScrollerProps } from '@flowact/ui';
+import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, Component, computed, contentChild, DestroyRef, inject, input, output, signal, TemplateRef, untracked } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
@@ -25,7 +26,7 @@ export class VirtualScroller<T> {
   readonly height = input<number>();
   readonly initialIndex = input<number>();
   readonly controller = input<VirtualController>();
-  readonly endReached = output<void>();
+  readonly reachEnd = output<void>();
   readonly rangeChange = output<{ start: number; end: number }>();
   protected readonly template = contentChild.required<TemplateRef<{ $implicit: T; index: number }>>(TemplateRef);
   protected readonly css: Readonly<Record<string, string>> = VIRTUAL_CLASS;
@@ -43,7 +44,7 @@ export class VirtualScroller<T> {
       items: this.items(),
       label: this.label(),
       ...given({ itemKey: this.itemKey(), estimate: this.estimate(), gap: this.gap(), overscan: this.overscan(), height: this.height(), initialIndex: this.initialIndex(), controller: this.controller() }),
-      onEndReached: () => this.endReached.emit(),
+      onReachEnd: () => this.reachEnd.emit(),
       onRangeChange: (range) => this.rangeChange.emit(range),
     });
     // The mount asks for rows too. It runs here, after `shown` is read, so those rows are placed once they are drawn.

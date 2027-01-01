@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { RESIZABLE_CLASS, type ResizablePanelProps } from '@flowact/ui';
+  import type { ResizablePanelProps } from '@flowact/ui';
+  import { RESIZABLE_CLASS } from '@flowact/ui/internal';
   import { ResizablePanel } from '@ui-sdk/svelte/resizable';
   import type { Snippet } from 'svelte';
 

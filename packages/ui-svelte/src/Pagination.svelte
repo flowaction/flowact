@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages, type PaginationProps } from '@flowact/ui';
+  import type { PaginationProps } from '@flowact/ui';
+  import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
   import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/svelte/pagination';
 
   let { page = $bindable(), defaultPage, onPageChange, total, pageSize, pageCount, siblings = 1, boundaries = 1, showEnds, iconOnly, getHref, onNavigate, size, disabled, messages, class: extra, ...native }: PaginationProps & { onPageChange?: (page: number) => void; class?: string } & Record<string, unknown> = $props();

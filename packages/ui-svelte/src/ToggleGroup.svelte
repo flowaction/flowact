@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { adoptWith, mountCheck, TOGGLE_STYLE, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type ToggleGroupProps } from '@flowact/ui';
+  import { mountCheck, type ToggleGroupProps } from '@flowact/ui';
+  import { adoptWith, TOGGLE_STYLE, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
   import { Toggle, ToggleGroup } from '@ui-sdk/svelte/toggle';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import ItemIcon from './ItemIcon.svelte';
 
-  let { items, label, value = $bindable(), defaultValue, onChange, multiple, emptiable, orientation, spacing, variant, size, iconOnly, class: extra, ...rest }: ToggleGroupProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof ToggleGroupProps | 'class' | 'children'> = $props();
-  const look = $derived({ label, ...(variant && { variant }), ...(size && { size }), ...(spacing && { spacing }), iconOnly: iconOnly === true });
+  let { items, label, value = $bindable(), defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, class: extra, ...rest }: ToggleGroupProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof ToggleGroupProps | 'class' | 'children'> = $props();
+  const look = $derived({ label, ...(variant && { variant }), ...(size && { size }), ...(gap && { gap }), iconOnly: iconOnly === true });
 </script>
 
 <ToggleGroup

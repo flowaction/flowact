@@ -154,6 +154,38 @@ test('the constraint and predecessor fields write through the same path, and a r
   await close(tab);
 });
 
+test('the second constraint is edited beside the first, and a save that leaves it alone keeps it', { skip }, async () => {
+  const tab = await open('&second');
+  const show = async () => (await bar(tab, 'B').dblclick(), await tab.waitForSelector('dialog[open]'));
+  await show();
+  const second = tab.locator('dialog[open] select[name=secondConstraint]');
+  assert.deepEqual(await second.locator('option').allTextContents(), ['None', 'start no earlier than', 'start no later than', 'finish no earlier than', 'finish no later than', 'must start on', 'must finish on']);
+  await tab.locator('dialog[open] select[name=constraint]').selectOption('SNET');
+  await field(tab, 'Constraint date').fill('2026-11-04T08:00');
+  await second.selectOption('FNLT');
+  await field(tab, 'Second constraint date').fill('2026-11-27T17:00');
+  await save(tab);
+  await gone(tab);
+  let s = await state(tab, 'B');
+  assert.deepEqual([s.record.constraint.type, s.record.limit.type, new Date(s.record.limit.date * 60000).toISOString()], ['SNET', 'FNLT', '2026-11-27T17:00:00.000Z']);
+  assert.equal(s.txs.length, 1, 'one transaction holds both');
+
+  await show();
+  await field(tab, 'Name').fill('Renamed');
+  await save(tab);
+  await gone(tab);
+  s = await state(tab, 'B');
+  assert.deepEqual(s.txs[1], [{ id: 'B', keys: ['name'] }]);
+
+  await show();
+  await second.selectOption('');
+  await save(tab);
+  await gone(tab);
+  s = await state(tab, 'B');
+  assert.deepEqual(['limit' in s.record, s.record.constraint.type], [false, 'SNET']);
+  await close(tab);
+});
+
 test('F2 opens the dialog, Escape closes it with no write, and focus goes back to the bar', { skip }, async () => {
   const tab = await open();
   await bar(tab, 'A').focus();

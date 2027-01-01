@@ -5,14 +5,14 @@
  * once as a stable function that calls the latest prop, so a new inline function is one redraw at most; a change of a
  * prop with none of those, `columns` included, recreates the Gantt. A scoped slot `cell-<column id>` renders that column's cells, a
  * scoped slot `bar` draws every bar's content, and a scoped slot `tooltip` draws the description box of the bar the
- * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange` and `open` are emitted; the Gantt instance is exposed
+ * pointer rests on or the keyboard focuses, as Teleport children of this component. `columnStateChange`, `zoomChange`, `selectionChange`, `linkSelectionChange`, `collapsedChange`, `open` and `menu` are emitted; the Gantt instance is exposed
  * as `engine`.
  */
 import type { Id, Store } from '@flowact/data';
-import type { OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
+import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
+import { createGantt, type BarContentContext, type BarContentFactory, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttTooltipContext } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { slotColumns } from './grid.ts';
 import { defined, GANTT, given, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
@@ -24,7 +24,7 @@ const LIVE = keysOf(GANTT, 'live');
 const UPDATE = keysOf(GANTT, 'update');
 const OPTIONS = keysOf(GANTT, 'recreate', 'setter', 'update', 'live');
 
-export const Gantt = defineComponent({
+export const Gantt = /* @__PURE__ */ defineComponent({
   name: 'FsGantt',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
@@ -37,6 +37,7 @@ export const Gantt = defineComponent({
     columnState: { type: Object as PropType<ColumnState> },
     /** Controlled selection. See `GanttOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
+    collapsed: { type: Object as PropType<CollapsedRows> },
     label: { type: String },
     rowHeight: { type: Number },
     zoom: { type: String },
@@ -47,10 +48,15 @@ export const Gantt = defineComponent({
     /** The date and time inputs as the suite's own sections. See `GanttOptions.segmentedInput`. A change recreates the Gantt. */
     segmentedInput: { type: Function as PropType<Options['segmentedInput']> },
     hideNonWorking: { type: Boolean },
+    progressLine: { type: Boolean },
+    statusDates: { type: Object as PropType<Options['statusDates']> },
+    rowShading: { type: Boolean },
+    linkSelection: { type: Boolean },
+    timeRange: { type: Object as PropType<Options['timeRange']> },
     decimalDuration: { type: String as PropType<Options['decimalDuration']> },
     workDay: { type: Object as PropType<Options['workDay']> },
     gridWidth: { type: Number },
-    critical: { type: Boolean },
+    critical: { type: [Boolean, Object, String] as PropType<Options['critical']> },
     slack: { type: Boolean },
     constraints: { type: Boolean },
     unloaded: { type: Function as PropType<Options['unloaded']> },
@@ -75,6 +81,7 @@ export const Gantt = defineComponent({
     timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    dropIn: { type: Function as PropType<Options['dropIn']> },
     scheduler: { type: Object as PropType<GanttPreviewer<AnyRecord>> },
     summaryDates: { type: String as PropType<Options['summaryDates']> },
     groupBy: { type: Array as PropType<Options['groupBy']> },
@@ -90,9 +97,13 @@ export const Gantt = defineComponent({
     columnStateChange: (_: ColumnState) => true,
     zoomChange: (_: string) => true,
     selectionChange: (_: SelectionChange) => true,
+    collapsedChange: (_: CollapsedRows) => true,
+    linkSelectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const cells = createTeleports();
     const engine = shallowRef<GanttEngine | null>(null);
@@ -117,7 +128,10 @@ export const Gantt = defineComponent({
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onZoomChange: (z) => emit('zoomChange', z),
         onSelectionChange: (c) => emit('selectionChange', c),
+        onCollapsedChange: (c) => emit('collapsedChange', c),
+        onLinkSelectionChange: (c) => emit('linkSelectionChange', c),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });
     };
     const destroy = (): void => {
@@ -146,6 +160,7 @@ export const Gantt = defineComponent({
     watch(() => props.zoom, (z) => z !== undefined && engine.value?.setZoom(z));
     watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     watch(() => props.markers, (m) => engine.value?.setMarkers(m ?? []));
     watch(() => props.statusDate, (at) => engine.value?.setStatusDate(at ?? null));
     watch(() => props.layers, (l) => engine.value?.setLayers(l ?? []));

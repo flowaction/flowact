@@ -35,7 +35,7 @@ export function Files() {
             <TableBody>{shown.map((one) => <TableRow key={one.name} selected={one.name === picked}><TableCell><button type="button" className="as-text" aria-pressed={one.name === picked} onClick={() => setPicked(one.name)}>{one.name}</button></TableCell><TableCell>{one.who}</TableCell><TableCell>{dayOf(one.day)}</TableCell><TableCell align="end">{sizeOf(one.size)}</TableCell></TableRow>)}</TableBody>
           </Table></TableScroll>
         ) : <Empty><EmptyTitle>No file here</EmptyTitle><EmptyDescription>Try another folder or a shorter word.</EmptyDescription></Empty>}
-        <FileUpload aria-label="Add files" multiple list={false} hint="They stay in your browser" value={[]} onChange={(files) => setPapers([...files.map((file) => ({ name: file.name, folder: folder === 'all' ? 'plans' : folder, size: file.size / 1000, day: '2027-01-21', who: 'You' })), ...papers.filter((one) => !files.some((file) => file.name === one.name))])} />
+        <FileUpload aria-label="Add files" multiple list={false} description="They stay in your browser" value={[]} onChange={(files) => setPapers([...files.map((file) => ({ name: file.name, folder: folder === 'all' ? 'plans' : folder, size: file.size / 1000, day: '2027-01-21', who: 'You' })), ...papers.filter((one) => !files.some((file) => file.name === one.name))])} />
       </section>
       <aside aria-label="File">
         {paper ? <>

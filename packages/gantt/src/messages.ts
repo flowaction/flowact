@@ -9,6 +9,26 @@ import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits } from '@flowact/
 import { formatDuration, formatMinute, type GanttLink } from './tasks.ts';
 
 /** Replaceable texts. Dates in them are `formatMinute` text; the scale and the grid's date cells follow `GanttOptions.locale`. */
+/** The marks an output explains in its legend. */
+export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
+
+const LEGEND: Record<LegendPart, string> = {
+  task: 'Task',
+  critical: 'Critical task',
+  summary: 'Summary',
+  milestone: 'Milestone',
+  progress: 'Progress',
+  actual: 'Work done',
+  baseline: 'Baseline',
+  alternative: 'Alternative schedule',
+  slack: 'Slack',
+  deadline: 'Deadline',
+  link: 'Dependency',
+  today: 'Today',
+  statusDate: 'Status date',
+  progressLine: 'Progress line',
+};
+
 export interface GanttMessages {
   readonly timeline: string;
   readonly splitter: string;
@@ -30,13 +50,24 @@ export interface GanttMessages {
    */
   finishMoved?(before: string, after: string): string;
   linked(source: string, target: string, type: GanttLink['type']): string;
+  /** The link just chosen (`GanttOptions.linkSelection`). Optional like `moved`. */
+  linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+  /** `count` links deleted, the first from `source` to `target`. Optional like `moved`. */
+  unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
+  /** The button on a chosen link that deletes it. Optional like `moved`. */
+  readonly unlink?: string;
+  /** What a mark of the drawing is called in the legend of an output (`Scene.legend`). Optional like `moved`. */
+  legend?(part: LegendPart): string;
   cancelled(name: string): string;
   /** A keyboard link from the task named `source` started. Optional like `moved`. */
   linkMode?(source: string): string;
   /** The target and type a keyboard link would save now. Optional like `moved`. */
   linkAt?(source: string, target: string, type: GanttLink['type']): string;
-  /** Spoken description of the status date line (`GanttOptions.statusDate`). Optional like `moved`. */
-  statusDate?(at: Minute): string;
+  /**
+   * Spoken description of the status date line (`GanttOptions.statusDate`), with the `fields.projectKey` of the project
+   * whose own it is (`statusDates`). Optional like `moved`.
+   */
+  statusDate?(at: Minute, project?: string | number): string;
   /** A keyboard progress change started; `progress` is 0..1. Optional like `moved`. */
   progressMode?(bar: BarInfo, progress: number): string;
   /** Each step of a keyboard progress change. Optional like `moved`. */
@@ -139,6 +170,9 @@ export interface GanttMessages {
   readonly noConstraint?: string;
   /** The date a dated constraint holds, in the field beside the type. Optional like `moved`. */
   readonly constraintDate?: string;
+  /** The field of the second constraint and its date, with `fields.secondConstraint`. Optional like `moved`. */
+  readonly secondConstraintField?: string;
+  readonly secondConstraintDate?: string;
   /** One constraint type as the field names it. Optional like `moved`. */
   constraintName?(type: Constraint['type']): string;
   /** A dialog save of a task with no bar to name, such as one that still has no dates. Optional like `moved`. */
@@ -163,8 +197,10 @@ const actualText = (b: BarInfo, duration: (work: number) => string): string =>
       ? `, started ${dateText(b, b.actualStart)}, finished ${dateText(b, b.actualEnd, true)}`
       : `, started ${dateText(b, b.actualStart)}${b.remaining === undefined ? '' : `, ${duration(b.remaining)} remaining`}`;
 const CONSTRAINT_WORDS = { ASAP: 'as soon as possible', ALAP: 'as late as possible', SNET: 'start no earlier than', SNLT: 'start no later than', FNET: 'finish no earlier than', FNLT: 'finish no later than', MSO: 'must start on', MFO: 'must finish on' } as const;
-const constraintText = (b: BarInfo, c = b.constraint): string =>
-  `${c && c.type !== 'ASAP' ? `, ${CONSTRAINT_WORDS[c.type]}${'date' in c ? ` ${dateText(b, c.date, c.type[0] === 'F' || c.type === 'MFO')}` : ''}` : ''}${b.conflict ? ', schedule conflict' : ''}`;
+const constraintText = (b: BarInfo): string =>
+  `${[b.constraint, b.secondConstraint]
+    .map((c) => (c && c.type !== 'ASAP' ? `, ${CONSTRAINT_WORDS[c.type]}${'date' in c ? ` ${dateText(b, c.date, c.type[0] === 'F' || c.type === 'MFO')}` : ''}` : ''))
+    .join('')}${b.conflict ? ', schedule conflict' : ''}`;
 const planText = (word: string, b: BarInfo, start: Minute | undefined, end: Minute | undefined): string =>
   start === undefined || end === undefined ? '' : `, ${word} ${b.kind === 'milestone' ? dateText(b, start) : `${dateText(b, start)} to ${dateText(b, end, true)}`}`;
 /**
@@ -222,6 +258,10 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   saved: (b, n) => `Saved ${b.name}, ${datesText(b)}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
   finishMoved: (before, after) => `project finish from ${before} to ${after}`,
   linked: (a, b, t) => `Linked ${a} to ${b}, ${LINK_WORDS[t]}`,
+  linkSelected: (a, b, t) => `Link ${a} to ${b}, ${LINK_WORDS[t]}. Delete removes it, Escape lets it go.`,
+  unlinked: (n, a, b, t) => (n > 1 ? `Deleted ${n} links` : `Deleted link ${a} to ${b}, ${LINK_WORDS[t]}`),
+  unlink: 'Delete link',
+  legend: (part) => LEGEND[part],
   cancelled: (name) => `Cancelled, ${name} unchanged`,
   readOnly: (name) => `${name} is read only`,
   cannotDrop: (name) => `${name} cannot go here`,
@@ -269,9 +309,11 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   constraintField: 'Constraint',
   noConstraint: 'None',
   constraintDate: 'Constraint date',
+  secondConstraintField: 'Second constraint',
+  secondConstraintDate: 'Second constraint date',
   constraintName: (type) => CONSTRAINT_WORDS[type],
   editSaved: (name, n) => `Saved ${name}${n ? `, ${n} other ${n === 1 ? 'task moved' : 'tasks moved'}` : ''}`,
-  statusDate: (at) => `Status date ${formatMinute(at)}`,
+  statusDate: (at, project) => `Status date${project === undefined ? '' : ` of ${project}`} ${formatMinute(at)}`,
   overlap: (task, resource, start, end) => `Not saved: ${task} would overlap on ${resource}, ${formatMinute(start)} to ${formatMinute(end)}`,
   refused(r, name) {
     switch (r.kind) {

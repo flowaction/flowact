@@ -1,6 +1,7 @@
 'use client';
 
-import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type MessageScrollerProps, type Mounted } from '@flowact/ui';
+import type { MessageScrollerProps } from '@flowact/ui';
+import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted } from '@flowact/ui/internal';
 import { announce } from '@ui-sdk/core';
 import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/react/scroll-area';
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';

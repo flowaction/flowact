@@ -55,7 +55,7 @@ export { MessageScroller } from './message-scroller.tsx';
 export { PromptInput } from './prompt-input.tsx';
 export { Questionnaire } from './questionnaire.tsx';
 export { TraceStep } from './trace.tsx';
-export type { ColorPickerFormat, ColorPickerMessages, ColorPickerProps, ColorSwatch, FileRefusal, FileStatus, FileUploadMessages, FileUploadProps, NumberInputMessages, NumberInputProps, OtpInputProps, RatingMessages, RatingProps, RefusedFile, SliderMark, SliderMessages, SliderProps, SliderValue, TagsInputMessages, TagsInputProps } from '@flowact/ui';
+export type { ColorPickerFormat, ColorPickerMessages, ColorPickerProps, ColorSwatch, FileStatus, FileUploadMessages, FileUploadProps, NumberInputMessages, NumberInputProps, OtpInputProps, RatingMessages, RatingProps, SliderMark, SliderMessages, SliderProps, SliderValue, TagsInputMessages, TagsInputProps } from '@flowact/ui';
 export { ColorPicker } from './color-picker.tsx';
 export { FileUpload } from './file-upload.tsx';
 export { NumberInput } from './number-input.tsx';

@@ -1,6 +1,7 @@
 'use client';
 
-import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType, type PopoverProps, type TooltipProps } from '@flowact/ui';
+import type { PopoverProps, TooltipProps } from '@flowact/ui';
+import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import { type ComponentPropsWithRef, type ReactElement, useState } from 'react';

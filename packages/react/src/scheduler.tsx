@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * React wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the
+ * React wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
  * scheduler's setters, so its scroll and focus survive them; a new inline `filter` is a new function, so it draws (keep it stable to avoid that); `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
  * a change of an option with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. `renderEvent`
  * content and the `renderTooltip` description box render through portals, inside the caller's React tree; an `editor`
@@ -65,7 +65,7 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   latest.current = props;
   const portals = usePortals();
   /** What the scheduler shows now, so a render applies only the props that changed. */
-  const applied = useRef({ view: props.view, date: props.date, selection: props.selection });
+  const applied = useRef({ view: props.view, date: props.date, selection: props.selection, collapsed: props.collapsed });
   /** The `live` props as the scheduler last read them, so a render that passed no new one asks it for nothing. */
   const live = useRef(LIVE.map((k) => props[k]) as readonly unknown[]);
   const recreate = useRecreate([...CREATE.flatMap((k) => (k === 'groups' ? groupParts(props.groups) : [props[k]])), ...given(props, LIVE)]);
@@ -92,9 +92,11 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
       onViewChange: (v) => latest.current.onViewChange?.(v),
       onDateChange: (d) => latest.current.onDateChange?.(d),
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
-    applied.current = { view: options.view, date: options.date, selection: options.selection };
+    applied.current = { view: options.view, date: options.date, selection: options.selection, collapsed: options.collapsed };
     engine.current = scheduler;
     return () => {
       engine.current = null;
@@ -113,7 +115,8 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
     if (props.view !== a.view && props.view !== undefined && props.view !== scheduler.view) scheduler.setView(props.view);
     if (props.date !== a.date && props.date !== undefined && props.date !== scheduler.date) scheduler.setDate(props.date);
     if (props.selection !== a.selection && props.selection) scheduler.setSelection(props.selection);
-    applied.current = { view: props.view, date: props.date, selection: props.selection };
+    if (props.collapsed !== a.collapsed && props.collapsed) scheduler.setCollapsed(props.collapsed);
+    applied.current = { view: props.view, date: props.date, selection: props.selection, collapsed: props.collapsed };
     // Every render, as a render that builds the same calendar again passes a new object; the scheduler reads what it
     // holds. The resource calendars come with `resources`, which recreates.
     scheduler.setCalendars({ ...(props.calendar && { calendar: props.calendar }), ...(props.resources?.calendars && { calendars: props.resources.calendars }) });

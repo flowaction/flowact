@@ -7,11 +7,12 @@
  */
 import { cssStripes, layoutText, paginate, textDirection, type Font, type MissingGlyph, type Scene, type SceneBands, type SceneItem, type SceneOptions, type SceneRepeat, type SceneText } from '@flowact/export';
 import type { Id } from '@flowact/data';
-import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom';
+import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { gridScene } from '@flowact/grid';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';
 import { assignmentLanes, cellsIn } from '@flowact/timeline';
+import { axisExtent, itemStart } from '@flowact/virtual';
 import { eventBuffers, occurrences, type Occurrence } from './events.ts';
 import { agenda, calendarCell, columnShade, cutSides, monthGrid, offDay, shownHours, startOfWeek, timeGrid, type DaySegment, type TimeGrid } from './layout.ts';
 import { drawsBuffers, type SchedulerView } from './nav.ts';
@@ -421,7 +422,7 @@ function laneRows(c: Ctx): Body {
   const { range } = c;
   const hours = c.view !== 'resource-week';
   const width = NAME_PX + tl.width;
-  const height = TICKS_PX + tl.rows.length * tl.rowPx;
+  const height = TICKS_PX + axisExtent(tl.axis);
   const p = painter(c, width);
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
@@ -432,33 +433,38 @@ function laneRows(c: Ctx): Body {
   const decor: SceneItem[] = [p.rect(0, 0, width, height, c.color('--fs-sched-bg')), p.rect(0, TICKS_PX - 1, width, 1, lineColor)];
   for (const t of ticks) decor.push(p.rect(NAME_PX + t.x, 0, 1, TICKS_PX - 1, lineColor));
   const rows = tl.rows.map((row, i): SceneItem => {
-    const y = TICKS_PX + i * tl.rowPx;
-    decor.push(p.rect(0, y + tl.rowPx - 1, width, 1, lineColor));
-    for (let a = 0; a < tl.width; a += cw) decor.push(p.rect(NAME_PX + a, y, 1, tl.rowPx - 1, lineColor));
-    for (const s of row.shade) decor.push(...p.shade(NAME_PX + s.x, y, s.width, tl.rowPx - 1));
-    for (const f of row.free?.() ?? []) decor.push(p.rect(NAME_PX + tl.x(f.start * MINUTE), y, tl.x(f.end * MINUTE) - tl.x(f.start * MINUTE), tl.rowPx - 1, c.color('--fs-sched-free')));
+    const y = TICKS_PX + itemStart(tl.axis, i);
+    const rowHeight = itemStart(tl.axis, i + 1) - itemStart(tl.axis, i);
+    const top = y + 2 + tl.head(i);
+    if (tl.head(i)) decor.push(p.rect(0, y, width, rowHeight - 1, c.token('--fs-surface-1', DAY_ROW)));
+    decor.push(p.rect(0, y + rowHeight - 1, width, 1, lineColor));
+    for (let a = 0; a < tl.width; a += cw) decor.push(p.rect(NAME_PX + a, y, 1, rowHeight - 1, lineColor));
+    for (const s of row.shade) decor.push(...p.shade(NAME_PX + s.x, y, s.width, rowHeight - 1));
+    for (const f of row.free?.() ?? []) decor.push(p.rect(NAME_PX + tl.x(f.start * MINUTE), y, tl.x(f.end * MINUTE) - tl.x(f.start * MINUTE), rowHeight - 1, c.color('--fs-sched-free')));
+    const indent = (row.group?.level ?? 0) * 14;
     const r = tl.layout[i]!;
     const from = tl.days?.[i] ?? range.from;
     const to = days ? from + DAY : range.to;
     for (const s of blocks) {
       const [a, b] = [tl.x(Math.max(s.from, from) - from + range.from), tl.x(Math.min(s.to, to) - from + range.from)];
-      if (b > a) decor.push(p.blocked(NAME_PX + a, y, b - a, tl.rowPx - 1));
+      if (b > a) decor.push(p.blocked(NAME_PX + a, y, b - a, rowHeight - 1));
     }
-    for (const b of r.buffers ?? []) decor.push(p.buffer(b.occurrence, NAME_PX + b.x, y + 2 + b.lane * lane, b.width, lane - 2));
+    for (const b of r.buffers ?? []) decor.push(p.buffer(b.occurrence, NAME_PX + b.x, top + b.lane * lane, b.width, lane - 2));
     const cell: SceneItem[] = r.items.map((item) => {
       const o = item.occurrence;
       const before = o.start < from;
       const after = o.end > to;
-      const box = { x: NAME_PX + item.x, y: y + 2 + item.lane * lane, width: item.width, height: lane - 2 };
+      const box = { x: NAME_PX + item.x, y: top + item.lane * lane, width: item.width, height: lane - 2 };
       const text = p.mark(o, o.allDay || (days && before) ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
       const name = !days ? `${c.label(o)}, ${row.name}` : before || after ? `${c.label(o)}, ${msgs.continues(fmt.dayLong(from), before, after)}` : c.label(o);
       return p.event(o, box, 'timeline', () => (box.width < MIN_TEXT_PX ? [] : p.text(text, box.x + 7, box.y + (box.height - EVENT_LINE) / 2, { size: 12, fill: c.color('--fs-sched-ev-fg'), maxWidth: box.width - 11 - (after ? 3 : 0), line: EVENT_LINE, auto: true })), name, { before, after });
     });
+    for (const t of tl.totals(i)) cell.push(...p.text(t.text, NAME_PX + t.x + 5, y + 5, { size: 11, fill: c.token('--fs-muted-fg', MUTED), maxWidth: t.width - 9 }));
     for (const m of r.more) {
       const span = `${row.name}, ${when(c, Math.min(...m.items.map((o) => o.start)), Math.max(...m.items.map((o) => o.end)), false)}`;
-      cell.push(p.more(m.items.length, { x: NAME_PX + m.x, y: y + 2 + tl.lanes * lane, width: m.width, height: MORE_PX - 2 }, msgs.moreEvents(m.items.length, span)));
+      cell.push(p.more(m.items.length, { x: NAME_PX + m.x, y: top + tl.lanes * lane, width: m.width, height: MORE_PX - 2 }, msgs.moreEvents(m.items.length, span)));
     }
-    return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.text(row.name, 8, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16, auto: true }) }, { kind: 'group', role: 'cell', items: cell }] };
+    return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.text(row.name, 8 + indent, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 - indent, auto: true }) }, { kind: 'group', role: 'cell', items: cell }] };
   });
   decor.push(p.rect(NAME_PX - 1, 0, 1, height, lineColor));
   const head: SceneItem = {
@@ -473,7 +479,7 @@ function laneRows(c: Ctx): Body {
     width,
     height,
     items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [head, ...rows] }],
-    bands: { rows: tl.rows.map((_, i) => TICKS_PX + (i + 1) * tl.rowPx).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(NAME_PX + t.x)) },
+    bands: { rows: tl.rows.map((_, i) => TICKS_PX + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(NAME_PX + t.x)) },
     repeat: { top: TICKS_PX, start: NAME_PX },
     pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, TICKS_PX],
   };

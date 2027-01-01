@@ -3,6 +3,8 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { evenKeys, isOrderKey, keyBetween, keysBetween, type RankField, type RankOrder } from '@flowact/dom';
+
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
 export type ApplyResult<R> = {
@@ -254,6 +256,7 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
     readonly label?: string;
     readonly selection?: readonly Id[];
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
     readonly messages?: Partial<KanbanMessages>;
@@ -338,17 +341,6 @@ export interface MoveTarget {
     readonly index: number;
 }
 
-export interface RankField<R> extends RecordField<R, string> {
-    readonly order?: RankOrder;
-}
-
-export interface RankOrder {
-    valid(rank: string): boolean;
-    compare(a: string, b: string): number;
-    between(a: string | null, b: string | null, n: number): string[];
-    even(n: number): string[];
-}
-
 export interface WipBreach {
     readonly scope: 'column' | 'cell';
     readonly column: Scalar;
@@ -373,15 +365,7 @@ export declare function createKanban<R>(container: HTMLElement, options: KanbanO
 
 export declare function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): Board<R>;
 
-export declare function evenKeys(n: number): string[];
-
-export declare function isOrderKey(key: unknown): key is string;
-
 export declare function kanbanCard<R>(parts: CardParts<R>): (el: HTMLElement) => CardView<R>;
 
 export declare function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>): Scene;
-
-export declare function keyBetween(a: string | null, b: string | null): string;
-
-export declare function keysBetween(a: string | null, b: string | null, n: number): string[];
 ```

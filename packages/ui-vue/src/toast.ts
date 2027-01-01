@@ -1,4 +1,5 @@
-import { buttonAttrs, CLASS, mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster, type ToastApi, type ToastMessages, type ToastPosition } from '@flowact/ui';
+import { buttonAttrs, CLASS, type ToastApi, type ToastMessages, type ToastPosition } from '@flowact/ui';
+import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/vue/toast';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 
@@ -22,7 +23,7 @@ const CLOSE = buttonAttrs({ size: 'xs', variant: 'ghost' });
 type Item = Parameters<typeof toastTone>[0] extends infer T ? { type: T; action?: unknown; dismissible?: boolean } : never;
 
 /** Where toasts show. Place it once, near the root of the app. */
-export const Toaster = defineComponent({
+export const Toaster = /* @__PURE__ */ defineComponent({
   name: 'FsToaster',
   props: {
     toaster: { type: Function as unknown as PropType<ToastApi<ToastContent>>, default: undefined },
@@ -30,7 +31,7 @@ export const Toaster = defineComponent({
     limit: { type: Number, default: 3 },
     expanded: Boolean,
     /** The key that moves focus to the newest toast and back; null for none. */
-    shortcut: { type: String as PropType<string | null>, default: undefined },
+    shortcut: { type: [String, Boolean] as PropType<string | false>, default: undefined },
     messages: Object as PropType<Partial<ToastMessages>>,
   },
   setup: (props) => () => {
@@ -44,7 +45,7 @@ export const Toaster = defineComponent({
         ...toastSide(props.position),
         maxVisible: props.limit,
         expanded: props.expanded,
-        ...(props.shortcut !== undefined && { shortcut: props.shortcut }),
+        ...(props.shortcut !== undefined && { shortcut: props.shortcut || null }),
         pendingAnnouncement: texts.pending,
       },
       {

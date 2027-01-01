@@ -3,9 +3,9 @@
  * an editor fills the element it is given and reads its draft, as a card view fills its card element.
  */
 import type { FieldOf, Id, Relation, RelationField, Scalar, Store } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { isFloating, type DurationField, type TimeField } from '@flowact/time';
-import { changedValue, createDurationEditor, createRangeEditor, createTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
+import { changedValue, createDurationEditor, createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { access } from './board.ts';
 import { icon, type IconMap } from './icons.ts';
 import type { KanbanMessages } from './messages.ts';
@@ -129,7 +129,7 @@ export function fieldEditor<R>(el: HTMLElement, { record, fields }: CardEditorCo
       const { time: from, end: to } = f;
       const was = { start: from.read(record, zone) ?? null, end: to.read(record, zone) ?? null };
       const floating = { start: notation(from), end: notation(to) };
-      const range = createRangeEditor(doc.createElement('div'), { label: f.label, ...was, dateOnly: from.dateOnly, zone, recordZone: { start: from.zone?.(record), end: to.zone?.(record) }, floating, ...host, messages });
+      const range = createPlainRangeEditor(doc.createElement('div'), { label: f.label, ...was, dateOnly: from.dateOnly, zone, recordZone: { start: from.zone?.(record), end: to.zone?.(record) }, floating, ...host, messages });
       labeled(f, range.element, 'div');
       return (next) => {
         const r = entered(range.element, range.read());
@@ -142,7 +142,7 @@ export function fieldEditor<R>(el: HTMLElement, { record, fields }: CardEditorCo
     if (f.time) {
       const field = f.time;
       const was = field.read(record, zone) ?? null;
-      const editor = createTimeEditor(doc.createElement('div'), { label: f.label, value: was, dateOnly: field.dateOnly, zone, recordZone: field.zone?.(record), floating: notation(field), ...host, messages });
+      const editor = createPlainTimeEditor(doc.createElement('div'), { label: f.label, value: was, dateOnly: field.dateOnly, zone, recordZone: field.zone?.(record), floating: notation(field), ...host, messages });
       labeled(f, editor.element);
       return (next) => {
         const v = changedValue(entered(editor.element, editor.read()), was);

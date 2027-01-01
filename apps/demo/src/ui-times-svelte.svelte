@@ -71,6 +71,12 @@
       <Button type="reset">Reset</Button>
     </section>
   </form>
+  <form id="periods" class="ui-fields" onsubmit={submitted}>
+    <DatePicker aria-label="US week" unit="week" locale="en-US" name="us" defaultValue="2026-12-30" onChange={said('us')} />
+    <DatePicker aria-label="ISO week" unit="week" locale="en-GB" name="iso" min="2026-12-02" max="2027-01-13" defaultValue="2026-12-30" onChange={said('iso')} />
+    <Calendar aria-label="Open week" unit="week" locale="en-GB" name="open" defaultValue="2026-12-30" onChange={said('open')} />
+    <MonthPicker aria-label="Quarter" unit="quarter" name="quarter" max="2027-05" defaultValue="2026-11" onChange={said('quarter')} />
+  </form>
   <Form id="fields" class="ui-fields" onSubmit={said('fields')}>
     <Field label="Ship by" name="ship" required><DatePicker /></Field>
     <Field label="Stay" name="stay" required><DatePicker range /></Field>
@@ -117,7 +123,7 @@
     <Button onPress={() => controller.scrollToIndex(9999)}>Go to the end</Button>
     <Button onPress={() => (lines = lines.slice(0, 5))}>Keep five</Button>
     <Button onPress={() => (lines = [...makeOlder(10), ...lines])}>Ten above</Button>
-    <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onEndReached={() => change('end', String(lines.length))}>
+    <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onReachEnd={() => change('end', String(lines.length))}>
       {#snippet children(line, index)}
         <div class="ui-line">
           <b>{index + 1}</b> {line.text} <button type="button">Open {line.id}</button>

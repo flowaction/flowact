@@ -1,20 +1,7 @@
 'use client';
 
-import {
-  adoptWith,
-  hasPanel,
-  holdsPage,
-  mountChevron,
-  navigate,
-  NAVIGATION_CLASS as CLASS,
-  NAVIGATION_MESSAGES,
-  NAVIGATION_STYLE,
-  navigationKey,
-  navigationTop as look,
-  watchNarrow,
-  type NavigationLink as Link,
-  type NavigationMenuItem as Item,
-  type NavigationMenuProps, safeHref } from '@flowact/ui';
+import { mountChevron, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuProps } from '@flowact/ui';
+import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop as look, watchNarrow, safeHref } from '@flowact/ui/internal';
 import {
   NavigationMenu as Root,
   NavigationMenuContent,

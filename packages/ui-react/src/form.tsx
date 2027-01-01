@@ -1,6 +1,7 @@
 'use client';
 
-import { FORM_CLASS, FORM_START, mountForm, type FormProps, type FormValues, type Mounted } from '@flowact/ui';
+import type { FormProps, FormValues } from '@flowact/ui';
+import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';
 
 export function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>) {

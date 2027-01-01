@@ -1,6 +1,7 @@
 <!-- Dialog, and Sheet when `side` says so. -->
 <script lang="ts">
-  import { closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs, type DialogProps, type SheetSide } from '@flowact/ui';
+  import type { DialogProps, SheetSide } from '@flowact/ui';
+  import { closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
   import { createDialogController, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/svelte/dialog';
   import type { Snippet } from 'svelte';
 

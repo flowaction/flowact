@@ -18,14 +18,16 @@
  * the page apply every reported one, `?open` adds an open handler and `?open=prevent` one that also stops the graph's
  * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
  * callbacks were given.
+ * `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type LayoutGraph } from '@flowact/graph';
+import { layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
 import { customMessages, GRAPH, LOCALE, PERT } from './messages.ts';
+import { menuOption } from './menu-demo.ts';
 
 export interface GridNode {
   readonly id: number;
@@ -109,6 +111,8 @@ export const onOpen = (open: OpenInfo<Node>): void => {
   opens.push({ id: open.id, part: open.part, type: open.event.type, name: nodeText(open.record) });
   if (params.get('open') === 'prevent') open.event.preventDefault();
 };
+/** Views the graph reported, in order. */
+export const views: GraphView[] = [];
 /** `?node=controls`: the vanilla page draws a button and a text field in every node, as an app with its own controls does. */
 export const nodeControls = params.get('node') === 'controls';
 /** `?selection=1,2`: the ids the page holds as the controlled selection, undefined without it. */
@@ -120,7 +124,10 @@ const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) 
 const signals = {
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
+  onViewChange: (view: GraphView) => void views.push(view),
+  ...(params.has('box') && { boxSelection: true }),
   ...(params.has('open') && { onOpen }),
+  ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),
@@ -169,5 +176,7 @@ export interface GraphDemo {
   locale(locale: string): void;
   /** Shows these nodes as selected, through the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
+  /** Sets `filter` and `view` as an app does, through the props on the wrapper pages. */
+  set(props: Pick<GraphOptions<Node>, 'filter' | 'view'>): void;
   unmount(): void;
 }

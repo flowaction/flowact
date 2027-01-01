@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, TABS_STYLE, tabsAttrs, tabsClass, type TabsProps } from '@flowact/ui';
+  import type { TabsProps } from '@flowact/ui';
+  import { adoptWith, TABS_STYLE, tabsAttrs, tabsClass } from '@flowact/ui/internal';
   import { Tabs, TabsList, TabsTab } from '@ui-sdk/svelte/tabs';
   import { setContext, type Component, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

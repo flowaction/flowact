@@ -3,7 +3,7 @@
  * `toPdf`. It draws from the screen's own layout of the last draw (scale, lane layouts, dependency lines, load cells),
  * so every box sits where the screen draws it, without the screen's scrolling: every lane and the whole range.
  */
-import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom';
+import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { cssStripes, layoutText, textDirection, type Font, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText } from '@flowact/export';
 import { overAllocated, type Minute } from '@flowact/scheduling';
 import { cellsIn, nonWorkingRuns, scaleWidth, spanX, type TickCell } from '@flowact/timeline';

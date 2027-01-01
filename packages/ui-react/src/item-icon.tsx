@@ -1,6 +1,6 @@
 'use client';
 
-import { mountSvg } from '@flowact/ui';
+import { mountSvg } from '@flowact/ui/internal';
 import type { ReactNode } from 'react';
 
 /** The icon of a data item: SVG path data or trusted markup as text, or an element such as an icon component. */

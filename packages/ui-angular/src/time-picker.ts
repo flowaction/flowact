@@ -1,4 +1,5 @@
-import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateHandle, type DateState, type DateTimeMessages, type MonthMessages, type PickerPreset, type TimeMessages } from '@flowact/ui';
+import type { DateTimeMessages, MonthMessages, PickerPreset, TimeMessages } from '@flowact/ui';
+import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, Directive, input } from '@angular/core';
 import { PickerField } from './date-picker.ts';
 import { given } from './part.ts';
@@ -61,6 +62,8 @@ export class DateTimePicker extends Timed<DateTimeMessages> {
 /** A month of a year. Values are `YYYY-MM`. */
 @Component({ selector: 'fs-month-picker', template: '', host: { class: 'fs-month-picker' } })
 export class MonthPicker extends Sized<MonthMessages> {
+  /** With `'quarter'` it picks a quarter and the value is its first month. */
+  readonly unit = input<'month' | 'quarter'>();
   readonly isMonthDisabled = input<(month: string) => boolean>();
   readonly placeholder = input<string>();
 
@@ -69,6 +72,6 @@ export class MonthPicker extends Sized<MonthMessages> {
   }
 
   protected override more(): DateState {
-    return { ...super.more(), ...(given({ isMonthDisabled: this.isMonthDisabled(), placeholder: this.placeholder() }) as DateState) };
+    return { ...super.more(), ...(given({ unit: this.unit(), isMonthDisabled: this.isMonthDisabled(), placeholder: this.placeholder() }) as DateState) };
   }
 }

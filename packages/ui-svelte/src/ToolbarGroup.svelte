@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { TOOLBAR_CLASS, type ToolbarGroupProps } from '@flowact/ui';
+  import type { ToolbarGroupProps } from '@flowact/ui';
+  import { TOOLBAR_CLASS } from '@flowact/ui/internal';
   import { ToolbarGroup } from '@ui-sdk/svelte/toolbar';
   import type { Snippet } from 'svelte';
 

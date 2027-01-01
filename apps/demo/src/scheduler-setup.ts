@@ -15,7 +15,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime, Weekday } from '@flowact/recurrence';
-import { schedulerGridView, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -24,6 +24,8 @@ import { JIRA_DATE, jiraFields, jiraIssues, jiraWriter, type JiraIssue } from '.
 import { afternoons, ANCHOR, assign, bufferFields, CALENDARS, fields, LUNCH, makeEvents, makePeople, withBuffers, writer, type Ev, type Person } from './scheduler-scenario.ts';
 import type { TimeEditorMessages } from '@flowact/time-editor';
 import { customMessages, SCHEDULER, TIME } from './messages.ts';
+import { dragInOption } from './drag-in-demo.ts';
+import { menuOption } from './menu-demo.ts';
 
 export type Row = Ev | JiraIssue;
 
@@ -42,7 +44,15 @@ const now = () => (ANCHOR + 10.5 * 3_600_000) as WallTime;
  * `?refuse=store` refuses any write that does, from the store (`refuseOverlap` of `@flowact/scheduling`).
  */
 const people = Number(params.get('resources') ?? 0);
-export const resources = createStore<Person>({ getId: (p) => p.id, records: makePeople(people) });
+/**
+ * `?teams=N` puts the people in N teams, each a resource above its people (`SchedulerResources.parent`); `?folded=t0,t1`
+ * starts with those folded.
+ */
+const teams = Number(params.get('teams') ?? 0);
+export const resources = createStore<Person>({
+  getId: (p) => p.id,
+  records: teams ? [...Array.from({ length: teams }, (_, i) => ({ id: `t${i}`, name: `Team ${i + 1}` })), ...makePeople(people).map((p, i) => ({ ...p, team: `t${i % teams}` }))] : makePeople(people),
+});
 /**
  * `?buffers=1` reads travel and setup time around each event (`EventFields.bufferBefore`): the generated events take
  * some, the default editor shows the two minute fields, and `?refuse=store` gives the store hook the held span.
@@ -199,11 +209,16 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   ...(params.has('open') && { onOpen }),
+  ...menuOption,
+  ...(params.has('narrow') && { narrow: { width: Number(params.get('narrow')!.split(',')[0]), view: params.get('narrow')!.split(',')[1] as SchedulerView } }),
+  ...dragInOption(({ id, title }) => ({ id, title }) as Row),
   ...(params.has('grid') && { gridView: schedulerGridView<Row>(jira ? [{ id: 'key', header: 'Key', width: 100, value: (r) => ('key' in r ? r.key : r.id) }] : []) }),
   ...(between && { member: { field: calendar, key: 'a' } }),
   ...(customMessages && { messages: SCHEDULER, timeEditorMessages: TIME }),
   onViewChange: (v) => void navLog.push(`view ${v}`),
   onDateChange: (d) => void navLog.push(`date ${d}`),
+  ...(params.has('folded') && { collapsed: { ids: params.get('folded')!.split(',') } }),
+  onCollapsedChange: ({ ids }) => void navLog.push(`collapsed ${ids.join(',')}`),
   ...(customEditor && { editor: domEditor }),
   ...(listEditor && { editor: domListEditor }),
   ...(people > 0 && {
@@ -217,6 +232,9 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
       slots: params.get('slots') === '1',
       refuseOverlap: params.get('overlap') === '1',
       fillDays: params.get('fill') === '1',
+      ...(teams > 0 && {
+        parent: (p: Person) => p.team,
+      }),
     },
   }),
 };
@@ -291,6 +309,8 @@ export interface SchedulerDemo {
   filter(text?: string): void;
   /** Shows these records as selected: `setSelection`, or the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
+  /** The folded resource groups: `setCollapsed`, or the `collapsed` prop on the wrapper pages. */
+  collapsed(rows: CollapsedRows): void;
   /** Wrapper pages only: passes `shoutedResources` as a new `resources` prop. */
   shout?(): void;
   /** Wrapper pages only: passes these texts as a new `timeEditorMessages` prop. */

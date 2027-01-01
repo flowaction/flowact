@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle, type ColorPickerProps } from '@flowact/ui';
+  import { mountChevron, type ColorPickerProps } from '@flowact/ui';
+  import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
   import { ColorPicker, ColorPickerArea, ColorPickerAreaThumb, ColorPickerEyeDropper, ColorPickerInput, ColorPickerSlider, ColorPickerSliderThumb, ColorPickerSwatch, ColorPickerSwatches, ColorPickerSwatchItem } from '@ui-sdk/svelte/color-picker';
   import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/svelte/popover';
   import { untrack } from 'svelte';

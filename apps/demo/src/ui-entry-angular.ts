@@ -3,7 +3,7 @@ import { Banner, BannerActions, Button, Dialog, Field, Form, Input, Link, Masked
 import { Component, provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { findPeople, FIXED, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
+import { FAR, findPeople, FIXED, loadFar, MENTION_WORDS, order, PEOPLE, PLACES, ROOMS, TEAM, type Room } from './ui-entry-setup.ts';
 import { sent } from './ui-inputs-setup.ts';
 
 @Component({
@@ -42,6 +42,9 @@ import { sent } from './ui-inputs-setup.ts';
       <h2>TreeSelect</h2>
       <fs-tree-select [aria]="{ 'aria-label': 'Place' }" [items]="PLACES" [value]="place()" (valueChange)="set('place', place, $event)" clearable />
       <fs-tree-select [aria]="{ 'aria-label': 'Places' }" [items]="PLACES" multiple [value]="places()" (valueChange)="set('places', places, $event)" placeholder="Anywhere" />
+      <fs-tree-select [aria]="{ 'aria-label': 'Find a place' }" [items]="PLACES" searchable (valueChange)="note('found', $event)" />
+      <fs-tree-select [aria]="{ 'aria-label': 'Find places' }" [items]="PLACES" searchable multiple checkStrategy="trunk" [defaultValue]="['moon']" (valueChange)="note('founds', $event)" />
+      <fs-tree-select [aria]="{ 'aria-label': 'Find far' }" [items]="far()" [loadChildren]="loadFar" searchable multiple (valueChange)="note('far', $event)" />
       <fs-tree-select [aria]="{ 'aria-label': 'Leaf only' }" [items]="PLACES" leavesOnly (valueChange)="note('leaf', $event)" size="sm" />
       <fs-tree-select [aria]="{ 'aria-label': 'Unknown' }" [items]="PLACES" [defaultValue]="['mars']" [labelFor]="mars" readOnly />
       <fs-tree-select [aria]="{ 'aria-label': 'Tree off' }" [items]="PLACES" [defaultValue]="['moon']" disabled />
@@ -75,6 +78,8 @@ class PageComponent {
   readonly busy = signal(false);
   readonly rooms = signal(ROOMS);
   readonly place = signal<readonly string[]>(['lyon']);
+  readonly far = signal(FAR);
+  readonly loadFar = loadFar((next) => this.far.set(next));
   readonly places = signal<readonly string[]>([]);
   readonly mars = (value: string): string | undefined => (value === 'mars' ? 'Mars' : undefined);
   readonly search = (query: string): void => {

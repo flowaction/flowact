@@ -1,8 +1,8 @@
 /** UI kit inputs, Vue: the sections of ui-inputs-react.tsx. */
-import { Button, ColorPicker, Field, FileUpload, Form, NumberInput, OtpInput, Rating, Slider, TagsInput, type FormValues, type RefusedFile } from '@flowact/ui-vue';
+import { Button, ColorPicker, Field, FileUpload, Form, NumberInput, OtpInput, Rating, Slider, TagsInput, type FormValues, type RejectedFile } from '@flowact/ui-vue';
 import { createApp, defineComponent, h, shallowRef } from 'vue';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, statusOf, tidy } from './ui-inputs-setup.ts';
+import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, fileStatus, tidy } from './ui-inputs-setup.ts';
 
 const Page = defineComponent({
   setup() {
@@ -72,8 +72,8 @@ const Page = defineComponent({
         ]),
         h('section', { id: 'files' }, [
           h('h2', 'FileUpload'),
-          h(FileUpload, { 'aria-label': 'Attachments', modelValue: files.value, 'onUpdate:modelValue': (next: readonly File[]) => (change('files', names(next)), (files.value = next)), onRefuse: (next: readonly RefusedFile[]) => change('refused', next.map((one) => one.reasons.join(' ')).join('+')), multiple: true, maxFiles: 6, accept: 'image/*,.pdf,.txt,.csv', maxSize: 100_000, minSize: 1, validate: noDraft, statusOf: statusOf, hint: 'Pictures and texts, up to 100 kB' }),
-          h(FileUpload, { 'aria-label': 'Picture', variant: 'button', accept: ['image/*'], capture: 'user', hint: 'One picture' }),
+          h(FileUpload, { 'aria-label': 'Attachments', modelValue: files.value, 'onUpdate:modelValue': (next: readonly File[]) => (change('files', names(next)), (files.value = next)), onReject: (next: readonly RejectedFile[]) => change('refused', next.map((one) => one.reasons.join(' ')).join('+')), multiple: true, maxFiles: 6, accept: 'image/*,.pdf,.txt,.csv', maxSize: 100_000, minSize: 1, validate: noDraft, fileStatus, description: 'Pictures and texts, up to 100 kB' }),
+          h(FileUpload, { 'aria-label': 'Picture', variant: 'button', accept: ['image/*'], capture: 'user', description: 'One picture' }),
           h(FileUpload, { 'aria-label': 'Folder', variant: 'button', directory: true, list: false }),
           h(FileUpload, { 'aria-label': 'French file', messages: FILE_WORDS, preview: false }),
           h(FileUpload, { 'aria-label': 'Files off', variant: 'button', disabled: true }),

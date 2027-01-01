@@ -11,6 +11,7 @@ import {
   type Assignment,
   taskTimes,
   type Constraint,
+  type CriticalMeasure,
   type DateField,
   type LinkType,
   type Minute,
@@ -34,7 +35,7 @@ import {
 import type { TaskBaseline } from './baseline.ts';
 import { dateText, type DateFields, type DateTextOptions, type TimeField } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, formatSignedDuration, type DurationUnits } from '@flowact/time-editor';
-import { scaleWidth, spanX, timeScale, ZOOM_LEVELS, type TimeScale, type TimeUnit, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { shiftWork } from './edit.ts';
 
 /**
@@ -53,12 +54,6 @@ export type GanttFields<R> = TaskFieldMap<R> & {
    */
   readonly baselines?: FieldOf<R, readonly TaskBaseline[] | undefined> | RecordField<R, readonly TaskBaseline[]> | ((record: R, zone: string) => readonly TaskBaseline[] | undefined);
   readonly deadline?: DateField<R> | TimeField<R>;
-  /**
-   * Which project the record belongs to (`ScheduleTask.projectKey`), as a key or read from the record. With it,
-   * `critical` and `slack` give each project the marks and the slack it has alone; a record with no value takes its
-   * parent's, so a key on each top-level summary is enough. Never written.
-   */
-  readonly projectKey?: FieldOf<R, string | number | undefined> | ((r: R) => string | number | undefined);
   /** Whether a dated task or milestone is also drawn on each summary row above it. Never written. */
   readonly rollup?: FieldOf<R, boolean | undefined> | ((r: R) => boolean | undefined);
   /** Whether the record has children the store does not hold yet, which expanding it loads. Never written. */
@@ -520,6 +515,51 @@ export interface CriticalOptions {
    * in the pass at all, as before this option existed.
    */
   readonly unloaded?: UnloadedReader;
+  /** Which tasks are critical (`ScheduleInput.critical`). Default no slack. */
+  readonly critical?: CriticalMeasure;
+  /** The status date of a project without one in `statusDates`. Read only with `statusDates`. */
+  readonly statusDate?: Minute;
+  /** The status date of each project. With it the pass also reads what has happened (`ScheduleTask.actual`). */
+  readonly statusDates?: ReadonlyMap<string | number, Minute>;
+}
+
+/** The project key a record holds itself. */
+export const ownProject = <R>(r: R, { fields, read }: TaskReader<R>): string | number | undefined =>
+  typeof fields.projectKey === 'function' ? fields.projectKey(r) : read<string | number>(r, fields.projectKey);
+
+/** The project of a record as the engine takes it: its own key, or its nearest ancestor's that has one. */
+export function projectOf<R>(source: Pick<RowSource<R>, 'get'>, reader: TaskReader<R>, id: Id): string | number | undefined {
+  const seen = new Set<Id>();
+  for (let at: Id | undefined = id; at !== undefined && !seen.has(at); ) {
+    seen.add(at);
+    const r = source.get(at);
+    if (r === undefined) return undefined;
+    const key = ownProject(r, reader);
+    if (key !== undefined) return key;
+    at = reader.read<Id>(r, reader.fields.parent);
+  }
+  return undefined;
+}
+
+/** Rows `[from, to)` that share one status date; `project` where the date is that project's own. */
+export interface StatusRun {
+  readonly from: number;
+  readonly to: number;
+  readonly at: Minute;
+  readonly project?: string | number;
+}
+
+/** The status date of each row of `[from, to)`, neighbours of one project joined and rows without a date left out. */
+export function statusRuns(from: number, to: number, of: (row: number) => { readonly at: Minute | null; readonly project?: string | number }): StatusRun[] {
+  const out: { from: number; to: number; at: Minute; project?: string | number }[] = [];
+  for (let i = from; i < to; i++) {
+    const { at, project } = of(i);
+    const last = out.at(-1);
+    if (at === null) continue;
+    if (last?.to === i && last.at === at && last.project === project) last.to = i + 1;
+    else out.push({ from: i, to: i + 1, at, ...(project !== undefined && { project }) });
+  }
+  return out;
 }
 
 /**
@@ -543,20 +583,23 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
     const end = times.end(r);
     const parent = read<Id>(r, fields.parent);
     const constraint = read<Constraint>(r, fields.constraint);
+    const secondConstraint = read<Constraint>(r, fields.secondConstraint);
     const calendar = reader.calendarKey(r);
     const kind = reader.kind(r);
-    const key = fields.projectKey;
-    const projectKey = typeof key === 'function' ? key(r) : read<string | number>(r, key);
+    const projectKey = ownProject(r, reader);
+    const actual = options.statusDates && times.actual(r);
     if (start !== undefined) first = Math.min(first, start);
     const base = {
       id,
       ...(parent !== undefined && { parent }),
       ...(projectKey !== undefined && { projectKey }),
       ...(constraint !== undefined && { constraint }),
+      ...(secondConstraint !== undefined && { secondConstraint }),
       ...(calendar !== undefined && { calendar }),
       ...(start !== undefined && { start }),
       ...(end !== undefined && { end }),
-      ...((inactive.has(id) || isUnscheduled(kind, start, end, times.duration(r))) && { unscheduled: true }),
+      ...(actual && { actual }),
+      ...((inactive.has(id) || isUnscheduled(kind, start ?? actual?.start, end ?? actual?.end, times.duration(r))) && { unscheduled: true }),
       ...(start !== undefined && times.manual(r) && { fixedStart: start }),
     };
     let duration = times.duration(r);
@@ -593,7 +636,7 @@ export function scheduleStore<R>(source: RowSource<R>, reader: TaskReader<R>, li
   }
   const project = options.project ?? (Number.isFinite(first) ? { start: first as Minute } : null);
   if (!project) return null;
-  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve' });
+  const result = schedule({ tasks, links: engineLinks, project, calendar: options.calendar, calendars: reader.calendars, gaps: 'preserve', ...(options.critical && { critical: options.critical }), ...(options.statusDates && { statusDates: options.statusDates, ...(options.statusDate !== undefined && { statusDate: options.statusDate }) }) });
   // A stand-in is not a task of the store, so it is taken out of the answer: an app that walks `tasks` and looks each
   // id up finds every one of them. Its link ids stay, named after the waiting task, which the store does hold.
   if (!stand.size || !result.ok) return result;
@@ -763,6 +806,74 @@ export function dayBox(scale: TimeScale, t: Minute): { readonly x: number; reado
 
 /** A started task with no count of the work left and no status date: a mark this wide at its actual start. */
 export const ACTUAL_MARK = 4;
+
+/**
+ * `auto` with its fixed sides from `range`, each at the edge of its cell of `unit`. A range that leaves nothing is one
+ * cell wide.
+ */
+export function fixedRange(auto: { readonly start: Minute; readonly end: Minute }, range: { readonly from?: Minute; readonly to?: Minute } | undefined, unit: UnitStep, weekStart: number, calendarSystem?: string): { readonly start: Minute; readonly end: Minute } {
+  const cell = (t: Minute): Minute => unitStart(unit, t, weekStart, calendarSystem);
+  let start = range?.from === undefined ? auto.start : cell(range.from);
+  let end = range?.to === undefined ? auto.end : cell(range.to) === range.to ? range.to : addUnits(unit, cell(range.to), 1, calendarSystem);
+  if (end <= start) {
+    if (range?.from === undefined) start = addUnits(unit, end, -1, calendarSystem);
+    else end = addUnits(unit, start, 1, calendarSystem);
+  }
+  return { start, end };
+}
+
+/** What the progress line reads of one row: the parts of `BarInfo` that say when the task is and what is done. */
+export interface ProgressPoint {
+  readonly kind: TaskSpan['kind'];
+  readonly start: Minute;
+  readonly end: Minute;
+  readonly progress?: number;
+  readonly actualStart?: Minute;
+  readonly actualEnd?: Minute;
+  readonly remaining?: number;
+  readonly inactive?: boolean;
+  /** A split task's segments. */
+  readonly parts?: readonly Segment[];
+}
+
+/**
+ * The content x the work of a task has reached, against the status date: before the line in time when it is behind,
+ * past it when it is ahead, and `undefined` when it is on it. On the line are a finished task due by then, a task that
+ * is not due to start and has not, and a row that carries no work of its own, a summary or an inactive one.
+ */
+function reachedX(scale: TimeScale, p: ProgressPoint, calendar: WorkCalendar, statusDate: Minute): number | undefined {
+  if (p.kind === 'summary' || p.inactive) return undefined;
+  const share = p.actualEnd !== undefined ? 1 : p.progress;
+  if (share !== undefined && share >= 1) {
+    const end = p.actualEnd ?? p.end;
+    return end > statusDate ? xOf(scale, end) : undefined;
+  }
+  if (!share && p.actualStart === undefined) return p.start < statusDate ? xOf(scale, p.start) : undefined;
+  // With no share given, what the actual dates say, as the band of the work done has it.
+  if (share === undefined) return xOf(scale, actualReach({ start: p.actualStart!, ...(p.remaining !== undefined && { remaining: p.remaining }) }, p, calendar, statusDate).to);
+  // Along the bar as drawn, so the line meets the end of its progress fill: across a split task that is its work done.
+  const parts = (p.parts ?? [p]).map((s) => ({ s, work: p.parts ? calendar.workBetween(s.start, s.end) : 1 }));
+  let left = Math.max(share, 0) * parts.reduce((sum, { work }) => sum + work, 0);
+  const { s, work } = parts.find(({ work }) => (left <= work ? true : ((left -= work), false))) ?? parts.at(-1)!;
+  const x = xOf(scale, s.start);
+  return x + (xOf(scale, s.end) - x) * (work ? Math.min(left / work, 1) : 1);
+}
+
+/**
+ * The progress line as `[x, y]` points, down the status date and out to where each task of rows `[from, to)` has
+ * reached at the middle of its row. One function for the screen and the output, so both draw one line.
+ */
+export function progressLine(scale: TimeScale, statusDate: Minute, from: number, to: number, rowHeight: number, at: (row: number) => { readonly point: ProgressPoint; readonly calendar: WorkCalendar } | undefined): (readonly [x: number, y: number])[] {
+  const x0 = xOf(scale, statusDate);
+  const out: [number, number][] = [[x0, from * rowHeight]];
+  for (let i = from; i < to; i++) {
+    const row = at(i);
+    const x = row && reachedX(scale, row.point, row.calendar, statusDate);
+    if (x !== undefined && x !== x0) out.push([x0, i * rowHeight], [x, (i + 0.5) * rowHeight], [x0, (i + 1) * rowHeight]);
+  }
+  out.push([x0, to * rowHeight]);
+  return out;
+}
 
 /**
  * How far along a bar the work has reached, for the band that draws what the task has done. A finished task reaches

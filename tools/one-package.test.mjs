@@ -147,7 +147,7 @@ test('ui.css: a constant that holds rules is told from one that does not, and a 
 // tools/check-one.mjs asks each component in a page. This is the quick half: it names the file on every `pnpm check`.
 test('ui.css has every rule written in the sources of the basic UI, in whatever way a component keeps it', () => {
 	const root = new URL('..', import.meta.url).pathname;
-	const sheet = run(process.execPath, [join(root, 'tools/ui-sheet.mjs'), join(root, 'packages/ui/src/index.ts')], root).replaceAll('\n', '');
+	const sheet = run(process.execPath, [join(root, 'tools/ui-sheet.mjs'), join(root, 'packages/ui/src/internal.ts')], root).replaceAll('\n', '');
 	// The views open a description box of their own on the same page, and its rules would change a tooltip of the kit.
 	assert.doesNotMatch(sheet, /\.fs-tip\b/, 'the kit uses the class of the description box of @flowact/dom');
 	const files = globSync(join(root, 'packages/ui{,-react,-vue,-svelte,-angular}/src/**/*.{ts,tsx,svelte}'));

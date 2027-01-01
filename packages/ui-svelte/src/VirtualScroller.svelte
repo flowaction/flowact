@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+  import type { VirtualScrollerProps } from '@flowact/ui';
+  import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
   import { type Snippet, tick, untrack } from 'svelte';
 
-  const { items, label, itemKey, estimate, gap, overscan, height, initialIndex, onEndReached, onRangeChange, controller, children, class: extra, ...rest }: VirtualScrollerProps<unknown> & { children: Snippet<[item: unknown, index: number]>; class?: string } & Record<string, unknown> = $props();
+  const { items, label, itemKey, estimate, gap, overscan, height, initialIndex, onReachEnd, onRangeChange, controller, children, class: extra, ...rest }: VirtualScrollerProps<unknown> & { children: Snippet<[item: unknown, index: number]>; class?: string } & Record<string, unknown> = $props();
   let rows = $state.raw(firstRows(untrack(() => items.length)));
   const shown = $derived(rows.filter((index) => index < items.length));
   let handle: VirtualHandle<unknown> | undefined;
   const own = () =>
-    Object.fromEntries(Object.entries({ items, label, itemKey, estimate, gap, overscan, height, initialIndex, onEndReached, onRangeChange, controller }).filter(([, value]) => value !== undefined)) as unknown as VirtualScrollerProps<unknown>;
+    Object.fromEntries(Object.entries({ items, label, itemKey, estimate, gap, overscan, height, initialIndex, onReachEnd, onRangeChange, controller }).filter(([, value]) => value !== undefined)) as unknown as VirtualScrollerProps<unknown>;
   // An effect runs once the rows it reads are in the page.
   $effect(() => {
     void shown;

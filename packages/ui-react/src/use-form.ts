@@ -1,6 +1,7 @@
 'use client';
 
-import { createForm, type FormHandle, type FormOptions, type FormRows } from '@flowact/ui';
+import type { FormHandle, FormOptions, FormRows } from '@flowact/ui';
+import { createForm } from '@flowact/ui/internal';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 
 /** What was changed and visited in a Form, its rows of repeated fields, and a reset. Give it to the Form as `form`. */

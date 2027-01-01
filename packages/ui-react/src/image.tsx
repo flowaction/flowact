@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage, type ImageProps } from '@flowact/ui';
+import type { ImageProps } from '@flowact/ui';
+import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useMount } from './use-mount.ts';
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf, type AvatarGroupProps, type AvatarProps } from '@flowact/ui';
+import type { AvatarGroupProps, AvatarProps } from '@flowact/ui';
+import { AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@ui-sdk/react/avatar';
 import type { ComponentPropsWithRef } from 'react';
 import { useAdopt } from './part.tsx';

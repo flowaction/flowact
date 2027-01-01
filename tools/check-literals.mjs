@@ -43,6 +43,7 @@ function skipped(node) {
 		if (child && (ts.isPropertyAssignment(n) || ts.isPropertyDeclaration(n) || ts.isPropertySignature(n) || ts.isMethodDeclaration(n)) && n.name === child) return true;
 		if (child && ts.isElementAccessExpression(n) && n.argumentExpression === child) return true;
 		if (child && ts.isBinaryExpression(n) && EQUALITY.has(n.operatorToken.kind)) return true;
+		if (child && ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.InKeyword && n.left === child) return true;
 		if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && /Error$/.test(n.expression.text) && ts.isThrowStatement(n.parent)) return true;
 		if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'console') return true;
 		if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'require') return true;

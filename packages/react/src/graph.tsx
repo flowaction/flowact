@@ -2,12 +2,12 @@
 
 /**
  * React wrapper over the framework-free graph view. Nodes render through portals into the view's node elements,
- * inside the caller's React tree; a node leaving the drawn area unmounts its portal. A change of `selection` goes
- * through the view's setter; a change of any other option recreates the view.
+ * inside the caller's React tree; a node leaving the drawn area unmounts its portal. A change of `selection`,
+ * `filter` or `view` goes through the view's setter; a change of any other option recreates the view.
  */
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
 import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { GRAPH, keysOf } from './options.ts';
+import { GRAPH, keysOf, same } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
 
@@ -26,8 +26,8 @@ export function Graph<R>(props: GraphProps<R>): ReactNode {
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
-  /** What the view shows now, so a render applies only a selection that changed. */
-  const applied = useRef(props.selection);
+  /** What the view shows now, so a render applies only what changed. */
+  const applied = useRef({ selection: props.selection, view: props.view });
   const recreate = useRecreate(CREATE.map((k) => props[k]));
 
   useLayoutEffect(() => {
@@ -35,13 +35,15 @@ export function Graph<R>(props: GraphProps<R>): ReactNode {
     const graph = createGraph<R>(host.current as HTMLDivElement, {
       ...options,
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onViewChange: (v) => latest.current.onViewChange?.(v),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       node: (el) => ({
         update: (record, index) => portals.set(el, () => latest.current.renderNode(record, index)),
         destroy: () => portals.delete(el),
       }),
     });
-    applied.current = options.selection;
+    applied.current = { selection: options.selection, view: options.view };
     engine.current = graph;
     return () => {
       engine.current = null;
@@ -52,8 +54,13 @@ export function Graph<R>(props: GraphProps<R>): ReactNode {
 
   useLayoutEffect(() => {
     const graph = engine.current;
-    if (graph && props.selection !== applied.current && props.selection) graph.setSelection(props.selection);
-    applied.current = props.selection;
+    const a = applied.current;
+    if (!graph) return;
+    graph.setFilter(props.filter);
+    if (props.selection !== a.selection && props.selection) graph.setSelection(props.selection);
+    // By content: a view written inline is a new object on every render, and would undo what the user scrolled since.
+    if (props.view && !same(props.view, a.view)) graph.setView(props.view);
+    applied.current = { selection: props.selection, view: props.view };
   });
 
   useImperativeHandle(props.ref, () => engine.current as GraphEngine<R>, recreate);

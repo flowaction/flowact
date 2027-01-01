@@ -40,6 +40,7 @@ test('code strings are not copy', () => {
 		"if (k.startsWith('Arrow')) step();",
 		"if (inputType.includes('Composition')) return;",
 		"el.placeholder = unit === 'dayPeriod' ? '--' : '';",
+		"el.textContent = 'item' in at ? when(at.item) : '';",
 	].join('\n');
 	assert.deepEqual(scanSource('x.ts', src), []);
 });

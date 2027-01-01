@@ -1,4 +1,5 @@
-import { ACCORDION_CSS, accordionClass, adoptWith, mountChevron, mountMinus, mountPlus, triggerIcons, type HeadingLevel } from '@flowact/ui';
+import { mountChevron, type HeadingLevel } from '@flowact/ui';
+import { ACCORDION_CSS, accordionClass, adoptWith, mountMinus, mountPlus, triggerIcons } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, contentChildren, Directive, inject, input, numberAttribute, output, TemplateRef } from '@angular/core';
 import { Accordion as AccordionRoot, AccordionHeader, AccordionItem as ItemRoot, AccordionPanel, AccordionTrigger } from '@ui-sdk/angular/accordion';

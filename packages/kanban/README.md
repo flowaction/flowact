@@ -107,6 +107,7 @@ const kanban = createKanban(container, {
   selection: ids,                       // the picked card ids; given, it is controlled
   onSelectionChange: ({ ids }) => keep(ids),
   onOpen: ({ id, record, part, event }) => panel(record), // a double click, Enter and Ctrl/Cmd+Enter. part is always 'card'
+  onMenu: ({ record, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10
   messages: { cards: (n) => `${n} cards` }, // replace some messages. See the Messages section
   relations: 'links',                   // field with the relation list between cards. See the relations row
   cardDate: keyField('due', isoDate),   // time field shown at the bottom of the card. See the card date row
@@ -202,6 +203,7 @@ Long-press creation on an empty Scheduler grid reads the same values from `flowa
 - The gestures that pick are the ones in the board table above (a click picks one, Ctrl/Cmd click toggles, Shift click takes a range inside the cell, and Ctrl/Cmd Space on the keyboard). Controlled, those gestures report without drawing.
 - Given `onOpen`, a double click, Enter and Ctrl/Cmd+Enter on a card each report `{ id, record, part, event }` once. `part` is always `'card'`. A click or double click that ended a drag opens nothing.
 - Calling `event.preventDefault()` in the handler stops what the board itself does with that gesture (opening the card editor). Without that call, or without `onOpen`, the board does its own action.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key each ask the app for a menu on the card: `{ id, record, part, x, y, event }`, with `x` and `y` in client pixels. `event.preventDefault()` keeps the browser's menu shut. The rules are in the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#a-menu-the-app-draws).
 - A control the app drew in a card (a button, a link, a field) keeps its own keys and its own double click. The board acts on a gesture that came from the card itself, so Enter on a button in a card presses that button and opens no card. A single click still picks the card. The board's own edit button is out of the tab order, so no key starts there, and its click is what opens the editor.
 - The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#what-a-view-reports-about-selecting-and-opening) and every view uses the same ones. `OpenInfo.part` can gain values in a minor version, so a `switch` on it needs a `default` branch.
 

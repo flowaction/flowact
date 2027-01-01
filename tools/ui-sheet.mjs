@@ -1,6 +1,6 @@
 // The rules of the basic UI kit as one CSS text, for `flowact/ui.css`: a page rendered on a server links it, so it is
 // styled before any script runs. Prints it.
-//   node tools/ui-sheet.mjs <entry of @flowact/ui, its src/index.ts or built dist/index.js>
+//   node tools/ui-sheet.mjs <internal entry of @flowact/ui, its src/internal.ts or built dist/internal.js>
 // Nothing is listed by hand. Every module the entry reaches is loaded with one line added that hands over its top-level
 // constants, private ones too, and those that hold rules are taken in the order the modules ran, so the tokens and the
 // shared rules come before a component's own. Rules written anywhere but in a top-level constant are not seen:
