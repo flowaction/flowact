@@ -1070,6 +1070,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '颜色值',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('，')}`,
   },
+  overview: { zoomIn: '放大', zoomOut: '缩小' },
   toolbar: { toolbar: (name) => `“${name}”工具` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：${leaves} 个末级项，总计 ${total}，最大项 ${largest}`, trail: (names) => names.join(' / '), path: '路径' },
   waterfall: {

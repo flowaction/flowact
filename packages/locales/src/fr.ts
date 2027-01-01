@@ -1075,6 +1075,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Valeur de couleur',
     point: (series, parts) => `${series}\u00a0: ${parts.map(([head, text]) => `${head} ${text}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière' },
   toolbar: { toolbar: (name) => `Outils\u00a0: ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}\u00a0: ${n(leaves, 'élément')} de dernier niveau, total ${total}, le plus grand ${largest}`, trail: (names) => names.join(' / '), path: 'Chemin' },
   waterfall: {

@@ -1072,6 +1072,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '색상 값',
     point: (series, parts) => `${series}: ${parts.map(([head, value]) => `${head} ${value}`).join(', ')}`,
   },
+  overview: { zoomIn: '확대', zoomOut: '축소' },
   toolbar: { toolbar: (name) => `${name} 도구` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: 최하위 항목 ${leaves}개, 합계 ${total}, 가장 큰 항목 ${largest}`, trail: (names) => names.join(' / '), path: '경로' },
   waterfall: {

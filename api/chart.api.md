@@ -252,6 +252,8 @@ export declare const DEFAULT_LINE_MESSAGES: LineMessages;
 
 export declare const DEFAULT_MESSAGES: Required<ChartMessages>;
 
+export declare const DEFAULT_OVERVIEW_MESSAGES: OverviewMessages;
+
 export declare const DEFAULT_PIE_MESSAGES: PieMessages;
 
 export declare const DEFAULT_PLOT_MESSAGES: PlotMessages;
@@ -445,6 +447,11 @@ export interface MarkMenuInfo<R> extends PressInfo<R> {
 
 export type MarkerShape = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'star';
 
+export interface OverviewMessages {
+    readonly zoomIn: string;
+    readonly zoomOut: string;
+}
+
 export type PathData = readonly (number | 'M' | 'L' | 'C' | 'Z')[];
 
 export interface PieMessages {
@@ -527,7 +534,7 @@ export interface PlotAxis<R, P extends string> {
 
 export interface PlotAxisZoom {
     readonly min?: number;
-    readonly slider?: boolean;
+    readonly slider?: boolean | PlotOverview;
     readonly filter?: 'keep' | 'discard';
 }
 
@@ -686,6 +693,10 @@ export interface PlotOptions<R> {
     readonly onDrillChange?: (path: readonly DrillStep[]) => void;
 }
 
+export interface PlotOverview {
+    readonly [OVERVIEW]: true;
+}
+
 export interface PlotPaint {
     readonly fill?: string;
     readonly stroke?: string;
@@ -712,6 +723,7 @@ export interface PlotPartMessages {
     readonly rangeArea?: Partial<RangeAreaMessages> | undefined;
     readonly sankey?: Partial<SankeyMessages> | undefined;
     readonly scatter?: Partial<ScatterMessages> | undefined;
+    readonly overview?: Partial<OverviewMessages> | undefined;
     readonly toolbar?: Partial<ToolbarMessages> | undefined;
     readonly treemap?: Partial<TreemapMessages> | undefined;
     readonly waterfall?: Partial<WaterfallMessages> | undefined;
@@ -1215,6 +1227,10 @@ export declare function plotDrill<R>(options: PlotDrillOptions<R>): PlotDrill<R>
 export declare function plotHighlight(options?: PlotHighlightOptions): PlotHighlight;
 
 export declare function plotLegend(options?: PlotLegendOptions): PlotLegend;
+
+export declare function plotOverview(options?: {
+    readonly messages?: Partial<OverviewMessages>;
+}): PlotOverview;
 
 export declare function plotScene<R>(plot: Plot<R>, options: PlotSceneOptions): Scene;
 

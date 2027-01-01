@@ -550,6 +550,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     legendPlug,
     draw: drawAt,
     tables,
+    strips: zoom?.strips,
   }));
   return plot;
 }

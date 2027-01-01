@@ -1063,6 +1063,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '色の値',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('、')}`,
   },
+  overview: { zoomIn: '拡大', zoomOut: '縮小' },
   toolbar: { toolbar: (name) => `${name}のツール` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：末端の項目${leaves}件、合計 ${total}、最大の項目 ${largest}`, trail: (names) => names.join(' / '), path: 'パス' },
   waterfall: {

@@ -1096,6 +1096,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Farbwert',
     point: (series, parts) => `${series}: ${parts.map(([head, value]) => `${head} ${value}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Vergrößern', zoomOut: 'Verkleinern' },
   toolbar: { toolbar: (name) => `Werkzeuge für ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: ${counted(leaves, 'Element', 'Elemente')} auf der untersten Ebene, gesamt ${total}, größtes ${largest}`, trail: (names) => names.join(' / '), path: 'Pfad' },
   waterfall: {

@@ -38,6 +38,8 @@ const PAGES = [
   ['chart-sankey', '.fs-plot', 'display', 'flex'],
   ['chart-plot-legend', '.fs-plot', 'display', 'flex'],
   ['chart-plot-zoom', '.fs-chart-zoom', 'height', '16px'],
+  ['chart-drill', '.fs-plot', 'display', 'flex'],
+  ['chart-overview', '.fs-plot-overview', 'height', '40px'],
   ['chart-plot-output', '.fs-plot', 'display', 'flex'],
   ['chart-plot-reference', '.fs-plot-toolbar', 'display', 'flex'],
   ['chart-plot-server', '.fs-plot', 'display', 'flex'],

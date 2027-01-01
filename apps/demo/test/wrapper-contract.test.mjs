@@ -695,7 +695,8 @@ const COMPONENTS = {
     setters: {
       dataset: { change: (tab) => tab.evaluate(() => window.demo.dataset()), shows: (tab) => plotText(tab, 'Week 6'), expect: true },
       series: { change: (tab) => tab.evaluate(() => window.demo.series()), shows: (tab) => tab.$eval('.fs-plot', (e) => e.textContent.includes('Review')), expect: true },
-      x: { change: (tab) => tab.evaluate(() => window.demo.x()), shows: (tab) => plotText(tab, 'Calendar week'), expect: true },
+      // With an overview strip in its zoom.
+      x: { change: (tab) => tab.evaluate(() => window.demo.x()), shows: async (tab) => [await plotText(tab, 'Calendar week'), await tab.$$eval('.fs-plot-overview-picture rect', (els) => els.length > 4)], expect: [true, true] },
       y: { change: (tab) => tab.evaluate(() => window.demo.y()), shows: (tab) => plotText(tab, 'Hours spent'), expect: true },
       // A bar plot draws no polar axis, so these check the list the wrapper passed to the exposed instance's update.
       rotation: { change: (tab) => axesCall(tab, 'rotation'), shows: (tab) => tab.evaluate(() => window.axesCall.rotation), expect: [{ id: 'turn', field: 'week' }] },

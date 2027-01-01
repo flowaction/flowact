@@ -17,6 +17,7 @@ import type { ScatterMessages } from '../kinds/scatter-messages.ts';
 import type { TreemapMessages } from '../kinds/treemap-messages.ts';
 import type { WaterfallMessages } from '../kinds/waterfall-messages.ts';
 import type { DrillMessages } from './drill-messages.ts';
+import type { OverviewMessages } from './overview-messages.ts';
 import type { ToolbarMessages } from './toolbar-messages.ts';
 
 /**
@@ -41,6 +42,7 @@ export interface PlotPartMessages {
   readonly rangeArea?: Partial<RangeAreaMessages> | undefined;
   readonly sankey?: Partial<SankeyMessages> | undefined;
   readonly scatter?: Partial<ScatterMessages> | undefined;
+  readonly overview?: Partial<OverviewMessages> | undefined;
   readonly toolbar?: Partial<ToolbarMessages> | undefined;
   readonly treemap?: Partial<TreemapMessages> | undefined;
   readonly waterfall?: Partial<WaterfallMessages> | undefined;

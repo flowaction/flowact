@@ -38,7 +38,7 @@ class App {
   readonly o = options;
   readonly series = signal(options.series);
   readonly dataset = signal(options.dataset);
-  readonly x = signal(options.x);
+  readonly x = signal<PlotOptions<Week>['x']>(options.x);
   readonly y = signal(options.y);
   readonly rotation = signal<PlotOptions<Week>['rotation']>(undefined);
   readonly radius = signal<PlotOptions<Week>['radius']>(undefined);

@@ -619,7 +619,7 @@ plot.destroy();
 | `cursor` | `plotCursor()`, the same one in several plots: see [One cursor over several plots](#one-cursor-over-several-plots) | none |
 | `onPress` | Called with `PressInfo<R>` (`{ series?, index, row?, event }`) on a press on a mark and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
 
-`plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is 16,567 B minified and gzipped.
+`plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is about 20 KiB minified and gzipped.
 
 | member | Meaning |
 |---|---|
@@ -800,7 +800,7 @@ createPlot(container, {
 
 | Rule | Behavior |
 |---|---|
-| Turning it on | The plot option `zoom: plotZoom()`, plus `zoom: true \| PlotAxisZoom` and `brush: true` on an x or y axis (`PlotAxis`, `timeAxis`). An axis with `zoom` or `brush` and no `plotZoom()` makes `createPlot`, `update`, and the setters throw `RangeError` before drawing. Polar axes have neither. `PlotAxisZoom` is `min` (narrowest view in axis values; default 1 category, 2 on a point axis, an hour on a time axis, a hundredth of a number axis's drawn length; 0 or less is the default), `slider` (zoom slider under an x axis, default `true`), and `filter` (`keep` by default, or `discard`) |
+| Turning it on | The plot option `zoom: plotZoom()`, plus `zoom: true \| PlotAxisZoom` and `brush: true` on an x or y axis (`PlotAxis`, `timeAxis`). An axis with `zoom` or `brush` and no `plotZoom()` makes `createPlot`, `update`, and the setters throw `RangeError` before drawing. Polar axes have neither. `PlotAxisZoom` is `min` (narrowest view in axis values; default 1 category, 2 on a point axis, an hour on a time axis, a hundredth of a number axis's drawn length; 0 or less is the default), `slider` (zoom slider under an x axis, default `true`; `plotOverview()` draws the whole plot small in it, see below), and `filter` (`keep` by default, or `discard`) |
 | Values (`PlotRange`) | `{ axis, from, to }`. `axis` is an x axis id, else a y axis id. Category places, half-open `[from, to)`, on a band or point axis; wall-clock ms on a time axis; numbers on a number axis. A range of an axis without zoom is ignored. A range outside the axis or narrower than `min` moves in and widens |
 | Controlled state | The `zoomed` option, `setZoom(zoom)` (the same as `update({ zoomed: zoom })`), and `onZoomChange(zoom)`. The event fires only on user actions and gives every zoomed axis's view; `[]` when back at `0` or the whole axis |
 | Keys | On the focused image, `+` (`=`) halves the visible width, `-` doubles it, `0` shows the whole axis. Every zoomable axis changes around its middle, and the first axis's view is announced with `messages.shown` |
@@ -813,6 +813,36 @@ createPlot(container, {
 | `discard` | Rows outside the view are left out and the rest read again, so other axes' domains (a value axis fits the values in view), the table, the keyboard path, and the image's name count only rows in view. A row's place is its band or point category, its number axis `field` number, or its time; rows without one stay. The zoomed axis keeps its categories and range. A field function's `index` is the row's place among the rows kept |
 | Brush | A drag over the plot of more than 3px, or Shift with an arrow, Home, or End. One axis brushes: the first x axis with brush, else the first y axis. A band or point axis selects whole categories, a time axis whole tick cells, a number axis the values dragged. `onBrush(range)`, null when cleared; one call per drag. A click or Escape clears it. The selection (`--fs-chart-brush`) stays on the same values across zoom and new data. With the keyboard it runs from the value of the point where the Shift moves began to the new point's value, announced after the point with `messages.brushed`. On touch the image has `touch-action: pan-y`, so a horizontal drag brushes |
 | Output | `plotScene` draws the same view and `discard` rows as the screen, with the series marks in the same clip |
+
+#### Overview strip (`plotOverview`)
+
+A zoom slider with the whole plot drawn small in it, so the reader sees what is outside the part shown.
+
+```ts
+import { createPlot, line, plotOverview, plotZoom, timeAxis } from 'flowact/chart';
+
+createPlot(container, {
+  dataset: days,
+  x: [timeAxis({ time: keyField('on', isoDate), zoom: { slider: plotOverview() } })],
+  series: [line({ value: 'orders', label: 'Orders' })],
+  zoom: plotZoom(),
+  zoomed: [{ axis: 'x', from: april, to: july }],
+});
+```
+
+| Rule | Content |
+|---|---|
+| Turning it on | `slider: plotOverview(options?)` in the `zoom` of an x axis, in place of `true`. It is a zoom slider, so the keys, `zoomed`, `onZoomChange`, `setZoom`, `min`, and `discard` are as above, and it follows a zoom from the plot, the app, or another plot. An axis without it has the plain slider or none |
+| Picture | The marks of every series on that axis over the whole of it, with the plot's y axes fitted to the values, without axes, labels, or references. Hidden series are not in it. It is drawn again for new rows, series, axes, or width, not for a zoom |
+| Moving | A drag of the window with a pointer or a finger, its keys (arrows, PageUp, PageDown, Home, End), or a press on the strip beside it, which centers the window there |
+| Resizing | A drag of an edge, `+`, `-`, and `0` on the window, or the two buttons, which halve and double the part shown. So no one has to drag |
+| Buttons | Beside the strip, under the y axis, where that axis is at least 48px wide, else under the strip's end. 24px by 24px |
+| Screen reader | The window is the slider above with its name and its range as the value. The picture is hidden from it, since the table has the values. A press and a button announce the range |
+| Height | 40px, and 28px more with the buttons underneath, out of the plot's height |
+| Output | `plotScene` has the strip and its window under the image, without the buttons |
+| Messages | `OverviewMessages` (`zoomIn`, `zoomOut`), defaults `DEFAULT_OVERVIEW_MESSAGES`, as `messages` of `plotOverview` or `partMessages.overview` |
+
+Limit. The picture is SVG even with `plotCanvas`, so an axis with more than about 10,000 bars or points has as many small elements in its strip. Use the plain slider there.
 
 ### Canvas renderer (`plotCanvas`)
 
@@ -938,7 +968,7 @@ A level from a server, with axes and series of its own:
 ```ts
 load: async (path, { signal }) => ({
   dataset: await (await fetch(`/orders?in=${path.map((step) => step.id).join('/')}`, { signal })).json(),
-  x: [timeAxis({ field: 'day' })],
+  x: [timeAxis({ time: keyField('day', isoDate) })],
   series: [line({ value: 'orders', label: 'Orders' })],
 }),
 ```
@@ -1998,7 +2028,7 @@ createPlot(host, { series, dataset: rows, onMenu: ({ row, x, y, event }) => (eve
 
 ## Icons
 
-Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button carries the name). The names drawn are `chevron-right` (table `summary`), and `zoom-in`, `zoom-out`, `reset`, `download` (the `icon` of a `plotToolbar` tool; given, the button becomes an icon and `label` becomes `aria-label` and `title`). The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names; a name it leaves out comes from the preset icon set that `applyPreset` put on an ancestor root, and failing that the default `line`. Size `--fs-icon-size`, stroke width `--fs-icon-stroke`. Changing the preset redraws the attached icons. The option is read at creation, so changing it in a wrapper creates the chart again.
+Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button carries the name). The names drawn are `chevron-right` (table `summary`), and `zoom-in`, `zoom-out`, `reset`, `download` (the `icon` of a `plotToolbar` tool; given, the button becomes an icon and `label` becomes `aria-label` and `title`). `plotDrill` draws `chevron-right` in its path, and `plotOverview` `zoom-in` and `zoom-out`. The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names; a name it leaves out comes from the preset icon set that `applyPreset` put on an ancestor root, and failing that the default `line`. Size `--fs-icon-size`, stroke width `--fs-icon-stroke`. Changing the preset redraws the attached icons. The option is read at creation, so changing it in a wrapper creates the chart again.
 
 ## Current scope
 
@@ -2024,6 +2054,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
+- General chart overview strip (`plotOverview`: the whole plot small in the zoom slider).
 - General chart drill down (`plotDrill`: levels from rows at hand or a Promise, a path back, saved state, failure and retry).
 - General chart tooltip (`plotTooltip`: axis, item, and none triggers, pointer, item, and plot positions with edge flipping, sorting and excluded series, a content function and wrapper templates, the keyboard point and Escape, controlled state and its change event).
 

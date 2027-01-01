@@ -8,7 +8,7 @@
  * the area of each overlay call, `window.highlights` the item of each `onHighlightChange` call, `window.tooltipItems`
  * each item `onTooltipItemChange` brings, and `window.tipLog` the template's mounts and unmounts.
  */
-import { bar, plotAnimation, plotCursor, plotDrill, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type DrillStep, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
+import { bar, plotAnimation, plotCursor, plotDrill, plotHighlight, plotOverview, plotLegend, plotTooltip, plotZoom, referenceLine, type DrillStep, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
 
 export interface Week {
   readonly week: string;
@@ -79,7 +79,7 @@ export const options = {
 export const next = {
   dataset: [...weeks, { week: 'Week 6', design: 7, build: 31, test: 12, review: 4 }],
   series: [...series, bar<Week>({ value: 'review', label: 'Review' })],
-  x: [{ field: 'week', label: 'Calendar week', zoom: true, brush: true }],
+  x: [{ field: 'week', label: 'Calendar week', zoom: { slider: plotOverview() }, brush: true }],
   y: [{ label: 'Hours spent' }],
   /** Polar axis lists, which only polar series draw: a bar plot keeps them and draws as before. */
   rotation: [{ id: 'turn', field: 'week' }],

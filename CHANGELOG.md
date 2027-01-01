@@ -8,6 +8,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/chart`](packages/chart/README.md#trendline): `trendLine` draws the straight trend or the moving average of a series in the general chart, with its own legend entry, keys, and table column.
 - [`flowact/chart`](packages/chart/README.md#histogram): `histogram` counts numbers in bins, by how many there are or by their width, as bars of the general chart. The language packs have its words.
 - [`flowact/chart`](packages/chart/README.md#drill-down-plotdrill): `plotDrill` opens the level under a pressed mark of the general chart, from rows at hand or a Promise, with a path that goes back, and a path the app can save and set (`drilled`, `onDrillChange`, `setDrill`). A level that fails to load can be retried. In all four wrappers and the language packs.
+- [`flowact/chart`](packages/chart/README.md#overview-strip-plotoverview): `zoom: { slider: plotOverview() }` draws the whole plot small in the zoom slider of an x axis. Its window moves and resizes by drag, touch, keys, a press on the strip, and two buttons. The outputs have it, and the language packs have its words.
 - Fixed: on a right-to-left page the zoom slider of the general chart did not stand under the plot area.
 
 ## 1.2.0 (2027-01-01)
