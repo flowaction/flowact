@@ -1,5 +1,5 @@
-/** Bullet, waterfall, sunburst and box plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
-import { boxPlot, bullet, createPlot, sunburst, waterfall } from '@flowact/chart';
+/** Bullet, waterfall, sunburst, box and range area plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
+import { boxPlot, bullet, createPlot, line, rangeArea, sunburst, waterfall } from '@flowact/chart';
 
 const root = document.getElementById('root') as HTMLElement;
 if (new URLSearchParams(location.search).get('dir') === 'rtl') root.dir = 'rtl';
@@ -31,6 +31,12 @@ const plots = {
     dataset: [1, 2, 3, 4, 5, 20].map((days) => ({ team: 'North', days })).concat([2, 4, 6].map((days) => ({ team: 'South', days }))),
     x: [{ field: 'team' }],
     series: [boxPlot({ values: 'days', label: 'Days' })],
+  }),
+  rangeArea: createPlot(section('rangeArea'), {
+    label: 'Temperature in May',
+    dataset: [{ day: 'May 1', mean: 12, low: 7, high: 16 }, { day: 'May 2', mean: 9, low: 11, high: -2 }, { day: 'May 3', mean: 10, low: 6, high: 15 }],
+    x: [{ field: 'day', scale: 'point' }],
+    series: [rangeArea({ low: 'low', high: 'high', label: 'Night to day' }), line({ value: 'mean', label: 'Mean' })],
   }),
 };
 performance.mark('fs:first-render');

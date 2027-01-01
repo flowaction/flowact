@@ -289,7 +289,7 @@ Package [`flowact/timeline-view`](../packages/timeline-view/README.md).
 Package [`flowact/chart`](../packages/chart/README.md).
 
 - Time charts gather the history of value changes into periods: cumulative flow, burndown and burnup, throughput, lead time, and a heatmap by date.
-- `createPlot` draws bar, range bar, bullet, box plot, waterfall, line, area, pie, donut, scatter, bubble, radar, radial bar, radial line, gauge, category heatmap, funnel, sankey, treemap, sunburst, and candlestick. Several kinds and a second y axis share one plot.
+- `createPlot` draws bar, range bar, bullet, box plot, waterfall, line, area, range area, pie, donut, scatter, bubble, radar, radial bar, radial line, gauge, category heatmap, funnel, sankey, treemap, sunburst, and candlestick. Several kinds and a second y axis share one plot.
 - Tooltip, highlight, legend, zoom, reference marks, toolbar, and animation are separate functions. A bundle holds only those you call. A test keeps `createPlot` with `bar` under 18.5 KiB gzip and each further kind or function at 5 KiB or less.
 - SVG by default. `plotCanvas()` draws the marks on one canvas when there are many.
 - Points take keyboard focus, and every chart carries a table of the same data.

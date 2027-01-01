@@ -1278,6 +1278,39 @@ createPlot(container, {
 | Name | `messages.describe(series, rows with a value, total, largest slice, its share)`, for example "This sprint: 5 slices, total 72, largest Build at 47.2%" |
 | RTL | The RTL mirror turns the angles counter-clockwise. Arrow keys follow the visible direction |
 
+#### rangeArea
+
+The band between a low and a high value: the coldest and the warmest hour of a day, or how far a forecast can be off. The axes are those of line, so the band and a line share their points.
+
+```ts
+createPlot(container, {
+  label: 'Temperature in May',
+  dataset: days, // [{ day: 'May 1', mean: 12, low: 7, high: 16 }, ...]
+  x: [{ field: 'day', scale: 'point' }],
+  series: [
+    rangeArea({ low: 'low', high: 'high', label: 'Night to day', color: 'var(--fs-chart-series-1, #257de0)' }),
+    line({ value: 'mean', label: 'Mean', color: 'var(--fs-chart-series-1, #257de0)' }),
+  ],
+});
+```
+
+List the band before the line, and the line is drawn over it. Give both the same `color` when they belong together.
+
+| option | Meaning | Default |
+|---|---|---|
+| `low`, `high` | The row's two ends. The smaller is the low one, whichever field holds it. A row without both is empty | required |
+| `curve`, `connectNulls` | As for line, for both edges | `'linear'`, `false` |
+| `messages` | `RangeAreaMessages` (`describe`, `low`, `high`, `range`) | `DEFAULT_RANGE_AREA_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Shapes | A fill at 0.2 opacity with a 1 px line along each edge. A range alone between empty ones is an upright line |
+| Value axis | Holds the lows and the highs. It does not start at 0 |
+| Many points | Past the width of the plot it draws the points that keep the lowest and the highest of both edges in each column |
+| Points and keyboard | One per range, as for line. Announced as "May 1, Night to day: 7 to 16" |
+| Table | Two columns per series |
+| Name | `messages.describe(series, range count, lowest low, highest high)` |
+
 #### scatter
 
 Points of two number values, and bubbles. A cartesian kind whose x and y axes must be number axes (`linear`, `log`, `symlog`, `sqrt`). The default x axis is a band, so give `x: [{ scale: 'linear' }]`. With `z` the points are bubbles (a size each). It can share a plot with other cartesian kinds (line and so on).
@@ -1796,7 +1829,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).

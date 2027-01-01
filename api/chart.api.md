@@ -253,6 +253,8 @@ export declare const DEFAULT_RADAR_MESSAGES: RadarMessages;
 
 export declare const DEFAULT_RADIAL_MESSAGES: RadialMessages;
 
+export declare const DEFAULT_RANGE_AREA_MESSAGES: RangeAreaMessages;
+
 export declare const DEFAULT_SANKEY_MESSAGES: SankeyMessages;
 
 export declare const DEFAULT_SCATTER_MESSAGES: ScatterMessages;
@@ -729,6 +731,21 @@ export interface RadiusAxis<R> extends PolarAxis<R> {
     readonly grid?: 'circle' | 'polygon';
 }
 
+export interface RangeAreaMessages {
+    describe(series: string, count: number, low: string, high: string): string;
+    readonly low: string;
+    readonly high: string;
+    range(low: string, high: string): string;
+}
+
+export interface RangeAreaOptions<R> extends CartesianOptions {
+    readonly low: Field<R, number>;
+    readonly high: Field<R, number>;
+    readonly curve?: LineCurve;
+    readonly connectNulls?: boolean;
+    readonly messages?: Partial<RangeAreaMessages>;
+}
+
 export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels'> {
     readonly start: Field<R, number>;
     readonly end: Field<R, number>;
@@ -1081,6 +1098,8 @@ export declare const radar: <R>(options: RadarOptions<R>) => Series<R>;
 export declare const radialBar: <R>(options: RadialBarOptions<R>) => Series<R>;
 
 export declare const radialLine: <R>(options: RadialLineOptions<R>) => Series<R>;
+
+export declare const rangeArea: <R>(options: RangeAreaOptions<R>) => Series<R>;
 
 export declare const rangeBar: <R>(options: RangeBarOptions<R>) => Series<R>;
 

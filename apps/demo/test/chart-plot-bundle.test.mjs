@@ -28,7 +28,7 @@ const PER_PLUG = 5 * 1024;
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
 const CHART = 24_905;
 const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
-const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
+const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
 const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|zoom\.ts)$/;

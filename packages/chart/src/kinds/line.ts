@@ -39,7 +39,7 @@ export interface LineOptions<R> extends CartesianOptions {
 
 type Row = Record<string, unknown>;
 
-interface LineSeries {
+export interface LineSeries {
   readonly spec: Spec<LineOptions<Row>>;
   readonly x: AxisInfo;
   readonly y: AxisInfo;
@@ -53,6 +53,8 @@ interface LineSeries {
   readonly tops: ArrayLike<number>;
   /** The bottom of each slot's band in a stack, null outside one. */
   readonly bases: ArrayLike<number> | null;
+  /** True for a range area, whose `bases` are values of its own: sampling keeps their lowest and highest too. */
+  readonly ranged?: true;
   /** Slots with a value, in x order: the series' points. */
   readonly at: Int32Array;
   readonly min: number;
@@ -141,7 +143,7 @@ const yScale = (s: LineSeries, f: Frame) => {
 /** A line's geometry, kept per draw frame: the area and the strokes of one series are drawn in two calls. */
 const drawn = new WeakMap<Frame, Map<LineSeries, Geometry>>();
 
-function geometry(s: LineSeries, f: Frame): Geometry {
+export function geometry(s: LineSeries, f: Frame): Geometry {
   const cache = drawn.get(f) ?? new Map<LineSeries, Geometry>();
   drawn.set(f, cache);
   const known = cache.get(s);
@@ -166,7 +168,8 @@ function geometry(s: LineSeries, f: Frame): Geometry {
     const to = starts[r + 1] ?? n;
     const desc = to - from > 1 && X[from]! > X[from + 1]!;
     // Typed arrays read as arrays: `linePoints` only indexes them.
-    const keep = sampled ? linePoints(X.subarray(from, to) as unknown as number[], Y.subarray(from, to) as unknown as number[], width, desc).map((k) => from + k) : Array.from({ length: to - from }, (_, k) => from + k);
+    const pick = (V: Float64Array): number[] => linePoints(X.subarray(from, to) as unknown as number[], V.subarray(from, to) as unknown as number[], width, desc).map((k) => from + k);
+    const keep = sampled ? (s.ranged ? [...new Set([...pick(Y), ...pick(B!)])].sort((a, b) => a - b) : pick(Y)) : Array.from({ length: to - from }, (_, k) => from + k);
     return { points: keep, xs: keep.map((i) => X[i]! + area.x), ys: keep.map((i) => Y[i]!), bs: B && keep.map((i) => B[i]!) };
   });
   const first = runs[0]?.xs[0] ?? 0;
@@ -187,7 +190,7 @@ function geometry(s: LineSeries, f: Frame): Geometry {
 }
 
 /** The area: per run, its top, then its base back to its start. A stack's base follows the band below unless `baseline` is set. */
-function areaOf(s: LineSeries, f: Frame): Mark[] {
+export function areaOf(s: LineSeries, f: Frame): Mark[] {
   if (!s.spec.options.area || s.at.length === 0) return [];
   const g = geometry(s, f);
   const own = s.spec.options.baseline === undefined;
@@ -215,7 +218,7 @@ function strokesOf(s: LineSeries, f: Frame): Mark[] {
   return marks;
 }
 
-const LINE: Kind<LineOptions<Row>, LineSeries> = {
+export const LINE: Kind<LineOptions<Row>, LineSeries> = {
   name: 'line',
   coords: 'cartesian',
   hit: 'x',

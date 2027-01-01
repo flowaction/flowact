@@ -15,6 +15,7 @@ import { line } from '../../src/kinds/line.ts';
 import { pie } from '../../src/kinds/pie.ts';
 import { radar } from '../../src/kinds/radar.ts';
 import { radialBar, radialLine } from '../../src/kinds/radial.ts';
+import { rangeArea } from '../../src/kinds/range-area.ts';
 import { sankey } from '../../src/kinds/sankey.ts';
 import { scatter } from '../../src/kinds/scatter.ts';
 import { boxPlot } from '../../src/kinds/box-plot.ts';
@@ -84,6 +85,7 @@ const KINDS: Readonly<Record<string, readonly [readonly Series<never>[], readonl
   waterfall: [[waterfall({ value: 'a', label: 'A', labels: 'value' })], weeks, {}],
   bullet: [[bullet({ value: 'a', target: 'b', ranges: [{ to: 'c', label: 'Fair' }], label: 'A' })], weeks, {}],
   boxPlot: [[boxPlot({ low: 'l', q1: 'o', median: 'e', q3: 'h', high: (r: Row) => Number(r.h) + 2, outliers: () => [1, 30.5], label: 'Spread' } as never)], weeks, { x: [{ field: 'k' }] } as never],
+  rangeArea: [[rangeArea({ low: 'l', high: 'h', label: 'Range' }), line({ value: 'e', label: 'End' })], weeks, {}],
   treemap: [[treemap({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],
   sankey: [[sankey({ source: 'from', target: 'to', value: 'h', label: 'Hours' })], flows, {}],
   radar: [[radar({ value: 'a', label: 'A' }), radar({ value: 'b', label: 'B' })], weeks, { rotation: [{ field: 'k', scale: 'point' }], radius: [{ grid: 'polygon' }] } as never],
