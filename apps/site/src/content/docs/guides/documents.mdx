@@ -12,12 +12,12 @@ import { href } from '../../../../site.config.mjs';
 page is one free library and a few short files to copy. Each has a file without a framework and a small component for
 React, Vue, Svelte, and Angular.
 
-| Example | Library | License |
-|---|---|---|
-| [PDF viewer](#pdf-viewer) | `pdfjs-dist` | Apache-2.0 |
-| [Signature](#signature) | `signature_pad` | MIT |
-| [QR code](#qr-code) | `uqr` | MIT |
-| [Phone number](#phone-number) | `libphonenumber-js` | MIT |
+| Example | Library | License | Adds, compressed |
+|---|---|---|---|
+| [PDF viewer](#pdf-viewer) | `pdfjs-dist` | Apache-2.0 | About 190 kB, and a worker of 380 kB |
+| [Signature](#signature) | `signature_pad` | MIT | 7 kB |
+| [QR code](#qr-code) | `uqr` | MIT | 7 kB |
+| [Phone number](#phone-number) | `libphonenumber-js` | MIT | 42 kB |
 
 ## PDF viewer
 
@@ -43,8 +43,7 @@ npm install pdfjs-dist
 
 <Code code={outside.pdf.css} lang="css" title="pdf.css" />
 
-The library is about 150 kB compressed, and its worker about 400 kB more. Load the component with a dynamic `import()`
-on the page that shows a PDF.
+The library is large. Load the component with a dynamic `import()`, so that only whoever opens a PDF waits for it.
 
 ### The files of the library
 
