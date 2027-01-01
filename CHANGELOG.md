@@ -13,6 +13,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill), [`flowact/chart`](packages/chart/README.md#pressing-and-menus-onpress-onmenu): `onMenu` tells the app the record or the mark and the place of a right click, a long press, or Shift+F10, as in the other views, so it can draw a menu of its own.
 - [`flowact/grid`](packages/grid/README.md#export): `rows: 'selected'` of `gridSheet` and `gridScene` writes or draws the selected rows alone.
 - [`flowact/grid`](packages/grid/README.md#group-totals-under-their-columns): `groupTotals` shows the totals of each group under their own columns, in the group row, in a row after the group, or in both.
+- [`flowact/grid`](packages/grid/README.md#a-grid-as-tall-as-its-rows): `autoHeight` makes a grid as tall as its rows. The page scrolls it, the header sticks to the page, and only the rows on the screen are drawn.
 
 ## 0.5.0 (2026-12-31)
 

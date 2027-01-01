@@ -166,6 +166,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     stickyGroups: { type: Boolean },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
+    /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
+    autoHeight: { type: Boolean },
     /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
     pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
     /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */

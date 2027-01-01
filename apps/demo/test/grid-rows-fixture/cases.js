@@ -54,6 +54,24 @@ export const cases = {
     const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
     return { store, options: { source: store, connection, support, stickyGroups: true, ...(params.has('totals') && { groupTotals: params.get('totals') }), label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }, ...(params.has('totals') ? [{ ...text('n', 'N'), type: 'number', aggregate: 'sum' }] : [])], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
   },
+  /**
+   * `?rows` records (500) in a grid as tall as they are, 300 px down the page and 400 px over its end. `?box` puts all
+   * that in an element of 400 px that scrolls, `?bar` leaves 40 px for a bar at the top, and `?high` is the row height.
+   */
+  tall(params) {
+    const root = document.getElementById('root');
+    const space = (px) => Object.assign(document.createElement('div'), { textContent: 'Text', style: `height:${px}px` });
+    root.before(space(300));
+    root.after(space(400));
+    if (params.has('bar')) root.style.setProperty('--fs-grid-page-top', '40px');
+    if (params.has('box')) {
+      const box = Object.assign(document.createElement('div'), { id: 'box', style: 'height:400px;overflow:auto' });
+      root.parentNode.prepend(box);
+      box.append(...[...document.body.children].filter((e) => e !== box && e.tagName === 'DIV'));
+    }
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 500) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, n: i })));
+    return { store, options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', autoHeight: true, ...(params.has('high') && { rowHeight: Number(params.get('high')) }) } };
+  },
   /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
   pages() {
     const store = make(Array.from({ length: 95 }, (_, i) => ({ id: `r${i}`, region: ['East', 'North', 'South', 'West'][i % 4], n: i })));

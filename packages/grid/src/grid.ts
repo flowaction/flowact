@@ -33,6 +33,7 @@ import type { pivotRows } from './parts/pivot.ts';
 import { cellRanges } from './parts/ranges.ts';
 import { gridSearch } from './parts/search.ts';
 import { serverRows } from './parts/server.ts';
+import { pageScroll } from './parts/page-scroll.ts';
 import { stickyGroups } from './parts/sticky.ts';
 import { groupTotals } from './parts/totals.ts';
 import { adoptStyle, onThemeChange, readDensity, THEME_FONT } from './adopt-style.ts';
@@ -207,6 +208,12 @@ export interface GridOptions<R> {
    * `'both'` in both. The row after a group is a `group` row of `getRows()` with `footer` set.
    */
   readonly groupTotals?: GroupTotals;
+  /**
+   * Makes the grid as tall as its rows and leaves the scrolling to the page, or to the nearest element around the grid
+   * that scrolls. The header sticks to the top of the page, `--fs-grid-page-top` under it, and the summary row to the
+   * bottom. Only the rows on the screen are drawn.
+   */
+  readonly autoHeight?: boolean;
   /**
    * Draws an area of the app's own under a record's row, as tall as its content. Adds a start-pinned column of buttons
    * (`DETAIL_COLUMN`) that open and shut it. Called when an open row first comes into view; the area then stays in the
@@ -761,6 +768,7 @@ interface Parts {
   readonly moves?: typeof rowMoves;
   readonly sticky?: typeof stickyGroups;
   readonly totals?: typeof groupTotals;
+  readonly tall?: typeof pageScroll;
   readonly pages?: typeof gridPages;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
@@ -871,6 +879,8 @@ export interface Core<R> {
   readonly endGesture: (() => void) | null;
   focus: CellFocus;
   focusRow: Row | undefined;
+  /** The height of the body in the page, in px. */
+  readonly extent: number;
   readonly foot: number;
   /** Each open group has a row of its totals after it. */
   readonly footers: boolean;
@@ -909,11 +919,11 @@ export interface Core<R> {
 const ROW_CAP = Symbol.for('flowact.grid.rowCap');
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
@@ -966,6 +976,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let sticky: ReturnType<typeof stickyGroups<R>> | undefined;
   let totals: ReturnType<typeof groupTotals<R>> | undefined;
+  let tall: ReturnType<typeof pageScroll<R>> | undefined;
   let pages: ReturnType<typeof gridPages<R>> | undefined;
   let ranges: ReturnType<typeof cellRanges<R>> | undefined;
   let finding: ReturnType<typeof gridSearch<R>> | undefined;
@@ -1341,6 +1352,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     }
     pinTop.style.top = `${headHeight()}px`;
     pinBottom.style.bottom = `${foot * rh}px`;
+    tall?.size();
     // `placedAt` is still set when the rows just came back under the cap, where the bar has to move to them.
     if ((capped() || placedAt !== 0) && shown() && grid.scrollTop !== rowCap.element) scrollToY(rowCap.position);
     repositionRows();
@@ -1364,6 +1376,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     wrote = grid.scrollTop;
     // The browser refuses a place past the body, which it has while the body is about to be made taller.
     if (wrote !== rowCap.element) rowCap.read(wrote);
+    tall?.lead();
   };
   /**
    * The content position now. The element is read first: a caller may have moved it, as the Gantt moves the pane it
@@ -2053,6 +2066,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   /** Reads scroll position and viewport size into the axes and re-renders when either window moved. */
   const sync = (): void => {
+    tall?.check();
     // A scroll top the grid did not write is the reader's, and it ends whatever move the grid was making.
     if (grid.scrollTop !== wrote) goal = null;
     const rows0 = rowAxis.range();
@@ -2170,6 +2184,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       else if (x + w > scrollX() + vw) scrollToX(x + w - vw);
     }
     sync();
+    tall?.bring(f.row);
   };
 
   /** `move`: scroll the cell into view and give it DOM focus. `take`: take DOM focus, by default with `move`. */
@@ -2276,6 +2291,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     headRowH = next;
     grid.style.setProperty('--fs-grid-head-h', `${headRowH}px`);
     placeHeads();
+    tall?.size();
     // The body starts lower, so the scrollport is shorter and the rows that fit in it change.
     sync();
   };
@@ -3968,6 +3984,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     get endGesture() {
       return endGesture;
     },
+    get extent() {
+      return rowCap.extent;
+    },
     get focus() {
       return focus;
     },
@@ -4086,6 +4105,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       return whole;
     },
   };
+  if (options.autoHeight === true) tall = parts.tall?.(core);
   if (plan) pivoting = plan.part(core);
   else {
     if (rowDetail) details = parts.details?.(core, rowDetail);
@@ -4200,6 +4220,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       resize.disconnect();
       gauge.disconnect();
       details?.destroy();
+      tall?.destroy();
       headGauge.disconnect();
       cancelAnimationFrame(headFramed);
       unsubscribeTheme();

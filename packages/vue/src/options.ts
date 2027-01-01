@@ -157,6 +157,7 @@ export const GRID = {
   openDetails: 'setter',
   stickyGroups: 'recreate',
   groupTotals: 'recreate',
+  autoHeight: 'recreate',
   pinnedRows: 'setter',
   rowOrder: 'recreate',
   onSelectionChange: 'callback',

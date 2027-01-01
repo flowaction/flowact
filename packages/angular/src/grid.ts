@@ -200,6 +200,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() stickyGroups?: GridOptions<R>['stickyGroups'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
   @Input() groupTotals?: GridOptions<R>['groupTotals'];
+  /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
+  @Input() autoHeight?: GridOptions<R>['autoHeight'];
   /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
   @Input() pinnedRows?: GridOptions<R>['pinnedRows'];
   /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */

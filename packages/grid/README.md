@@ -98,7 +98,7 @@ import { createPlainGrid } from 'flowact/grid';
 const grid = createPlainGrid(container, { source, columns });
 ```
 
-`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `groupTotals`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
+`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `groupTotals`, `autoHeight`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
 
 `gridSheet` and `gridScene` take it as they take any grid.
 
@@ -666,6 +666,26 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 - The header that stays is a copy for the eye. The group row keeps its own place, so `aria-rowindex`, the keyboard, and a screen reader see no second row. A press on the copy goes to the group row, and a press on its arrow opens or shuts the group.
 - A focused row never stands under the headers that stay.
 - It works for the groups of `query.groupBy`, those a user makes, and those a server makes in range mode. A tree parent (`query.parent`) does not stay, and a pivot has no such headers.
+
+## A grid as tall as its rows
+
+```ts
+createGrid(container, {
+  source,
+  columns,
+  autoHeight: true,
+});
+```
+
+The grid takes the height of its rows, and the page scrolls. The header sticks to the top of the page while the rows pass under it, and the summary row sticks to the bottom.
+
+- The container needs no height, and one it has is set aside (`height: auto`) until `destroy()`.
+- The grid sticks to the nearest element around it whose `overflow` is not `visible` or `clip`, and to the page when there is none. An element that cuts what overflows but does not scroll keeps the header from sticking, as with any `position: sticky`: give it `overflow: clip`.
+- Under a bar of the app's own that stays at the top, set `--fs-grid-page-top: 56px` on the container, in px.
+- The cost. Only the rows on the screen are in the page, so 100,000 rows draw as few as 100 do. Each scroll of the page is one more layout read, and the rows follow the page in the frame after it. Where the rows are taller than a browser lays out, the page is as tall as it can be and the scrollbar moves over more rows a pixel. The browser's own find sees only the rows drawn, as in any grid. A server that loads rows as they come into view loads those on the screen.
+- The horizontal scrollbar stands at the bottom of the screen while the grid goes on below it.
+- Keep two such grids one under the other, not one inside the other.
+- The keyboard, `focusCell`, and the search scroll the page to the cell they go to. A drag to the edge scrolls the page while the grid fills it.
 
 ## Row details
 
