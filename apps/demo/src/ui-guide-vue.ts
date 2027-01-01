@@ -21,9 +21,9 @@ const Order = defineComponent({
           ]),
         ),
         h(Button, { onPress: () => form.add('lines', { title: '', size: 's', count: null }) }, () => 'Add a line'),
-        h('output', { 'data-of': 'dirty' }, form.dirty ? 'Not saved' : 'Saved'),
-        h('output', { 'data-of': 'changed' }, form.changed.join(' ')),
-        h('output', { 'data-of': 'visited' }, form.visited.join(' ')),
+        h('span', { 'data-of': 'dirty' }, form.dirty ? 'Not saved' : 'Saved'),
+        h('span', { 'data-of': 'changed' }, form.changed.join(' ')),
+        h('span', { 'data-of': 'visited' }, form.visited.join(' ')),
         h(Button, { type: 'submit', variant: 'primary' }, () => 'Save'),
         h(Button, { type: 'reset' }, () => 'Reset'),
       ]);

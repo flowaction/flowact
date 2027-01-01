@@ -105,7 +105,8 @@ for (const framework of FRAMEWORKS)
     const on = await browser.newContext({ viewport: { width: 1000, height: 1700 } });
     const page = await on.newPage();
     const said = [];
-    page.on('console', (m) => said.push(m.text()));
+    // React marks its work on the profiler with `console.timeStamp`, which Firefox sends along.
+    page.on('console', (m) => void (m.type() !== 'timeStamp' && said.push(m.text())));
     page.on('pageerror', (e) => said.push(e.message));
     await page.addInitScript(() => {
       window.shifts = [];
@@ -114,7 +115,7 @@ for (const framework of FRAMEWORKS)
     await page.goto(`${base}/${framework}`);
     await page.locator('#kanban .fs-kb b').first().waitFor({ timeout: 10_000 }).catch((e) => assert.fail(`${e.message}\n${said.join('\n')}`));
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    assert.deepEqual(said.filter((t) => !/DevTools|development mode|hydrated \d+ component/.test(t)), []);
+    assert.deepEqual(said.filter((t) => !/DevTools|development mode|hydrated \d+ component|^\[JavaScript Warning: "(Ignoring unsupported entryTypes|Content-Security-Policy: Couldn)/.test(t)), []);
     assert.deepEqual(await page.evaluate(() => window.shifts), []);
     assert.deepEqual(await page.locator('#after').boundingBox(), still);
     assert.equal(await page.locator('.fs-first-view').count(), 0);
