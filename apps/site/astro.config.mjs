@@ -49,6 +49,8 @@ export default defineConfig({
             { label: 'Dates and time zones', link: '/guides/dates/' },
             { label: 'Connecting server data', link: '/guides/server-data/' },
             { label: 'Basic UI', link: '/guides/basic-ui/' },
+            { label: 'Controls of other libraries', link: '/guides/outside-controls/' },
+            { label: 'Streamed Markdown answers', link: '/guides/markdown/' },
             { label: 'Theming', link: '/guides/theming/' },
             { label: 'Languages', link: '/guides/languages/' },
             { label: 'Accessibility', link: '/guides/accessibility/' },

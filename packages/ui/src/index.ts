@@ -13,6 +13,8 @@ export type { CalendarProps, DateBinding, DateMessages, DateOptions, DatePickerO
 export type { FieldSize, InputClearMessages, InputClearProps, InputGroupProps, InputProps, PasswordInputMessages, PasswordInputProps, TextareaProps, TextProps } from './input.ts';
 export type { NativeSelectProps } from './native-select.ts';
 export type { FieldMessage, FieldMessages, FieldProps, FieldSetProps, FormErrors } from './field.ts';
+export { connectControl } from './connect-control.ts';
+export type { ConnectedControl, OutsideControl } from './connect-control.ts';
 export { checkSchema, formValues } from './form.ts';
 export type { Checked, FormProps, FormSubmit, FormValues, StandardIssue, StandardResult, StandardSchema } from './form.ts';
 export type { FormActions, FormHandle, FormLink, FormOptions, FormRow, FormRows, FormStatus } from './form-state.ts';

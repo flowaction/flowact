@@ -6,6 +6,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 - [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.
 - [`flowact/export`](packages/export/README.md): a cell of a `Sheet` takes a `note`, which `toXlsx` writes and `readXlsx` reads.
+- [`flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`](packages/ui/README.md#controls-of-other-libraries): `connectControl` puts a control of another library, such as a rich text editor, in a `Field`, with its label, help, error, `required`, `disabled`, value and reset. The documentation has a rich text editor for a form and a grid cell, and a Markdown answer that comes in bit by bit, in the four frameworks.
+- Basic UI: a `Field` no longer takes a control in a `Toolbar` for its own.
+- Basic UI: `MessageScroller` also reads out an answer that began in an empty conversation.
+- `flowact/svelte`: `{@attach ...}` on the plain parts of the basic UI, such as `Prose` and `Card`, runs.
 
 ## 1.0.0 (2027-01-01)
 

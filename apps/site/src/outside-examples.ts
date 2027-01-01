@@ -1,0 +1,25 @@
+/** The sources of the two examples with other libraries, as an app writes them. They run as pages of apps/demo, which tests them in the four frameworks. */
+import answer from '../../demo/src/outside/answer.ts?raw';
+import answerCss from '../../demo/src/outside/answer.css?raw';
+import answerAngular from '../../demo/src/outside/answer-angular.ts?raw';
+import answerReact from '../../demo/src/outside/Answer.tsx?raw';
+import answerSvelte from '../../demo/src/outside/Answer.svelte?raw';
+import answerVue from '../../demo/src/outside/Answer.vue?raw';
+import box from '../../demo/src/outside/plain-box.ts?raw';
+import richText from '../../demo/src/outside/rich-text.ts?raw';
+import richTextCss from '../../demo/src/outside/rich-text.css?raw';
+import richTextAngular from '../../demo/src/outside/rich-text-angular.ts?raw';
+import richTextReact from '../../demo/src/outside/RichText.tsx?raw';
+import richTextSvelte from '../../demo/src/outside/RichText.svelte?raw';
+import richTextVue from '../../demo/src/outside/RichText.vue?raw';
+import safeHtml from '../../demo/src/outside/safe-html.ts?raw';
+
+/** Inside the repository a part has a package of its own. An app has one. */
+const app = (code: string) => code.replace(/@flowact\/(?:ui-)?/g, 'flowact/');
+
+export const outside = {
+  box: app(box),
+  safeHtml: app(safeHtml),
+  richText: { shared: app(richText), css: richTextCss, react: app(richTextReact), vue: app(richTextVue), svelte: app(richTextSvelte), angular: app(richTextAngular) },
+  answer: { shared: app(answer), css: answerCss, react: app(answerReact), vue: app(answerVue), svelte: app(answerSvelte), angular: app(answerAngular) },
+};

@@ -16,7 +16,6 @@ Every feature below arrives the same way as the ones you have:
 - **Copy and paste in the Gantt.** Tasks come with the tasks under them and the links between them.
 - **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
 - **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
-- **Your own controls in a form field.** A documented way to connect an editor or another control, with its label, help, and error, and an example with a rich text editor. The kit brings no editor of its own.
 
 ## Have a say
 
