@@ -83,6 +83,10 @@ const calculated: CalculatedMessages = {
 
 const grid: LanguagePack['grid'] = {
   ...calculated,
+  bandMenu: (name) => `${name} 열 묶음 메뉴`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? '접힘' : '펼쳐짐'}, 열 ${columns}개 표시`,
+  bandMoved: (name, place, target) => `${name} 이동: ${target} ${place === 'before' ? '앞' : '뒤'}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name}: ${parent} 밖으로 옮길 수 없음` : why === 'pinned' ? `${name}: 고정된 쪽 밖으로 옮길 수 없음` : `${name}: 그쪽에 더 지나갈 열이 없음`),
   selectColumn: '선택',
   selectAll: '모든 행 선택',
   selectRow: '행 선택',

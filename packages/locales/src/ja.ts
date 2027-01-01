@@ -73,6 +73,10 @@ const calculated: CalculatedMessages = {
 
 const grid: LanguagePack['grid'] = {
   ...calculated,
+  bandMenu: (name) => `${name}の列グループメニュー`,
+  bandToggled: (name, collapsed, columns) => `${name}を${collapsed ? '折りたたみました' : '展開しました'}。${columns}列を表示中`,
+  bandMoved: (name, place, target) => `${name}を${target}の${place === 'before' ? '前' : '後'}に移動しました`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name}は${parent}の外に移動できません` : why === 'pinned' ? `${name}は固定された側の外に移動できません` : `${name}のその側には列がありません`),
   selectColumn: '選択',
   selectAll: 'すべての行を選択',
   selectRow: '行を選択',

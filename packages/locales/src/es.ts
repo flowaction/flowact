@@ -76,6 +76,10 @@ const calculated: CalculatedMessages = {
 
 const grid: LanguagePack['grid'] = {
   ...calculated,
+  bandMenu: (name) => `Menú del grupo de columnas ${name}`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? 'contraído' : 'expandido'}, ${columns} ${columns === 1 ? 'columna visible' : 'columnas visibles'}`,
+  bandMoved: (name, place, target) => `${name} movido ${place === 'before' ? 'antes' : 'después'} de ${target}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} no puede salir de ${parent}` : why === 'pinned' ? `${name} no puede salir de su lado fijado` : `${name} no tiene más columnas en ese lado`),
   selectColumn: 'Seleccionar',
   selectAll: 'Seleccionar todas las filas',
   selectRow: 'Seleccionar fila',

@@ -73,6 +73,10 @@ const calculated: CalculatedMessages = {
 
 const grid: LanguagePack['grid'] = {
   ...calculated,
+  bandMenu: (name) => `${name} 列组菜单`,
+  bandToggled: (name, collapsed, columns) => `${name} 已${collapsed ? '折叠' : '展开'}，显示 ${columns} 列`,
+  bandMoved: (name, place, target) => `${name} 已移到 ${target} ${place === 'before' ? '之前' : '之后'}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} 不能移出 ${parent}` : why === 'pinned' ? `${name} 不能离开其固定的一侧` : `${name} 的那一侧没有其他列`),
   selectColumn: '选择',
   selectAll: '选择所有行',
   selectRow: '选择行',

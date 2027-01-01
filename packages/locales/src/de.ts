@@ -84,6 +84,10 @@ const calculated: CalculatedMessages = {
 
 const grid: LanguagePack['grid'] = {
   ...calculated,
+  bandMenu: (name) => `Menü der Spaltengruppe ${name}`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? 'eingeklappt' : 'ausgeklappt'}, ${columns} ${columns === 1 ? 'Spalte' : 'Spalten'} sichtbar`,
+  bandMoved: (name, place, target) => `${name} ${place === 'before' ? 'vor' : 'hinter'} ${target} verschoben`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} kann ${parent} nicht verlassen` : why === 'pinned' ? `${name} kann die fixierte Seite nicht verlassen` : `Auf dieser Seite von ${name} folgt keine Spalte mehr`),
   selectColumn: 'Auswählen',
   selectAll: 'Alle Zeilen auswählen',
   selectRow: 'Zeile auswählen',
