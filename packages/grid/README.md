@@ -573,6 +573,50 @@ const bytes = await toXlsx({ sheets: [{ ...sheet, print: { titles: sheet.freeze,
 - `currency` writes the number and not the column's `format` text, in record, group, and summary cells. A count stays a count. A `format` or `formatCode` in `columns` goes first. `formatCode` takes any [number format code](https://github.com/flowaction/flowact/blob/main/packages/export/README.md#looks-formulas-and-page-setup).
 - A sheet is plain data, so borders, print settings, and a row with a formula are added to it before `toXlsx`. `style` returns borders, alignment, and the rest of `CellStyle` for record cells.
 
+### Calculated columns as formulas
+
+[Calculated columns](#calculated-columns) go out as their values. `formulas: sheetFormulas()` writes them as formulas over the cells of their row, so a cell changed in the spreadsheet changes the result there too. The value stays in the file as the result, for a program that does not calculate. `sheetFormulas` is a separate import, and `ganttSheet` takes it too. CSV has values alone.
+
+```ts
+import { gridSheet, sheetFormulas } from 'flowact/grid';
+import { toXlsx } from 'flowact/export';
+
+const bytes = await toXlsx({ sheets: [gridSheet(grid, { formulas: sheetFormulas() })] });
+// [Price] / [Quantity] in row 2 is IF(OR(B2="",C2=""),"",IF(C2=0,"",B2/C2))
+```
+
+A formula names the rows of the file, so a sorted, filtered, or grouped grid and the rows of `loadAllRows` are right as they are. Text in a formula is written as a quoted constant. A formula gives the value of the grid where a spreadsheet alone would give another one:
+
+| Case | In the grid | The formula |
+|---|---|---|
+| Arithmetic with an empty cell | Empty | Tests the cells first. A spreadsheet takes a blank for 0 |
+| Division by zero | Empty | Tests the divisor first |
+| An empty result | Empty | An empty text, which looks the same |
+| `=` and `<>` of texts | Ignore case, and compare accents and widths | `EXACT` of the texts in lower case |
+| `<`, `>`, `<=`, `>=` with an empty side | False | Tests the sides first |
+| An empty condition in `if`, `and`, `or`, `not` | False | Compares it with `TRUE` |
+| `min`, `max` | Pass over an empty value | The same, and empty when all are |
+| `days`, `addDays` | Whole days | `INT` and `TRUNC`. A date constant in the formula becomes `DATE` |
+
+A whole column stays values when its formula
+
+- names a column the sheet leaves out (`columns`, or a hidden one),
+- orders texts with `<` or `>`, as the order of texts depends on the language of the spreadsheet,
+- joins a date, a time, or a yes/no value to a text, or gives a date in some rows and another kind of value in others,
+- uses a number constant of more than 15 digits, a text constant over 255 characters or with a line break, or a rounding whose digits are not a constant,
+- is over 8,192 characters or 64 brackets deep as a formula.
+
+One cell stays a value, beside formulas in the other rows, when
+
+- a cell it reads holds something else than the grid's value: a length, which is a part of a day in the file, the text of a column's `format` (give the column a `format` or `currency` in the sheet to write its number), or a cell merged away,
+- a cell it reads is of another kind than the rest of its column, such as a text in a column of numbers, or the result is an error,
+- a date is before March 1, 1900 or after the year 9999,
+- the grid rounds a step to 15 digits and the spreadsheet does not, and that shows in the result, as in `1.1 * 1.1 - 1.21`, or `round` stands half way between two numbers because of such digits,
+- it joins a number with decimals or of 16 digits or more to a text, as the decimal sign is that of the reader,
+- it compares texts with capital letters whose lower case programs do not agree on, such as İ and Σ.
+
+These are checked with the values at the time of export. After a change in the spreadsheet, it is the spreadsheet that calculates: it takes a number typed as text for a number, and digits after the 15th can differ. Totals of groups and the summary row are values.
+
 ### Every row of a server
 
 ```ts
@@ -1006,7 +1050,7 @@ createGrid(container, {
 ```
 
 - The columns are in `ColumnState.calculated` (`{ id, header, expression, total? }`), so `onColumnStateChange`, `getView` and a saved view have them. Without the option the grid leaves them out. At most 50 are kept, and one that is malformed, too deep or too long, or that has the id of a column of the app, is dropped.
-- A calculated column is a column like the others: it sorts, filters, groups, is searched, copied and exported, and is a level or a value of a pivot, always by the same value. Its header has the formula as its description. Nobody edits its cells.
+- A calculated column is a column like the others: it sorts, filters, groups, is searched, copied and exported ([as a formula](#calculated-columns-as-formulas) if you ask), and is a level or a value of a pivot, always by the same value. Its header has the formula as its description. Nobody edits its cells.
 - `expression` is data, a tree that names columns by id, so a formula survives a new header or another language. `formulaText(expression, columns)` writes it as the user reads it, and `parseFormula(text, columns)` returns `{ expression }` or `{ error }`, the error with its `kind` and the part of the text it is about, from `from` to `to`.
 - The column may use other calculated columns. One that leads back to itself is refused in the dialog.
 - `total` is what group rows and the summary row show: `'sum'`, `'avg'`, `'min'`, `'max'` or `'count'` of the values, or `'totals'`, the formula over the sums of its columns. Use `'totals'` for a ratio: a margin of a group is its profit by its revenue, not the sum of the margins.
