@@ -22,7 +22,7 @@ import type { SchedulerLinkPart, SchedulerLinkQuery, SchedulerLinks } from './li
 import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
-import { byDays, drawsBuffers, laneCells, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerResourcePeriod, type SchedulerView } from './nav.ts';
+import { byDays, drawsBuffers, laneCells, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerResourcePeriod, type SchedulerUnitsPeriod, type SchedulerView } from './nav.ts';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
 import { axisExtent, fixedAxis, itemAt, itemStart, measuredAxis, type Axis } from '@flowact/virtual';
 import { adoptStyle, BASE_CSS, FIELD_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -113,7 +113,7 @@ export interface SchedulerResourceContext<U> {
   readonly resource: U;
   /** The resource's id in `SchedulerResources.records`. */
   readonly id: Id;
-  /** The row header of a resource timeline, or the column header of the `units` view. */
+  /** The row header of a resource timeline, or the column header of the `units` and `units-period` views. */
   readonly surface: 'timeline' | 'units';
 }
 
@@ -330,7 +330,7 @@ export interface SchedulerOptions<R, U = unknown> {
   /**
    * The view buttons to show, in this order. Default: every view the scheduler has, the `resource-two-weeks` and
    * `resource-month` views only when `view` or `narrow` names them. A listed view needs its option
-   * (`gridView`, `period`, `resourcePeriod`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
+   * (`gridView`, `period`, `resourcePeriod`, `unitsPeriod`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
    */
   readonly views?: readonly SchedulerView[];
   /** A wall time inside the range to show. Default: now. */
@@ -338,7 +338,7 @@ export interface SchedulerOptions<R, U = unknown> {
   /** First day of a week, 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
   readonly weekStart?: number;
   /**
-   * Weekdays the week, month and period views leave out, 0 Sunday to 6 Saturday, as `[0, 6]` for a work week. An event on hidden days is drawn on
+   * Weekdays the week, month, period and `units-period` views leave out, 0 Sunday to 6 Saturday, as `[0, 6]` for a work week. An event on hidden days is drawn on
    * the shown days it covers only, and keyboard steps skip hidden days. At least one weekday stays shown, and another value throws RangeError.
    */
   readonly hiddenWeekdays?: readonly number[];
@@ -346,6 +346,11 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly period?: SchedulerPeriod;
   /** The range and the cells of the `resource-period` view. Without it, there is no `resource-period` view. */
   readonly resourcePeriod?: SchedulerResourcePeriod;
+  /**
+   * The days and the columns of the `units-period` view, the time grid with a column for each of `resources` on each day;
+   * `{}` shows the week, each day over its resources. Without it, there is no `units-period` view.
+   */
+  readonly unitsPeriod?: SchedulerUnitsPeriod;
   /**
    * IANA zone for "now", for RRULEs with a UTC UNTIL, and that `TimeField` times are shown and written in. Default: the
    * browser's zone. People who edit the same data from different zones should fix it, so they see the same wall clock.
@@ -685,10 +690,13 @@ const STYLE = `
 .fs-sched-row>*{flex:1 1 0%;min-width:0;box-sizing:border-box;border-inline-start:1px solid var(--fs-sched-line);position:relative}
 .fs-sched-row>.fs-sched-gutter{flex:0 0 var(--fs-sched-gw,${GUTTER_PX}px);border-inline-start:0;font-size:11px;color:var(--fs-muted-fg,#57606a);text-align:end;padding-inline-end:${GUTTER_PAD_PX}px}
 .fs-sched-tg[data-wide] .fs-sched-head{z-index:6}
-.fs-sched-tg[data-wide] .fs-sched-row>:not(.fs-sched-gutter){flex:none;width:${UNIT_PX}px}
+.fs-sched-tg[data-wide] .fs-sched-row>:not(.fs-sched-gutter){flex:none;width:var(--fs-sched-unit)}
 .fs-sched-tg[data-wide] .fs-sched-row>.fs-sched-gutter{position:sticky;inset-inline-start:0;z-index:5;background:var(--fs-sched-bg,var(--fs-bg,#fff))}
 .fs-sched-dayhead{padding:6px 4px;font-size:12px;font-weight:500;color:var(--fs-muted-fg,#57606a);text-align:center;border-bottom:1px solid var(--fs-sched-line)}
 .fs-sched-dayhead[aria-current=date]{font-weight:600;color:var(--fs-fg,var(--fs-sched-ev-line))}
+.fs-sched-row>.fs-sched-over{flex:none;text-align:start}
+.fs-sched-over>span:not(.fs-sched-sr){display:inline-block;position:sticky;inset-inline-start:calc(var(--fs-sched-gw) + 4px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.fs-sched-row>[data-first]{border-inline-start-color:var(--fs-muted-fg,#57606a)}
 .fs-sched-allday{border-bottom:2px solid var(--fs-sched-line)}
 .fs-sched-allday>*{min-height:var(--fs-sched-lane)}
 .fs-sched-allday>.fs-sched-gutter{padding-block-end:4px}
@@ -837,6 +845,9 @@ export type SchedulerState = readonly [
   /** The lane views' rows, axis and lane width at the last draw. */
   timeline: Timeline | null,
   units: readonly LaneRow[] | null,
+  /** The header rows over the columns of the `units-period` view, and its narrowest column. */
+  heads: readonly (readonly UnitHead[])[],
+  unitPx: number,
   now: () => WallTime,
   rtl: boolean,
   root: HTMLElement,
@@ -1025,7 +1036,30 @@ type Load = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonl
  * A resource timeline row or units view column: `null` is "Unassigned". `shade` is the non-working cells of the
  * resource calendar, else `SchedulerOptions.calendar`, `free` its free time in the shown range under `SchedulerResources.slots`, in wall minutes.
  */
-type LaneRow = { readonly key: Id | null; readonly name: string; readonly shade: readonly TickCell[]; readonly free?: () => readonly Span[]; readonly group?: RowGroup };
+interface LaneRow {
+  readonly key: Id | null;
+  readonly name: string;
+  readonly shade: readonly TickCell[];
+  readonly calendar?: WorkCalendar | undefined;
+  readonly free?: () => readonly Span[];
+  readonly group?: RowGroup;
+  /** In the `units-period` view: midnight of the column's day, its head, and whether it is the first under a top head. */
+  readonly day?: number;
+  readonly head?: HeadText;
+  readonly first?: boolean;
+}
+/** A column head: its text, its accessible name, and whether it is of today. */
+interface HeadText {
+  readonly text: string;
+  readonly label?: string;
+  readonly today?: boolean;
+}
+/** A head over the columns `[from, to)` of the `units-period` view; `key` is there when it names a resource. An empty text heads the resources of no group. */
+interface UnitHead extends HeadText {
+  readonly from: number;
+  readonly to: number;
+  readonly key?: Id | null;
+}
 /** Where a row is in the tree of `SchedulerResources.parent`; `events` is there for a parent: the ones it and every row under it hold. */
 interface RowGroup {
   readonly level: number;
@@ -1189,7 +1223,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** One calendar for text and month and year boundaries: the option, else the locale's default; Gregorian ones are undefined. */
   const textCalendar = options.calendarSystem ?? dateText(options, {}).resolvedOptions().calendar;
   const calendarSystem = textCalendar === 'gregory' || textCalendar === 'iso8601' ? undefined : textCalendar;
-  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }), ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
   const zone = options.zone ?? localZone();
   const source: EventSource<R> = { records: store, fields, zone };
   /** Whether any event can hold time around itself, so the strip views read a wider window. */
@@ -1205,11 +1239,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     days: { scale, snap: { unit: 'day' }, threshold: 0 },
   };
 
-  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', 'resource-day', 'resource-week', 'resource-two-weeks', 'resource-month', ...(options.resourcePeriod ? (['resource-period'] as const) : [])] as const) : [])];
+  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', ...(options.unitsPeriod ? (['units-period'] as const) : []), 'resource-day', 'resource-week', 'resource-two-weeks', 'resource-month', ...(options.resourcePeriod ? (['resource-period'] as const) : [])] as const) : [])];
   const listed = options.views && [...new Set(options.views)];
   if (listed && (!listed.length || !listed.every((v) => allViews.includes(v)))) throw new TypeError('views must list one or more views the scheduler has');
   const viewOk = (v: SchedulerView): void => {
     if (v === 'grid' && !options.gridView) throw new TypeError("the 'grid' view needs gridView");
+    if (v === 'units-period' && !(options.unitsPeriod && options.resources)) throw new TypeError("the 'units-period' view needs unitsPeriod and resources");
     if (listed && !listed.includes(v)) throw new TypeError(`the '${v}' view is not in views`);
   };
   let view: SchedulerView = options.view ?? (listed && !listed.includes('week') ? listed[0]! : 'week');
@@ -1227,11 +1262,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** An unknown calendar id throws here, not on the first month or year view. */
   if (calendarSystem !== undefined) calendarCell('month', date, calendarSystem);
   let range = viewRange(view, date, rangeOptions);
-  const hidesWeekdays = (): boolean => view === 'week' || view === 'week-agenda' || view === 'day-timeline' || view === 'month' || view === 'year' || view === 'period';
+  const hidesWeekdays = (): boolean => view === 'week' || view === 'week-agenda' || view === 'day-timeline' || view === 'month' || view === 'year' || view === 'period' || view === 'units-period';
   /** Views whose slot is a day cell, as the month's and the week agenda's day boxes. */
   const dayCells = (): boolean => view === 'month' || view === 'week-agenda';
   /** Whether the day holding wall time `t` is drawn: always outside the week, week agenda, month, year and period views. */
-  const shown = (t: number): boolean => !hidesWeekdays() || shownWeekday(Math.floor(t / DAY));
+  const shown = (t: number): boolean => (!hidesWeekdays() || shownWeekday(Math.floor(t / DAY))) && (view !== 'units-period' || (options.unitsPeriod?.showDay?.(midnight(t)) ?? true));
   /** The nearest shown day's time `dir` days or more from `t`, at the same time of day. */
   const stepShown = (t: number, dir: 1 | -1): number => {
     let at = t + dir * DAY;
@@ -1526,6 +1561,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   let refocusRow: number | null = null;
   /** The units view's columns while it is drawn: the resource timeline's rows across one day. The slot's column is `slotRow`. */
   let units: readonly LaneRow[] | null = null;
+  /** The header rows over the columns of the `units-period` view, top first. */
+  let heads: readonly (readonly UnitHead[])[] = [];
+  /** Columns under one top head of the `units-period` view, which Ctrl or Cmd with an arrow steps over; 0 in the other views. */
+  let jump = 0;
+  /** The resource of the time slot, which finds its column when the columns change. */
+  let slotKey: Id | null = null;
+  const unitPx = options.unitsPeriod?.minColumnWidth ?? UNIT_PX;
+  if (!(unitPx > 0)) throw new RangeError('minColumnWidth must be above 0');
+  const unitWidth = (): number => (view === 'units-period' ? unitPx : UNIT_PX);
   /**
    * The units view's column scroll while it is drawn. `wide` when its columns overflow and only those in the scroll window are
    * drawn; `reveal` scrolls column `d` into view and draws it at once, `resize` follows a pane size change.
@@ -1533,8 +1577,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   let unitCols: { readonly wide: boolean; reveal(d: number): void; resize(): void } | null = null;
   /** The time grid's horizontal scroll, kept across a redraw. */
   let keepLeft = 0;
-  /** Midnight of time grid column `c`: its day, or the shown day for every units view column. */
-  const colDay = (c: number): number => (units ? range.from : range.from + c * DAY);
+  /** Midnight of time grid column `c`: its day, the shown day for every units view column. */
+  const colDay = (c: number): number => (units ? (units[c]?.day ?? range.from) : range.from + c * DAY);
   /** The rows that gesture `row` and `lane` indices point at: the resource timeline's, or the units view's columns. */
   const lines = (): readonly LaneRow[] | undefined => timeline?.rows ?? units ?? undefined;
 
@@ -1897,6 +1941,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     slotEl?.remove();
     slotEl = b;
     slotAt = at;
+    slotKey = units?.[slotRow]?.key ?? null;
     timeCols[units ? slotRow : Math.floor((at - range.from) / DAY)]?.append(b);
     return b;
   }
@@ -1916,7 +1961,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const allHead = roleEl('rowheader', 'fs-sched-gutter', msgs.allDay);
     allRow.append(allHead);
     const allCells: HTMLElement[] = [];
-    const heads: HTMLElement[] = [];
+    const dayHeads: HTMLElement[] = [];
     const body = roleEl('rowgroup', '');
     const timeRow = roleEl('row', 'fs-sched-row fs-sched-times');
     const gutterEl = roleEl('rowheader', 'fs-sched-gutter');
@@ -1929,11 +1974,20 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     gutterEl.append(el('span', 'fs-sched-sr', msgs.times));
     timeRow.append(gutterEl);
     timeCols = [];
-    const resourced = view === 'units' ? unitLines() : null;
+    const resourced = view === 'units-period' ? unitDays(occs) : view === 'units' ? unitLines() : null;
     units = resourced?.rows ?? null;
     if (units && slotRow >= units.length) slotRow = 0;
     const cols = units?.length ?? days;
-    head.append(headRow, allRow);
+    const unit = unitWidth();
+    /** The header rows over the columns, each with its drawn heads. */
+    const overRows = heads.map(() => {
+      const row = roleEl('row', 'fs-sched-row');
+      const gap = el('div', 'fs-sched-gutter');
+      gap.setAttribute('aria-hidden', 'true');
+      row.append(gap);
+      return { row, drawn: new Map<number, HTMLElement>() };
+    });
+    head.append(...overRows.map((o) => o.row), headRow, allRow);
     body.append(timeRow);
     grid.append(head, body);
     // Mounted before the columns so the units view knows whether they fit, and before the events so the cap on side-by-side columns comes from the real column width.
@@ -1941,7 +1995,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     gutter = gutterFor(gutterEl);
     grid.style.setProperty('--fs-sched-gw', `${gutter}px`);
     // Units view columns that no longer fit get a fixed width and scroll across; only those in the scroll window are drawn.
-    const wide = units !== null && cols * UNIT_PX > grid.clientWidth - gutter;
+    const wide = units !== null && cols * unit > grid.clientWidth - gutter;
     if (units) {
       // Cells of the columns not drawn are still counted, so each drawn cell carries its place among all columns.
       grid.setAttribute('aria-colcount', String(cols + 1));
@@ -1950,7 +2004,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (wide) {
       grid.dataset.wide = '';
       grid.style.scrollPaddingInlineStart = `${gutter}px`;
-      head.style.width = body.style.width = `${gutter + cols * UNIT_PX}px`;
+      grid.style.setProperty('--fs-sched-unit', `${unit}px`);
+      head.style.width = body.style.width = `${gutter + cols * unit}px`;
       grid.scrollLeft = keepLeft;
     }
     let layout: TimeGrid | null = null;
@@ -1960,7 +2015,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const columnContents = new Map<number, EventContent<R>[]>();
     contents.push({ update() {}, destroy: () => columnContents.forEach((list) => list.forEach((c) => c.destroy())) });
     /** The `resourceContent` of each drawn units view column head, which goes with its column too. */
-    const headContents = new Map<number, SchedulerResourceContent<U>>();
+    const headContents = new Map<number | string, SchedulerResourceContent<U>>();
     if (units && options.resourceContent) {
       // Content a framework draws after this render makes the head taller than it is now.
       const grown = new ResizeObserver(() => void (grid.style.setProperty('--fs-sched-headh', `${head.offsetHeight}px`)));
@@ -1982,7 +2037,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const name = units?.[d]?.name;
       const shade = units ? units[d]?.shade : calendar && columnShade(calendar, dayStart, hours, hh, { unit: 'minute', step: snap });
       for (const c of shade ?? []) col.append(shadeEl(`inset-inline:0;top:${c.x}px;height:${c.width}px`));
-      if (!units && dayStart === midnight(now())) col.append(todayBand());
+      if (view !== 'units' && dayStart === midnight(now())) col.append(todayBand());
       for (const r of units?.[d]?.free?.() ?? []) {
         const a = Math.max(r.start * MINUTE - dayStart, dayFrom);
         const b = Math.min(r.end * MINUTE - dayStart, dayTo);
@@ -2043,7 +2098,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         col.append(b);
       }
       const t = now();
-      if (t >= range.from && t < range.to && (units || d === Math.floor((t - range.from) / DAY))) {
+      if (t >= range.from && t < range.to && midnight(t) === dayStart) {
         const line = el('div', 'fs-sched-now');
         line.setAttribute('aria-hidden', 'true');
         placeNow(line, t);
@@ -2051,26 +2106,59 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       }
     };
 
+    /** Writes `own` into the columnheader `h`, drawing resource `key` by `resourceContent`; `at` names the content for when it goes. */
+    const fillHead = (h: HTMLElement, own: HeadText, at: number | string, key: Id | null | undefined): void => {
+      if (own.label !== undefined) h.setAttribute('aria-label', own.label);
+      if (own.today) h.setAttribute('aria-current', 'date');
+      if (!options.resourceContent || key === undefined) return void h.append(own.text);
+      const box = resourceBox(h.appendChild(el('span', undefined, own.text)), key, 'units');
+      if (!box) return;
+      h.prepend(box.el);
+      headContents.set(at, box.view);
+    };
+
+    /** Draws the heads that stand over a column of `[s, e)` and removes the others. */
+    const drawOver = (s: number, e: number): void => {
+      overRows.forEach(({ row, drawn }, level) => {
+        const wanted = heads[level]!.filter((g) => g.to > s && g.from < e);
+        for (const [from, h] of drawn) {
+          if (wanted.some((g) => g.from === from)) continue;
+          h.remove();
+          drawn.delete(from);
+          headContents.get(`${level}/${from}`)?.destroy();
+          headContents.delete(`${level}/${from}`);
+        }
+        wanted.forEach((g, i) => {
+          let h = drawn.get(g.from);
+          if (!h) {
+            h = roleEl(g.text ? 'columnheader' : 'gridcell', 'fs-sched-dayhead fs-sched-over');
+            h.setAttribute('aria-colindex', String(g.from + 2));
+            h.setAttribute('aria-colspan', String(g.to - g.from));
+            if (units?.[g.from]?.first) h.dataset.first = '';
+            h.style.width = wide ? `${(g.to - g.from) * unit}px` : `calc((100% - var(--fs-sched-gw)) * ${(g.to - g.from) / cols})`;
+            fillHead(h, g, `${level}/${g.from}`, g.key);
+            if (!h.firstElementChild) h.replaceChildren(el('span', undefined, g.text));
+            drawn.set(g.from, h);
+          }
+          h.style.marginInlineStart = wide && i === 0 ? `${g.from * unit}px` : '';
+          if (row.children[i + 1] !== h) row.insertBefore(h, row.children[i + 1] ?? null);
+        });
+      });
+    };
+
     /** Draws column `d` at the inline start of the drawn columns, or at their end. */
     const mount = (d: number, atStart: boolean): void => {
       const dayStart = colDay(d);
       const name = units?.[d]?.name;
-      const h = roleEl('columnheader', 'fs-sched-dayhead', options.resourceContent && units ? undefined : (name ?? fmt.dayHead(dayStart)));
-      if (options.resourceContent && units) {
-        const text = h.appendChild(el('span', undefined, name));
-        const box = resourceBox(text, units[d]!.key as Id | null, 'units');
-        if (box) {
-          h.prepend(box.el);
-          headContents.set(d, box.view);
-        }
-      }
-      if (name === undefined) h.setAttribute('aria-label', fmt.dayFull(dayStart));
-      if (dayStart === today && !units) h.setAttribute('aria-current', 'date');
+      const own: HeadText = units ? (units[d]!.head ?? { text: name ?? '' }) : { text: fmt.dayHead(dayStart), label: fmt.dayFull(dayStart), today: dayStart === today };
+      const h = roleEl('columnheader', 'fs-sched-dayhead');
+      fillHead(h, own, d, own.today === undefined ? units?.[d]?.key : undefined);
       const a = gridcell('');
       const col = gridcell('fs-sched-col');
       col.dataset.day = String(d);
       h.hidden = a.hidden = col.hidden = !shown(dayStart);
       if (units) for (const c of [h, a, col]) c.setAttribute('aria-colindex', String(d + 2));
+      if (units?.[d]?.first) for (const c of [h, a, col]) c.dataset.first = '';
       if (atStart) {
         corner.after(h);
         allHead.after(a);
@@ -2080,7 +2168,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         allRow.append(a);
         timeRow.append(col);
       }
-      heads[d] = h;
+      dayHeads[d] = h;
       allCells[d] = a;
       timeCols[d] = col;
       if (!layout) return;
@@ -2091,7 +2179,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     };
 
     const unmount = (d: number): void => {
-      const drawn = [heads[d], allCells[d], timeCols[d]];
+      const drawn = [dayHeads[d], allCells[d], timeCols[d]];
       // Focus inside a column that leaves goes to the grid, which then holds the Tab stop, as in the resource timeline. Set
       // aside meanwhile: the focusout would cancel a keyboard move whose preview moves on.
       if (drawn.some((c) => c?.contains(activeIn(grid)))) {
@@ -2101,7 +2189,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         gesture = kept;
       }
       for (const c of drawn) c?.remove();
-      delete heads[d];
+      delete dayHeads[d];
       delete allCells[d];
       delete timeCols[d];
       columnContents.get(d)?.forEach((c) => c.destroy());
@@ -2118,9 +2206,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       // A scroll event can still come from a grid a redraw replaced, whose columns are no longer `timeCols`.
       if (grid.parentNode !== main) return;
       const left = Math.abs(grid.scrollLeft);
-      const s = wide ? clamp(Math.floor((left - UNIT_OVERSCAN_PX) / UNIT_PX), 0, cols) : 0;
-      const e = wide ? clamp(Math.ceil((left + grid.clientWidth - gutter + UNIT_OVERSCAN_PX) / UNIT_PX), s, cols) : cols;
+      const s = wide ? clamp(Math.floor((left - UNIT_OVERSCAN_PX) / unit), 0, cols) : 0;
+      const e = wide ? clamp(Math.ceil((left + grid.clientWidth - gutter + UNIT_OVERSCAN_PX) / unit), s, cols) : cols;
       if (s === from && e === to) return;
+      drawOver(s, e);
       for (let d = from; d < to; d++) if (d < s || d >= e) unmount(d);
       if (Math.max(from, s) < Math.min(to, e)) {
         for (let d = from - 1; d >= s; d--) mount(d, true);
@@ -2132,7 +2221,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       to = e;
       if (wide) {
         // The columns before the window are not drawn; the first drawn one stands where they end.
-        for (let d = s; d < e; d++) for (const c of [heads[d], allCells[d], timeCols[d]]) c?.style.setProperty('margin-inline-start', d === s ? `${s * UNIT_PX}px` : '');
+        for (let d = s; d < e; d++) for (const c of [dayHeads[d], allCells[d], timeCols[d]]) c?.style.setProperty('margin-inline-start', d === s ? `${s * unit}px` : '');
         grid.tabIndex = grid.querySelector('[data-nav][tabindex="0"]') ? -1 : 0;
       }
     };
@@ -2176,12 +2265,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         if (!wide) return;
         const left = Math.abs(grid.scrollLeft);
         const pane = grid.clientWidth - gutter;
-        if (d * UNIT_PX < left) grid.scrollLeft = (rtl ? -1 : 1) * d * UNIT_PX;
-        else if ((d + 1) * UNIT_PX > left + pane) grid.scrollLeft = (rtl ? -1 : 1) * ((d + 1) * UNIT_PX - pane);
+        if (d * unit < left) grid.scrollLeft = (rtl ? -1 : 1) * d * unit;
+        else if ((d + 1) * unit > left + pane) grid.scrollLeft = (rtl ? -1 : 1) * ((d + 1) * unit - pane);
         draw();
       },
       resize() {
-        if (wide !== cols * UNIT_PX > grid.clientWidth - gutter) render();
+        if (wide !== cols * unit > grid.clientWidth - gutter) render();
         else draw();
       },
     };
@@ -2189,11 +2278,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return grid;
   }
 
-  /** The units view's layout: `timeGrid` of one day for each column's events, the all-day segments in their column. */
+  /** The units views' layout: `timeGrid` of one day for each column's events, the all-day segments in their column. */
   function unitsGrid(occs: readonly Occurrence[], rowsOf: (o: Occurrence) => readonly number[], cols: number): TimeGrid {
     const byCol: Occurrence[][] = Array.from({ length: cols }, () => []);
     for (const o of occs) for (const c of rowsOf(o)) byCol[c]?.push(o);
-    const grids = byCol.map((list) => timeGrid(list, { start: range.from, days: 1, minDuration, maxColumns: fit, maxAllDayLanes: maxAllDay, ...(options.hours && { hours: options.hours }) }));
+    const grids = byCol.map((list, c) => timeGrid(list, { start: colDay(c) as WallTime, days: 1, minDuration, maxColumns: fit, maxAllDayLanes: maxAllDay, ...(options.hours && { hours: options.hours }) }));
     return {
       allDay: grids.flatMap((g, c) => g.allDay.map((s) => ({ ...s, day: c }))),
       allDayLanes: Math.max(0, ...grids.map((g) => g.allDayLanes)),
@@ -2214,7 +2303,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const first = today >= range.from && today < range.to ? today : fallback;
       slotAt = first + Math.floor(((options.scrollHour ?? 7) * 60) / snap) * snap * MINUTE;
     }
-    if (!shown(slotAt)) {
+    if (units && view === 'units-period') {
+      const day = midnight(slotAt);
+      const at = [units.findIndex((u) => u.day === day && u.key === slotKey), units.findIndex((u) => u.day === day), 0].find((i) => i >= 0)!;
+      slotEl = null;
+      // `showDay` may leave no day of the range, and so no column to put a slot in.
+      if (!units[at]) return;
+      slotRow = at;
+      slotAt += units[at].day! - day;
+    } else if (!shown(slotAt)) {
       const next = stepShown(slotAt, 1);
       slotAt = next < range.to ? next : stepShown(slotAt, -1);
     }
@@ -2865,6 +2962,73 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   }
 
   /**
+   * The `units-period` view's columns: each resource row of `resourceLines` on each shown day, in the order
+   * `unitsPeriod` asks for, with the header rows over them.
+   */
+  function unitDays(occs: readonly Occurrence[]): ReturnType<typeof resourceLines> {
+    const { order, hideEmpty } = options.unitsPeriod!;
+    const all = resourceLines();
+    const days: { readonly day: number; readonly short: string; readonly head: HeadText }[] = [];
+    for (let day: number = range.from; day < range.to; day += DAY) if (shown(day)) days.push({ day, short: fmt.dayShort(day), head: { text: fmt.dayHead(day), label: fmt.dayFull(day), today: day === midnight(now()) } });
+    /** The shown days `o` covers any time of, by their place in `days`. */
+    const daysOf = ([from, to]: readonly [number, number]): number[] => days.flatMap(({ day }, i) => (from < day + DAY && (to > day || from >= day) ? i : []));
+    /** The group each row is in: the nearest row above it with others under it, itself for such a row, -1 for none. */
+    const groupOfRow: number[] = [];
+    all.rows.forEach((r, i) => groupOfRow.push(!r.group ? -1 : r.group.children ? i : r.group.level ? all.rows.findLastIndex((p, j) => j < i && p.group!.level < r.group!.level) : -1));
+    const used = new Set(hideEmpty ? occs.flatMap((o) => (daysOf([o.start, o.end]).length ? all.rowsOf(o) : [])) : all.rows.keys());
+    const kept = used.size ? [...used].sort((a, b) => a - b) : [0];
+    const place = new Map(kept.map((row, i) => [row, i]));
+    const byResource = order === 'resource';
+    jump = byResource ? days.length : kept.length;
+    const shades = new Map<WorkCalendar, Map<number, readonly TickCell[]>>();
+    const shadeOn = (cal: WorkCalendar | undefined, day: number): readonly TickCell[] => {
+      if (!cal) return [];
+      const own = shades.get(cal) ?? new Map<number, readonly TickCell[]>();
+      shades.set(cal, own);
+      const cells = own.get(day) ?? columnShade(cal, day, hours, hh, { unit: 'hour' });
+      own.set(day, cells);
+      return cells;
+    };
+    const rows: LaneRow[] = [];
+    const tops: UnitHead[] = [];
+    const groups: UnitHead[] = [];
+    /** Adds a column to the last head of `row`, or starts a new one. */
+    const over = (row: UnitHead[], same: boolean, head: () => HeadText & { readonly key?: Id | null }): void => {
+      const last = row.at(-1);
+      if (last && same) row[row.length - 1] = { ...last, to: rows.length + 1 };
+      else row.push({ ...head(), from: rows.length, to: rows.length + 1 });
+    };
+    let lastGroup: number | undefined;
+    const add = (r: number, { day, short, head }: (typeof days)[number], first: boolean): void => {
+      const row = all.rows[r]!;
+      over(tops, !first, () => (byResource ? { text: row.name, key: row.key } : { ...head, text: short }));
+      const g = groupOfRow[r]!;
+      over(groups, g === lastGroup && (byResource || !first), () => ({ text: all.rows[g]?.name ?? '' }));
+      lastGroup = g;
+      const label = byResource ? `${head.label}, ${row.name}` : `${row.name}, ${head.label}`;
+      rows.push({
+        key: row.key,
+        name: row.name,
+        // Read when the column is drawn.
+        get shade() {
+          return shadeOn(row.calendar, day);
+        },
+        ...(row.free && { free: row.free }),
+        day,
+        first,
+        head: byResource ? { ...head, label } : { text: row.name, label },
+      });
+    };
+    if (byResource) for (const r of kept) days.forEach((d, i) => add(r, d, i === 0));
+    else for (const d of days) kept.forEach((r, i) => add(r, d, i === 0));
+    heads = !groupOfRow.some((g) => g >= 0) ? [tops] : byResource ? [groups, tops] : [tops, groups];
+    return {
+      rows,
+      rowsOf: (o) => daysOf(heldSpan(o)).flatMap((d) => all.rowsOf(o).flatMap((r) => (place.has(r) ? (byResource ? place.get(r)! * days.length + d : d * kept.length + place.get(r)!) : []))),
+    };
+  }
+
+  /**
    * "Unassigned", then the resources in order: the resource timeline's rows and the units view's columns. `rowsOf` gives
    * the ones an event is drawn in, one per resource it is assigned to, else "Unassigned". `shade` gives a calendar's
    * non-working cells, once per calendar. With `folds` the rows under a folded parent are left out, and an event of
@@ -2878,7 +3042,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       if (!cells) shades.set(cal, (cells = shade(cal)));
       return cells;
     };
-    const rows: LaneRow[] = [{ key: null, name: msgs.unassigned, shade: shadeOf(calendar) }];
+    const rows: LaneRow[] = [{ key: null, name: msgs.unassigned, shade: shadeOf(calendar), calendar }];
     const rowOf = new Map<Id, number>();
     const booked = res?.slots ? bookings(range) : undefined;
     const shown: Span = { start: (range.from / MINUTE) as Minute, end: (range.to / MINUTE) as Minute };
@@ -2899,7 +3063,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         const u = res.records.get(id) as U;
         const cal = resourceCalendar(u);
         const free = booked && ((): readonly Span[] => freeRuns(booked.get(id) ?? [], cal ?? ALWAYS, res.capacity?.(u) ?? 1, res.need ?? 1, shown));
-        rowOf.set(id, rows.push({ key: id, name: res.name(u), shade: shadeOf(cal), ...(free && { free }), ...(group && { group }) }) - 1);
+        rowOf.set(id, rows.push({ key: id, name: res.name(u), shade: shadeOf(cal), calendar: cal, ...(free && { free }), ...(group && { group }) }) - 1);
       }
     }
     const unassigned = [0];
@@ -3310,6 +3474,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const rowsBefore = lines();
     timeline = null;
     units = null;
+    heads = [];
+    jump = 0;
     unitCols = null;
     releaseContents();
     hiddenIn = new Map();
@@ -3330,7 +3496,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
-    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
+    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
     const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
@@ -3343,7 +3509,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const occ = heldOcc(kept);
     // A gesture keeps row indices; a resource list that changed under it would point them at other resources.
     const rows = kept.kind === 'keys' ? (kept.lane ? [kept.lane.from, kept.lane.to] : []) : kept.kind === 'none' || kept.target.row === undefined ? [] : [kept.target.row, ...(kept.kind === 'drag' && kept.state.kind === 'dragging' && kept.state.preview.kind === 'item' ? [kept.state.preview.row] : [])];
-    const rowsMoved = rows.some((r) => rowsBefore?.[r]?.key !== lines()?.[r]?.key);
+    const rowsMoved = rows.some((r) => rowsBefore?.[r]?.key !== lines()?.[r]?.key || rowsBefore?.[r]?.day !== lines()?.[r]?.day);
     // The key holds the start, so a start change from elsewhere cancels; other changes reach the gesture.
     const drawn = occ && byKey.get(keyOf(occ));
     if ((occ && !drawn) || rowsMoved) cancelGesture(true);
@@ -3362,8 +3528,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (refocus) {
       const wanted = refocus;
       refocus = null;
-      const row = refocusRow;
+      let row = refocusRow;
       refocusRow = null;
+      // The write may have changed which resources have a column (`hideEmpty`), so the column is found again.
+      const was = jump && row !== null ? rowsBefore?.[row] : undefined;
+      if (was) row = lines()?.findIndex((u) => u.key === was.key && u.day === was.day) ?? null;
       focusDrawn(wanted, row);
     }
     links?.drawn();
@@ -3405,10 +3574,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const first = firstShown(timeCols);
       if (!first) return 0;
       const r = first.getBoundingClientRect();
-      const col = units ? 0 : target.kind === 'move' ? cellAt(timeCols, x) : target.column;
-      return (range.from + dayFrom) / MINUTE + col * 1440 + clamp(((y - r.top) / hh) * 60, 0, (dayTo - dayFrom) / MINUTE);
+      return (colDay(target.kind === 'move' ? cellAt(timeCols, x) : target.column) + dayFrom) / MINUTE + clamp(((y - r.top) / hh) * 60, 0, (dayTo - dayFrom) / MINUTE);
     }
-    if (units) return range.from / MINUTE;
+    if (units) return colDay(cellAt(timeCols, x)) / MINUTE;
     let row = dayRows[0];
     for (const d of dayRows) if (y >= (firstShown(d.cells)?.getBoundingClientRect().top ?? 0)) row = d;
     if (!row) return 0;
@@ -3559,11 +3727,16 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     }
     if (units) {
       if (row === undefined) return;
-      if (surface === 'days') return ghost(dayRows[0]?.cells[row], spanStyle(1, 1, laneH));
+      if (surface === 'days')
+        return units.forEach((u, d) => {
+          const day = colDay(d);
+          if (u.key === units![row]?.key && p.start < day + DAY && (p.end > day || p.start >= day)) ghost(dayRows[0]?.cells[d], spanStyle(1, 1, laneH));
+        });
     }
     if (surface === 'time') {
       timeCols.forEach((col, d) => {
-        if (units && d !== row) return;
+        // An event past midnight is in its resource's column of each day it reaches.
+        if (units && units[d]?.key !== units[row!]?.key) return;
         const dayStart = colDay(d);
         const s = Math.max(p.start, dayStart);
         const e = Math.min(p.end, dayStart + DAY);
@@ -3889,7 +4062,28 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         case 'ArrowRight': {
           const dir = e.key === back ? -1 : 1;
           if (units && lane) {
-            lane = { from: lane.from, to: clamp(lane.to + dir, 0, units.length - 1) };
+            if (!jump) lane = { from: lane.from, to: clamp(lane.to + dir, 0, units.length - 1) };
+            else {
+              const step = dir * (e.ctrlKey || e.metaKey ? jump : 1);
+              const r = keysRange(g);
+              let block: WallRange | undefined;
+              let to = lane.to + step;
+              // A column whose day is blocked at this time is passed over, as a step of days passes one.
+              for (; units[to]; to += step) {
+                const by = colDay(to) - colDay(lane.to);
+                block = by && !(g.occ ? g.occ.allDay : g.surface === 'days') ? blockedIn(r.start + by, r.end + by, r) : undefined;
+                if (!block) break;
+              }
+              if (block) {
+                e.preventDefault();
+                announce(msgs.blocked(when(block.from, block.to, false)));
+                return;
+              }
+              if (units[to]) {
+                by(colDay(to) - colDay(lane.to));
+                lane = { from: lane.from, to };
+              }
+            }
           } else if (timeline && g.surface === 'time') {
             if (e.shiftKey) end = Math.max(start + step, keysRange(g).end + dir * step);
             else by(dir * step);
@@ -3943,7 +4137,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         jumped = block;
       }
       // Up or Down that takes the start (Shift: the end) out of the shown hours, further out, or into another day stops, as a pointer drag does.
-      if (g.surface === 'time' && !timeline && (dayFrom > 0 || dayTo < DAY) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      if (g.surface === 'time' && !timeline && (dayFrom > 0 || dayTo < DAY || (jump > 0 && !e.shiftKey)) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         const [t, was] = e.shiftKey ? [(end as number) - 1, keysRange(g).end - 1] : [start, g.start];
         const m = t - midnight(t);
         if (midnight(t) !== midnight(was) || (e.key === 'ArrowUp' ? m < dayFrom : m >= dayTo)) {
@@ -3973,7 +4167,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       announce(`${jumped ? `${msgs.blocked(when(jumped.from, jumped.to, false))}. ` : ''}${who}, ${to ? `${to.name}, ` : ''}${when(start, keysRange(next).end, allDay)}`);
       return;
     }
-    if (g.kind !== 'none' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (g.kind !== 'none' || e.altKey || ((e.ctrlKey || e.metaKey) && !(jump && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')))) return;
     const t = e.target as HTMLElement;
     if (timeline && t === laneList?.element) {
       // Focus left on the grid, after the row holding it scrolled away, goes back to the grid's Tab stop.
@@ -4096,7 +4290,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   }
 
   /** The keys of a keyboard move or create; `lane` in the resource timeline or units view, `rows` when it can change resources there. */
-  const keys = (layout: 'time' | 'month' | 'days', lane = false, rows = false, resize = true): string => msgs.keys({ layout, lane: lane && !units, snap, resize, rows, units: lane && !!units, days: !!timeline?.days });
+  const keys = (layout: 'time' | 'month' | 'days', lane = false, rows = false, resize = true): string => msgs.keys({ layout, lane: lane && !units, snap, resize, rows, units: lane && !!units, ...(jump && { columns: true }), days: !!timeline?.days });
 
   /**
    * Starts a keyboard move of `occ`, drawn in resource timeline row or units view column `row` when given; focus stays where it is.
@@ -4124,6 +4318,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (timeline) return laneNavKey(timeline, t, e);
     if (view === 'agenda') return agendaNavKey(t, e);
     const dir = e.key === 'ArrowUp' || e.key === back || e.key === 'E' ? -1 : 1;
+    /** Columns Left and Right step: one, or with Ctrl or Cmd to the same column under the next top head. */
+    const across = jump && (e.ctrlKey || e.metaKey) ? dir * jump : dir;
     const month = dayCells();
     if (t === slotEl) {
       const step = snap * MINUTE;
@@ -4140,10 +4336,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         case 'ArrowLeft':
         case 'ArrowRight':
           if (!units) go(stepShown(slotAt, dir));
-          else if (units[slotRow + dir]) {
-            slotRow += dir;
+          else if (units[slotRow + across]) {
+            const time = slotAt - colDay(slotRow);
+            slotRow += across;
             unitCols?.reveal(slotRow);
-            placeSlot(slotAt).focus();
+            placeSlot(colDay(slotRow) + time).focus();
           }
           return true;
         case 'Home':
@@ -4200,7 +4397,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         return true;
       case 'ArrowLeft':
       case 'ArrowRight':
-        for (let d = navDay + dir; d >= 0 && d < navDays.length; d += dir) {
+        for (let d = navDay + across; d >= 0 && d < navDays.length; d += across) {
           let best: NavTarget | undefined;
           for (const n of navDays[d] ?? []) if (n.key !== here.key && (!best || Math.abs(n.pos - here.pos) < Math.abs(best.pos - here.pos))) best = n;
           if (best) {
@@ -4721,7 +4918,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    */
   function move(o: Occurrence, start: number, end: number | null, lane?: LaneMove, drop?: Drop): void {
     const rows = lines();
-    const [from, to] = lane && rows && lane.from !== lane.to ? [rows[lane.from], rows[lane.to]] : [];
+    const [from, to] = lane && rows && rows[lane.from]?.key !== rows[lane.to]?.key ? [rows[lane.from], rows[lane.to]] : [];
     const assign = drop ? (drop.to as (r: R) => R | undefined) : from && to ? (r: R): R | undefined => laneField?.move?.(r, from.key, to.key) : undefined;
     const name = drop ? drop.name : to?.name;
     const own = store.get(o.id);
@@ -5159,7 +5356,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     render();
     pruneSelected();
   });
-  const unsubscribeResources = res?.records.subscribe?.(() => (isTimeline(view) || view === 'units') && render());
+  const unsubscribeResources = res?.records.subscribe?.(() => (isTimeline(view) || view.startsWith('units')) && render());
   /** Changes to and from the `narrow` view as the scheduler crosses its width. A hidden scheduler has no width to read. */
   function fitView(): void {
     const width = root.clientWidth;
@@ -5425,7 +5622,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     leave: () => drawGhost(gesture),
   };
   if (self) peers.add(self);
-  schedulerState.set(api, (() => [shownOptions, source, shows, calendarSystem, fmt, msgs, rangeOptions, hh, maxLanes, minEventWidth, shown, minDuration, fit, timeline, units, now, rtl, root, laneH, gutter]) as () => SchedulerState);
+  schedulerState.set(api, (() => [shownOptions, source, shows, calendarSystem, fmt, msgs, rangeOptions, hh, maxLanes, minEventWidth, shown, minDuration, fit, timeline, units, heads, unitWidth(), now, rtl, root, laneH, gutter]) as () => SchedulerState);
   if (options.tooltip) {
     const tooltip = options.tooltip;
     tip = createTooltip<SchedulerTooltipContext<R>>(root, {

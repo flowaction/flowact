@@ -412,6 +412,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `Guardado: ${name}, progreso ${percent(p)}`,
   moved: (name, place, target) => `Movido: ${name}, ${placed(place)} ${target}`,
+  copied: (count) => n(count, 'tarea copiada', 'tareas copiadas'),
+  cut: (count) => `${n(count, 'tarea cortada', 'tareas cortadas')}. Al pegar se ${count === 1 ? 'mueve' : 'mueven'}`,
+  pasted: (count, links) => `${n(count, 'tarea pegada', 'tareas pegadas')}${links ? `, ${n(links, 'vínculo')}` : ''}`,
+  pasteNothing: 'Nada que pegar',
   history,
   zoom: (level) => `Nivel de zoom ${level}`,
   cannotSplit: (name) => `No se dividió: ${name} no tiene trabajo a un lado de esa hora`,
@@ -498,6 +502,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'Mes por recurso',
   'resource-period': 'Período por recurso',
   units: 'Recursos en columnas',
+  'units-period': 'Recursos por día',
   period: 'Período',
 };
 /** A step of a view with `anterior` or `siguiente`. */
@@ -539,6 +544,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `${SIDEWAYS} para pasar de un evento a otro de un recurso, ${UPRIGHT} para ir al evento más cercano de otro recurso. ${pick(`${SIDEWAYS} para moverlo en el tiempo${SHIFT}, ${UPRIGHT} para pasarlo a otro recurso`)} ${slot('teclas de flecha para avanzar un paso o un recurso')}`;
       case 'units':
         return `${UPRIGHT} para pasar de un evento a otro de un recurso y a la fila de todo el día, ${SIDEWAYS} para ir al evento más cercano de otro recurso. ${pick(`${UPRIGHT} para moverlo ${snap} minutos${SHIFT}, ${SIDEWAYS} para pasarlo a otro recurso`)} ${slot(`${UPRIGHT} para avanzar ${snap} minutos, ${SIDEWAYS} para cambiar de recurso`)}`;
+      case 'units-period':
+        return `Cada columna es un recurso en un día. ${UPRIGHT} para pasar de un evento a otro de una columna y a la fila de todo el día, ${SIDEWAYS} para ir al evento más cercano de otra columna, con Ctrl o Cmd a la misma columna del día o recurso siguiente. ${pick(`${UPRIGHT} para moverlo ${snap} minutos${SHIFT}, ${SIDEWAYS} para pasarlo a otra columna`)} ${slot(`${UPRIGHT} para avanzar ${snap} minutos, ${SIDEWAYS} para cambiar de columna`)}`;
       case 'day-timeline':
         return `${SIDEWAYS} para pasar de un evento a otro de un día, ${UPRIGHT} para ir al evento más cercano de otro día. ${pick(`${SIDEWAYS} para moverlo ${snap} minutos${SHIFT}, ${UPRIGHT} para moverlo un día`)} ${slot(`${SIDEWAYS} para avanzar ${snap} minutos, ${UPRIGHT} para avanzar un día`)}`;
       case 'agenda':
@@ -578,7 +585,7 @@ const scheduler: LanguagePack['scheduler'] = {
   keys(k) {
     const shift = k.resize ? SHIFT : '';
     if (k.units) {
-      const across = k.rows ? `${SIDEWAYS} para pasar a otro recurso` : '';
+      const across = k.rows ? `${SIDEWAYS} para pasar a ${k.columns ? 'la columna siguiente, con Ctrl o Cmd a la misma columna del día o recurso siguiente' : 'otro recurso'}` : '';
       if (k.layout !== 'time') return across || 'Las teclas de flecha no lo mueven';
       return `${UPRIGHT} para mover ${k.snap} minutos${shift}${across ? `, ${across}` : ''}`;
     }
@@ -805,6 +812,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'crítico' : name);
 const node = (count: number | string): string => n(count, 'nodo');
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${n(edges, 'vínculo')}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'grafo',
   help: 'Teclas de flecha para ir al nodo más cercano en esa dirección, Inicio y Fin para ir al primer y al último nodo. ] y [ para ir a los vínculos salientes y entrantes. En un vínculo, Enter para ir al otro extremo, Esc para volver. Más y Menos para el zoom. L en un nodo para crear un vínculo: teclas de flecha para elegir el destino, K para elegir el tipo, Enter para vincular, Esc para cancelar. En un vínculo, K para cambiar el tipo, Supr para eliminarlo, F2 para abrir su editor si lo tiene. Enter en un nodo que se puede mover para moverlo: teclas de flecha para moverlo, Enter para guardar, Esc para cancelar. R en un nodo de tamaño ajustable para cambiar su tamaño del mismo modo. F2 en un nodo para abrir su editor si lo tiene, N para agregar un nodo donde se permita. Espacio para agregar un nodo a la selección o quitarlo, Mayús+Espacio para seleccionar los siguientes desde el último. En un nodo de grupo, Espacio para contraerlo o expandirlo, Ctrl+Espacio para seleccionarlo. Donde se pueden seleccionar nodos con un recuadro, Ctrl+A para seleccionarlos todos, Esc para borrar la selección. Al mover un nodo seleccionado se mueven todos los seleccionados. Ctrl+Enter en un nodo para pedir a la aplicación que lo abra. P en un nodo para elegir su nodo principal: teclas de flecha para elegir, Enter para guardar, Supr para quitar el nodo principal, Esc para cancelar.',
@@ -851,6 +860,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (name) => `${name} es de solo lectura`,
   selected: 'seleccionado',
   selection: (selected, count) => `${selected ? 'Seleccionado' : 'Sin seleccionar'}, ${count} en la selección.`,
+  historyHelp: 'Ctrl+Z para deshacer, también con Mayús para rehacer.',
+  removalHelp: 'Supr en un nodo para eliminarlo con sus vínculos. Si está seleccionado, se eliminan todos los nodos seleccionados.',
+  clipboardHelp: 'Ctrl+C para copiar un nodo o los nodos seleccionados, Ctrl+V para pegarlos, Ctrl+D para duplicarlos. Ctrl+X para cortarlos donde se pueden eliminar nodos.',
+  history,
+  removed: (name, edges) => `Eliminado: ${name}${links(edges)}`,
+  copied: (name) => `Copiado: ${name}`,
+  pasted: (name, edges) => `Pegado: ${name}${links(edges)}`,
+  pasteNothing: 'Nada que pegar',
+  reconnectHelp: 'En un vínculo, S para mover su inicio y T para mover su final: teclas de flecha para elegir el nodo, Enter para guardar, Esc para cancelar.',
+  reconnecting: (edge, end) => `Moviendo el ${end === 'source' ? 'inicio' : 'final'}: ${edge}`,
+  cannotConnect: (edge) => `No se puede vincular: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

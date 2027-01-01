@@ -38,6 +38,7 @@
         ...liveOf(() => props, LIVE),
         ...(props.bar && { barContent: snippetBar(props.bar, context) }),
         ...(props.tooltip && { tooltip: snippetTooltip(props.tooltip, context) }),
+        ...(props.editor && { editor: props.editor }),
         columns: cellColumns(props.columns, props.cells, context),
         onColumnStateChange: (s) => props.onColumnStateChange?.(s),
         onZoomChange: (z) => props.onZoomChange?.(z),

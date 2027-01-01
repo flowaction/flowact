@@ -412,6 +412,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `${name} 저장됨, 진행률 ${percent(p)}`,
   moved: (name, place, target) => `${name} 이동됨: ${target} ${place === 'before' ? '앞' : place === 'after' ? '뒤' : '안'}`,
+  copied: (count) => `작업 ${count}개 복사됨`,
+  cut: (count) => `작업 ${count}개 잘라냄. 붙여 넣으면 이동함`,
+  pasted: (count, links) => `작업 ${count}개${links ? `, 연결 ${links}개` : ''} 붙여 넣음`,
+  pasteNothing: '붙여 넣을 작업 없음',
   history,
   zoom: (level) => `확대 단계 ${level}`,
   cannotSplit: (name) => `분할 안 됨: 그 시각의 한쪽에 ${name} 작업 시간이 없음`,
@@ -498,6 +502,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': '자원별 월',
   'resource-period': '자원별 기간',
   units: '자원 열',
+  'units-period': '날짜별 자원 열',
   period: '기간',
 };
 /** The length a step of a view goes by. */
@@ -535,6 +540,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `왼쪽, 오른쪽 화살표로 한 자원의 일정 사이, 위쪽, 아래쪽 화살표로 다른 자원의 가까운 일정으로 이동. ${pick('왼쪽, 오른쪽 화살표로 시간 이동, Shift와 함께 누르면 종료 변경, 위쪽, 아래쪽 화살표로 다른 자원으로 이동')} ${slot('화살표 키로 한 칸 또는 한 자원씩 이동')}`;
       case 'units':
         return `위쪽, 아래쪽 화살표로 한 자원의 일정 사이와 종일 행, 왼쪽, 오른쪽 화살표로 다른 자원의 가까운 일정으로 이동. ${pick(`위쪽, 아래쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 왼쪽, 오른쪽 화살표로 다른 자원으로 이동`)} ${slot(`위쪽, 아래쪽 화살표로 ${snap}분씩, 왼쪽, 오른쪽 화살표로 다른 자원으로 이동`)}`;
+      case 'units-period':
+        return `열 하나는 하루의 자원 하나임. 위쪽, 아래쪽 화살표로 한 열의 일정 사이와 종일 행, 왼쪽, 오른쪽 화살표로 다른 열의 가까운 일정으로, Ctrl이나 Cmd와 함께 누르면 다음 날짜나 자원의 같은 열로 이동. ${pick(`위쪽, 아래쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 왼쪽, 오른쪽 화살표로 다른 열로 이동`)} ${slot(`위쪽, 아래쪽 화살표로 ${snap}분씩, 왼쪽, 오른쪽 화살표로 다른 열로 이동`)}`;
       case 'day-timeline':
         return `왼쪽, 오른쪽 화살표로 그날의 일정 사이, 위쪽, 아래쪽 화살표로 다른 날의 가까운 일정으로 이동. ${pick(`왼쪽, 오른쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 위쪽, 아래쪽 화살표로 하루씩 이동`)} ${slot(`왼쪽, 오른쪽 화살표로 ${snap}분씩, 위쪽, 아래쪽 화살표로 하루씩 이동`)}`;
       case 'agenda':
@@ -577,7 +584,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '왼쪽, 오른쪽 화살표로';
     const upright = '위쪽, 아래쪽 화살표로';
     if (k.units) {
-      const across = k.rows ? `${sideways} 다른 자원으로 이동` : '';
+      const across = k.rows ? `${sideways} ${k.columns ? '다음 열로 이동, Ctrl이나 Cmd와 함께 누르면 다음 날짜나 자원의 같은 열로 이동' : '다른 자원으로 이동'}` : '';
       if (k.layout !== 'time') return across || '화살표 키로 이동할 수 없음';
       return `${upright} ${k.snap}분씩 이동${shift}${across ? `, ${across}` : ''}`;
     }
@@ -800,6 +807,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '주공정' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, 연결 ${edges}개` : '');
 const graph: LanguagePack['graph'] = {
   graph: '그래프',
   help: '화살표 키로 그 방향의 가장 가까운 노드, Home과 End로 첫 노드와 마지막 노드로 이동. ]와 [로 나가는 연결과 들어오는 연결로 이동하며, 연결에서 Enter로 반대쪽 끝, Escape로 원래 노드로 이동. 더하기와 빼기 키로 확대와 축소. 노드에서 L로 연결 시작: 화살표 키로 대상 선택, K로 종류 선택, Enter로 연결, Escape로 취소. 연결에서 K로 종류 변경, Delete로 삭제, 편집기가 있으면 F2로 열기. 이동할 수 있는 노드에서 Enter로 이동 시작: 화살표 키로 이동, Enter로 저장, Escape로 취소. 크기를 조절할 수 있는 노드에서 R로 같은 방식으로 크기 조절. 노드에서 편집기가 있으면 F2로 열기, 노드를 추가할 수 있으면 N으로 추가. Space로 노드 선택 또는 선택 해제, Shift+Space로 마지막 노드부터 이어서 선택, 그룹 노드에서는 Space로 접기 또는 펼치기, Control+Space로 선택. 상자로 노드를 선택할 수 있으면 Control+A로 모든 노드 선택, Escape로 선택 해제. 선택한 노드를 이동하면 선택한 모든 노드가 함께 이동. 노드에서 Control+Enter로 앱에서 열기. 노드에서 P로 상위 노드 선택: 화살표 키로 선택, Enter로 저장, Delete로 상위 노드 제거, Escape로 취소.',
@@ -846,6 +855,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (node) => `${node}: 읽기 전용`,
   selected: '선택됨',
   selection: (selected, count) => `${selected ? '선택됨' : '선택 해제됨'}, 총 ${count}개 선택.`,
+  historyHelp: 'Control+Z로 실행 취소, Shift를 더하면 다시 실행.',
+  removalHelp: '노드에서 Delete로 노드와 그 연결을 삭제. 선택된 노드라면 선택한 모든 노드를 삭제.',
+  clipboardHelp: 'Control+C로 노드 또는 선택한 노드 복사, Control+V로 붙여 넣기, Control+D로 복제. 노드를 삭제할 수 있으면 Control+X로 잘라내기.',
+  history,
+  removed: (node, edges) => `삭제됨: ${node}${links(edges)}`,
+  copied: (node) => `복사됨: ${node}`,
+  pasted: (node, edges) => `붙여 넣음: ${node}${links(edges)}`,
+  pasteNothing: '붙여 넣을 노드 없음',
+  reconnectHelp: '연결에서 S로 시작점, T로 끝점 이동: 화살표 키로 노드 선택, Enter로 저장, Escape로 취소.',
+  reconnecting: (edge, end) => `${end === 'source' ? '시작점' : '끝점'} 이동 중: ${edge}`,
+  cannotConnect: (edge) => `연결할 수 없음: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

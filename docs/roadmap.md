@@ -11,12 +11,11 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **Dates and people side by side.** A scheduler view whose columns are the days of a week and the people of each day, in either order.
-- **More editing in a graph.** Copy, paste, and delete nodes, undo by key, and move one end of a link to another node.
-- **Copy and paste in the Gantt.** Tasks come with the tasks under them and the links between them.
-- **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
 - **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
-- **Your own controls in a form field.** A documented way to connect an editor or another control, with its label, help, and error, and an example with a rich text editor. The kit brings no editor of its own.
+- **Faster filters.** Search inside a list filter, more operators, and dates that move with the day, such as the last 30 days.
+- **Excel files that look right.** Borders, currency formats, validation lists, and formulas in the files you export.
+- **Export of all server rows.** A grid over a server exports the whole query, with progress and a cancel button.
+- **A graph without dragging.** A way to move and connect nodes with single presses.
 
 ## Have a say
 

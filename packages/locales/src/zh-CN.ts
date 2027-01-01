@@ -405,6 +405,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `已保存“${name}”，进度 ${percent(p)}`,
   moved: (name, place, target) => `已将“${name}”移到“${target}”${placeOf(place)}`,
+  copied: (count) => `已复制 ${count} 个任务`,
+  cut: (count) => `已剪切 ${count} 个任务。粘贴后将移动`,
+  pasted: (count, links) => `已粘贴 ${count} 个任务${links ? `和 ${links} 个链接` : ''}`,
+  pasteNothing: '没有可粘贴的任务',
   history,
   zoom: (level) => `缩放级别：${level}`,
   cannotSplit: (name) => `未拆分：“${name}”在该时间的一侧没有工作`,
@@ -492,6 +496,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': '资源（月）',
   'resource-period': '资源（时段）',
   units: '资源列',
+  'units-period': '按天的资源列',
   period: '时段',
 };
 /** The name of the range one step before or after the one a view shows. */
@@ -533,6 +538,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `按向左键和向右键在同一资源的日程之间移动，按向上键和向下键转到其他资源中最近的日程。${pick('按向左键和向右键移动时间，同时按住 Shift 键可更改结束时间，按向上键和向下键移到其他资源')}${slot('按方向键每次移动一格或一个资源')}`;
       case 'units':
         return `按向上键和向下键在同一资源的日程之间移动并进入全天行，按向左键和向右键转到其他资源中最近的日程。${pick(`按向上键和向下键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向左键和向右键移到其他资源`)}${slot(`按向上键和向下键每次移动 ${snap} 分钟，按向左键和向右键转到其他资源`)}`;
+      case 'units-period':
+        return `每列是某一天的一个资源。按向上键和向下键在同一列的日程之间移动并进入全天行，按向左键和向右键转到其他列中最近的日程，同时按住 Ctrl 键或 Cmd 键可转到下一天或下一个资源的同一列。${pick(`按向上键和向下键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向左键和向右键移到其他列`)}${slot(`按向上键和向下键每次移动 ${snap} 分钟，按向左键和向右键转到其他列`)}`;
       case 'day-timeline':
         return `按向左键和向右键在同一天的日程之间移动，按向上键和向下键转到其他日期中最近的日程。${pick(`按向左键和向右键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向上键和向下键每次移动一天`)}${slot(`按向左键和向右键每次移动 ${snap} 分钟，按向上键和向下键每次移动一天`)}`;
       case 'agenda':
@@ -575,7 +582,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '按向左键和向右键';
     const upright = '按向上键和向下键';
     if (k.units) {
-      const across = k.rows ? `${sideways}移到其他资源` : '';
+      const across = k.rows ? `${sideways}${k.columns ? '移到下一列，同时按住 Ctrl 键或 Cmd 键可移到下一天或下一个资源的同一列' : '移到其他资源'}` : '';
       if (k.layout !== 'time') return across || '无法用方向键移动';
       return `${upright}每次移动 ${k.snap} 分钟${shift}${across ? `，${across}` : ''}`;
     }
@@ -798,6 +805,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '关键' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `，${edges} 个链接` : '');
 const graph: LanguagePack['graph'] = {
   graph: '关系图',
   help: '按方向键转到该方向上最近的节点，按 Home 键和 End 键转到第一个和最后一个节点。按 ] 键和 [ 键转到传出链接和传入链接；在链接上，按 Enter 键转到另一端，按 Escape 键返回。按加号键和减号键缩放。在节点上按 L 键开始连接：按方向键选择目标，按 K 键选择类型，按 Enter 键连接，按 Escape 键取消。在链接上，按 K 键更改类型，按 Delete 键删除，如有编辑器，按 F2 键打开。在可移动的节点上按 Enter 键开始移动：按方向键移动，按 Enter 键保存，按 Escape 键取消。在可调整大小的节点上按 R 键，以同样方式调整大小。在节点上，如有编辑器，按 F2 键打开；如可添加节点，按 N 键添加。按空格键选择或取消选择节点，按 Shift+空格键选择从上一个节点开始的连续节点；在分组节点上，按空格键折叠或展开，按 Control+空格键选择。如可框选节点，按 Control+A 键选择所有节点，按 Escape 键清除选择。移动一个已选择的节点时，所有已选择的节点会一起移动。在节点上按 Control+Enter 键在应用中打开。在节点上按 P 键选择其父节点：按方向键选择，按 Enter 键保存，按 Delete 键移除父节点，按 Escape 键取消。',
@@ -844,6 +853,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (node) => `“${node}”为只读`,
   selected: '已选择',
   selection: (selected, count) => `${selected ? '已选择' : '已取消选择'}，共选择 ${count} 项。`,
+  historyHelp: '按 Control+Z 键撤销，再加 Shift 键重做。',
+  removalHelp: '在节点上按 Delete 键删除该节点及其链接；如果该节点已选择，则删除所有已选择的节点。',
+  clipboardHelp: '按 Control+C 键复制节点或已选择的节点，按 Control+V 键粘贴，按 Control+D 键创建副本。在可删除节点时，按 Control+X 键剪切。',
+  history,
+  removed: (node, edges) => `已删除：${node}${links(edges)}`,
+  copied: (node) => `已复制：${node}`,
+  pasted: (node, edges) => `已粘贴：${node}${links(edges)}`,
+  pasteNothing: '没有可粘贴的节点',
+  reconnectHelp: '在链接上，按 S 键移动起点，按 T 键移动终点：按方向键选择节点，按 Enter 键保存，按 Escape 键取消。',
+  reconnecting: (edge, end) => `正在移动${end === 'source' ? '起点' : '终点'}：${edge}`,
+  cannotConnect: (edge) => `无法连接：${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

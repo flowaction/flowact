@@ -27,6 +27,7 @@ Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#qu
 | Put content in | The children snippet |
 | The button that opens an overlay | `{...props}` on the button in `{#snippet trigger(props)}` |
 | Close from inside | The `children(close)` and `footer(close)` snippets |
+| Put a control of another library in a `Field` | `connectControl`, [described here](https://github.com/flowaction/flowact/blob/main/packages/ui/README.md#controls-of-other-libraries) |
 
 ## Limits
 

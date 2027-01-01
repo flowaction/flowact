@@ -3,7 +3,7 @@
 /**
  * React wrapper over the framework-free graph view. Nodes render through portals into the view's node elements,
  * inside the caller's React tree; a node leaving the drawn area unmounts its portal. A change of `selection`,
- * `filter` or `view` goes through the view's setter; a change of any other option recreates the view.
+ * `collapsed`, `filter` or `view` goes through the view's setter; a change of any other option recreates the view.
  */
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
 import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
@@ -30,7 +30,7 @@ export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProp
   latest.current = props;
   const portals = usePortals();
   /** What the view shows now, so a render applies only what changed. */
-  const applied = useRef({ selection: props.selection, view: props.view });
+  const applied = useRef({ selection: props.selection, collapsed: props.collapsed, view: props.view });
   const recreate = useRecreate(CREATE.map((k) => props[k]));
 
   useLayoutEffect(() => {
@@ -38,6 +38,7 @@ export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProp
     const graph = createGraph<R>(host.current as HTMLDivElement, {
       ...options,
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
+      onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onViewChange: (v) => latest.current.onViewChange?.(v),
       onOpen: (o) => latest.current.onOpen?.(o),
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
@@ -46,7 +47,7 @@ export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProp
         destroy: () => portals.delete(el),
       }),
     });
-    applied.current = { selection: options.selection, view: options.view };
+    applied.current = { selection: options.selection, collapsed: options.collapsed, view: options.view };
     engine.current = graph;
     return () => {
       engine.current = null;
@@ -61,9 +62,10 @@ export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProp
     if (!graph) return;
     graph.setFilter(props.filter);
     if (props.selection !== a.selection && props.selection) graph.setSelection(props.selection);
+    if (props.collapsed !== a.collapsed && props.collapsed) graph.setCollapsed(props.collapsed);
     // By content: a view written inline is a new object on every render, and would undo what the user scrolled since.
     if (props.view && !same(props.view, a.view)) graph.setView(props.view);
-    applied.current = { selection: props.selection, view: props.view };
+    applied.current = { selection: props.selection, collapsed: props.collapsed, view: props.view };
   });
 
   useImperativeHandle(props.ref, () => engine.current as GraphEngine<R>, recreate);

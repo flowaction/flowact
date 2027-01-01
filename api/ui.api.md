@@ -429,6 +429,11 @@ export interface CommandSeparator {
     readonly type: 'separator';
 }
 
+export interface ConnectedControl {
+    changed(): void;
+    destroy(): void;
+}
+
 export interface ContentsItem {
     readonly id: string;
     readonly label: string;
@@ -1093,6 +1098,14 @@ export interface OtpInputProps {
     disabled?: boolean;
     readOnly?: boolean;
     invalid?: boolean;
+}
+
+export interface OutsideControl {
+    readonly el: HTMLElement;
+    read(): string;
+    write(value: string): void;
+    setDisabled(disabled: boolean): void;
+    focus?(): void;
 }
 
 export type OverlayAlign = 'start' | 'center' | 'end';
@@ -2057,6 +2070,8 @@ export declare const ariaLabel: (aria: Attrs | undefined) => string | undefined;
 export declare function buttonAttrs(props: ButtonProps & Partial<Pick<IconButtonProps, 'label'>>): Attrs;
 
 export declare function checkSchema<Output>(schema: StandardSchema<unknown, Output>, value: unknown): Checked<Output> | Promise<Checked<Output>>;
+
+export declare function connectControl(control: OutsideControl): ConnectedControl;
 
 export declare function createVirtualController(): VirtualController;
 

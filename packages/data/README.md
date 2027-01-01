@@ -17,7 +17,7 @@ const store = createStore<Task>({
 });
 
 const tx = store.transact((d) => {
-  d.add({ id: 't9', title: 'New' });          // appends. d.add(record, index) inserts at that position
+  d.add({ id: 't9', title: 'New' });          // appends. d.add(record, index) inserts at that position, and add returns the id
   d.update('t1', { title: 'Renamed' });       // a patch object or (record) => record. id cannot change
   d.remove('t2');
 });                                            // null if nothing changed

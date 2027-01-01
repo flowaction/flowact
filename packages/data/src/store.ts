@@ -33,9 +33,9 @@ export interface Draft<R> {
   get(id: Id): R | undefined;
   /**
    * Appends, or inserts at `index` in `ids()` order. Throws on a duplicate id. Adding an id removed earlier in the same
-   * transaction moves that record to `index`, or to the end without one.
+   * transaction moves that record to `index`, or to the end without one. Returns the record's id.
    */
-  add(record: R, index?: number): void;
+  add(record: R, index?: number): Id;
   /** Throws on an unknown id. The patch must not change the id. */
   update(id: Id, patch: Partial<R> | ((record: R) => R)): void;
   /** Throws on an unknown id. */
@@ -265,6 +265,7 @@ export function createStore<R>(options: StoreOptions<R>): Store<R> {
         p.after = record;
         p.at = at;
         p.moved = p.before !== undefined;
+        return id;
       },
       update(id, patch) {
         const old = current(id);

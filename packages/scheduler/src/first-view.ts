@@ -13,7 +13,7 @@ import { formats, wallNow, type SchedulerOptions } from './view.ts';
 
 const DAY = 86_400_000;
 const midnight = (t: number): number => Math.floor(t / DAY) * DAY;
-const WEEKDAYS_HIDE: ReadonlySet<SchedulerView> = new Set<SchedulerView>(['week', 'week-agenda', 'day-timeline', 'month', 'year', 'period']);
+const WEEKDAYS_HIDE: ReadonlySet<SchedulerView> = new Set<SchedulerView>(['week', 'week-agenda', 'day-timeline', 'month', 'year', 'period', 'units-period']);
 
 /**
  * The events of the range `createScheduler` shows first with these options, as HTML: a table by day with the texts of
@@ -33,6 +33,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
     weekStart: options.weekStart ?? 1,
     agendaDays: options.agendaDays ?? 12,
     ...(options.period && { period: options.period }),
+    ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }),
     ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }),
     ...(calendarSystem !== undefined && { calendarSystem }),
   });
@@ -45,7 +46,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
     const group = keys && groups!.list.find((g) => keys.includes(g.key));
     return !group || !hidden.has(group.key);
   };
-  const named = resources && (view.startsWith('resource-') || view === 'units') ? resources : undefined;
+  const named = resources && (view.startsWith('resource-') || view.startsWith('units')) ? resources : undefined;
   const assigned = named && assignmentField(named.assignments);
   const names = (r: R): string =>
     assigned!
@@ -59,7 +60,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
     if (o.allDay) return midnight(o.end - 1) > midnight(o.start) ? msgs.ends(fmt.dayShort(o.end - DAY)) : msgs.allDay;
     return midnight(o.start) < day ? msgs.until(fmt.time(o.end)) : msgs.period(fmt.time(o.start), fmt.time(o.end));
   };
-  const all = agenda(eventOccurrences({ records: store, fields, zone }, range).filter(shows), range).filter((d) => !WEEKDAYS_HIDE.has(view) || weekday(d.day / DAY));
+  const all = agenda(eventOccurrences({ records: store, fields, zone }, range).filter(shows), range).filter((d) => (!WEEKDAYS_HIDE.has(view) || weekday(d.day / DAY)) && (view !== 'units-period' || (options.unitsPeriod?.showDay?.(d.day) ?? true)));
   const limit = firstViewRows(first);
   const rows: FirstViewRow[] = [];
   for (const { day, occurrences: list } of all) {

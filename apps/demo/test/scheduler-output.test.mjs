@@ -104,6 +104,7 @@ async function draw(s) {
         ...(s.calendar && { calendar: new WorkCalendar({ week: [[], ...Array(5).fill([[540, 750], [780, 1020]]), []] }) }),
         ...(s.blocked && { blocked: ({ from, to }) => Array.from({ length: Math.ceil((to - from) / 86_400_000) + 1 }, (_, i) => Math.floor(from / 86_400_000 + i) * 86_400_000).map((d) => ({ from: d + 14 * 3_600_000, to: d + 16 * 3_600_000 })) }),
         ...(s.cells && { resourcePeriod: { range: (d) => ({ from: d - 2 * 86_400_000, to: d + (s.cells.days - 2) * 86_400_000 }), step: s.cells.step } }),
+        ...(s.columns && { unitsPeriod: { range: (d) => ({ from: d, to: d + 3 * 86_400_000 }), ...s.columns } }),
         ...(s.view === 'period' && { period: (d) => ({ from: d - 86_400_000, to: d + 2 * 86_400_000 }) }),
         groups: { field: { read: (r) => [r.group] }, list: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B', color: '#15803d' }], hidden: ['b'] },
         resources: { records: createStore({ getId: (p) => p.id, records: ['Ann', 'Bo', ...Array.from({ length: s.people ?? 0 }, (_, i) => `P${i}`)].map((name, i) => ({ id: `p${i + 1}`, name })) }), assignments: 'assignees', name: (p) => p.name, ...(s.fillDays && { fillDays: true }), ...(s.header && { minRowHeight: 50, columns: [{ header: 'Role', width: 90, text: (p) => `Role ${p.name}` }] }), ...(s.nest && { parent: (p) => (p.id === 'p2' ? 'p1' : null) }), ...(s.shade && { calendars: new Map([['office', new WorkCalendar({ week: [[], ...Array(5).fill([[540, 1020]]), []] })]]), calendar: (p) => (p.id === 'p1' ? 'office' : undefined) }) },
@@ -769,5 +770,25 @@ test('the demo page writes the shown view as SVG', { skip }, async () => {
   } finally {
     await page.close();
     server.close();
+  }
+});
+
+test('the scene of units-period has the columns, the header rows and the shades of the screen', { skip }, async () => {
+  for (const [label, s] of [
+    ['date', { columns: { order: 'date' } }],
+    ['resource', { columns: { order: 'resource' }, shade: true }],
+    ['rtl', { columns: { order: 'date' }, dir: 'rtl' }],
+    ['groups', { columns: { order: 'date' }, nest: true, header: true }],
+    ['hideEmpty', { columns: { order: 'resource', hideEmpty: true } }],
+    ['wide', { columns: { minColumnWidth: 300 } }],
+  ]) {
+    const out = await draw({ view: 'units-period', ...s, pdf: label === 'date' });
+    matchScene(out, label, label === 'wide');
+    if (s.shade) assert.ok(out.shades.scene.length > 0 && out.shades.scene.length === out.shades.screen.length, `${label}: ${out.shades.scene.length} shades, screen ${out.shades.screen.length}`);
+    if (label === 'wide') assert.equal(out.scene.width, 56 + 9 * 300);
+    if (label === 'date') {
+      matchPdf(out, label);
+      for (const text of ['Wed, Mar 4', 'Thu, Mar 5', 'Ann', 'Unassigned']) assert.ok(out.svg.includes(text), text);
+    }
   }
 });

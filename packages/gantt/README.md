@@ -108,6 +108,8 @@ const gantt = createGantt(container, {
   summaryDates: 'stored',                 // summary bars with start and end. 'stored' uses the stored dates, 'rollup' the descendant span. Default is 'stored' with a scheduler, 'rollup' without
   groupBy: [{ value: (r) => r.team ?? null }], // optional. Groups rows in the same form as Grid `query.groupBy`. Read only
   create: (values) => ({ id: newId(), ...values }), // optional. Builds a record from values typed in the input row at the end of the task grid (New task input row section)
+  clipboard: taskClipboard,               // optional. Copies, cuts, pastes, and duplicates tasks (Copying and moving tasks section)
+  createCopy: (task) => ({ ...task, id: newId() }), // the record a paste of `clipboard` adds for a copied one
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
   readOnly: (r) => r.source === 'jira',   // true locks the whole Gantt, a function locks the records it answers true for (locking edits section)
   canDrop: ({ record, to }) => true,      // whether the dragged record may take that place (locking edits section)
@@ -592,6 +594,52 @@ let next = 0;
 createGantt(el, { store, fields, columns, create: (values) => ({ id: `new-${++next}`, kind: 'task', ...values }) });
 ```
 
+## Copying and moving tasks
+
+Pass `taskClipboard` and a `createCopy` that gives a copied task a new id. Ctrl/Cmd+C, X, and V then work on tasks, on the bars and in the task table. The page holds `<div id="app" style="height: 320px"></div>`.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, taskClipboard } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar, type Minute, type Predecessor } from 'flowact/scheduling';
+
+interface Task { id: string; name: string; parent?: string; start?: Minute; end?: Minute; needs?: readonly Predecessor[] }
+const at = (day: number) => minuteFromCivil({ year: 2027, month: 3, day });
+const day = [[9 * 60, 17 * 60]] as const;
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<Task>({
+    getId: (task) => task.id,
+    records: [
+      { id: 'kitchen', name: 'Kitchen' },
+      { id: 'floor', name: 'Floor', parent: 'kitchen', start: at(1), end: at(3) },
+      { id: 'walls', name: 'Walls', parent: 'kitchen', start: at(3), end: at(4), needs: [{ source: 'floor', type: 'FS' }] },
+    ],
+  }),
+  fields: { name: 'name', parent: 'parent', start: 'start', end: 'end', predecessors: 'needs' },
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  clipboard: taskClipboard,
+  createCopy: (task) => ({ ...task, id: crypto.randomUUID() }),
+});
+```
+
+- What is taken. The focused bar, or every selected task when that bar is one of them. Everything under a task comes along. In the table the selected rows are taken.
+- Paste. The tasks go after the focused one, under the same parent. The links between the copied tasks are made again between the copies, with their type and lag. A link to a task that was not copied is left out. All of it is one transaction and one undo step, and with `autoSchedule` on the store the schedule runs in that same transaction. A copy keeps its dates unless its new links or parent move it. A second paste adds a second copy after the first.
+- Cut. Ctrl/Cmd+X changes nothing yet: the bars fade, and the next paste moves the tasks themselves. Their ids and all of their links stay. A cut pastes once.
+- `createCopy` gets the record as it was copied. Leave out what a copy should not keep, such as an assignment, the progress, or the actual dates: `({ ...task, id: newId(), progress: 0, who: [] })`. The parent and the links are then written into it. Null for one task pastes none of them. Without `createCopy` only a cut pastes.
+- Cells. Ctrl/Cmd+C in the table puts the same text on the clipboard as it does without this option, for a spreadsheet or another window. With rows selected their tasks are copied as well, and a paste in the table adds tasks only while the clipboard still holds that text. Any other text goes into the cells. With no row selected, Ctrl/Cmd+C copies the text of the focused cell alone.
+- Text. A copy made on a bar, and a cut, put one line for each task on the clipboard: its name, start, and end, with tabs between them. Text from another window is not read back as tasks.
+- Refusals. `canDrop` is asked with the new parent of each task that is not under another one. The whole paste is refused, and the live region says why, when `canDrop` answers false, `createCopy` gives null, the schedule or a booking rule refuses, or a cut would go under itself. A locked task is copied but not cut, and with `readOnly: true` nothing is pasted.
+- From a menu. `gantt.copyTasks({ ids, cut })`, `gantt.pasteTasks({ id, place })`, and `gantt.duplicateTasks(ids)` do the same without a key, and return how many tasks they took, added, or moved. `place` is `before`, `after`, or `into`. Without arguments they use the focus and the selection. A duplicate goes after its original and leaves the clipboard as it was.
+- A copy can be pasted in another Gantt of the page over the same store. A branch whose subtasks are not loaded is copied without them.
+
+| Key | On a bar | In the table |
+|---|---|---|
+| Ctrl/Cmd+C | Copies the tasks | Copies the cell text, and the tasks of the selected rows |
+| Ctrl/Cmd+X | Cuts the tasks | Cuts the tasks of the selected rows, else of the focused row |
+| Ctrl/Cmd+V | Pastes the tasks after this one | Pastes the tasks after this row, or the text into the cells |
+
 ## Branch loading
 
 Given `fields.hasUnloadedChildren`, `fields.parent`, and a `connection` whose provider has `loadRows`, expanding a branch loads its children. If any of the three is missing, the flag is not read. The provider is a `flowact/data` `DataProvider`.
@@ -959,6 +1007,7 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 |---|---|---|
 | Collapse | Click the grid tree column toggle | Space or Enter on a tree cell |
 | Select tasks | Click on a bar or grid row selects only it (pressing a selected bar selects on release, so it can still be dragged), Ctrl/Cmd+click toggles, Shift+click selects a display-order range from the anchor row | On a bar or grid cell, Space toggles, Shift+Space selects a range, Shift+ArrowUp and ArrowDown select a range. Ctrl/Cmd+A on a bar or in the grid selects all (every task that passes header filters, collapsed ones included, ignored on a bar during keyboard edit mode). Escape clears |
+| Copy, cut, and paste tasks | | Ctrl/Cmd+C, X, and V, with `clipboard` (Copying and moving tasks section) |
 | Grid to bar | | ArrowRight in the last column of a row (ArrowLeft in RTL) |
 | Between bars | | ArrowUp, ArrowDown. Goes to the bar of the neighboring row, scrolling if needed |
 | Bar to grid | | ArrowLeft (ArrowRight in RTL). The last column of the same row |

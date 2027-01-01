@@ -4,13 +4,29 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
-- [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.
-- [`flowact/export`](packages/export/README.md): a cell of a `Sheet` takes a `note`, which `toXlsx` writes and `readXlsx` reads.
 - [`flowact/grid`](packages/grid/README.md#header-filters): the list of a set filter has a search and a checkbox over what the search shows, and draws only the values in sight, so a column of 10,000 values opens about ten times as fast.
 - [`flowact/grid`](packages/grid/README.md#header-filters): more filter operators. Text: ends with, does not contain, is not, empty, not empty. Number: equals, is not, greater than, less than, empty, not empty. A server takes the new ones once it declares them (`'endsWith'`, `'notContains'`, `'notEquals'`, `'compare'`), and a filter it did not declare is never sent.
 - [`flowact/grid`](packages/grid/README.md#header-filters): date filters that move with the day, such as this week and last 30 days. A saved view keeps the range and not its dates, and a server gets the dates. `relativeDates` of [`flowact/data`](packages/data/README.md) turns one into dates.
 - [`flowact/grid`](packages/grid/README.md#filter-condition-panel): `apply: true` of `createFilterPanel` holds changes until its Apply button is pressed.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
+
+## 1.1.0 (2027-01-01)
+
+- [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.
+- [`flowact/export`](packages/export/README.md): a cell of a `Sheet` takes a `note`, which `toXlsx` writes and `readXlsx` reads.
+- [`flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`](packages/ui/README.md#controls-of-other-libraries): `connectControl` puts a control of another library, such as a rich text editor, in a `Field`, with its label, help, error, `required`, `disabled`, value and reset. The documentation has a rich text editor for a form and a grid cell, and a Markdown answer that comes in bit by bit, in the four frameworks.
+- Basic UI: a `Field` no longer takes a control in a `Toolbar` for its own.
+- Basic UI: `MessageScroller` also reads out an answer that began in an empty conversation.
+- `flowact/svelte`: `{@attach ...}` on the plain parts of the basic UI, such as `Prose` and `Card`, runs.
+- [`flowact/scheduler`](packages/scheduler/README.md#days-and-resources-as-columns): `unitsPeriod` adds the `units-period` view, a time grid with a column for each resource on each day, in either order. A drag goes to another day and another resource in one step.
+- [`flowact/gantt`](packages/gantt/README.md#copying-and-moving-tasks): `clipboard: taskClipboard` with `createCopy` copies, cuts, and pastes whole tasks by key on the bars and in the table, with everything under them and the links between them. `copyTasks`, `pasteTasks`, and `duplicateTasks` do it from a menu. A Gantt without it does not bundle it.
+- Fixed: `editor` of the Gantt, which fills the task detail dialog, now works in `flowact/vue`, `flowact/svelte`, and `flowact/angular`. Only React and plain JavaScript had it.
+- `flowact/data`: `add` of a transaction's draft returns the id of the record.
+- [`flowact/graph`](packages/graph/README.md#collapsed-groups): the collapsed groups are data. `collapsed` starts with some closed, `onCollapsedChange` reports what the user closes and opens, and `getCollapsed`, `setCollapsed`, `isCollapsed`, `collapseAll`, and `expandAll` read and set them, as in the Gantt.
+- [`flowact/graph`](packages/graph/README.md#undo-delete-and-copy-by-key): `history: graphHistory`, `removal: graphRemoval`, and `clipboard: graphClipboard({ copy })` let the user undo and redo, delete nodes with their edges, and copy, cut, paste, and duplicate them by key. Each is one undo step, and `canRemove` refuses a delete. Without them the graph leaves those keys to the app, as before.
+- [`flowact/graph`](packages/graph/README.md#contract): `create` of `storeEdges` gets the record of the edge it copies as its second argument.
+- [`flowact/graph`](packages/graph/README.md#moving-an-end-of-an-edge): `reconnect: graphReconnect` moves an end of an edge to another node or port, by a handle at each end or with `S` and `T`. The edge keeps its other values, and its id with `storeEdges`.
+- [`flowact/graph`](packages/graph/README.md#which-edges-may-be-made): `canConnect` refuses an edge while it is drawn and when it is saved, as `canLink` does in the Scheduler. Nodes it cannot go to are drawn faint.
 
 ## 1.0.0 (2027-01-01)
 

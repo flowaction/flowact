@@ -1,0 +1,118 @@
+---
+title: Controls of other libraries
+description: How to put a rich text editor, or any control the kit does not draw, in a form field and in a grid cell.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { outside } from '../../../outside-examples.ts';
+import { href } from '../../../../site.config.mjs';
+
+The basic UI has no rich text editor, no map, and no signature box. `connectControl` makes one from another library part
+of a `Field`, so your form treats it like an `Input`.
+
+<Example
+  page="ui-outside"
+  title="A plain editing box and a rich text editor"
+  height={720}
+  note="Save with the description empty. In the grid, press Enter on a note to edit it."
+/>
+
+## Connect a control
+
+Put the control in a `Field`, give the element that takes the text a role such as `textbox`, and call `connectControl`
+once that element is on the page. This is the smallest case, an element people can type in:
+
+<Code code={outside.box} lang="ts" title="plain-box.ts" />
+
+React, Vue, Svelte, and Angular apps can import the same function from `flowact/react`, `flowact/vue`,
+`flowact/svelte`, and `flowact/angular`.
+
+| You give | What it is for |
+|---|---|
+| `el` | The element of the whole control, inside the `Field` |
+| `read()` | The value as text. An empty text is no value |
+| `write(value)` | Puts a value in. A form reset gives back the one the control had when you connected it |
+| `setDisabled(disabled)` | Turns the control off and on with its `Field` |
+| `focus()` | Optional. Where focus goes, if that is not `el` |
+
+Call `changed()` of the result after every change of the value, and `destroy()` before the control leaves the page.
+
+The `Field` then does for it what it does for an `Input`:
+
+- A press on the label focuses it. Its name, its help, and its errors are read with it.
+- `required` refuses an empty value. A failed submit shows the error and puts focus in the control.
+- The form sends the value under the `name` of the `Field`.
+- A reset brings the first value back. A disabled `Field` turns the control off and sends nothing for it.
+
+`el`, `read`, `focus`, and `destroy` mean the same on a cell editor of the
+<a href={href('/reference/grid/')}>Grid</a>, so one control can serve both.
+
+## A rich text editor
+
+This example uses Tiptap, which is free under the MIT license, and DOMPurify. Neither is part of `flowact`. Install
+them in your app:
+
+```sh
+npm install @tiptap/core @tiptap/pm @tiptap/starter-kit dompurify
+```
+
+One file makes the editor, without any framework:
+
+<Code code={outside.richText.shared} lang="ts" title="rich-text.ts" />
+
+A component puts a `Toolbar` of the kit under the text and connects the two:
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.richText.react} lang="tsx" title="RichText.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.richText.vue} lang="vue" title="RichText.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.richText.svelte} lang="svelte" title="RichText.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.richText.angular} lang="ts" title="rich-text-angular.ts" /></TabItem>
+</Tabs>
+
+<Code code={outside.richText.css} lang="css" title="rich-text.css" />
+
+Use it in a `Field` like any control: `<Field label="Description" name="description" required><RichText /></Field>`.
+
+### Clean what you store and what you show
+
+The value is HTML, and HTML can carry a script. Your app has to clean it in two places, because neither the editor nor
+`flowact` does it for you:
+
+- **On the server, before you store it.** A request can hold anything, whatever the editor allows. Use a sanitizer
+  for the language of your server.
+- **In the browser, before you show it.** The example does so each time it reads a stored text, with this file:
+
+<Code code={outside.safeHtml} lang="ts" title="safe-html.ts" />
+
+### In a grid cell
+
+Register the same component as an editor and name it in a column:
+
+```ts
+const columns = [
+  { id: 'notes', header: 'Notes', value: (task) => task.notes, format: plainText, editor: 'richText' },
+];
+const editors = { richText: { component: RichText, ownsKey } };
+```
+
+`plainText` shows the words of the text in the cell. `ownsKey` keeps the keys the editor needs: Enter starts a
+paragraph, and Tab goes from the text to its buttons. Ctrl or Cmd with Enter saves, and so does Tab from the buttons.
+Escape gives the old text back.
+
+### Keys
+
+| Key | What it does |
+|---|---|
+| Ctrl or Cmd with B, I | Bold, italic |
+| `- `, `1. `, `### `, `> ` at the start of a line | A list, a numbered list, a heading, a quote |
+| Tab | From the text to its buttons, then to the next field |
+| Arrow keys on the buttons | Along the buttons |
+| Space or Enter on a button | Formats, and goes back to the text |
+
+## Limits
+
+- The value is one text. For a list or a file, turn it into text in `read` and back in `write`.
+- The `Field` takes the first control in it. Keep other inputs and selects of your control after the element that takes
+  the text, or out of the `Field`. Buttons in a `Toolbar` may stand anywhere.
+- To start again from another value, for example after a save, destroy the connection and connect again.

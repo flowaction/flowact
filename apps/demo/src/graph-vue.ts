@@ -2,7 +2,7 @@
 import { Graph } from '@flowact/vue';
 import type { Graph as GraphEngine } from '@flowact/graph';
 import { createApp, defineComponent, h, inject, nextTick, onMounted, onUnmounted, provide, ref } from 'vue';
-import { log, nodeText, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
+import { collapses, log, nodeText, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
 
 // The slot computes the text, not this component: the view updates a drawn node when PERT values change with other
 // records, and a component given the same record would not render again.
@@ -33,4 +33,4 @@ const change = (p: Partial<typeof options>): void => void (props.value = { ...pr
 const demo: GraphDemo = { label: (label) => change({ label }), messages: (messages) => change({ messages }), locale: (locale) => change({ locale }), selection: (selection) => change({ selection }), set: change, unmount: () => app.unmount() };
 const engine = (): GraphEngine<Node> | null | undefined => view.value?.engine;
 Object.defineProperty(window, 'graph', { get: engine, configurable: true });
-Object.assign(window, { store, log, demo, selections, views, opens, pert: pertView });
+Object.assign(window, { store, log, demo, selections, collapses, views, opens, pert: pertView });

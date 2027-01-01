@@ -1,7 +1,7 @@
 <!--
   Svelte wrapper over the framework-free graph view. The `node` snippet renders each drawn node, mounted with the
-  contexts of this component; a node leaving the drawn area unmounts it. A change of `selection`, `filter` or `view` goes
-  through the view's setter; a change of any other prop recreates the view.
+  contexts of this component; a node leaving the drawn area unmounts it. A change of `selection`, `collapsed`, `filter` or
+  `view` goes through the view's setter; a change of any other prop recreates the view.
 -->
 <script lang="ts" generics="R">
   import { createGraph, type Graph as GraphEngine } from '@flowact/graph';
@@ -33,6 +33,7 @@
       createGraph<R>(host, {
         ...defined(filled, OPTIONS),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
+        onCollapsedChange: (c) => props.onCollapsedChange?.(c),
         onViewChange: (v) => props.onViewChange?.(v),
         onOpen: (o) => props.onOpen?.(o),
         ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
@@ -41,6 +42,7 @@
     );
     current = graph;
     watch(() => props.selection, (s) => s && graph.setSelection(s));
+    watch(() => props.collapsed, (c) => c && graph.setCollapsed(c));
     watch(() => props.filter, (f) => graph.setFilter(f));
     // By content: a view written inline is a new object on every render.
     let was = untrack(() => props.view);

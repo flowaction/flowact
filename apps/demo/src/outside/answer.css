@@ -1,0 +1,5 @@
+.answer-wide { overflow-x: auto; }
+.answer-wide:focus-visible { outline: 2px solid var(--fs-ring); outline-offset: 2px; }
+.answer-wide > pre { margin: 0; width: max-content; min-width: 100%; box-sizing: border-box; }
+.answer-wide [align="center"] { text-align: center; }
+.answer-wide [align="right"] { text-align: end; }
