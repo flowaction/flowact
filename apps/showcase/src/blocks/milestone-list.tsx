@@ -19,7 +19,7 @@ export default function MilestoneList() {
             <EventTimelineItem key={name} tone={tone}><EventTimelineMarker /><EventTimelineContent>
               <EventTimelineTitle><Stack direction="row" gap={2} align="center" wrap>{name}<Badge size="sm" tone={tone}>{done === 100 ? 'Reached' : days === 1 ? 'Tomorrow' : `In ${days} days`}</Badge></Stack></EventTimelineTitle>
               <EventTimelineTime dateTime={day}>{text.format(Date.parse(day))}</EventTimelineTime>
-              {done < 100 && <EventTimelineDescription><Progress label={`Work before ${name}`} hideLabel value={done} size="sm" /></EventTimelineDescription>}
+              {done < 100 && <EventTimelineDescription as="div"><Progress label={`Work before ${name}`} hideLabel value={done} size="sm" /></EventTimelineDescription>}
             </EventTimelineContent></EventTimelineItem>
           );
         })}

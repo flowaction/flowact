@@ -73,7 +73,7 @@ const HELPED = [
               <div fsBubble variant="primary">Can we start with the glass earlier?</div>
             </div>
           </article>
-          <p fsText style="line-height: 1.8">
+          <div fsText style="line-height: 1.8">
             @for (row of ANSWER; track row[1]) {
               <span>
                 {{ row[0] }}&ngsp;
@@ -96,7 +96,7 @@ const HELPED = [
                 .&ngsp;
               </span>
             }
-          </p>
+          </div>
           <ul fsItemList divided aria-label="Sources">
             @for (row of SOURCES; track row.title; let i = $index) {
               <li>

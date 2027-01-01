@@ -70,14 +70,14 @@ const text = new Intl.DateTimeFormat('en-US', {
                 {{ text(row.day) }}
               </time>
               @if (row.done < 100) {
-                <p fsEventTimelineDescription>
+                <div fsEventTimelineDescription>
                   <fs-progress
                     label="Work before {{ row.name }}"
                     hideLabel
                     [value]="row.done"
                     size="sm"
                   />
-                </p>
+                </div>
               }
             </div>
           </li>

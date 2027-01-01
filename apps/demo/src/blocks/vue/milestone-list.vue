@@ -74,7 +74,7 @@ const all = ref(true);
           <EventTimelineTime :datetime="day">
             {{ text.format(Date.parse(day)) }}
           </EventTimelineTime>
-          <EventTimelineDescription v-if="done < 100">
+          <EventTimelineDescription v-if="done < 100" as="div">
             <Progress
               :label="`Work before ${name}`"
               hide-label
