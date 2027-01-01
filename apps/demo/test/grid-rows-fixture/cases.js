@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
-import { gridScene } from '@flowact/grid';
+import { createPivotPanel, gridPivot, gridScene } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -222,6 +222,24 @@ export const cases = {
         selectionSummary: true,
       },
     };
+  },
+  /**
+   * Costs by owner and month with widths the user sets, a running total, and the app's own aggregate. `?panel` adds the
+   * settings panel over it, whose pivot is `window.pivot`.
+   */
+  pivot(params) {
+    const store = make(['Ann', 'Bob', 'Cat'].flatMap((owner, i) => [1, 2, 3].map((m) => ({ id: `${owner}${m}`, owner, due: `2026-0${m}-10`, cost: (i + 1) * m }))));
+    const columns = [
+      { ...text('owner', 'Owner'), filterable: true },
+      { ...text('due', 'Due'), type: 'date' },
+      { ...text('cost', 'Cost'), type: 'number', aggregate: (rows) => (rows.length ? Math.max(...rows.map((r) => r.cost)) - Math.min(...rows.map((r) => r.cost)) : null) },
+    ];
+    const pivot = { rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum', show: 'running-total-down' }, { column: 'cost', fn: 'own' }] };
+    if (params.has('panel')) {
+      const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
+      createPivotPanel(el, { columns, pivot, onPivotChange: (p) => (window.pivot = p) });
+    }
+    return { store, options: { source: store, columns, label: 'Costs', pivot, pivotEngine: gridPivot, pivotResize: !params.has('fixed') } };
   },
   /** Prices and counts beside a name, with a line that adds up the selected cells. `window.sums` holds what the page is told. */
   sums(params) {

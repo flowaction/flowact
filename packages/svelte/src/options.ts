@@ -188,6 +188,7 @@ export const GRID = {
   connection: 'recreate',
   support: 'recreate',
   pivot: 'recreate',
+  pivotResize: 'recreate',
   pivotEngine: 'recreate',
   loadComputed: 'recreate',
 } as const satisfies Table<GridOptions<unknown>>;

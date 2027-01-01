@@ -167,6 +167,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() support?: QuerySupport | undefined;
   /** Shows the records as a pivot. See `GridOptions.pivot`. A change recreates the grid. */
   @Input() pivot?: GridOptions<R>['pivot'];
+  /** Lets the user set the widths of a pivot's columns. See `GridOptions.pivotResize`. A change recreates the grid. */
+  @Input() pivotResize?: GridOptions<R>['pivotResize'];
   /** `gridPivot` from `@flowact/grid`, which `pivot` needs. See `GridOptions.pivotEngine`. A change recreates the grid. */
   @Input() pivotEngine?: GridOptions<R>['pivotEngine'];
   /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */

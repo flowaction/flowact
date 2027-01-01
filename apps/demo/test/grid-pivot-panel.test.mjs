@@ -196,7 +196,7 @@ test('APG rearrangeable listbox keys: move between items, place, order, and remo
 
   await focusArea(tab, 'values');
   await tab.keyboard.press('Enter');
-  assert.deepEqual((await dialog(tab)).controls, ['Remove', 'Summarize by: sum* avg min max count- countUnique', 'Show as: value* percent-of-total percent-of-row percent-of-column'], 'an aggregate already in Values is disabled');
+  assert.deepEqual((await dialog(tab)).controls, ['Remove', 'Summarize by: sum* avg min max count- countUnique', 'Show as: value* percent-of-total percent-of-row percent-of-column running-total-down running-total-across'], 'an aggregate already in Values is disabled');
   await tab.selectOption('.fs-pivot-panel [role=dialog] select', 'avg');
   assert.equal(await live(tab), 'Cost summarized by Average.');
   await tab.keyboard.press('Escape');

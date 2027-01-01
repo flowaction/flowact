@@ -131,6 +131,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     support: { type: Object as PropType<QuerySupport> },
     /** Shows the records as a pivot. See `GridOptions.pivot`. A change recreates the grid. */
     pivot: { type: Object as PropType<GridOptions<AnyRecord>['pivot']> },
+    /** Lets the user set the widths of a pivot's columns. See `GridOptions.pivotResize`. A change recreates the grid. */
+    pivotResize: { type: Boolean },
     /** `gridPivot` from `@flowact/grid`, which `pivot` needs. See `GridOptions.pivotEngine`. A change recreates the grid. */
     pivotEngine: { type: Function as PropType<GridOptions<AnyRecord>['pivotEngine']> },
     /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */

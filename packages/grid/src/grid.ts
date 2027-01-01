@@ -365,7 +365,7 @@ export interface GridOptions<R> {
    * parent, the row header by member with the special members last; the column menu sorts and pins; subtotal rows fold
    * through `query.collapsed`. The column state's `columns` and `sort` then name the pivot's columns: the row header
    * `fs-pivot-rows`, and a value column by the JSON array of its column line's member keys and the value's index.
-   * Read-only: no editing, paste, selection, column resize or move; copy takes the focused cell's text. Over 1,000,000
+   * Read-only: no editing, paste, selection, or column move, and a resize only with `pivotResize`; copy takes the focused cell's text. Over 1,000,000
    * cells the grid shows `messages.pivotTooLarge` in place of the table. Checked when the grid is created and by `setColumns`: a level or
    * value that does not fit the columns throws RangeError. Needs `pivotEngine`: without it, creating the grid throws
    * RangeError. With `loadComputed` the server computes it. Without, or when it answers null, the grid computes it
@@ -373,6 +373,12 @@ export interface GridOptions<R> {
    * `messages.pivotPartialData` in place of the table (`getPivotRefusal` gives 'partial-data').
    */
   readonly pivot?: GridPivot;
+  /**
+   * Lets the user set the widths of a pivot's columns, as those of any grid: the grip, the keyboard, and the column
+   * menu. They are in the column state (`getColumnState`, `onColumnStateChange`, `getView`) by the pivot's column ids, and
+   * `columnState`, `view`, and `setColumnState` restore them. The widths of columns a filter takes away wait for them.
+   */
+  readonly pivotResize?: boolean;
   /**
    * The provider's `loadComputed`, for a pivot the server computes. Asked once
    * the connection is `ready`, and again when the column filters change; the request's fields and aggregate fields are
@@ -1053,7 +1059,7 @@ export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): 
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotResize' | 'pivotEngine' | 'view'>;
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
@@ -1253,6 +1259,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const branched = (): boolean => (state.group?.length ?? 0) > 0 || (query.parent !== undefined && support?.tree === true);
   let rowClass = options.rowClass;
   /** Record row heights, or undefined while every row is `rh` tall. A pivot's lines are always `rh`. */
+  const sizable = !pivot || options.pivotResize === true;
   let heights = pivot ? undefined : options.rowHeights;
   const treeId = (): string | undefined => options.treeColumn ?? defs.find((c) => !TOOLS.has(c.id))?.id;
   /** The columns left out now. An open editor keeps them as they are, so neither it nor its cell moves. */
@@ -1813,8 +1820,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     menu.setAttribute('aria-haspopup', 'menu');
     c.append(label, sort, menu);
     if (headWrap) headGauge.observe(label);
-    // A pivot's columns are not resized.
-    if (!pivot) {
+    if (sizable) {
       const grip = doc.createElement('div');
       grip.className = 'fs-grid-resizer';
       grip.setAttribute('aria-hidden', 'true');
@@ -3632,13 +3638,17 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (pin !== 'start') places.push([toStart, () => commit(setPin(state, id, 'start'))]);
     if (pin !== 'end') places.push([toEnd, () => commit(setPin(state, id, 'end'))]);
     if (pin) places.push([msgs.unpin, () => commit(setPin(state, id, null))]);
-    // A pivot's columns sort and pin only: the pivot gives their order and widths.
+    // The pivot gives the order of its columns and which ones there are.
     if (!pivot) {
       // The chevrons point the way the column moves on screen; an RTL grid mirrors them with the labels.
       if (moveStep(state, id, -1) !== state) places.push([backward, () => commit(moveStep(state, id, -1)), 'chevron-left']);
       if (moveStep(state, id, 1) !== state) places.push([forward, () => commit(moveStep(state, id, 1)), 'chevron-right']);
+    }
+    if (sizable) {
       places.push([msgs.autosize, () => autosize(id), 'maximize']);
       places.push([msgs.resizeWithKeyboard, () => startKeyResize(id)]);
+    }
+    if (!pivot) {
       places.push([msgs.manageColumns, () => openColumnsPanel(cellAt(focus) ?? grid), 'settings']);
       if (setHidden(state, id, true) !== state) hide.push([msgs.hideColumn, () => commit(setHidden(state, id, true)), 'minus']);
     }
@@ -3725,8 +3735,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   /** Keys of the keyboard resize mode. Returns false (and leaves the mode) for any other key. */
   const resizeKey = (e: KeyboardEvent, r: { readonly id: string; readonly from: number }): boolean => {
-    const def = defOf(r.id);
-    const width = lay.widths[lay.index.get(r.id) ?? -1];
+    const d = lay.index.get(r.id) ?? -1;
+    const def = lay.cols[d];
+    const width = lay.widths[d];
     if (!def || width === undefined) return false;
     if (MODIFIERS.has(e.key)) return true;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -4176,7 +4187,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   head.addEventListener('pointerdown', (e) => {
     const t = e.target as Element;
     const cell = t.closest('[role=columnheader]');
-    if (e.button !== 0 || !cell || pivot) return;
+    if (e.button !== 0 || !cell || (pivot && !t.closest('.fs-grid-resizer'))) return;
     dragged = false;
     if (t.closest('.fs-grid-resizer')) startResize(e, colOf(cell));
     else if (!t.closest('.fs-grid-menu')) startDrag(e, colOf(cell));

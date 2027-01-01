@@ -215,6 +215,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     connection?: Connection<R> | undefined;
     support?: QuerySupport | undefined;
     pivot?: GridOptions<R>['pivot'];
+    pivotResize?: GridOptions<R>['pivotResize'];
     pivotEngine?: GridOptions<R>['pivotEngine'];
     loadComputed?: GridOptions<R>['loadComputed'];
     view?: GridOptions<R>['view'];

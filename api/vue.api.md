@@ -835,6 +835,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
     };
+    pivotResize: {
+        type: BooleanConstructor;
+    };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
     };
@@ -999,6 +1002,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
     };
+    pivotResize: {
+        type: BooleanConstructor;
+    };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
     };
@@ -1154,6 +1160,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     flashChanges: boolean;
     autoHeight: boolean;
     cellSelection: boolean;
+    pivotResize: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export interface GridEditor {

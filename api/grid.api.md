@@ -410,6 +410,7 @@ export interface GridOptions<R> {
     readonly connection?: Connection<R>;
     readonly support?: QuerySupport;
     readonly pivot?: GridPivot;
+    readonly pivotResize?: boolean;
     readonly loadComputed?: (request: ComputeRequest) => Promise<ComputeResult | null>;
     readonly pivotEngine?: GridPivotEngine;
 }
@@ -445,7 +446,7 @@ export type GridPivotLevel = string | {
 
 export interface GridPivotValue {
     readonly column: string;
-    readonly fn: AggregateFn | 'countUnique';
+    readonly fn: AggregateFn | 'countUnique' | 'own';
     readonly show?: PivotShow;
 }
 
@@ -551,6 +552,7 @@ export interface PivotPanelMessages {
     unit(unit: BucketUnit): string;
     readonly summarizeBy: string;
     aggregate(fn: AggregateFn | 'countUnique'): string;
+    readonly ownAggregate?: string;
     readonly showAs?: string;
     share?(show: PivotShow | 'value'): string;
     shownAs?(item: string, share: string): string;
@@ -595,11 +597,11 @@ export interface PivotSeries {
     }[];
 }
 
-export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column' | 'running-total-down' | 'running-total-across';
 
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotResize' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

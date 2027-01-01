@@ -213,7 +213,7 @@ export interface GridMessages {
   pivotRowHeader(headers: readonly string[]): string;
   /** Name of the countUnique aggregate in a pivot value header, after the column header. */
   readonly pivotCountUnique: string;
-  /** What a value header adds when the value shows as a share (`GridPivotValue.show`). */
+  /** What a value header adds when the value shows as a share or a running total (`GridPivotValue.show`). */
   pivotShare?(show: PivotShow): string;
   /** Shown in place of a pivot with more than `maxCells` cells, the number in the grid's locale. */
   pivotTooLarge(maxCells: string): string;
@@ -230,7 +230,7 @@ const counted = (count: number, noun: string): string => `${count} ${noun}${coun
 /** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
 const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
 
-const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column' };
+const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column', 'running-total-down': 'running total down', 'running-total-across': 'running total across' };
 
 export const DEFAULT_MESSAGES: Required<GridMessages> = {
   selectColumn: 'Select',
@@ -386,7 +386,9 @@ export interface PivotPanelMessages {
   /** Label of a value's aggregate choice. */
   readonly summarizeBy: string;
   aggregate(fn: AggregateFn | 'countUnique'): string;
-  /** Label of the choice of what a value is a share of, and its options: the aggregate itself, or a share. */
+  /** The choice of the column's own `aggregate` function. */
+  readonly ownAggregate?: string;
+  /** Label of the choice of what a value shows as, and its options: the aggregate itself, a share, or a running total. */
   readonly showAs?: string;
   share?(show: PivotShow | 'value'): string;
   shownAs?(item: string, share: string): string;
@@ -425,6 +427,7 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
   unit: (unit) => UNITS[unit],
   summarizeBy: 'Summarize by',
   aggregate: (fn) => AGGREGATES[fn],
+  ownAggregate: 'Own formula',
   showAs: 'Show as',
   share: (show) => (show === 'value' ? 'Value' : SHARES[show]),
   shownAs: (item, share) => `${item} shown as ${share}.`,

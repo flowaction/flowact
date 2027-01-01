@@ -55,7 +55,8 @@ export function pivotRows<R>(core: Core<R>) {
   /** What a pivot shows: the server's answer laid out, the local view, or why it shows neither. */
   const pivotShown = (p: NonNullable<typeof core.plan>, records: () => R[]): PivotView | PivotRefused => {
     const local = (): PivotView | 'partial-data' | 'too-large' => (connection && !connection.complete ? 'partial-data' : p.view(records(), core.state.filters));
-    if (!loadComputed) return local();
+    // The app's own aggregate is a function, which no request can name.
+    if (!loadComputed || p.local) return local();
     // A filter tree the server never declared cannot be sent: an adapter written before it would ignore the key and
     // compute over records the tree excludes. The grid treats that as the answer null, and computes what it can.
     if (core.state.where && refuseWhere(core.state.where, support)) {
