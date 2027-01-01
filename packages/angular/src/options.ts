@@ -340,6 +340,7 @@ export const SCHEDULER = {
   maxAllDayLanes: 'recreate',
   agendaDays: 'recreate',
   monthWeeks: 'recreate',
+  turnAtEdge: 'recreate',
   gridView: 'recreate',
   links: 'recreate',
   locale: 'recreate',

@@ -1,5 +1,6 @@
 // The month view of weeks (`monthWeeks`): the days and the title it shows, its steps, keys and texts, what the scene, the
-// sheet and a provider of ranges get, right to left, and the option through each wrapper. The vanilla page is the package
+// sheet and a provider of ranges get, right to left. A gesture that goes over the edge of the month (`turnAtEdge`) by
+// mouse, finger and keys, and what brings the range back. Each option through each wrapper. The vanilla page is the package
 // source bundled by esbuild (vite's); the wrappers are the demo build's pages.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -13,6 +14,7 @@ const repo = new URL('../../../', import.meta.url).pathname;
 const skip = browserSkip();
 const FONT = Array.from(testFont({ widths: Object.fromEntries(Array.from({ length: 95 }, (_, i) => [String.fromCharCode(32 + i), 500])), name: 'TestSans' }));
 const DAY = 86_400_000;
+const touchSkip = skip || (browserName() !== 'chromium' && 'touch comes through the devtools protocol');
 const day = (month, date) => Date.UTC(2026, month - 1, date);
 
 let browser, server;
@@ -47,7 +49,7 @@ async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700]
       });
       const store = createStore({ getId: (r) => r.id, records: served ? [] : records });
       Object.assign(globalThis, { store, said: [], dates: [], asked: [] });
-      const provider = { async loadPeriod({ period }) { globalThis.asked.push([period.from, period.to]); return records.filter((r) => r.start < period.to && r.end > period.from); }, async save() {} };
+      const provider = { async loadPeriod({ period }) { globalThis.asked.push([period.from, period.to]); return records.filter((r) => r.start < period.to && r.end > period.from); }, async save() { return { records: [] }; } };
       globalThis.scheduler = createScheduler(document.getElementById('c'), {
         store,
         fields: { start: (r) => r.start, end: (r) => r.end, allDay: (r) => r.allDay, rrule: (r) => r.rrule, exdate: (r) => r.exdate, recurrenceId: (r) => r.rid },
@@ -178,16 +180,249 @@ test('a number of weeks that is none is refused', { skip }, async () => {
   for (const monthWeeks of [0, 1.5]) await assert.rejects(open({ options: { monthWeeks } }), /whole number from 1/);
 });
 
+const TURN = { turnAtEdge: { delay: 150 } };
+const ev = (page, id) => page.locator(`.fs-sched-ev[data-key^="${id}@"]`).first();
+const mid = (b) => [b.x + b.width / 2, b.y + b.height / 2];
+const start = (page, id) => page.evaluate((id) => globalThis.store.get(id).start, id);
+const title = (page, text) => page.waitForFunction((t) => document.querySelector('.fs-toolbar-title').textContent.includes(t), text);
+/** Points of the weeks: near the bottom edge, near the top edge, and in the cell of `i`. */
+const edge = async (page, side, column = 3) => {
+  const b = await page.locator('.fs-sched-weeks').boundingBox();
+  return [b.x + (b.width / 7) * (column + 0.5), side === 'bottom' ? b.y + b.height - 6 : b.y - 10];
+};
+const cell = async (page, name) => mid(await page.locator('.fs-sched-cell', { has: page.locator(`.fs-sched-sr:text-is("${name}")`) }).boundingBox());
+const grab = async (page, id) => {
+  await page.mouse.move(...mid(await ev(page, id).boundingBox()));
+  await page.mouse.down();
+  await page.mouse.move(...(await cell(page, 'Wednesday, March 18')), { steps: 3 });
+};
+
+test('an event held at the bottom edge goes on to the next month, and is dropped there in one undo step', { skip }, async () => {
+  const page = await open({ options: TURN, events: [['call', 3, 20, 9]] });
+  await grab(page, 'call');
+  await page.mouse.move(...(await edge(page, 'bottom')), { steps: 3 });
+  assert.equal(await page.locator('.fs-sched-month[data-turn=next]').count(), 1, 'the edge is marked');
+  await title(page, 'April 2026');
+  await page.mouse.move(...(await cell(page, 'Tuesday, April 14')), { steps: 3 });
+  await heard(page, 'Month view, April 2026');
+  assert.equal(await page.locator('[data-turn]').count(), 0);
+  assert.equal(await page.locator('.fs-sched-ghost').count(), 1);
+  assert.deepEqual(await page.evaluate(() => globalThis.dates), [], 'nothing is reported before the drop');
+  await page.mouse.up();
+  assert.equal(await start(page, 'call'), day(4, 14) + 9 * 3_600_000);
+  await title(page, 'April 2026');
+  assert.match(await focused(page), /^call, Tuesday, April 14/);
+  assert.equal((await page.evaluate(() => globalThis.dates)).length, 1);
+  await heard(page, 'Moved call to Tuesday, April 14');
+  await page.evaluate(() => globalThis.store.undo());
+  assert.equal(await start(page, 'call'), day(3, 20) + 9 * 3_600_000);
+  await done(page);
+});
+
+test('held on, the drag goes over range after range, back at the top too, and Escape brings the first one back', { skip }, async () => {
+  const page = await open({ options: { ...TURN, monthWeeks: 2 }, events: [['call', 3, 24, 9]] });
+  await page.mouse.move(...mid(await ev(page, 'call').boundingBox()));
+  await page.mouse.down();
+  await page.mouse.move(...(await cell(page, 'Thursday, March 26')), { steps: 3 });
+  await page.mouse.move(...(await edge(page, 'bottom')), { steps: 3 });
+  await title(page, 'Apr 20');
+  await page.mouse.move(...(await edge(page, 'top')), { steps: 3 });
+  await title(page, 'Mar 9');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.deepEqual(await range(page), [day(3, 23), day(4, 6)]);
+  assert.equal(await start(page, 'call'), day(3, 24) + 9 * 3_600_000);
+  await heard(page, 'Move cancelled. 2 weeks, Mar 23');
+  assert.match(await focused(page), /^call, Tuesday, March 24/);
+  assert.deepEqual(await page.evaluate(() => globalThis.dates), []);
+  await page.waitForTimeout(250);
+  assert.deepEqual(await range(page), [day(3, 23), day(4, 6)], 'no turn is left over');
+  await done(page);
+});
+
+test('a drag pressed at the edge does not go over it, and none does without the option', { skip }, async () => {
+  const page = await open({ options: TURN });
+  const [x, y] = await edge(page, 'bottom', 1);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 200, y, { steps: 4 });
+  await page.waitForTimeout(400);
+  await title(page, 'March 2026');
+  await page.mouse.up();
+  assert.equal(await start(page, 'made'), day(3, 31), 'the days in the last week were made into an event');
+  await done(page);
+
+  const off = await open({ events: [['call', 3, 20, 9]] });
+  await grab(off, 'call');
+  await off.mouse.move(...(await edge(off, 'bottom')), { steps: 3 });
+  await off.waitForTimeout(900);
+  await title(off, 'March 2026');
+  assert.equal(await off.locator('[data-turn]').count(), 0);
+  await off.mouse.up();
+  await done(off);
+});
+
+test('a new event and a longer one go over the edge as well', { skip }, async () => {
+  const page = await open({ options: TURN, events: [['trip', 3, 27, null, 2]] });
+  await page.mouse.move(...(await cell(page, 'Monday, March 30')));
+  await page.mouse.down();
+  await page.mouse.move(...(await edge(page, 'bottom')), { steps: 3 });
+  await title(page, 'April 2026');
+  await page.mouse.move(...(await cell(page, 'Wednesday, April 8')), { steps: 3 });
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => { const r = globalThis.store.get('made'); return [r.start, r.end]; }), [day(3, 30), day(4, 9)]);
+  await page.click('[aria-label="Previous month"]');
+  const box = await ev(page, 'trip').boundingBox();
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...(await edge(page, 'bottom')), { steps: 3 });
+  await title(page, 'April 2026');
+  await page.mouse.move(...(await cell(page, 'Tuesday, April 14')), { steps: 3 });
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => { const r = globalThis.store.get('trip'); return [r.start, r.end]; }), [day(3, 27), day(4, 15)]);
+  await done(page);
+});
+
+test('the other selected events go along, though the new range does not draw them', { skip }, async () => {
+  const page = await open({ options: TURN, events: [['a', 3, 17, 9], ['b', 3, 19, 11]] });
+  await ev(page, 'a').click();
+  await ev(page, 'b').click({ modifiers: ['ControlOrMeta'] });
+  await ev(page, 'b').focus();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await title(page, 'April 2026');
+  await page.keyboard.press('Enter');
+  assert.deepEqual([await start(page, 'a'), await start(page, 'b')], [day(4, 7) + 9 * 3_600_000, day(4, 9) + 11 * 3_600_000]);
+  await page.evaluate(() => globalThis.store.undo());
+  assert.deepEqual([await start(page, 'a'), await start(page, 'b')], [day(3, 17) + 9 * 3_600_000, day(3, 19) + 11 * 3_600_000]);
+  await done(page);
+});
+
+test('keys carry an event over both edges, and Escape puts the range and the focus back', { skip }, async () => {
+  const page = await open({ options: { ...TURN, monthWeeks: 2 }, events: [['call', 4, 5, 9]] });
+  await ev(page, 'call').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await range(page), [day(4, 6), day(4, 20)]);
+  await heard(page, '2 weeks, Apr 6');
+  await heard(page, 'call, Monday, April 6, 9:00 AM');
+  assert.equal(await page.locator('.fs-sched-ghost').count(), 1);
+  assert.equal(await focused(page), 'Monday, April 6', 'the focus is on the day of the preview');
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  assert.deepEqual(await range(page), [day(3, 23), day(4, 6)]);
+  await page.keyboard.press('ArrowUp');
+  assert.deepEqual(await range(page), [day(3, 9), day(3, 23)]);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await range(page), [day(3, 23), day(4, 6)]);
+  assert.match(await focused(page), /^call, Sunday, April 5/);
+  await heard(page, 'Move cancelled. 2 weeks, Mar 23');
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+ArrowDown');
+  assert.deepEqual(await range(page), [day(4, 6), day(4, 20)], 'the end that is moved is in sight');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await page.evaluate(() => { const r = globalThis.store.get('call'); return [r.start, r.end]; }), [day(4, 5) + 9 * 3_600_000, day(4, 12) + 10 * 3_600_000]);
+  assert.equal((await page.evaluate(() => globalThis.dates)).length, 1);
+  await done(page);
+});
+
+test('a refused drop, a cancelled choice for a series, and focus that leaves bring the range back', { skip }, async () => {
+  const page = await open({ options: TURN, events: [['call', 3, 30, 9], ['daily', 3, 31, 9, 1, { rrule: 'FREQ=DAILY;COUNT=2' }]] });
+  await ev(page, 'daily').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await title(page, 'April 2026');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.fs-sched-dialog[open]');
+  await page.keyboard.press('Escape');
+  await title(page, 'March 2026');
+  assert.match(await focused(page), /^daily, Tuesday, March 31/);
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.click('.fs-sched-dialog button:has-text("All events")');
+  await title(page, 'April 2026');
+  assert.equal(await start(page, 'daily'), day(4, 7) + 9 * 3_600_000);
+
+  await page.click('[aria-label="Previous month"]');
+  await ev(page, 'call').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await title(page, 'April 2026');
+  await page.evaluate(() => document.activeElement.blur());
+  await title(page, 'March 2026');
+  await done(page);
+
+  const locked = await open({ options: TURN, events: [['call', 3, 30, 9], ['gone', 3, 31, 9]] });
+  await locked.evaluate(() => globalThis.scheduler.destroy());
+  await done(locked);
+});
+
+test('an event that goes from the store while it is over the edge ends the move and brings the range back', { skip }, async () => {
+  const page = await open({ options: TURN, events: [['call', 3, 30, 9], ['other', 4, 20, 9]] });
+  await ev(page, 'call').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await title(page, 'April 2026');
+  await page.evaluate(() => globalThis.store.transact((d) => d.update('other', (r) => ({ ...r, title: 'renamed' }))));
+  await title(page, 'April 2026');
+  assert.equal(await page.locator('.fs-sched-ghost').count(), 1, 'another change leaves the move alone');
+  await page.evaluate(() => globalThis.store.transact((d) => d.remove('call')));
+  await title(page, 'March 2026');
+  assert.equal(await page.locator('.fs-sched-ghost').count(), 0);
+  await done(page);
+});
+
+test('a provider of ranges is asked for the range the drag goes on to', { skip }, async () => {
+  const page = await open({ options: TURN, served: true, events: [['call', 3, 30, 9], ['far', 6, 10, 9]] });
+  await ev(page, 'call').waitFor();
+  await ev(page, 'call').focus();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowDown');
+  await title(page, 'June 2026');
+  await ev(page, 'far').waitFor();
+  assert.equal(await page.locator('.fs-sched-ghost').count(), 1);
+  await page.keyboard.press('Enter');
+  assert.equal(await start(page, 'call'), day(6, 8) + 9 * 3_600_000);
+  await done(page);
+});
+
+test('a finger holds an event at the edge', { skip: touchSkip }, async () => {
+  const page = await open({ options: TURN, events: [['call', 3, 18, 9]], size: [390, 700], touch: true });
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  await touch('touchStart', mid(await ev(page, 'call').boundingBox()));
+  await page.waitForTimeout(600);
+  await touch('touchMove', await cell(page, 'Wednesday, March 25'));
+  await touch('touchMove', await edge(page, 'bottom'));
+  await title(page, 'April 2026');
+  await touch('touchMove', await cell(page, 'Thursday, April 16'));
+  await touch('touchEnd');
+  await page.waitForFunction((at) => globalThis.store.get('call').start === at, day(4, 16) + 9 * 3_600_000);
+  await title(page, 'April 2026');
+  await done(page);
+});
+
 for (const fw of ['react', 'vue', 'svelte', 'angular'])
   test(`${fw}: the wrapper passes the options`, { skip }, async () => {
     if (!server) server = await serve(demoDist());
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2&turn=50`);
     await page.waitForFunction(() => window.scheduler?.getRange());
     assert.deepEqual(await range(page), [day(3, 16), day(3, 30)]);
     assert.equal(await page.locator('.fs-sched-week').count(), 2);
+    const box = await page.locator('.fs-sched-ev:not([data-recurring]):not([data-read-only])').first().boundingBox();
+    await page.mouse.move(box.x + 10, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30, box.y + 60, { steps: 3 });
+    await page.mouse.move(...(await edge(page, 'bottom')), { steps: 3 });
+    await title(page, 'Mar 30');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.deepEqual(await range(page), [day(3, 16), day(3, 30)]);
     assert.deepEqual(page.errors, []);
     await page.close();
   });

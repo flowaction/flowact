@@ -62,6 +62,10 @@ const MORE_PX = 18;
 /** The smallest a target may be with a mouse (WCAG 2.5.8). */
 const TARGET_PX = 24;
 const MIN_BAR_PX = 12;
+/** How near the top and the bottom of the weeks a drag is held to go on to the other range, the weekday names over them counting too, and how long in ms. */
+const TURN_TOP_PX = 8;
+const TURN_BOTTOM_PX = 24;
+const TURN_MS = 700;
 /** Room left for the resource timeline's vertical scrollbar when it sizes its time axis to the pane. */
 const SCROLLBAR_PX = 16;
 /** The time grid's hour gutter at its narrowest; wider when the locale's or font's hour labels need it. */
@@ -430,6 +434,13 @@ export interface SchedulerOptions<R, U = unknown> {
    */
   readonly monthWeeks?: number;
   /**
+   * In the month view, a drag held at the top or the bottom edge goes on to the previous or the next range while it lasts,
+   * and so does a move or create by keys that steps out of the range. Escape, or a drop that is refused, brings the range
+   * back from before. `onDateChange` is called once, after the drop. `delay` is how long the drag is held at the edge
+   * first, in ms, for each range it goes over; default 700. Default false.
+   */
+  readonly turnAtEdge?: boolean | { readonly delay?: number };
+  /**
    * Adds the Grid view button and the `'grid'` view, the month's events as rows of an editable grid: pass
    * `schedulerGridView()` from this package. Without it the `'grid'` view throws a TypeError.
    */
@@ -751,6 +762,11 @@ const STYLE = `
 .fs-sched-ycell[data-count]{background:var(--fs-surface-2,#dbeafe);font-weight:600}
 .fs-sched-ycell[aria-current=date]{outline:1px solid var(--fs-sched-ev-line)}
 .fs-sched-ycell:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-sched-ev-line));outline-offset:calc(-1 * var(--fs-focus-width,2px))}
+/* Where a drag held at the edge of the month goes next; over the cells, which are opaque. */
+.fs-sched-month[data-turn]::after{content:'';position:absolute;inset-inline:0;height:4px;z-index:5;background:var(--fs-time-drop,var(--fs-sched-ev-line));pointer-events:none}
+.fs-sched-month[data-turn=previous]::after{top:0}
+.fs-sched-month[data-turn=next]::after{bottom:0}
+@media (forced-colors:active){.fs-sched-month[data-turn]::after{forced-color-adjust:none;background:Highlight}}
 .fs-sched-weeks{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .fs-sched-week{flex:1 1 0;min-height:calc(${NUM_PX + MORE_PX}px + var(--fs-sched-mlanes,3) * var(--fs-sched-lane));border-bottom:1px solid var(--fs-sched-line)}
 .fs-sched-cell[data-out]{background:var(--fs-muted,#fafafa);color:var(--fs-muted-fg,#59636e)}
@@ -909,8 +925,9 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'> & { readonly mon
   const date = f({ month: 'long', day: 'numeric', year: 'numeric' });
   /** 1970-01-05 was a Monday. */
   const weekdayName = (d: Weekday) => weekdayLong.format(Date.UTC(1970, 0, 5 + WEEKDAY_INDEX[d]));
+  const dayPart = (t: number): string => dayOfMonth.formatToParts(t).find((p) => p.type === 'day')?.value ?? '';
   /** The number of a month view or year view day cell: its day part in the boundary `calendarSystem`, Gregorian without one. */
-  const dayNumber = (t: number) => (calendarSystem === undefined ? String(wallFields(t as WallTime).day) : (dayOfMonth.formatToParts(t).find((p) => p.type === 'day')?.value ?? ''));
+  const dayNumber = (t: number) => (calendarSystem === undefined ? String(wallFields(t as WallTime).day) : dayPart(t));
   const rules = new Map<string, string>();
   return {
     time: (t: number) => time.format(t),
@@ -944,8 +961,8 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'> & { readonly mon
     /** The text of the cell over those, which says what they leave out. */
     upper: (u: UnitStep, from: number) => (u.unit === 'day' ? dayShort : u.unit === 'month' ? monthYear : yearOnly).format(from),
     dayNumber,
-    /** `dayNumber`, with the month on the first day of a month view of weeks and on each first of a month. */
-    dayInWeeks: (t: number, first: number): string => (t === first || calendarCell('month', t as WallTime, calendarSystem).from === t ? monthDay.format(t) : dayNumber(t)),
+    /** A day's number in a month view of weeks, in the locale's digits as the month is that stands on its `first` day and on each first of a month. */
+    dayInWeeks: (t: number, first: number): string => (t === first || calendarCell('month', t as WallTime, calendarSystem).from === t ? monthDay.format(t) : dayPart(t)),
     title(view: SchedulerView, r: WallRange): string {
       if (view === 'day' || view === 'resource-day' || view === 'units') return dayFull.format(r.from);
       if ((view === 'month' && text.monthWeeks === undefined) || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
@@ -1302,6 +1319,16 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return r ? (at[clamp(Math.floor(inlineX(r, x) / r.width), 0, at.length - 1)] ?? 0) : 0;
   };
   let gesture: Gesture = NONE;
+  const turnMs = typeof options.turnAtEdge === 'object' ? (options.turnAtEdge.delay ?? TURN_MS) : TURN_MS;
+  /** Whether a gesture can go over the edge of the range shown. */
+  const turns = (): boolean => view === 'month' && !!options.turnAtEdge;
+  /**
+   * What was shown where the gesture in progress began, once it went over the edge: what Escape brings back, and the
+   * occurrences drawn there, as the held one and those selected with it may not be in the range shown now.
+   */
+  let home: { readonly date: WallTime; readonly top: number; readonly slotAt: number; readonly tabStop: string; readonly byKey: ReadonlyMap<string, Occurrence>; readonly kept?: true } | null = null;
+  /** The edge a drag is held at, and when it goes over it. */
+  let turning: { readonly dir: 1 | -1; readonly timer: number } | null = null;
   let destroyed = false;
   /** The occurrences drawn now, by `${id}@${start}` (the key on each event element). */
   let byKey = new Map<string, Occurrence>();
@@ -1419,7 +1446,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   };
   /** The first occurrence of `id` drawn now, in the order the view drew them; none when the screen shows the record nowhere. */
   const drawnOf = (id: Id): Occurrence | undefined => {
-    for (const x of byKey.values()) if (x.id === id) return x;
+    for (const x of (home?.byKey ?? byKey).values()) if (x.id === id) return x;
     return undefined;
   };
   /**
@@ -3508,6 +3535,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
+    if (home) home = { ...home, byKey: new Map(eventOccurrences(source, viewRange(view, home.date, rangeOptions)).filter(shows).map((o) => [keyOf(o), o])) };
     help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
     const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
@@ -3523,7 +3551,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const rows = kept.kind === 'keys' ? (kept.lane ? [kept.lane.from, kept.lane.to] : []) : kept.kind === 'none' || kept.target.row === undefined ? [] : [kept.target.row, ...(kept.kind === 'drag' && kept.state.kind === 'dragging' && kept.state.preview.kind === 'item' ? [kept.state.preview.row] : [])];
     const rowsMoved = rows.some((r) => rowsBefore?.[r]?.key !== lines()?.[r]?.key || rowsBefore?.[r]?.day !== lines()?.[r]?.day);
     // The key holds the start, so a start change from elsewhere cancels; other changes reach the gesture.
-    const drawn = occ && byKey.get(keyOf(occ));
+    const drawn = occ && (byKey.get(keyOf(occ)) ?? home?.byKey.get(keyOf(occ)));
     if ((occ && !drawn) || rowsMoved) cancelGesture(true);
     else drawGhost((gesture = drawn ? holding(kept, drawn) : kept));
     if (was && !refocus) {
@@ -3532,7 +3560,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const q = (selector: string) => main.querySelector<HTMLElement>(selector);
       const same = was.nav === 'slot' ? (slotEl?.isConnected ? slotEl : null) : was.nav !== undefined && (key === undefined || was.nav.startsWith(`${key}/`)) ? q(`[data-nav="${CSS.escape(was.nav)}"]`) : null;
       const drawnNow = key === undefined ? undefined : drawnAs(key);
-      const next = (was.grid && listEl()) || same || drawnNow || (key !== undefined && restarted(key)) || q('[data-nav][tabindex="0"]') || listEl();
+      const next = (was.grid && listEl()) || same || drawnNow || (key !== undefined && !home && restarted(key)) || q('[data-nav][tabindex="0"]') || listEl();
       // The same target sits where it was under the restored scroll, which a scroll into view would undo, as for a pinned agenda row scrolled away.
       // An event whose time changed or that went leaves the scroll alone too: an undo or someone else's edit is no reason to jump.
       next?.focus({ preventScroll: next !== drawnNow || next === same });
@@ -3782,11 +3810,95 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     peer = null;
     doc.removeEventListener('keydown', onDocKey, true);
     const creating = (g.kind === 'keys' && !g.occ) || (g.kind === 'drag' && g.target.kind === 'create');
-    if (say && (g.kind === 'drag' || g.kind === 'keys')) announce(creating ? msgs.createCancelled : msgs.moveCancelled);
+    const back = goHome(heldOcc(g));
+    if (say && (g.kind === 'drag' || g.kind === 'keys')) announce(`${creating ? msgs.createCancelled : msgs.moveCancelled}${back ? `. ${shownText()}` : ''}`);
+  }
+
+  /** Shows the previous or next range under the gesture in progress; false at the end of the years. */
+  function turn(dir: 1 | -1, at: number): boolean {
+    const next = stepDate(view, date, dir, rangeOptions);
+    if (next === date) return false;
+    home ??= { date, top: main.querySelector('.fs-sched-weeks')?.scrollTop ?? 0, slotAt, tabStop, byKey };
+    date = next;
+    const shownNow = viewRange(view, date, rangeOptions);
+    // The Tab stop, which takes the focus of an event that is not drawn here, is the day the gesture is on.
+    slotAt = clamp(at, shownNow.from, shownNow.to - DAY);
+    tabStop = 'slot';
+    render();
+    const weeks = main.querySelector('.fs-sched-weeks');
+    if (weeks && dir === -1) weeks.scrollTop = weeks.scrollHeight;
+    loadRange();
+    return true;
+  }
+
+  /** Brings back the range a gesture went from, with the focus, if it was in the view, on `o`; false when it never left. */
+  function goHome(o: Occurrence | null): boolean {
+    if (!home) return false;
+    const { top } = home;
+    ({ date, slotAt, tabStop } = home);
+    home = null;
+    if (o && main.contains(activeIn(main))) refocus = (x) => x.id === o.id && x.start === o.start;
+    render();
+    const weeks = main.querySelector('.fs-sched-weeks');
+    if (weeks) weeks.scrollTop = top;
+    loadRange();
+    return true;
+  }
+
+  /** Runs the end of a gesture: what it wrote stays in the range shown, and one that wrote nothing goes back. */
+  function ending(o: Occurrence | null, run: () => void): void {
+    run();
+    // The scope dialog is not the end: it ends in a write or a cancel of its own.
+    if (!home || dialog.open) return;
+    if (!home.kept) return void goHome(o);
+    const from = home.date;
+    home = null;
+    if (date !== from) options.onDateChange?.(date);
+  }
+
+  /** The edge of `weeks` the point is at, in the band inside it (`inside` 1) or past it: -1 the top, 1 the bottom, 0 none. */
+  const edgeAt = (weeks: Element, x: number, y: number, inside = 1): 1 | -1 | 0 => {
+    const r = weeks.getBoundingClientRect();
+    return x < r.left || x > r.right ? 0 : y > r.bottom - inside * TURN_BOTTOM_PX ? 1 : y < r.top + inside * TURN_TOP_PX ? -1 : 0;
+  };
+  /** The edge a drag was pressed at, which it has to leave, or go past, before it is held there. */
+  let pressedAt: 1 | -1 | 0 = 0;
+  /** Waits at the edge of the month a drag is held at, and goes over it. */
+  function watchEdge(x: number, y: number): void {
+    const weeks = turns() && !peer ? main.querySelector<HTMLElement>('.fs-sched-weeks') : null;
+    let dir = weeks ? edgeAt(weeks, x, y) : 0;
+    if (dir !== pressedAt) pressedAt = 0;
+    else if (weeks && dir && !edgeAt(weeks, x, y, 0)) dir = 0;
+    if (dir === (turning?.dir ?? 0)) return;
+    endTurn();
+    if (!weeks || !dir || stepDate(view, date, dir, rangeOptions) === date) return;
+    (weeks.parentElement as HTMLElement).dataset.turn = dir === 1 ? 'next' : 'previous';
+    const wait = (): void => {
+      turning = { dir, timer: win.setTimeout(go, turnMs) };
+    };
+    const go = (): void => {
+      // Weeks that still scroll this way scroll first.
+      if (dir === 1 ? weeks.scrollTop + weeks.clientHeight < weeks.scrollHeight - 1 : weeks.scrollTop > 0) return wait();
+      turning = null;
+      if (gesture.kind !== 'drag' || !turn(dir, date)) return;
+      dragTo(point.x, point.y);
+      armScroll(main.querySelector('.fs-sched-weeks'), point.x, point.y);
+      announce(shownText());
+      watchEdge(point.x, point.y);
+    };
+    wait();
+  }
+  function endTurn(): void {
+    if (!turning) return;
+    win.clearTimeout(turning.timer);
+    turning = null;
+    delete main.querySelector<HTMLElement>('.fs-sched-month')?.dataset.turn;
   }
 
   function startDrag(g: Extract<Gesture, { kind: 'press' }>, x: number, y: number): void {
     dropAsked = '';
+    const weeks = turns() && main.querySelector('.fs-sched-weeks');
+    pressedAt = weeks ? edgeAt(weeks, g.x, g.y) : 0;
     const { target } = g;
     const config = configs[target.surface];
     const at = pointAt(target, g.x, g.y);
@@ -3885,6 +3997,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function endScroll(): void {
     scroller?.stop();
     scroller = null;
+    endTurn();
   }
   function armScroll(from: Element | null, x: number, y: number, again = (): void => dragTo(point.x, point.y)): void {
     point = { x, y };
@@ -3927,6 +4040,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     } else if (g.kind === 'drag') {
       dragTo(e.clientX, e.clientY);
       armScroll(null, e.clientX, e.clientY);
+      watchEdge(e.clientX, e.clientY);
     }
   });
   main.addEventListener('pointerup', (e) => {
@@ -3945,7 +4059,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       peer?.leave();
       peer = null;
       // A scheduler that cannot take the event ends the drag as a cancel.
-      if (drop && g.target.kind === 'move') move(g.target.occ, drop.start, null, undefined, drop);
+      const { target } = g;
+      if (drop && target.kind === 'move') ending(target.occ, () => move(target.occ, drop.start, null, undefined, drop));
       else cancelGesture(true);
       return;
     }
@@ -3954,9 +4069,13 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       cancelGesture(true);
       return;
     }
-    const { start, end } = fromPreview(g.target, g.anchor, state.change.start, state.change.end);
-    if (g.target.kind === 'create') create(start, end, g.target.surface === 'days', g.target.row);
-    else move(g.target.occ, start, g.target.kind === 'resize' ? end : null, g.target.row === undefined ? undefined : { from: g.target.row, to: state.change.row });
+    const { target } = g;
+    const { start, end } = fromPreview(target, g.anchor, state.change.start, state.change.end);
+    const { row } = state.change;
+    ending(heldOcc(g), () => {
+      if (target.kind === 'create') create(start, end, target.surface === 'days', target.row);
+      else move(target.occ, start, target.kind === 'resize' ? end : null, target.row === undefined ? undefined : { from: target.row, to: row });
+    });
   });
   main.addEventListener('pointercancel', (e) => {
     if (owns(e)) cancelGesture(true);
@@ -4110,9 +4229,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         case ' ': {
           e.preventDefault();
           const r = keysRange(g);
-          if (!g.occ) create(r.start, r.end, g.surface === 'days', g.lane?.to);
-          else if (r.start === g.occ.start && r.end === g.occ.end && g.lane?.from === g.lane?.to) cancelGesture(true);
-          else move(g.occ, start, end, g.lane);
+          const { occ } = g;
+          if (!occ) ending(null, () => create(r.start, r.end, g.surface === 'days', g.lane?.to));
+          else if (r.start === occ.start && r.end === occ.end && g.lane?.from === g.lane?.to) cancelGesture(true);
+          else ending(occ, () => move(occ, start, end, g.lane));
           return;
         }
         case 'Escape':
@@ -4133,7 +4253,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       if (block) {
         const length = keysRange({ ...g, start, end }).end - start;
         const resize = start === g.start;
-        const inRange = (t: number): boolean => t >= range.from && t < range.to;
+        // A move that goes over the edge looks for a free day in the range past it too.
+        const [lo, hi] = turns() ? [viewRange(view, stepDate(view, date, -1, rangeOptions), rangeOptions).from, viewRange(view, stepDate(view, date, 1, rangeOptions), rangeOptions).to] : [range.from, range.to];
+        const inRange = (t: number): boolean => t >= lo && t < hi;
         if (dayStep) {
           let t = start;
           if (!resize) while (inRange(t) && blockedIn(t, t + length, was)) t = stepShown(t, start > g.start ? 1 : -1);
@@ -4158,6 +4280,23 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           return;
         }
       }
+      // Over the edge: the range that holds the start, or the end a resize moves, shows from here on.
+      let turned = false;
+      if (turns()) {
+        const now = keysRange({ ...g, start, end });
+        const [at, before] = start === g.start ? [now.end - 1, keysRange(g).end - 1] : [start, g.start];
+        while (at > before ? at >= range.to : at < before && at < range.from) {
+          // Redrawn with the step taken, so the preview is in the range it is for.
+          gesture = { ...g, start, end };
+          if (!turn(at > before ? 1 : -1, at)) {
+            gesture = g;
+            break;
+          }
+          turned = true;
+        }
+        // The event went from the store meanwhile, which ended the gesture.
+        if (turned && gesture.kind !== 'keys') return;
+      }
       // A start outside the shown range, and further out than the held event's own start, would move the event out of sight, which a pointer drag cannot do.
       const from = Math.min(range.from, g.occ?.start ?? range.from);
       if (start < from || start >= range.to) {
@@ -4167,7 +4306,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         announce(view === 'month' && monthWeeks !== undefined ? msgs.weeksEdge(side, monthWeeks, who, at) : msgs.edge(side, view, who, at));
         return;
       }
-      const next: Keys = { ...g, start, end, ...(lane && { lane }) };
+      const next: Keys = { ...g, ...(turned && g.occ && { occ: heldOcc(gesture) ?? g.occ }), start, end, ...(lane && { lane }) };
       gesture = next;
       if (timeline && lane) revealRow(lane.to);
       if (lane) unitCols?.reveal(lane.to);
@@ -4178,7 +4317,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         announce(msgs.cannotDrop(titleOf(g.occ)));
         return;
       }
-      announce(`${jumped ? `${msgs.blocked(when(jumped.from, jumped.to, false))}. ` : ''}${who}, ${to ? `${to.name}, ` : ''}${when(start, keysRange(next).end, allDay)}`);
+      announce(`${turned ? `${shownText()}. ` : ''}${jumped ? `${msgs.blocked(when(jumped.from, jumped.to, false))}. ` : ''}${who}, ${to ? `${to.name}, ` : ''}${when(start, keysRange(next).end, allDay)}`);
       return;
     }
     if (g.kind !== 'none' || e.altKey || ((e.ctrlKey || e.metaKey) && !(jump && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')))) return;
@@ -4605,7 +4744,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     aim(wanted);
     refocusRow = row;
     try {
-      return written(write);
+      const ok = written(write);
+      if (ok && home) home = { ...home, kept: true };
+      return ok;
     } finally {
       aim(null);
       refocusRow = null;
@@ -5004,7 +5145,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (members.some((m) => m.instance)) {
       gesture = NONE;
       doc.removeEventListener('keydown', onDocKey, true);
-      askScope(o, 'edit', (scope) => (drop ? under(scope) : unblocked(under(scope))), commit, () => {
+      askScope(o, 'edit', (scope) => (drop ? under(scope) : unblocked(under(scope))), (ops) => ending(o, () => commit(ops)), () => {
+        if (goHome(o)) return announce(`${msgs.moveCancelled}. ${shownText()}`);
         refocus = (x) => x.id === o.id && x.start === o.start;
         render();
         announce(msgs.moveCancelled);
@@ -5477,6 +5619,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     // Throws before any state changes, so a refused view leaves the shown one intact.
     viewOk(nextView);
     viewRange(nextView, next, rangeOptions);
+    // The range asked for now shows, not the one a drag over the edge began in.
+    home = null;
     cancelGesture(false);
     if (nextView !== view) {
       roomy = null;
@@ -5572,6 +5716,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      home = null;
       if (self) peers.delete(self);
       doc.removeEventListener('copy', onClipboard);
       doc.removeEventListener('cut', onClipboard);
