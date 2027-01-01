@@ -271,7 +271,9 @@ const COMPONENTS = [
   // `filter`, the selection box by mouse, finger and key, and a move that takes the whole selection. A graph with none
   // of these options still carries them.
   // +25 B: what a menu gesture hit can also be a place, for the marks of a chart.
-  ['createGraph', 'graph', 22_569, 39_238],
+  // +2,242 B: layered layout and routing that follow the ports of a node, a link that names its ports, and the places the
+  // minimap, the resize handles and the ports plug into. Each of the three is its own import and is not in here.
+  ['createGraph', 'graph', 22_569, 41_480],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
