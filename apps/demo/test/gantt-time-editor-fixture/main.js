@@ -33,7 +33,7 @@ const gantt = createGantt(document.getElementById('root'), {
   gridWidth: 560,
   zone: ZONE,
   project,
-  today: null,
+  today: false,
   scheduler,
   ...host,
   // ?segments: the date and time inputs as the suite's own sections.

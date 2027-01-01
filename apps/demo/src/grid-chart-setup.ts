@@ -48,5 +48,5 @@ export const chartOptions = {
   data: { kind: 'values', records: [], time: created, series: [] } as ValueData<Issue>,
   zone: ZONE,
   label: 'Selected cells',
-  today: null,
+  today: false,
 } satisfies ChartOptions<Issue>;

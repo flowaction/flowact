@@ -242,7 +242,7 @@ const plan = createGantt(byId('plan', [ocean, 'light']), {
   zoomLevels: ZOOM_LEVELS.map((z) => (z.name === 'week' ? { ...z, pxPerDay: 10 } : z)),
   hideNonWorking: true,
   critical: true,
-  today: TODAY,
+  now: () => TODAY,
   locale: 'en-US',
   zone: 'UTC',
   label: 'Warehouse fit-out',

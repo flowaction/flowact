@@ -6,12 +6,13 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
-import { CHART, defined, keep, keysOf } from './options.ts';
+import { CHART, defined, given, keep, keysOf, live as liveOf } from './options.ts';
 import type { AnyRecord } from './teleports.ts';
 
 type Options = ChartOptions<AnyRecord>;
 
 const CREATE = keysOf(CHART, 'recreate');
+const LIVE = keysOf(CHART, 'live');
 const OPTIONS = keysOf(CHART, 'recreate', 'setter');
 
 export const Chart = /* @__PURE__ */ defineComponent({
@@ -27,8 +28,9 @@ export const Chart = /* @__PURE__ */ defineComponent({
     /** Replaces some or all of the chart's `DEFAULT_MESSAGES`. A change recreates the chart. */
     messages: { type: Object as PropType<Options['messages']> },
     icons: { type: Object as PropType<Options['icons']> },
-    /** Null hides the today line; leaving it out shows the wall-clock time. */
-    today: { type: Number as unknown as PropType<Options['today']> },
+    now: { type: Function as PropType<Options['now']> },
+    /** `false` hides the today line. */
+    today: { type: Boolean, default: undefined },
     areas: { type: Array as PropType<Options['areas']> },
     rangeButtons: { type: Array as PropType<Options['rangeButtons']> },
     zoom: { type: Boolean },
@@ -47,6 +49,7 @@ export const Chart = /* @__PURE__ */ defineComponent({
     const create = (): void => {
       engine.value = createChart(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
+        ...liveOf(() => props, LIVE),
         onBrush: (range) => emit('brush', range),
         ...(instance?.vnode.props?.['onPress'] && { onPress: (press: Parameters<NonNullable<Options['onPress']>>[0]) => emit('press', press) }),
       });
@@ -61,7 +64,7 @@ export const Chart = /* @__PURE__ */ defineComponent({
     /** The list the view was made from: a render that built one of these options again with the content it had is no change. */
     let kept: readonly unknown[] = [];
     watch(
-      () => (kept = keep(kept, CREATE.map((k) => props[k]))),
+      () => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])),
       () => {
         destroy();
         create();

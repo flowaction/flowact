@@ -435,8 +435,10 @@ export interface GanttOptions<R, U = unknown> {
   readonly conflictChoices?: boolean;
   /** Anchor for the critical path computation. Default: forward from the earliest start. */
   readonly project?: ProjectAnchor;
-  /** Today marker. Default: the wall-clock time in `zone` at creation; null hides it. */
-  readonly today?: Minute | null;
+  /** The current wall time, for the today line. Read again each minute and by `update`. Default: the clock, in `zone`. */
+  readonly now?: () => Minute;
+  /** `false` hides the today line. Default: true. */
+  readonly today?: boolean;
   /**
    * Where the work was last reported, drawn as a line in the marker layer, with the work each bar has done. The scale
    * covers it. Give the same value to `autoSchedule`, as `project` is given to both: the Gantt only draws it and
@@ -608,10 +610,8 @@ export interface GanttPreviewer<R> {
  * Gantt has; a key set to `undefined` reads as the option's default, as creation does. So a caller that holds the
  * whole set may pass it on every change, and one that holds a single option may pass that key alone.
  */
-export type GanttUpdate = {
-  // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
-  // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+export type GanttUpdate<R = unknown> = {
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
 export interface Gantt<R = unknown> {
@@ -1196,9 +1196,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let zoomAt = Math.max(0, levels.findIndex((z) => z.name === (options.zoom ?? 'day')));
   if (options.zoom !== undefined && levels[zoomAt]!.name !== options.zoom) throw new RangeError(`unknown zoom level ${options.zoom}`);
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  // The wall clock read once, so an `update` that passes no `today` leaves the marker where it was.
-  const clock = nowMinute(zone);
-  let today = options.today === undefined ? clock : options.today;
+  const readToday = (): Minute | null => {
+    const { today = true, now } = options;
+    if (typeof today !== 'boolean') throw new TypeError('today is true or false: pass the time as now: () => time');
+    return today ? (now ? now() : nowMinute(zone)) : null;
+  };
+  let today = readToday();
   let markers = options.markers ?? [];
   /** Where the work was last reported, drawn as a line and never written. */
   let statusDate: Minute | null = options.statusDate ?? null;
@@ -5008,6 +5011,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   readView();
   paint();
   computeCritical();
+  const tick = setInterval(() => {
+    const at = readToday();
+    if (at === today) return;
+    today = at;
+    later();
+  }, 60_000);
 
   const gantt: Gantt<R> = {
     update(next) {
@@ -5015,8 +5024,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
-      // The today marker, with no `today` the wall clock as at creation.
-      today = options.today === undefined ? clock : options.today;
+      today = readToday();
       markClasses();
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
       // The measure by value: a wrapper may hand a new `{ slack }` on every render.
@@ -5218,6 +5226,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      clearInterval(tick);
       offMenu?.();
       offDrop?.();
       hoverScroll?.stop();

@@ -60,7 +60,7 @@ watchEffect(
             tree-column="name"
             :grid-width="180"
             zoom="week"
-            :today="TODAY"
+            :now="() => TODAY"
             :critical="on"
             zone="UTC"
             locale="en-US"

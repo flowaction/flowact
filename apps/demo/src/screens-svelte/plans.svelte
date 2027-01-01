@@ -123,7 +123,7 @@
     <Resizable orientation="vertical">
       <ResizablePanel defaultSize={64} minSize={25}>
         <div class="plans-view" hidden={view !== 'gantt'}>
-          <Gantt onOpen={openRecord} bind:this={gantt} {store} {fields} {calendar} {scheduler} columns={GANTT_COLUMNS} cells={{ name: nameCell }} groupBy={GROUP} gridWidth={GRID_WIDTH} rowHeight={28} {zoom} zoomLevels={ZOOM} onZoomChange={(next) => (zoom = next)} hideNonWorking barColor={projectColor} today={TODAY} zone="UTC" locale="en-US" label="Schedule" messages={SPAN_TEXT} />
+          <Gantt onOpen={openRecord} bind:this={gantt} {store} {fields} {calendar} {scheduler} columns={GANTT_COLUMNS} cells={{ name: nameCell }} groupBy={GROUP} gridWidth={GRID_WIDTH} rowHeight={28} {zoom} zoomLevels={ZOOM} onZoomChange={(next) => (zoom = next)} hideNonWorking barColor={projectColor} now={() => TODAY} zone="UTC" locale="en-US" label="Schedule" messages={SPAN_TEXT} />
         </div>
         <div class="plans-view" hidden={view !== 'board'}>
           <Kanban onOpen={openRecord} {store} column={TEAM_COLUMN} columns={COLUMNS_BY_TEAM} rank="rank" sort={BY_START} filter={shown} cardHeight={92} columnWidth={232} label="Tasks by team" {card} />

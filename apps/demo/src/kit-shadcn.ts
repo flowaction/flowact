@@ -57,7 +57,7 @@ const gantt = createGantt(document.getElementById('gantt') as HTMLElement, {
   zoom: 'week',
   critical: true,
   slack: true,
-  today: TODAY,
+  now: () => TODAY,
   locale: 'en-US',
   zone: 'UTC',
   label: 'Schedule of three projects',

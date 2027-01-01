@@ -29,7 +29,7 @@ export default function BaselineComparison() {
     <Stack gap={4}>
       <Switch label="Show the agreed plan" checked={on} onChange={setOn} />
       <Columns columns={{ base: 1, md: 3 }} gap={4}>
-        <Column span={{ base: 1, md: 2 }}><div style={{ height: 340 }}><Gantt<Row> key={String(on)} store={store} fields={on ? both : plain} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" today={TODAY} readOnly zone="UTC" locale="en-US" label="Plan and agreed plan" /></div></Column>
+        <Column span={{ base: 1, md: 2 }}><div style={{ height: 340 }}><Gantt<Row> key={String(on)} store={store} fields={on ? both : plain} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" now={() => TODAY} readOnly zone="UTC" locale="en-US" label="Plan and agreed plan" /></div></Column>
         <Column><ItemList divided>{late.map((task) => <li key={task.id}><Item size="sm"><ItemContent><ItemTitle>{task.name}</ItemTitle><ItemDescription>{dayText(task.wasEnd)}, now {dayText(task.end)}</ItemDescription></ItemContent><ItemActions><Badge size="sm" tone={LATE[task.id]! > 3 ? 'danger' : 'warning'}>{LATE[task.id]} {LATE[task.id] === 1 ? 'day' : 'days'} late</Badge></ItemActions></Item></li>)}</ItemList></Column>
       </Columns>
     </Stack>

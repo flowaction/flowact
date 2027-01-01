@@ -107,8 +107,9 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() unloaded?: GanttOptions<R, U>['unloaded'];
   @Input() conflictChoices?: boolean | undefined;
   @Input() project?: GanttOptions<R, U>['project'];
-  /** Null hides the today marker; leaving it out shows the wall-clock time. */
-  @Input() today?: GanttOptions<R, U>['today'];
+  @Input() now?: GanttOptions<R, U>['now'];
+  /** `false` hides the today line. */
+  @Input() today?: boolean | undefined;
   /** Where the work was last reported, drawn as a line with the work each bar has done. */
   @Input() statusDate?: GanttOptions<R, U>['statusDate'];
   @Input() markers?: GanttOptions<R, U>['markers'];

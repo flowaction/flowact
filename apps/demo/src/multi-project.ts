@@ -89,7 +89,7 @@ const gantt = createGantt(document.getElementById('gantt') as HTMLElement, {
   columns,
   label: 'Tasks of three projects',
   project: { start: START },
-  today: null,
+  today: false,
   gridWidth: 340,
   critical: true,
   slack: true,

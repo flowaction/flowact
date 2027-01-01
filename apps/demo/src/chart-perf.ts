@@ -20,7 +20,7 @@ const data: ChangeData = {
 const root = document.getElementById('root') as HTMLElement;
 if (params.get('dir') === 'rtl') root.dir = 'rtl';
 performance.mark('fs:render-start');
-const chart = createChart(root, { data, zone: params.get('zone') ?? 'America/New_York', locale: 'en-US', label: 'Open and done records', today: null });
+const chart = createChart(root, { data, zone: params.get('zone') ?? 'America/New_York', locale: 'en-US', label: 'Open and done records', today: false });
 void root.offsetHeight;
 performance.mark('fs:first-render');
 Object.assign(window, { chart });
