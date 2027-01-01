@@ -550,6 +550,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `저장 후 시작 ${dates.start}, 완료 ${dates.end}.`, moves.length > 0 && `함께 이동: ${someOf(moves)}.`, finish && `프로젝트 완료 ${finish.before}에서 ${toward(finish.after)} 변경.`, writes.length > 0 && `연결 변경: ${someOf(writes)}.`].filter(Boolean).join(' '),
   notHours: (text) => `${text}: 4, 4시간 30분 같은 시간이 아님`,
+  planChange: (kind) => ({ added: '추가됨', removed: '삭제됨', moved: '이동됨', changed: '변경됨' })[kind],
+  planColumn: (column) => ({ change: '변경', before: '이전', after: '이후' })[column],
+  planField: (field) =>
+    ({ name: '이름', kind: '종류', parent: '요약 작업', dates: '날짜', duration: '기간', segments: '분할', progress: '진행률', constraint: '제약 조건', secondConstraint: '두 번째 제약 조건', calendar: '달력', deadline: '기한', manual: '수동 일정', active: '활성', actualStart: '실제 시작', actualEnd: '실제 종료', remaining: '남은 작업량', work: '작업량', fixed: '고정 값', projectKey: '프로젝트', predecessors: '선행 작업', assignments: '자원' })[field],
+  planFlag: (on) => (on ? '예' : '아니요'),
+  planRestored: (count, moved, left) => `${count ? `작업 ${count}개 되살림` : '되살린 작업 없음'}${others(moved)}${left ? `, ${left}건은 되살리지 못함` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}: ${other} 작업이 없어 연결을 뺌`,
+      assignment: `${task}: ${other} 자원이 없어 배정을 뺌`,
+      parent: `${task}: ${other} 작업이 없어 요약 작업 없음`,
+      loop: `${task}: ${other} 작업이 자신의 하위 작업이라 그리로 옮기지 않음`,
+      children: `${task}: 남는 하위 작업이 있어 삭제하지 않음`,
+      locked: `${task}: 읽기 전용`,
+      schedule: `${task}: 자동 일정으로 다른 값이 됨: ${fields?.join(', ')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

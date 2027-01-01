@@ -550,6 +550,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `Al guardar: comienzo ${dates.start}, fin ${dates.end}.`, moves.length > 0 && `Mueve ${someOf(moves)}.`, finish && `El fin del proyecto pasa del ${finish.before} al ${finish.after}.`, writes.length > 0 && `Cambia los vínculos de ${someOf(writes)}.`].filter(Boolean).join(' '),
   notHours: (text) => `«${text}» no es un número de horas como 4 o 4h 30m`,
+  planChange: (kind) => ({ added: 'Añadida', removed: 'Eliminada', moved: 'Movida', changed: 'Cambiada' })[kind],
+  planColumn: (column) => ({ change: 'Cambio', before: 'Antes', after: 'Después' })[column],
+  planField: (field) =>
+    ({ name: 'Nombre', kind: 'Tipo', parent: 'Tarea de resumen', dates: 'Fechas', duration: 'Duración', segments: 'Segmentos', progress: 'Progreso', constraint: 'Restricción', secondConstraint: 'Segunda restricción', calendar: 'Calendario', deadline: 'Fecha límite', manual: 'Programada a mano', active: 'Activa', actualStart: 'Comienzo real', actualEnd: 'Fin real', remaining: 'Trabajo restante', work: 'Trabajo', fixed: 'Valor fijo', projectKey: 'Proyecto', predecessors: 'Predecesora', assignments: 'Recurso' })[field],
+  planFlag: (on) => (on ? 'Sí' : 'No'),
+  planRestored: (count, moved, left) => `${count ? n(count, 'tarea restaurada', 'tareas restauradas') : 'No se restauró nada'}${movedToo(moved)}${left ? `, ${n(left, 'elemento no se pudo restaurar', 'elementos no se pudieron restaurar')}` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}: sin vínculo desde ${other}, que ya no existe`,
+      assignment: `${task}: sin asignar a ${other}, que ya no existe`,
+      parent: `${task}: sin tarea de resumen, porque ${other} ya no existe`,
+      loop: `${task}: no se movió a ${other}, que es una de sus subtareas`,
+      children: `${task}: no se eliminó, porque quedan subtareas en ella`,
+      locked: `${task} es de solo lectura`,
+      schedule: `${task}: la programación automática dio otros valores: ${fields?.join(', ')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

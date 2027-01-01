@@ -565,6 +565,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `Nach dem Speichern: Anfang ${dates.start}, Ende ${dates.end}.`, moves.length > 0 && `Verschiebt ${someOf(moves)}.`, finish && `Verschiebt das Projektende von ${finish.before} auf ${finish.after}.`, writes.length > 0 && `Ändert die Verknüpfungen von ${someOf(writes)}.`].filter(Boolean).join(' '),
   notHours: (text) => `${text} ist keine Stundenangabe wie 4 oder 4h 30m`,
+  planChange: (kind) => ({ added: 'Hinzugefügt', removed: 'Entfernt', moved: 'Verschoben', changed: 'Geändert' })[kind],
+  planColumn: (column) => ({ change: 'Änderung', before: 'Vorher', after: 'Nachher' })[column],
+  planField: (field) =>
+    ({ name: 'Name', kind: 'Art', parent: 'Sammelvorgang', dates: 'Termine', duration: 'Dauer', segments: 'Segmente', progress: 'Fortschritt', constraint: 'Einschränkung', secondConstraint: 'Zweite Einschränkung', calendar: 'Kalender', deadline: 'Stichtag', manual: 'Manuell geplant', active: 'Aktiv', actualStart: 'Tatsächlicher Anfang', actualEnd: 'Tatsächliches Ende', remaining: 'Verbleibende Arbeit', work: 'Arbeit', fixed: 'Fester Wert', projectKey: 'Projekt', predecessors: 'Vorgänger', assignments: 'Ressource' })[field],
+  planFlag: (on) => (on ? 'Ja' : 'Nein'),
+  planRestored: (count, moved, left) => `${count ? `${tasks(count)} wiederhergestellt` : 'Nichts wiederhergestellt'}${others(moved, true)}${left ? `, ${left} ${left === 1 ? 'Angabe' : 'Angaben'} nicht wiederherstellbar` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}: keine Verknüpfung von ${other}, der Vorgang fehlt`,
+      assignment: `${task}: nicht ${other} zugeordnet, die Ressource fehlt`,
+      parent: `${task}: kein Sammelvorgang, weil ${other} fehlt`,
+      loop: `${task}: nicht nach ${other} verschoben, weil das ein eigener Teilvorgang ist`,
+      children: `${task}: nicht entfernt, weil Teilvorgänge bleiben`,
+      locked: `${task} ist schreibgeschützt`,
+      schedule: `${task}: die automatische Planung ergab andere Werte: ${fields?.join(', ')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

@@ -27,3 +27,7 @@ export type { TaskClipboard, TaskCopy, TaskPlace } from './clipboard.ts';
 export { taskClipboard } from './clipboard.ts';
 export type { WorkGrid, WorkGridOptions, WorkPeriods, WorkRow } from './work-grid.ts';
 export { workGrid } from './work-grid.ts';
+export type { PlanChange, PlanChangeKind, PlanField, PlanFieldChange, PlanLeft, PlanOptions, PlanRefusal, PlanRestoreOptions, PlanRestoreResult, PlanRow, PlanTable } from './plan-versions.ts';
+export { planDiff, planRestore, planSpans, planTable } from './plan-versions.ts';
+export type { PlanLeftText, PlanMessages } from './plan-messages.ts';
+export { DEFAULT_PLAN_MESSAGES } from './plan-messages.ts';

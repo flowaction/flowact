@@ -542,6 +542,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `保存後の開始は${dates.start}、終了は${dates.end}です。`, moves.length > 0 && `${someOf(moves)}が移動します。`, finish && `プロジェクトの終了が${finish.before}から${finish.after}に変わります。`, writes.length > 0 && `${someOf(writes)}のリンクが変わります。`].filter(Boolean).join(''),
   notHours: (text) => `「${text}」は「4」や「4時間 30分」のような時間ではありません`,
+  planChange: (kind) => ({ added: '追加', removed: '削除', moved: '移動', changed: '変更' })[kind],
+  planColumn: (column) => ({ change: '変更内容', before: '変更前', after: '変更後' })[column],
+  planField: (field) =>
+    ({ name: '名前', kind: '種類', parent: 'サマリータスク', dates: '日付', duration: '期間', segments: '分割', progress: '進捗率', constraint: '制約', secondConstraint: '2つ目の制約', calendar: 'カレンダー', deadline: '期限', manual: '手動スケジュール', active: '有効', actualStart: '実際の開始日', actualEnd: '実際の終了日', remaining: '残りの作業時間', work: '作業時間', fixed: '固定する値', projectKey: 'プロジェクト', predecessors: '先行タスク', assignments: 'リソース' })[field],
+  planFlag: (on) => (on ? 'はい' : 'いいえ'),
+  planRestored: (count, moved, left) => `${count ? `${count}件のタスクを元に戻しました` : '元に戻したものはありません'}${others(moved)}${left ? `、${left}件は元に戻せませんでした` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `「${task}」：「${other}」がないため、リンクを除きました`,
+      assignment: `「${task}」：「${other}」がないため、割り当てを除きました`,
+      parent: `「${task}」：「${other}」がないため、サマリータスクはありません`,
+      loop: `「${task}」：「${other}」は自身のサブタスクのため、そこへは移動しませんでした`,
+      children: `「${task}」：サブタスクが残るため、削除しませんでした`,
+      locked: `「${task}」は読み取り専用です`,
+      schedule: `「${task}」：自動スケジュールにより別の値になりました：${fields?.join('、')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

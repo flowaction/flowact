@@ -544,6 +544,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `保存后开始时间为 ${dates.start}，完成时间为 ${dates.end}。`, moves.length > 0 && `将移动 ${someOf(moves)}。`, finish && `项目完成时间从 ${finish.before} 变为 ${finish.after}。`, writes.length > 0 && `将更改 ${someOf(writes)} 的链接。`].filter(Boolean).join(''),
   notHours: (text) => `“${text}”不是有效的小时数，正确示例：“4”或“4小时 30分钟”`,
+  planChange: (kind) => ({ added: '已添加', removed: '已移除', moved: '已移动', changed: '已更改' })[kind],
+  planColumn: (column) => ({ change: '更改', before: '之前', after: '之后' })[column],
+  planField: (field) =>
+    ({ name: '名称', kind: '类型', parent: '摘要任务', dates: '日期', duration: '工期', segments: '分段', progress: '进度', constraint: '限制条件', secondConstraint: '第二个限制条件', calendar: '日历', deadline: '截止日期', manual: '手动排程', active: '启用', actualStart: '实际开始', actualEnd: '实际完成', remaining: '剩余工时', work: '工时', fixed: '固定值', projectKey: '项目', predecessors: '前置任务', assignments: '资源' })[field],
+  planFlag: (on) => (on ? '是' : '否'),
+  planRestored: (count, moved, left) => `${count ? `已恢复 ${count} 个任务` : '未恢复任何内容'}${others(moved)}${left ? `，${left} 项无法恢复` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `“${task}”：“${other}”已不存在，未恢复链接`,
+      assignment: `“${task}”：“${other}”已不存在，未恢复分配`,
+      parent: `“${task}”：“${other}”已不存在，因此没有摘要任务`,
+      loop: `“${task}”：“${other}”是其子任务，未移入其中`,
+      children: `“${task}”：仍有子任务保留，未移除`,
+      locked: `“${task}”为只读`,
+      schedule: `“${task}”：自动排程得出了其他值：${fields?.join('、')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];

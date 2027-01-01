@@ -549,6 +549,22 @@ const gantt: LanguagePack['gantt'] = {
   saveEffect: ({ dates, finish, moves, writes }) =>
     [dates && `Après l’enregistrement\u00a0: début ${dates.start}, fin ${dates.end}.`, moves.length > 0 && `Déplace ${someOf(moves)}.`, finish && `Fin du projet\u00a0: ${finish.after} au lieu de ${finish.before}.`, writes.length > 0 && `Modifie les liens de ${someOf(writes)}.`].filter(Boolean).join(' '),
   notHours: (text) => `«\u00a0${text}\u00a0» n’est pas un nombre d’heures comme 4 ou 4h 30m`,
+  planChange: (kind) => ({ added: 'Ajoutée', removed: 'Supprimée', moved: 'Déplacée', changed: 'Modifiée' })[kind],
+  planColumn: (column) => ({ change: 'Modification', before: 'Avant', after: 'Après' })[column],
+  planField: (field) =>
+    ({ name: 'Nom', kind: 'Type', parent: 'Tâche récapitulative', dates: 'Dates', duration: 'Durée', segments: 'Segments', progress: 'Avancement', constraint: 'Contrainte', secondConstraint: 'Deuxième contrainte', calendar: 'Calendrier', deadline: 'Échéance', manual: 'Planifiée à la main', active: 'Active', actualStart: 'Début réel', actualEnd: 'Fin réelle', remaining: 'Travail restant', work: 'Travail', fixed: 'Valeur fixe', projectKey: 'Projet', predecessors: 'Prédécesseur', assignments: 'Ressource' })[field],
+  planFlag: (on) => (on ? 'Oui' : 'Non'),
+  planRestored: (count, moved, left) => `${count ? n(count, 'tâche rétablie', 'tâches rétablies') : 'Rien n’a été rétabli'}${others(moved)}${left ? `, ${n(left, 'élément n’a pas pu être rétabli', 'éléments n’ont pas pu être rétablis')}` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}\u00a0: aucun lien depuis ${other}, qui n’existe plus`,
+      assignment: `${task}\u00a0: pas d’affectation à ${other}, qui n’existe plus`,
+      parent: `${task}\u00a0: aucune tâche récapitulative, car ${other} n’existe plus`,
+      loop: `${task}\u00a0: pas de déplacement vers ${other}, qui est l’une de ses sous-tâches`,
+      children: `${task}\u00a0: pas de suppression, car des sous-tâches restent`,
+      locked: `${task} est en lecture seule`,
+      schedule: `${task}\u00a0: la planification automatique a donné d’autres valeurs\u00a0: ${fields?.join(', ')}`,
+    })[kind],
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
