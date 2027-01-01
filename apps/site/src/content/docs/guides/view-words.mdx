@@ -1,0 +1,74 @@
+---
+title: A table that changes by words
+description: How a user types what to see and a Grid filters, sorts, and groups itself, with a model of your choice and a way back.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { outside } from '../../../outside-examples.ts';
+import { href } from '../../../../site.config.mjs';
+
+A user types `late orders of last month by region`, and the filters and groups of the table change. What changed stands
+in words beside it, with a button that takes it back.
+
+<Example
+  page="ui-words"
+  title="Orders, and a box to say which to show"
+  height={760}
+  note="Try the words in the box, then: hide note and mark the largest, sort by price, all orders. The model is a stand-in that runs in the page and knows only such words."
+/>
+
+`flowact` brings three functions and no model. Your server calls the model of your choice and keeps its key:
+
+| Function | What it gives |
+|---|---|
+| `viewSchema` | What may change in this table now, as a JSON Schema for the structured output or the tool of a model |
+| `readView` | The view an answer asks for, read as untrusted data, and what was left out and why |
+| `describeView` | What changed between two views, a sentence each |
+
+<a href={href('/reference/grid/')}>The reference of the Grid</a> has their options, under "A view from words".
+
+## The talk
+
+This file asks, applies the answer, and keeps the way back. Your `askModel` goes in as an argument:
+
+<Code code={outside.viewTalk} lang="ts" title="view-talk.ts" />
+
+The example above shows how each framework draws it, with `MessageScroller`, `Message`, and `PromptInput`. A `Message`
+with `busy` is read out once its answer is there, so a screen reader hears what changed in the table.
+
+## Call a model
+
+Send the words and the schema to your server, and give back what the model answers:
+
+```ts
+const askModel = async (text, schema, view, signal) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const response = await fetch('/ask', { method: 'POST', body: JSON.stringify({ text, schema, today }), signal });
+  return response.json();
+};
+```
+
+- The schema is in the form the strict modes of model services take: every key is required, null stands for "leave it",
+  and no reference is recursive.
+- `view` is the view of now. Send it too if the words may refer to it, such as "and only the north". It holds what the
+  user filtered for.
+- A table from a server gives its `support`. Then the schema offers only the filters, sorts, and groups the server does.
+
+## What leaves the page
+
+The schema holds the names of the columns and the `options` you wrote for them. It holds no value of a record, unless
+you give some in `values`. Nothing is sent but what your `askModel` sends.
+
+An answer can only change the view. It cannot read, write, or delete a record, and what it says that the schema does
+not allow is left out. Keep drawing those texts as text, never as HTML: a model repeats what it read.
+
+## Which undo does what
+
+| Where | Ctrl or Cmd with Z |
+|---|---|
+| In the text box | Takes back typing |
+| In the table, with a store that has undo | Takes back the last edit of data |
+| The **Undo** button under an answer | Not a key. Takes the change of the view back, and then makes it again |
+
+The button leaves once the user sorts, filters, or moves a column by hand, because going back would undo that too.

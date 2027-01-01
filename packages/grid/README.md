@@ -1313,6 +1313,8 @@ refused.map((r) => r.text);            // ['There is no column "price"']
 - In a pivot only `filters` and `where` can change, since its sort and columns name its cells.
 - The words are `messages` beside the ones of the grid (`ViewMessages`), and the language packs have them: `messages: ko.grid`.
 
+A whole example, with a box to type in and a stand-in for the model, is in `apps/demo/src/ui-words-react.tsx` and the same for the other frameworks.
+
 **The way back.** Keep the state from before and give it back from a button: `grid.setColumnState(before)`. Take the button away once the user changes the view by hand (`onColumnStateChange`, which `setColumnState` does not call), or it would undo that as well. A change of the view is not in the undo history of the store: Ctrl or Cmd with Z in the table takes back an edit of data, in the text box it takes back typing, and in neither the view.
 
 ### One view as data
