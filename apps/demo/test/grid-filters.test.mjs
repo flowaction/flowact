@@ -3,6 +3,8 @@
 // date column; ranges that move with the day, across a midnight and out of a saved state; and a filter panel that holds
 // its changes until Apply. Needs Chrome (CHROME_PATH or the macOS default).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
@@ -244,6 +246,8 @@ test('right to left, the list and the operators keep inside their cells', { skip
     });
   });
   assert.ok(boxes.length > 0 && boxes.every(Boolean), 'the checkbox is at the right, inside the popover');
+  await tab.addScriptTag({ content: readFileSync(createRequire(new URL('../../../tools/package.json', import.meta.url)).resolve('axe-core/axe.min.js'), 'utf8') });
+  assert.deepEqual(await tab.evaluate(async () => (await window.axe.run('.fs-grid-pop', { resultTypes: ['violations'] })).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)), [], 'axe finds nothing in the open list');
   await tab.keyboard.press('Escape');
   await choose(tab, 'Due');
   await tab.getByLabel('Due filter operator').selectOption({ label: 'This month' });
