@@ -1,4 +1,5 @@
 // Tour: a Popover that goes from one part of the screen to the next, with the rest of the page dimmed around it.
+import { activeIn } from '@flowact/dom/internal';
 import { STORE_CSS } from './submit.ts';
 import { adoptWith } from './style.ts';
 import { watchSize } from './size.ts';
@@ -6,7 +7,7 @@ import type { FocusTarget, OpenChangeDetails, OpenProps } from './types.ts';
 import type { OverlayAlign, OverlayAnchor, OverlaySide } from './popover.ts';
 
 export interface TourStep {
-  /** What the step is about: a selector, an element, or a function that finds one. Without it, or when nothing is found, the step stands in the middle of the screen. */
+  /** What the step is about: a selector, an element, or a function that finds one. A selector does not reach into a shadow root. Without it, or when nothing is found, the step stands in the middle of the screen. */
   readonly target?: FocusTarget;
   readonly title: string;
   readonly description?: string;
@@ -105,7 +106,7 @@ export function mountTour(el: HTMLElement): { update(step: TourStep | undefined)
   return {
     update(step) {
       if (step === shown || (step?.target === shown?.target && step?.title === shown?.title && step?.description === shown?.description)) return;
-      const active = el.ownerDocument.activeElement;
+      const active = activeIn(el);
       // The Back button of the first step is gone, and focus with it.
       if (shown && (active === root || !root.contains(active))) el.parentElement?.querySelector<HTMLElement>('button:last-of-type')?.focus();
       if (shown) el.textContent = [step?.title, step?.description].filter(Boolean).join('. ');

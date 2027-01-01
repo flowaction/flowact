@@ -1,7 +1,7 @@
 /** The board's cards as a table for the page a server sends. Reads the same options as `createKanban` and needs no DOM. */
 import type { FirstViewOptions, FirstViewRow } from '@flowact/dom';
 import { firstViewHtml, firstViewRows } from '@flowact/dom/internal';
-import { deriveBoard } from './board.ts';
+import { COLLAPSED_WIDTH, deriveBoard } from './board.ts';
 import { DEFAULT_MESSAGES } from './messages.ts';
 import type { KanbanOptions } from './view.ts';
 
@@ -19,19 +19,21 @@ export function kanbanFirstView<R>(options: Omit<KanbanOptions<R>, 'card' | 'edi
   const { store } = options;
   const board = deriveBoard(store, options);
   const limit = firstViewRows(first);
+  const shut = { columns: new Set(options.collapsed?.columns), lanes: new Set(options.collapsed?.lanes) };
   const rows = board.lanes.flatMap((lane, l): FirstViewRow[] => [
     ...(options.lane === undefined ? [] : [{ cells: [`${lane.label} ${lane.count}`], group: true }]),
-    {
-      cells: board.cells[l]!.map(({ ids }) => {
+    ...(options.lane !== undefined && shut.lanes.has(lane.id) ? [] : [{
+      cells: board.cells[l]!.map(({ ids }, c) => {
+        if (shut.columns.has(board.columns[c]!.id)) return [];
         const texts = ids.slice(0, limit).map((id) => first.card(store.get(id) as R));
         return ids.length > limit ? [...texts, `+${ids.length - limit}`] : texts;
       }),
-    },
+    }]),
   ]);
   return firstViewHtml(
     {
       label: options.label ?? options.messages?.board ?? DEFAULT_MESSAGES.board,
-      columns: board.columns.map((c) => ({ header: `${c.label} ${c.limit === null ? c.count : `${c.count} / ${c.limit}`}`, width: options.columnWidth ?? 272 })),
+      columns: board.columns.map((c) => ({ header: `${c.label} ${c.limit === null ? c.count : `${c.count} / ${c.limit}`}`, width: shut.columns.has(c.id) ? COLLAPSED_WIDTH : (options.columnWidth ?? 272) })),
       rows,
       itemHeight: options.cardHeight,
     },

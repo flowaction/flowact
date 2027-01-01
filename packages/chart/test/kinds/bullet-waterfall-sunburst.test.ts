@@ -38,6 +38,12 @@ test('waterfall: each bar starts where the last one ended, in the order of the a
   assert.deepEqual([d.shown[0]!.points.say(1), d.shown[0]!.points.say(3)], [DEFAULT_PLOT_MESSAGES.point('Cash', 'Costs', ['-30, sum 70']), DEFAULT_PLOT_MESSAGES.point('Cash', 'End', ['total 120'])]);
 });
 
+test('waterfall: changes that cancel out sum to 0, not to a rest of the addition', () => {
+  const rows = [{ k: 'a', v: 0.3 }, { k: 'b', v: -0.1 }, { k: 'c', v: -0.2 }, { k: 'd', v: null, all: true }];
+  const d = plot(waterfall<(typeof rows)[number]>({ value: 'v', total: 'all', label: 'Cash' }), rows, { x: [{ field: 'k' }] });
+  assert.deepEqual(table(d).slice(2), [['c', '-0.2', '0'], ['d', none, '0']]);
+});
+
 test('bullet: the grades follow each other, and the target and the grades are in the table', () => {
   const rows = [{ k: 'A', v: 60, goal: 80, low: 40, high: 100 }, { k: 'B', v: 90, goal: null, low: 40, high: 100 }];
   const d = plot(bullet<(typeof rows)[number]>({ value: 'v', target: 'goal', ranges: [{ to: 'low', label: 'Low' }, { to: 'high', label: 'High' }], label: 'Done' }), rows, { x: [{ scale: 'linear' }], y: [{ scale: 'band', field: 'k' }] });

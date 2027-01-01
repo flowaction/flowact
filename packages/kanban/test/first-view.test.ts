@@ -36,3 +36,11 @@ test('lanes are rows, and the limit holds for a cell', () => {
   const lanes = { ...options, lane: 'team' as const, lanes: [{ id: 'a', label: 'Red' }, { id: 'b', label: 'Blue' }] };
   assert.deepEqual(rows(kanbanFirstView(lanes, { card: (c) => c.name, rows: 1 })).slice(1), ['Red 2|', 'One &lt;br&gt;;+1;||', 'Blue 1|', '|Done;|']);
 });
+
+test('a collapsed column holds no card and is narrow, a collapsed lane is its header alone', () => {
+  const html = kanbanFirstView({ ...options, collapsed: { columns: ['todo'], lanes: [] } }, { card: (c) => c.name });
+  assert.deepEqual(rows(html), ['To do 2 / 3|Done 1|', '|Done;|']);
+  assert.match(html, /<col width="48">/);
+  const lanes = { ...options, lane: 'team' as const, lanes: [{ id: 'a', label: 'Red' }, { id: 'b', label: 'Blue' }], collapsed: { columns: [], lanes: ['a'] } };
+  assert.deepEqual(rows(kanbanFirstView(lanes, { card: (c) => c.name })).slice(1), ['Red 2|', 'Blue 1|', '|Done;|']);
+});

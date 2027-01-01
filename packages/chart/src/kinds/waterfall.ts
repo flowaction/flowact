@@ -56,6 +56,7 @@ const WATERFALL: Kind<WaterfallOptions<Row>, WaterfallSeries> = {
       const order = rows.map((_, i) => i).filter((i) => band.category(i) >= 0).sort((a, b) => band.category(a) - band.category(b));
       const steps = new Map<number, { change: number | null; sum: number; low: number; high: number }>();
       let sum = 0;
+      let peak = 0;
       for (const i of order) {
         const row = rows[i] as Row;
         const before = sum;
@@ -66,6 +67,9 @@ const WATERFALL: Kind<WaterfallOptions<Row>, WaterfallSeries> = {
         const change = numberOf(read(o.value, row, i));
         if (change === null) continue;
         sum += change;
+        peak = Math.max(peak, Math.abs(change), Math.abs(sum));
+        // Changes that cancel out leave a rest such as -2.8e-17, which would read as -0.
+        if (Math.abs(sum) < peak * 1e-12) sum = 0;
         steps.set(i, { change, sum, low: Math.min(before, sum), high: Math.max(before, sum) });
       }
       return { spec, steps };

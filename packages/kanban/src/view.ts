@@ -9,7 +9,7 @@ import { onThemeChange, readDensity, type DropQuery, type MenuInfo, type OpenInf
 import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu, dropFirstView } from '@flowact/dom/internal';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
-import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
+import { COLLAPSED_WIDTH, access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
 import { cardDates, type CardDate } from './date.ts';
 import { fieldEditor, type CardEditor, type CardEditorFactory, type CardField } from './editor.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
@@ -241,7 +241,6 @@ export interface Kanban<R> {
 }
 
 const GAP = 8;
-const COLLAPSED_WIDTH = 48;
 const DRAG_THRESHOLD = 5;
 const EDGE = 48;
 const LTR_KEYS: Readonly<Record<string, StepKey>> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'back', ArrowRight: 'forward', Home: 'home', End: 'end' };
