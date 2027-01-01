@@ -8,7 +8,7 @@
  * tree, group, and aggregate setup, which range mode turns off.
  */
 import { connect, createStore, type ColumnFilter, type FilterNode, type Id, type QuerySupport, type RangeProvider, type RowRequest, type Scalar, type ServerQuery } from '@flowact/data';
-import type { ColumnDef, ColumnState, GridOptions } from '@flowact/grid';
+import { gridSheet, loadAllRows, type ColumnDef, type ColumnState, type GridOptions } from '@flowact/grid';
 import { columns as gridColumns, makeItems, query, rowHeightsOf, summaryColumn, type Item } from './grid-scenario.ts';
 
 const params = new URLSearchParams(location.search);
@@ -176,3 +176,6 @@ export interface GridRangeDemo {
   /** Passes `support` as the grid's prop. The wrapper pages only. */
   support(next: QuerySupport): void;
 }
+
+// For the test that reads every row through the grid a wrapper hands out.
+Object.assign(window, { loadAllRows, gridSheet });
