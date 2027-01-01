@@ -127,3 +127,20 @@ test("a server's groups show what the server counted, and a row after the record
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a row that showed a group, a row still to come, and a group again keeps every total in sight', { skip }, async () => {
+  const tab = await open('server', 'totals=both');
+  await tab.waitForFunction(() => document.querySelector('.fs-grid-sum'));
+  const seen = await tab.evaluate(() => {
+    const press = () => document.querySelector('.fs-grid-body .fs-grid-toggle').click();
+    // Opened and shut in one turn, before the records of the group arrive.
+    press();
+    const waited = document.querySelectorAll('.fs-grid-body [aria-busy=true]').length;
+    press();
+    return [waited > 0, ...[...document.querySelectorAll('.fs-grid-body .fs-grid-sum:not([hidden])')].map((r) => [...r.children].map((c) => [c.classList.contains('fs-grid-group'), c.getAttribute('aria-colspan'), c.offsetLeft, c.offsetWidth]))];
+  });
+  const row = [[false, '2', 0, 260], [false, null, 260, 140]];
+  assert.deepEqual(seen, [true, row, row]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

@@ -28,7 +28,7 @@ export function groupTotals<R>(core: Core<R>, mode: 'header' | 'footer' | 'both'
     const { el, cells } = slot;
     const { lay, focus } = core;
     const [from, to] = name();
-    if (madeFor.get(slot) !== lay || !slot.group) {
+    if (madeFor.get(slot) !== lay || !slot.group?.classList.contains('fs-grid-sumname')) {
       for (const c of cells.values()) release(c);
       cells.clear();
       const g = withToggle(makeCell(from, 'gridcell'));
