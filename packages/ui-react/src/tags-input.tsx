@@ -4,6 +4,7 @@ import type { TagsInputProps } from '@flowact/ui';
 import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, TAGS_INPUT_PROPS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/react/input';
 import { type ComponentPropsWithRef, useEffect, useReducer, useRef } from 'react';
+import { takesRef } from './compat.ts';
 
 interface Changes {
   onChange?: (value: string[]) => void;
@@ -11,7 +12,7 @@ interface Changes {
 type Native = Omit<ComponentPropsWithRef<'input'>, (typeof TAGS_INPUT_PROPS)[number] | 'type'>;
 
 /** `className` goes to the box, every other native attribute to the text input. */
-export function TagsInput({ className, ...props }: TagsInputProps & Changes & Native) {
+export const TagsInput = /* @__PURE__ */ takesRef(function TagsInput({ className, ...props }: TagsInputProps & Changes & Native) {
   const root = useRef<HTMLDivElement>(null);
   const handle = useRef<TagsHandle>(undefined);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -46,4 +47,4 @@ export function TagsInput({ className, ...props }: TagsInputProps & Changes & Na
       />
     </div>
   );
-}
+});

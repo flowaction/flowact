@@ -8,6 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import react from '@vitejs/plugin-react';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
+import { otherReact } from '../../tools/react18.mjs';
 import { angularAot } from './vite.config.ts';
 
 const root = fileURLToPath(new URL('src/blocks/run/', import.meta.url));
@@ -17,6 +18,7 @@ const pages = (process.env['BLOCKS'] ?? 'react,vue,svelte,angular').split(',');
 export default defineConfig({
   root,
   plugins: [
+    otherReact(),
     pages.includes('angular') && angularAot(() => [`${root}angular.ts`, ...readdirSync(made).map((file) => made + file)], 'tsconfig.blocks.json'),
     react(), vue(), svelte(),
   ],

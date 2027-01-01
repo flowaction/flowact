@@ -80,7 +80,7 @@ function App() {
   };
   Object.assign(window, { demo });
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Grid<Item>
         source={store}
         columns={cols}
@@ -107,7 +107,7 @@ function App() {
         onQueryChange={logEvent('query')}
         ref={(g: GridEngine<Item> | null) => void (g && Object.assign(window, { grid: g }))}
       />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

@@ -5,13 +5,14 @@ import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_C
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import { type ComponentPropsWithRef, type ReactElement, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { classes, type OverlayAttributes, type OverlayContent, shown, type TriggerProps } from './dialog.tsx';
 
 /** A popover without a title on screen needs its name some other way. */
 type Named = { title: string } | { title?: undefined; 'aria-label': string } | { title?: undefined; 'aria-labelledby': string };
 
 /** A small task beside its trigger. */
-export function Popover({
+export const Popover = /* @__PURE__ */ takesRef(function Popover({
   trigger,
   children,
   title,
@@ -54,13 +55,13 @@ export function Popover({
       </PopoverContent>
     </PopoverRoot>
   );
-}
+});
 
 /**
  * A few words about its trigger, on hover and on keyboard focus. Attributes go to the trigger, so a tooltip can be the
  * `trigger` of another overlay: `<Dialog trigger={<Tooltip text="Share" trigger={<IconButton …/>} />}>`.
  */
-export function Tooltip({
+export const Tooltip = /* @__PURE__ */ takesRef(function Tooltip({
   trigger,
   text,
   purpose,
@@ -88,4 +89,4 @@ export function Tooltip({
       </TooltipContent>
     </TooltipRoot>
   );
-}
+});

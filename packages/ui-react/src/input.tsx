@@ -5,7 +5,8 @@ import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, IN
 import { Input as LibInput, InputClear as LibClear, InputGroup as LibGroup } from '@ui-sdk/react/input';
 import { PasswordInput as LibPassword, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/react/password-input';
 import { Textarea as LibTextarea } from '@ui-sdk/react/textarea';
-import { type ComponentPropsWithRef, useCallback, useLayoutEffect, useRef, type Ref } from 'react';
+import { type ComponentPropsWithRef, useCallback, useRef, type Ref } from 'react';
+import { takesRef, useLayoutEffect } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native<Tag extends 'input' | 'textarea' | 'div' | 'button', Own> = Omit<ComponentPropsWithRef<Tag>, keyof Own | 'onChange'>;
@@ -19,11 +20,11 @@ const join = (own: string, extra: string | undefined) => (extra ? `${own} ${extr
 /** The library tells an app that owns the value from one that does not by whether the prop is there. */
 const given = (props: object) => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
-export function Input({ size, invalid, value, defaultValue, onChange, className, ref, ...rest }: InputProps & Changes & Native<'input', InputProps>) {
+export const Input = /* @__PURE__ */ takesRef(function Input({ size, invalid, value, defaultValue, onChange, className, ref, ...rest }: InputProps & Changes & Native<'input', InputProps>) {
   return <LibInput {...(rest as object)} {...inputAttrs({ size, invalid })} {...given({ value, defaultValue })} onValueChange={(next) => onChange?.(next)} className={join(INPUT_CLASS.input, className)} ref={useAdopt(BOX, ref as never)} />;
-}
+});
 
-export function Textarea({ autoResize, minRows, maxRows, resize, invalid, value, defaultValue, onChange, className, ref, ...rest }: TextareaProps & Changes & Native<'textarea', TextareaProps>) {
+export const Textarea = /* @__PURE__ */ takesRef(function Textarea({ autoResize, minRows, maxRows, resize, invalid, value, defaultValue, onChange, className, ref, ...rest }: TextareaProps & Changes & Native<'textarea', TextareaProps>) {
   const own = useRef<HTMLTextAreaElement | null>(null);
   const outer = useAdopt(BOX, ref as never);
   const both = useCallback(
@@ -45,21 +46,21 @@ export function Textarea({ autoResize, minRows, maxRows, resize, invalid, value,
       ref={both as Ref<HTMLTextAreaElement>}
     />
   );
-}
+});
 
-export function InputGroup({ size, className, ref, ...rest }: InputGroupProps & Native<'div', InputGroupProps>) {
+export const InputGroup = /* @__PURE__ */ takesRef(function InputGroup({ size, className, ref, ...rest }: InputGroupProps & Native<'div', InputGroupProps>) {
   return <LibGroup role="group" {...(rest as object)} {...inputAttrs({ size })} className={join(INPUT_CLASS.group, className)} ref={useAdopt(GROUP, ref as never)} />;
-}
+});
 
-export function InputClear({ messages, className, ...rest }: InputClearProps & Native<'button', InputClearProps>) {
+export const InputClear = /* @__PURE__ */ takesRef(function InputClear({ messages, className, ...rest }: InputClearProps & Native<'button', InputClearProps>) {
   return (
     <LibClear aria-label={messages?.clear ?? INPUT_CLEAR_MESSAGES.clear} {...(rest as object)} {...INNER_BUTTON} className={join(INPUT_CLASS.button, className)}>
       <span className="fs-select-chev" ref={mountClear} />
     </LibClear>
   );
-}
+});
 
-export function PasswordInput({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages, className, ref, ...rest }: PasswordInputProps & Changes & { onVisibleChange?: (visible: boolean) => void } & Native<'input', PasswordInputProps>) {
+export const PasswordInput = /* @__PURE__ */ takesRef(function PasswordInput({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages, className, ref, ...rest }: PasswordInputProps & Changes & { onVisibleChange?: (visible: boolean) => void } & Native<'input', PasswordInputProps>) {
   return (
     <LibPassword
       {...given({ value, defaultValue, visible, defaultVisible, name, required, disabled, readOnly })}
@@ -75,4 +76,4 @@ export function PasswordInput({ size, invalid, value, defaultValue, onChange, vi
       </PasswordInputToggle>
     </LibPassword>
   );
-}
+});

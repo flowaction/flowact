@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { reactAlias } from '../../../tools/react18.mjs';
 
 const skip = browserSkip();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -36,6 +37,7 @@ async function bundle(framework, side) {
     jsx: 'automatic',
     logLevel: 'silent',
     conditions: ['svelte', 'development'],
+    alias: reactAlias(),
     // `ngServerMode` as the Angular CLI sets it.
     define: { ngServerMode: String(side === 'server'), 'process.env.NODE_ENV': '"development"', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' },
     tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false, jsx: 'react-jsx' } },

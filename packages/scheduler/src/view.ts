@@ -3020,7 +3020,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     host.style.setProperty('--fs-sched-lead', `${tl.lead}px`);
     host.style.setProperty('--fs-sched-cw', `${ticksAt[0]!.width}px`);
     // Months and a cut week are not as wide as the others, so their lines are each placed.
-    const lines = ticksAt.some((c) => Math.abs(c.width - ticksAt[0]!.width) > 0.5) ? `linear-gradient(to ${rtl ? 'left' : 'right'},${ticksAt.map((c) => `transparent ${c.x}px,var(--fs-sched-line) ${c.x}px ${c.x + 1}px,transparent ${c.x + 1}px`).join()})` : '';
+    const lines = ticksAt.some((c) => Math.abs(c.width - ticksAt[0]!.width) > 0.5) ? `linear-gradient(${rtl ? 270 : 90}deg,${ticksAt.map((c) => `transparent ${c.x}px,var(--fs-sched-line) ${c.x}px ${c.x + 1}px,transparent ${c.x + 1}px`).join()})` : '';
     if (slotRow >= rows.length) slotRow = 0;
     if (!(slotAt >= range.from && slotAt < range.to)) {
       const today = midnight(now());

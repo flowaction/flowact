@@ -5,11 +5,12 @@ import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mount
 import { announce } from '@ui-sdk/core';
 import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/react/scroll-area';
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof MessageScrollerProps> & { [data: `data-${string}`]: unknown };
 
 /** Fills its parent, so give that one a height. */
-export function MessageScroller({ follow, onReachStart, messages, className, children, ref, ...rest }: MessageScrollerProps & Native) {
+export const MessageScroller = /* @__PURE__ */ takesRef(function MessageScroller({ follow, onReachStart, messages, className, children, ref, ...rest }: MessageScrollerProps & Native) {
   const [controller] = useState(createScrollAreaController);
   const root = useRef<HTMLDivElement | null>(null);
   const mounted = useRef<Mounted>(undefined);
@@ -42,4 +43,4 @@ export function MessageScroller({ follow, onReachStart, messages, className, chi
       <ScrollAreaScrollToEnd className={CHAT_CLASS.end} data-variant="outline" data-size="sm" />
     </ScrollArea>
   );
-}
+});

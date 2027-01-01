@@ -27,9 +27,10 @@ import {
   type WorkCalendarEditor as WorkCalendarEngine,
   type WorkCalendarEditorOptions,
 } from '@flowact/time-editor';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { DURATION_EDITOR, keysOf, RECURRENCE_EDITOR, TIME_EDITOR, TIME_RANGE_EDITOR, WORK_CALENDAR_EDITOR } from './options.ts';
 import { useRecreate } from './recreate.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 interface HostProps<E> {
   readonly className?: string;
@@ -93,34 +94,34 @@ function useEditor<V extends Value | CalendarSpec, E extends { destroy(): void }
   return host;
 }
 
-export function TimeEditor(props: TimeEditorProps): ReactNode {
+export const TimeEditor = /* @__PURE__ */ takesRef(function TimeEditor(props: TimeEditorProps): ReactNode {
   const { className, style, ref: _r, value: _v, onChange: _o, ...options } = props;
   const host = useEditor(props, TIME.map((k) => options[k]), (el, value, onChange) => createTimeEditor(el, { ...options, value, onChange }), byValue);
   return <span ref={host} className={className} style={style} />;
-}
+});
 
-export function TimeRangeEditor(props: TimeRangeEditorProps): ReactNode {
+export const TimeRangeEditor = /* @__PURE__ */ takesRef(function TimeRangeEditor(props: TimeRangeEditorProps): ReactNode {
   const { className, style, ref: _r, value: _v, onChange: _o, ...options } = props;
   const host = useEditor(props, RANGE.map((k) => options[k]), (el, value, onChange) => createRangeEditor(el, { ...options, ...value, onChange }), byValue);
   return <span ref={host} className={className} style={style} />;
-}
+});
 
-export function DurationEditor(props: DurationEditorProps): ReactNode {
+export const DurationEditor = /* @__PURE__ */ takesRef(function DurationEditor(props: DurationEditorProps): ReactNode {
   const { className, style, ref: _r, value: _v, onChange: _o, ...options } = props;
   const host = useEditor(props, DURATION.map((k) => (props as Partial<Record<(typeof DURATION)[number], unknown>>)[k]), (el, value, onChange) =>
     createDurationEditor(el, { ...options, value, onChange } as DurationEditorOptions), byValue,
   );
   return <span ref={host} className={className} style={style} />;
-}
+});
 
-export function RecurrenceEditor(props: RecurrenceEditorProps): ReactNode {
+export const RecurrenceEditor = /* @__PURE__ */ takesRef(function RecurrenceEditor(props: RecurrenceEditorProps): ReactNode {
   const { className, style, ref: _r, value: _v, onChange: _o, ...options } = props;
   const host = useEditor<RecurrenceValue, RecurrenceEngine, HTMLDivElement>(props, RECURRENCE.map((k) => options[k]), (el, value, onChange) => createRecurrenceEditor(el, { ...options, value, onChange }), byValue);
   return <div ref={host} className={className} style={style} />;
-}
+});
 
-export function WorkCalendarEditor(props: WorkCalendarEditorProps): ReactNode {
+export const WorkCalendarEditor = /* @__PURE__ */ takesRef(function WorkCalendarEditor(props: WorkCalendarEditorProps): ReactNode {
   const { className, style, ref: _r, value: _v, onChange: _o, ...options } = props;
   const host = useEditor<CalendarSpec, WorkCalendarEngine, HTMLDivElement>(props, WORK_CALENDAR.map((k) => options[k]), (el, value, onChange) => createWorkCalendarEditor(el, { ...options, value, onChange }), byCalendar);
   return <div ref={host} className={className} style={style} />;
-}
+});

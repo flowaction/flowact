@@ -80,7 +80,7 @@ function Page() {
       setDate(d);
     });
   return (
-    <App value={APP_VALUE}>
+    <App.Provider value={APP_VALUE}>
       <Scheduler<Row>
         {...rest}
         {...(customEditor && (factoryEditor ? { editorFactory: domEditor } : { editor: TitleEditor }))}
@@ -110,7 +110,7 @@ function Page() {
         ref={(s: SchedulerEngine | null) => void (s && Object.assign(window, { scheduler: s }))}
       />
       {otherOptions && <Scheduler<Row> {...otherOptions} />}
-    </App>
+    </App.Provider>
   );
 }
 

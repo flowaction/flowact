@@ -4,6 +4,7 @@ import { ariaLabel, CLASS, type Item, mountCheck, mountChevron, mountSelect, SEL
 import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { type ComponentPropsWithRef, Fragment, useEffect, useRef } from 'react';
+import { takesRef } from './compat.ts';
 
 /** Attributes of the control. `className` and `style` go to the box around it. */
 type Native = Omit<ComponentPropsWithRef<'button'>, keyof SelectManyProps | 'type' | 'children'>;
@@ -25,7 +26,7 @@ function Option({ item }: { item: Item }) {
   );
 }
 
-export function Select(props: SelectProps & Native) {
+export const Select = /* @__PURE__ */ takesRef(function Select(props: SelectProps & Native) {
   const {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open, defaultOpen, onOpenChange,
     multiple, value, defaultValue, onChange, autoComplete, alignItemWithTrigger, messages, maxLabels, className, style, ...rest
@@ -82,4 +83,4 @@ export function Select(props: SelectProps & Native) {
       </SelectRoot>
     </span>
   );
-}
+});

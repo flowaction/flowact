@@ -10,12 +10,13 @@
 import type { TooltipFactory } from '@flowact/dom';
 import { schedulerFirstView } from '@flowact/first-view';
 import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourceContext, type SchedulerTooltipContext, type FirstViewOptions } from '@flowact/scheduler';
-import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { createElement, useImperativeHandle, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
 import { given, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface SchedulerEditorProps<R> {
   readonly record: R;
@@ -66,7 +67,7 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerE
   };
 }
 
-export function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNode {
+export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<SchedulerEngine<R> | null>(null);
   const latest = useRef(props);
@@ -150,4 +151,4 @@ export function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNod
       {portals.nodes()}
     </>
   );
-}
+});

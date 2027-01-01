@@ -29,9 +29,9 @@ function App() {
   const [count, set] = useState(rows);
   setCount = (n) => flushSync(() => set(n));
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <VirtualList count={count} rowHeight={ROW_HEIGHT} item={item} renderRow={(text, index) => <Row text={text} index={index} />} />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

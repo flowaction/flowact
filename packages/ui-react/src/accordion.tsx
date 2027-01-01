@@ -4,7 +4,8 @@ import { mountChevron, type AccordionItemProps, type AccordionProps, type Collap
 import { ACCORDION_CSS, accordionClass, mountMinus, mountPlus, triggerIcons } from '@flowact/ui/internal';
 import { Accordion as AccordionRoot, AccordionHeader, AccordionItem as ItemRoot, AccordionPanel, AccordionTrigger } from '@ui-sdk/react/accordion';
 import { Collapsible as CollapsibleRoot, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
-import { type ComponentPropsWithRef, createContext, createElement, use } from 'react';
+import { type ComponentPropsWithRef, createContext, useContext } from 'react';
+import { createElement, takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native<P> = Omit<ComponentPropsWithRef<'div'>, keyof P | 'defaultValue'> & { [data: `data-${string}`]: unknown };
@@ -23,7 +24,7 @@ const inside = (label: string, look: Marks) => (
   </>
 );
 
-export function Accordion({ value, defaultValue, onChange, multiple, collapsible, disabled, variant, headingLevel, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: AccordionProps & Native<AccordionProps>) {
+export const Accordion = /* @__PURE__ */ takesRef(function Accordion({ value, defaultValue, onChange, multiple, collapsible, disabled, variant, headingLevel, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: AccordionProps & Native<AccordionProps>) {
   const cls = accordionClass(variant) + (disabled ? ' is-disabled' : '');
   return (
     <Look value={{ level: headingLevel ?? 3, ...(icon && { icon }), ...(iconPosition && { iconPosition }) }}>
@@ -43,10 +44,10 @@ export function Accordion({ value, defaultValue, onChange, multiple, collapsible
       </AccordionRoot>
     </Look>
   );
-}
+});
 
-export function AccordionItem({ value, label, disabled, className, children, ...rest }: AccordionItemProps & Native<AccordionItemProps>) {
-  const look = use(Look);
+export const AccordionItem = /* @__PURE__ */ takesRef(function AccordionItem({ value, label, disabled, className, children, ...rest }: AccordionItemProps & Native<AccordionItemProps>) {
+  const look = useContext(Look);
   const cls = disabled ? 'fs-acc-item is-disabled' : 'fs-acc-item';
   return (
     <ItemRoot {...(rest as object)} value={value} disabled={disabled === true} className={className ? `${cls} ${className}` : cls}>
@@ -58,9 +59,9 @@ export function AccordionItem({ value, label, disabled, className, children, ...
       </AccordionPanel>
     </ItemRoot>
   );
-}
+});
 
-export function Collapsible({ label, open, defaultOpen, onOpenChange, disabled, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: CollapsibleProps & Native<CollapsibleProps>) {
+export const Collapsible = /* @__PURE__ */ takesRef(function Collapsible({ label, open, defaultOpen, onOpenChange, disabled, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: CollapsibleProps & Native<CollapsibleProps>) {
   const cls = disabled ? 'fs-collapsible is-disabled' : 'fs-collapsible';
   return (
     <CollapsibleRoot {...(rest as object)} {...({ open, defaultOpen } as object)} disabled={disabled === true} className={className ? `${cls} ${className}` : cls} onOpenChange={(next) => onOpenChange?.(next)} ref={useAdopt(CSS, ref as never)}>
@@ -70,4 +71,4 @@ export function Collapsible({ label, open, defaultOpen, onOpenChange, disabled, 
       </CollapsiblePanel>
     </CollapsibleRoot>
   );
-}
+});

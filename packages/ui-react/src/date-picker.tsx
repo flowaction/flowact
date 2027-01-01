@@ -3,12 +3,13 @@
 import type { CalendarProps, DatePickerProps } from '@flowact/ui';
 import { DATE_PROPS, mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type Ref, useCallback, useEffect, useReducer, useRef } from 'react';
+import { takesRef } from './compat.ts';
 
 /** `id` and `aria-*` go to the control, the rest to the element around it. */
 export type DateNative = Omit<ComponentPropsWithRef<'div'>, (typeof DATE_PROPS)[number] | 'children'> & { [data: `data-${string}`]: unknown };
 
 export const dateField = (mount: (root: HTMLElement, state: DateState) => DateHandle, cls: string) =>
-  function DateField({ className, ref, ...props }: DateState & DateNative) {
+  takesRef(function DateField({ className, ref, ...props }: DateState & DateNative) {
     const root = useRef<HTMLDivElement | null>(null);
     const handle = useRef<DateHandle | null>(null);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -40,7 +41,7 @@ export const dateField = (mount: (root: HTMLElement, state: DateState) => DateHa
       [ref as Ref<HTMLDivElement>],
     );
     return <div {...rest} className={className ? `${cls} ${className}` : cls} ref={hold} />;
-  };
+  });
 
 /** One date typed or picked, or with `range` a start and an end. Values are `YYYY-MM-DD`. */
 export const DatePicker = dateField(mountDatePicker, 'fs-date-picker') as (props: DatePickerProps & DateNative) => React.JSX.Element;

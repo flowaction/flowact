@@ -4,12 +4,13 @@ import type { CarouselProps } from '@flowact/ui';
 import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { Carousel as Root, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/react/carousel';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof CarouselProps | 'children'> & { [data: `data-${string}`]: unknown };
 
 /** `children` draws one slide from its item. */
-export function Carousel<T>({ items, label, itemLabel, page, defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages, className, ref, children, ...rest }: CarouselProps<T> & Native & { children: (item: T, index: number) => ReactNode }) {
+export const Carousel = /* @__PURE__ */ takesRef(function Carousel<T>({ items, label, itemLabel, page, defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages, className, ref, children, ...rest }: CarouselProps<T> & Native & { children: (item: T, index: number) => ReactNode }) {
   const texts = { ...CAROUSEL_MESSAGES, ...messages };
   const cls = carouselClass(orientation);
   return (
@@ -68,4 +69,4 @@ export function Carousel<T>({ items, label, itemLabel, page, defaultPage, onPage
       )}
     </Root>
   );
-}
+});

@@ -2,7 +2,8 @@
 // into a fresh app per framework in tools/fixtures/one-consumer, and runs that framework's own
 // toolchain over it. Every example of the four READMEs is type-checked there too, in an app with plain
 // settings, and each React one is drawn on a page of its own to check flowact/ui.css. A fifth app is Next.js,
-// with a Server Component that draws the kit. The starters of examples/ are built and used once too, each a copy with
+// with a Server Component that draws the kit. A sixth app is on React 18: every React example is written by a server and
+// taken over in StrictMode, with no message in the console. The starters of examples/ are built and used once too, each a copy with
 // its own package.json where only `flowact` is the tarball. Each app installs the tarball and its own framework and nothing else, so it also
 // measures that nothing drags a second framework or @ui-sdk in. The apps run side by side; the
 // browser pass is serial, on one browser.
@@ -19,6 +20,7 @@ import { launch, suiteLock } from './browser-gate.mjs';
 import { loadAllowlist, runtimeCheck, scanDir, serve } from './check-external-urls.mjs';
 import { exportProblems } from './check-pack.mjs';
 import { PACKAGE, REPO, packOne } from './one-package.mjs';
+import { reactSet, reactVersion } from './react18.mjs';
 import { bomProblems } from './sbom.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -52,6 +54,8 @@ export const APPS = [
 ];
 /** The Next.js app. It has no Grid and no README examples, so it is built and looked at on its own. */
 export const NEXT = { name: 'next', deps: ['next', 'react', 'react-dom', '@types/node', '@types/react', '@types/react-dom'], versions: { next: '16.5.3', '@types/node': '26.6.6' } };
+/** The app on React 18, whatever React the others take. */
+export const REACT18 = { name: 'react18', framework: 'react', deps: ['react', 'react-dom', '@types/react', '@types/react-dom', '@types/node', '@vitejs/plugin-react', 'vite'], versions: { '@types/node': '26.6.6', ...reactSet('18.3.1') } };
 /** The frameworks no app but its own may install: one React, one Vue, one Svelte, one Angular. */
 const RUNTIMES = { react: ['react', 'react-dom'], vue: ['vue'], svelte: ['svelte'], angular: ['@angular/core'] };
 /** `pnpm check:one:floor` sets this: the apps take the lowest version of every peer range instead of the pinned one. */
@@ -70,7 +74,8 @@ export function peerFloor(peers) {
 	}
 	// Angular's compiler and its platform move with the core, so the floor run takes the whole set down together.
 	for (const n of ['@angular/compiler', '@angular/compiler-cli', '@angular/platform-browser']) if (floor['@angular/core']) floor[n] = floor['@angular/core'];
-	return floor;
+	// React's types are a package of their own, with the same major.
+	return floor.react ? { ...floor, ...reactSet(floor.react) } : floor;
 }
 
 /** The app's package.json: the one tarball, its own framework, nothing else. `floor` replaces the pinned framework versions. */
@@ -133,15 +138,16 @@ export const CHECK = {
  * `exactOptionalPropertyTypes` on; no starter has it, and without it an optional prop or slot has another type.
  */
 async function checkExamples(app, out) {
-	const examples = readmeExamples(app.name);
+	const framework = app.framework ?? app.name;
+	const examples = readmeExamples(framework);
 	mkdirSync(join(out, 'examples'));
-	for (const { name, code } of examples) if (code) writeFileSync(join(out, 'examples', `${name}.${FENCE[app.name]}`), code);
+	for (const { name, code } of examples) if (code) writeFileSync(join(out, 'examples', `${name}.${FENCE[framework]}`), code);
 	const compilerOptions = { exactOptionalPropertyTypes: false, noUncheckedIndexedAccess: false, ...(app.name === 'angular' && { rootDir: '.', outDir: 'aot-examples' }) };
 	writeFileSync(join(out, 'tsconfig.examples.json'), JSON.stringify({ extends: './tsconfig.json', compilerOptions, include: ['examples'], ...(app.name === 'angular' && { angularCompilerOptions: { strictTemplates: true } }) }));
 	// The views' examples come from the installed package: its MCP server hands them out as compiled.
-	const views = join(out, 'node_modules', PACKAGE, 'docs/examples', app.name);
+	const views = join(out, 'node_modules', PACKAGE, 'docs/examples', framework);
 	for (const file of readdirSync(views)) cpSync(join(views, file), join(out, 'examples', `view-${file}`));
-	const errors = await run('pnpm', ['exec', ...CHECK[app.name], 'tsconfig.examples.json'], out).then(() => null, (e) => e.message);
+	const errors = await run('pnpm', ['exec', ...CHECK[framework], 'tsconfig.examples.json'], out).then(() => null, (e) => e.message);
 	return { names: examples.map((e) => e.name), without: examples.filter((e) => !e.code).map((e) => e.name), errors };
 }
 
@@ -280,6 +286,44 @@ export async function renderNext(browser, dist) {
 	}
 }
 
+/** Builds the app on React 18 in development, where React says what is wrong, and lets its server write the page. */
+export async function buildReact18(tarball, dir) {
+	const { out, peers } = await install(REACT18, tarball, dir, {});
+	const errors = peers.map((line) => `peer warning: ${line.trim()}`);
+	const development = (...args) => run('env', ['NODE_ENV=development', ...args], out);
+	try {
+		await run('pnpm', ['exec', ...CHECK.react, 'tsconfig.json'], out);
+		const examples = await checkExamples(REACT18, out);
+		if (examples.errors) errors.push(examples.errors);
+		await development('pnpm', 'exec', 'vite', 'build', '--mode', 'development', '--ssr', 'server.tsx', '--outDir', 'server');
+		await development('node', 'server/server.js');
+		await development('pnpm', 'exec', 'vite', 'build', '--mode', 'development');
+	} catch (e) {
+		errors.push(e.message);
+	}
+	return { dist: join(out, 'dist'), errors };
+}
+
+/** Opens the page the server of the React 18 app wrote. Returns every message in the console, and the refs that are empty. */
+export async function hydrateReact18(browser, dist) {
+	const server = await serve(dist);
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/favicon|404/.test(m.text())) errors.push(m.text()); });
+	try {
+		await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+		const refs = await page.waitForFunction(() => document.documentElement.dataset.refs, null, { timeout: 30_000 }).then((found) => found.jsonValue(), () => 'the page did not start');
+		if (refs !== 'all') errors.push(`no element for the refs: ${refs}`);
+		// A message of an effect or of the takeover itself can come after the first one.
+		await page.waitForTimeout(1000);
+		return errors;
+	} finally {
+		await page.close();
+		server.close();
+	}
+}
+
 /** The README's overlays: their examples draw a trigger, and most of what they look like is there once they are open. */
 const OPEN = '.fs-pop,.fs-window,.fs-dialog,.fs-drawer,.fs-popover,.fs-tooltip,[role="menu"],[role="dialog"],[role="alertdialog"],[role="tooltip"]';
 const OVERLAYS = ['Dialog', 'AlertDialog', 'Sheet', 'Popover', 'Tooltip', 'Drawer', 'HoverCard', 'DropdownMenu', 'ContextMenu', 'Select', 'DatePicker', 'TimePicker', 'DateTimePicker', 'MonthPicker', 'CommandDialog'];
@@ -325,17 +369,17 @@ export async function checkOne({ keep = false, floor = false } = {}) {
 	try {
 		const packed = packOne(dir);
 		const manifest = readJson(join(dir, PACKAGE, 'package.json'));
-		const versions = floor ? peerFloor(manifest.peerDependencies) : {};
+		const versions = { ...(floor && peerFloor(manifest.peerDependencies)), ...(reactVersion() && reactSet(reactVersion())) };
 		// The apps install and build side by side; each is its own pnpm store client and temp directory. Every one
 		// is waited for even when another fails: ending early leaves four builds writing into the directory the
 		// cleanup below removes, and the ENOTEMPTY it then throws is what the caller sees instead of the failure.
-		// The starters pin their versions, so the floor run leaves them out.
-		const starting = Promise.allSettled(floor ? [] : APPS.map((a) => buildStarter(a.name, packed.file, dir)));
-		const built = await Promise.allSettled([buildNext(packed.file, dir, versions), ...APPS.map((a) => buildApp(a, packed.file, dir, versions))]);
+		// The starters pin their versions, so a run on others leaves them out.
+		const starting = Promise.allSettled(Object.keys(versions).length ? [] : APPS.map((a) => buildStarter(a.name, packed.file, dir)));
+		const built = await Promise.allSettled([buildNext(packed.file, dir, versions), buildReact18(packed.file, dir), ...APPS.map((a) => buildApp(a, packed.file, dir, versions))]);
 		const started = await starting;
 		const failed = [...built, ...started].find((r) => r.status === 'rejected');
 		if (failed) throw failed.reason;
-		const [next, ...apps] = built.map((r) => r.value);
+		const [next, react18, ...apps] = built.map((r) => r.value);
 		const starters = started.map((r) => r.value);
 		const css = readFileSync(join(dir, PACKAGE, manifest.exports['./ui.css'].default));
 		const sheet = { bytes: css.length, gzip: gzipSync(css).length };
@@ -351,12 +395,13 @@ export async function checkOne({ keep = false, floor = false } = {}) {
 			for (const starter of starters) starter.errors = await useStarter(browser, starter.dist);
 			const react = apps.find((a) => a.name === 'react');
 			sheet.components = await checkSheet(browser, join(react.dir, 'dist-sheet'), react.examples.names);
+			if (!react18.errors.length) react18.errors = await hydrateReact18(browser, react18.dist);
 			if (!next.error) Object.assign(next, await renderNext(browser, join(next.dir, 'out')));
 		} finally {
 			await browser.close();
 		}
 		const read = (f) => readFileSync(join(dir, PACKAGE, f), 'utf8');
-		return { dir, packed, manifest, apps, starters, sheet, next, versions, notice: noticeProblems(packed, read), bom: bomProblems({ files: packed.files, read, vendored: packed.vendoredPackages }) };
+		return { dir, packed, manifest, apps, starters, sheet, next, react18, versions, notice: noticeProblems(packed, read), bom: bomProblems({ files: packed.files, read, vendored: packed.vendoredPackages }) };
 	} finally {
 		if (!keep) rmSync(dir, { recursive: true, force: true });
 	}
@@ -379,7 +424,7 @@ export function noticeProblems({ files, vendoredPackages }, read) {
 }
 
 /** What a result has to satisfy, as one list, so the test and the CLI read the same. */
-export function problems({ manifest, packed, apps, starters, sheet, next, notice, bom }) {
+export function problems({ manifest, packed, apps, starters, sheet, next, react18, notice, bom }) {
 	const out = [...notice, ...bom];
 	// Every subpath names a file that is in the tarball, the ones no app imports included. The "."
 	// exportProblems wants is the one this package deliberately leaves out.
@@ -414,6 +459,7 @@ export function problems({ manifest, packed, apps, starters, sheet, next, notice
 		if (!a.mcp) out.push(`${a.name}: \`${PACKAGE} mcp\` did not give the example of the Gantt`);
 		if (a.examples.errors) out.push(`${a.name}: a README example does not compile: ${a.examples.errors}`);
 	}
+	for (const e of react18.errors) out.push(`react18: ${e}`);
 	for (const s of starters) for (const e of s.errors) out.push(`examples/${s.name}: ${e}`);
 	for (const c of sheet.components) {
 		if (!c.drawn) out.push(`ui.css: ${c.name} was not drawn, so its rules are not checked`);
@@ -440,9 +486,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const r = await checkOne({ keep: process.argv.includes('--keep'), floor: floorRun() });
 	console.log(`${r.packed.file}: ${r.packed.packages} inner packages, ${r.packed.exports} subpaths, ${r.packed.vendored} vendored files`);
 	console.log(`peers: ${Object.entries(r.manifest.peerDependencies).map(([n, v]) => `${n} ${v}`).join(', ')}`);
-	console.log(Object.keys(r.versions).length ? `at the floor of every range: ${Object.entries(r.versions).map(([n, v]) => `${n} ${v}`).join(', ')}` : 'at the pinned versions');
+	console.log(Object.keys(r.versions).length ? `at other versions than the pinned ones: ${Object.entries(r.versions).map(([n, v]) => `${n} ${v}`).join(', ')}` : 'at the pinned versions');
 	for (const a of r.apps) console.log(`${a.name}: ${a.rows} rows, ${a.buttons} button, ${a.selects} select, ${a.dialogs} dialog, ${Object.keys(a.frameworks).length} framework packages, ${a.examples.names.length} README examples${a.served ? `, ${a.served}` : ''}`);
-	console.log(`starters: ${r.starters.map((s) => s.name).join(', ') || 'left out at the floor'}`);
+	console.log(`starters: ${r.starters.map((s) => s.name).join(', ') || 'left out'}`);
 	console.log(`ui.css: ${r.sheet.bytes} bytes, ${r.sheet.gzip} gzipped, ${r.sheet.components.length} components looked at`);
 	console.log(`next: ${r.next.error ? 'build failed' : `${r.next.first} before the script, pressed ${r.next.pressed}, sent ${r.next.sent}`}`);
 	const bad = problems(r);

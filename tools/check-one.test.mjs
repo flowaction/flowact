@@ -24,13 +24,14 @@ test(`one package installs into a fresh app per framework and builds, with nothi
 });
 
 test('the floor of a range is the lowest version it takes, and Angular moves as one set', () => {
-	assert.deepEqual(peerFloor({ react: '>=19 <20', vue: '>=3.5 <4', svelte: '>=5.59 <6' }), { react: '19.0.0', vue: '3.5.0', svelte: '5.59.0' });
+	assert.deepEqual(peerFloor({ react: '>=19 <20', vue: '>=3.5 <4', svelte: '>=5.59 <6' }), { react: '19.0.0', 'react-dom': '19.0.0', vue: '3.5.0', svelte: '5.59.0' });
 	assert.deepEqual(peerFloor({ '@angular/core': '>=22 <23' }), {
 		'@angular/core': '22.0.0',
 		'@angular/compiler': '22.0.0',
 		'@angular/compiler-cli': '22.0.0',
 		'@angular/platform-browser': '22.0.0',
 	});
+	assert.match(peerFloor({ react: '>=18.2.0 <20', 'react-dom': '>=18.2.0 <20' })['@types/react'], /^18\./, 'and its types');
 	assert.throws(() => peerFloor({ react: '^19' }), /no >= lower bound/);
 	// The floor beats the version apps/demo pins, and nothing else moves.
 	const low = appManifest(APPS[0], 'x.tgz', { react: '19.0.0', 'react-dom': '19.0.0' });
@@ -71,6 +72,7 @@ test('the gate is not vacuous: each thing it looks for is reported when it is wr
 		notice: [],
 		bom: [],
 		starters: [{ name: 'react', errors: [] }],
+		react18: { errors: [] },
 		sheet: { components: [{ name: 'Button', drawn: true, opened: true, missing: [], problems: [], buttons: { plain: { background: 'blue' }, app: { background: 'rgb(1, 2, 3)', spacing: '3px' }, 'app and preset': { background: 'purple', spacing: '3px' } } }] },
 		next: { error: null, first: 'inline-flex 36px blue', hydrated: 'inline-flex 36px blue', pressed: true, sent: true, errors: [] },
 		apps: [{ name: 'react', mcp: true, examples: { names: Array(100).fill('Button'), without: [], errors: null }, peers: [], staticUrls: [], runtimeUrls: [], errors: [], rows: 31, buttons: 1, selects: 1, dialogs: 1, display: 'inline-flex', rootImport: 'ERR_PACKAGE_PATH_NOT_EXPORTED', frameworks: { react: ['node_modules/react/package.json'], 'react-dom': ['node_modules/react-dom/package.json'] } }],
@@ -102,6 +104,7 @@ test('the gate is not vacuous: each thing it looks for is reported when it is wr
 	assert.match(broken((r) => { r.apps[0].examples.errors = 'NG3004'; return r; })[0], /does not compile: NG3004/);
 	assert.match(broken((r) => { r.apps[0].mcp = false; return r; })[0], /did not give the example/);
 	assert.match(broken((r) => { r.starters[0].errors = ['boom']; return r; })[0], /examples\/react: boom/);
+	assert.match(broken((r) => { r.react18.errors = ['Warning: x']; return r; })[0], /react18: Warning: x/);
 	const sheet = (change) => broken((r) => { Object.assign(r.sheet.components[0], change); return r; })[0];
 	assert.match(sheet({ drawn: false }), /was not drawn/);
 	assert.match(sheet({ opened: false }), /did not open/);

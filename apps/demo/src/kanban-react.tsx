@@ -79,7 +79,7 @@ function App() {
   setCollapsed = (next) => flushSync(() => setCollapsedState(next));
   const filter = useMemo(() => (text === null ? undefined : titleFilter(text)), [text]);
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Kanban<Task>
         {...base}
         {...time}
@@ -98,7 +98,7 @@ function App() {
         renderCard={(task) => <Card task={task} />}
         ref={(k: KanbanEngine<Task> | null) => void (k && Object.assign(window, { kanban: k }))}
       />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

@@ -2,14 +2,15 @@
 
 import type { CodeBlockProps } from '@flowact/ui';
 import { CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
-import { type ComponentPropsWithRef, type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ComponentPropsWithRef, type ReactNode, useRef } from 'react';
+import { takesRef, useLayoutEffect } from './compat.ts';
 import { CopyButton } from './copy-button.tsx';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof CodeBlockProps | 'children'> & { [data: `data-${string}`]: unknown };
 
 /** `actions` are buttons of the app beside the one that copies. */
-export function CodeBlock({ code, title, language, tokens, html, lineNumbers, startLine, highlight, added, removed, wrap, maxRows, size, tone, copy, messages, actions, className, ref, ...rest }: CodeBlockProps & { actions?: ReactNode } & Native) {
+export const CodeBlock = /* @__PURE__ */ takesRef(function CodeBlock({ code, title, language, tokens, html, lineNumbers, startLine, highlight, added, removed, wrap, maxRows, size, tone, copy, messages, actions, className, ref, ...rest }: CodeBlockProps & { actions?: ReactNode } & Native) {
   const view = codeView({ code, title, language, tokens, html, lineNumbers, startLine, highlight, added, removed, wrap, maxRows, size, tone, messages });
   const { tabindex: _, ...pre } = view.pre;
   const box = useRef<HTMLPreElement>(null);
@@ -54,4 +55,4 @@ export function CodeBlock({ code, title, language, tokens, html, lineNumbers, st
       {!view.head && end}
     </div>
   );
-}
+});

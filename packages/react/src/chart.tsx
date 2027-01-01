@@ -6,9 +6,10 @@
  * recreates the chart.
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { CHART, given, keysOf, live as liveOf } from './options.ts';
 import { useRecreate } from './recreate.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface ChartProps<R> extends ChartOptions<R> {
   readonly className?: string;
@@ -19,7 +20,7 @@ export interface ChartProps<R> extends ChartOptions<R> {
 const CREATE = keysOf(CHART, 'recreate');
 const LIVE = keysOf(CHART, 'live');
 
-export function Chart<R>(props: ChartProps<R>): ReactNode {
+export const Chart = /* @__PURE__ */ takesRef(function Chart<R>(props: ChartProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine<R> | null>(null);
   const latest = useRef(props);
@@ -52,4 +53,4 @@ export function Chart<R>(props: ChartProps<R>): ReactNode {
   });
 
   return <div ref={host} className={props.className} style={props.style} />;
-}
+});
