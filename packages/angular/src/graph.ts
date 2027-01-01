@@ -68,6 +68,14 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() minNodeSize?: GraphOptions<R>['minNodeSize'];
   /** Whether a node may take a new size. See `GraphOptions.canResize`. */
   @Input() canResize?: GraphOptions<R>['canResize'];
+  /** Undo and redo by key: pass `graphHistory`. See `GraphOptions.history`. */
+  @Input() history?: GraphOptions<R>['history'];
+  /** Delete by key: pass `graphRemoval`. See `GraphOptions.removal`. */
+  @Input() removal?: GraphOptions<R>['removal'];
+  /** Whether nodes may be deleted. See `GraphOptions.canRemove`. */
+  @Input() canRemove?: GraphOptions<R>['canRemove'];
+  /** Copy, cut, paste and duplicate by key: pass `graphClipboard({ copy })`. See `GraphOptions.clipboard`. */
+  @Input() clipboard?: GraphOptions<R>['clipboard'];
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
   /** The groups shown collapsed. See `GraphOptions.collapsed`. */

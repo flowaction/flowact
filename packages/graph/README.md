@@ -124,7 +124,7 @@ graph.destroy();
 
 | Item | Content |
 |---|---|
-| `GraphOptions<R>` | `store` (every record is a node), `fields` (`GraphFields`), `node` (node template), `nodeSize?` (size of nodes without a size value, default 160 x 48), `label?` (root name), `fit?` (fits the graph in the box on the first draw and on each resize of it, default false; see fitting the box below), `readOnly?` (`ReadOnly<R>`, see blocking edits below), `locale?` (BCP 47 locale for numbers in announcements, default runtime), `messages?` (`Partial<GraphMessages>`), `kinds?` (the list of edge `kind` values the user picks from, opaque to the view. A new edge gets the first, and without the list there is no `kind`), `marks?` (`GraphMarks`), `nodeText?` (`(id) => NodeText \| undefined`), `undrawn?` (`() => readonly Id[]`), `edgeEditor?` (`EdgeEditorFactory`, see edge editor below), `nodeEditor?` (`NodeEditorFactory`, see node editing below), `palette?` (a list of `PaletteEntry`, see node editing below), `container?` (`(id) => 'group' \| 'lane' \| undefined`, see containers below), `layout?` (`(graph, previous) => GraphLayout`, see the layout option below), `selection?` (the picked node ids; given, it is controlled), `onSelectionChange?` (`({ ids }: SelectionChange) => void`), `boxSelection?` (default false, see selecting several nodes below), `collapsed?` (`CollapsedRows`) and `onCollapsedChange?` (`(collapsed: CollapsedRows) => void`, see collapsed groups below), `filter?` (`(record) => boolean`, see showing some of the nodes below), `minimap?` (`graphMinimap`, see the minimap below), `ports?` (`graphPorts(...)`, see ports below), `resizeHandles?` (`graphResizeHandles`), `minNodeSize?` (`Size`, default 20 x 20) and `canResize?` (`(resize: NodeResize<R>) => boolean`, see resizing a node below), `view?` (`GraphView`) and `onViewChange?` (`(view: GraphView) => void`, see the view as data below), `onOpen?` (`(open: OpenInfo<R>) => void`, see selecting and opening below) |
+| `GraphOptions<R>` | `store` (every record is a node), `fields` (`GraphFields`), `node` (node template), `nodeSize?` (size of nodes without a size value, default 160 x 48), `label?` (root name), `fit?` (fits the graph in the box on the first draw and on each resize of it, default false; see fitting the box below), `readOnly?` (`ReadOnly<R>`, see blocking edits below), `locale?` (BCP 47 locale for numbers in announcements, default runtime), `messages?` (`Partial<GraphMessages & GraphEditMessages>`), `kinds?` (the list of edge `kind` values the user picks from, opaque to the view. A new edge gets the first, and without the list there is no `kind`), `marks?` (`GraphMarks`), `nodeText?` (`(id) => NodeText \| undefined`), `undrawn?` (`() => readonly Id[]`), `edgeEditor?` (`EdgeEditorFactory`, see edge editor below), `nodeEditor?` (`NodeEditorFactory`, see node editing below), `palette?` (a list of `PaletteEntry`, see node editing below), `container?` (`(id) => 'group' \| 'lane' \| undefined`, see containers below), `layout?` (`(graph, previous) => GraphLayout`, see the layout option below), `selection?` (the picked node ids; given, it is controlled), `onSelectionChange?` (`({ ids }: SelectionChange) => void`), `boxSelection?` (default false, see selecting several nodes below), `history?`, `removal?`, `canRemove?` and `clipboard?` (see [undo, delete, and copy by key](#undo-delete-and-copy-by-key)), `collapsed?` (`CollapsedRows`) and `onCollapsedChange?` (`(collapsed: CollapsedRows) => void`, see collapsed groups below), `filter?` (`(record) => boolean`, see showing some of the nodes below), `minimap?` (`graphMinimap`, see the minimap below), `ports?` (`graphPorts(...)`, see ports below), `resizeHandles?` (`graphResizeHandles`), `minNodeSize?` (`Size`, default 20 x 20) and `canResize?` (`(resize: NodeResize<R>) => boolean`, see resizing a node below), `view?` (`GraphView`) and `onViewChange?` (`(view: GraphView) => void`, see the view as data below), `onOpen?` (`(open: OpenInfo<R>) => void`, see selecting and opening below) |
 | `NodeEditorFactory`, `NodeEditor` | An editor for a node's own values (text and others). `(el, record)` fills `el` inside the view's modal dialog and returns `{ save(), destroy?() }`. `save()` writes one store transaction from the save button. A draft with no changes writes nothing (then the view announces nothing). A throw is a store refusal. `destroy` runs once when the dialog closes |
 | `PaletteEntry<R>` | One kind of node the user adds. `label` (list button text), `create()` (a record with an id not in the store). With a position field, the view writes the placement in the same transaction. `create()` is called once per pick, including for an add the store refuses, so id numbers of refused records can be skipped |
 | `EdgeEditorFactory`, `EdgeEditor` | An editor for an edge's other values (PERT lag and others). `(el, edge)` fills `el` inside the view's modal dialog and returns `{ save(), destroy?() }`. `save()` writes one store transaction from the save button and returns null or a `GraphRefusal`. A draft with no changes writes nothing and returns null (the PERT editor does this, and then the view announces nothing). A throw is a store refusal. `destroy` runs once when the dialog closes |
@@ -182,7 +182,38 @@ store.transact((draft) => graph.getSelection().forEach((id) => draft.remove(id))
 - Without `boxSelection`, a Shift+drag pans, and Ctrl/Cmd+A, Escape, and a press off the nodes leave the selection alone.
 - A move of a selected node, by drag or by Enter and the arrow keys, moves every selected node by the same distance. It is one transaction and one undo. Nodes the view may not move (`readOnly`, no position to write) and nodes a filter hides stay where they are. A move of a node outside the selection moves that node only. This holds without `boxSelection` too.
 - A press on one of several selected nodes keeps them selected, so that a drag can start there. Released without a drag, it selects that node only.
-- Resizing and choosing a parent act on one node. The view does not delete or copy nodes. The app does, in one `store.transact`, as in the example.
+- Resizing and choosing a parent act on one node. The user deletes and copies nodes by key only in a graph that asks for it ([next section](#undo-delete-and-copy-by-key)). Without that, the app does it in one `store.transact`, as in the example.
+
+## Undo, delete, and copy by key
+
+```ts
+import { createGraph, graphClipboard, graphHistory, graphRemoval } from 'flowact/graph';
+
+const graph = createGraph(host, {
+  store,
+  fields,
+  node,
+  history: graphHistory,
+  removal: graphRemoval,
+  clipboard: graphClipboard<Step>({ copy: (step) => ({ ...step, id: newId() }) }),
+  canRemove: ({ records }) => records.every((step) => !step.required),
+});
+```
+
+| Option | Keys | What they do |
+|---|---|---|
+| `history: graphHistory` | Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y | Undo and redo the newest step of the store, one made outside the graph too |
+| `removal: graphRemoval` | Delete, Backspace | Delete nodes with the edges that start or end at them |
+| `clipboard: graphClipboard({ copy })` | Ctrl/Cmd+C, Ctrl/Cmd+V, Ctrl/Cmd+D | Copy, paste, and duplicate nodes. With `removal`, Ctrl/Cmd+X cuts |
+
+- Each is off by default and its code stays out of a bundle that does not name it. A graph without one leaves those keys to the app. They act on the focused node, and on every selected node when the focused one is selected or the graph itself has focus. They do nothing while a field or another control in a node has focus, during a move or a connect, and when the app called `preventDefault()` on the key in a node.
+- A delete, a cut, a paste, and a duplicate are one undo step each, edges included. With `storeEdges`, where the edges are in a second store, `history` takes both stores back with one key. An edge accessor the app wrote itself keeps its edges: remove those in the app.
+- A collapsed group and an expanded container are deleted and copied with what they hold. The children of any other deleted node stay, without a parent.
+- Nothing is deleted when `readOnly` locks one of the nodes, or a node at the other end of one of the edges, or when `canRemove` answers false for the `records` that would go. The live region says which. Afterwards focus is on the nearest node that is left.
+- `copy` makes the record of each copy, with an id the store does not hold; `null` refuses the whole paste. The graph then moves it 24 px from the original, 48 px at the second paste, and gives it the copied parent, if that was copied too. The edges between copied nodes come along with their other values, and edges to other nodes do not. `create` of `storeEdges` gets the record of the copied edge as its second argument, to keep those values. The copies are selected.
+- A paste works in every graph of the same store on the page. The system clipboard gets the names of the nodes as text, one on each line.
+- With `readOnly: true` only copying works. With a `readOnly` function, undo and paste work too.
+- What happened is announced: `removed(node, edges)`, `copied(node)`, `pasted(node, edges)`, `pasteNothing`, and `history(kind)` of `GraphEditMessages`, whose English texts are `DEFAULT_EDIT_MESSAGES`. Give others in `messages`. The keyboard help gains `historyHelp`, `removalHelp`, and `clipboardHelp`.
 
 ## Collapsed groups
 

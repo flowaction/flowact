@@ -5,6 +5,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 ## Unreleased
 
 - [`flowact/graph`](packages/graph/README.md#collapsed-groups): the collapsed groups are data. `collapsed` starts with some closed, `onCollapsedChange` reports what the user closes and opens, and `getCollapsed`, `setCollapsed`, `isCollapsed`, `collapseAll`, and `expandAll` read and set them, as in the Gantt.
+- [`flowact/graph`](packages/graph/README.md#undo-delete-and-copy-by-key): `history: graphHistory`, `removal: graphRemoval`, and `clipboard: graphClipboard({ copy })` let the user undo and redo, delete nodes with their edges, and copy, cut, paste, and duplicate them by key. Each is one undo step, and `canRemove` refuses a delete. Without them the graph leaves those keys to the app, as before.
+- [`flowact/graph`](packages/graph/README.md#contract): `create` of `storeEdges` gets the record of the edge it copies as its second argument.
 
 ## 1.0.0 (2027-01-01)
 

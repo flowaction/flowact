@@ -1,0 +1,140 @@
+/// <reference lib="dom" />
+import type { Draft, Id, Store } from '@flowact/data';
+import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge } from '../contract.ts';
+import { DEFAULT_EDIT_MESSAGES, type GraphEditMessages } from '../edit-messages.ts';
+import type { GraphMessages } from '../messages.ts';
+import type { GraphOptions } from './graph.ts';
+import type { Scene } from './scene.ts';
+
+/** What the graph hands an editing part. Called by the graph, not by apps: it may gain and lose members in any release. */
+export interface GraphPartContext<R> {
+  readonly root: HTMLElement;
+  readonly options: GraphOptions<R>;
+  readonly messages: GraphMessages;
+  scene(): Scene;
+  /** The node whose element is or holds `el`. */
+  idOf(el: Element): Id | undefined;
+  nameOf(id: Id): string;
+  /** What several nodes, or the one, are called in an announcement. */
+  namesOf(ids: readonly Id[]): string;
+  selected(): readonly Id[];
+  /** Selects `ids` as a gesture does: reported, and drawn unless the app controls the selection. */
+  select(ids: readonly Id[]): void;
+  editable(id?: Id): boolean;
+  sayLocked(id: Id): boolean;
+  say(text: string): void;
+  /** Runs a write, announces `ok`, or the refusal of `name` when it throws. Whether it went through. */
+  write(run: () => void, name: string, ok: string): boolean;
+  /** Whether a gesture, a drawn box or a dialog has the keys. */
+  busy(): boolean;
+  /** Draws what was just written now, with focus on node `id`, or on the graph without one. */
+  settle(id: Id | undefined): void;
+  /** Runs `write`, the stores' transactions in it being one undo step for `history`. */
+  step(write: () => void): void;
+  /** Deletes `ids`, with `removal`. */
+  readonly remove: ((ids: readonly Id[]) => void) | undefined;
+}
+
+/** What the graph keeps of an editing part. */
+export interface GraphPart {
+  /** Added to the keyboard help. */
+  readonly help: string;
+  /** A key no gesture, control or app handler took, on the element `at`. Whether it was one of the part's. */
+  key(e: KeyboardEvent, at: Element): boolean;
+  destroy?(): void;
+}
+
+export const editMessages = (g: { readonly options: { readonly messages?: Partial<GraphEditMessages> } }): GraphEditMessages => ({ ...DEFAULT_EDIT_MESSAGES, ...g.options.messages });
+
+/** The nodes an edit of what has focus takes: the focused node, with the rest of the selection when it is one of them, or the selection while the graph itself has focus. */
+export function targets<R>(g: GraphPartContext<R>, at: Element): readonly Id[] {
+  const picked = g.selected().filter((id) => g.scene().order.has(id));
+  const id = g.idOf(at);
+  return id === undefined ? (at === g.root ? picked : []) : picked.includes(id) ? picked : [id];
+}
+
+/** `ids` with the nodes a collapsed group or an expanded container among them holds, in store order. */
+export function withInside<R>(g: GraphPartContext<R>, ids: readonly Id[]): ReadonlySet<Id> {
+  const { store, fields } = g.options;
+  const { hidden, containers, order } = g.scene();
+  const { parent } = readGraph(store, fields);
+  const all = new Set(ids);
+  const held = (id: Id): boolean => {
+    if (all.has(id)) return true;
+    // A node a filter hides stays where it is, as in a move.
+    if (!order.has(id) && !hidden.has(id)) return false;
+    for (let up = parent.get(id); up !== undefined; up = parent.get(up)) if (all.has(up) && (containers.has(up) || hidden.get(id) === up)) return true;
+    return false;
+  };
+  return new Set(store.ids().filter(held));
+}
+
+/** Where the edges of the graph are stored, when it may write them: lists in its own records, or a store of their own. */
+export const edgeHome = <R>(g: GraphPartContext<R>): EdgeHome | undefined => {
+  const edges = g.options.fields.edges;
+  return edges?.writable ? edgeHomes.get(edges) : undefined;
+};
+
+/** Writes nodes and edges: one transaction when the nodes hold the edges, else one in each store, both or neither. */
+export function writeBoth<R>(g: GraphPartContext<R>, nodes: (draft: Draft<R>) => void, edges: ((draft: Draft<unknown>) => void) | undefined): void {
+  const { store } = g.options;
+  const other = edgeHome(g)?.store;
+  const shared = other === (store as Store<unknown>);
+  g.step(() => {
+    const tx = store.transact((d) => {
+      nodes(d);
+      if (shared) edges?.(d as unknown as Draft<unknown>);
+    }, { origin: 'user' });
+    if (shared || !edges || !other) return;
+    try {
+      other.transact(edges, { origin: 'user' });
+    } catch (err) {
+      const back = tx && store.undo();
+      if (back) store.forget(back);
+      throw err;
+    }
+  });
+}
+
+/** Takes the edges `ids` out of `home`. Lists of a node the same write removed went with it. */
+export function dropEdges(home: EdgeHome, ids: readonly EdgeId[], draft: Draft<unknown>): void {
+  const out = new Map<Id, Set<number>>();
+  for (const id of ids) {
+    const { owner, index } = home.at().get(id)!;
+    if (!home.list) draft.remove(owner);
+    else if (draft.get(owner) !== undefined) out.set(owner, (out.get(owner) ?? new Set()).add(index));
+  }
+  for (const [owner, gone] of out) draft.update(owner, (r) => home.list!.write(r, home.list!.read(r).filter((_, i) => !gone.has(i))));
+}
+
+/** Takes a copy of the edges between `nodes`: how many, and what adds them between the nodes `to` maps those to. */
+export function copyEdges(home: EdgeHome, edges: readonly GraphEdge[], nodes: ReadonlySet<Id>): { readonly count: number; add(draft: Draft<unknown>, to: ReadonlyMap<Id, Id>): void } {
+  const inner = edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)).map((edge) => {
+    const { owner, index } = home.at().get(edge.id)!;
+    const record = home.store.get(owner);
+    return { edge, owner, entry: home.list ? home.list.read(record)[index]! : record };
+  });
+  return {
+    count: inner.length,
+    add(draft, to) {
+      const { list, create } = home;
+      if (!list) {
+        for (const { edge: { id: _, ...e }, entry } of inner) draft.add(create!({ ...e, source: to.get(e.source)!, target: to.get(e.target)! }, entry));
+        return;
+      }
+      // A copied record came with the list of the first one: what it joins to nodes that were not copied goes.
+      for (const [from, id] of to) {
+        const own = inner.filter((x) => x.owner === from).map(({ entry }) => entry as { readonly source: Id }).map((rel) => ({ ...rel, source: to.get(rel.source)! }));
+        draft.update(id, (r) => (own.length || list.read(r).length ? list.write(r, own) : r));
+      }
+    },
+  };
+}
+
+/** `record` with its parent changed to `to`. */
+export const withParent = <R>(g: GraphPartContext<R>, record: R, to: (parent: Id) => Id | undefined): R => {
+  const field = g.options.fields.parent;
+  const was = field === undefined ? undefined : readField<R, Id>(record, field);
+  const next = was === undefined ? was : to(was);
+  return next === was ? record : writeField<R, Id>(record, field!, next);
+};

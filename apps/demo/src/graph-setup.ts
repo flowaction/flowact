@@ -19,11 +19,13 @@
  * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
  * callbacks were given.
  * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
+ * `?edit` turns on undo, delete and copy by key; `&keep=5` refuses to delete those ids, and `&links` keeps the edges of the grid in a
+ * store of their own, `window.links`, each with a `note` its copy gets too.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphMinimap, graphPorts, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -87,6 +89,18 @@ const view = { ...(LOCALE.locale !== undefined && { locale: LOCALE.locale }), ..
 const grid = tasks ? undefined : createStore<GridNode>({ getId: (n) => n.id, records: late ? [] : records() });
 if (late) Object.assign(window, { arrive: () => grid!.transact((d) => records().forEach((r) => d.add(r))) });
 let added = grid?.ids().length ?? 0;
+interface Link { readonly id: string; readonly from: Id; readonly to: Id; readonly kind?: string; readonly note: string }
+let linked = 0;
+const links = grid && params.has('links')
+  ? createStore<Link>({ getId: (l) => l.id, records: records().flatMap((r) => r.after.map((a) => ({ id: `l${linked++}`, from: a.source, to: r.id, ...(a.kind && { kind: a.kind }), note: `${a.source}-${r.id}` }))) })
+  : undefined;
+if (links) Object.assign(window, { links });
+const edit = params.has('edit') && grid && {
+  history: graphHistory,
+  removal: graphRemoval,
+  clipboard: graphClipboard<GridNode>({ copy: (r) => ({ ...r, id: added, title: `Copy ${added++}` }) }),
+  ...(params.has('keep') && { canRemove: (q: { records: readonly GridNode[] }) => !q.records.some((r) => params.get('keep')!.split(',').includes(String(r.id))) }),
+};
 /** The node editor: one input for the title; Save writes the title alone, and nothing when it is unchanged. */
 const nodeEditor: GraphOptions<GridNode>['nodeEditor'] = (el, record) => {
   const input = document.createElement('input');
@@ -148,7 +162,7 @@ export const options = (
   grid
     ? {
         store: grid,
-        fields: { id: (n: GridNode) => n.id, edges: listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
+        fields: { id: (n: GridNode) => n.id, edges: links ? storeEdges(links, { id: (l) => l.id, source: 'from', target: 'to', kind: 'kind', create: ({ source, target, kind }, copied) => ({ note: '', ...copied, id: `l${linked++}`, from: source, to: target, ...(kind !== undefined && { kind }) }) }) : listEdges(grid, (n) => n.id, 'after'), position: { x: 'x', y: 'y' }, size: { width: 'w', height: 'h' }, ...((groups || lanes) && { parent: 'parent' as const }) },
         label: 'Task network',
         kinds: ['up', 'next'],
         nodeText: (id: number) => grid.get(id) && { name: grid.get(id)!.title },
@@ -156,6 +170,7 @@ export const options = (
         ...(params.has('readonly') ? {} : { nodeEditor, palette }),
         ...(groups && params.has('containers') && { container: () => 'group' as const }),
         ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
+        ...edit,
         ...view,
         ...signals,
       }

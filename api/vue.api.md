@@ -731,6 +731,18 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     canResize: {
         type: PropType<Options["canResize"]>;
     };
+    history: {
+        type: PropType<Options["history"]>;
+    };
+    removal: {
+        type: PropType<Options["removal"]>;
+    };
+    canRemove: {
+        type: PropType<Options["canRemove"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -830,6 +842,18 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     canResize: {
         type: PropType<Options["canResize"]>;
+    };
+    history: {
+        type: PropType<Options["history"]>;
+    };
+    removal: {
+        type: PropType<Options["removal"]>;
+    };
+    canRemove: {
+        type: PropType<Options["canRemove"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;

@@ -44,6 +44,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
     ports: { type: Object as PropType<Options['ports']> },
     minNodeSize: { type: Object as PropType<Options['minNodeSize']> },
     canResize: { type: Function as PropType<Options['canResize']> },
+    history: { type: Function as PropType<Options['history']> },
+    removal: { type: Function as PropType<Options['removal']> },
+    canRemove: { type: Function as PropType<Options['canRemove']> },
+    clipboard: { type: Function as PropType<Options['clipboard']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
     collapsed: { type: Object as PropType<CollapsedRows> },

@@ -9,6 +9,8 @@ export interface CollapsedRows {
     readonly ids: readonly Id[];
 }
 
+export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
 export interface EdgeAccessor {
@@ -55,7 +57,7 @@ export interface EdgeStoreFields<E> {
         readonly source: Id;
         readonly target: Id;
         readonly kind?: string;
-    } & EdgePorts) => E;
+    } & EdgePorts, copied?: E) => E;
 }
 
 export type EdgeWrite = GraphRefusal | null;
@@ -78,6 +80,12 @@ export interface Graph<R> {
     destroy(): void;
 }
 
+export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphClipboardOptions<R> {
+    readonly copy: (record: R) => R | null;
+}
+
 export interface GraphEdge {
     readonly id: EdgeId;
     readonly source: Id;
@@ -85,6 +93,17 @@ export interface GraphEdge {
     readonly kind?: string;
     readonly sourcePort?: string;
     readonly targetPort?: string;
+}
+
+export interface GraphEditMessages {
+    readonly historyHelp: string;
+    readonly removalHelp: string;
+    readonly clipboardHelp: string;
+    history(kind: 'undo' | 'redo'): string;
+    removed(node: string, edges: number): string;
+    copied(node: string): string;
+    pasted(node: string, edges: number): string;
+    readonly pasteNothing: string;
 }
 
 export interface GraphFields<R> {
@@ -95,6 +114,10 @@ export interface GraphFields<R> {
     readonly position?: PointField<R>;
     readonly size?: SizeField<R>;
 }
+
+export type GraphHistory<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    step(write: () => void): void;
+};
 
 export interface GraphLayout {
     readonly nodes: ReadonlyMap<Id, NodeBox>;
@@ -164,7 +187,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -186,11 +209,41 @@ export interface GraphOptions<R> {
     readonly resizeHandles?: GraphResizeHandles;
     readonly minNodeSize?: Size;
     readonly canResize?: (resize: NodeResize<R>) => boolean;
+    readonly history?: GraphHistory<R>;
+    readonly removal?: GraphRemoval<R>;
+    readonly canRemove?: (removal: NodeRemoval<R>) => boolean;
+    readonly clipboard?: GraphClipboard<R>;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
+}
+
+export interface GraphPart {
+    readonly help: string;
+    key(e: KeyboardEvent, at: Element): boolean;
+    destroy?(): void;
+}
+
+export interface GraphPartContext<R> {
+    readonly root: HTMLElement;
+    readonly options: GraphOptions<R>;
+    readonly messages: GraphMessages;
+    scene(): Scene;
+    idOf(el: Element): Id | undefined;
+    nameOf(id: Id): string;
+    namesOf(ids: readonly Id[]): string;
+    selected(): readonly Id[];
+    select(ids: readonly Id[]): void;
+    editable(id?: Id): boolean;
+    sayLocked(id: Id): boolean;
+    say(text: string): void;
+    write(run: () => void, name: string, ok: string): boolean;
+    busy(): boolean;
+    settle(id: Id | undefined): void;
+    step(write: () => void): void;
+    readonly remove: ((ids: readonly Id[]) => void) | undefined;
 }
 
 export interface GraphPorts<R> {
@@ -216,6 +269,10 @@ export type GraphRefusal = {
     readonly path: readonly Id[];
 } | {
     readonly kind: 'read-only';
+};
+
+export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    remove(ids: readonly Id[]): void;
 };
 
 export type GraphResizeHandles = (root: HTMLElement) => ResizeView;
@@ -295,6 +352,10 @@ export interface NodePort {
     readonly side: PortSide;
     readonly at?: number;
     readonly label?: string;
+}
+
+export interface NodeRemoval<R> {
+    readonly records: readonly R[];
 }
 
 export interface NodeResize<R> {
@@ -457,9 +518,15 @@ export declare function attachPorts(graph: LayoutGraph, layout: GraphLayout): Gr
 
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
 
+export declare const graphClipboard: <R>({ copy }: GraphClipboardOptions<R>) => GraphClipboard<R>;
+
+export declare const graphHistory: <R>(graph: GraphPartContext<R>) => ReturnType<GraphHistory<R>>;
+
 export declare const graphMinimap: GraphMinimap;
 
 export declare function graphPorts<R>(of: (record: R) => readonly NodePort[]): GraphPorts<R>;
+
+export declare const graphRemoval: <R>(graph: GraphPartContext<R>) => ReturnType<GraphRemoval<R>>;
 
 export declare const graphResizeHandles: GraphResizeHandles;
 

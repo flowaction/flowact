@@ -189,6 +189,10 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     ports?: GraphOptions<R>['ports'];
     minNodeSize?: GraphOptions<R>['minNodeSize'];
     canResize?: GraphOptions<R>['canResize'];
+    history?: GraphOptions<R>['history'];
+    removal?: GraphOptions<R>['removal'];
+    canRemove?: GraphOptions<R>['canRemove'];
+    clipboard?: GraphOptions<R>['clipboard'];
     selection?: readonly Id[] | undefined;
     collapsed?: CollapsedRows | undefined;
     boxSelection?: boolean | undefined;

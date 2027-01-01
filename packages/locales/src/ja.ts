@@ -753,6 +753,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'クリティカル' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `、リンク${edges}件` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'グラフ',
   help: '矢印キーでその方向の最も近いノード、HomeキーとEndキーで最初と最後のノードへ移動。]キーと[キーで出力リンクと入力リンクへ移動し、リンクではEnterキーで反対側の端、Escapeキーで元のノードへ移動。プラスキーとマイナスキーで拡大と縮小。ノードでLキーを押すと接続を開始：矢印キーで接続先を選択、Kキーで種類を選択、Enterキーで接続、Escapeキーでキャンセル。リンクではKキーで種類を変更、Deleteキーで削除、エディターがある場合はF2キーで開く。移動できるノードではEnterキーで移動を開始：矢印キーで移動、Enterキーで保存、Escapeキーでキャンセル。サイズを変更できるノードではRキーで同じようにサイズを変更。ノードでは、エディターがある場合はF2キーで開き、ノードを追加できる場合はNキーで追加。Spaceキーでノードを選択または選択解除、Shift+Spaceキーで最後のノードからの範囲を選択、グループノードではSpaceキーで折りたたみまたは展開、Control+Spaceキーで選択。範囲を囲んでノードを選択できる場合は、Control+Aキーですべてのノードを選択、Escapeキーで選択をクリア。選択したノードを移動すると、選択中のすべてのノードが移動。ノードでControl+Enterキーを押すとアプリで開く。ノードでPキーを押すと親ノードを選択：矢印キーで選択、Enterキーで保存、Deleteキーで親ノードを解除、Escapeキーでキャンセル。',
@@ -799,6 +801,14 @@ const graph: LanguagePack['graph'] = {
   readOnly: (node) => `「${node}」は読み取り専用です`,
   selected: '選択中',
   selection: (selected, count) => `${selected ? '選択しました' : '選択を解除しました'}、合計${count}件を選択中。`,
+  historyHelp: 'Control+Zキーで元に戻し、Shift+Control+Zキーでやり直し。',
+  removalHelp: 'ノードでDeleteキーを押すと、そのノードとリンクを削除。選択中のノードの場合は、選択中のすべてのノードを削除。',
+  clipboardHelp: 'Control+Cキーでノードまたは選択中のノードをコピー、Control+Vキーで貼り付け、Control+Dキーで複製。ノードを削除できる場合は、Control+Xキーで切り取り。',
+  history,
+  removed: (node, edges) => `削除しました：${node}${links(edges)}`,
+  copied: (node) => `コピーしました：${node}`,
+  pasted: (node, edges) => `貼り付けました：${node}${links(edges)}`,
+  pasteNothing: '貼り付けるノードがありません',
 };
 
 const pert: LanguagePack['pert'] = {

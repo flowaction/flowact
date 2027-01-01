@@ -14,9 +14,14 @@ import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRES
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, readGraph, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
+import type { GraphEditMessages } from '../edit-messages.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
+import type { GraphClipboard } from './clipboard.ts';
+import type { GraphHistory } from './history.ts';
 import type { GraphMinimap } from './minimap.ts';
+import type { GraphPart, GraphPartContext } from './part.ts';
 import type { GraphPorts } from './ports.ts';
+import type { GraphRemoval, NodeRemoval } from './removal.ts';
 import type { GraphResizeHandles, ResizeEdge } from './resize.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
 import { beforePort, center, END_GAP, portOf, portPoint, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
@@ -85,7 +90,7 @@ export interface GraphOptions<R> {
   /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
   readonly locale?: string;
   /** Texts replacing some of the defaults. */
-  readonly messages?: Partial<GraphMessages>;
+  readonly messages?: Partial<GraphMessages & GraphEditMessages>;
   /**
    * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
    * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
@@ -185,6 +190,20 @@ export interface GraphOptions<R> {
   readonly minNodeSize?: Size;
   /** Whether a node may take the size a resize gives it. False saves nothing, and the refusal is read out. Default: any size. */
   readonly canResize?: (resize: NodeResize<R>) => boolean;
+  /**
+   * Undo and redo by key: pass `graphHistory`. Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y then run the store's own
+   * history while focus is in the graph. Without it the keys are the app's, and its code stays out of the bundle.
+   */
+  readonly history?: GraphHistory<R>;
+  /** Delete and Backspace delete nodes with their edges: pass `graphRemoval`. Without it the app deletes nodes itself. */
+  readonly removal?: GraphRemoval<R>;
+  /** Whether these nodes may be deleted, by `removal`. False deletes none of them, and the refusal is read out. Default: any. */
+  readonly canRemove?: (removal: NodeRemoval<R>) => boolean;
+  /**
+   * Copy, cut, paste and duplicate nodes by key: pass `graphClipboard({ copy })`, whose function makes the new record.
+   * Made once, like `fields`. Without it there is none, and its code stays out of the bundle.
+   */
+  readonly clipboard?: GraphClipboard<R>;
   /** The view to start at, in place of the one `fit` gives. Applied once there are nodes and the graph has a size. */
   readonly view?: GraphView;
   /**
@@ -523,7 +542,6 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const help = doc.createElement('div');
   help.id = `${uid}-help`;
   help.hidden = true;
-  help.textContent = options.ports ? `${msgs.help} ${msgs.portHelp}` : msgs.help;
   root.setAttribute('aria-describedby', help.id);
   /** The focused node's description, its edge lists. */
   const about = doc.createElement('div');
@@ -1476,8 +1494,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         const ok = edit(() => (store.transact((d) => d.add(record), { origin: 'user' }), null), entry.label, () => msgs.added(entry.label));
         if (!ok) return false;
         // Built now, not in the queued microtask, so the new node can take focus as the dialog closes.
-        queued = false;
-        build();
+        flush();
         const id = fields.id(record);
         const group = scene.hidden.get(id);
         if (group !== undefined) sayIn(live, msgs.added(msgs.inGroup(entry.label, nameOf(group))));
@@ -1931,6 +1948,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       return e.preventDefault();
     }
     if (inner.isContentEditable || inner.closest(CONTROL)) return;
+    // An app that took the key in a node, or on the way down, keeps it from the editing parts.
+    if (!connect && !move && !e.defaultPrevented && parts.some((p) => p.key(e, target))) return e.preventDefault();
     // Ctrl/Cmd+Enter opens and Ctrl/Cmd+Space picks a group node: the modifier guard below leaves both out, and
     // neither acts while a connect or a move runs, as the other keys of a node do not.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !connect && !move) {
@@ -2396,6 +2415,39 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (fitted === null) autoFit();
     });
   };
+  /** Rebuilds now what a write queued, so focus can go to what it made or left. */
+  const flush = (): void => {
+    queued = false;
+    build();
+  };
+  let past: ReturnType<GraphHistory<R>> | undefined;
+  let removal: ReturnType<GraphRemoval<R>> | undefined;
+  const core: GraphPartContext<R> = {
+    root,
+    options,
+    messages: msgs,
+    scene: () => scene,
+    idOf,
+    nameOf,
+    namesOf: (ids) => (ids.length === 1 ? nameOf(ids[0]!) : msgs.nodes(count.format(ids.length))),
+    selected: () => selected,
+    select: (ids) => take(ids, ids.at(-1) ?? null),
+    editable,
+    sayLocked,
+    say: (text) => sayIn(live, text),
+    write: (run, name, ok) => edit(() => (run(), null), name, () => ok),
+    busy: () => Boolean(connect || move || box || editing),
+    settle(id) {
+      flush();
+      backTo(id!)();
+    },
+    step: (write) => (past ? past.step(write) : write()),
+    get remove() {
+      return removal?.remove;
+    },
+  };
+  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), options.clipboard?.(core)].filter((p) => p !== undefined);
+  help.textContent = [msgs.help, ...(options.ports ? [msgs.portHelp] : []), ...parts.map((p) => p.help)].join(' ');
   const stops = [store.subscribe(changed), ...(fields.edges ? [fields.edges.subscribe(changed)] : [])];
   // A density change lays out again: the default node height follows it, and so may the gaps a `layout` passes.
   let density = readDensity(container);
@@ -2486,6 +2538,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       clearTimeout(holding);
       doc.defaultView!.cancelAnimationFrame(edgeFrame);
       for (const stop of stops) stop();
+      for (const p of parts) p.destroy?.();
       resize.disconnect();
       for (const [type, fn, opts] of listeners) root.removeEventListener(type, fn, opts);
       offMenu?.();

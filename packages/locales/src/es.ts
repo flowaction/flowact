@@ -767,6 +767,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'crítico' : name);
 const node = (count: number | string): string => n(count, 'nodo');
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${n(edges, 'vínculo')}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'grafo',
   help: 'Teclas de flecha para ir al nodo más cercano en esa dirección, Inicio y Fin para ir al primer y al último nodo. ] y [ para ir a los vínculos salientes y entrantes. En un vínculo, Enter para ir al otro extremo, Esc para volver. Más y Menos para el zoom. L en un nodo para crear un vínculo: teclas de flecha para elegir el destino, K para elegir el tipo, Enter para vincular, Esc para cancelar. En un vínculo, K para cambiar el tipo, Supr para eliminarlo, F2 para abrir su editor si lo tiene. Enter en un nodo que se puede mover para moverlo: teclas de flecha para moverlo, Enter para guardar, Esc para cancelar. R en un nodo de tamaño ajustable para cambiar su tamaño del mismo modo. F2 en un nodo para abrir su editor si lo tiene, N para agregar un nodo donde se permita. Espacio para agregar un nodo a la selección o quitarlo, Mayús+Espacio para seleccionar los siguientes desde el último. En un nodo de grupo, Espacio para contraerlo o expandirlo, Ctrl+Espacio para seleccionarlo. Donde se pueden seleccionar nodos con un recuadro, Ctrl+A para seleccionarlos todos, Esc para borrar la selección. Al mover un nodo seleccionado se mueven todos los seleccionados. Ctrl+Enter en un nodo para pedir a la aplicación que lo abra. P en un nodo para elegir su nodo principal: teclas de flecha para elegir, Enter para guardar, Supr para quitar el nodo principal, Esc para cancelar.',
@@ -813,6 +815,14 @@ const graph: LanguagePack['graph'] = {
   readOnly: (name) => `${name} es de solo lectura`,
   selected: 'seleccionado',
   selection: (selected, count) => `${selected ? 'Seleccionado' : 'Sin seleccionar'}, ${count} en la selección.`,
+  historyHelp: 'Ctrl+Z para deshacer, también con Mayús para rehacer.',
+  removalHelp: 'Supr en un nodo para eliminarlo con sus vínculos. Si está seleccionado, se eliminan todos los nodos seleccionados.',
+  clipboardHelp: 'Ctrl+C para copiar un nodo o los nodos seleccionados, Ctrl+V para pegarlos, Ctrl+D para duplicarlos. Ctrl+X para cortarlos donde se pueden eliminar nodos.',
+  history,
+  removed: (name, edges) => `Eliminado: ${name}${links(edges)}`,
+  copied: (name) => `Copiado: ${name}`,
+  pasted: (name, edges) => `Pegado: ${name}${links(edges)}`,
+  pasteNothing: 'Nada que pegar',
 };
 
 const pert: LanguagePack['pert'] = {

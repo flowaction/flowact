@@ -762,6 +762,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '주공정' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, 연결 ${edges}개` : '');
 const graph: LanguagePack['graph'] = {
   graph: '그래프',
   help: '화살표 키로 그 방향의 가장 가까운 노드, Home과 End로 첫 노드와 마지막 노드로 이동. ]와 [로 나가는 연결과 들어오는 연결로 이동하며, 연결에서 Enter로 반대쪽 끝, Escape로 원래 노드로 이동. 더하기와 빼기 키로 확대와 축소. 노드에서 L로 연결 시작: 화살표 키로 대상 선택, K로 종류 선택, Enter로 연결, Escape로 취소. 연결에서 K로 종류 변경, Delete로 삭제, 편집기가 있으면 F2로 열기. 이동할 수 있는 노드에서 Enter로 이동 시작: 화살표 키로 이동, Enter로 저장, Escape로 취소. 크기를 조절할 수 있는 노드에서 R로 같은 방식으로 크기 조절. 노드에서 편집기가 있으면 F2로 열기, 노드를 추가할 수 있으면 N으로 추가. Space로 노드 선택 또는 선택 해제, Shift+Space로 마지막 노드부터 이어서 선택, 그룹 노드에서는 Space로 접기 또는 펼치기, Control+Space로 선택. 상자로 노드를 선택할 수 있으면 Control+A로 모든 노드 선택, Escape로 선택 해제. 선택한 노드를 이동하면 선택한 모든 노드가 함께 이동. 노드에서 Control+Enter로 앱에서 열기. 노드에서 P로 상위 노드 선택: 화살표 키로 선택, Enter로 저장, Delete로 상위 노드 제거, Escape로 취소.',
@@ -808,6 +810,14 @@ const graph: LanguagePack['graph'] = {
   readOnly: (node) => `${node}: 읽기 전용`,
   selected: '선택됨',
   selection: (selected, count) => `${selected ? '선택됨' : '선택 해제됨'}, 총 ${count}개 선택.`,
+  historyHelp: 'Control+Z로 실행 취소, Shift를 더하면 다시 실행.',
+  removalHelp: '노드에서 Delete로 노드와 그 연결을 삭제. 선택된 노드라면 선택한 모든 노드를 삭제.',
+  clipboardHelp: 'Control+C로 노드 또는 선택한 노드 복사, Control+V로 붙여 넣기, Control+D로 복제. 노드를 삭제할 수 있으면 Control+X로 잘라내기.',
+  history,
+  removed: (node, edges) => `삭제됨: ${node}${links(edges)}`,
+  copied: (node) => `복사됨: ${node}`,
+  pasted: (node, edges) => `붙여 넣음: ${node}${links(edges)}`,
+  pasteNothing: '붙여 넣을 노드 없음',
 };
 
 const pert: LanguagePack['pert'] = {
