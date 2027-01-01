@@ -1201,7 +1201,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       return width > 120 ? { ...c, width } : c;
     });
   };
-  const withSelect = (cols: readonly ColumnDef<R>[]): readonly Column<R>[] => {
+  const withSelect = (given: readonly ColumnDef<R>[]): readonly Column<R>[] => {
+    // A plain grid draws no wide cell, so none of its outputs may find one in the layout either.
+    const cols = parts.spans ? given : given.map(({ colSpan: _c, ...c }): ColumnDef<R> => c);
     const resolved = fitWidths(cols.map((c) => serve(resolveColumn(c, zone, msgs, loc, options.timeEditorMessages?.units))), cols);
     const tools = toolsOf(cols);
     return tools.length ? [...tools, ...resolved.filter((c) => !TOOLS.has(c.id))] : resolved;

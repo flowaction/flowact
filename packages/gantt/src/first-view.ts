@@ -30,7 +30,8 @@ export function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, firs
   };
   const branching = unloaded !== undefined && options.connection?.rows !== undefined && parent !== undefined;
   const collapsed = options.collapsed?.ids ?? (branching ? store.ids().filter(flagged) : []);
-  const column = (c: ColumnDef<R>): ColumnDef<R> => {
+  // Without `colSpan`, which the task list draws no cell by.
+  const column = ({ colSpan: _c, ...c }: ColumnDef<R>): ColumnDef<R> => {
     const day = decimal && c.duration?.basis === 'work' && !c.format ? c.workDay : undefined;
     return { ...c, groupable: false, ...(day && { format: (v) => (typeof v === 'number' ? formatDecimalDuration(v, decimal!, day.hoursPerDay * 60, units) : '') }) };
   };

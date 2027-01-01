@@ -134,3 +134,16 @@ test('a fill takes no value from under a wide cell', { skip }, async () => {
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a plain grid draws every cell, and so do its sheet and its picture', { skip }, async () => {
+  const tab = await open('spans', 'lean');
+  assert.equal((await cells(tab, 'c')).length, 6);
+  const out = await tab.evaluate((font) => {
+    const texts = (items) => items.flatMap((x) => (x.items ? texts(x.items) : x.kind === 'text' ? [x.text] : []));
+    const sheet = window.gridSheet(window.grid);
+    return [sheet.rows[3].cells, sheet.merges ?? null, texts(window.gridScene(window.grid, { fonts: [window.readFont(new Uint8Array(font))] }).items[1].items[3].items)];
+  }, FONT);
+  assert.deepEqual(out, [['c', 'On hold', 4, 5, 'State c', 'Owner c'], null, ['c', 'On hold', '4', '5', 'State c', 'Owner c']]);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});

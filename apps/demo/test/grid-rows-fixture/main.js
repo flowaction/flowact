@@ -1,8 +1,8 @@
 // The row features of the Grid, for the grid-row-*.test.mjs files: `?case=<name>` picks the records and options of
 // cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
-// passes changed options, through the engine's setters without a wrapper. `?numbers` adds the row numbers, `?flash` marks what changes, and `?rtl` turns the page right to left. `?rows=<n>` is how many records a case makes.
+// passes changed options, through the engine's setters without a wrapper. `?lean` makes a plain grid, `?numbers` adds the row numbers, `?flash` marks what changes, and `?rtl` turns the page right to left. `?rows=<n>` is how many records a case makes.
 import { connect, createStore } from '@flowact/data';
-import { createGrid, gridSheet } from '@flowact/grid';
+import { createGrid, createPlainGrid, gridSheet } from '@flowact/grid';
 import { cases } from './cases.js';
 
 const params = new URLSearchParams(location.search);
@@ -72,7 +72,7 @@ if (params.get('wrapper') === 'react') {
     el.append(box);
     return { update: (next) => show(next.record), unmount: () => void (window.unmounted = (window.unmounted ?? 0) + 1) };
   };
-  const grid = createGrid(root, { ...options, ...(detail && { rowDetail }) });
+  const grid = (params.has('lean') ? createPlainGrid : createGrid)(root, { ...options, ...(detail && { rowDetail }) });
   set = (next) => {
     for (const [k, v] of Object.entries(next)) grid[`set${k[0].toUpperCase()}${k.slice(1)}`](v);
   };
