@@ -396,7 +396,7 @@ test('row mode: Ctrl/Cmd+A selects every filtered row; the header checkbox toggl
   const rows = model({ filter: (r) => r.name.includes('Design') });
   await click(tab, rows.findIndex((r) => r.kind === 'record' && want.includes(r.id)), 'm2');
   await tab.keyboard.press('ControlOrMeta+a');
-  assert.deepEqual(new Set((await selection(tab)).rows), new Set(want), 'every record passing the filter');
+  assert.deepEqual(new Set((await selection(tab)).ids), new Set(want), 'every record passing the filter');
   assert.equal(await live(tab), `${want.length} rows selected`);
   assert.deepEqual((await selection(tab)).ranges, [], 'row mode makes no cell range');
   const checked = () => tab.evaluate(() => [...document.querySelectorAll('.fs-grid-body [role=row]:not([hidden])')].filter((r) => r.querySelector('.fs-grid-check')).map((r) => [Number(r.getAttribute('aria-rowindex')), r.getAttribute('aria-selected'), r.querySelector('.fs-grid-check').checked]));
@@ -411,12 +411,12 @@ test('row mode: Ctrl/Cmd+A selects every filtered row; the header checkbox toggl
   const head = () => tab.evaluate(() => { const b = document.querySelector('[aria-label="Select all rows"]'); return [b.checked, b.indeterminate]; });
   assert.deepEqual(await head(), [true, false]);
   await tab.keyboard.press('Space');
-  assert.deepEqual((await selection(tab)).rows, [], 'Space on the header checkbox cell clears the filtered rows');
+  assert.deepEqual((await selection(tab)).ids, [], 'Space on the header checkbox cell clears the filtered rows');
   assert.equal(await live(tab), '0 rows selected');
   assert.deepEqual(await head(), [false, false]);
   for (const [, selected, box] of await checked()) assert.deepEqual([selected, box], ['false', false]);
   await tab.keyboard.press('Enter');
-  assert.deepEqual(new Set((await selection(tab)).rows), new Set(want), 'Enter selects them again');
+  assert.deepEqual(new Set((await selection(tab)).ids), new Set(want), 'Enter selects them again');
   assert.deepEqual(await head(), [true, false]);
   assert.deepEqual(await active(tab).then((a) => [a.row, a.col]), [1, 1], 'focus stays on the header cell');
   await tab.done();

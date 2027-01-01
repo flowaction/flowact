@@ -7,7 +7,7 @@ import { createGrid } from '@flowact/grid';
 import { connection, options, server, store } from '../../src/grid-range-setup.ts';
 
 const params = new URLSearchParams(location.search);
-const plain = (s) => (s.all ? { except: [...s.all.except], query: s.all.query, rowsKey: Object.hasOwn(s, 'rows') } : { rows: [...s.rows] });
+const plain = (s) => (s.all ? { except: [...s.all.except], query: s.all.query, idsKey: Object.hasOwn(s, 'ids') } : { ids: [...s.ids] });
 const events = [];
 const query = { sort: [], filters: {}, zone: 'Asia/Seoul' };
 // A record the source keeps out of row selection: the query still names it, so the grid draws and counts it out.

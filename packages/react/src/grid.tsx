@@ -147,6 +147,8 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
     };
     const grid = createGrid<R>(host.current as HTMLDivElement, {
       ...options,
+      // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+      ...(!p.onSelectionChange && !p.selection && { rowSelection: p.rowSelection ?? false }),
       columns,
       ...(rowDetail && { rowDetail: detail }),
       editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, reactEditor(portals, () => latest.current.editors?.[name])])),

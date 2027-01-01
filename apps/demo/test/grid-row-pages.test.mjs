@@ -32,7 +32,7 @@ test('totals, the header checkbox, a sort, the search and the sheet work over ev
   await turn(tab, 3);
   assert.match(await tab.locator('.fs-grid-foot').textContent(), /4465/);
   await tab.getByRole('columnheader').filter({ has: tab.getByLabel('Select all rows') }).click();
-  assert.equal(await tab.evaluate(() => window.grid.getSelection().rows.length), 95);
+  assert.equal(await tab.evaluate(() => window.grid.getSelection().ids.length), 95);
   assert.equal(await tab.evaluate(() => window.grid.getSheet().rows.length), 97);
   await tab.evaluate(() => (window.grid.setSearch({ text: 'r77', filter: false }), window.grid.findNext()));
   assert.deepEqual([(await now(tab)).page, await first(tab)], [4, 'r60']);

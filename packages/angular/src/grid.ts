@@ -183,7 +183,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() checkboxSelection?: boolean | undefined;
   @Input() cellSelection?: boolean | undefined;
   @Input() selectAll?: GridOptions<R>['selectAll'];
-  @Input() selection?: GridSelection | GridQuerySelection | undefined;
+  @Input() selection?: GridOptions<R>['selection'] | undefined;
   /** The page of rows shown. See `GridOptions.page`. */
   @Input() page?: GridOptions<R>['page'];
   /** The records whose detail is open. See `GridOptions.openDetails`. */
@@ -271,6 +271,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     const detail = this.detail?.template;
     this.engine = createGrid(this.host, {
       ...defined(this, OPTIONS),
+      // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+      ...(!this.selectionChange.observed && !this.selection && { rowSelection: this.rowSelection ?? false }),
       columns: this.columnsOf(),
       ...(detail && {
         rowDetail: (el: HTMLElement, at: RowDetailContext<R>) => {

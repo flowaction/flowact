@@ -85,6 +85,7 @@ const app = createApp({
           ...(search.value && { search: search.value }),
           ...(state.value && { columnState: state.value }),
           ...(selection.value && { selection: selection.value }),
+          rowSelection: selectAll,
           ...(selectAll && { checkboxSelection: true, cellSelection: true }),
           onFocusChange: logEvent('focus'),
           onColumnStateChange: logEvent('columnState'),

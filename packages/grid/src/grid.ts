@@ -24,7 +24,7 @@ import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions
 import { foldsOf, pivotOf, STATE, viewOf, type GridState, type GridView } from './state.ts';
 import { placeRows, type GridPage, type GridPageInfo, type PinnedRows } from './rows.ts';
 import type { RowOrder } from './order.ts';
-import { EMPTY_SELECTION, clearRanges, clipSelection, copyBlock, extendRows, fillValues, flipExcept, parseByType, parseTsv, putRange, rangeBetween, recordsBetween, rectOf, selectOnly, setRows, toHtml, toTsv, toggleRow, type CellRange, type GridQuerySelection, type GridSelection, type Positions, type Rect } from './selection.ts';
+import { EMPTY_SELECTION, clearRanges, clipSelection, copyBlock, extendRows, fillValues, flipExcept, parseByType, parseTsv, putRange, rangeBetween, recordsBetween, rectOf, selectionOf, selectOnly, setRows, toHtml, toTsv, toggleRow, type CellRange, type GridQuerySelection, type GridSelection, type GridSelectionInput, type Positions, type Rect } from './selection.ts';
 import { rowDetails } from './parts/details.ts';
 import { rowMoves } from './parts/moves.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
@@ -183,7 +183,7 @@ export interface GridOptions<R> {
   /** Fires after every user change to columns, sort, filters, or groups. */
   readonly onColumnStateChange?: (state: ColumnState) => void;
   readonly onFocusChange?: (focus: GridFocus) => void;
-  /** Click, Ctrl/Cmd+click, Shift+click, Shift+Up/Down, and Space select rows. With `cellSelection` on, clicks select cells and rows are picked through the checkbox column and Space. */
+  /** Click, Ctrl/Cmd+click, Shift+click, Shift+Up/Down, and Space select rows. With `cellSelection` on, clicks select cells and rows are picked through the checkbox column and Space. Default: on with a `selection` or an `onSelectionChange`, unless `cellSelection` is on. */
   readonly rowSelection?: boolean;
   /** Adds a start-pinned checkbox column (`SELECT_COLUMN`) whose header checkbox selects every row that passes the filters. Turns on `rowSelection`. */
   readonly checkboxSelection?: boolean;
@@ -236,7 +236,7 @@ export interface GridOptions<R> {
    */
   readonly selectAll?: 'received' | 'query';
   /** Controlled selection: the grid shows this and reports gestures through `onSelectionChange` without applying them; call `setSelection` to apply. */
-  readonly selection?: GridSelection | GridQuerySelection;
+  readonly selection?: GridSelectionInput;
   readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
   /**
    * The user asks to open a record: a double click or Ctrl/Cmd+Enter on one of its cells, reported once per gesture
@@ -345,12 +345,12 @@ export interface Grid<R> {
   getRows(): DerivedRows;
   getSelection(): GridSelection | GridQuerySelection;
   /**
-   * Applies a selection, dropping ids that no longer exist. A `GridQuerySelection` becomes an empty row selection
+   * Applies a selection, or a plain list of row ids, dropping ids that no longer exist. A `GridQuerySelection` becomes an empty row selection
    * unless the grid is in range mode with `selectAll: 'query'` and its window answers with the same records: its
    * filters, `where`, search and zone must be the window's, while another sort holds the same records and is taken,
    * carrying the query the grid sends now. Does not fire `onSelectionChange`.
    */
-  setSelection(selection: GridSelection | GridQuerySelection): void;
+  setSelection(selection: GridSelectionInput): void;
   /**
    * Selects what Ctrl/Cmd+A selects and reports it through `onSelectionChange`, like the key (a controlled grid only
    * reports it): with `cellSelection`, one range over every shown record and data column; with row selection, every
@@ -961,11 +961,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let pivoting: ReturnType<typeof pivotRows<R>> | undefined;
 
   const msgs: Required<GridMessages> = { ...DEFAULT_MESSAGES, ...options.messages };
-  const rowSel = !pivot && (options.rowSelection === true || options.checkboxSelection === true);
   const cellSel = !pivot && options.cellSelection === true;
+  const controlled = options.selection !== undefined;
+  const rowSel = !pivot && (options.checkboxSelection === true || (options.rowSelection ?? (!cellSel && (controlled || options.onSelectionChange !== undefined))));
   /** Select all means the query itself: the app asked for it and the server pages the rows. */
   const allQuery = rowSel && open !== undefined && options.selectAll === 'query';
-  const controlled = options.selection !== undefined;
   const selectDef: Column<R> = { id: SELECT_COLUMN, header: msgs.selectColumn, value: () => null, width: 40, minWidth: 40, pin: 'start', align: 'center', sortable: false, filterable: false, searchable: false };
   // In range mode the order of the rows is the server's.
   const rowOrder = pivot || open ? undefined : options.rowOrder;
@@ -2401,7 +2401,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
         const kept = rowsKeyOf(all.query) === range.rowsKey;
         dropped = kept
           ? { all: { query: range.query, except: all.except }, anchor: clipped.anchor, ranges: clipped.ranges }
-          : { rows: [], anchor: null, ranges: clipped.ranges };
+          : { ids: [], anchor: null, ranges: clipped.ranges };
         if (!controlled) adopt(dropped);
         // A resort holds the same records, so it says nothing; a query that answers with others took the selection away.
         if (!controlled && !kept) announce(msgs.rowsSelected(0));
@@ -2536,8 +2536,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const adopt = (next: GridSelection | GridQuerySelection): void => {
     value = next;
     all = next.all ?? null;
-    sel = next.all ? { rows: [], anchor: next.anchor, ranges: next.ranges } : next;
-    selRows = new Set(sel.rows);
+    sel = next.all ? { ids: [], anchor: next.anchor, ranges: next.ranges } : next;
+    selRows = new Set(sel.ids);
     except = new Set(next.all?.except);
     ranges?.adopt(next.ranges);
   };
@@ -2589,8 +2589,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       const n = allCount();
       return n < 0 ? msgs.allSelected(next.all.except.length) : msgs.rowsSelected(n);
     }
-    if (prev.all) return msgs.rowsSelected(next.rows.length);
-    return next.rows !== prev.rows ? msgs.rowsSelected(next.rows.length) : '';
+    if (prev.all) return msgs.rowsSelected(next.ids.length);
+    return next.ids !== prev.ids ? msgs.rowsSelected(next.ids.length) : '';
   };
 
   /** Draws `next`. `quiet` skips the announcement, for a fill preview. */
@@ -2606,9 +2606,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   /** `next` without the rows the source keeps out of row selection, keeping the current rows when that leaves them as they are. */
   const selectableOnly = <T extends GridSelection | GridQuerySelection>(next: T): T => {
-    if (next.all || next.rows.every(selectable)) return next;
-    const rows = next.rows.filter(selectable);
-    return { ...next, rows: rows.length === sel.rows.length && rows.every((id, i) => id === sel.rows[i]) ? sel.rows : rows };
+    if (next.all || next.ids.every(selectable)) return next;
+    const ids = next.ids.filter(selectable);
+    return { ...next, ids: ids.length === sel.ids.length && ids.every((id, i) => id === sel.ids[i]) ? sel.ids : ids };
   };
 
   /**
@@ -2616,9 +2616,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
    * and neither can one whose window answers with other records: both take the rows they can read, which is none.
    * A query that only sorts differently holds the same records, so it is taken, carrying the query the grid sends.
    */
-  const taken = (next: GridSelection | GridQuerySelection): GridSelection | GridQuerySelection => {
+  const taken = (input: GridSelectionInput): GridSelection | GridQuerySelection => {
+    const next = selectionOf(input);
     if (!next.all) return selectableOnly(next);
-    if (!allQuery || (range && rowsKeyOf(next.all.query) !== range.rowsKey)) return { rows: [], anchor: next.anchor, ranges: next.ranges };
+    if (!allQuery || (range && rowsKeyOf(next.all.query) !== range.rowsKey)) return { ids: [], anchor: next.anchor, ranges: next.ranges };
     return { all: { query: range?.query ?? next.all.query, except: next.all.except }, anchor: next.anchor, ranges: next.ranges };
   };
 
@@ -2646,11 +2647,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
 
   const toggleAll = (): void => {
-    if (allQuery) return apply(all ? { rows: [], anchor: sel.anchor, ranges: sel.ranges } : wholeQuery());
+    if (allQuery) return apply(all ? { ids: [], anchor: sel.anchor, ranges: sel.ranges } : wholeQuery());
     const ids = filteredIds();
     const on = selectedFiltered() < ids.length;
     // Clearing also drops rows the filter hides or an earlier range query received. Kept, they would turn checked into mixed and the header could never clear.
-    apply(setRows(sel, on ? ids : sel.rows, on));
+    apply(setRows(sel, on ? ids : sel.ids, on));
   };
 
   /** The whole of the current server query as the selection, nothing taken out. Range mode with `selectAll: 'query'` only. */
@@ -4087,7 +4088,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     setSelection(next) {
       ranges?.leave();
       const take = taken(next);
-      const clipped = clipSelection(take.all ? { rows: [], anchor: take.anchor, ranges: take.ranges } : take, (id) => source.get(id) !== undefined, (id) => defs.some((c) => c.id === id));
+      const clipped = clipSelection(take.all ? { ids: [], anchor: take.anchor, ranges: take.ranges } : take, (id) => source.get(id) !== undefined, (id) => defs.some((c) => c.id === id));
       show(take.all ? { all: take.all, anchor: clipped.anchor, ranges: clipped.ranges } : clipped);
     },
     selectAll,

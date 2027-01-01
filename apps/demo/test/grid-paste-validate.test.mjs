@@ -54,7 +54,7 @@ const cellText = (tab, row, col) =>
 /** Focuses the cell of display row `row` in column `col`, as the only cell a gesture acts on. */
 async function focusOn(tab, row, col) {
   await tab.evaluate(([row, d]) => {
-    window.grid.setSelection({ rows: [], anchor: null, ranges: [] });
+    window.grid.setSelection({ ids: [], anchor: null, ranges: [] });
     window.grid.focusCell(row, d);
   }, [row, ORDER.indexOf(col)]);
   await frames(tab);

@@ -97,7 +97,7 @@ test('a row class colours the pinned and the plain cells alike, and the selectio
     const vis = shown().filter((r) => r.record);
     const high = vis.find((r) => r.el.classList.contains('demo-row-high'));
     const low = vis.find((r) => !r.el.classList.contains('demo-row-high'));
-    window.grid.setSelection({ rows: [high.row.id, low.row.id], anchor: null, ranges: [] });
+    window.grid.setSelection({ ids: [high.row.id, low.row.id], anchor: null, ranges: [] });
     return [high, low].map((r) => r.el.getAttribute('aria-rowindex'));`,
   );
   await frames(tab);

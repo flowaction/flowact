@@ -21,6 +21,7 @@ import {
   recordsBetween,
   rectOf,
   selectOnly,
+  selectionOf,
   setRows,
   toHtml,
   toTsv,
@@ -103,7 +104,7 @@ test('clipSelection drops deleted records and removed columns, keeps the rest, a
     const ids = Array.from({ length: 12 }, (_, i) => i);
     const cols = ['a', 'b', 'c', 'd'];
     const sel = {
-      rows: ids.filter(() => r() < 0.5),
+      ids: ids.filter(() => r() < 0.5),
       anchor: Math.floor(r() * 12),
       ranges: Array.from({ length: 3 }, () => ({ rows: ids.filter(() => r() < 0.3), cols: cols.filter(() => r() < 0.5) })).filter((x) => x.rows.length && x.cols.length),
     };
@@ -111,7 +112,7 @@ test('clipSelection drops deleted records and removed columns, keeps the rest, a
     const goneCols = new Set(cols.filter(() => r() < 0.3));
     const out = clipSelection(sel, (id) => !goneRows.has(id as number), (c) => !goneCols.has(c));
     if (!goneRows.size && !goneCols.size) assert.equal(out, sel, `seed ${seed}: unchanged selection is the same object`);
-    assert.deepEqual(out.rows, sel.rows.filter((id) => !goneRows.has(id)));
+    assert.deepEqual(out.ids, sel.ids.filter((id) => !goneRows.has(id)));
     assert.equal(out.anchor, goneRows.has(sel.anchor) ? null : sel.anchor);
     const want = sel.ranges
       .map((x) => ({ rows: x.rows.filter((id) => !goneRows.has(id)), cols: x.cols.filter((c) => !goneCols.has(c)) }))
@@ -146,16 +147,16 @@ test('copyBlock copies several ranges only when they form one block (Excel), che
 
 test('row selection: select only, toggle, Shift range replaces or adds, header checkbox adds or clears its ids', () => {
   let s = selectOnly(EMPTY_SELECTION, 3);
-  assert.deepEqual(s, { rows: [3], anchor: 3, ranges: [] });
+  assert.deepEqual(s, { ids: [3], anchor: 3, ranges: [] });
   assert.equal(selectOnly(s, 3), s);
   s = toggleRow(s, 5);
-  assert.deepEqual([s.rows, s.anchor], [[3, 5], 5]);
+  assert.deepEqual([s.ids, s.anchor], [[3, 5], 5]);
   s = toggleRow(s, 3);
-  assert.deepEqual([s.rows, s.anchor], [[5], 3]);
-  assert.deepEqual(extendRows(s, [3, 4], false).rows, [3, 4]);
-  assert.deepEqual(extendRows(s, [3, 4], true).rows, [5, 3, 4]);
-  assert.deepEqual(setRows(s, [1, 2, 5], true).rows, [5, 1, 2]);
-  assert.deepEqual(setRows({ ...s, rows: [1, 5, 9] }, [1, 5], false).rows, [9]);
+  assert.deepEqual([s.ids, s.anchor], [[5], 3]);
+  assert.deepEqual(extendRows(s, [3, 4], false).ids, [3, 4]);
+  assert.deepEqual(extendRows(s, [3, 4], true).ids, [5, 3, 4]);
+  assert.deepEqual(setRows(s, [1, 2, 5], true).ids, [5, 1, 2]);
+  assert.deepEqual(setRows({ ...s, ids: [1, 5, 9] }, [1, 5], false).ids, [9]);
   assert.equal(setRows(s, [7], false), s);
 });
 
@@ -254,7 +255,7 @@ test('property: deselecting a cell removes exactly that cell, from every range, 
 test('a query selection takes a record out and puts it back, and holds no row ids', () => {
   const query = { sort: [], filters: {}, zone: 'UTC' };
   const all: GridQuerySelection = { all: { query, except: [] }, anchor: null, ranges: [] };
-  assert.equal(all.rows, undefined, 'no rows to mistake for an empty selection');
+  assert.equal(all.ids, undefined, 'no ids to mistake for an empty selection');
   const one = flipExcept(all, 'b');
   assert.deepEqual(one.all.except, ['b']);
   assert.equal(one.anchor, 'b', 'the record taken out is the anchor of the next Shift range');
@@ -263,4 +264,11 @@ test('a query selection takes a record out and puts it back, and holds no row id
   assert.deepEqual(flipExcept(two, 'b').all.except, ['d'], 'again puts it back');
   assert.deepEqual(two.all.query, query, 'the query is kept as it was given');
   assert.deepEqual(one.all.except, ['b'], 'the selection it came from is unchanged');
+});
+
+test('a plain id list selects rows, and a selection saved before 0.5 reads its ids from rows', () => {
+  assert.deepEqual(selectionOf([1, 2]), { ids: [1, 2], anchor: 2, ranges: [] });
+  assert.deepEqual(selectionOf({ rows: [1], anchor: 1, ranges: [] } as never), { ids: [1], anchor: 1, ranges: [] });
+  const now = { ids: [3], anchor: null, ranges: [] };
+  assert.equal(selectionOf(now), now);
 });

@@ -1407,8 +1407,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const controlled = options.selection !== undefined;
   /** `ids` as a grid selection: without repeats and ids no task has, the last one left as the anchor. */
   const asSelection = (ids: readonly Id[]): GridSelection => {
-    const rows = [...new Set(ids)].filter((id) => store.has(id));
-    return { ...EMPTY_SELECTION, rows, anchor: rows.at(-1) ?? null };
+    const held = [...new Set(ids)].filter((id) => store.has(id));
+    return { ...EMPTY_SELECTION, ids: held, anchor: held.at(-1) ?? null };
   };
   const sameSelection = (ids: readonly Id[]): boolean => ids.length === selected.size && ids.every((id) => selected.has(id));
   /**
@@ -1687,7 +1687,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...(options.selection !== undefined && { selection: asSelection(options.selection) }),
     onSelectionChange(s) {
       // The Gantt gives the grid no `selectAll: 'query'`, so its selection is an id list; a query selection names none.
-      const ids = s.rows ?? [];
+      const ids = s.ids ?? [];
       if (!controlled) {
         selected = new Set(ids);
         paint();
@@ -1705,7 +1705,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   });
   const gridEl = gridBox.querySelector<HTMLElement>('.fs-grid')!;
-  selected = new Set(grid.getSelection().rows ?? []);
+  selected = new Set(grid.getSelection().ids ?? []);
   if (branching && options.collapsed) for (const id of store.ids()) if (!collapsed.has(id)) reopen(id);
   let rows: DerivedRows = grid.getRows();
   const rowAxis = createScrollAxis(fixedAxis(rows.rows.length, rh), ROW_OVERSCAN_PX);
@@ -3505,17 +3505,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // The task grid holds every record, so its selection is an id list: `selectAll: 'query'` is range mode only and
     // the Gantt passes no such option. A query selection could only come from outside, and holds no ids to take.
     const now = grid.getSelection();
-    const next = change(now.all ? { rows: [], anchor: now.anchor, ranges: now.ranges } : now);
-    if (sameSelection(next.rows)) return;
+    const next = change(now.all ? { ids: [], anchor: now.anchor, ranges: now.ranges } : now);
+    if (sameSelection(next.ids)) return;
     if (!controlled) {
       grid.setSelection(next);
-      selected = new Set(grid.getSelection().rows ?? []);
+      selected = new Set(grid.getSelection().ids ?? []);
       paint();
     }
-    options.onSelectionChange?.({ ids: controlled ? next.rows : [...selected] });
+    options.onSelectionChange?.({ ids: controlled ? next.ids : [...selected] });
   };
-  const only = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, rows: [id], anchor: id });
-  const toggle = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, rows: selected.has(id) ? sel.rows.filter((x) => x !== id) : [...sel.rows, id], anchor: id });
+  const only = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, ids: [id], anchor: id });
+  const toggle = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, ids: selected.has(id) ? sel.ids.filter((x) => x !== id) : [...sel.ids, id], anchor: id });
   /** The rows from the anchor (or `from` without a shown one) to `id` in display order, added to the selection when `add`. */
   const range = (id: Id, add: boolean, from = id) => (sel: GridSelection): GridSelection => {
     const anchor = sel.anchor !== null && rowOf(sel.anchor) >= 0 ? sel.anchor : from;
@@ -3525,7 +3525,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const r = idAt(i);
       if (r !== undefined) ids.push(r);
     }
-    return { ...sel, rows: add ? [...new Set([...sel.rows, ...ids])] : ids, anchor };
+    return { ...sel, ids: add ? [...new Set([...sel.ids, ...ids])] : ids, anchor };
   };
   /** What a keyboard step announces: the task, or the segment it holds with that segment's dates. */
   const stepInfo = (s: ItemSession): BarInfo => {
@@ -4980,7 +4980,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   // Escape clears the selection when nothing else took it: an edit, a cell editor, or a filter input.
   root.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || session || !selected.size || (e.target as Element).closest('input,select,textarea')) return;
-    select((sel) => ({ ...sel, rows: [], anchor: null }));
+    select((sel) => ({ ...sel, ids: [], anchor: null }));
   });
   if (options.tooltip) {
     const tooltip = options.tooltip;
@@ -5115,9 +5115,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     getSelection: () => [...selected],
     setSelection(ids) {
       const next = asSelection(ids);
-      if (sameSelection(next.rows)) return;
+      if (sameSelection(next.ids)) return;
       grid.setSelection(next);
-      selected = new Set(grid.getSelection().rows ?? []);
+      selected = new Set(grid.getSelection().ids ?? []);
       paint();
     },
     getLinkSelection: () => [...chosen.keys()],

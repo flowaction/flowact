@@ -909,21 +909,22 @@ const grid = createGrid(container, {
       parse: (text) => (/^\d+$/.test(text) ? Number(text) : new Error('Integers only')),  // without it, the per-type default
       format: (v) => (v === null ? '' : `${v} ea`) },               // text used for display and copy
   ],
+  rowSelection: true,              // rows can be selected. Default: on with `selection` or `onSelectionChange`, unless `cellSelection` is on. false turns it off
   checkboxSelection: true,         // start-pinned checkbox column (SELECT_COLUMN). Includes rowSelection
   cellSelection: true,             // ranges, Ctrl/Cmd multi-range, fill handle
   selection: controlled,           // if given, controlled. Actions are only reported through onSelectionChange and applied through setSelection
-  onSelectionChange: (s) => {},
+  onSelectionChange: ({ ids }) => {},  // ids as in the other views, with anchor and ranges
   onOpen: ({ id, record, part, event }) => panel(record),  // a double click and Ctrl/Cmd+Enter. part is always 'row'
   onPaste: ({ written, errors }) => {},  // errors: { row, col, text, message }[]
 });
 grid.getSelection();
-grid.setSelection(s);              // drops unknown ids. Does not call onSelectionChange
+grid.setSelection(s);              // a selection, or the ids of the rows to select. Drops unknown ids. Does not call onSelectionChange
 grid.selectAll();                  // same selection as Ctrl/Cmd+A. Reported through onSelectionChange like the key (only reported when controlled). Does nothing without a selection mode
 ```
 
 ```ts
 interface GridSelection {
-  rows: Id[];                      // selected records. Row selection
+  ids: Id[];                       // selected records. Row selection
   anchor: Id | null;               // anchor record of a Shift row range
   ranges: { rows: Id[]; cols: string[] }[];  // CellRange. The last one is the active range
   all?: undefined;                 // never set. The field that tells it from GridQuerySelection
@@ -932,18 +933,19 @@ interface GridQuerySelection {     // select all in range mode with selectAll: '
   all: { query: ServerQuery; except: Id[] };  // the query to send the server, and the records the user took out
   anchor: Id | null;
   ranges: { rows: Id[]; cols: string[] }[];
-  rows?: undefined;                // never set. It is not a list of row ids
+  ids?: undefined;                 // never set. It is not a list of row ids
 }
-grid.setSelection(EMPTY_SELECTION); // empty selection { rows: [], anchor: null, ranges: [] }
+grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, ranges: [] }
 ```
 
-- `getSelection()` and `onSelectionChange` give `GridSelection | GridQuerySelection`, told apart by `if (selection.all)`. A query selection has no `rows` at all, so code that reads row ids breaks at once instead of taking it for an empty or a partial selection.
+- `getSelection()` and `onSelectionChange` give `GridSelection | GridQuerySelection`, told apart by `if (selection.all)`. A query selection has no `ids` at all, so code that reads row ids breaks at once instead of taking it for an empty or a partial selection.
 - A query selection reaches the grid the same way through `setSelection` and through the `selection` it is made with. A grid without `selectAll: 'query'`, and a query whose filters, tree, search, or zone differ from the current window's, take it as an empty row selection. A query that only sorts differently answers with the same records, so it is taken and holds the query the grid sends now. The selection the grid is made with is weighed the same way once the window opens (range mode section).
+- `selection` and `setSelection` also take a plain list of row ids, which leaves no cell range. A selection saved before 0.5 holds its row ids in `rows`, and it is read.
 - `onPaste` receives a `PasteResult` (`written`, `errors`), and each `errors` entry is a `CellError` (`row`, `col`, `text`, `message`).
 - Given `onOpen`, a double click and Ctrl/Cmd+Enter on a row cell each report `{ id, record, part, event }` once. `part` is always `'row'`. A header row, a group row, the summary row, and a row that has not arrived open nothing, and neither does a gesture inside a control the app drew in a cell, such as an input, a button, or a link.
 - Calling `event.preventDefault()` in the handler stops what the grid itself does with that gesture (the cell editor a double click opens, and the branch Ctrl/Cmd+Enter folds on the tree column). Without that call, or without `onOpen`, the grid does its own action. The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md) and are the same across the views.
 - A range is stored as the product of record ids and column ids, not screen positions. `rows[0]` and `cols[0]` are the anchor cell, and the last entries are the opposite corner. It points to the same cells after sort, filter, and column moves, and when it appears split, only the visible parts are drawn.
-- When rows or columns disappear. Deleted records and columns removed by `setColumns` are cut from ranges and `rows`, and reported through `onSelectionChange`. A range left with no rows or no columns is removed. If the anchor record is deleted, `anchor` becomes null. Records hidden by a filter or collapsed, and hidden columns, are kept, so they reappear when the filter is cleared. Copy and drawing use only visible cells.
+- When rows or columns disappear. Deleted records and columns removed by `setColumns` are cut from ranges and `ids`, and reported through `onSelectionChange`. A range left with no rows or no columns is removed. If the anchor record is deleted, `anchor` becomes null. Records hidden by a filter or collapsed, and hidden columns, are kept, so they reappear when the filter is cleared. Copy and drawing use only visible cells.
 - Drawing uses `aria-selected`, the background, and the outer border of mounted cells. There is no separate overlay layer; only virtualized cells are drawn, so off-screen parts have no DOM, and a range over pinned columns needs no special handling.
 - Rows whose source `selectable(id)` is false (for example, the input row) are excluded from row selection. Click, Space, Shift range, Ctrl/Cmd+A, the header checkbox, and `setSelection` all leave them out. They also do not count in the selection count announcement or the header checkbox total.
 - `aria-multiselectable="true"`. Row selection uses the row's `aria-selected`, ranges use the gridcell's `aria-selected`. Selection size, copy, and paste results are announced through a `role="status"` live region next to the grid.

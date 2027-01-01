@@ -44,6 +44,8 @@
       const editors = props.editors ?? {};
       return createGrid(host, {
         ...defined(props, OPTIONS),
+        // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+        ...(!props.onSelectionChange && !props.selection && { rowSelection: props.rowSelection ?? false }),
         columns: cellColumns(props.columns, props.cells, context),
         ...(props.rowDetail && { rowDetail: snippetDetail(props.rowDetail, context) }),
         editors: Object.fromEntries(Object.keys(editors).map((name) => [name, svelteEditor(() => props.editors?.[name], context)])),

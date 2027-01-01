@@ -258,7 +258,7 @@ const COMPONENTS = {
       selection: {
         events: true,
         change: (tab) => tab.evaluate(() => window.demo.selection({ rows: window.grid.getRows().rows.filter((r) => r.kind === 'record').slice(1, 4).map((r) => r.id), anchor: null, ranges: [] })),
-        shows: (tab) => tab.evaluate(() => [window.grid.getSelection().rows.length, document.querySelectorAll('.fs-grid [role=row][aria-selected=true]').length]),
+        shows: (tab) => tab.evaluate(() => [window.grid.getSelection().ids.length, document.querySelectorAll('.fs-grid [role=row][aria-selected=true]').length]),
         expect: [3, 3],
       },
     },

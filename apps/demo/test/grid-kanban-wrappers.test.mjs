@@ -188,10 +188,10 @@ describe('grid', { skip }, () => {
       const tab = await open('grid', fw, '?select=all&rows=200');
       await watchRoots(tab, '.fs-grid');
       const ids = await tab.evaluate(() => window.grid.getRows().rows.filter((r) => r.kind === 'record').slice(1, 4).map((r) => r.id));
-      await tab.evaluate((ids) => window.demo.selection({ rows: ids, anchor: null, ranges: [] }), ids);
+      await tab.evaluate((ids) => window.demo.selection({ ids: ids, anchor: null, ranges: [] }), ids);
       await frames(tab);
       const picked = await gridSnapshot(tab);
-      await tab.evaluate(() => window.demo.selection({ rows: [], anchor: null, ranges: [] }));
+      await tab.evaluate(() => window.demo.selection({ ids: [], anchor: null, ranges: [] }));
       await frames(tab);
       const cleared = await gridSnapshot(tab);
       runs[fw] = { ids, picked, cleared, selection: await tab.evaluate(() => window.grid.getSelection()) };

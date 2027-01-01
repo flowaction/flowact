@@ -39,7 +39,7 @@ test('undo and select all inside a detail are the content’s own', { skip }, as
   await tab.locator('.fs-grid-dcell input').click();
   await tab.keyboard.type('ab');
   await tab.keyboard.press('ControlOrMeta+a');
-  assert.equal(await tab.evaluate(() => window.g.getSelection().rows.length), 0);
+  assert.equal(await tab.evaluate(() => window.g.getSelection().ids.length), 0);
   await tab.keyboard.press('ControlOrMeta+z');
   assert.equal(await tab.evaluate(() => window.s.get('r1').name), 'edited');
   assert.deepEqual(tab.errors, []);
@@ -97,13 +97,13 @@ test('Alt with the arrows moves selected rows of two parents, and into a shut pa
     return { rowSelection: true, query: { parent: (r) => r.parent }, rowOrder: { field: 'rank', parent: 'parent' } };
   });
   // r0 (r1, r2), r3, r4
-  await tab.evaluate(() => window.g.setSelection({ rows: ['r2', 'r3'], anchor: null, ranges: [] }));
+  await tab.evaluate(() => window.g.setSelection({ ids: ['r2', 'r3'], anchor: null, ranges: [] }));
   await at(tab, 3, 1);
   await tab.keyboard.press('Alt+ArrowDown');
   assert.deepEqual(await order(tab), ['r0', 'r1', 'r4', 'r2', 'r3']);
   await tab.evaluate(() => {
     window.s.undo();
-    window.g.setSelection({ rows: [], anchor: null, ranges: [] });
+    window.g.setSelection({ ids: [], anchor: null, ranges: [] });
   });
   for (const query of ["{ collapsed: new Set(['r0']) }", '{ expanded: new Set() }']) {
     await tab.evaluate((q) => window.g.setQuery({ parent: (r) => r.parent, ...new Function(`return ${q}`)() }), query);

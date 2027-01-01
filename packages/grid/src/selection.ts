@@ -5,6 +5,7 @@
  * functions when a range is drawn, copied, or extended.
  */
 import type { Id, Row, Scalar, ServerQuery } from '@flowact/data';
+import type { SelectionChange } from '@flowact/dom';
 import type { LocalRead } from './columns.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
@@ -19,9 +20,8 @@ export interface CellRange {
   readonly cols: readonly string[];
 }
 
-export interface GridSelection {
-  /** Selected records, row selection. */
-  readonly rows: readonly Id[];
+/** `ids` are the selected records, row selection, as the other views report them. */
+export interface GridSelection extends SelectionChange {
   /** The record a Shift range of rows extends from. */
   readonly anchor: Id | null;
   /** Cell ranges. The last one is active: Shift extends it and the fill handle sits on it. */
@@ -32,8 +32,8 @@ export interface GridSelection {
 
 /**
  * Row selection as a query: every record the server answers for `query`, less the records in `except`, however few
- * of them the grid has received. A grid in range mode reports it in place of `rows` once the app sets
- * `selectAll: 'query'`; without that it never appears. It has no `rows`, so code written for the id list stops at
+ * of them the grid has received. A grid in range mode reports it in place of `ids` once the app sets
+ * `selectAll: 'query'`; without that it never appears. It has no `ids`, so code written for the id list stops at
  * the type, or at `undefined`, rather than reading an empty or a half-received selection as the user's answer.
  */
 export interface GridQuerySelection {
@@ -50,10 +50,21 @@ export interface GridQuerySelection {
   readonly anchor: Id | null;
   readonly ranges: readonly CellRange[];
   /** Never set: the selection is the query, which the grid cannot write as an id list. */
-  readonly rows?: undefined;
+  readonly ids?: undefined;
 }
 
-export const EMPTY_SELECTION: GridSelection = { rows: [], anchor: null, ranges: [] };
+export const EMPTY_SELECTION: GridSelection = { ids: [], anchor: null, ranges: [] };
+
+/** What an app may set: a selection the grid reported, or the ids of the rows to select, as the other views take. */
+export type GridSelectionInput = readonly Id[] | GridSelection | GridQuerySelection;
+
+/** `input` as a selection. One saved before 0.5 holds its ids in `rows`. */
+export function selectionOf(input: GridSelectionInput): GridSelection | GridQuerySelection {
+  if ('length' in input) return { ids: input, anchor: input.at(-1) ?? null, ranges: [] };
+  if (input.all || input.ids) return input;
+  const { rows, ...rest } = input as GridSelection & { readonly rows?: readonly Id[] };
+  return { ...rest, ids: rows ?? [] };
+}
 
 /** Takes the record out of a query selection, or puts it back when it was out. The record becomes the row anchor. */
 export function flipExcept(sel: GridQuerySelection, id: Id): GridQuerySelection {
@@ -99,25 +110,25 @@ export function rangeBetween(rows: readonly Row[], cols: readonly string[], from
 const same = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export function selectOnly(sel: GridSelection, id: Id): GridSelection {
-  return sel.anchor === id && same(sel.rows, [id]) ? sel : { ...sel, rows: [id], anchor: id };
+  return sel.anchor === id && same(sel.ids, [id]) ? sel : { ...sel, ids: [id], anchor: id };
 }
 
 export function toggleRow(sel: GridSelection, id: Id): GridSelection {
-  const rows = sel.rows.includes(id) ? sel.rows.filter((x) => x !== id) : [...sel.rows, id];
-  return { ...sel, rows, anchor: id };
+  const ids = sel.ids.includes(id) ? sel.ids.filter((x) => x !== id) : [...sel.ids, id];
+  return { ...sel, ids, anchor: id };
 }
 
-/** Selects `ids` (a Shift range), replacing the selected rows unless `add`. The anchor stays. */
-export function extendRows(sel: GridSelection, ids: readonly Id[], add: boolean): GridSelection {
-  const rows = add ? [...new Set([...sel.rows, ...ids])] : [...ids];
-  return same(rows, sel.rows) ? sel : { ...sel, rows };
+/** Selects `span` (a Shift range), replacing the selected rows unless `add`. The anchor stays. */
+export function extendRows(sel: GridSelection, span: readonly Id[], add: boolean): GridSelection {
+  const ids = add ? [...new Set([...sel.ids, ...span])] : [...span];
+  return same(ids, sel.ids) ? sel : { ...sel, ids };
 }
 
-/** Selects or clears every id in `ids` (the header checkbox), leaving other rows as they are. */
-export function setRows(sel: GridSelection, ids: readonly Id[], on: boolean): GridSelection {
-  const set = new Set(ids);
-  const rows = on ? [...new Set([...sel.rows, ...ids])] : sel.rows.filter((id) => !set.has(id));
-  return same(rows, sel.rows) ? sel : { ...sel, rows };
+/** Selects or clears every id in `list` (the header checkbox), leaving other rows as they are. */
+export function setRows(sel: GridSelection, list: readonly Id[], on: boolean): GridSelection {
+  const set = new Set(list);
+  const ids = on ? [...new Set([...sel.ids, ...list])] : sel.ids.filter((id) => !set.has(id));
+  return same(ids, sel.ids) ? sel : { ...sel, ids };
 }
 
 /** Replaces the active range, or adds `range` as a new one when `add`. */
@@ -158,7 +169,7 @@ export function clipSelection(sel: GridSelection, hasRow: (id: Id) => boolean, h
     changed = true;
     return out;
   };
-  const rows = keep(sel.rows, hasRow);
+  const ids = keep(sel.ids, hasRow);
   const anchor = sel.anchor !== null && !hasRow(sel.anchor) ? null : sel.anchor;
   const ranges: CellRange[] = [];
   for (const r of sel.ranges) {
@@ -166,7 +177,7 @@ export function clipSelection(sel: GridSelection, hasRow: (id: Id) => boolean, h
     if (!next.rows.length || !next.cols.length) changed = true;
     else ranges.push(next.rows === r.rows && next.cols === r.cols ? r : next);
   }
-  return changed || anchor !== sel.anchor ? { rows, anchor, ranges } : sel;
+  return changed || anchor !== sel.anchor ? { ids, anchor, ranges } : sel;
 }
 
 /** Shown positions of `ids`, ascending. */
