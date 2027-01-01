@@ -102,9 +102,11 @@ const BULLET: Kind<BulletOptions<Row>, BulletSeries> = {
     const text = (v: number | null): string => (v === null ? plot.noValue : spec.format(v));
     const values = (i: number): (number | null)[] => [s.values[i]!, ...(spec.options.target === undefined ? [] : [s.targets[i]!]), ...s.grades[i]!];
     const own = BAR.points(s.bars, f);
+    const beside = [...(spec.options.target === undefined ? [] : [messages.target]), ...(spec.options.ranges ?? []).map((range) => range.label)];
     return {
       ...own,
-      head: [spec.label, ...(spec.options.target === undefined ? [] : [messages.target]), ...(spec.options.ranges ?? []).map((range) => range.label)],
+      // The table puts the label before each of several heads, so the label alone would stand there twice.
+      head: [beside.length ? messages.value : spec.label, ...beside],
       values,
       text: (i) => values(i).map(text),
       say: (i) => plot.point(spec.label, own.label(i), [messages.say(spec.format(s.values[i]!), s.targets[i] === null ? null : spec.format(s.targets[i]!))]),

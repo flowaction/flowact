@@ -48,6 +48,9 @@ test('bullet: the grades follow each other, and the target and the grades are in
   near(low!.width / 40, bar!.width / 60);
   near(goal!.x1 - low!.x, bar!.width * (80 / 60));
   assert.deepEqual(table(d), [['A', '60', '80', '40', '100'], ['B', '90', none, '40', '100']]);
+  assert.deepEqual(d.shown[0]!.points.head, ['Value', 'Target', 'Low', 'High']);
+  const alone = plot(bullet<(typeof rows)[number]>({ value: 'v', label: 'Done' }), rows, { x: [{ scale: 'linear' }], y: [{ scale: 'band', field: 'k' }] });
+  assert.deepEqual(alone.shown[0]!.points.head, ['Done']);
 });
 
 test('sunburst: a node takes the angle of its share, inside its parent, and a ring for its depth', () => {

@@ -36,6 +36,7 @@ export interface BucketData extends BucketResult {
 
 export interface BulletMessages {
     describe(series: string, count: number, reached: number): string;
+    readonly value: string;
     readonly target: string;
     say(value: string, target: string | null): string;
 }

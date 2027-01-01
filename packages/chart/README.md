@@ -1105,7 +1105,7 @@ createPlot(container, {
 | `value` | The row's value, a bar from 0. A row whose value is not a finite number draws nothing | required |
 | `target` | The row's target, a line across the bar | none |
 | `ranges` | The grades from the lowest up, each a `to` field, a `label`, and a `color`. A grade starts where the one before it ends, the first at 0. Without a color they are greys of the theme, lighter with each grade (`--fs-chart-axis`, `--fs-chart-rule`, `--fs-chart-grade`) | none |
-| `messages` | `BulletMessages` (`describe`, `target`, `say`) | `DEFAULT_BULLET_MESSAGES` |
+| `messages` | `BulletMessages` (`describe`, `value`, `target`, `say`) | `DEFAULT_BULLET_MESSAGES` |
 
 | Rule | Content |
 |---|---|
