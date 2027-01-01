@@ -55,7 +55,7 @@ test('a claim without evidence, an unknown verdict, an undated measurement, and 
 		assert.ok(report.includes(from), from);
 		return faults(report.replace(from, to));
 	};
-	assert.deepEqual(swap('| 3.2.1 On Focus (A) | Not Evaluated |', '| 3.2.1 On Focus (A) | Supports |'), ['3.2.1 On Focus (A): a claim without evidence']);
+	assert.deepEqual(swap('| 3.2.6 Consistent Help (A) | Not Applicable |', '| 3.2.6 Consistent Help (A) | Supports |'), ['3.2.6 Consistent Help (A): a claim without evidence']);
 	assert.deepEqual(swap('| 2.4.2 Page Titled (A) | Not Applicable |', '| 2.4.2 Page Titled (A) | Passes |'), ['2.4.2 Page Titled (A): "Passes" is not a verdict']);
 	assert.deepEqual(swap('| M1 | 2026-12-26 |', '| M1 | soon |'), ['2.1.2 No Keyboard Trap (A): M1 is not a dated measurement']);
 	assert.match(swap('| 2.4.2 Page Titled (A) |', '| Page Titled |')[0], /^level A is /);
