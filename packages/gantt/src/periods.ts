@@ -34,8 +34,9 @@ export function periodRecords<R>(source: PeriodSource<R>, all: boolean): { now()
         for (const [id, span] of source.spans()) {
           const r = store.get(id);
           if (r === undefined || span.kind === 'summary' || inactive.has(id) || (filter && !filter(r))) continue;
+          // The index counts `hi` in, and the minute a task ends is not one of its own: the last is the one before it.
           // A moment, such as a milestone, is in the period it starts.
-          for (const s of span.segments ?? [span]) spans.push({ id: ids.length, lo: s.start, hi: Math.max(s.end, s.start + 1) });
+          for (const s of span.segments ?? [span]) spans.push({ id: ids.length, lo: s.start, hi: Math.max(s.end - 1, s.start) });
           ids.push(id);
         }
         index = { of, ids, at: indexIntervals(spans) };
