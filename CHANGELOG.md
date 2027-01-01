@@ -6,6 +6,11 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 - [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.
 - [`flowact/export`](packages/export/README.md): a cell of a `Sheet` takes a `note`, which `toXlsx` writes and `readXlsx` reads.
+- [`flowact/grid`](packages/grid/README.md#header-filters): the list of a set filter has a search and a checkbox over what the search shows, and draws only the values in sight, so a column of 10,000 values opens about ten times as fast.
+- [`flowact/grid`](packages/grid/README.md#header-filters): more filter operators. Text: ends with, does not contain, is not, empty, not empty. Number: equals, is not, greater than, less than, empty, not empty. A server takes the new ones once it declares them (`'endsWith'`, `'notContains'`, `'notEquals'`, `'compare'`), and a filter it did not declare is never sent.
+- [`flowact/grid`](packages/grid/README.md#header-filters): date filters that move with the day, such as this week and last 30 days. A saved view keeps the range and not its dates, and a server gets the dates. `relativeDates` of [`flowact/data`](packages/data/README.md) turns one into dates.
+- [`flowact/grid`](packages/grid/README.md#filter-condition-panel): `apply: true` of `createFilterPanel` holds changes until its Apply button is pressed.
+- Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
 
 ## 1.0.0 (2027-01-01)
 
