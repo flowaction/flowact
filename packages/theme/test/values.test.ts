@@ -33,6 +33,14 @@ test('the line that marks a chosen part keeps its contrast on every fill, in eve
   }
 });
 
+test('the line that marks a chosen part follows a primary set by hand, and a line set by hand wins', () => {
+  const line = (values: Record<string, string>): string => resolvePreset(definePreset({ extends: defaultPreset, name: 'brand', modes: { light: values } }))['--fs-selection-line']!;
+  assert.equal(line({ '--fs-primary': '#7a1fa2' }), '#7a1fa2');
+  const pale = line({ '--fs-primary': '#ffd54f' });
+  assert.ok(contrast(pale, '#fdfdfd') >= 3, `a pale primary is moved: ${pale}`);
+  assert.equal(line({ '--fs-primary': '#7a1fa2', '--fs-selection-line': '#00695c' }), '#00695c');
+});
+
 test('style 8 bundle values match the style table', () => {
   assert.deepEqual(Object.keys(STYLES), Object.keys(STYLE_TABLE));
   const shadowBlur = new Map<number, number>();

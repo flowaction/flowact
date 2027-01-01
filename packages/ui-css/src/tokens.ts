@@ -3,7 +3,7 @@
  * Default tokens for pages without a theme preset: the values `@flowact/theme` resolves for the `default` preset in
  * light mode with interface style `clean`, for every token the primitive rules read. `:where()` keeps the specificity
  * at 0, so a preset set on any element by `applyPreset` wins. Font and letter spacing tokens are left out on purpose:
- * unset, the primitive rules inherit the page font, and native controls keep the browser's letter spacing. A test compares every value here with the theme package (drift test).
+ * unset, the primitive rules inherit the page font, and native controls keep the browser's letter spacing. So is `--fs-selection-line`: unset, a line follows `--fs-primary`. A test compares every value here with the theme package (drift test).
  */
 export const TOKENS_CSS: string = `:where(:root){
 --fs-bg:#fdfdfd;
@@ -82,7 +82,6 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-selected-fg:var(--fs-fg);
 --fs-selected-bar:2px;
 --fs-selection-bar:var(--fs-selected-bar);
---fs-selection-line:#276ee1;
 --fs-field-bg:var(--fs-input);
 --fs-field-border:var(--fs-border-strong);
 --fs-field-border-bottom:var(--fs-border-strong);

@@ -72,14 +72,17 @@ test('default tokens equal the theme default preset with interface style clean (
   assert.match(css.TOKENS_CSS, /^:where\(:root\)\{/);
   for (const [name, value] of block) assert.equal(value, theme[name], name);
   // Every token a primitive reads, and every token a default value points at, is declared; fonts, the letter spacing,
-  // and the quiet text of tabs stay unset (a rule that reads one of the last two gives its own fallback).
+  // the quiet text of tabs, and the line on what is chosen stay unset (a rule that reads one of the last three gives its own fallback).
   const refs = (s: string): string[] => [...s.matchAll(/var\((--fs-[\w-]+)/g)].map((m) => m[1]!);
   for (const name of [...GROUPS.flatMap(([, text]) => refs(text)), ...[...block.values()].flatMap(refs)]) {
-    if (/^--fs-(font|font-heading|letter-spacing|on-muted|item-[\w-]+)$/.test(name)) continue;
+    if (/^--fs-(font|font-heading|letter-spacing|on-muted|selection-line|item-[\w-]+)$/.test(name)) continue;
     assert.ok(block.has(name), `${name} is read but has no default`);
   }
   assert.ok(!block.has('--fs-font'));
   assert.ok(!block.has('--fs-letter-spacing'));
+  // Left unset, the line follows a `--fs-primary` an app sets on its own, and the ring of a selected event its own color.
+  assert.ok(!block.has('--fs-selection-line'));
+  for (const [name, text] of GROUPS) assert.doesNotMatch(text, /var\(--fs-selection-line(?!,var\(--fs-primary\)\))/, name);
   assert.equal(UI_STYLES[0], 'clean');
 });
 
