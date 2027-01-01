@@ -196,9 +196,13 @@ export interface PertMessages {
   readonly lag: string;
   /** Lag text that is not a work length. */
   readonly notLag: string;
+  /** The letters of lengths and what an elapsed lag's starts with, where `PertOptions.units` and `elapsed` are not given. */
+  readonly units?: DurationUnits;
+  readonly elapsed?: string;
 }
 
-function workText(work: number, day = 480, units: DurationUnits = { w: 'w', d: 'd', h: 'h', m: 'm' }): string {
+const UNITS: DurationUnits = { w: 'w', d: 'd', h: 'h', m: 'm' };
+function workText(work: number, day = 480, units = UNITS): string {
   let rest = Math.abs(Math.round(work));
   const d = Math.floor(rest / day);
   rest -= d * day;
@@ -208,11 +212,13 @@ function workText(work: number, day = 480, units: DurationUnits = { w: 'w', d: '
   return (work < 0 ? '-' : '') + (parts.length ? parts.join(' ') : `0${units.m}`);
 }
 
-export const PERT_MESSAGES: PertMessages = {
+export const PERT_MESSAGES: Required<PertMessages> = {
   duration: workText,
   type: 'Type',
   lag: 'Lag',
   notLag: 'Enter a work length such as 1d 4h, or -2h for a lead',
+  units: UNITS,
+  elapsed: 'e',
   values: (t) => {
     const kind = t.kind === 'summary' ? 'summary, ' : t.kind === 'milestone' ? 'milestone, ' : '';
     if (t.start === undefined && t.end === undefined) return `${kind}not scheduled`;

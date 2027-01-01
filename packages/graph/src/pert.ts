@@ -65,9 +65,9 @@ export interface PertOptions<R> {
    * writes. Default 8 hours, 5 days. Give the Gantt predecessor column's `workDay` so the same text is the same lag.
    */
   readonly workDay?: { readonly hoursPerDay: number; readonly daysPerWeek: number };
-  /** The letters of that text, as the Gantt's `messages.units`; typed text also takes the English ones. Default English. */
+  /** The letters of that text, as the Gantt's `messages.units`; typed text also takes the English ones. Default `messages.units`. */
   readonly units?: DurationUnits;
-  /** What an elapsed lag's unit letter starts with, as the Gantt's `messages.elapsed`. Default `e`, read whatever this says. */
+  /** What an elapsed lag's unit letter starts with, as the Gantt's `messages.elapsed`. Default `messages.elapsed`; `e` is read whatever this says. */
   readonly elapsed?: string;
   /** Places each dated node at its start on a time scale (`options.fields.position`) instead of by `layered`. */
   readonly timeAxis?: PertTimeAxis;
@@ -211,9 +211,11 @@ function predecessorEdges<R>(store: Store<R>, id: (record: R) => Id, field: NonN
 export function pert<R>(store: Store<R>, fields: PertFields<R>, options: PertOptions<R>): PertGraph<R> {
   // Without kinds every task is a plain task, and the schedule refuses a parent that is not a summary.
   if (fields.parent !== undefined && fields.kind === undefined) throw new RangeError('pert: fields.parent needs fields.kind, a parent being a summary task');
-  const { calendar, calendars, units } = options;
+  const { calendar, calendars } = options;
+  const units = options.units ?? options.messages?.units;
+  const elapsed = options.elapsed ?? options.messages?.elapsed;
   const workDay = { basis: 'work', hoursPerDay: 8, daysPerWeek: 5, ...options.workDay } as const;
-  const how: LagText = { hoursPerDay: workDay.hoursPerDay, daysPerWeek: workDay.daysPerWeek, ...(units && { units }), ...(options.elapsed !== undefined && { elapsed: options.elapsed }) };
+  const how: LagText = { hoursPerDay: workDay.hoursPerDay, daysPerWeek: workDay.daysPerWeek, ...(units && { units }), ...(elapsed !== undefined && { elapsed }) };
   const msg = { ...PERT_MESSAGES, ...options.messages };
   const duration = (work: number): string => msg.duration(work, workDay.hoursPerDay * 60, units);
   /** Whether `r` is a task whose length is clock time, which schedules around the clock and names no calendar. */
