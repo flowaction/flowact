@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStore } from '@flowact/data';
-import { wallFields, wallTime, type WallTime, type Weekday } from '@flowact/recurrence';
-import { occurrences, startOfWeek, stepDate, viewRange, type SchedulerPeriod } from '@flowact/scheduler';
+import { wallFields, wallTime, type WallTime } from '@flowact/recurrence';
+import { eventOccurrences, startOfWeek, stepDate, viewRange, type SchedulerPeriod } from '@flowact/scheduler';
 import { isoDateTime, keyField } from '@flowact/time';
 import { DAY, HOUR, at, fmt } from './helpers.ts';
 
@@ -45,11 +45,11 @@ test('next starts at the end; previous ends at the start; the two never share a 
 });
 
 test('the period function gets the component week start', () => {
-  for (const [weekStart, from] of [['MO', '2026-03-02 00:00'], ['SU', '2026-03-01 00:00']] as [Weekday, string][]) {
+  for (const [weekStart, from] of [[1, '2026-03-02 00:00'], [0, '2026-03-01 00:00']] as [number, string][]) {
     const r = viewRange('period', at('2026-03-04'), { weekStart, period: twoWeeks });
-    assert.equal(fmt(r.from), from, weekStart);
+    assert.equal(fmt(r.from), from, String(weekStart));
   }
-  assert.equal(fmt(viewRange('period', at('2026-03-04'), { period: twoWeeks }).from), '2026-03-02 00:00', 'MO without a setting');
+  assert.equal(fmt(viewRange('period', at('2026-03-04'), { period: twoWeeks }).from), '2026-03-02 00:00', 'Monday without a setting');
 });
 
 test('a period that is not whole days holding the date is refused, and the view needs one', () => {
@@ -79,7 +79,7 @@ test('a period over the New York DST start day holds the whole wall day and its 
   const r = viewRange('period', at('2026-03-08 12:00'), { period: day });
   assert.equal(show(r), '2026-03-08 00:00 ~ 2026-03-09 00:00');
   assert.equal(r.to - r.from, 24 * HOUR, 'wall day, though 23 hours elapse in New York');
-  const drawn = occurrences({ records, fields, zone: NY }, r).map((o) => `${o.id} ${fmt(o.start)}`);
+  const drawn = eventOccurrences({ records, fields, zone: NY }, r).map((o) => `${o.id} ${fmt(o.start)}`);
   assert.deepEqual(drawn, ['before 2026-03-08 01:30', 'after 2026-03-08 03:30', 'late 2026-03-08 23:30']);
   assert.equal(fmt(stepDate('period', r.from, 1, { period: day })), '2026-03-09 00:00');
 });

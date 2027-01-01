@@ -28,13 +28,13 @@ function draw(): void {
   } else if (part === 'gantt') {
     const { records, fields: taskFields, columns: taskColumns } = setupOf(null, 1000);
     const store = createStore({ getId: (r) => r.id, records });
-    createGantt(root, { store, fields: taskFields, calendar, calendars, columns: taskColumns, label: 'Tasks', gridWidth: 460, project: { start: PROJECT_START }, today: (PROJECT_START + 4 * 1440) as Minute });
+    createGantt(root, { store, fields: taskFields, calendar, calendars, columns: taskColumns, label: 'Tasks', gridWidth: 460, project: { start: PROJECT_START }, now: () => (PROJECT_START + 4 * 1440) as Minute });
   } else if (part === 'scheduler') {
     const store = createStore<Ev>({ getId: (r) => r.id, records: makeEvents(2000) });
     createScheduler(root, { store, fields, writer: writer(), title: (r) => r.title, view: 'week', date: ANCHOR, now: () => (ANCHOR + 10.5 * 3_600_000) as WallTime, locale: 'en-US', label: 'Team calendar' });
   } else if (part === 'chart') {
     const data = { kind: 'changes', changes: perfChanges().changes, field: 'state', shape: 'line', order: ['open', 'done'], range: RANGE } as const;
-    createChart(root, { data, zone: 'America/New_York', locale: 'en-US', label: 'Open and done records', today: null });
+    createChart(root, { data, zone: 'America/New_York', locale: 'en-US', label: 'Open and done records', today: false });
   } else throw new RangeError(`unknown part ${part}`);
 }
 

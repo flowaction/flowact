@@ -2,7 +2,7 @@
 //   node bench/edit-latency.mjs
 import { createStore } from '@flowact/data';
 import { wallTime } from '@flowact/recurrence';
-import { editOccurrence, occurrences } from '@flowact/scheduler';
+import { editOccurrence, eventOccurrences } from '@flowact/scheduler';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -23,7 +23,7 @@ for (const [rrule, delta] of cases) {
   const start = wallTime(2026, 3, 10, 9);
   const records = createStore({ getId: (r) => r.id, records: [{ id: 's', start, end: start + HOUR, rrule }] });
   const src = { records, fields };
-  const [first] = occurrences(src, { from: start, to: start + DAY });
+  const [first] = eventOccurrences(src, { from: start, to: start + DAY });
   const runs = [];
   for (let i = 0; i < 5; i++) {
     const t0 = performance.now();

@@ -2,11 +2,11 @@ import type { Id } from '@flowact/data';
 import type { Constraint, DatedConstraintType, Minute } from '@flowact/scheduling';
 import type { ItemDragMode } from '@flowact/timeline';
 import type { BaselineSide } from './baseline.ts';
-import type { EditRefusal, RowPlace } from './edit.ts';
+import type { GanttRefusal, RowPlace } from './edit.ts';
 import type { BarInfo, LinkInfo, LoadInfo, SegmentInfo } from './gantt.ts';
 import type { PredecessorProblem } from './predecessors.ts';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits } from '@flowact/time-editor';
-import { formatDuration, formatMinute, type GanttLink } from './tasks.ts';
+import { formatWorkDuration, formatMinute, type GanttLink } from './tasks.ts';
 
 /** Replaceable texts. Dates in them are `formatMinute` text; the scale and the grid's date cells follow `GanttOptions.locale`. */
 /** The marks an output explains in its legend. */
@@ -132,7 +132,7 @@ export interface GanttMessages {
    */
   readonly elapsed?: string;
   /** Also the badge text on the refused bar. `name` resolves task ids in the refusal. */
-  refused(refusal: EditRefusal, name: (id: Id) => string): string;
+  refused(refusal: GanttRefusal, name: (id: Id) => string): string;
   /** A keyboard edit of a task `readOnly` locks. Nothing changes. */
   readOnly(name: string): string;
   /** Also the badge text: a keyboard step or a drop `canDrop` refused. Nothing is written. */
@@ -237,7 +237,7 @@ const linkText = (l: LinkInfo, duration: (work: number) => string, clock: (minut
   `${l.name} (${LINK_WORDS[l.type]}${l.lag ? `, lag ${lagText(l, duration, clock)}` : ''}${l.unscheduled ? ', not scheduled' : ''})`;
 
 /** The default texts, with work lengths written by `duration` and elapsed lags by `clock`. */
-export const messagesWith = (duration: (work: number) => string, clock: (minutes: number) => string = (m) => formatDuration(m, 24 * 60)): Required<GanttMessages> => ({
+export const messagesWith = (duration: (work: number) => string, clock: (minutes: number) => string = (m) => formatWorkDuration(m, 24 * 60)): Required<GanttMessages> => ({
   timeline: 'Timeline',
   splitter: 'Resize grid and timeline',
   bar: (b) =>
@@ -337,4 +337,4 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   },
 });
 
-export const DEFAULT_MESSAGES: Required<GanttMessages> = messagesWith((work) => formatDuration(work));
+export const DEFAULT_MESSAGES: Required<GanttMessages> = messagesWith((work) => formatWorkDuration(work));

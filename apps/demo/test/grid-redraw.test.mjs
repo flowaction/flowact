@@ -94,7 +94,7 @@ const audit = async (tab) =>
 const visibleCenter = (tab, last = false) =>
   tab.evaluate((last) => {
     const g = document.querySelector('.fs-grid').getBoundingClientRect();
-    const pinned = Math.max(...[...document.querySelectorAll('[role=columnheader][data-pin=left]')].map((h) => h.getBoundingClientRect().right));
+    const pinned = Math.max(...[...document.querySelectorAll('[role=columnheader][data-pin=start]')].map((h) => h.getBoundingClientRect().right));
     const inside = (r) => r.left >= pinned && r.right <= g.right - 20 && r.bottom <= g.bottom - 20;
     const heads = [...document.querySelectorAll('[role=columnheader]')].filter((h) => Number(h.getAttribute('aria-colindex')) > 3 && inside(h.getBoundingClientRect()));
     const h = last ? heads.at(-1) : heads[0];

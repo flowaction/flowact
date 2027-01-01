@@ -3,7 +3,8 @@ import type { ColumnState } from './columns.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GridPage } from './rows.ts';
-import type { SheetView } from './sheet.ts';
+import type { Sheet } from '@flowact/export';
+import type { SheetFormat, SheetView } from './sheet.ts';
 import type { GridPivot, PivotBand, pivotPlan, PivotView } from './pivot.ts';
 
 /** What a user made of a grid, as plain data: `JSON.stringify` it, and give it to a new grid as `view`. */
@@ -77,8 +78,8 @@ export type GridState<R> = readonly [
   seen: () => readonly number[],
   /** The rows of every page. */
   whole: DerivedRows,
-  /** What `gridSheet` writes. */
-  sheet: () => SheetView<R>,
+  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode. */
+  sheet: (format: SheetFormat) => Sheet | SheetView<R>,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

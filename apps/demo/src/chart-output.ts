@@ -33,12 +33,12 @@ async function chartOf(): Promise<{ data: ChartData<never>; options: Omit<ChartO
   if (params.has('perf')) {
     const { perfChanges, RANGE } = await import('./chart-perf-data.ts');
     const shape = (params.get('shape') ?? 'line') as 'line' | 'area' | 'bar';
-    return { data: { kind: 'changes', changes: perfChanges().changes, field: 'state', shape, order: ['open', 'done'], range: RANGE }, options: { zone: 'UTC', locale: 'en-US', label: 'Open and done records', today: null } };
+    return { data: { kind: 'changes', changes: perfChanges().changes, field: 'state', shape, order: ['open', 'done'], range: RANGE }, options: { zone: 'UTC', locale: 'en-US', label: 'Open and done records', today: false } };
   }
   if (params.has('values')) {
     const time = keyField<Day>('day', isoDate);
     const data: ChartData<Day> = { kind: 'values', records: days, time, series: [{ label: 'Planned', value: (r) => r.planned }, { label: 'Done', value: (r) => r.done }] };
-    return { data: data as ChartData<never>, options: { zone: 'UTC', locale: 'en-US', label: 'Planned and done', today: null, zoom: params.has('zoom') } };
+    return { data: data as ChartData<never>, options: { zone: 'UTC', locale: 'en-US', label: 'Planned and done', today: false, zoom: params.has('zoom') } };
   }
   return { data: setup.data() as ChartData<never>, options: setup.options };
 }

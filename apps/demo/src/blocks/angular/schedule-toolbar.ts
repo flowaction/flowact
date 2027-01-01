@@ -68,7 +68,7 @@ const TODAY = at(1, 19, 8) as Minute;
           treeColumn="name"
           [gridWidth]="180"
           [zoom]="zoom()"
-          [today]="TODAY"
+          [now]="() => TODAY"
           zone="UTC"
           locale="en-US"
           label="Greenhouse retrofit"

@@ -56,7 +56,7 @@ function show(file: MspdiFile, name: string): void {
       calendar,
       calendars,
       zone: ZONE,
-      today: null,
+      today: false,
       summaryDates: 'stored',
       // `mspdiFields.baselines` is a Gantt baseline field as is; a file with no Baseline element draws none.
       baselines: [0, 1, 2].map((n) => ({ key: String(n), name: `Baseline ${n}` })),

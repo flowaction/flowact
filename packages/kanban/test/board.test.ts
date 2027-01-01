@@ -118,7 +118,7 @@ test('a sorted board moves a card by writing only the column or lane that change
   assert.deepEqual(ok(b.planMove(['a'], { column: 'todo', lane: 'x', index: 3 })).patches, [], 'no reorder inside a cell');
   assert.deepEqual(ok(b.planMove(['h'], { column: 'todo', lane: 'y', index: 0 })).patches, [{ id: 'h', patch: { status: 'todo' } }]);
   assert.deepEqual(ok(b.planMove(['g'], { column: 'done', lane: 'x', index: 0 })).patches, [{ id: 'g', patch: { team: 'x' } }]);
-  assert.equal(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'x', index: 0 })).reason, 'wip', 'WIP limits still hold');
+  assert.equal(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'x', index: 0 })).kind, 'wip', 'WIP limits still hold');
   const plan = ok(b.planMove(['a', 'h'], { column: 'todo', lane: 'x', index: 0 }));
   assert.deepEqual(plan.patches, [{ id: 'h', patch: { status: 'todo', team: 'x' } }], 'a moved card already in the cell is not written');
   applyMove(s, plan);
@@ -155,12 +155,12 @@ test('WIP state per column and per lane cell; the filter hides cards but they st
 
 test('refusals: unknown column, column made from an unknown value, unknown lane, unknown card, blocked WIP', () => {
   const b = deriveBoard(store(cards), config);
-  assert.deepEqual(refusal(b.planMove(['a'], { column: 'nope', lane: 'x', index: 0 })), { reason: 'unknown-column', column: 'nope' });
-  assert.deepEqual(refusal(b.planMove(['a'], { column: 'archived', lane: 'y', index: 0 })), { reason: 'unknown-column', column: 'archived' });
-  assert.deepEqual(refusal(b.planMove(['a'], { column: 'todo', lane: 'z', index: 0 })), { reason: 'unknown-lane', lane: 'z' });
-  assert.deepEqual(refusal(b.planMove(['a', 'zz'], { column: 'todo', lane: 'x', index: 0 })), { reason: 'unknown-card', id: 'zz' });
-  assert.deepEqual(refusal(b.planMove(['a'], { column: 'doing', lane: 'x', index: 0 })), { reason: 'wip', scope: 'cell', column: 'doing', lane: 'x', limit: 1, count: 2 });
-  assert.deepEqual(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'y', index: 0 })), { reason: 'wip', scope: 'column', column: 'doing', lane: 'y', limit: 3, count: 4 });
+  assert.deepEqual(refusal(b.planMove(['a'], { column: 'nope', lane: 'x', index: 0 })), { kind: 'unknown-column', column: 'nope' });
+  assert.deepEqual(refusal(b.planMove(['a'], { column: 'archived', lane: 'y', index: 0 })), { kind: 'unknown-column', column: 'archived' });
+  assert.deepEqual(refusal(b.planMove(['a'], { column: 'todo', lane: 'z', index: 0 })), { kind: 'unknown-lane', lane: 'z' });
+  assert.deepEqual(refusal(b.planMove(['a', 'zz'], { column: 'todo', lane: 'x', index: 0 })), { kind: 'unknown-card', id: 'zz' });
+  assert.deepEqual(refusal(b.planMove(['a'], { column: 'doing', lane: 'x', index: 0 })), { kind: 'wip', scope: 'cell', column: 'doing', lane: 'x', limit: 1, count: 2 });
+  assert.deepEqual(refusal(b.planMove(['a', 'b'], { column: 'doing', lane: 'y', index: 0 })), { kind: 'wip', scope: 'column', column: 'doing', lane: 'y', limit: 3, count: 4 });
   ok(b.planMove(['a'], { column: 'doing', lane: 'y', index: 0 }));
   ok(b.planMove(['f'], { column: 'doing', lane: 'y', index: 1 }));
 });
@@ -296,13 +296,13 @@ test('applyMove refuses a stale plan instead of throwing or overwriting, and a f
     const plan = ok(deriveBoard(s, config).planMove(['a'], { column: 'done', lane: 'y', index: 1 }));
     change(s);
     const after = s.ids().map((id) => s.get(id));
-    assert.deepEqual(applyMove(s, plan), { ok: false, refusal: { reason: 'stale' } }, why);
+    assert.deepEqual(applyMove(s, plan), { ok: false, refusal: { kind: 'stale' } }, why);
     assert.deepEqual(s.ids().map((id) => s.get(id)), after, `${why}: store untouched`);
     const again = deriveBoard(s, config).planMove(['a'], { column: 'done', lane: 'y', index: 1 });
     return { s, again };
   };
   const deleted = stale((s) => s.transact((d) => d.remove('a')), 'planned card deleted');
-  assert.deepEqual(refusal(deleted.again), { reason: 'unknown-card', id: 'a' });
+  assert.deepEqual(refusal(deleted.again), { kind: 'unknown-card', id: 'a' });
 
   const moved = stale((s) => s.transact((d) => d.update('a', { status: 'doing', team: 'y' })), 'planned card moved by someone else');
   assert.ok(applyMove(moved.s, ok(moved.again)).ok);
@@ -318,7 +318,7 @@ test('applyMove refuses a stale plan instead of throwing or overwriting, and a f
   const fromPlain = ok(deriveBoard(plain, config).planMove(['h'], { column: 'done', lane: 'y', index: 0 }));
   assert.equal(fromPlain.version, null);
   const s = store(cards.filter((c) => c.id !== 'h'));
-  assert.deepEqual(applyMove(s, fromPlain), { ok: false, refusal: { reason: 'stale' } }, 'a source without a version still refuses a missing card');
+  assert.deepEqual(applyMove(s, fromPlain), { ok: false, refusal: { kind: 'stale' } }, 'a source without a version still refuses a missing card');
 });
 
 test('planRebalance gives a cell short even keys in the same order', () => {
@@ -328,7 +328,7 @@ test('planRebalance gives a cell short even keys in the same order', () => {
   const b = deriveBoard(s, config);
   assert.deepEqual(b.cell('todo', 'x')!.ids, ['b', 'd', 'a', 'c']);
   assert.deepEqual(b.cell('todo', 'x')!.ids.map((id) => s.get(id)!.order), evenKeys(4));
-  assert.deepEqual(refusal(b.planRebalance('todo', 'q')), { reason: 'unknown-lane', lane: 'q' });
+  assert.deepEqual(refusal(b.planRebalance('todo', 'q')), { kind: 'unknown-lane', lane: 'q' });
 });
 
 /** Whole-number ranks in base 10, ordered by value: "9" before "10". */
@@ -470,15 +470,15 @@ for (const filtered of [false, true]) {
         const breach = (colIn > 0 && limit?.max !== undefined && colCount + colIn > limit.max) || (cellIn > 0 && limit?.perLane?.get(lane) !== undefined && cellCount + cellIn > limit.perLane.get(lane)!);
 
         if (!COLUMNS.includes(column)) {
-          assert.equal(refusal(plan).reason, 'unknown-column');
+          assert.equal(refusal(plan).kind, 'unknown-column');
           continue;
         }
         if (!LANES.includes(lane)) {
-          assert.equal(refusal(plan).reason, 'unknown-lane');
+          assert.equal(refusal(plan).kind, 'unknown-lane');
           continue;
         }
         if (breach && limit?.policy === 'block') {
-          assert.equal(refusal(plan).reason, 'wip', `seed ${seed} step ${step}`);
+          assert.equal(refusal(plan).kind, 'wip', `seed ${seed} step ${step}`);
           hits.wip++;
           continue;
         }

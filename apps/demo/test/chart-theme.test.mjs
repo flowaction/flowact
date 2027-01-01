@@ -37,7 +37,7 @@ async function open() {
       chart: createChart(document.getElementById('chart'), {
         data: { kind: 'records', records: [0, 3 * DAY], time: { read: (r) => ({ wall: r, dateOnly: true }) } },
         rangeButtons: [{ from: 0, to: 7 * DAY, label: 'Week' }],
-        today: 0,
+        now: () => 0,
       }),
     };
     document.querySelector('#chart .fs-chart-ranges button').click();

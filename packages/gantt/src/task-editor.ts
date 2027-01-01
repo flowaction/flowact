@@ -58,7 +58,7 @@ export interface TaskEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' | 's
   /** The work day a work length's `d` and `w` count with, as the grid's duration cells use. */
   readonly workDay: { readonly hoursPerDay: number; readonly daysPerWeek: number };
   readonly messages: Required<GanttMessages>;
-  readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+  readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
   /**
    * The Gantt's predecessor column, when its `columns` hold one that writes. The dialog reads and writes the links
    * through it, so the cell and the dialog name the same tasks; without one the dialog shows no predecessor field.
@@ -167,7 +167,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     ...(io.calendarSystem !== undefined && { calendarSystem: io.calendarSystem }),
     ...(io.weekStart !== undefined && { weekStart: io.weekStart }),
     dateOnly: io.dateOnly,
-    messages: { ...io.timeMessages },
+    messages: { ...io.timeEditorMessages },
   };
   const slot = doc.createElement('div');
   slot.className = 'fs-gantt-time-fields';
@@ -187,7 +187,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
           label: msg.durationColumn,
           value: io.duration ?? null,
           ...(io.elapsed ? { basis: 'elapsed' as const } : { basis: 'work' as const, ...io.workDay }),
-          messages: { ...io.timeMessages },
+          messages: { ...io.timeEditorMessages },
       });
   duration?.element.classList.add('fs-gantt-field');
 

@@ -25,10 +25,6 @@ export interface DaySegment {
     readonly continuesAfter: boolean;
 }
 
-export interface EditRefusal {
-    readonly refused: 'unshiftable-rule' | 'rdate';
-}
-
 export type EditScope = 'this' | 'following' | 'all';
 
 export interface EventContent<R> {
@@ -128,9 +124,9 @@ export interface LaneMore {
 }
 
 export type MonthGridOptions = {
-    readonly weekStart?: Weekday;
+    readonly weekStart?: number;
     readonly maxLanes?: number;
-    readonly hiddenWeekdays?: readonly Weekday[];
+    readonly hiddenWeekdays?: readonly number[];
 } & ({
     readonly year: number;
     readonly month: number;
@@ -179,7 +175,7 @@ export type PatchOp<R> = {
 };
 
 export interface RangeOptions {
-    readonly weekStart?: Weekday;
+    readonly weekStart?: number;
     readonly agendaDays?: number;
     readonly period?: SchedulerPeriod;
     readonly calendarSystem?: string;
@@ -226,16 +222,16 @@ export interface ResourceRowsOptions {
     readonly fill?: number;
 }
 
-export interface Scheduler {
-    readonly view: SchedulerView;
-    readonly date: WallTime;
-    readonly range: WallRange;
-    readonly rangeTitle: string;
+export interface Scheduler<R = unknown> {
+    getView(): SchedulerView;
+    getDate(): WallTime;
+    getRange(): WallRange;
+    getRangeTitle(): string;
     update(): void;
     setView(view: SchedulerView): void;
     setDate(date: WallTime): void;
     setCalendars(next: SchedulerCalendars): void;
-    setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+    setFilter(filter: ((record: R) => boolean) | undefined): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
     today(): void;
@@ -269,7 +265,7 @@ export interface SchedulerGridViewContext<R> {
     readonly zone: string;
     readonly label: string;
     readonly columnState: ColumnState | undefined;
-    readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+    readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
     readonly dateGrid: TimeEditorOptions['dateGrid'];
     readonly segmentedInput: TimeEditorOptions['segmentedInput'];
     readonly locale: string | undefined;
@@ -390,8 +386,8 @@ export interface SchedulerOptions<R, U = unknown> {
     };
     readonly views?: readonly SchedulerView[];
     readonly date?: WallTime;
-    readonly weekStart?: Weekday;
-    readonly hiddenWeekdays?: readonly Weekday[];
+    readonly weekStart?: number;
+    readonly hiddenWeekdays?: readonly number[];
     readonly period?: SchedulerPeriod;
     readonly zone?: string;
     readonly now?: () => WallTime;
@@ -435,7 +431,11 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly onDateChange?: (date: WallTime) => void;
 }
 
-export type SchedulerPeriod = (date: WallTime, weekStart: Weekday) => WallRange;
+export type SchedulerPeriod = (date: WallTime, weekStart: number) => WallRange;
+
+export interface SchedulerRefusal {
+    readonly kind: 'unshiftable-rule' | 'rdate';
+}
 
 export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly records: RowSource<U> & {
@@ -487,7 +487,7 @@ export interface TimeGridOptions {
     readonly days: number;
     readonly minDuration?: number;
     readonly maxColumns?: number;
-    readonly hiddenWeekdays?: readonly Weekday[];
+    readonly hiddenWeekdays?: readonly number[];
     readonly hours?: {
         readonly from: number;
         readonly to: number;
@@ -524,31 +524,31 @@ export declare function agenda(occs: readonly Occurrence[], range: WallRange): A
 
 export declare function applyPatch<R>(draft: Draft<R>, ops: readonly PatchOp<R>[]): void;
 
-export declare function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler;
+export declare function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler<R>;
 
 export declare function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: 'this' | 'all'): PatchOp<R>[];
-export declare function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal;
+export declare function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | SchedulerRefusal;
 
 export declare function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: {
     readonly rrule: string | null;
     readonly exdate: readonly WallTime[];
-}): PatchOp<R>[] | EditRefusal;
+}): PatchOp<R>[] | SchedulerRefusal;
 
-export declare function monthGrid(occs: readonly Occurrence[], options: MonthGridOptions): MonthWeek[];
-
-export declare function occurrences<R>(source: EventSource<R>, window: WallRange, options?: {
+export declare function eventOccurrences<R>(source: EventSource<R>, window: WallRange, options?: {
     readonly held?: boolean;
 }): Occurrence[];
+
+export declare function monthGrid(occs: readonly Occurrence[], options: MonthGridOptions): MonthWeek[];
 
 export declare function resourceRows(occs: readonly Occurrence[], options: ResourceRowsOptions): ResourceRow[];
 
 export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]): SchedulerGridView<R>;
 
-export declare function schedulerScene<R = unknown>(scheduler: Scheduler, options: SchedulerSceneOptions<R>): Scene;
+export declare function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene;
 
-export declare function schedulerSheet<R = unknown>(scheduler: Scheduler, options?: SheetOptions<R>): Sheet;
+export declare function schedulerSheet<R>(scheduler: Scheduler<R>, options?: Omit<SheetOptions<R>, 'format'>): Sheet;
 
-export declare function startOfWeek(t: WallTime, weekStart?: Weekday): WallTime;
+export declare function startOfWeek(t: WallTime, weekStart?: number): WallTime;
 
 export declare function stepDate(view: SchedulerView, date: WallTime, dir: 1 | -1, options?: RangeOptions): WallTime;
 

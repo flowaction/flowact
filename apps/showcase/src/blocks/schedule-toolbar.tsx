@@ -28,7 +28,7 @@ export default function ScheduleToolbar() {
         </Toolbar>
         <ToggleGroup label="Zoom" items={ZOOMS} value={[zoom]} onChange={([next]) => next && setZoom(next)} variant="segmented" emptiable={false} />
       </Stack>
-      <div style={{ height: 340 }}><Gantt<Task> ref={gantt} store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom={zoom} today={TODAY} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div>
+      <div style={{ height: 340 }}><Gantt<Task> ref={gantt} store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom={zoom} now={() => TODAY} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div>
     </Stack>
   );
 }

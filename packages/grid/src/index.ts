@@ -15,7 +15,7 @@ export type { FilterPanel, FilterPanelOptions } from './filter-panel.ts';
 export { createFilterPanel } from './filter-panel.ts';
 export type { PivotPanel, PivotPanelOptions } from './pivot-panel.ts';
 export { createPivotPanel } from './pivot-panel.ts';
-export type { CellRange, GridQuerySelection, GridSelection } from './selection.ts';
+export type { CellRange, GridQuerySelection, GridSelection, GridSelectionInput } from './selection.ts';
 export { EMPTY_SELECTION } from './selection.ts';
 export type { SelectedLine, SelectedSeries } from './series.ts';
 export { selectedSeries } from './series.ts';

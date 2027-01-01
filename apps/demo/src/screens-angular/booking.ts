@@ -25,7 +25,7 @@ import { eventFields } from '../screens/events.ts';
         </div>
       </form>
       <div class="screen-fill">
-        <fs-scheduler [store]="store" [fields]="fields" [writer]="writer" [title]="title" [hours]="hours" [views]="['day', 'week']" view="week" [hiddenWeekdays]="['SA', 'SU']" [date]="shown()" locale="en-US" label="Meeting room" />
+        <fs-scheduler [store]="store" [fields]="fields" [writer]="writer" [title]="title" [hours]="hours" [views]="['day', 'week']" view="week" [hiddenWeekdays]="[6, 0]" [date]="shown()" locale="en-US" label="Meeting room" />
       </div>
     </div>
   `,

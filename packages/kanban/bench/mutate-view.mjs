@@ -10,7 +10,7 @@ const demo = fileURLToPath(new URL('../../../apps/demo/', import.meta.url));
 const file = `${dir}src/view.ts`;
 const orig = readFileSync(file, 'utf8');
 const mutations = [
-  ['give up on the first stale plan', "applied.refusal.reason !== 'stale' || attempt > 0", 'true'],
+  ['give up on the first stale plan', "applied.refusal.kind !== 'stale' || attempt > 0", 'true'],
   ['no focus restore after a store change', 'if (target && doc.activeElement !== target) target.focus', 'if (false) target.focus'],
   ['Shift click acts as a plain click', "e.shiftKey ? 'range' : 'replace'", "'replace'"],
   ['ignore store changes', 'refreshFrame = win.requestAnimationFrame(refresh);', ''],

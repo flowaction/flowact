@@ -100,6 +100,7 @@ if (new URLSearchParams(location.search).get('shape') === 'nested') {
   const demo: KanbanDemo = {
     filter: (text) => kanban.setFilter(titleFilter(text)),
     selection: (ids) => kanban.setSelection(ids),
+    collapsed: (next) => kanban.setCollapsed(next),
     columns: (columns) => kanban.setColumns(columns),
     lanes: (lanes) => kanban.setLanes(lanes),
     cardHeight: (px) => kanban.setCardHeight(px),

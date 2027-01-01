@@ -7,7 +7,7 @@
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
-import type { Grid, PlainGrid } from './grid.ts';
+import type { PlainGrid } from './grid.ts';
 import type { GridMessages } from './messages.ts';
 import { STATE } from './state.ts';
 
@@ -36,6 +36,8 @@ export interface SheetCellContext<R> {
 }
 
 export interface SheetOptions<R> {
+  /** Which writer the sheet is for. Default 'xlsx'. */
+  readonly format?: SheetFormat;
   /** The columns to write, in this order. The visible columns in display order when absent; an empty list is a RangeError. */
   readonly columns?: readonly SheetColumn[];
   /** Style of each record cell, laid over the cell's own (a date-time cell's format, the column's `format`). */
@@ -114,14 +116,14 @@ interface Out<R> extends SheetColumn {
 const outColumns = <R>(view: SheetView<R>, columns: readonly SheetColumn[]): Out<R>[] =>
   columns.map((c) => {
     const found = view.column(c.id);
-    if (!found) throw new RangeError(`getSheet: no column ${JSON.stringify(c.id)}`);
+    if (!found) throw new RangeError(`gridSheet: no column ${JSON.stringify(c.id)}`);
     return { ...c, col: found[0], setting: found[1] };
   });
 
 export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: SheetOptions<R> = {}): Sheet {
   const { derived } = view;
   const screen = outColumns(view, view.shown.map((id) => ({ id })));
-  if (options.columns?.length === 0) throw new RangeError('getSheet: no columns');
+  if (options.columns?.length === 0) throw new RangeError('gridSheet: no columns');
   const out = options.columns ? outColumns(view, options.columns) : screen;
   const cols = out.map((o) => o.col);
   const tree = cols.findIndex((c) => c.id === view.treeId);
@@ -173,7 +175,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
-  const left = out.findIndex((o) => o.setting.pin !== 'left' || o.setting.hidden);
+  const left = out.findIndex((o) => o.setting.pin !== 'start' || o.setting.hidden);
   return {
     name: view.name,
     rows,
@@ -183,11 +185,31 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   };
 }
 
-/** What `Grid.getSheet` gives, for a grid that `createPlainGrid` made, which has no such method. */
-export function gridSheet<R>(grid: PlainGrid<R>, format: SheetFormat, options?: SheetOptions<R>): Sheet {
+/**
+ * What the grid shows, as a `@flowact/export` sheet for `toCsv(sheet.rows)` or `toXlsx({ sheets: [sheet] })`:
+ * a bold header row, every derived row in display order (sort, filter, and collapse applied, scrolled out or not)
+ * over the visible columns, and the summary row. Record cells hold the value (the `format` text when the column has
+ * one); a date column's ISO value becomes ISO 8601 text for 'csv' and a date or date-time cell for 'xlsx', in the
+ * grid's zone. A group row holds its label in the first cell and its outline level; the summary row holds each
+ * aggregate as a value. The sheet is named after `label`, freezes the header row and the start-pinned columns, and
+ * takes the column widths. Throws in range mode, where the grid holds only the loaded rows.
+ *
+ * `options.columns` picks the columns, visible or hidden, in its order, each with its own header text and number
+ * format; the freeze then covers the leading columns pinned at the start on screen. `options.style` styles each record cell,
+ * such as a fill and a text colour. Group rows keep the label the grid shows. Throws a RangeError for an unknown id.
+ *
+ * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
+ * lines in display order with their tree level, and the total line. Row header cells hold the labels on screen; value
+ * cells hold each aggregate as the summary row does. A pivot refused as too large gives one cell, the refusal. A
+ * pivot's sheet takes no options.
+ *
+ * `options.format` is 'xlsx' unless given. A separate export, so a grid alone does not carry it.
+ */
+export function gridSheet<R>(grid: PlainGrid<R>, options: SheetOptions<R> = {}): Sheet {
+  if (typeof options !== 'object') throw new TypeError("gridSheet takes the format in its options: { format: 'csv' }");
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridSheet takes a grid that createGrid or createPlainGrid made');
-  const state = read();
-  // A pivot and range mode are of `createGrid` alone, which has the answer for both.
-  return state[6] || state[11] ? (grid as Grid<R>).getSheet(format, options) : sheetOf(state[17]() as SheetView<R>, format, options);
+  const { format = 'xlsx' } = options;
+  const sheet = read()[17](format) as Sheet | SheetView<R>;
+  return 'rows' in sheet ? sheet : sheetOf(sheet, format, options);
 }

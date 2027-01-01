@@ -81,7 +81,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() label?: string | undefined;
   /** Replaces some or all of the view's `DEFAULT_MESSAGES`. A change recreates the view. */
   @Input() messages?: TimelineViewOptions<R, L, P>['messages'];
-  @Input() timeMessages?: TimelineViewOptions<R, L, P>['timeMessages'];
+  @Input() timeEditorMessages?: TimelineViewOptions<R, L, P>['timeEditorMessages'];
   /** The editor's date grid. See `TimelineViewOptions.dateGrid`. A change recreates the view. */
   @Input() dateGrid?: TimelineViewOptions<R, L, P>['dateGrid'];
   /** The date and time inputs as the suite's own sections. See `TimelineViewOptions.segmentedInput`. A change recreates the view. */
@@ -91,7 +91,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() selection?: readonly Id[] | undefined;
 
   @Output() readonly presetChange = new EventEmitter<TimelinePreset>();
-  @Output() readonly dateChange: EventEmitter<TimelineEngine['date']> = new EventEmitter();
+  @Output() readonly dateChange: EventEmitter<ReturnType<TimelineEngine['getDate']>> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
@@ -102,7 +102,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @ContentChild(TimelineViewTooltip) tooltip?: TimelineViewTooltip<R>;
 
   /** The view instance, from view init until destroy. */
-  engine: TimelineEngine | null = null;
+  engine: TimelineEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
@@ -123,8 +123,8 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
     // One draw for a change of an option or a new inline function; none for any other change detection.
     if ([...UPDATE, ...LIVE].some((k) => changes[k])) view.update(picked(this, UPDATE));
     // An input that follows the user's navigation through presetChange or dateChange is already shown.
-    if (changes['preset'] && this.preset !== undefined && this.preset !== view.preset) view.setPreset(this.preset);
-    if (changes['date'] && this.date !== undefined && this.date !== view.date) view.setDate(this.date);
+    if (changes['preset'] && this.preset !== undefined && this.preset !== view.getPreset()) view.setPreset(this.preset);
+    if (changes['date'] && this.date !== undefined && this.date !== view.getDate()) view.setDate(this.date);
     // A change that builds the same calendar again passes a new object; the view reads what it holds.
     if (changes['calendar']) view.setCalendars({ ...(this.calendar && { calendar: this.calendar }) });
     if (changes['filter']) view.setFilter(this.filter);

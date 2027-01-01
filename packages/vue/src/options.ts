@@ -136,7 +136,6 @@ export const GRID = {
   rowHeight: 'recreate',
   headerWrap: 'recreate',
   // A cap the host shares with a pane of its own beside the grid, as the Gantt does: no wrapper passes one.
-  rowCap: 'initial',
   label: 'recreate',
   messages: 'recreate',
   icons: 'recreate',
@@ -173,7 +172,7 @@ export const GRID = {
   locale: 'recreate',
   hourCycle: 'recreate',
   calendarSystem: 'recreate',
-  timeMessages: 'recreate',
+  timeEditorMessages: 'recreate',
   dateGrid: 'recreate',
   segmentedInput: 'recreate',
   weekStart: 'recreate',
@@ -243,6 +242,7 @@ export const GANTT = {
   unloaded: 'update',
   conflictChoices: 'update',
   project: 'update',
+  now: 'live',
   today: 'update',
   statusDate: 'setter',
   statusDates: 'update',
@@ -336,6 +336,7 @@ export const SCHEDULER = {
 export const KANBAN = {
   store: 'recreate',
   card: 'initial',
+  collapsed: 'setter',
   cardHeight: 'setter',
   laneHeight: 'recreate',
   columnWidth: 'recreate',
@@ -376,7 +377,7 @@ export const KANBAN = {
   onDragCancel: 'callback',
   onMove: 'callback',
   onMoveRefused: 'callback',
-  onCollapseChange: 'callback',
+  onCollapsedChange: 'callback',
 } as const satisfies Table<KanbanOptions<unknown>>;
 
 export const TIMELINE_VIEW = {
@@ -410,7 +411,7 @@ export const TIMELINE_VIEW = {
   toolbar: 'recreate',
   label: 'recreate',
   messages: 'recreate',
-  timeMessages: 'recreate',
+  timeEditorMessages: 'recreate',
   dateGrid: 'recreate',
   segmentedInput: 'recreate',
   icons: 'recreate',
@@ -432,6 +433,7 @@ export const CHART = {
   label: 'recreate',
   messages: 'recreate',
   icons: 'recreate',
+  now: 'live',
   today: 'recreate',
   areas: 'setter',
   rangeButtons: 'setter',

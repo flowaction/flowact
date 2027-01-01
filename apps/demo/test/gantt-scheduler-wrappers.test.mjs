@@ -339,8 +339,8 @@ const schedulerSnapshot = (tab) =>
       label: root.getAttribute('aria-label'),
       heading: root.querySelector('h2').textContent,
       pressed: root.querySelector('[data-view][aria-pressed=true]').dataset.view,
-      view: window.scheduler.view,
-      date: window.scheduler.date,
+      view: window.scheduler.getView(),
+      date: window.scheduler.getDate(),
       cells: [...root.querySelectorAll('[role=gridcell]')].map((c) => c.getAttribute('aria-label') ?? c.textContent),
       events,
     };
@@ -474,14 +474,14 @@ describe('scheduler', { skip }, () => {
       const tab = await open('scheduler', fw, '?content=app');
       const run = {};
       for (const view of ['week', 'month', 'agenda']) {
-        await tab.evaluate((view) => window.demo.show(view, window.scheduler.date), view);
+        await tab.evaluate((view) => window.demo.show(view, window.scheduler.getDate()), view);
         await frames(tab);
         run[view] = await eventContents(tab);
       }
       await tab.evaluate(() => (document.querySelector('.fs-sched [role=list]').scrollTop = 2000));
       await frames(tab);
       run.agendaScrolled = await eventContents(tab);
-      await tab.evaluate(() => window.demo.show('week', window.scheduler.date));
+      await tab.evaluate(() => window.demo.show('week', window.scheduler.getDate()));
       await frames(tab);
       await tab.evaluate(() => window.demo.unmount());
       await frames(tab);
@@ -508,10 +508,10 @@ describe('scheduler', { skip }, () => {
       await tab.click('.fs-sched-bar [aria-label="Next month"]');
       await tab.click('.fs-sched-bar button:text-is("Today")');
       await frames(tab);
-      const picked = await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date }));
+      const picked = await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate() }));
       await tab.evaluate((date) => window.demo.show('day', date), at(3));
       await frames(tab);
-      runs[fw] = { picked, log: await tab.evaluate(() => window.navLog), shown: await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date })) };
+      runs[fw] = { picked, log: await tab.evaluate(() => window.navLog), shown: await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate() })) };
       assert.deepEqual(await sameRoot(tab, '.fs-sched'), { same: true, added: 0 }, `${fw}: navigation kept the scheduler`);
       assert.deepEqual(tab.errors, [], fw);
       await tab.close();
@@ -547,7 +547,7 @@ describe('scheduler', { skip }, () => {
     const t = { id: 't', title: 'Tuesday', start: at(1, 9), end: at(1, 10) };
     const shownDays = () => [...document.querySelectorAll('.fs-sched-dayhead')].filter((h) => h.checkVisibility()).map((h) => h.getAttribute('aria-label'));
     for (const fw of FRAMEWORKS) {
-      const tab = await open('scheduler', fw, '?events=0&hide=WE,SA,SU');
+      const tab = await open('scheduler', fw, '?events=0&hide=3,6,0');
       await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [fs, sat, f, t]);
       await frames(tab);
       const run = {};
@@ -614,7 +614,7 @@ describe('scheduler', { skip }, () => {
     });
     const press = (label) => [...document.querySelectorAll('.fs-sched button')].find((b) => b.getAttribute('aria-label') === label || b.textContent === label).click();
     for (const fw of FRAMEWORKS) {
-      const tab = await open('scheduler', fw, '?events=0&period=4&hide=WE&groups');
+      const tab = await open('scheduler', fw, '?events=0&period=4&hide=3&groups');
       await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [mon, wed, trip, fri]);
       await tab.evaluate(press, 'Period');
       await frames(tab);
@@ -648,7 +648,7 @@ describe('scheduler', { skip }, () => {
     const toMidnight = { id: 'late', title: 'Late call', start: at(1, 22), end: at(2) };
     const trip = { id: 'trip', title: 'Flight', start: at(3, 9), end: at(3, 10), group: 'trips' };
     for (const fw of FRAMEWORKS) {
-      const tab = await open('scheduler', fw, '?events=0&hide=SA,SU&groups');
+      const tab = await open('scheduler', fw, '?events=0&hide=6,0&groups');
       await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [across, toMidnight, trip]);
       await tab.evaluate(() => [...document.querySelectorAll('.fs-sched button')].find((b) => b.textContent === 'Year').click());
       await frames(tab);
@@ -712,13 +712,13 @@ describe('scheduler', { skip }, () => {
           run.month = await tab.evaluate(() => {
             const parts = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
             const part = (t) => Object.fromEntries(parts.formatToParts(t).map((p) => [p.type, p.value]));
-            const { from } = window.scheduler.range;
-            const month = part(window.scheduler.date).month;
+            const { from } = window.scheduler.getRange();
+            const month = part(window.scheduler.getDate()).month;
             const cells = [...document.querySelectorAll('.fs-sched-cell')].map((c, i) => {
               const p = part(from + i * 86_400_000);
               return [c.querySelector('.fs-sched-num [aria-hidden]').textContent, c.hasAttribute('data-out'), p.day, p.month !== month];
             });
-            return { title: document.querySelector('.fs-sched h2').textContent, want: new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', month: 'long', year: 'numeric' }).format(window.scheduler.date), cells };
+            return { title: document.querySelector('.fs-sched h2').textContent, want: new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', month: 'long', year: 'numeric' }).format(window.scheduler.getDate()), cells };
           });
           await tab.evaluate((d) => window.demo.show('year', d), at(0));
           await frames(tab);
@@ -732,7 +732,7 @@ describe('scheduler', { skip }, () => {
               const last = Number([...box.querySelectorAll('[data-day]')].at(-1).dataset.day);
               return { head: [box.querySelector('h3').textContent, name.format(first)], days, before: part(first - 86_400_000).month, after: part(last + 86_400_000).day };
             });
-            const year = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric' }).format(window.scheduler.range.from);
+            const year = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', year: 'numeric' }).format(window.scheduler.getRange().from);
             return { title: document.querySelector('.fs-sched h2').textContent, want: year, months };
           });
         }
@@ -791,7 +791,7 @@ describe('scheduler', { skip }, () => {
       }, i);
     const focused = (tab) => tab.evaluate(() => document.activeElement.dataset.nav === 'slot' ? `box ${document.activeElement.querySelector('.fs-sched-sr').textContent}` : document.activeElement.firstChild.textContent);
     for (const fw of FRAMEWORKS) {
-      const tab = await open('scheduler', fw, '?events=0&hide=SA,SU&groups');
+      const tab = await open('scheduler', fw, '?events=0&hide=6,0&groups');
       await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [standup, offsite, review, sat, trip]);
       await tab.evaluate(() => [...document.querySelectorAll('.fs-sched button')].find((b) => b.textContent === 'Week agenda').click());
       await frames(tab);
@@ -891,7 +891,7 @@ describe('scheduler', { skip }, () => {
       }, selector);
     const focused = (tab) => tab.evaluate(() => document.activeElement.querySelector('.fs-sched-sr')?.textContent ?? document.activeElement.getAttribute('aria-label'));
     for (const fw of FRAMEWORKS) {
-      const tab = await open('scheduler', fw, '?events=0&hide=SA,SU&groups');
+      const tab = await open('scheduler', fw, '?events=0&hide=6,0&groups');
       await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [standup, night, offsite, review, sat, trip]);
       await tab.evaluate(() => [...document.querySelectorAll('.fs-sched button')].find((b) => b.textContent === 'Day timeline').click());
       await frames(tab);
@@ -1066,7 +1066,7 @@ describe('scheduler', { skip }, () => {
 
   test('a view change that fails leaves the view, date, and range as they were; period and grid need their options', async () => {
     const tab = await open('scheduler', 'vanilla', '?events=0');
-    const was = await tab.evaluate(() => ({ view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched h2').textContent }));
+    const was = await tab.evaluate(() => ({ view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched h2').textContent }));
     for (const view of ['period', 'grid']) {
       const after = await tab.evaluate((v) => {
         let error = null;
@@ -1075,7 +1075,7 @@ describe('scheduler', { skip }, () => {
         } catch (e) {
           error = e.constructor.name;
         }
-        return { error, view: window.scheduler.view, date: window.scheduler.date, range: window.scheduler.range, title: document.querySelector('.fs-sched h2').textContent };
+        return { error, view: window.scheduler.getView(), date: window.scheduler.getDate(), range: window.scheduler.getRange(), title: document.querySelector('.fs-sched h2').textContent };
       }, view);
       assert.deepEqual(after, { error: 'TypeError', ...was }, view);
     }
@@ -1168,14 +1168,7 @@ describe('scheduler', { skip }, () => {
     assert.deepEqual(runs, Object.fromEntries(WRAPPERS.map((fw) => [fw, want])), JSON.stringify(runs));
   });
 
-  test('a hiddenWeekdays value that is not a weekday does not count toward hiding all seven', async () => {
-    const tab = await open('scheduler', 'vanilla', '?events=0&hide=MO,TU,WE,TH,FR,SA,XX');
-    assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('.fs-sched-dayhead')].filter((h) => h.checkVisibility()).map((h) => h.getAttribute('aria-label'))), ['Sunday, March 22, 2026']);
-    assert.deepEqual(tab.errors, []);
-    await tab.close();
-  });
-
-  test('hiddenWeekdays hiding all seven weekdays throws RangeError and draws nothing; six and a value that is not a weekday make a scheduler', async () => {
+  test('hiddenWeekdays hiding all seven weekdays throws RangeError and draws nothing; so does a value that is not a weekday; six make a scheduler', async () => {
     const tab = await open('scheduler', 'vanilla', '?events=0');
     const make = (hidden) =>
       tab.evaluate((hidden) => {
@@ -1190,9 +1183,10 @@ describe('scheduler', { skip }, () => {
         }
       }, hidden);
     const all = { error: 'RangeError: hiddenWeekdays must leave a weekday shown', drawn: 0 };
-    assert.deepEqual(await make(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']), all);
-    assert.deepEqual(await make(['SU', 'SA', 'FR', 'TH', 'WE', 'TU', 'MO', 'MO']), all, 'any order, repeats');
-    assert.deepEqual(await make(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'XX']), { error: null, drawn: 0 }, 'six real weekdays and one other value: made, then destroyed');
+    assert.deepEqual(await make([0, 1, 2, 3, 4, 5, 6]), all);
+    assert.deepEqual(await make([6, 5, 4, 3, 2, 1, 0, 0]), all, 'any order, repeats');
+    assert.deepEqual(await make(['SA', 'SU']), { error: 'RangeError: hiddenWeekdays must be 0..6: SA', drawn: 0 });
+    assert.deepEqual(await make([1, 2, 3, 4, 5, 6]), { error: null, drawn: 0 }, 'six weekdays: made, then destroyed');
     assert.deepEqual(tab.errors, []);
     await tab.close();
   });
@@ -1200,7 +1194,7 @@ describe('scheduler', { skip }, () => {
   test('a hidden weekday today puts the grid Tab stop on the nearest shown day in the week and month views', async () => {
     const stops = () => [...document.querySelectorAll('.fs-sched-main [tabindex="0"]')].map((e) => e.getAttribute('aria-label') ?? e.querySelector('.fs-sched-sr')?.textContent);
     const runs = {};
-    for (const hide of ['MO', 'MO,TU']) {
+    for (const hide of ['1', '1,2']) {
       const tab = await open('scheduler', 'vanilla', `?events=0&hide=${hide}`);
       runs[hide] = { week: await tab.evaluate(stops) };
       await tab.evaluate((date) => window.demo.show('month', date), at(0));
@@ -1213,8 +1207,8 @@ describe('scheduler', { skip }, () => {
       await tab.close();
     }
     assert.deepEqual(runs, {
-      MO: { week: ['Time slot, Tuesday, March 17, 7:00 AM to 7:15 AM'], month: ['Tuesday, March 17'], right: 'Wednesday, March 18' },
-      'MO,TU': { week: ['Time slot, Wednesday, March 18, 7:00 AM to 7:15 AM'], month: ['Wednesday, March 18'], right: 'Thursday, March 19' },
+      1: { week: ['Time slot, Tuesday, March 17, 7:00 AM to 7:15 AM'], month: ['Tuesday, March 17'], right: 'Wednesday, March 18' },
+      '1,2': { week: ['Time slot, Wednesday, March 18, 7:00 AM to 7:15 AM'], month: ['Wednesday, March 18'], right: 'Thursday, March 19' },
     });
   });
 
@@ -1222,7 +1216,7 @@ describe('scheduler', { skip }, () => {
     const d = { id: 'd', title: 'Offsite', start: at(4), end: at(5), allDay: true };
     const a = { id: 'a', title: 'Review', start: at(4, 9), end: at(4, 10) };
     const runs = {};
-    for (const hide of ['MO,TU,WE,TH,SA,SU', 'MO,TU,WE,SA,SU']) {
+    for (const hide of ['1,2,3,4,6,0', '1,2,3,6,0']) {
       const tab = await open('scheduler', 'vanilla', `?events=0&hide=${hide}`);
       await tab.evaluate((rs) => window.store.transact((t) => rs.forEach((r) => t.add(r))), [d, a]);
       await frames(tab);
@@ -1230,7 +1224,7 @@ describe('scheduler', { skip }, () => {
       assert.deepEqual(tab.errors, [], hide);
       await tab.close();
     }
-    assert.deepEqual(runs, { 'MO,TU,WE,TH,SA,SU': [[], ['start', 'end']], 'MO,TU,WE,SA,SU': [['start', 'end'], ['start', 'end']] });
+    assert.deepEqual(runs, { '1,2,3,4,6,0': [[], ['start', 'end']], '1,2,3,6,0': [['start', 'end'], ['start', 'end']] });
   });
 
   test('a hidden group stays out of the month, agenda, and repeating events, and a read-only group refuses changes there and in the "+K" list', async () => {
@@ -1316,7 +1310,7 @@ describe('scheduler', { skip }, () => {
   test('the period view steps keys and drags past hidden weekdays, refuses a read-only group, and makes nothing when create returns null', async () => {
     const t = { id: 't', title: 'Tuesday', start: at(1, 9), end: at(1, 10) };
     const team = { id: 'team', title: 'Standup', start: at(0, 13), end: at(0, 14), group: 'team' };
-    const tab = await open('scheduler', 'vanilla', '?events=0&view=period&period=4&hide=WE&groups&create=refuse');
+    const tab = await open('scheduler', 'vanilla', '?events=0&view=period&period=4&hide=3&groups&create=refuse');
     await tab.evaluate((rs) => window.store.transact((d) => rs.forEach((r) => d.add(r))), [t, team]);
     await frames(tab);
     const tx = await tab.evaluate(() => window.txLog.length);

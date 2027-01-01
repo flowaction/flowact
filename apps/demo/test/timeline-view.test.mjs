@@ -124,7 +124,7 @@ function assertDrawn(rows, layout, view, what) {
  * scale that draws the demo calendar's cells with no working minute zero wide (`?hide`).
  */
 async function expected(tab, kind, people, hide = false) {
-  const { records, width, from } = await tab.evaluate(() => ({ records: window.store.ids().map((id) => window.store.get(id)), width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.range.from }));
+  const { records, width, from } = await tab.evaluate(() => ({ records: window.store.ids().map((id) => window.store.get(id)), width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.getRange().from }));
   const range = presetRange('month', from);
   const [start, end] = [range.from / 60_000, range.to / 60_000];
   const axis = (hidden) => timeScale({ start, end, zoom: presetZoom('month', range, width - NAME_PX, hidden), ...(hide && { hideNonWorking: calendar }) });
@@ -364,7 +364,7 @@ const drawnBands = (tab) =>
 
 /** The band row layout of the page's periods, as the view computes it. */
 async function expectedBands(tab) {
-  const { records, width, from } = await tab.evaluate(() => ({ records: window.periods.ids().map((id) => window.periods.get(id)), width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.range.from }));
+  const { records, width, from } = await tab.evaluate(() => ({ records: window.periods.ids().map((id) => window.periods.get(id)), width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.getRange().from }));
   const range = presetRange('month', from);
   const ppm = presetZoom('month', range, width - NAME_PX).pxPerDay / 1440;
   const p = periodsOf(createStore({ getId: (r) => r.id, records }));
@@ -1499,7 +1499,7 @@ test('each preset shows its range in hour, day, or week cells, at least the pres
 const middleOf = async (tab) => {
   const m = await tab.evaluate(() => {
     const g = document.querySelector('.fs-tl-grid');
-    const { preset, range } = window.timeline;
+    const [preset, range] = [window.timeline.getPreset(), window.timeline.getRange()];
     return { preset, from: range.from, to: range.to, left: g.scrollLeft, visible: g.clientWidth - 160 };
   });
   const ppm = presetZoom(m.preset, m, m.visible).pxPerDay / 1440;
@@ -1632,7 +1632,7 @@ test('+ and = show the next finer preset, - the next coarser, the middle of the 
   // The text drops the zero-width space `announce` of `@flowact/dom` puts on a message said twice in a row
   // (WCAG 4.1.3); `apps/demo/test/live-region.test.mjs` holds that rule.
   const live = async () => {
-    const [preset, said, inside] = await tab.evaluate(() => [window.timeline.preset, document.querySelector('.fs-tl [role=status]').textContent, document.querySelector('.fs-tl').contains(document.activeElement)]);
+    const [preset, said, inside] = await tab.evaluate(() => [window.timeline.getPreset(), document.querySelector('.fs-tl [role=status]').textContent, document.querySelector('.fs-tl').contains(document.activeElement)]);
     return [preset, said.replaceAll('\u200B', ''), inside];
   };
   for (const [key, preset] of [['+', 'week'], ['=', 'day'], ['+', 'day'], ['-', 'week'], ['-', 'month'], ['-', 'quarter'], ['-', 'quarter'], ['=', 'month']]) {
@@ -1688,7 +1688,7 @@ test('setPreset and setDate from code redraw without calling onPresetChange or o
   await tab.keyboard.press('Enter');
   assert.deepEqual(await reported(), ['date'], 'Previous month by Enter reports the date');
   await tab.keyboard.type('+');
-  assert.equal(await tab.evaluate(() => window.timeline.preset), 'week');
+  assert.equal(await tab.evaluate(() => window.timeline.getPreset()), 'week');
   assert.equal((await reported())[0], 'preset', '+ reports the preset');
   await close(tab);
 });
@@ -1706,7 +1706,7 @@ test('under calendarSystem persian the month preset shows a Persian month in its
   const tab = await open('?tasks=0&people=1&locale=en-US&calendarSystem=persian');
   const shown = async () => {
     const a = await axisOf(tab);
-    const r = await tab.evaluate(() => window.timeline.range);
+    const r = await tab.evaluate(() => window.timeline.getRange());
     return [new Date(r.from).toISOString().slice(0, 10), new Date(r.to).toISOString().slice(0, 10), a.title, a.ticks.length, a.ticks[0].text, a.ticks.at(-1).text];
   };
   assert.deepEqual(await shown(), ['2026-02-20', '2026-03-21', 'Esfand 1404 AP', 29, '1', '29'], 'Esfand 1404 around 10 March 2026');
@@ -1723,7 +1723,7 @@ test('with no calendarSystem the locale default calendar sets both the text and 
   for (const [search, from, to, cells] of [['', '2026-02-20', '2026-03-21', 29], ['&calendarSystem=gregory', '2026-03-01', '2026-04-01', 31]]) {
     const tab = await open(`?tasks=0&people=1&locale=fa-IR${search}`);
     const got = await tab.evaluate(() => {
-      const { from, to } = window.timeline.range;
+      const { from, to } = window.timeline.getRange();
       const ticks = [...document.querySelectorAll('.fs-tl-tick')].map((t) => t.textContent);
       const calendar = new Intl.DateTimeFormat('fa-IR', new URLSearchParams(location.search).has('calendarSystem') ? { calendar: 'gregory' } : {});
       const f = (o) => new Intl.DateTimeFormat('fa-IR', { ...o, calendar: calendar.resolvedOptions().calendar, timeZone: 'UTC' });
@@ -1748,7 +1748,7 @@ test('a calendarSystem with no quarters has no quarter preset; quarter throws Ra
   assert.equal((await axisOf(tab)).title, 'Adar 5786');
   await tab.focus('.fs-tl-grid');
   await tab.keyboard.type('-');
-  assert.equal(await tab.evaluate(() => window.timeline.preset), 'month', '- past month stays on month');
+  assert.equal(await tab.evaluate(() => window.timeline.getPreset()), 'month', '- past month stays on month');
   const error = (e) => (e ? `${e.name}: ${e.message}` : 'none');
   const setQuarter = await tab.evaluate(() => {
     try {
@@ -1758,7 +1758,7 @@ test('a calendarSystem with no quarters has no quarter preset; quarter throws Ra
     }
   });
   assert.equal(error(setQuarter), 'RangeError: calendar hebrew has no quarter preset');
-  assert.equal(await tab.evaluate(() => window.timeline.preset), 'month', 'the refused preset changes nothing');
+  assert.equal(await tab.evaluate(() => window.timeline.getPreset()), 'month', 'the refused preset changes nothing');
   const remount = (o) =>
     tab.evaluate((o) => {
       try {
@@ -2380,7 +2380,7 @@ const shadedRuns = (tab, name) =>
   tab.evaluate((name) => {
     const row = [...document.querySelectorAll('.fs-tl-row')].find((r) => r.querySelector('[role=rowheader]').textContent === name);
     const cell = row.querySelector('.fs-tl-lane');
-    const { from, to } = window.timeline.range;
+    const { from, to } = window.timeline.getRange();
     const ppm = cell.getBoundingClientRect().width / ((to - from) / 60_000);
     const at = (x) => Math.round(from / 60_000 + x / ppm);
     return [...cell.querySelectorAll('.fs-tl-shade')].map((e) => [at(parseFloat(e.style.left)), at(parseFloat(e.style.left) + parseFloat(e.style.width))]);
@@ -2427,7 +2427,7 @@ test('the Gantt calendar shades the same minutes in the Timeline view as in the 
   ];
   for (const [preset, zoom, want] of cases) {
     const tab = await open(`?tasks=0&preset=${preset}&date=2026-11-25`, viewport);
-    const range = await tab.evaluate(() => window.timeline.range);
+    const range = await tab.evaluate(() => window.timeline.getRange());
     const [from, to] = [range.from / 60_000, range.to / 60_000];
     const g = await ganttRuns(gantt, zoom, from);
     assert.ok(g.from <= from && g.to >= to, `${preset}: the Gantt draws the whole range: ${g.from}..${g.to} over ${from}..${to}`);
@@ -2810,7 +2810,7 @@ test('quarter week cells shade only weeks with no working minute, as the Gantt w
   await gantt.waitForFunction(() => window.gantt && performance.getEntriesByName('fs:first-render').length > 0);
   const runsOf = async (preset) => {
     const tab = await open(`?tasks=0&preset=${preset}&date=2026-11-25`, viewport);
-    const range = await tab.evaluate(() => window.timeline.range);
+    const range = await tab.evaluate(() => window.timeline.getRange());
     const runs = await shadedRuns(tab, 'None');
     await close(tab);
     return { from: range.from / 60_000, to: range.to / 60_000, runs };

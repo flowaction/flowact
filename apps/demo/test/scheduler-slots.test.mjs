@@ -75,7 +75,7 @@ function want(records, range) {
 /** Each resource timeline row's free boxes as wall minute runs, read from their px against the row's time axis. */
 const laneFree = (tab) =>
   tab.evaluate(() => {
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     const out = {};
     for (const cell of document.querySelectorAll('.fs-sched-lrow:not([hidden]) > .fs-sched-lane')) {
       const r = cell.getBoundingClientRect();
@@ -91,7 +91,7 @@ const laneFree = (tab) =>
 /** Each units view column's free boxes as wall minute runs of its day, and whether they span the column's width. */
 const columnFree = (tab) =>
   tab.evaluate(() => {
-    const { from } = window.scheduler.range;
+    const { from } = window.scheduler.getRange();
     return [...document.querySelectorAll('.fs-sched-col')].map((col) => {
       const perMinute = col.clientHeight / 1440;
       return [...col.querySelectorAll('.fs-sched-free')].map((s) => ({ start: from / 60_000 + s.offsetTop / perMinute, end: from / 60_000 + (s.offsetTop + s.offsetHeight) / perMinute, full: s.offsetLeft === 0 && s.offsetWidth === col.clientWidth }));
@@ -202,7 +202,7 @@ async function drag(tab, from, to) {
 const lanePoint = (tab, row, t) =>
   tab.evaluate(([row, t]) => {
     const r = document.querySelector(`.fs-sched-lane[data-row="${row}"]`).getBoundingClientRect();
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     return { x: r.left + ((t - from) / (to - from)) * r.width, y: r.top + 12 };
   }, [row, t]);
 

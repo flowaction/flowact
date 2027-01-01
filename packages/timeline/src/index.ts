@@ -3,7 +3,8 @@ export { addUnits, cellsIn, minuteAt, roundTo, scaleWidth, spanX, ticks, timeAt,
 export { nonWorkingRuns } from './shading.ts';
 export type { Bar, ItemAccess, ItemIndex, Viewport } from './frame.ts';
 export { barsInView, barVisible, indexItems } from './frame.ts';
-export type { Link, LinkEnd, LinkIndex, LinkItem, LinkType, RoutedLink } from './links.ts';
+export type { Link, LinkEnd, LinkIndex, LinkItem, RoutedLink } from './links.ts';
+export type { LinkType } from '@flowact/scheduling';
 export { indexLinks, LINK_SEP_PX, LINK_STUB_PX, linksInView, routeLink, routeLinks, spreadRuns } from './links.ts';
 export type { LaneField, Lanes } from './lanes.ts';
 export { assignmentLanes, packLanes, parentLanes, valueLanes } from './lanes.ts';

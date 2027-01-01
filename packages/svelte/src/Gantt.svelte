@@ -14,12 +14,12 @@
 
   const props: GanttProps<R, U> = $props();
   const context = getAllContexts();
-  let current: GanttEngine | null = null;
+  let current: GanttEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
   const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])));
 
-  export function engine(): GanttEngine | null {
+  export function engine(): GanttEngine<R> | null {
     return current;
   }
 

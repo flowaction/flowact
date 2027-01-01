@@ -8,7 +8,7 @@
 import { Component, EventEmitter, InjectionToken, Input, Output, ViewChild, computed, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { Kanban, KanbanCard } from '@flowact/angular';
-import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
+import type { Kanban as KanbanEngine, KanbanCollapsed, KanbanColumn, KanbanLane, KanbanMessages } from '@flowact/kanban';
 import { boardOptions, callbacks, cardFields, customEditor, editorLog, events, log, meta, opens, readOnly, selections, signals, titleFilter, type KanbanDemo, type KanbanTime, type Task, type TaskSort } from './kanban-scenario.ts';
 import { menuHandler } from './menu-demo.ts';
 
@@ -63,10 +63,10 @@ performance.mark('fs:render-start');
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
     <fs-kanban [store]="o.store" [column]="o.column" [columns]="columns()" [lane]="o.lane" [lanes]="lanes()" [rank]="o.rank" [cardHeight]="cardHeight()"
-               [label]="o.label" [messages]="messages()" [zone]="time().zone" [calendar]="time().calendar" [timeEditorMessages]="time().timeEditorMessages" [fields]="fields" [editor]="editor" [selection]="selection()" [filter]="filter()" [relations]="o.relations" [sort]="sort()"
+               [label]="o.label" [messages]="messages()" [zone]="time().zone" [calendar]="time().calendar" [timeEditorMessages]="time().timeEditorMessages" [fields]="fields" [editor]="editor" [collapsed]="collapsed()" [selection]="selection()" [filter]="filter()" [relations]="o.relations" [sort]="sort()"
                [cardDate]="o.cardDate" [cardEnd]="o.cardEnd" [overdue]="o.overdue" [now]="o.now" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem"
                (selectionChange)="report($event)" (focusChange)="on.onFocusChange!($event)" (dragStart)="on.onDragStart!($event)"
-               (dragCancel)="on.onDragCancel!($event)" (move)="on.onMove!($event)" (moveRefused)="on.onMoveRefused!($event)" (collapseChange)="on.onCollapseChange!($event)"
+               (dragCancel)="on.onDragCancel!($event)" (move)="on.onMove!($event)" (moveRefused)="on.onMoveRefused!($event)" (collapsedChange)="on.onCollapsedChange!($event)"
                (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsKanbanCard let-record><fs-card [task]="record" /></ng-template>
       <span class="projected">not drawn</span>
@@ -81,14 +81,15 @@ class App {
   readonly onMenu = menuHandler;
   readonly fields = readOnly ? undefined : cardFields(options);
   readonly editor = customEditor || late ? TitleEditor : undefined;
-  readonly columns = signal<readonly ColumnDef[]>(options.columns);
+  readonly columns = signal<readonly KanbanColumn[]>(options.columns);
   readonly text = signal<string | null>(null);
   readonly time = signal<KanbanTime>(options);
-  readonly lanes = signal<readonly LaneDef[]>(options.lanes ?? []);
+  readonly lanes = signal<readonly KanbanLane[]>(options.lanes ?? []);
   readonly cardHeight = signal(options.cardHeight);
   readonly messages = signal<Partial<KanbanMessages> | undefined>(options.messages);
   readonly sort = signal<TaskSort>(options.sort);
   readonly selection = signal(signals.selection);
+  readonly collapsed = signal<KanbanCollapsed | undefined>(undefined);
   readonly filter = computed(() => {
     const t = this.text();
     return t === null ? undefined : titleFilter(t);
@@ -113,6 +114,7 @@ void createApplication().then((appRef) => {
     messages: (m) => now(() => app.messages.set(m)),
     sort: (k) => now(() => app.sort.set(k ?? undefined)),
     selection: (ids) => now(() => app.selection.set(ids)),
+    collapsed: (next) => now(() => app.collapsed.set(next)),
     time: (t) => now(() => app.time.update((was) => ({ ...was, ...t }))),
     unmount: () => appRef.destroy(),
   };

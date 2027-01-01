@@ -102,7 +102,7 @@ async function point(tab, row, col) {
     const shown = window.grid.getColumnState().columns.filter((c) => !c.hidden);
     const c = shown[d];
     if (c.pin) return;
-    const pinned = shown.filter((x) => x.pin === 'left').reduce((w, x) => w + x.width, 0);
+    const pinned = shown.filter((x) => x.pin === 'start').reduce((w, x) => w + x.width, 0);
     const x = shown.slice(0, d).filter((x) => !x.pin).reduce((w, x) => w + x.width, 0);
     if (x < g.scrollLeft || x + c.width > g.scrollLeft + g.clientWidth - pinned) g.scrollLeft = Math.max(0, x - 200);
   }, [row, ORDER.indexOf(col)]);

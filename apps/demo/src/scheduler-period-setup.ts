@@ -7,7 +7,7 @@
  */
 import { connect, createStore, type Connection, type RangeProvider } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
-import { occurrences, type SchedulerOptions } from '@flowact/scheduler';
+import { eventOccurrences, type SchedulerOptions } from '@flowact/scheduler';
 import { ANCHOR, fields, makeEvents, writer, type Ev } from './scheduler-scenario.ts';
 
 const params = new URLSearchParams(location.search);
@@ -55,7 +55,7 @@ const provider: RangeProvider<Ev> = {
   async loadPeriod({ period, zone, signal }) {
     const call: Call = { period, zone, signal };
     server.calls.push(call);
-    const ids = new Set(occurrences({ records: { ids: () => [...events.keys()], get: (id) => events.get(String(id)) }, fields, zone }, period).map((o) => String(o.id)));
+    const ids = new Set(eventOccurrences({ records: { ids: () => [...events.keys()], get: (id) => events.get(String(id)) }, fields, zone }, period).map((o) => String(o.id)));
     const answer = [...ids].map((id) => events.get(id) as Ev);
     await gate;
     await wait(signal);

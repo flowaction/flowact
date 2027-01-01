@@ -236,7 +236,7 @@ test('refusals write nothing', async (t) => {
   await t.test('a cycle', () => {
     const { store, auto } = open([task('A', 2, D, [{ resource: 'ann' }], { preds: [{ source: 'B' }] }), task('B', 2, D, [{ resource: 'ann' }], { preds: [{ source: 'A' }] })]);
     const result = auto.level({ periods: days(5) });
-    assert.ok(!result.ok && result.refusal.kind === 'schedule' && result.refusal.reason.kind === 'cycle');
+    assert.ok(!result.ok && result.refusal.kind === 'schedule' && result.refusal.refusal.kind === 'cycle');
     assert.equal(store.version, 0);
   });
 });

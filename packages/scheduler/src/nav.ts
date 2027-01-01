@@ -1,4 +1,4 @@
-import type { WallRange, WallTime, Weekday } from '@flowact/recurrence';
+import type { WallRange, WallTime } from '@flowact/recurrence';
 import { calendarCell, startOfWeek } from './layout.ts';
 
 const DAY = 86_400_000;
@@ -20,12 +20,13 @@ export const drawsBuffers = (view: SchedulerView): boolean => view !== 'month' &
 
 /**
  * The half-open range `[from, to)` of whole days that holds `date`, as 4 days or 2 weeks from a week start. `weekStart`
- * is the component's.
+ * is the component's, 0 Sunday to 6 Saturday.
  */
-export type SchedulerPeriod = (date: WallTime, weekStart: Weekday) => WallRange;
+export type SchedulerPeriod = (date: WallTime, weekStart: number) => WallRange;
 
 export interface RangeOptions {
-  readonly weekStart?: Weekday;
+  /** First day of a week, 0 Sunday to 6 Saturday. Default 1, Monday. */
+  readonly weekStart?: number;
   /** Days the agenda lists from the date. Default 12. */
   readonly agendaDays?: number;
   /** Required by the `period` view. */
@@ -36,7 +37,7 @@ export interface RangeOptions {
 
 function periodOf(date: WallTime, options: RangeOptions): WallRange {
   if (!options.period) throw new TypeError("the 'period' view needs a period function");
-  const r = options.period(date, options.weekStart ?? 'MO');
+  const r = options.period(date, options.weekStart ?? 1);
   if (!(r.from <= date && date < r.to) || r.from % DAY !== 0 || r.to % DAY !== 0) throw new RangeError('a period must be whole days holding its date');
   return r;
 }

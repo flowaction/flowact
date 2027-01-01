@@ -38,7 +38,7 @@ function commit(s: Store<T>, id: string, text: string): { readonly error?: strin
     return { changed: tx ? Object.keys({ ...before, ...after }).filter((k) => before[k as keyof T] !== after[k as keyof T]) : [] };
   } catch (err) {
     assert.ok(err instanceof EditRefused, String(err));
-    return { error: err.reason.kind, changed: [] };
+    return { error: err.refusal.kind, changed: [] };
   }
 }
 

@@ -44,12 +44,12 @@ import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselin
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
 import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
-import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type EditRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
+import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip } from '@flowact/dom/internal';
@@ -436,8 +436,10 @@ export interface GanttOptions<R, U = unknown> {
   readonly conflictChoices?: boolean;
   /** Anchor for the critical path computation. Default: forward from the earliest start. */
   readonly project?: ProjectAnchor;
-  /** Today marker. Default: the wall-clock time in `zone` at creation; null hides it. */
-  readonly today?: Minute | null;
+  /** The current wall time, for the today line. Read again each minute and by `update`. Default: the clock, in `zone`. */
+  readonly now?: () => Minute;
+  /** `false` hides the today line. Default: true. */
+  readonly today?: boolean;
   /**
    * Where the work was last reported, drawn as a line in the marker layer, with the work each bar has done. The scale
    * covers it. Give the same value to `autoSchedule`, as `project` is given to both: the Gantt only draws it and
@@ -530,7 +532,7 @@ export interface GanttOptions<R, U = unknown> {
    * Replaces some or all of the texts of the task grid's time cell editors (`@flowact/time-editor` `DEFAULT_MESSAGES`).
    * Without `units` they take `messages.units`; `units` here without `messages.units` gives the Gantt's texts the same letters.
    */
-  readonly timeEditorMessages?: GridOptions<R>['timeMessages'];
+  readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
   /**
    * Which tasks may be edited. `true` locks the whole Gantt, a function locks the tasks it answers true for. A locked
    * task draws no resize, link or progress handle, no gesture moves, resizes, splits, joins, links or reparents it,
@@ -609,19 +611,17 @@ export interface GanttPreviewer<R> {
  * Gantt has; a key set to `undefined` reads as the option's default, as creation does. So a caller that holds the
  * whole set may pass it on every change, and one that holds a single option may pass that key alone.
  */
-export type GanttUpdate = {
-  // `never` as the record, not `unknown`: every key but `readOnly` is the same either way, and it lets a Gantt of
-  // any record pass its own `readOnly` function, whose parameter is checked the other way round.
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+export type GanttUpdate<R = unknown> = {
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
-export interface Gantt {
+export interface Gantt<R = unknown> {
   /**
    * Applies `next` and draws the Gantt again, keeping its scroll, selection, collapsed rows, focus and an open cell
    * editor. With no argument it only draws again, which is what an app whose `barColor` or `barContent` now answers
    * differently needs. Several calls in one frame cost one draw.
    */
-  update(next?: GanttUpdate): void;
+  update(next?: GanttUpdate<R>): void;
   /** Zooms to the named level, keeping the time at `clientX` (default: the timeline's center) where it is. */
   setZoom(name: string, clientX?: number): void;
   zoomIn(clientX?: number): void;
@@ -639,6 +639,8 @@ export interface Gantt {
   expandAll(): void;
   /** Scrolls the task's bar into view and focuses it. False when the task has no visible row or no dates. */
   focusBar(id: Id): boolean;
+  /** Scrolls the row of this task, and the start of its bar, into view. Focus stays. False when no row shows the task. */
+  scrollToRecord(id: Id): boolean;
   /**
    * Opens the task detail dialog of `id`, the only way in for a task with no dates and no bar, and says whether it
    * opened. False without an `editor`, with one already open, during a drag or a conflict question, for a task the
@@ -1157,7 +1159,7 @@ function nowMinute(zone: string): Minute {
   return Math.floor(isoDateTime.parse(new Date().toISOString(), zone)!.wall / 60_000) as Minute;
 }
 
-export function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt {
+export function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt<R> {
   // `update` replaces this object, so every `options.` read below takes the options as they are now. Only the keys of
   // `GanttUpdate` and the function options change: the rest are read into the bindings just below, at creation.
   const { store, fields } = options;
@@ -1184,11 +1186,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const units = options.messages?.units ?? options.timeEditorMessages?.units;
   const dayMinutes = (options.workDay?.hoursPerDay ?? 8) * 60;
   const msg: Required<GanttMessages> = {
-    ...messagesWith(decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatDuration(work, dayMinutes, units), (m) => formatDuration(m, 24 * 60, units)),
+    ...messagesWith(decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatWorkDuration(work, dayMinutes, units), (m) => formatWorkDuration(m, 24 * 60, units)),
     ...options.messages,
   };
   const weekStart = options.weekStart ?? 1;
-  const timeMessages = units || options.timeEditorMessages ? { ...(units && { units }), ...options.timeEditorMessages } : undefined;
+  const timeEditorMessages = units || options.timeEditorMessages ? { ...(units && { units }), ...options.timeEditorMessages } : undefined;
   // Limit: density is read once here; a later fs-themechange keeps this height (grid and axes take it at creation).
   const rh = options.rowHeight ?? Math.round(32 * readDensity(container));
   // The task table's header rows, which the chart head covers: a row per `headerBands` level, the column headers, the
@@ -1197,9 +1199,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let zoomAt = Math.max(0, levels.findIndex((z) => z.name === (options.zoom ?? 'day')));
   if (options.zoom !== undefined && levels[zoomAt]!.name !== options.zoom) throw new RangeError(`unknown zoom level ${options.zoom}`);
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  // The wall clock read once, so an `update` that passes no `today` leaves the marker where it was.
-  const clock = nowMinute(zone);
-  let today = options.today === undefined ? clock : options.today;
+  const readToday = (): Minute | null => {
+    const { today = true, now } = options;
+    if (typeof today !== 'boolean') throw new TypeError('today is true or false: pass the time as now: () => time');
+    return today ? (now ? now() : nowMinute(zone)) : null;
+  };
+  let today = readToday();
   let markers = options.markers ?? [];
   /** Where the work was last reported, drawn as a line and never written. */
   let statusDate: Minute | null = options.statusDate ?? null;
@@ -1408,8 +1413,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const controlled = options.selection !== undefined;
   /** `ids` as a grid selection: without repeats and ids no task has, the last one left as the anchor. */
   const asSelection = (ids: readonly Id[]): GridSelection => {
-    const rows = [...new Set(ids)].filter((id) => store.has(id));
-    return { ...EMPTY_SELECTION, rows, anchor: rows.at(-1) ?? null };
+    const held = [...new Set(ids)].filter((id) => store.has(id));
+    return { ...EMPTY_SELECTION, ids: held, anchor: held.at(-1) ?? null };
   };
   const sameSelection = (ids: readonly Id[]): boolean => ids.length === selected.size && ids.every((id) => selected.has(id));
   /**
@@ -1584,7 +1589,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
           if (made) d.add(made);
         });
       } catch (err) {
-        if (err instanceof ScheduleRefusal) asked(err.reason);
+        if (err instanceof ScheduleRefusal) asked(err.refusal);
         throw err;
       }
       const added = typed === blank ? undefined : tx?.changes.find((c) => c.before === undefined)?.id;
@@ -1652,21 +1657,21 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     rowHeight: rh,
     // The timeline pane draws the same rows beside the grid's, so the two slide them by the one cap's offset and
     // show the same rows at every scroll position.
-    rowCap,
+    [Symbol.for('flowact.grid.rowCap')]: rowCap,
     zone,
     ...dates,
     weekStart,
     ...(options.dateGrid && { dateGrid: options.dateGrid }),
     ...(options.segmentedInput && { segmentedInput: options.segmentedInput }),
     editors: { date: onTaskCalendar(EDITORS.date!), datetime: onTaskCalendar(EDITORS.datetime!) },
-    ...(timeMessages && { timeMessages }),
+    ...(timeEditorMessages && { timeEditorMessages }),
     ...(options.label !== undefined && { label: options.label }),
     ...(options.icons && { icons: options.icons }),
     messages: {
       ...options.gridMessages,
       writeFailed: (err) =>
         err instanceof ScheduleRefusal || err instanceof EditRefused
-          ? msg.refused(err.reason, nameOf)
+          ? msg.refused(err.refusal, nameOf)
           : err instanceof OverlapRefusal
             ? overlapText(err)
             : (options.gridMessages?.writeFailed ?? GRID_MESSAGES.writeFailed)(err),
@@ -1688,7 +1693,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...(options.selection !== undefined && { selection: asSelection(options.selection) }),
     onSelectionChange(s) {
       // The Gantt gives the grid no `selectAll: 'query'`, so its selection is an id list; a query selection names none.
-      const ids = s.rows ?? [];
+      const ids = s.ids ?? [];
       if (!controlled) {
         selected = new Set(ids);
         paint();
@@ -1706,7 +1711,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   });
   const gridEl = gridBox.querySelector<HTMLElement>('.fs-grid')!;
-  selected = new Set(grid.getSelection().rows ?? []);
+  selected = new Set(grid.getSelection().ids ?? []);
   if (branching && options.collapsed) for (const id of store.ids()) if (!collapsed.has(id)) reopen(id);
   let rows: DerivedRows = grid.getRows();
   const rowAxis = createScrollAxis(fixedAxis(rows.rows.length, rh), ROW_OVERSCAN_PX);
@@ -3147,20 +3152,28 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = grid.getRows().indexOf(id);
     if (row?.kind === 'record' && row.id === newRow && at >= 0) grid.focusCell(at, Number(cell!.getAttribute('aria-colindex')) - 1);
   };
-  const focusBar = (id: Id): boolean => {
+  const scrollToTask = (id: Id): boolean => {
     if (frame) flushNow();
     const row = rowOf(id);
-    const s = spans.get(id);
-    if (row < 0 || !s) return false;
+    if (row < 0) return false;
     const viewH = right.clientHeight - headH;
     const at = rowCap.position;
     if (row * rh < at) scrollToY(row * rh);
     else if ((row + 1) * rh > at + viewH) scrollToY((row + 1) * rh - viewH);
-    const { x, width } = spanX(scale, s.start, s.end);
-    const view = viewX();
-    if (x < view || x + width > view + right.clientWidth) scrollEdgeTo(xOf(scale, s.start), 'start');
-    focusId = activeId = id;
+    const s = spans.get(id);
+    if (s) {
+      const { x, width } = spanX(scale, s.start, s.end);
+      const view = viewX();
+      if (x < view || x + width > view + right.clientWidth) scrollEdgeTo(xOf(scale, s.start), 'start');
+    }
     readView();
+    paint();
+    return true;
+  };
+  const focusBar = (id: Id): boolean => {
+    if (frame) flushNow();
+    if (!spans.has(id) || !scrollToTask(id)) return false;
+    focusId = activeId = id;
     paint();
     bars.peek(String(id))?.focus({ preventScroll: true });
     return true;
@@ -3506,17 +3519,17 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // The task grid holds every record, so its selection is an id list: `selectAll: 'query'` is range mode only and
     // the Gantt passes no such option. A query selection could only come from outside, and holds no ids to take.
     const now = grid.getSelection();
-    const next = change(now.all ? { rows: [], anchor: now.anchor, ranges: now.ranges } : now);
-    if (sameSelection(next.rows)) return;
+    const next = change(now.all ? { ids: [], anchor: now.anchor, ranges: now.ranges } : now);
+    if (sameSelection(next.ids)) return;
     if (!controlled) {
       grid.setSelection(next);
-      selected = new Set(grid.getSelection().rows ?? []);
+      selected = new Set(grid.getSelection().ids ?? []);
       paint();
     }
-    options.onSelectionChange?.({ ids: controlled ? next.rows : [...selected] });
+    options.onSelectionChange?.({ ids: controlled ? next.ids : [...selected] });
   };
-  const only = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, rows: [id], anchor: id });
-  const toggle = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, rows: selected.has(id) ? sel.rows.filter((x) => x !== id) : [...sel.rows, id], anchor: id });
+  const only = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, ids: [id], anchor: id });
+  const toggle = (id: Id) => (sel: GridSelection): GridSelection => ({ ...sel, ids: selected.has(id) ? sel.ids.filter((x) => x !== id) : [...sel.ids, id], anchor: id });
   /** The rows from the anchor (or `from` without a shown one) to `id` in display order, added to the selection when `add`. */
   const range = (id: Id, add: boolean, from = id) => (sel: GridSelection): GridSelection => {
     const anchor = sel.anchor !== null && rowOf(sel.anchor) >= 0 ? sel.anchor : from;
@@ -3526,7 +3539,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const r = idAt(i);
       if (r !== undefined) ids.push(r);
     }
-    return { ...sel, rows: add ? [...new Set([...sel.rows, ...ids])] : ids, anchor };
+    return { ...sel, ids: add ? [...new Set([...sel.ids, ...ids])] : ids, anchor };
   };
   /** What a keyboard step announces: the task, or the segment it holds with that segment's dates. */
   const stepInfo = (s: ItemSession): BarInfo => {
@@ -3713,7 +3726,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     placeBadge();
     announce(text);
   };
-  const refuse = (id: Id, refusal: EditRefusal): void => notify(id, msg.refused(refusal, nameOf));
+  const refuse = (id: Id, refusal: GanttRefusal): void => notify(id, msg.refused(refusal, nameOf));
   /** What the last `notify` said, read through a call so a caller that cleared `notice` first sees the new one. */
   const noticed = (): string | null => notice?.text ?? null;
   /** A keyboard edit a lock refuses: nothing changes, and the live region says why rather than staying silent. */
@@ -3754,7 +3767,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     try {
       tx = store.transact(write);
     } catch (err) {
-      if (err instanceof ScheduleRefusal) return edit ? refuseOrAsk(id, err.reason, edit, text, saved) : refuse(id, err.reason);
+      if (err instanceof ScheduleRefusal) return edit ? refuseOrAsk(id, err.refusal, edit, text, saved) : refuse(id, err.refusal);
       if (err instanceof OverlapRefusal) return notify(id, overlapText(err));
       if (err instanceof AmbiguousTimeError) return notify(id, (options.timeEditorMessages?.ambiguousTime ?? TIME_MESSAGES.ambiguousTime)(err.zone));
       endSession();
@@ -3836,12 +3849,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * writes. Both are previewed first; a refused one, and a move that keeps every date, is disabled. Nothing is
    * asked when both are refused, or when the store, the edit, or an open dialog changed meanwhile.
    */
-  const refuseOrAsk = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
+  const refuseOrAsk = (id: Id, refusal: GanttRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     refuse(id, refusal);
     ask(id, refusal, write, text, saved);
   };
   /** The `conflictChoices` question of `refuseOrAsk`, for a refusal already shown. `saved` runs once a choice is saved. */
-  const ask = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
+  const ask = (id: Id, refusal: GanttRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     const { scheduler } = options;
     if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || constraintFields.length === 0 || asking) return;
     type Held = { readonly task: Id; readonly field: (typeof constraintFields)[number]; readonly c: { readonly type: DatedConstraintType; readonly date: Minute } };
@@ -4001,7 +4014,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       elapsed: reader.clocked(record),
       workDay: editorDay,
       messages: msg,
-      timeMessages: options.timeEditorMessages,
+      timeEditorMessages: options.timeEditorMessages,
       // By the id `predecessorColumn` gives its column, so the cell and the dialog name tasks the same way.
       predecessors: options.columns.find((c) => c.id === 'predecessors'),
       zone,
@@ -4046,7 +4059,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       try {
         next = { ...record, ...view.read() };
       } catch (err) {
-        alert.textContent = err instanceof EditRefused ? msg.refused(err.reason, nameOf) : err instanceof Error ? err.message : String(err);
+        alert.textContent = err instanceof EditRefused ? msg.refused(err.refusal, nameOf) : err instanceof Error ? err.message : String(err);
         return;
       }
       // Only the keys the draft changed, so an untouched task saves nothing and takes no undo step. A key the draft
@@ -4982,7 +4995,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   // Escape clears the selection when nothing else took it: an edit, a cell editor, or a filter input.
   root.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || session || !selected.size || (e.target as Element).closest('input,select,textarea')) return;
-    select((sel) => ({ ...sel, rows: [], anchor: null }));
+    select((sel) => ({ ...sel, ids: [], anchor: null }));
   });
   if (options.tooltip) {
     const tooltip = options.tooltip;
@@ -5010,15 +5023,20 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   readView();
   paint();
   computeCritical();
+  const tick = setInterval(() => {
+    const at = readToday();
+    if (at === today) return;
+    today = at;
+    later();
+  }, 60_000);
 
-  const gantt: Gantt = {
+  const gantt: Gantt<R> = {
     update(next) {
       const { critical, slack, constraints, project, hideNonWorking, timeRange, statusDates, readOnly } = options;
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
-      // The today marker, with no `today` the wall clock as at creation.
-      today = options.today === undefined ? clock : options.today;
+      today = readToday();
       markClasses();
       // A schedule the marks come from: the critical path, the slack lines and the conflicts are counted again.
       // The measure by value: a wrapper may hand a new `{ slack }` on every render.
@@ -5079,6 +5097,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
     expandAll: () => foldTo(new Set(branching ? [...collapsed].filter((id) => flagged(store.get(id)) && branches.get(id) !== 'loaded') : []), new Set()),
     focusBar,
+    scrollToRecord: scrollToTask,
     openEditor: (id) => openEditor(id),
     dropIn(item) {
       if (!options.dropIn || editing || asking || session || destroyed) return false;
@@ -5117,9 +5136,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     getSelection: () => [...selected],
     setSelection(ids) {
       const next = asSelection(ids);
-      if (sameSelection(next.rows)) return;
+      if (sameSelection(next.ids)) return;
       grid.setSelection(next);
-      selected = new Set(grid.getSelection().rows ?? []);
+      selected = new Set(grid.getSelection().ids ?? []);
       paint();
     },
     getLinkSelection: () => [...chosen.keys()],
@@ -5220,6 +5239,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      clearInterval(tick);
       offMenu?.();
       offDrop?.();
       hoverScroll?.stop();

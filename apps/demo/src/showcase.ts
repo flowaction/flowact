@@ -65,7 +65,7 @@ const gantt = createGantt(el('gantt'), {
   critical: true,
   /** A bar in its project's chart color, so the three views share one key. The Gantt tints the body and keeps the rest. */
   barColor: (t) => `var(--fs-chart-${PROJECTS.findIndex((p) => p.id === t.project) + 1})`,
-  today: TODAY,
+  now: () => TODAY,
   locale: 'en-US',
   zone: 'UTC',
   label: 'Schedule',

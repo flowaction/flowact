@@ -77,7 +77,7 @@ test('range mode asks for the rows around the view and shows placeholders until 
     return { role: g.getAttribute('role'), foot: document.querySelector('.fs-grid-foot').hidden };
   });
   assert.deepEqual(meta, { role: 'grid', foot: true }, 'tree, group, and summary row are off in range mode');
-  const sheet = await tab.evaluate(() => { try { window.grid.getSheet('csv'); return 'returned'; } catch (e) { return e.message; } });
+  const sheet = await tab.evaluate(() => { try { window.gridSheet(window.grid, { format: 'csv' }); return 'returned'; } catch (e) { return e.message; } });
   assert.match(sheet, /range mode/, 'export refuses a grid that holds only the loaded rows');
   let calls = await log(tab);
   assert.deepEqual(calls[0], { query: { sort: [], filters: {}, zone: ZONE }, start: 0, count: 100, cursor: undefined, aborted: false, answer: undefined }, 'the first block, in the grid zone');

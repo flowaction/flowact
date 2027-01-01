@@ -74,7 +74,7 @@ const publish = () => {
   <div class="screen-fill roster-body">
     <Resizable orientation="vertical">
       <ResizablePanel :default-size="60" :min-size="25">
-        <Scheduler :store="store" :fields="FIELDS" :writer="WRITER" :title="title" :resources="ROWS" :groups="GROUPS" :views="VIEWS" view="resource-week" :date="MONDAY" :now="now" week-start="MO" zone="UTC" locale="en-US" hour-cycle="h23" label="Shifts by person" :messages="TEXT" />
+        <Scheduler :store="store" :fields="FIELDS" :writer="WRITER" :title="title" :resources="ROWS" :groups="GROUPS" :views="VIEWS" view="resource-week" :date="MONDAY" :now="now" :week-start="1" zone="UTC" locale="en-US" hour-cycle="h23" label="Shifts by person" :messages="TEXT" />
       </ResizablePanel>
       <ResizableHandle label="Height of the hours" grip />
       <ResizablePanel :default-size="40" :min-size="15">

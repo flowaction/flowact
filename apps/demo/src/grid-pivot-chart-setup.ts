@@ -21,7 +21,7 @@ export const link = (grid: Grid<Task>): ValueData<PivotPoint> => ({ kind: 'value
 export const chartOptions = {
   data: { kind: 'values', records: [], time: { read: () => null }, series: [] } as ValueData<PivotPoint>,
   label: 'Cost by due month',
-  today: null,
+  today: false,
 } satisfies ChartOptions<PivotPoint>;
 
 export interface PivotChartDemo {

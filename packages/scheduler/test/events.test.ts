@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { connect } from '@flowact/data';
-import { occurrences, type EventFields, type Occurrence } from '@flowact/scheduler';
+import { eventOccurrences, type EventFields, type Occurrence } from '@flowact/scheduler';
 import type { WallRange } from '@flowact/recurrence';
 import { showsIn } from '../src/events.ts';
 import { at, fields, fmt, source, store, type Ev } from './helpers.ts';
@@ -16,7 +16,7 @@ test('single events: half-open window, end exclusive, zero-length events at the 
     { id: 'last', start: at('2026-03-02 23:00'), end: at('2026-03-03 02:00') },
     { id: 'after', start: at('2026-03-03 00:00'), end: at('2026-03-03 01:00') },
   ]);
-  const got = occurrences(source(s), { from: at('2026-03-02'), to: at('2026-03-03') });
+  const got = eventOccurrences(source(s), { from: at('2026-03-02'), to: at('2026-03-03') });
   assert.deepEqual(show(got), ['across 2026-03-01 22:00..2026-03-02 01:00', 'point 2026-03-02 00:00..2026-03-02 00:00', 'last 2026-03-02 23:00..2026-03-03 02:00']);
 });
 
@@ -29,7 +29,7 @@ test('series: EXDATE removes an instance, an exception replaces one wherever it 
     // Moves Mar 7 (outside the window) into it.
     { id: 'x2', start: at('2026-03-04 08:00'), end: at('2026-03-04 09:00'), rid: { series: 's', start: at('2026-03-07 22:00') } },
   ]);
-  const got = occurrences(source(s), { from: at('2026-03-03'), to: at('2026-03-07') });
+  const got = eventOccurrences(source(s), { from: at('2026-03-03'), to: at('2026-03-07') });
   assert.deepEqual(show(got), [
     's 2026-03-02 22:00..2026-03-03 02:00 <s 2026-03-02 22:00>',
     's 2026-03-03 22:00..2026-03-04 02:00 <s 2026-03-03 22:00>',
@@ -49,7 +49,7 @@ test('an override whose instance is removed takes it out of the series and draws
     // Not an override: the flag is not read.
     { id: 'one', title: 'cancelled', start: at('2026-03-03 13:00'), end: at('2026-03-03 14:00') },
   ]);
-  const got = occurrences({ records: s, fields: { ...fields, instanceRemoved: removed } }, { from: at('2026-03-01'), to: at('2026-03-08') });
+  const got = eventOccurrences({ records: s, fields: { ...fields, instanceRemoved: removed } }, { from: at('2026-03-01'), to: at('2026-03-08') });
   assert.deepEqual(show(got), [
     's 2026-03-02 09:00..2026-03-02 10:00 <s 2026-03-02 09:00>',
     'one 2026-03-03 13:00..2026-03-03 14:00',
@@ -66,7 +66,7 @@ test('a period load without a removed instance\'s override takes it out of the s
   const s = store([]);
   const connection = connect(s, { loadPeriod: async () => sent, save: async () => ({}) }, { getId: (r: Ev) => r.id });
   const overlaps = (r: Ev, w: WallRange) => showsIn(r, f, 'UTC', w);
-  const days = () => occurrences({ records: s, fields: f, zone: 'UTC' }, { from: at('2026-11-01'), to: at('2026-11-08') }).map((o) => fmt(o.start).slice(5, 10));
+  const days = () => eventOccurrences({ records: s, fields: f, zone: 'UTC' }, { from: at('2026-11-01'), to: at('2026-11-08') }).map((o) => fmt(o.start).slice(5, 10));
   await connection.period!({ from: at('2026-11-01'), to: at('2026-11-05') }, 'UTC', overlaps);
   assert.deepEqual(days(), ['11-01', '11-02', '11-03', '11-04', '11-05']);
   // The server deletes the override; the next range that holds its time arrives without it.
@@ -98,7 +98,7 @@ test('showsIn reads a class instance of fields whose methods use private members
 
 test('all-day flag carries to every instance', () => {
   const s = store([{ id: 'a', start: at('2026-03-02'), end: at('2026-03-04'), allDay: true, rrule: 'FREQ=WEEKLY;COUNT=2' }]);
-  const got = occurrences(source(s), { from: at('2026-03-01'), to: at('2026-04-01') });
+  const got = eventOccurrences(source(s), { from: at('2026-03-01'), to: at('2026-04-01') });
   assert.deepEqual(got.map((o) => [fmt(o.start), fmt(o.end), o.allDay]), [
     ['2026-03-02 00:00', '2026-03-04 00:00', true],
     ['2026-03-09 00:00', '2026-03-11 00:00', true],

@@ -6,4 +6,4 @@ export { DEFAULT_MESSAGES } from './messages.ts';
 export type { TimelinePreset } from './range.ts';
 export type { TimelineViewSceneBox, TimelineViewSceneItemContext, TimelineViewSceneOptions } from './output.ts';
 export { timelineViewScene } from './output.ts';
-export type { IconMap, IconName } from './icons.ts';
+export type { IconMap, IconName } from '@flowact/time-editor/icons';

@@ -47,13 +47,13 @@ test('a date column exports ISO text to CSV and date cells to XLSX; other text s
 });
 
 const pinned: Record<string, ColumnSetting> = {
-  a: { id: 'a', width: 140, pin: 'left', hidden: false },
-  b: { id: 'b', width: 140, pin: 'left', hidden: true },
-  c: { id: 'c', width: 140, pin: 'left', hidden: false },
+  a: { id: 'a', width: 140, pin: 'start', hidden: false },
+  b: { id: 'b', width: 140, pin: 'start', hidden: true },
+  c: { id: 'c', width: 140, pin: 'start', hidden: false },
 };
 const pinView = { name: 'T', shown: ['a', 'c'], column: (id: string) => (pinned[id] ? ([at, pinned[id]] as const) : undefined), treeId: undefined, derived, get: source.get, groupBy: undefined, messages: DEFAULT_MESSAGES };
 
-test('getSheet refuses an empty column list', () => {
+test('gridSheet refuses an empty column list', () => {
   assert.throws(() => sheetOf(pinView, 'xlsx', { columns: [] }), (e: unknown) => e instanceof RangeError && /no columns/.test(e.message));
   assert.equal(sheetOf(pinView, 'xlsx', { columns: [{ id: 'a' }] }).rows.length, 1 + records.length, 'one column still writes every row');
 });
@@ -160,7 +160,7 @@ test('a style callback writes colors that read back', async () => {
     { id: 'due', header: 'Due', type: 'date', value: (r) => r.due },
   ];
   const all = defs.map((d) => resolveColumn(d, 'UTC'));
-  const settings: ColumnSetting[] = all.map((c) => ({ id: c.id, width: 140, pin: c.id === 'name' ? 'left' : null, hidden: c.id === 'cost' }));
+  const settings: ColumnSetting[] = all.map((c) => ({ id: c.id, width: 140, pin: c.id === 'name' ? 'start' : null, hidden: c.id === 'cost' }));
   const src = { ids: () => tasks.map((t) => t.id), get: (id: string | number) => tasks[Number(id)] as Task };
   const view = {
     name: 'T',

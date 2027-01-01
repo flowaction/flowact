@@ -338,11 +338,6 @@ export declare class ReentrantTransactError extends Error {
     constructor(call: 'transact' | 'undo' | 'redo');
 }
 
-export interface Refusal {
-    readonly id: Id;
-    readonly error: unknown;
-}
-
 export interface Relation {
     readonly source: Id;
     readonly kind?: string;
@@ -434,11 +429,16 @@ export interface RowWindow {
     dispose(): void;
 }
 
+export interface SaveRefusal {
+    readonly id: Id;
+    readonly error: unknown;
+}
+
 export interface SaveResult<R> {
     readonly records?: readonly R[];
     readonly removed?: readonly Id[];
     readonly aggregates?: ServerAggregates;
-    readonly refused?: readonly Refusal[];
+    readonly refused?: readonly SaveRefusal[];
 }
 
 export interface Saving<R> {
@@ -509,7 +509,7 @@ export interface Transaction<R> {
 }
 
 export interface WhereRefusal {
-    readonly reason: 'where' | 'key' | 'filter' | 'not' | 'group' | 'depth';
+    readonly kind: 'where' | 'key' | 'filter' | 'not' | 'group' | 'depth';
     readonly key?: string;
 }
 

@@ -7,7 +7,7 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { CHART, keysOf } from './options.ts';
+import { CHART, given, keysOf, live as liveOf } from './options.ts';
 import { useRecreate } from './recreate.ts';
 
 export interface ChartProps<R> extends ChartOptions<R> {
@@ -17,6 +17,7 @@ export interface ChartProps<R> extends ChartOptions<R> {
 }
 
 const CREATE = keysOf(CHART, 'recreate');
+const LIVE = keysOf(CHART, 'live');
 
 export function Chart<R>(props: ChartProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
@@ -25,11 +26,11 @@ export function Chart<R>(props: ChartProps<R>): ReactNode {
   latest.current = props;
   /** What the chart shows now, so a render passes only new values. */
   const applied = useRef({ data: props.data, areas: props.areas, rangeButtons: props.rangeButtons });
-  const recreate = useRecreate(CREATE.map((k) => props[k]));
+  const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
     const { className: _c, style: _s, ref: _r, ...options } = latest.current;
-    const chart = createChart<R>(host.current as HTMLDivElement, { ...options, onBrush: (range) => latest.current.onBrush?.(range), ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }) });
+    const chart = createChart<R>(host.current as HTMLDivElement, { ...options, ...liveOf(() => latest.current, LIVE), onBrush: (range) => latest.current.onBrush?.(range), ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }) });
     applied.current = { data: options.data, areas: options.areas, rangeButtons: options.rangeButtons };
     engine.current = chart;
     return () => {

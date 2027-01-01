@@ -227,27 +227,27 @@ test('null, NaN, and infinite values are distinct members with distinct line and
 test('settle keeps the pins of the shown columns, the rest unpinned in view order, and the pin and sort of a column the view lacks', () => {
   const v = viewOf({ rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum' }] }, TASKS);
   const ids = v.columns.map((c) => c.id);
-  assert.deepEqual(v.settle(undefined).columns.map((c) => [c.id, c.pin, c.width, c.hidden]), ids.map((id, i) => [id, i === 0 ? 'left' : null, 120, false]));
+  assert.deepEqual(v.settle(undefined).columns.map((c) => [c.id, c.pin, c.width, c.hidden]), ids.map((id, i) => [id, i === 0 ? 'start' : null, 120, false]));
   const given = {
     columns: [
       { id: ids[3], width: 90, pin: null, hidden: true },
-      { id: 'gone', width: 90, pin: 'left', hidden: true },
+      { id: 'gone', width: 90, pin: 'start', hidden: true },
       { id: 'unpinned', width: 70, pin: null, hidden: false },
-      { id: 5, pin: 'left' },
-      { id: ids[5], width: 80, pin: 'right', hidden: false },
+      { id: 5, pin: 'start' },
+      { id: ids[5], width: 80, pin: 'end', hidden: false },
     ],
     sort: [{ col: 'gone', dir: 'asc' }, { col: 'bad', dir: 'up' }, { col: ids[2], dir: 'desc' }],
     filters: {},
   } as unknown as ColumnState;
   const s = v.settle(given);
   assert.deepEqual(s.columns.map((c) => [c.id, c.pin, c.width, c.hidden]), [
-    ['gone', 'left', 90, false],
-    [ids[0], 'left', 120, false],
+    ['gone', 'start', 90, false],
+    [ids[0], 'start', 120, false],
     [ids[1], null, 120, false],
     [ids[2], null, 120, false],
     [ids[3], null, 90, false],
     [ids[4], null, 120, false],
-    [ids[5], 'right', 80, false],
+    [ids[5], 'end', 80, false],
   ]);
   assert.deepEqual(s.sort, [{ col: 'gone', dir: 'asc' }, { col: ids[2], dir: 'desc' }]);
   assert.deepEqual(v.settle(s), s, 'settled again, the same');
@@ -255,17 +255,17 @@ test('settle keeps the pins of the shown columns, the rest unpinned in view orde
 
 test('bands over pinned columns: a band splits where a pin moves its columns, and a pinned side fills its gaps', () => {
   /** The view's bands over its columns as `pin` shows them. */
-  const placed = (v: PivotView, id: string, pin: 'left' | 'right'): string[][] => {
+  const placed = (v: PivotView, id: string, pin: 'start' | 'end'): string[][] => {
     const s = v.settle(setPin(v.settle(undefined), id, pin));
     const at = new Map(s.columns.map((c, d) => [c.id, d]));
-    const left = s.columns.filter((c) => c.pin === 'left').length;
-    const right = s.columns.length - s.columns.filter((c) => c.pin === 'right').length;
+    const left = s.columns.filter((c) => c.pin === 'start').length;
+    const right = s.columns.length - s.columns.filter((c) => c.pin === 'end').length;
     return v.place((c) => at.get(c)!, left, right).map((row) => row.map((b) => `${b.from}-${b.to} ${b.label}`));
   };
   const v = viewOf({ rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum' }, { column: 'cost', fn: 'count' }] }, TASKS);
-  assert.deepEqual(placed(v, v.columns[2]!.id, 'right'), [['0-1 Due', '1-2 Jan 2026', '2-4 Mar 2026', '4-6 (empty)', '6-8 (unreadable)', '8-10 Total', '10-11 Jan 2026']]);
+  assert.deepEqual(placed(v, v.columns[2]!.id, 'end'), [['0-1 Due', '1-2 Jan 2026', '2-4 Mar 2026', '4-6 (empty)', '6-8 (unreadable)', '8-10 Total', '10-11 Jan 2026']]);
   const two = viewOf({ rows: [], columns: [{ column: 'due', unit: 'year' }, { column: 'due', unit: 'month' }] }, ['2025-12-01', '2026-01-10', '2026-03-05'].map((d) => task('Ann', d)));
-  assert.deepEqual(placed(two, two.columns.at(-1)!.id, 'left'), [
+  assert.deepEqual(placed(two, two.columns.at(-1)!.id, 'start'), [
     ['0-1 Due', '1-2 Total', '2-4 2025', '4-7 2026'],
     ['0-1 Due', '1-2 ', '2-3 Dec 2025', '3-4 Total', '4-5 Jan 2026', '5-6 Mar 2026', '6-7 Total'],
   ]);

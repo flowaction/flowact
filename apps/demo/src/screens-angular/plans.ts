@@ -59,7 +59,7 @@ const write = (id: Id, change: Partial<Plan>) => void (edit(id, change) || toast
         <div fsResizable orientation="vertical">
           <div fsResizablePanel [defaultSize]="64" [minSize]="25">
             <div class="plans-view" [hidden]="view()[0] !== 'gantt'">
-              <fs-gantt (open)="openRecord($event)" [store]="store" [fields]="fields" [calendar]="calendar" [scheduler]="scheduler" [columns]="ganttColumns" [groupBy]="group" [gridWidth]="gridWidth" [rowHeight]="28" [zoom]="zoom()[0]" [zoomLevels]="zoomLevels" (zoomChange)="zoom.set([$event])" [hideNonWorking]="true" [barColor]="projectColor" [today]="todayMinute" zone="UTC" locale="en-US" label="Schedule" [messages]="spanText">
+              <fs-gantt (open)="openRecord($event)" [store]="store" [fields]="fields" [calendar]="calendar" [scheduler]="scheduler" [columns]="ganttColumns" [groupBy]="group" [gridWidth]="gridWidth" [rowHeight]="28" [zoom]="zoom()[0]" [zoomLevels]="zoomLevels" (zoomChange)="zoom.set([$event])" [hideNonWorking]="true" [barColor]="projectColor" [now]="nowMinute" zone="UTC" locale="en-US" label="Schedule" [messages]="spanText">
                 <ng-template fsGridCell="name" let-record="record"><button type="button" class="work-open" (click)="open.set(record.id)">{{ record.name }}</button></ng-template>
               </fs-gantt>
             </div>
@@ -148,7 +148,7 @@ export class Plans {
   readonly loadText = LOAD_TEXT;
   readonly projectItems = PROJECT_ITEMS;
   readonly teamItems = TEAM_ITEMS;
-  readonly todayMinute = TODAY;
+  readonly nowMinute = () => TODAY;
   readonly minutesPerDay = DAY;
   readonly today = today;
   readonly title = title;

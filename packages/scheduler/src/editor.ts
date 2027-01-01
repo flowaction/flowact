@@ -61,7 +61,7 @@ export interface DefaultEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' |
   readonly series: EditedSeries | undefined;
   readonly calendar: WorkCalendar | undefined;
   readonly messages: Pick<SchedulerMessages, 'titleField' | 'startField' | 'endField' | 'dateField' | 'timeField' | 'allDayField' | 'recurrenceField' | 'bufferBeforeField' | 'bufferAfterField'>;
-  readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+  readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
   /** Where the event can move to without a drag; none when the scheduler has no resources and no other member. */
   readonly places: readonly EditorPlace<R>[];
   /** The context's record with `fields` written through the scheduler's time fields and writer. */
@@ -169,7 +169,7 @@ export function defaultEditor<R>(el: HTMLElement, { record, occurrence: o }: Eve
     hourCycle: io.hourCycle,
     calendarSystem: io.calendarSystem,
     weekStart: io.weekStart,
-    messages: { start: () => msgs.startField, end: () => msgs.endField, ...io.timeMessages },
+    messages: { start: () => msgs.startField, end: () => msgs.endField, ...io.timeEditorMessages },
   };
 
   let day = o.allDay;

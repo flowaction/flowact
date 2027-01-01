@@ -33,7 +33,7 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
   readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly ref?: Ref<SchedulerEngine>;
+  readonly ref?: Ref<SchedulerEngine<R>>;
 }
 
 const CREATE = keysOf(SCHEDULER, 'recreate');
@@ -60,7 +60,7 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerE
 
 export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<SchedulerEngine | null>(null);
+  const engine = useRef<SchedulerEngine<R> | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
@@ -105,15 +105,15 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
     };
   }, recreate);
 
-  useImperativeHandle(props.ref, () => engine.current as SchedulerEngine, recreate);
+  useImperativeHandle(props.ref, () => engine.current as SchedulerEngine<R>, recreate);
 
   useLayoutEffect(() => {
     const scheduler = engine.current;
     const a = applied.current;
     if (!scheduler) return;
     // A prop that follows the user's navigation through onViewChange or onDateChange is already shown.
-    if (props.view !== a.view && props.view !== undefined && props.view !== scheduler.view) scheduler.setView(props.view);
-    if (props.date !== a.date && props.date !== undefined && props.date !== scheduler.date) scheduler.setDate(props.date);
+    if (props.view !== a.view && props.view !== undefined && props.view !== scheduler.getView()) scheduler.setView(props.view);
+    if (props.date !== a.date && props.date !== undefined && props.date !== scheduler.getDate()) scheduler.setDate(props.date);
     if (props.selection !== a.selection && props.selection) scheduler.setSelection(props.selection);
     if (props.collapsed !== a.collapsed && props.collapsed) scheduler.setCollapsed(props.collapsed);
     applied.current = { view: props.view, date: props.date, selection: props.selection, collapsed: props.collapsed };

@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { createStore, deriveRows, type Id, type RecordField } from '@flowact/data';
 import { autoSchedule, epochDayOf, minuteFromCivil, schedule, WorkCalendar, type DayHours, type LinkType, type Minute, type Predecessor, type ScheduleLink, type ScheduleResult, type ScheduleTask, type Segment, type Constraint, type TaskKind, readField, writeField } from '@flowact/scheduling';
 import { isoDate, isoDateTime, keyField } from '@flowact/time';
-import { constraintSide, datesToFix, formatDuration, formatMinute, projectOf, readGroupSpans, readLinks, readRollups, readSpans, scaleLabel, summaryProgress, scheduleStore, shiftMember, statusRuns, taskChildren, taskReader, unloadedPredecessors, type GanttFields, type TaskReader } from '../src/tasks.ts';
+import { constraintSide, datesToFix, formatWorkDuration, formatMinute, projectOf, readGroupSpans, readLinks, readRollups, readSpans, scaleLabel, summaryProgress, scheduleStore, shiftMember, statusRuns, taskChildren, taskReader, unloadedPredecessors, type GanttFields, type TaskReader } from '../src/tasks.ts';
 
 interface Rec {
   id: string;
@@ -139,7 +139,7 @@ test('scheduling a scheduled store keeps every date and reports the same critica
 
 test('locale-neutral texts', () => {
   assert.equal(formatMinute(minuteFromCivil({ year: 2026, month: 3, day: 4, hour: 5, minute: 6 })), '2026-03-04 05:06');
-  assert.deepEqual([0, 30, 60, 480, 510, 1000, -90].map((m) => formatDuration(m)), ['0m', '30m', '1h', '1d', '1d 30m', '2d 40m', '-1h 30m']);
+  assert.deepEqual([0, 30, 60, 480, 510, 1000, -90].map((m) => formatWorkDuration(m)), ['0m', '30m', '1h', '1d', '1d 30m', '2d 40m', '-1h 30m']);
   const t = minuteFromCivil({ year: 2026, month: 11, day: 2, hour: 9, minute: 15 });
   assert.deepEqual((['year', 'quarter', 'month', 'week', 'day', 'hour', 'minute'] as const).map((u) => scaleLabel(u, t)), ['2026', '2026 Q4', '2026-11', '11-02', '02', '09', '09:15']);
 });

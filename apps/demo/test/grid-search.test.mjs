@@ -171,16 +171,16 @@ test('a column filter and a search narrow together, and an edit under a live sea
 
 test('export takes the rows the search left, and keeps them all when the search only marks', { skip }, async () => {
   const tab = await open('grid.html', '?search&rows=40');
-  const whole = await tab.evaluate(() => window.grid.getSheet('csv').rows.length);
+  const whole = await tab.evaluate(() => window.gridSheet(window.grid, { format: 'csv' }).rows.length);
   await type(tab, 'north');
-  const left = await tab.evaluate(() => window.grid.getSheet('csv').rows.length);
+  const left = await tab.evaluate(() => window.gridSheet(window.grid, { format: 'csv' }).rows.length);
   const shown = (await rows(tab)).length;
   assert.equal(left, shown + 1, 'the sheet is the rows on screen and the header');
   assert.ok(left < whole, `the search narrowed the export: ${left} of ${whole}`);
   // `filter: false` marks and finds without hiding a row, so the export is whole again.
   assert.equal(await tab.evaluate(() => window.grid.setSearch({ text: 'north', filter: false })), true);
   await frames(tab);
-  assert.equal(await tab.evaluate(() => window.grid.getSheet('csv').rows.length), whole);
+  assert.equal(await tab.evaluate(() => window.gridSheet(window.grid, { format: 'csv' }).rows.length), whole);
   const marked = (await rows(tab)).filter((r) => r.marked.length > 0);
   assert.ok(marked.length > 0 && marked.every((r) => r.cells['Region'] === 'North'), 'only matching rows are marked');
   await tab.done();

@@ -145,7 +145,7 @@ test('a typed elapsed length writes the unit with it, a work length writes it ba
 test('the csv export holds the text the cell shows', { skip }, async () => {
   const tab = await open();
   const sheet = await tab.evaluate(() => {
-    const s = window.ganttSheet(window.gantt, 'csv');
+    const s = window.ganttSheet(window.gantt, { format: 'csv' });
     const value = (c) => (c !== null && typeof c === 'object' ? c.value : c);
     const col = s.rows[0].map(value).indexOf('Duration');
     return { col, cells: s.rows.slice(1, 16).map((r) => value(r.cells[col])) };

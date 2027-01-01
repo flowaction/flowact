@@ -89,7 +89,7 @@
             treeColumn="name"
             gridWidth={180}
             zoom="week"
-            today={TODAY}
+            now={() => TODAY}
             readOnly
             zone="UTC"
             locale="en-US"

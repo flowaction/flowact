@@ -64,7 +64,7 @@ export interface SchedulerGridViewContext<R> {
   readonly label: string;
   /** The sort, filters and column settings of the previous month's grid. */
   readonly columnState: ColumnState | undefined;
-  readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+  readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
   /** The scheduler's `dateGrid`, `segmentedInput`, `locale`, `hourCycle` and `calendarSystem`, for the date cells and their editors. */
   readonly dateGrid: TimeEditorOptions['dateGrid'];
   readonly segmentedInput: TimeEditorOptions['segmentedInput'];
@@ -91,7 +91,7 @@ export function schedulerGridView<R>(columns: readonly ColumnDef<R>[] = []): Sch
       zone: c.zone,
       label: c.label,
       ...(c.columnState && { columnState: c.columnState }),
-      ...(c.timeMessages !== undefined && { timeMessages: c.timeMessages }),
+      ...(c.timeEditorMessages !== undefined && { timeEditorMessages: c.timeEditorMessages }),
       ...(c.dateGrid && { dateGrid: c.dateGrid }),
       ...(c.segmentedInput && { segmentedInput: c.segmentedInput }),
       ...(c.locale !== undefined && { locale: c.locale }),

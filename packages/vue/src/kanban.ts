@@ -7,7 +7,7 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorFactory, type CardField, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type LaneDef, type IconMap } from '@flowact/kanban';
+import { createKanban, type CardEditorFactory, type CardField, type KanbanCollapsed, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type KanbanLane, type IconMap } from '@flowact/kanban';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType } from 'vue';
 import { FOCUSABLE } from './grid.ts';
 import { defined, given, KANBAN, keep, keysOf, live as liveOf, picked } from './options.ts';
@@ -40,9 +40,9 @@ export const Kanban = /* @__PURE__ */ defineComponent({
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     column: { type: [String, Object] as PropType<KanbanOptions<AnyRecord>['column']>, required: true },
-    columns: { type: Array as PropType<readonly ColumnDef[]>, required: true },
+    columns: { type: Array as PropType<readonly KanbanColumn[]>, required: true },
     lane: { type: [String, Object] as PropType<KanbanOptions<AnyRecord>['lane']> },
-    lanes: { type: Array as PropType<readonly LaneDef[]> },
+    lanes: { type: Array as PropType<readonly KanbanLane[]> },
     rank: { type: [String, Object] as PropType<KanbanOptions<AnyRecord>['rank']>, required: true },
     filter: { type: Function as PropType<(record: AnyRecord) => boolean> },
     /** Orders each cell by these keys, then rank. See `KanbanOptions.sort`. A change goes through `setSort`. */
@@ -82,6 +82,8 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     editor: { type: [Object, Function] as PropType<Component> },
     /** The picked cards. Given, the board is controlled. See `KanbanOptions.selection`. A change goes through `setSelection`. */
     selection: { type: Array as PropType<readonly Id[]> },
+    /** The collapsed columns and lanes. See `KanbanOptions.collapsed`. A change goes through `setCollapsed`. */
+    collapsed: { type: Object as PropType<KanbanCollapsed> },
   },
   emits: {
     selectionChange: (_: KanbanEvents['selectionChange']) => true,
@@ -90,7 +92,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     dragCancel: (_: KanbanEvents['dragCancel']) => true,
     move: (_: KanbanEvents['move']) => true,
     moveRefused: (_: KanbanEvents['moveRefused']) => true,
-    collapseChange: (_: KanbanEvents['collapseChange']) => true,
+    collapsedChange: (_: KanbanEvents['collapsedChange']) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
@@ -111,7 +113,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
         onDragCancel: (e) => emit('dragCancel', e),
         onMove: (e) => emit('move', e),
         onMoveRefused: (e) => emit('moveRefused', e),
-        onCollapseChange: (e) => emit('collapseChange', e),
+        onCollapsedChange: (e) => emit('collapsedChange', e),
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         card: (el) => ({
@@ -149,6 +151,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     watch(() => props.sort, (k) => engine.value?.setSort(k ?? null));
     watch(() => props.cardHeight, (px) => engine.value?.setCardHeight(px));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     return { engine, host, cards };
   },
   expose: ['engine'],

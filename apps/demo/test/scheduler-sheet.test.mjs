@@ -49,13 +49,13 @@ const titles = (sheet) => cellsOf(sheet).slice(1).map((r) => value(r[0]));
 const readBack = async (sheet) => (await readXlsx(await toXlsx({ sheets: [sheet] }))).sheets[0];
 
 test('occurrence rows equal the screen count', { skip }, async () => {
-  for (const s of [{ view: 'week' }, { view: 'month' }, { view: 'week', hiddenWeekdays: ['SA', 'SU'] }, { view: 'month', hiddenWeekdays: ['SA', 'SU'] }, { view: 'week', member: true }, { view: 'week', filter: true }]) {
+  for (const s of [{ view: 'week' }, { view: 'month' }, { view: 'week', hiddenWeekdays: [6, 0] }, { view: 'month', hiddenWeekdays: [6, 0] }, { view: 'week', member: true }, { view: 'week', filter: true }]) {
     const { sheet, drawn } = await draw(s);
     assert.equal(sheet.rows.length - 1, drawn, JSON.stringify(s));
     assert.ok(!titles(sheet).includes('Private'), 'a hidden group is left out');
   }
   assert.equal(titles((await draw({ view: 'week' })).sheet).filter((t) => t === 'Standup').length, 7);
-  assert.deepEqual(titles((await draw({ view: 'week', hiddenWeekdays: ['SA', 'SU'] })).sheet).filter((t) => t !== 'Standup'), ['Offsite', 'Review'], 'the Sunday night is on a hidden day');
+  assert.deepEqual(titles((await draw({ view: 'week', hiddenWeekdays: [6, 0] })).sheet).filter((t) => t !== 'Standup'), ['Offsite', 'Review'], 'the Sunday night is on a hidden day');
   assert.ok(titles((await draw({ view: 'week' })).sheet).includes('Review'));
   assert.ok(!titles((await draw({ view: 'week', member: true })).sheet).includes('Review'), 'an event of another member is left out');
   assert.ok(!titles((await draw({ view: 'week', filter: true })).sheet).includes('Review'), 'an event the filter hides is left out');

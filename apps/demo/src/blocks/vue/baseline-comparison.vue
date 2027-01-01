@@ -84,7 +84,7 @@ const late = store
             tree-column="name"
             :grid-width="180"
             zoom="week"
-            :today="TODAY"
+            :now="() => TODAY"
             read-only
             zone="UTC"
             locale="en-US"

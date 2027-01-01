@@ -13,7 +13,7 @@ import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';
 import { assignmentLanes, cellsIn } from '@flowact/timeline';
 import { axisExtent, itemStart } from '@flowact/virtual';
-import { eventBuffers, occurrences, type Occurrence } from './events.ts';
+import { eventBuffers, eventOccurrences, type Occurrence } from './events.ts';
 import { agenda, calendarCell, columnShade, cutSides, monthGrid, offDay, shownHours, startOfWeek, timeGrid, type DaySegment, type TimeGrid } from './layout.ts';
 import { drawsBuffers, type SchedulerView } from './nav.ts';
 import { gridViews, ITEM_COLORS, schedulerState } from './state.ts';
@@ -603,7 +603,7 @@ function month(c: Ctx): Body {
   const [options, , , calendarSystem, fmt, , rangeOptions] = c.state;
   const lane = c.state[18];
   const m = calendarCell('month', c.date, calendarSystem);
-  const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
+  const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart !== undefined && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
   const text = (o: Occurrence) => (o.allDay || o.end - o.start >= DAY ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
   const rows = weeks.map((w) => ({ start: w.start, items: w.segments.map((s): DayItem => ({ o: s.occurrence, day: s.day, span: s.span, slot: s.lane, text: text(s.occurrence) })) }));
   return dayCells(c, rows, { head: true, num: fmt.dayNumber, out: (day) => day < m.from || day >= m.to, inset: 2, trim: 4, pitch: lane, tall: lane - 2, blocked: blockedDays(c) });
@@ -823,12 +823,12 @@ function crop(scene: Scene, el: HTMLElement, head: number): Scene {
  * time-grid, day-cell, year and agenda views, and `visible` in every view), for a grid view `schedulerGridView` did not
  * draw and without fonts.
  */
-export function schedulerScene<R = unknown>(scheduler: Scheduler, options: SchedulerSceneOptions<R>): Scene {
+export function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerScene needs a scheduler made by createScheduler');
   if (!options.fonts.length) throw new RangeError('schedulerScene needs at least one font');
   const [opts, source, shows, , fmt, , , , , , , , , , , , rtl, root] = state;
-  const view = scheduler.view;
+  const view = scheduler.getView();
   const { groups } = opts;
   const store = source.records;
   const groupOf = (o: Occurrence) => {
@@ -838,7 +838,7 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
   // As on screen: a view that draws strips also takes the events the range holds through a buffer alone. They reach
   // only `timeGrid`, which gives them a strip and no box; the timeline scene reads the layout the screen made.
   const held = drawsBuffers(view) && (source.fields.bufferBefore !== undefined || source.fields.bufferAfter !== undefined);
-  const occs = occurrences(source, scheduler.range, { held }).filter(shows);
+  const occs = eventOccurrences(source, scheduler.getRange(), { held }).filter(shows);
   const theme = options.theme ?? 'screen';
   const css = theme === 'screen' ? root.ownerDocument.defaultView!.getComputedStyle(root) : null;
   const plain = sceneColor(root);
@@ -882,8 +882,8 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
   const c: Ctx = {
     state,
     view,
-    date: scheduler.date,
-    range: scheduler.range,
+    date: scheduler.getDate(),
+    range: scheduler.getRange(),
     occs,
     color,
     token,
@@ -917,7 +917,7 @@ export function schedulerScene<R = unknown>(scheduler: Scheduler, options: Sched
     repeat,
     direction: rtl ? 'rtl' : 'ltr',
     lang: opts.locale ?? new Intl.DateTimeFormat().resolvedOptions().locale,
-    title: options.title ?? fmt.title(view, scheduler.range),
+    title: options.title ?? fmt.title(view, scheduler.getRange()),
     fonts: options.fonts,
     missing: [...c.missing.values()],
   };

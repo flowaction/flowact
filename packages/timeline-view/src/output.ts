@@ -87,7 +87,7 @@ const mix = (a: string, b: string, p: number): string => {
  * the screen names them. In an `rtl` view the scene mirrors as the screen does. The toolbar, the undated list, drag
  * shadows, resize handles, popups and focus rings are not drawn. Must be called where the view is, in a browser.
  */
-export function timelineViewScene<R = unknown>(view: TimelineView, options: TimelineViewSceneOptions<R>): Scene {
+export function timelineViewScene<R>(view: TimelineView<R>, options: TimelineViewSceneOptions<R>): Scene {
   const state = timelineViewState.get(view)?.();
   if (!state) throw new TypeError('timelineViewScene needs a view made by createTimelineView');
   const [font] = options.fonts as [Font | undefined];
@@ -236,10 +236,10 @@ export function timelineViewScene<R = unknown>(view: TimelineView, options: Time
   const ticks = cellsIn(scale, scale.rows.at(-1)!, 0, W);
   const tickItems = [
     ...(up ? cellsIn(scale, up, 0, W).map((c) => cellItem({ ...c, ...spanX(scale, Math.max(c.start, scale.origin), Math.min(c.end, scale.end)) }, 0, fmt.upper(up, c.start * MINUTE, c.end * MINUTE), 600)) : []),
-    ...ticks.map((c) => cellItem(c, headPx - TICKS_PX, fmt.cell(view.preset, c.start * MINUTE), 400)),
+    ...ticks.map((c) => cellItem(c, headPx - TICKS_PX, fmt.cell(view.getPreset(), c.start * MINUTE), 400)),
   ];
   if (up) decor.push(rect(off, TICKS_PX - 1, W, 1, line));
-  rows.push({ kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: nameText(msgs.lane, 0) }, ...colCells(columns.map((c) => c.header), 0, 'header', 500), { kind: 'group', role: 'header', name: fmt.title(view.preset, view.range), items: tickItems }] });
+  rows.push({ kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: nameText(msgs.lane, 0) }, ...colCells(columns.map((c) => c.header), 0, 'header', 500), { kind: 'group', role: 'header', name: fmt.title(view.getPreset(), view.getRange()), items: tickItems }] });
   decor.push(rect(0, headPx - 1, width, 1, line));
   const bottoms = [headPx];
 
@@ -344,7 +344,7 @@ export function timelineViewScene<R = unknown>(view: TimelineView, options: Time
   function loadCell(c: ReturnType<typeof loadCells>[number], y: number, laneName: string): SceneItem {
     const x = off + c.x;
     const h = LOAD_PX - 4;
-    const when = fmt.cell(view.preset, c.start * MINUTE);
+    const when = fmt.cell(view.getPreset(), c.start * MINUTE);
     if ('sum' in c) {
       const s = fmt.number(c.sum);
       return { kind: 'group', role: 'figure', name: msgs.sum(laneName, when, s), items: [rect(x, y, c.width, h, color('--fs-tl-capacity')), { kind: 'clip', x, y, width: c.width, height: h, items: text(s, x + c.width / 2, y, 11, { anchor: 'middle', lineHeight: 14 }) }] };
@@ -390,7 +390,7 @@ export function timelineViewScene<R = unknown>(view: TimelineView, options: Time
     fonts: options.fonts,
     items: [
       { kind: 'group', role: 'artifact', items: [rect(0, 0, width, top, bg), ...decor] },
-      { kind: 'group', role: 'table', name: fmt.title(view.preset, view.range), items: rows },
+      { kind: 'group', role: 'table', name: fmt.title(view.getPreset(), view.getRange()), items: rows },
       // The screen's line layer covers the lane area only, so a line routed past the range's start is cut there.
       ...(links.length > 0 ? [{ kind: 'group', role: 'artifact', items: [{ kind: 'clip', x: off, y: lanesTop, width: W, height: top - lanesTop, items: links }] } as const] : []),
     ],

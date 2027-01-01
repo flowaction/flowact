@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test';
 import { createStore } from '@flowact/data';
 import { icsFields, icsWriter, readIcs, writeIcs } from '@flowact/icalendar';
 import { toInstant } from '@flowact/recurrence';
-import { applyPatch, deleteOccurrence, editOccurrence, occurrences } from '@flowact/scheduler';
+import { applyPatch, deleteOccurrence, editOccurrence, eventOccurrences } from '@flowact/scheduler';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
@@ -181,7 +181,7 @@ test('Scheduler series edits on the imported store export RRULE, EXDATE and RECU
   const store = createStore({ getId: (r) => r.id, records: file.records });
   const source = { records: store, fields: icsFields, zone: 'UTC' };
   const win = { from: Date.UTC(2026, 9, 1), to: Date.UTC(2029, 0, 1) };
-  const at = (rid, iso) => occurrences(source, win).find((o) => o.id === id(rid) && o.start === Date.parse(iso));
+  const at = (rid, iso) => eventOccurrences(source, win).find((o) => o.id === id(rid) && o.start === Date.parse(iso));
   const apply = (ops) => {
     assert.ok(Array.isArray(ops), JSON.stringify(ops));
     store.transact((d) => applyPatch(d, ops));
@@ -211,7 +211,7 @@ test('Scheduler series edits on the imported store export RRULE, EXDATE and RECU
   assert.deepEqual(lines(text), beforeEnd(expected, [...override, ...following]));
 
   const back = createStore({ getId: (r) => r.id, records: readIcs(text).records });
-  const shown = (src) => occurrences(src, win).map((o) => `${o.id} ${new Date(o.start).toISOString()} ${new Date(o.end).toISOString()}`).sort();
+  const shown = (src) => eventOccurrences(src, win).map((o) => `${o.id} ${new Date(o.start).toISOString()} ${new Date(o.end).toISOString()}`).sort();
   assert.deepEqual(shown({ records: back, fields: icsFields, zone: 'UTC' }), shown(source));
 });
 
@@ -228,7 +228,7 @@ test('documented limits in the Scheduler: a THISANDFUTURE override moves one ins
   ].flat().join('\r\n');
   const file = readIcs(text);
   const store = createStore({ getId: (r) => r.id, records: file.records });
-  const drawn = occurrences({ records: store, fields: icsFields, zone: 'UTC' }, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 10, 10) });
+  const drawn = eventOccurrences({ records: store, fields: icsFields, zone: 'UTC' }, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 10, 10) });
   assert.deepEqual(drawn.map((o) => `${o.id} ${new Date(o.start).toISOString().slice(5, 16)}`), [
     's 11-02T08:00',
     's 20261103T090000 11-03T10:00',
@@ -252,7 +252,7 @@ test('a STATUS:CANCELLED override takes its instance out of the Scheduler, and t
   ].flat().join('\r\n');
   const file = readIcs(text);
   const store = createStore({ getId: (r) => r.id, records: file.records });
-  const drawn = occurrences({ records: store, fields: icsFields, zone: 'UTC' }, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 10, 10) });
+  const drawn = eventOccurrences({ records: store, fields: icsFields, zone: 'UTC' }, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 10, 10) });
   assert.deepEqual(drawn.map((o) => `${o.id} ${new Date(o.start).toISOString().slice(5, 16)}`), ['s 11-02T08:00', 's 11-05T08:00']);
   assert.deepEqual(lines(writeIcs(file, store.ids().map((x) => store.get(x)))), lines(text));
 });
@@ -270,10 +270,10 @@ test('an imported RRULE with RDATE refuses a "This and following" move and delet
   const store = createStore({ getId: (r) => r.id, records: file.records });
   const source = { records: store, fields: icsFields, zone: 'UTC' };
   const exported = () => lines(writeIcs(file, store.ids().map((x) => store.get(x))));
-  const second = occurrences(source, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 11, 1) }).find((o) => o.start === Date.parse('2026-11-09T08:00Z'));
+  const second = eventOccurrences(source, { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 11, 1) }).find((o) => o.start === Date.parse('2026-11-09T08:00Z'));
   const later = (r) => icsFields.end.write(icsFields.start.write(r, t('2026-11-09T09:00'), 'UTC'), t('2026-11-09T10:00'), 'UTC');
-  assert.deepEqual(editOccurrence(source, icsWriter, second, 'following', later), { refused: 'rdate' });
-  assert.deepEqual(deleteOccurrence(source, icsWriter, second, 'following'), { refused: 'rdate' }, 'a cut at 11-09 would keep the 11-05 RDATE');
+  assert.deepEqual(editOccurrence(source, icsWriter, second, 'following', later), { kind: 'rdate' });
+  assert.deepEqual(deleteOccurrence(source, icsWriter, second, 'following'), { kind: 'rdate' }, 'a cut at 11-09 would keep the 11-05 RDATE');
   assert.deepEqual(exported(), lines(text), 'nothing written');
 
   store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, second, 'this', later)));
@@ -282,7 +282,7 @@ test('an imported RRULE with RDATE refuses a "This and following" move and delet
 });
 
 /** Each occurrence of `source` in `win` as `id start end`, UTC minutes. */
-const drawnIn = (source, win) => occurrences(source, win).map((o) => `${o.id} ${new Date(o.start).toISOString().slice(0, 16)} ${new Date(o.end).toISOString().slice(0, 16)}`);
+const drawnIn = (source, win) => eventOccurrences(source, win).map((o) => `${o.id} ${new Date(o.start).toISOString().slice(0, 16)} ${new Date(o.end).toISOString().slice(0, 16)}`);
 /** `change` for `editOccurrence` that moves the record's start and end by `ms`, keeping its length as the Scheduler's move does. */
 const shiftBy = (ms, zone = 'UTC') => (r) => {
   const [s, e] = [icsFields.start.read(r, zone), icsFields.end.read(r, zone)];
@@ -304,7 +304,7 @@ test('"All events" on an imported RRULE with DATE-TIME and PERIOD RDATEs, from a
   const win = { from: Date.UTC(2026, 10, 1), to: Date.UTC(2026, 11, 1) };
   const before = drawnIn(source, win);
   assert.deepEqual(before, ['r 2026-11-02T08:00 2026-11-02T09:00', 'r 2026-11-05T08:00 2026-11-05T09:00', 'r 2026-11-09T08:00 2026-11-09T09:00', 'r 2026-11-19T13:00 2026-11-19T16:00', 'r 2026-11-23T08:00 2026-11-23T09:00']);
-  const rd = occurrences(source, win)[1];
+  const rd = eventOccurrences(source, win)[1];
   store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, rd, 'all', shiftBy(25 * 3_600_000))));
   const saved = writeIcs(file, store.ids().map((x) => store.get(x)));
   assert.deepEqual(
@@ -331,7 +331,7 @@ test('the fixture RDATE PERIOD series draws each PERIOD at its own length; "All 
   const win = { from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 0, 1) };
   const rotation = () => drawnIn(source, win).filter((l) => l.startsWith(id('support-rotation')));
   assert.deepEqual(rotation(), [`${id('support-rotation')} 2026-12-01T09:00 2026-12-01T11:00`, `${id('support-rotation')} 2026-12-15T13:00 2026-12-15T15:00`, `${id('support-rotation')} 2026-12-22T09:00 2026-12-22T12:00`]);
-  const last = occurrences(source, win).find((o) => o.id === id('support-rotation') && o.start === Date.UTC(2026, 11, 22, 9));
+  const last = eventOccurrences(source, win).find((o) => o.id === id('support-rotation') && o.start === Date.UTC(2026, 11, 22, 9));
   store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, last, 'all', shiftBy(-2 * 3_600_000))));
   assert.deepEqual(rotation(), [`${id('support-rotation')} 2026-12-01T07:00 2026-12-01T09:00`, `${id('support-rotation')} 2026-12-15T11:00 2026-12-15T13:00`, `${id('support-rotation')} 2026-12-22T07:00 2026-12-22T10:00`]);
   const saved = writeIcs(file, store.ids().map((x) => store.get(x)));
@@ -350,11 +350,11 @@ test('a DURATION:P1D series draws 25 hours over the autumn change and 23 over th
   const springRecord = readIcs(['BEGIN:VCALENDAR', ...spring, 'END:VCALENDAR', ''].join('\r\n')).records[0];
   const store = createStore({ getId: (r) => r.id, records: [...file.records, springRecord] });
   const source = { records: store, fields: icsFields, zone: BERLIN };
-  const hours = (uid, win) => occurrences(source, win).filter((o) => o.id === uid).map((o) => (toInstant(o.end, BERLIN) - toInstant(o.start, BERLIN)) / 3_600_000);
+  const hours = (uid, win) => eventOccurrences(source, win).filter((o) => o.id === uid).map((o) => (toInstant(o.end, BERLIN) - toInstant(o.start, BERLIN)) / 3_600_000);
   const autumn = { from: Date.UTC(2026, 9, 20), to: Date.UTC(2026, 9, 30) };
   assert.deepEqual(hours(id('on-call'), autumn), [24, 25, 24]);
   assert.deepEqual(hours('spring', { from: Date.UTC(2027, 2, 20), to: Date.UTC(2027, 2, 31) }), [24, 23, 24]);
-  const second = occurrences(source, autumn).filter((o) => o.id === id('on-call'))[1];
+  const second = eventOccurrences(source, autumn).filter((o) => o.id === id('on-call'))[1];
   assert.deepEqual([second.start, second.end].map((w) => new Date(w).toISOString().slice(0, 16)), ['2026-10-24T09:30', '2026-10-25T09:30'], 'Berlin wall clocks');
 
   const [override] = editOccurrence(source, icsWriter, second, 'this', shiftBy(3_600_000, BERLIN)).map((op) => op.record);

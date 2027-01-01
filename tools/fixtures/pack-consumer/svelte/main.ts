@@ -2,7 +2,7 @@
 // vite-plugin-svelte compiles it.
 import { createStore } from '@flowact/data';
 import type { ColumnDef } from '@flowact/grid';
-import { evenKeys, type ColumnDef as BoardColumnDef } from '@flowact/kanban';
+import { evenKeys, type KanbanColumn } from '@flowact/kanban';
 import { Grid, Kanban, type GridCellArgs, type KanbanCardArgs } from '@flowact/svelte';
 import { createRawSnippet, mount } from 'svelte';
 
@@ -35,7 +35,7 @@ const tasks = createStore<Task>({
   getId: (r) => r.id,
   records: evenKeys(20).map((order, id) => ({ id, title: `task ${id}`, status: id % 2 ? 'done' : 'todo', order })),
 });
-const board: readonly BoardColumnDef[] = [
+const board: readonly KanbanColumn[] = [
   { id: 'todo', label: 'To do' },
   { id: 'done', label: 'Done' },
 ];

@@ -1,6 +1,6 @@
 // Replaceable message tables. Each vanilla component page opens with `?messages=custom`: a partial table (src/messages.ts) replaces a few texts. The replaced texts
 // show in the UI and the live region (on the Timeline view pages after a toolbar Next in period mode); a text the partial
-// table leaves out keeps its default. The time editor options (`timeEditorMessages`, the Grid's `timeMessages`, and the
+// table leaves out keeps its default. The time editor options (`timeEditorMessages`, and the
 // Grid and Kanban `calendar`, the Kanban `zone`) reach the time editor each component opens. On the React, Vue,
 // Angular, and Svelte pages, a new value of one of them reaches the next editor, with one component. A new `messages` prop there
 // shows its texts in one component, and a key the new table leaves out goes back to its default. The graph view pages,
@@ -210,7 +210,7 @@ const timeTexts = (tab, scope) =>
 
 describe('time editor options', { skip }, () => {
   for (const fw of FRAMEWORKS) {
-    test(`${fw}: grid calendar and timeMessages reach the time cell editors`, async () => {
+    test(`${fw}: grid calendar and timeEditorMessages reach the time cell editors`, async () => {
       const tab = await open('grid-time', fw, '');
       await tab.evaluate(() => window.grid.focusCell(0, 4));
       await tab.keyboard.press('Enter');

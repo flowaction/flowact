@@ -231,7 +231,7 @@ for (const [engine, order] of Object.entries(AT_ORDER)) {
     try {
       const row = await tab.evaluate(() => window.recordRows()[2]);
       const box = `.fs-grid-body [aria-rowindex="${row + 3}"] .fs-grid-check`;
-      const state = () => tab.evaluate((box) => ({ checked: document.querySelector(box).checked, rows: window.grid.getSelection().rows.length, said: document.querySelector('.fs-grid-live').textContent }), box);
+      const state = () => tab.evaluate((box) => ({ checked: document.querySelector(box).checked, rows: window.grid.getSelection().ids.length, said: document.querySelector('.fs-grid-live').textContent }), box);
       await atPress(tab, box, order);
       await frames(tab);
       assert.deepEqual(await state(), { checked: true, rows: 1, said: '1 row selected' }, 'the first press selects the row and checks the box');
@@ -252,18 +252,18 @@ test('row selection: a finger swipe scrolls and selects nothing, and a tap selec
     await tab.evaluate(() => void (window.scroller().scrollTop = 2000));
     await frames(tab);
     await tap(tab, await tab.evaluate(() => window.pointOf([window.recordRows()[2], 2])));
-    assert.equal(await tab.evaluate(() => window.grid.getSelection().rows.length), 1, 'precondition: a tap selects the row it lands on');
+    assert.equal(await tab.evaluate(() => window.grid.getSelection().ids.length), 1, 'precondition: a tap selects the row it lands on');
 
     const from = await tab.evaluate(() => {
       const box = window.scroller().getBoundingClientRect();
       return { x: box.left + box.width / 2, y: box.bottom - 120 };
     });
-    const before = await tab.evaluate(() => JSON.stringify(window.grid.getSelection().rows));
+    const before = await tab.evaluate(() => JSON.stringify(window.grid.getSelection().ids));
     const top0 = await scrollTop(tab);
     await swipe(tab, from, { x: from.x, y: from.y - 200 }, 8);
     await sleep(900);
     assert.notEqual(await scrollTop(tab), top0, 'the swipe scrolls');
-    assert.equal(await tab.evaluate(() => JSON.stringify(window.grid.getSelection().rows)), before, 'the swipe selects nothing');
+    assert.equal(await tab.evaluate(() => JSON.stringify(window.grid.getSelection().ids)), before, 'the swipe selects nothing');
     assert.deepEqual(tab.errors, []);
   } finally {
     await tab.close();

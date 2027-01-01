@@ -10,7 +10,7 @@
 import { createStore, type Scalar } from '@flowact/data';
 import * as dom from '@flowact/dom';
 import { paginate, readFont, toPdf, toSvg, type Font } from '@flowact/export';
-import { createGrid, gridScene, type ColumnDef, type Grid, type GridOptions } from '@flowact/grid';
+import { createGrid, gridScene, gridSheet, type ColumnDef, type Grid, type GridOptions } from '@flowact/grid';
 import { isoDateTime, keyField } from '@flowact/time';
 import { options as pivotOptions } from './grid-pivot-setup.ts';
 import { LOCALE } from './messages.ts';
@@ -38,7 +38,7 @@ const columns: ColumnDef<Row>[] = Array.from({ length: COLS }, (_, c) =>
         header: `Col ${c}`,
         value: (r: Row) =>
           (c === 1 && params.has('group') ? `g${r.id % 3}` : c === 1 && params.has('merge') ? `g${Math.floor(r.id / 3)}` : c === 1 && params.has('wrap') ? `r${r.id} wraps over as many lines as it takes `.repeat(1 + (r.id % 4)).trim() : c === 1 && r.id === 0 && params.get('text')) || `r${r.id}c${c}`,
-        ...(c === 0 && { pin: 'left' as const }),
+        ...(c === 0 && { pin: 'start' as const }),
         ...(c === 1 && params.has('wrap') && { wrap: true }),
         ...(c === 1 && params.has('merge') && { merge: true }),
       },
@@ -98,4 +98,4 @@ document.getElementById('font')!.addEventListener('change', async (e) => {
   );
 });
 
-Object.assign(window, { grid, store, output: { gridScene, paginate, readFont, toPdf, toSvg, toPng, printPages } });
+Object.assign(window, { grid, gridSheet, store, output: { gridScene, paginate, readFont, toPdf, toSvg, toPng, printPages } });

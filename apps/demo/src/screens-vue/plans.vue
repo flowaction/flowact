@@ -97,7 +97,7 @@ const rename = (event: FocusEvent) => {
       <Resizable orientation="vertical">
         <ResizablePanel :default-size="64" :min-size="25">
           <div class="plans-view" :hidden="view[0] !== 'gantt'">
-            <Gantt @open="openRecord" ref="gantt" :store="store" :fields="fields" :calendar="calendar" :scheduler="scheduler" :columns="GANTT_COLUMNS" :group-by="GROUP" :grid-width="GRID_WIDTH" :row-height="28" :zoom="zoom[0]!" :zoom-levels="ZOOM" hide-non-working :bar-color="projectColor" :today="TODAY" zone="UTC" locale="en-US" label="Schedule" :messages="SPAN_TEXT" @zoom-change="(next) => (zoom = [next])">
+            <Gantt @open="openRecord" ref="gantt" :store="store" :fields="fields" :calendar="calendar" :scheduler="scheduler" :columns="GANTT_COLUMNS" :group-by="GROUP" :grid-width="GRID_WIDTH" :row-height="28" :zoom="zoom[0]!" :zoom-levels="ZOOM" hide-non-working :bar-color="projectColor" :now="() => TODAY" zone="UTC" locale="en-US" label="Schedule" :messages="SPAN_TEXT" @zoom-change="(next) => (zoom = [next])">
               <template #cell-name="{ record }"><button type="button" class="work-open" @click="open = record.id">{{ record.name }}</button></template>
             </Gantt>
           </div>

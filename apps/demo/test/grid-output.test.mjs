@@ -89,7 +89,7 @@ test('the scene holds every sorted and filtered row with the text the grid shows
           const backOf = (theme) => window.output.gridScene(window.grid, { fonts: window.fonts, theme, rows: { from: 0, to: 3 } });
           const dark = backOf((name) => (name === '--fs-grid-bg' ? '#000000' : undefined));
           const themes = { dark: dark.items[0].items[0].fill, head: dark.items[0].items[1].fill, plain: backOf('default').items[0].items[0].fill, rows: window.tableOf(dark).length };
-          done({ rows: window.tableOf(scene), sheet: window.grid.getSheet('csv'), screen, title: scene.title, visible, firstShown, themes });
+          done({ rows: window.tableOf(scene), sheet: window.gridSheet(window.grid, { format: 'csv' }), screen, title: scene.title, visible, firstShown, themes });
         }),
       ),
     );
@@ -120,7 +120,7 @@ test('group rows hold the group text and collapse as on screen', { skip, timeout
     window.grid.setQuery({ groupBy: [{ value: (r) => `g${r.id % 3}` }], collapsedGroups: new Set([first.key]) });
     const g = document.querySelector('.fs-grid');
     const scene = window.output.gridScene(window.grid, { fonts: window.fonts });
-    return { rows: window.tableOf(scene), sheet: window.grid.getSheet('csv'), screen: [...g.querySelectorAll('.fs-grid-group')].map((c) => c.textContent) };
+    return { rows: window.tableOf(scene), sheet: window.gridSheet(window.grid, { format: 'csv' }), screen: [...g.querySelectorAll('.fs-grid-group')].map((c) => c.textContent) };
   });
   const want = sheetRows(sheet);
   assert.equal(rows.length, want.length);
@@ -168,7 +168,7 @@ async function tenThousand() {
     const t1 = performance.now();
     window.pages = window.output.paginate(scene);
     const t2 = performance.now();
-    return { count: window.pages.length, repeat: scene.repeat, columns: scene.bands.columns.length, sheet: window.grid.getSheet('csv'), ms: { scene: t1 - t0, paginate: t2 - t1 } };
+    return { count: window.pages.length, repeat: scene.repeat, columns: scene.bands.columns.length, sheet: window.gridSheet(window.grid, { format: 'csv' }), ms: { scene: t1 - t0, paginate: t2 - t1 } };
   });
   console.log(`# 10,000 x 30: ${got.count} pages, scene ${Math.round(got.ms.scene)} ms, paginate ${Math.round(got.ms.paginate)} ms`);
   return { ...opened, ...got, want: sheetRows(got.sheet) };
@@ -214,7 +214,7 @@ test('a cells template draws [] as a blank cell, its items in a clip, and undefi
   await context.close();
 });
 
-test('10,000 rows by 30 columns paged SVG first and last page text equals the getSheet cells', { skip, timeout: 600_000 }, async () => {
+test('10,000 rows by 30 columns paged SVG first and last page text equals the gridSheet cells', { skip, timeout: 600_000 }, async () => {
   const { tab, context, repeat, columns, want } = await tenThousand();
   assert.equal(want.length, 10_001);
   assert.deepEqual(repeat, { top: 32, start: 120 }, 'the header row and the pinned column repeat');
@@ -224,7 +224,7 @@ test('10,000 rows by 30 columns paged SVG first and last page text equals the ge
   await context.close();
 });
 
-test('10,000 rows by 30 columns PDF first and last page text equals the getSheet cells', { skip, timeout: 600_000 }, async (t) => {
+test('10,000 rows by 30 columns PDF first and last page text equals the gridSheet cells', { skip, timeout: 600_000 }, async (t) => {
   const { tab, context, count, want } = await tenThousand();
   const base64 = await tab.evaluate(async () => {
     const bytes = await window.output.toPdf(window.pages);
@@ -304,7 +304,7 @@ async function bandScene(query, why) {
   const { rows, sheet, lines, edges } = await tab.evaluate(() => {
     const scene = window.output.gridScene(window.grid, { fonts: window.fonts });
     const art = scene.items.find((i) => i.role === 'artifact').items;
-    return { rows: window.tableOf(scene), sheet: window.grid.getSheet('csv'), lines: art.filter((i) => i.kind === 'line' && i.x1 === i.x2).map((l) => [l.x1, l.y1]), edges: scene.bands.columns };
+    return { rows: window.tableOf(scene), sheet: window.gridSheet(window.grid, { format: 'csv' }), lines: art.filter((i) => i.kind === 'line' && i.x1 === i.x2).map((l) => [l.x1, l.y1]), edges: scene.bands.columns };
   });
   const want = sheetRows(sheet);
   const bands = sheet.freeze.rows - 1;

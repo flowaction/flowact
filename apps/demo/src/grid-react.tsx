@@ -95,6 +95,7 @@ function App() {
         {...(search && { search })}
         {...(state && { columnState: state })}
         {...(selection && { selection })}
+        rowSelection={selectAll}
         {...(selectAll && { checkboxSelection: true, cellSelection: true })}
         onFocusChange={logEvent('focus')}
         onColumnStateChange={logEvent('columnState')}

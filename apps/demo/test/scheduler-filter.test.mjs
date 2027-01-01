@@ -148,7 +148,7 @@ test('the shown range does not move, and the next range is filtered too', { skip
   const tab = await open('&view=week');
   await seed(tab, [...FIXTURE, { id: 'b3', title: 'Beta next week', start: at(8, 9), end: at(8, 10) }]);
   await frames(tab);
-  const where = () => tab.evaluate(() => [window.scheduler.view, window.scheduler.date, window.scheduler.range.from, window.scheduler.range.to]);
+  const where = () => tab.evaluate(() => [window.scheduler.getView(), window.scheduler.getDate(), window.scheduler.getRange().from, window.scheduler.getRange().to]);
   const before = await where();
   await setFilter(tab, 'Alpha');
   assert.deepEqual(await where(), before, 'the view, date and range are the ones it had');

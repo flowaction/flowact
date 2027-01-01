@@ -14,7 +14,7 @@ export interface TimeEditing {
   readonly zone: string;
   /** The grid's `calendar`. */
   readonly calendar: TimeEditorOptions['calendar'];
-  /** The grid's `timeMessages`. */
+  /** The grid's `timeEditorMessages`. */
   readonly messages: Partial<TimeEditorMessages>;
   /** True when the record's time is floating: a wall clock that is the same in every zone. */
   readonly floating: boolean;

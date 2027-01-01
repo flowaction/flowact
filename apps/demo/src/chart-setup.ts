@@ -162,7 +162,7 @@ export const options: Omit<ChartOptions<Row>, 'data'> & Required<Pick<ChartOptio
   ...(weekStart && { weekStart: Number(weekStart) }),
   areas: marks || recipe ? periods() : [],
   rangeButtons: marks || recipe ? periods() : [],
-  ...(marks && { today: wall(dates ? '2026-03-12T12:00' : '2026-03-08T03:00') }),
+  ...(marks && { now: () => wall(dates ? '2026-03-12T12:00' : '2026-03-08T03:00') }),
   ...(params.has('zoom') && { zoom: true }),
   ...(params.has('brush') && { brush: true, onBrush: (range: WallRange | null) => void brushes.push(range) }),
   ...(params.has('press') && { onPress: (press: PressInfo<Row>) => void presses.push({ index: press.index, id: rowId(press.row) }) }),

@@ -54,7 +54,7 @@ const app = createApp({
             options.onPresetChange?.(p);
             preset.value = p;
           },
-          onDateChange: (d: TimelineEngine['date']) => {
+          onDateChange: (d: ReturnType<TimelineEngine['getDate']>) => {
             options.onDateChange?.(d);
             date.value = d;
           },

@@ -184,7 +184,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() checkboxSelection?: boolean | undefined;
   @Input() cellSelection?: boolean | undefined;
   @Input() selectAll?: GridOptions<R>['selectAll'];
-  @Input() selection?: GridSelection | GridQuerySelection | undefined;
+  @Input() selection?: GridOptions<R>['selection'] | undefined;
   /** The page of rows shown. See `GridOptions.page`. */
   @Input() page?: GridOptions<R>['page'];
   /** The records whose detail is open. See `GridOptions.openDetails`. */
@@ -202,7 +202,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() locale?: string | undefined;
   @Input() hourCycle?: GridOptions<R>['hourCycle'];
   @Input() calendarSystem?: string | undefined;
-  @Input() timeMessages?: GridOptions<R>['timeMessages'];
+  @Input() timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
   /** The cell editors' date grid and its first weekday. See `GridOptions.dateGrid`. A change recreates the grid. */
   @Input() dateGrid?: GridOptions<R>['dateGrid'];
   /** The date and time inputs as the suite's own sections. See `GridOptions.segmentedInput`. A change recreates the grid. */
@@ -272,6 +272,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     const detail = this.detail?.template;
     this.engine = createGrid(this.host, {
       ...defined(this, OPTIONS),
+      // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+      ...(!this.selectionChange.observed && !this.selection && { rowSelection: this.rowSelection ?? false }),
       columns: this.columnsOf(),
       ...(detail && {
         rowDetail: (el: HTMLElement, at: RowDetailContext<R>) => {
