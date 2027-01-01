@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { layoutText, paginate, type Font, type Scene, type SceneItem, type SceneText } from '@flowact/export';
 import { bar } from '../../src/kinds/bar.ts';
 import { candlestick } from '../../src/kinds/candlestick.ts';
+import { errorBars } from '../../src/kinds/error-bars.ts';
 import { funnel } from '../../src/kinds/funnel.ts';
 import { gauge } from '../../src/kinds/gauge.ts';
 import { heatmap } from '../../src/kinds/heatmap.ts';
@@ -86,6 +87,8 @@ const KINDS: Readonly<Record<string, readonly [readonly Series<never>[], readonl
   bullet: [[bullet({ value: 'a', target: 'b', ranges: [{ to: 'c', label: 'Fair' }], label: 'A' })], weeks, {}],
   boxPlot: [[boxPlot({ low: 'l', q1: 'o', median: 'e', q3: 'h', high: (r: Row) => Number(r.h) + 2, outliers: () => [1, 30.5], label: 'Spread' } as never)], weeks, { x: [{ field: 'k' }] } as never],
   rangeArea: [[rangeArea({ low: 'l', high: 'h', label: 'Range' }), line({ value: 'e', label: 'End' })], weeks, {}],
+  errorBar: [[bar({ value: 'a', label: 'A', error: errorBars({ margin: 'b' }) }), line({ value: 'e', label: 'End', error: errorBars({ low: 'l', high: 'c' }) })], weeks, {}],
+  errorScatter: [[scatter({ xValue: 'a', yValue: 'b', label: 'A', error: errorBars({ low: 'l', high: 'c' }) })], weeks, { x: [{ scale: 'linear' }], y: [{}] } as never],
   treemap: [[treemap({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],
   sankey: [[sankey({ source: 'from', target: 'to', value: 'h', label: 'Hours' })], flows, {}],
   radar: [[radar({ value: 'a', label: 'A' }), radar({ value: 'b', label: 'B' })], weeks, { rotation: [{ field: 'k', scale: 'point' }], radius: [{ grid: 'polygon' }] } as never],

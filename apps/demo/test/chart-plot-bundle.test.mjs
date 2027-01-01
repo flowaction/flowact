@@ -29,9 +29,9 @@ const PER_PLUG = 5 * 1024;
 const CHART = 24_905;
 const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
-const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
+const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
-const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|zoom\.ts)$/;
+const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
 const TIME = /packages\/(time|timeline|data|recurrence|scheduling)\//;
 
 /** gzip bytes of a bundle of `names`, and the modules that put bytes in it. */

@@ -10,6 +10,7 @@ import type { PlotMessages } from './messages.ts';
 import type { PlotItem, ShownPoints } from './points.ts';
 import type { RadiusAxis, RotationAxis } from './polar.ts';
 import type { ZoomAxis, ZoomPlug } from './zoom.ts';
+import type { ErrorPlug } from '../kinds/error-bars.ts';
 import type { ReferencePlug } from './reference.ts';
 
 /** The axis lists of a plot: x and y for series on those axes, rotation and radius for polar series. A time axis (`timeAxis`) is an `AxisPlug`. */
@@ -109,7 +110,8 @@ export function prepare(list: readonly Series<never>[], rows: readonly unknown[]
     return kind.legend(state).map((entry) => ({ entry, series: spec.id, point: entry.point, toggle: !entry.fixed, shown: shown && !(entry.point !== undefined && spec.hidden?.has(entry.point)) }));
   });
   const entries: Entry[] = specs.filter((s) => !off(s.id)).map(({ options, slot, id, label, color }) => ({
-    kind: items[slot]!.kind,
+    // A series with error bars has its kind with the whiskers on it.
+    kind: (options as { readonly error?: ErrorPlug }).error?.on(items[slot]!.kind, specs[slot]!, rows, ctx) ?? items[slot]!.kind,
     state: states[slot],
     id,
     label,

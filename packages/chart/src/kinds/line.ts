@@ -5,6 +5,7 @@ import { marker, type MarkerShape } from '../plot/shape.ts';
 import { stack, type StackOffset, type StackOrder } from '../plot/stacking.ts';
 import { fitLabels } from '../plot/ticks.ts';
 import { linePoints } from '../sample.ts';
+import type { ErrorBars } from './error-bars.ts';
 import { curvePath, isCurve, reversed, type LineCurve } from './line-curve.ts';
 import { DEFAULT_LINE_MESSAGES, type LineMessages } from './line-messages.ts';
 
@@ -34,6 +35,8 @@ export interface LineOptions<R> extends CartesianOptions {
   readonly stackOrder?: StackOrder;
   /** Value text above each point, under the marks' spacing rule: `value` writes it with `format`. Labels that would overlap keep every kth one. */
   readonly labels?: 'value' | ((value: number, index: number) => string);
+  /** `errorBars()`: a whisker at each point from the low end of what the value may be to the high end. Default none. Not with a `stack`. */
+  readonly error?: ErrorBars<R>;
   readonly messages?: Partial<LineMessages>;
 }
 

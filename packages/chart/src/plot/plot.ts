@@ -161,7 +161,11 @@ const STYLE = `
 const PRESS_SLOP = 4;
 const shallow = (a: object, b: object): boolean => {
   const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  // `error` holds error bars, options of their own that an app makes anew with the series.
+  return keys.length === Object.keys(b).length && keys.every((k) => {
+    const [x, y] = [(a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]];
+    return Object.is(x, y) || (k === 'error' && !!x && !!y && shallow(x, y));
+  });
 };
 /** Whether a change of each `update` key reads the series, rows, and axes again, or only draws. */
 const PREPARES: Readonly<Record<keyof PlotUpdate<unknown>, boolean>> = { series: true, dataset: true, x: true, y: true, rotation: true, radius: true, loading: false, hidden: true, references: true, animation: false, highlighted: false, zoomed: false, tooltipItem: false };

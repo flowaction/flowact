@@ -28,6 +28,7 @@ export interface BarOptions<R> extends CartesianOptions {
     readonly colorMap?: ColorMap<number>;
     readonly radius?: number;
     readonly minSize?: number;
+    readonly error?: ErrorBars<R>;
 }
 
 export interface BoxPlotMessages {
@@ -235,6 +236,8 @@ export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
 
 export declare const DEFAULT_CANDLESTICK_MESSAGES: CandlestickMessages;
 
+export declare const DEFAULT_ERROR_BAR_MESSAGES: ErrorBarMessages;
+
 export declare const DEFAULT_FUNNEL_MESSAGES: FunnelMessages;
 
 export declare const DEFAULT_GAUGE_MESSAGES: GaugeMessages;
@@ -272,6 +275,27 @@ export interface DurationData<R> {
     readonly end: Pick<TimeField<R>, 'read'>;
     readonly bin: number;
     readonly measure?: 'wall' | 'elapsed' | Pick<WorkCalendar, 'workBetween'>;
+}
+
+export interface ErrorBarMessages {
+    readonly value: string;
+    readonly low: string;
+    readonly high: string;
+    say(point: string, low: string | null, high: string | null): string;
+}
+
+export type ErrorBarOptions<R> = ErrorBarBase & ({
+    readonly margin: Field<R, number>;
+    readonly low?: undefined;
+    readonly high?: undefined;
+} | {
+    readonly margin?: undefined;
+    readonly low?: Field<R, number>;
+    readonly high?: Field<R, number>;
+});
+
+export interface ErrorBars<R> {
+    readonly [ERRORS]: (row: R) => void;
 }
 
 export type Field<R, V> = (unknown extends R ? string : keyof R & string) | ((row: R, index: number) => V | null | undefined);
@@ -364,6 +388,7 @@ export interface LineOptions<R> extends CartesianOptions {
     readonly stackOffset?: StackOffset;
     readonly stackOrder?: StackOrder;
     readonly labels?: 'value' | ((value: number, index: number) => string);
+    readonly error?: ErrorBars<R>;
     readonly messages?: Partial<LineMessages>;
 }
 
@@ -746,7 +771,7 @@ export interface RangeAreaOptions<R> extends CartesianOptions {
     readonly messages?: Partial<RangeAreaMessages>;
 }
 
-export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels'> {
+export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack' | 'stackOffset' | 'stackOrder' | 'labels' | 'error'> {
     readonly start: Field<R, number>;
     readonly end: Field<R, number>;
     readonly labels?: BarLabels;
@@ -863,6 +888,7 @@ export interface ScatterOptions<R> extends CartesianOptions {
     readonly size?: number | ScatterSize;
     readonly colorMap?: ColorMap<number | string>;
     readonly hitRadius?: number;
+    readonly error?: ErrorBars<R>;
     readonly messages?: Partial<ScatterMessages>;
 }
 
@@ -1062,6 +1088,8 @@ export declare function chartSheet<R>(chart: Chart<R>, image?: Omit<SheetImage, 
 export declare function createChart<R>(container: HTMLElement, options: ChartOptions<R>): Chart<R>;
 
 export declare function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): Plot<R>;
+
+export declare const errorBars: <R>(options: ErrorBarOptions<R>) => ErrorBars<R>;
 
 export declare const funnel: <R>(options: FunnelOptions<R>) => Series<R>;
 

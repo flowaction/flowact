@@ -986,6 +986,36 @@ const lines = createPlot(b, { ...opts, series: teams.map((t) => line({ ...t, val
 | Points outside the zoom view | When `setHighlight` or `highlighted` names a point outside the zoom view, the outline and the axis line draw outside the zoom clip (limit). The pointer does not reach points outside the view, and the keyboard cursor pans to a point outside the view so that it shows, so neither of them causes it |
 | CSP | Every mark is SVG presentation attributes and the class `fs-plot-highlight`. No `style` attribute and no `<style>` element |
 
+### Error bars
+
+A whisker shows how far a value may be off. `bar`, `line`, and `scatter` take it in `error`.
+
+```ts
+createPlot(container, {
+  label: 'Seconds to open a page',
+  dataset: pages, // [{ page: 'Home', mean: 1.2, spread: 0.3 }, ...]
+  x: [{ field: 'page' }],
+  series: [bar({ value: 'mean', label: 'Seconds', error: errorBars({ margin: 'spread' }) })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `margin` | How far the value may be off either way, such as a standard deviation or half a confidence interval. Its sign is not read | none |
+| `low`, `high` | In place of `margin`, the ends themselves, as values of the axis: `errorBars({ low: 'least', high: 'most' })`. The smaller is the low one. With one of them the whisker goes to that side only | none |
+| `color` | The whiskers' color | The text color on bars, the point's color on a line and a scatter |
+| `messages` | `ErrorBarMessages` (`value`, `low`, `high`, `say`) | `DEFAULT_ERROR_BAR_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Direction | Along the value axis: upright, or along x for bars on a band y axis. On a scatter the whiskers are of y |
+| Value axis | Holds the ends of the whiskers. On a log axis an end of 0 or below goes to the low end of the axis |
+| No error | A row without a finite number for it has no whisker |
+| Stacks | A series with both `stack` and `error` is a `RangeError` |
+| Labels | A bar's `labelPlacement: 'outside'` puts its text where the whisker is. Use `center`, or show the values in the tooltip |
+| Many points | Past 2 points per px the whiskers are drawn as px columns |
+| Points, tooltip, table | The low and the high end are two more values of the point, and two more columns. Announced as "Home, Seconds: 1.2, from 0.9 to 1.5" |
+
 ### References and toolbar (`referenceLine`, `plotToolbar`)
 
 ```ts
@@ -1054,6 +1084,7 @@ createPlot(container, {
 | `colorMap` | Each bar's fill from its value (`ColorMap<number>`: continuous, piecewise, ordinal). A value the map does not name takes the map's `unknown`, else the series `color` | series `color` |
 | `radius` | px corner radius of the value end (at most half the bar's shorter side). In a stack only the outer piece of each side is a rounded `path`; the others stay `rect` | 0 |
 | `minSize` | px a bar is at least long, grown away from 0. Not for a value of 0 or a stacked bar | 0 |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars). Not with `stack` | none |
 | `messages` | `BarMessages` (`describe`, `start`, `end`, `range`) | `DEFAULT_BAR_MESSAGES` |
 
 | Rule | Content |
@@ -1216,6 +1247,7 @@ Lines and areas. On a band or point x axis one value per category; on a number x
 | `stack` | Line series with the same text stack. They must share x and y axes | no stack |
 | `stackOffset`, `stackOrder` | Core `StackOffset` (`none`, `expand`, `diverging`), `StackOrder`. Only the stack's first series sets them; a later series giving another value throws `RangeError` | `none` |
 | `labels` | `'value'` (written by `format`) or `(value, index) => string`. Value text above each point, under the same spacing rule as `marks`; overlapping labels keep every kth one (`fitLabels`) | none |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars). Not with `stack` | none |
 | `messages` | `Partial<LineMessages>` | `DEFAULT_LINE_MESSAGES` |
 
 | Rule | Behavior |
@@ -1340,6 +1372,7 @@ createPlot(container, {
 | `colorMap` | A color per point (`ColorMap<number \| string>`: continuous, piecewise, ordinal). A value the map does not name takes the map's `unknown`, else the series `color` | Series `color` |
 | `hitRadius` | px from a point's center at which a pointer still finds it. | Point radius + 8 |
 | `format` | Text of `z` (and the `z` column in the table and announcements). x and y text use each axis `format` (else plot-locale numbers). A number `colorValue` uses plot-locale numbers | Plot-locale numbers |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars), on y | none |
 | `messages` | `Partial<ScatterMessages>` (`describe`, column heads `x`, `y`, `z`, `color`, announcement `point`, color legend steps `step`, `below`, `above`) | `DEFAULT_SCATTER_MESSAGES` |
 
 | Rule | Detail |
