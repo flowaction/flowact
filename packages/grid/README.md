@@ -812,7 +812,7 @@ A page counts the outermost rows: records, the groups of the first level, or the
 { id: 'jan', header: 'January', value: (r) => r.jan, colSpan: (r) => (r.onHold ? 3 : 1) }
 ```
 
-- The cells it covers are not there for that record: the focus, an editor, a paste, a fill, and Delete pass them by, and their values stay as they are. They still sort, filter, and count in the summary row, which read the record.
+- The cells it covers are not there for that record: the focus, an editor, a paste, a fill, and Delete pass them by, and their values stay as they are. A fill that starts from them, the selection summary, `selectedSeries`, and the search do not read them either. They still sort, filter, and count in the summary row, which read the record.
 - A cell covers the columns shown after it on its own side (pinned at the start, unpinned, pinned at the end), in the order the user has put them. It stops before a column the grid adds and before the branch column of a tree.
 - The arrow keys cross it in one step. Up and down come out of it in the column they came from.
 - A cell is selected when its own column is. A range that starts or ends on a wide cell takes in every column under it. A copy writes its text once and leaves the cells it covers empty.

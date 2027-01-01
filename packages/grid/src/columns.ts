@@ -883,13 +883,21 @@ export interface Finder<R> {
   found(record: R): readonly number[];
 }
 
-/** The words over the cell text. A row matches when each word is in some cell, so two words may sit in different columns. */
-export function createFinder<R>(text: CellText<R>, words: readonly string[]): Finder<R> {
+/**
+ * The words over the cell text. A row matches when each word is in some cell, so two words may sit in different columns.
+ * `heads` gives the column whose cell stands in each one (`headsOf`), and a cell under another holds no word.
+ */
+export function createFinder<R>(text: CellText<R>, words: readonly string[], heads?: (record: R) => readonly number[] | null): Finder<R> {
+  const seen = (record: R): readonly string[] => {
+    const cells = text.of(record);
+    const at = heads?.(record);
+    return at ? cells.map((c, d) => ((at[d] ?? d) === d ? c : '')) : cells;
+  };
   const match = (cells: readonly string[]): boolean => words.every((w) => cells.some((c) => c.includes(w)));
   return {
-    match: (record) => match(text.of(record)),
+    match: (record) => match(seen(record)),
     found(record) {
-      const cells = text.of(record);
+      const cells = seen(record);
       if (!match(cells)) return [];
       const out: number[] = [];
       cells.forEach((c, d) => {

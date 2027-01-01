@@ -50,7 +50,7 @@ export function gridSearch<R>(core: Core<R>) {
       searchCols = cols;
       cells = cellText(cols);
     }
-    finder = createFinder(cells, search.words);
+    finder = createFinder(cells, search.words, core.spans?.heads);
   }
 
   /** Display row of the current match now, -1 when there is none. */

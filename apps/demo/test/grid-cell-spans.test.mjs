@@ -110,6 +110,15 @@ test('a wide cell that starts left of the view stays, and an edit under one that
   await tab.close();
 });
 
+test('the search finds nothing under a wide cell', { skip }, async () => {
+  const tab = await open('spans');
+  await tab.evaluate(() => window.grid.setSearch({ text: '5' }));
+  await frames(tab);
+  assert.deepEqual(await tab.evaluate(() => window.grid.getRows().rows.map((r) => r.id)), ['e'], '5 is under the wide cells of c and d');
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
 test('a fill takes no value from under a wide cell', { skip }, async () => {
   const tab = await open('spans');
   const row = (id) => tab.evaluate((id) => { const { jan, feb, mar, state, owner } = window.store.get(id); return [jan, feb, mar, state, owner]; }, id);
