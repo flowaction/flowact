@@ -33,11 +33,11 @@ const PAGES = [
   'index.html',
   'start/index.html',
   'demo/index.html',
-  ...['dates', 'server-data', 'basic-ui', 'theming', 'accessibility', 'kits', 'migrating', 'license'].map((guide) => `guides/${guide}/index.html`),
+  ...['dates', 'server-data', 'basic-ui', 'outside-controls', 'markdown', 'theming', 'accessibility', 'kits', 'migrating', 'license'].map((guide) => `guides/${guide}/index.html`),
   'reference/gantt/api/index.html',
 ];
 /** The pages that must show a live example. The others are text, so an empty page would pass unnoticed. */
-const WITH_EXAMPLES = new Set(['index.html', 'demo/index.html', 'guides/basic-ui/index.html']);
+const WITH_EXAMPLES = new Set(['index.html', 'demo/index.html', 'guides/basic-ui/index.html', 'guides/outside-controls/index.html', 'guides/markdown/index.html']);
 
 const SCANNED = new Set(['.js', '.mjs', '.cjs', '.css', '.html', '.svg', '.json']);
 const ATTRIBUTE = /(?:href|src)="([^"]*)"/g;
