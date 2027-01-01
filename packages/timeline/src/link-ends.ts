@@ -1,5 +1,6 @@
-import type { LinkType } from '@flowact/scheduling';
+import type { LinkType, Predecessor } from '@flowact/scheduling';
 import type { BarSide } from './drag.ts';
+import type { Link } from './links.ts';
 
 const TYPES: readonly LinkType[] = ['FS', 'SS', 'FF', 'SF'];
 const side = (c: string | undefined): BarSide => (c === 'S' ? 'start' : 'end');
@@ -31,4 +32,31 @@ export function findPath<I>(next: (id: I) => Iterable<I>, from: I, to: I): I[] |
     }
   }
   return null;
+}
+
+/** Why a link from `source` to `target` cannot be made, `path` being the circle it would close, or null. */
+export function linkProblem<I>(source: I, target: I, type: LinkType, preds: readonly Predecessor[], after: (id: I) => Iterable<I>): { readonly kind: 'self' | 'duplicate' } | { readonly kind: 'cycle'; readonly path: readonly I[] } | null {
+  if (source === target) return { kind: 'self' };
+  // Only a second link of the same type between the same two is a duplicate; one of another type is allowed.
+  if (preds.some((p) => p.source === source && (p.type ?? 'FS') === type)) return { kind: 'duplicate' };
+  const path = findPath(after, target, source);
+  return path && { kind: 'cycle', path };
+}
+
+/** The chosen links `was` as they are in `links` now, after an edit that took one away or moved it in its list. */
+export function followLinks<L extends Link<string, unknown>>(was: ReadonlyMap<string, L>, into: (target: L['target']) => readonly L[] | undefined): Map<string, L> {
+  const next = new Map<string, L>();
+  for (const { id, source, target, type } of was.values()) {
+    const alike = into(target)?.filter((p) => p.source === source && p.type === type);
+    // Two links can differ in their lag alone, so the one still in its place comes first.
+    const l = alike?.find((p) => p.id === id) ?? alike?.[0];
+    if (l) next.set(l.id, l);
+  }
+  return next;
+}
+
+/** The link the K key goes to from the chosen one: the next of `ring`, or with `back` the one before it. */
+export function nextLink<L extends Link<string, unknown>>(ring: readonly L[], chosen: ReadonlyMap<string, L>, back: boolean): L | undefined {
+  const at = ring.findIndex((l) => chosen.has(l.id));
+  return ring[at < 0 ? (back ? ring.length - 1 : 0) : (at + (back ? ring.length - 1 : 1)) % ring.length];
 }

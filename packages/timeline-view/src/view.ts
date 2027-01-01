@@ -2,7 +2,7 @@ import { deriveBuckets, type Connection, type Id, type RowSource, type Store } f
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
 import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
@@ -1126,12 +1126,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'fs-tl-links');
     svg.setAttribute('aria-hidden', 'true');
-    const marker = doc.createElementNS(SVG_NS, 'marker');
-    marker.id = `fs-tl-arrow-${id}`;
-    for (const [k, v] of Object.entries({ viewBox: '0 0 7 8', refX: '7', refY: '4', markerWidth: '3.5', markerHeight: '4', orient: 'auto' })) marker.setAttribute(k, v);
-    const tip = doc.createElementNS(SVG_NS, 'path');
-    tip.setAttribute('d', 'M0,0L7,4L0,8z');
-    marker.append(tip);
+    const marker = arrowMarker(doc, `fs-tl-arrow-${id}`);
     const defs = doc.createElementNS(SVG_NS, 'defs');
     defs.append(marker);
     const g = doc.createElementNS(SVG_NS, 'g');

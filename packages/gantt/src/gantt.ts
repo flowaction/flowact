@@ -41,7 +41,7 @@ import {
   type UnitStep,
   type ZoomLevel,
 } from '@flowact/timeline';
-import { findPath, linkEnds, linkType, longestMiddle } from '@flowact/timeline/internal';
+import { followLinks, linkEnds, linkProblem, linkType, longestMiddle, nextLink } from '@flowact/timeline/internal';
 import { createScrollAxis, createScrollCap, fixedAxis, ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselineReader, baselineTop, type BaselineDates, type BaselineInfo, type CalendarColumn, type GanttBaseline } from './baseline.ts';
 import { EditRefused, type WorkDay } from './predecessors.ts';
@@ -56,7 +56,7 @@ import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRang
 import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, arrowMarker, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -1399,17 +1399,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   svg.setAttribute('aria-hidden', 'true');
   svg.style.position = 'absolute';
   const defs = doc.createElementNS(SVG_NS, 'defs');
-  const arrow = (id: string, color: string): SVGMarkerElement => {
-    const m = doc.createElementNS(SVG_NS, 'marker');
-    m.id = id;
-    for (const [k, v] of Object.entries({ viewBox: '0 0 7 8', refX: '7', refY: '4', markerWidth: '3.5', markerHeight: '4', orient: 'auto' })) m.setAttribute(k, v);
-    const p = doc.createElementNS(SVG_NS, 'path');
-    p.setAttribute('d', 'M0,0L7,4L0,8z');
-    p.style.fill = color;
-    m.append(p);
-    return m;
-  };
-  defs.append(arrow(`${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrow(`${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrow(`${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
+  defs.append(arrowMarker(doc, `${uid}-arrow`, 'var(--fs-gantt-link,var(--fs-time-dependency,#475569))'), arrowMarker(doc, `${uid}-arrow-c`, 'var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))'), arrowMarker(doc, `${uid}-arrow-s`, 'var(--fs-grid-focus,var(--fs-selection-line,#2563eb))'));
   // Two groups, plain first: SVG paints in document order, so a plain link crossing a critical one no longer hides it.
   const plainLinks = doc.createElementNS(SVG_NS, 'g');
   const criticalLinks = doc.createElementNS(SVG_NS, 'g');
@@ -3017,13 +3007,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** Keeps the chosen links chosen after the store changed: an edit can take one away, or move it in its list. */
   function followChosen(): void {
     if (!chosen.size) return;
-    const next = new Map<string, GanttLink>();
-    for (const { id, source, target, type } of chosen.values()) {
-      const alike = predecessors.get(target)?.filter((p) => p.source === source && p.type === type);
-      // Two links can differ in their lag alone, so the one still in its place comes first.
-      const l = alike?.find((p) => p.id === id) ?? alike?.[0];
-      if (l) next.set(l.id, l);
-    }
+    const next = followLinks(chosen, (target) => predecessors.get(target));
     const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
     chosen = next;
     if (!same) reportLinks();
@@ -4368,10 +4352,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (!editable(target)) return void sayLocked(target);
     const f = fields.predecessors as Exclude<typeof fields.predecessors, undefined | ((r: R) => unknown)>;
     const preds = reader.times.predecessors(store.get(target) as R) ?? [];
-    // Only a second link of the same type between the same tasks is a duplicate; one of another type is allowed.
-    if (preds.some((p) => p.source === source && (p.type ?? 'FS') === type)) return refuse(target, { kind: 'duplicate' });
-    const path = findPath((id) => (successors.get(id) ?? []).map((l) => l.target), target, source);
-    if (path) return refuse(target, { kind: 'cycle', cycles: [{ tasks: path, links: [] }] });
+    const problem = linkProblem(source, target, type, preds, (id) => (successors.get(id) ?? []).map((l) => l.target));
+    if (problem) return refuse(target, problem.kind === 'cycle' ? { kind: 'cycle', cycles: [{ tasks: problem.path, links: [] }] } : { kind: problem.kind });
     const write: Write = (d) => d.update(target, (r) => writeField<R, readonly Predecessor[]>(r, f, [...preds, { source, type }]));
     save(target, write, () => msg.linked(nameOf(source), nameOf(target), type), write);
   };
@@ -5163,8 +5145,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (e.key.toLowerCase() === 'k') {
       const ring = [...(predecessors.get(id) ?? []), ...(successors.get(id) ?? [])];
       if (!ring.length) return false;
-      const at = ring.findIndex((l) => chosen.has(l.id));
-      const l = ring[at < 0 ? (e.shiftKey ? ring.length - 1 : 0) : (at + (e.shiftKey ? ring.length - 1 : 1)) % ring.length]!;
+      const l = nextLink(ring, chosen, e.shiftKey)!;
       chooseLinks(new Map([[l.id, l]]));
       return true;
     }
