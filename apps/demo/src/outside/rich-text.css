@@ -1,0 +1,16 @@
+/* The box takes its border, focus ring and error color from `fs-field`, which every control of the kit has. */
+.fs-field.rich-text { display: block; height: auto; padding: 0; }
+.rich-text .tiptap { box-sizing: border-box; min-height: 96px; max-height: 280px; overflow-y: auto; padding: 8px 12px; outline: none; }
+.rich-text .tiptap > * + * { margin-block: 0.5em 0; }
+.rich-text .tiptap > :first-child { margin-block-start: 0; }
+.rich-text .tiptap :is(p, ul, ol, blockquote) { margin-block-end: 0; }
+.rich-text .tiptap li > p { margin: 0; }
+.rich-text > [role="toolbar"] { padding: 4px; border-block-start: 1px solid var(--fs-border); border-radius: 0; }
+/* What the editor needs to work, from the style sheet of prosemirror-view (MIT). */
+.ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; }
+.ProseMirror pre { white-space: pre-wrap; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection { caret-color: transparent; }
+.ProseMirror-selectednode { outline: 2px solid var(--fs-ring); }
+/* In a Grid cell it may be wider than its column. */
+.fs-grid-editor .rich-text { min-width: 320px; }
