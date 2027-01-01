@@ -4,6 +4,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.
+- [`flowact/graph`](packages/graph/README.md#a-layout-that-moves): `animation: graphAnimation()` slides nodes and edges to their new places after a layout. It follows the user's wish for reduced motion, and an export is never half way.
+- [`flowact/graph`](packages/graph/README.md#a-layout-that-answers-later): `layout` may return a Promise, such as of a layout engine in a worker. The graph stays in use at the old places meanwhile, says that it is busy, and shows a failure with a Retry button.
+- [`flowact/graph`](packages/graph/README.md#a-whole-flow-editor): an example of a whole flow editor in React, in one file to copy, with a check that names the steps with no way out.
 - [`TileLayout`](packages/ui-react/README.md#tilelayout) in `flowact/react`, `flowact/vue`, `flowact/svelte`, and `flowact/angular`: a dashboard whose cards a person moves and resizes by drag, from a menu, or by key, with a layout the app saves. Under 640 px the cards stand in one column. The language packs have its words.
 - [`flowact/chart`](packages/chart/README.md#trendline): `trendLine` draws the straight trend or the moving average of a series in the general chart, with its own legend entry, keys, and table column.
 - [`flowact/chart`](packages/chart/README.md#histogram): `histogram` counts numbers in bins, by how many there are or by their width, as bars of the general chart. The language packs have its words.

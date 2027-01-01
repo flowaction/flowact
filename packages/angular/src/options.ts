@@ -555,6 +555,8 @@ export const GRAPH = {
   reconnect: 'recreate',
   snap: 'recreate',
   nodeToolbar: 'recreate',
+  insert: 'recreate',
+  animation: 'recreate',
   canConnect: 'recreate',
   selection: 'setter',
   collapsed: 'setter',

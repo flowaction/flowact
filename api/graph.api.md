@@ -11,6 +11,10 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
+export declare const DEFAULT_INSERT_MESSAGES: GraphInsertMessages;
+
+export declare const DEFAULT_LAYOUT_MESSAGES: GraphLayoutMessages;
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
 export declare const DEFAULT_NODE_TOOLBAR_MESSAGES: GraphToolbarMessages;
@@ -89,6 +93,8 @@ export interface Graph<R> {
 
 export type GraphAlign = 'start' | 'center' | 'end' | 'top' | 'middle' | 'bottom';
 
+export type GraphAnimation = (graph: GraphMotionContext) => GraphMotion;
+
 export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart & {
     duplicate(ids: readonly Id[]): void;
 };
@@ -142,12 +148,28 @@ export type GraphHistory<R> = (graph: GraphPartContext<R>) => GraphPart & {
     step(write: () => void): void;
 };
 
+export type GraphInsert<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphInsertMessages {
+    readonly insertHelp: string;
+    insertNode(edge: string): string;
+    readonly insertKind: string;
+    inserted(node: string, source: string, target: string): string;
+}
+
 export interface GraphLayout {
     readonly nodes: ReadonlyMap<Id, NodeBox>;
     readonly edges: ReadonlyMap<EdgeId, EdgePath>;
     readonly parents: ReadonlyMap<Id, EdgePath>;
     readonly width: number;
     readonly height: number;
+}
+
+export interface GraphLayoutMessages {
+    readonly arranging: string;
+    readonly arranged: string;
+    arrangeFailed(error: unknown): string;
+    readonly retry: string;
 }
 
 export interface GraphMarks {
@@ -201,6 +223,33 @@ export interface GraphMessages {
 
 export type GraphMinimap = (root: HTMLElement, go: (x: number, y: number) => void) => MinimapView;
 
+export interface GraphMotion {
+    readonly on: boolean;
+    box(id: Id, to: NodeBox): NodeBox;
+    points(id: EdgeId, to: readonly Point[]): readonly Point[];
+    readonly nodes: Iterable<Id>;
+    readonly edges: Iterable<EdgeId>;
+    from(rest: boolean): () => void;
+    scrolled(dx: number, dy: number): void;
+    end(): void;
+    destroy(): void;
+}
+
+export interface GraphMotionContext {
+    readonly root: HTMLElement;
+    scene(): Scene;
+    view(): Rect;
+    zoom(): number;
+    readonly nodes: ReadonlyMap<Id, {
+        readonly el: HTMLElement;
+    }>;
+    readonly edges: ReadonlyMap<EdgeId, SVGPathElement>;
+    near(): readonly Id[];
+    boxOf(id: Id): NodeBox;
+    pointsOf(id: EdgeId): readonly Point[];
+    draw(): void;
+}
+
 export interface GraphOptions<R> {
     readonly store: Store<R>;
     readonly fields: GraphFields<R>;
@@ -211,7 +260,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages & GraphLayoutMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -221,7 +270,7 @@ export interface GraphOptions<R> {
     readonly nodeEditor?: NodeEditorFactory<R>;
     readonly palette?: readonly PaletteEntry<R>[];
     readonly container?: (id: Id) => 'group' | 'lane' | undefined;
-    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout | Promise<GraphLayout>;
     readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
     readonly selection?: readonly Id[];
     readonly boxSelection?: boolean;
@@ -240,6 +289,8 @@ export interface GraphOptions<R> {
     readonly reconnect?: GraphReconnect<R>;
     readonly snap?: GraphSnap<R>;
     readonly nodeToolbar?: GraphToolbar<R>;
+    readonly insert?: GraphInsert<R>;
+    readonly animation?: GraphAnimation;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -278,6 +329,8 @@ export interface GraphPartContext<R> {
         readonly node: Id;
     } | {
         readonly edge: EdgeId;
+        readonly from: Id;
+        readonly dir: 'out' | 'in';
     } | null;
     edgeName(id: EdgeId): string;
     moveEnd(at: {
@@ -301,12 +354,17 @@ export interface GraphPartContext<R> {
     movable(id: Id): boolean;
     view(): Rect;
     zoom(): number;
+    at(client: Point): Point;
+    nodeSize(): Size;
+    label(id: EdgeId): (Point & {
+        readonly half: number;
+    }) | undefined;
     readonly stage: HTMLElement;
     readonly side: 'left' | 'right';
     choose(title: string, choices: readonly (readonly [
         text: string,
         run: () => void
-    ])[], back: Id | undefined): void;
+    ])[], back: Id | undefined | (() => void), more?: HTMLElement): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
     readonly removal: ReturnType<GraphRemoval<R>> | undefined;
     readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
@@ -524,8 +582,9 @@ export type PertFields<R> = TaskFieldMap<R> & {
 };
 
 export interface PertGraph<R> {
-    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize'> & {
+    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize' | 'layout'> & {
         readonly nodeSize?: Size;
+        readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
     };
     readonly node: NodeFactory<R>;
     values(id: Id): PertNode | undefined;
@@ -653,9 +712,13 @@ export declare function attachPorts(graph: LayoutGraph, layout: GraphLayout): Gr
 
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
 
+export declare const graphAnimation: () => GraphAnimation;
+
 export declare const graphClipboard: <R>({ copy }: GraphClipboardOptions<R>) => GraphClipboard<R>;
 
 export declare const graphHistory: <R>(graph: GraphPartContext<R>) => ReturnType<GraphHistory<R>>;
+
+export declare const graphInsert: <R>(graph: GraphPartContext<R>) => GraphPart;
 
 export declare const graphMinimap: GraphMinimap;
 

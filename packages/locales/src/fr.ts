@@ -938,6 +938,14 @@ const graph: LanguagePack['graph'] = {
   duplicateNode: 'Dupliquer',
   selectMore: 'Sélectionner plusieurs',
   pressTarget: (kind) => PRESS[kind],
+  insertHelp: 'N sur un lien y insère un nœud.',
+  insertNode: (edge) => `Insérer un nœud dans ${edge}`,
+  insertKind: 'Type du lien vers le nœud suivant',
+  inserted: (node, source, target) => `${node} inséré entre ${source} et ${target}`,
+  arranging: 'Disposition du graphe en cours…',
+  arranged: 'Le graphe est disposé',
+  arrangeFailed: (error) => `Impossible de disposer le graphe\u00a0: ${reason(error)}`,
+  retry: 'Réessayer',
 };
 
 const pert: LanguagePack['pert'] = {
