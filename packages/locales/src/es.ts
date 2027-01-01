@@ -585,6 +585,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: 'Día',
   week: 'Semana',
   'week-agenda': 'Agenda semanal',
+  'month-list': 'Lista del mes',
   'day-timeline': 'Línea de tiempo por día',
   month: 'Mes',
   year: 'Año',
@@ -601,7 +602,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** A step of a view with `anterior` or `siguiente`. */
 const step = (view: View, days: number, word: string): string =>
-  view === 'agenda' ? `${n(days, 'día')} ${word}${days === 1 ? '' : word === 'anterior' ? 'es' : 's'}` : view === 'resource-two-weeks' ? `2 semanas ${word}${word === 'anterior' ? 'es' : 's'}` : `${view === 'units' || view.endsWith('day') ? 'Día' : view === 'grid' || view.endsWith('month') ? 'Mes' : view === 'year' ? 'Año' : view.endsWith('period') ? 'Período' : 'Semana'} ${word}`;
+  view === 'agenda' ? `${n(days, 'día')} ${word}${days === 1 ? '' : word === 'anterior' ? 'es' : 's'}` : view === 'resource-two-weeks' ? `2 semanas ${word}${word === 'anterior' ? 'es' : 's'}` : `${view === 'units' || view.endsWith('day') ? 'Día' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? 'Mes' : view === 'year' ? 'Año' : view.endsWith('period') ? 'Período' : 'Semana'} ${word}`;
 const nth = (at: number, day: string): string =>
   at < -2 ? `${-at}.º ${day} desde el final` : `${at === -1 ? 'último' : at === -2 ? 'penúltimo' : (['primer', 'segundo', 'tercer', 'cuarto', 'quinto'][at - 1] ?? `${at}.º`)} ${day}`;
 const SHIFT = ', con Mayús para cambiar el fin';
@@ -662,6 +663,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${event(count)} más, ${when}`,
   moreOnDay: (count, day) => `${event(count)} más el ${day}`,
   yearDay: (day, count) => `${day}, ${event(count)}`,
+  monthListKeys: 'Las flechas eligen un día, Inicio y Fin el primer y el último día de su semana, Re Pág y Av Pág el mismo día de otro mes. Intro va a los eventos del día y Esc vuelve.',
+  noEvents: 'No hay eventos',
   until: (at) => `Hasta ${at}`,
   continues: (day, before, after) => `parte del ${day}, ${before && after ? 'viene del día anterior y continúa al día siguiente' : before ? 'viene del día anterior' : 'continúa al día siguiente'}`,
   ends: (day) => `Fin: ${day}`,

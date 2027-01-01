@@ -342,6 +342,7 @@ export const SCHEDULER = {
   monthWeeks: 'recreate',
   turnAtEdge: 'recreate',
   gridView: 'recreate',
+  monthList: 'recreate',
   links: 'recreate',
   locale: 'recreate',
   hourCycle: 'recreate',

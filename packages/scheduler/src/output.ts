@@ -762,7 +762,9 @@ function agendaRows(c: Ctx): Body {
   const at = AGENDA_PAD + WHEN_PX + AGENDA_PAD;
   const rows: SceneItem[] = [];
   let y = 0;
-  for (const { day, occurrences: list } of agenda(c.occs, c.range)) {
+  // The month list has the chosen day's rows on screen; a picture of it lists the month, as a mark says nothing on paper.
+  const range = c.view === 'month-list' && c.options.visible ? c.state[22]() : c.range;
+  for (const { day, occurrences: list } of agenda(c.occs, range)) {
     rows.push({ kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: [p.rect(0, y, width, AGENDA_ROW, c.token('--fs-surface-1', DAY_ROW)), p.rect(0, y + AGENDA_ROW - 1, width, 1, lineColor), ...p.text(fmt.dayFull(day), AGENDA_PAD, y, { ...style, weight: 600, maxWidth: width - 2 * AGENDA_PAD })] }] });
     y += AGENDA_ROW;
     for (const o of list) {
@@ -823,6 +825,7 @@ const DRAW: Record<SchedulerView, (c: Ctx) => Body> = {
   'week-agenda': weekAgenda,
   year,
   agenda: agendaRows,
+  'month-list': agendaRows,
   grid: gridRows,
 };
 
@@ -868,7 +871,7 @@ function crop(scene: Scene, el: HTMLElement, head: number): Scene {
  * The view `scheduler` shows now, its date and range, as a scene: the occurrences the screen draws (hidden groups,
  * other `member` keys and the records `filter` hides left out, "+K" where a time grid or timeline row has one), at the screen's positions in px from
  * the top left of the view, without its toolbar. The time grid is drawn 0 to 24 h; every column of a wide units view,
- * every timeline row and every agenda row is drawn. Month and week agenda days list every event: a week grows past
+ * every timeline row and every agenda row is drawn. The month list is drawn as the agenda of its month. Month and week agenda days list every event: a week grows past
  * the screen's row height when its events need it, and later weeks move down. The grid view is its grid's
  * `gridScene`. `visible: true` keeps what the view's scrolling pane shows. RTL hosts give an RTL scene mirrored as the
  * screen is. Text is the screen's, in its locale. A hidden scheduler (`display: none` or detached host) draws what it

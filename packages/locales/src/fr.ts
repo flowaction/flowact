@@ -584,6 +584,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: 'Jour',
   week: 'Semaine',
   'week-agenda': 'Agenda de la semaine',
+  'month-list': 'Liste du mois',
   'day-timeline': 'Chronologie par jour',
   month: 'Mois',
   year: 'Année',
@@ -600,7 +601,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** A step of a view with `précédent` or `suivant`, which agree with the length it goes by. */
 const step = (view: View, days: number, word: string): string =>
-  view === 'agenda' ? `${n(days, 'jour')} ${word}${days < 2 ? '' : 's'}` : view === 'units' || view.endsWith('day') ? `Jour ${word}` : view === 'grid' || view.endsWith('month') ? `Mois ${word}` : view === 'resource-two-weeks' ? `2 semaines ${word}es` : `${view === 'year' ? 'Année' : view.endsWith('period') ? 'Période' : 'Semaine'} ${word}e`;
+  view === 'agenda' ? `${n(days, 'jour')} ${word}${days < 2 ? '' : 's'}` : view === 'units' || view.endsWith('day') ? `Jour ${word}` : view === 'grid' || view === 'month-list' || view.endsWith('month') ? `Mois ${word}` : view === 'resource-two-weeks' ? `2 semaines ${word}es` : `${view === 'year' ? 'Année' : view.endsWith('period') ? 'Période' : 'Semaine'} ${word}e`;
 const nth = (at: number, day: string): string =>
   at < -2 ? `le ${-at}e ${day} en partant de la fin` : at === -2 ? `l’avant-dernier ${day}` : `le ${at === -1 ? 'dernier' : (['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][at - 1] ?? `${at}e`)} ${day}`;
 const SHIFT = ', avec Maj pour changer la fin';
@@ -661,6 +662,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${n(count, 'autre événement', 'autres événements')}, ${when}`,
   moreOnDay: (count, day) => `${n(count, 'autre événement', 'autres événements')} le ${day}`,
   yearDay: (day, count) => `${day}, ${event(count)}`,
+  monthListKeys: 'Les flèches choisissent un jour, Début et Fin le premier et le dernier jour de sa semaine, Page précédente et Page suivante le même jour d’un autre mois. Entrée va aux événements du jour et Échap revient.',
+  noEvents: 'Aucun événement',
   until: (at) => `Jusqu’à ${at}`,
   continues: (day, before, after) => `partie du ${day}, ${before && after ? 'commence avant ce jour et continue le lendemain' : before ? 'commence avant ce jour' : 'continue le lendemain'}`,
   ends: (day) => `Fin\u00a0: ${day}`,

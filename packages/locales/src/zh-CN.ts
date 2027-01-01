@@ -579,6 +579,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '日',
   week: '周',
   'week-agenda': '周列表',
+  'month-list': '月列表',
   'day-timeline': '日时间线',
   month: '月',
   year: '年',
@@ -598,7 +599,7 @@ const step = (word: '上' | '下', view: View, days: number): string => {
   const side = word === '上' ? '前' : '后';
   if (view === 'agenda') return `${side} ${days} 天`;
   if (view === 'resource-two-weeks') return `${side} 2 周`;
-  return `${word}${view === 'units' || view.endsWith('day') ? '一天' : view === 'grid' || view.endsWith('month') ? '个月' : view === 'year' ? '一年' : view.endsWith('period') ? '一时段' : '一周'}`;
+  return `${word}${view === 'units' || view.endsWith('day') ? '一天' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '个月' : view === 'year' ? '一年' : view.endsWith('period') ? '一时段' : '一周'}`;
 };
 const nth = (n: number): string => (n === -1 ? '最后一个' : n < 0 ? `倒数第 ${-n} 个` : `第 ${n} 个`);
 const SHIFT = '，同时按住 Shift 键可更改结束时间';
@@ -656,6 +657,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `另外 ${count} 个日程，${when}`,
   moreOnDay: (count, day) => `${day}另外 ${count} 个日程`,
   yearDay: (day, count) => `${day}，${count} 个日程`,
+  monthListKeys: '方向键选择日期，Home 和 End 选择该周的第一天和最后一天，Page Up 和 Page Down 选择其他月份的同一天。Enter 转到当天的日程，Esc 返回。',
+  noEvents: '没有日程',
   until: (when) => `至 ${when}`,
   continues: (day, before, after) => `${day}部分，${before && after ? '从前一天延续并持续到后一天' : before ? '从前一天延续' : '持续到后一天'}`,
   ends: (day) => `${day}结束`,

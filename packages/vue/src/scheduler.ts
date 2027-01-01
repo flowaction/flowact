@@ -83,6 +83,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     monthWeeks: { type: Number },
     turnAtEdge: { type: [Boolean, Object] as PropType<Options['turnAtEdge']>, default: undefined },
     gridView: { type: Function as PropType<Options['gridView']> },
+    monthList: { type: Function as PropType<Options['monthList']> },
     /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
     links: { type: Function as PropType<Options['links']> },
     locale: { type: String },

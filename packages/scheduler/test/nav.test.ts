@@ -21,6 +21,12 @@ test('month range covers exactly the weeks monthGrid lays out, for every month o
   }
 });
 
+test('the month list shows and steps by the calendar month, as the grid view', () => {
+  const o = { monthWeeks: 2, calendarSystem: 'persian' } as const;
+  assert.deepEqual(viewRange('month-list', at('2026-03-25'), o), viewRange('grid', at('2026-03-25'), o));
+  assert.equal(stepDate('month-list', at('2026-03-31'), 1), at('2026-04-30'));
+});
+
 test('a month view of weeks starts with the week of its date, is laid out by monthGrid, and steps by its own length', () => {
   const rand = prng(11);
   for (let i = 0; i < 500; i++) {

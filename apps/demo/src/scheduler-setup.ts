@@ -17,7 +17,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime } from '@flowact/recurrence';
-import { schedulerGridView, schedulerLinks, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerUnitsPeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, schedulerMonthList, schedulerLinks, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerUnitsPeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -271,6 +271,7 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...menuOption,
   ...(params.has('weeks') && { monthWeeks: Number(params.get('weeks')) }),
   ...(params.has('turn') && { turnAtEdge: { delay: Number(params.get('turn')) } }),
+  ...(params.has('monthlist') && { monthList: schedulerMonthList({ marks: params.get('monthlist') as 'dots' }) }),
   ...(params.has('narrow') && { narrow: { width: Number(params.get('narrow')!.split(',')[0]), view: params.get('narrow')!.split(',')[1] as SchedulerView } }),
   ...dragInOption(({ id, title }) => ({ id, title }) as Row),
   ...(params.has('grid') && { gridView: schedulerGridView<Row>(jira ? [{ id: 'key', header: 'Key', width: 100, value: (r) => ('key' in r ? r.key : r.id) }] : []) }),

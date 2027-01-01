@@ -1,6 +1,7 @@
 // The month view of weeks (`monthWeeks`): the days and the title it shows, its steps, keys and texts, what the scene, the
 // sheet and a provider of ranges get, right to left. A gesture that goes over the edge of the month (`turnAtEdge`) by
-// mouse, finger and keys, and what brings the range back. Each option through each wrapper. The vanilla page is the package
+// mouse, finger and keys, and what brings the range back. The small month with the list of a day (`monthList`): its marks,
+// keys and texts, what it does with a write, and the view at a width. Each option through each wrapper. The vanilla page is the package
 // source bundled by esbuild (vite's); the wrappers are the demo build's pages.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -22,7 +23,7 @@ let bundle = '';
 before(async () => {
   if (skip) return;
   const esbuild = createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild');
-  const entry = ["export { createScheduler, schedulerScene, schedulerSheet } from './packages/scheduler/src/index.ts';", "export { connect, createStore } from './packages/data/src/index.ts';", "export { readFont } from './packages/export/src/index.ts';"].join('\n');
+  const entry = ["export { createScheduler, schedulerMonthList, schedulerScene, schedulerSheet } from './packages/scheduler/src/index.ts';", "export { connect, createStore } from './packages/data/src/index.ts';", "export { readFont } from './packages/export/src/index.ts';"].join('\n');
   const out = await esbuild.build({ stdin: { contents: entry, resolveDir: repo, loader: 'ts' }, bundle: true, format: 'iife', globalName: 'FS', write: false, logLevel: 'error' });
   bundle = out.outputFiles[0].text;
   browser = await launch();
@@ -33,7 +34,7 @@ after(async () => {
 });
 
 /** Events `[id, month, day, hour, length in days]`, without an hour all day; the scheduler opens on March 25, 2026. */
-async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700], touch = false, served = false } = {}) {
+async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700], touch = false, served = false, list } = {}) {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   page.errors = [];
@@ -41,8 +42,8 @@ async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700]
   await page.setContent(`<body style="margin:0"><div id="c" dir="${dir}" style="height:${size[1]}px;font:14px sans-serif"></div>`);
   await page.addScriptTag({ content: bundle });
   await page.evaluate(
-    ({ events, options, served, H }) => {
-      const { connect, createScheduler, createStore } = globalThis.FS;
+    ({ events, options, served, list, H }) => {
+      const { connect, createScheduler, createStore, schedulerMonthList } = globalThis.FS;
       const records = events.map(([id, month, date, hour, days = 1, more]) => {
         const start = Date.UTC(2026, month - 1, date, hour ?? 0);
         return { id, title: id, start, end: start + (hour === undefined || hour === null ? days * 24 * H : H), allDay: hour === undefined || hour === null, ...more };
@@ -63,12 +64,13 @@ async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700]
         now: () => Date.UTC(2026, 2, 25, 10),
         onDateChange: (d) => globalThis.dates.push(d),
         ...(served && { connection: connect(store, provider, { getId: (r) => r.id }) }),
+        ...(list && { view: 'month-list', monthList: schedulerMonthList(list) }),
         ...options,
       });
       const live = document.querySelector('[role=status]');
       new MutationObserver(() => live.textContent && globalThis.said.push(live.textContent)).observe(live, { childList: true, characterData: true, subtree: true });
     },
-    { events, options, served, H: 3_600_000 },
+    { events, options, served, list, H: 3_600_000 },
   );
   return page;
 }
@@ -404,13 +406,154 @@ test('a finger holds an event at the edge', { skip: touchSkip }, async () => {
   await done(page);
 });
 
+const rows = (page) => page.$$eval('.fs-sched-agenda-row:not([hidden])', (all) => all.map((r) => [...r.children].map((c) => c.textContent).join(' ')));
+const chosen = (page) => page.locator('.fs-sched-mday[aria-selected=true]').getAttribute('aria-label');
+const focusName = (page) => page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent);
+const dayCell = (page, n) => page.locator('.fs-sched-mday[data-day]').nth(n - 1);
+
+test('the month list: each day says how many events it has, and the chosen day lists them', { skip }, async () => {
+  const page = await open({ list: {}, events: [['a', 3, 25, 9], ['b', 3, 25, 11], ['trip', 3, 24, null, 3], ['d', 3, 25, 12], ['e', 4, 1, 9]] });
+  assert.deepEqual(await range(page), [day(3, 1), day(4, 1)], 'a calendar month');
+  assert.equal(await page.textContent('.fs-toolbar-title'), 'March 2026');
+  assert.equal(await page.locator('[data-view=month-list]').textContent(), 'Month list');
+  assert.equal(await page.getByRole('grid', { name: 'March 2026' }).count(), 1);
+  assert.equal(await chosen(page), 'Wednesday, March 25, 4 events');
+  assert.equal(await dayCell(page, 24).getAttribute('aria-label'), 'Tuesday, March 24, 1 event');
+  assert.equal(await dayCell(page, 2).getAttribute('aria-label'), 'Monday, March 2, 0 events');
+  assert.deepEqual(await page.$$eval('.fs-sched-mday[data-day]', (all) => all.filter((c) => c.querySelector('.fs-sched-marks')).map((c) => [c.firstChild.textContent, c.querySelectorAll('i').length, c.textContent.includes('+')])), [['24', 1, false], ['25', 3, true], ['26', 1, false]]);
+  assert.deepEqual(await rows(page), ['Wednesday, March 25, 2026', 'Ends Thu, Mar 26 trip', '9:00 AM to 10:00 AM a', '11:00 AM to 12:00 PM b', '12:00 PM to 1:00 PM d']);
+  await dayCell(page, 2).click();
+  assert.deepEqual(await rows(page), ['Monday, March 2, 2026', 'No events']);
+  assert.deepEqual(await page.evaluate(() => globalThis.dates), [day(3, 2)], 'the chosen day is the date');
+  await done(page);
+});
+
+test('the keys of the month list: days, weeks and months, into the list and back', { skip }, async () => {
+  const page = await open({ list: {}, events: [['a', 3, 26, 9], ['b', 3, 26, 11]] });
+  await page.locator('.fs-sched-mday[tabindex="0"]').focus();
+  for (const [key, name] of [['ArrowRight', 'Thursday, March 26, 2 events'], ['ArrowUp', 'Thursday, March 19, 0 events'], ['Home', 'Monday, March 16, 0 events'], ['End', 'Sunday, March 22, 0 events'], ['ArrowDown', 'Sunday, March 29, 0 events'], ['ArrowDown', 'Sunday, April 5, 0 events'], ['PageUp', 'Thursday, March 5, 0 events'], ['PageUp', 'Thursday, February 5, 0 events'], ['PageDown', 'Thursday, March 5, 0 events']]) {
+    await page.keyboard.press(key);
+    assert.equal(await focusName(page), name, key);
+    assert.equal(await chosen(page), name);
+  }
+  await heard(page, 'Month list view, April 2026');
+  assert.ok(!(await page.evaluate(() => globalThis.said)).includes('Month list view, March 2026, 0'), 'a day is said by its focus alone');
+  await dayCell(page, 26).click();
+  await page.keyboard.press('Enter');
+  assert.match(await focusName(page), /^a, Thursday, March 26/);
+  await page.keyboard.press('ArrowDown');
+  assert.match(await focusName(page), /^b,/);
+  await page.keyboard.press('Escape');
+  assert.equal(await focusName(page), 'Thursday, March 26, 2 events');
+  await page.keyboard.press('Tab');
+  assert.match(await focusName(page), /^b,/, 'one Tab stop in the month and one in the list');
+  await page.keyboard.press('Delete');
+  assert.equal(await chosen(page), 'Thursday, March 26, 1 event');
+  const described = await page.evaluate(() => document.getElementById(document.querySelector('.fs-sched-mgrid').getAttribute('aria-describedby')).textContent);
+  assert.match(described, /Page Down/);
+  await done(page);
+});
+
+test('the month list right to left, and without the weekdays taken out', { skip }, async () => {
+  const page = await open({ list: {}, dir: 'rtl', options: { hiddenWeekdays: [0, 6], date: day(3, 28) } });
+  assert.equal(await chosen(page), 'Monday, March 30, 0 events', 'a date on a day that is not shown chooses the next one');
+  await page.locator('.fs-sched-mday[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await focusName(page), 'Friday, March 27, 0 events');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('End');
+  assert.equal(await focusName(page), 'Friday, April 3, 0 events');
+  const [a, b] = [await dayCell(page, 1).boundingBox(), await dayCell(page, 2).boundingBox()];
+  assert.ok(a.x > b.x);
+  assert.equal(a.height, 44, 'large enough for a finger');
+  await done(page);
+});
+
+test('the marks as a count and as a shade', { skip }, async () => {
+  const many = (n, date) => Array.from({ length: n }, (_, i) => [`${date}-${i}`, 3, date, 8 + i]);
+  const events = [...many(1, 3), ...many(3, 4), ...many(6, 5), ...many(11, 6)];
+  const count = await open({ list: { marks: 'count' }, events });
+  assert.deepEqual(await count.$$eval('.fs-sched-marks', (all) => all.map((m) => m.textContent)), ['1', '3', '6', '11']);
+  await done(count);
+  const shade = await open({ list: { marks: 'shade' }, events });
+  const steps = () => shade.$$eval('.fs-sched-mday[data-shade]', (all) => all.map((c) => [c.dataset.shade, getComputedStyle(c).backgroundColor]));
+  const colors = await steps();
+  assert.deepEqual(colors.map(([level]) => level), ['1', '2', '3', '4']);
+  assert.equal(new Set(colors.map(([, c]) => c)).size, 4);
+  assert.equal(await shade.locator('.fs-sched-marks').first().isVisible(), false);
+  await shade.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await shade.locator('.fs-sched-marks').first().isVisible(), browserName() === 'chromium', 'where colors are the system\'s, the count shows');
+  await done(shade);
+  const own = await open({ list: { marks: 'shade', steps: [2, 7] }, events });
+  assert.deepEqual(await own.$$eval('.fs-sched-mday[data-shade]', (all) => all.map((c) => c.dataset.shade)), ['1', '1', '2']);
+  await done(own);
+  for (const steps of [[], [0], [3, 2], [1.5]]) await assert.rejects(open({ list: { steps } }), /steps must be/);
+  await assert.rejects(open({ options: { view: 'month-list' } }), /needs monthList/);
+});
+
+test('a new event starts on the chosen day, and the list goes to the day an event is written to', { skip }, async () => {
+  const page = await open({ list: {} });
+  await dayCell(page, 10).click();
+  await page.evaluate(() => void globalThis.scheduler.createEvent());
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => globalThis.dates.splice(0));
+  await page.evaluate(() => globalThis.scheduler.createEvent());
+  await page.click('.fs-sched-editor button:text-is("Save")');
+  assert.equal(await page.evaluate(() => globalThis.store.get('made').start), day(3, 10) + 9 * 3_600_000);
+  assert.match(await focusName(page), /made/, 'the focus is on the event in the list');
+  assert.deepEqual(await page.evaluate(() => globalThis.dates), []);
+  await page.keyboard.press('Enter');
+  await page.fill('.fs-sched-editor [aria-label=Start]', '2026-03-12T09:00');
+  await page.fill('.fs-sched-editor [aria-label=End]', '2026-03-12T10:00');
+  await page.click('.fs-sched-editor button:text-is("Save")');
+  assert.equal(await chosen(page), 'Thursday, March 12, 1 event');
+  assert.equal((await page.evaluate(() => globalThis.dates)).length, 1);
+  assert.match(await focusName(page), /made/);
+  await done(page);
+});
+
+test('the view at a width, its state saved and brought back, and its picture', { skip }, async () => {
+  const page = await open({ list: {}, options: { view: 'month', narrow: { width: 600, view: 'month-list' } }, size: [390, 700], events: [['a', 3, 12, 9], ['b', 3, 25, 9]] });
+  assert.equal(await page.evaluate(() => globalThis.scheduler.getView()), 'month-list');
+  await dayCell(page, 12).click();
+  const saved = await page.evaluate(() => [globalThis.scheduler.getView(), globalThis.scheduler.getDate()]);
+  const out = await page.evaluate((font) => {
+    const { readFont, schedulerScene, schedulerSheet } = globalThis.FS;
+    const names = (visible) => {
+      const found = [];
+      const walk = (i) => (i.role === 'figure' && found.push(i.name.split(',')[0]), i.items?.forEach(walk));
+      schedulerScene(globalThis.scheduler, { fonts: [readFont(new Uint8Array(font))], visible }).items.forEach(walk);
+      return found;
+    };
+    return [names(false), names(true), schedulerSheet(globalThis.scheduler).rows.length];
+  }, FONT);
+  assert.deepEqual(out, [['a', 'b'], ['a'], 3], 'the month as a list, and with visible the day on screen');
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.waitForFunction(() => globalThis.scheduler.getView() === 'month');
+  await done(page);
+  const again = await open({ list: {}, options: { view: saved[0], date: saved[1] }, events: [['a', 3, 12, 9]] });
+  assert.equal(await chosen(again), 'Thursday, March 12, 1 event');
+  await done(again);
+});
+
+test('a provider of ranges is asked for a month once, not for each day chosen in it', { skip }, async () => {
+  const page = await open({ list: { marks: 'count' }, served: true, events: [['a', 3, 12, 9], ['b', 4, 2, 9]] });
+  await page.waitForFunction(() => document.querySelector('.fs-sched-marks') && globalThis.asked.length >= 3);
+  const before = await page.evaluate(() => globalThis.asked.length);
+  for (const n of [3, 12, 20]) await dayCell(page, n).click();
+  assert.equal(await page.evaluate(() => globalThis.asked.length), before);
+  await page.click('[aria-label="Next month"]');
+  await page.waitForFunction((n) => globalThis.asked.length > n, before);
+  await done(page);
+});
+
 for (const fw of ['react', 'vue', 'svelte', 'angular'])
   test(`${fw}: the wrapper passes the options`, { skip }, async () => {
     if (!server) server = await serve(demoDist());
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2&turn=50`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2&turn=50&monthlist=count`);
     await page.waitForFunction(() => window.scheduler?.getRange());
     assert.deepEqual(await range(page), [day(3, 16), day(3, 30)]);
     assert.equal(await page.locator('.fs-sched-week').count(), 2);
@@ -423,6 +566,10 @@ for (const fw of ['react', 'vue', 'svelte', 'angular'])
     await page.keyboard.press('Escape');
     await page.mouse.up();
     assert.deepEqual(await range(page), [day(3, 16), day(3, 30)]);
+    await page.click('[data-view=month-list]');
+    await dayCell(page, 12).click();
+    assert.match(await chosen(page), /^Thursday, March 12/);
+    assert.ok((await page.locator('.fs-sched-marks > b').count()) > 0);
     assert.deepEqual(page.errors, []);
     await page.close();
   });

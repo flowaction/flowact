@@ -600,6 +600,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: 'Tag',
   week: 'Woche',
   'week-agenda': 'Wochenagenda',
+  'month-list': 'Monatsliste',
   'day-timeline': 'Tageszeitachse',
   month: 'Monat',
   year: 'Jahr',
@@ -620,7 +621,7 @@ const NEXT = { day: 'Nächster Tag', week: 'Nächste Woche', month: 'Nächster M
 const stepText = (view: View, days: number, names: Readonly<Record<keyof typeof NEXT, string>>, some: string): string => {
   if (view === 'agenda') return days === 1 ? names.day : `${some} ${days} Tage`;
   if (view === 'resource-two-weeks') return `${some} 2 Wochen`;
-  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|units-|-agenda/, '') as keyof typeof NEXT)];
+  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|units-|-agenda|-list/, '') as keyof typeof NEXT)];
 };
 const nth = (n: number): string => (n === -1 ? 'letzten' : n === -2 ? 'vorletzten' : n < 0 ? `${-n}.-letzten` : `${n}.`);
 const events = (count: number): string => counted(count, 'Termin', 'Termine');
@@ -681,6 +682,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${moreEvents(count)}, ${when}`,
   moreOnDay: (count, day) => `${moreEvents(count)} am ${day}`,
   yearDay: (day, count) => `${day}, ${events(count)}`,
+  monthListKeys: 'Pfeiltasten wählen einen Tag, Pos1 und Ende den ersten und letzten Tag seiner Woche, Bild auf und Bild ab denselben Tag eines anderen Monats. Eingabetaste wechselt zu den Terminen des Tages, Esc zurück.',
+  noEvents: 'Keine Termine',
   until: (end) => `Bis ${end}`,
   continues: (day, before, after) => `Abschnitt ${day}, ${before && after ? 'Fortsetzung vom Vortag, geht am Folgetag weiter' : before ? 'Fortsetzung vom Vortag' : 'geht am Folgetag weiter'}`,
   ends: (day) => `Endet am ${day}`,

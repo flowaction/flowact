@@ -19,6 +19,7 @@ import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn
 import type { SchedulerGridView } from './grid-view.ts';
 import type { SchedulerLinkMessages } from './link-messages.ts';
 import type { SchedulerLinkPart, SchedulerLinkQuery, SchedulerLinks } from './links.ts';
+import type { SchedulerMonthList } from './month-list.ts';
 import { agenda, calendarCell, checkedWeekday, checkedWeeks, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
@@ -334,7 +335,7 @@ export interface SchedulerOptions<R, U = unknown> {
   /**
    * The view buttons to show, in this order. Default: every view the scheduler has, the `resource-two-weeks` and
    * `resource-month` views only when `view` or `narrow` names them. A listed view needs its option
-   * (`gridView`, `period`, `resourcePeriod`, `unitsPeriod`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
+   * (`gridView`, `monthList`, `period`, `resourcePeriod`, `unitsPeriod`, `resources`), and `view` and `setView` take only listed views; otherwise a TypeError.
    */
   readonly views?: readonly SchedulerView[];
   /** A wall time inside the range to show. Default: now. */
@@ -445,6 +446,13 @@ export interface SchedulerOptions<R, U = unknown> {
    * `schedulerGridView()` from this package. Without it the `'grid'` view throws a TypeError.
    */
   readonly gridView?: SchedulerGridView<R>;
+  /**
+   * Adds the Month list view button and the `'month-list'` view, for a phone: a small month whose days are marked where
+   * they have events, and under it the events of the chosen day, which is the scheduler's date. Pass
+   * `schedulerMonthList()` from this package. Without it the `'month-list'` view throws a TypeError. `monthWeeks` does
+   * not change it.
+   */
+  readonly monthList?: SchedulerMonthList;
   /**
    * Draws the links of `fields.predecessors` between events in the resource timelines and `day-timeline`, and lets the
    * user make, choose, and delete them: pass `schedulerLinks` from this package. A view without a time axis across draws
@@ -877,6 +885,8 @@ export type SchedulerState = readonly [
   lane: number,
   /** The time grid's gutter width at its last draw. */
   gutter: number,
+  /** What the rows of the agenda, or of the month list, are of. */
+  rowsRange: () => WallRange,
 ];
 
 const SCOPES: readonly EditScope[] = ['this', 'following', 'all'];
@@ -965,7 +975,7 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'> & { readonly mon
     dayInWeeks: (t: number, first: number): string => (t === first || calendarCell('month', t as WallTime, calendarSystem).from === t ? monthDay.format(t) : dayPart(t)),
     title(view: SchedulerView, r: WallRange): string {
       if (view === 'day' || view === 'resource-day' || view === 'units') return dayFull.format(r.from);
-      if ((view === 'month' && text.monthWeeks === undefined) || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
+      if ((view === 'month' && text.monthWeeks === undefined) || view === 'month-list' || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
       if (view === 'year') return yearOnly.format(r.from);
       return span.formatRange(r.from, r.to - DAY);
     },
@@ -1266,10 +1276,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     days: { scale, snap: { unit: 'day' }, threshold: 0 },
   };
 
-  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', ...(options.unitsPeriod ? (['units-period'] as const) : []), 'resource-day', 'resource-week', 'resource-two-weeks', 'resource-month', ...(options.resourcePeriod ? (['resource-period'] as const) : [])] as const) : [])];
+  const allViews: readonly SchedulerView[] = ['day', 'week', 'month', 'year', 'week-agenda', 'day-timeline', 'agenda', ...(options.gridView ? (['grid'] as const) : []), ...(options.monthList ? (['month-list'] as const) : []), ...(options.period ? (['period'] as const) : []), ...(options.resources ? (['units', ...(options.unitsPeriod ? (['units-period'] as const) : []), 'resource-day', 'resource-week', 'resource-two-weeks', 'resource-month', ...(options.resourcePeriod ? (['resource-period'] as const) : [])] as const) : [])];
   const listed = options.views && [...new Set(options.views)];
   if (listed && (!listed.length || !listed.every((v) => allViews.includes(v)))) throw new TypeError('views must list one or more views the scheduler has');
   const viewOk = (v: SchedulerView): void => {
+    if (v === 'month-list' && !options.monthList) throw new TypeError("the 'month-list' view needs monthList");
     if (v === 'grid' && !options.gridView) throw new TypeError("the 'grid' view needs gridView");
     if (v === 'units-period' && !(options.unitsPeriod && options.resources)) throw new TypeError("the 'units-period' view needs unitsPeriod and resources");
     if (listed && !listed.includes(v)) throw new TypeError(`the '${v}' view is not in views`);
@@ -1289,7 +1300,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** An unknown calendar id throws here, not on the first month or year view. */
   if (calendarSystem !== undefined) calendarCell('month', date, calendarSystem);
   let range = viewRange(view, date, rangeOptions);
-  const hidesWeekdays = (): boolean => view === 'week' || view === 'week-agenda' || view === 'day-timeline' || view === 'month' || view === 'year' || view === 'period' || view === 'units-period';
+  const hidesWeekdays = (): boolean => view === 'week' || view === 'week-agenda' || view === 'day-timeline' || view === 'month' || view === 'month-list' || view === 'year' || view === 'period' || view === 'units-period';
   /** Views whose slot is a day cell, as the month's and the week agenda's day boxes. */
   const dayCells = (): boolean => view === 'month' || view === 'week-agenda';
   /** Whether the day holding wall time `t` is drawn: always outside the week, week agenda, month, year and period views. */
@@ -2774,13 +2785,64 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return box;
   }
 
-  type AgendaRow = { readonly day: WallTime; readonly occ?: Occurrence };
-  function renderAgenda(occs: readonly Occurrence[]): HTMLElement {
+  /** The day of the month list: that of the date, or the nearest one shown, later ones first. */
+  const chosenDay = (): number => {
+    const day = midnight(date);
+    if (shown(day)) return day;
+    const next = stepShown(day, 1);
+    return next < range.to ? next : stepShown(day, -1);
+  };
+  /** What the rows of the agenda, or of the month list, are of. */
+  const rowsRange = (): WallRange => {
+    if (view !== 'month-list') return range;
+    const from = chosenDay();
+    return { from: from as WallTime, to: (from + DAY) as WallTime };
+  };
+  /** The small month over the rows of its chosen day. */
+  function renderMonthList(occs: readonly Occurrence[]): HTMLElement {
+    const marks = new Map(agenda(occs, range).map((d) => [d.day, d.occurrences]));
+    const start = startOfWeek(range.from, rangeOptions.weekStart);
+    const choose = (day: number): void => navigate((day + date - midnight(date)) as WallTime, view, true);
+    const box = options.monthList!({
+      root,
+      rtl,
+      labelledBy: titleEl.id,
+      help: msgs.monthListKeys,
+      start,
+      weekdays: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ text: fmt.weekdayShort(start + d * DAY), name: fmt.weekdayLong(start + d * DAY), hidden: !shown(start + d * DAY) })),
+      days: Array.from({ length: (range.to - range.from) / DAY }, (_, i) => {
+        const day = (range.from + i * DAY) as WallTime;
+        const list = marks.get(day) ?? [];
+        return { day, text: fmt.dayNumber(day), name: msgs.yearDay(fmt.dayLong(day), list.length), count: list.length, colors: list.map((o) => lineColor(o) ?? null) };
+      }),
+      chosen: chosenDay(),
+      today: midnight(now()),
+      month: (day, dir) => stepDate('month', day as WallTime, dir, calendarSystem === undefined ? {} : { calendarSystem }),
+      choose,
+      enter: () => {
+        if (agendaEvents.length) focusAgenda(agendaStop.row);
+      },
+    });
+    for (const day of blockedDays()) {
+      const cell = box.querySelector<HTMLElement>(`[data-day="${day}"]`);
+      if (cell) blockedMark(cell, YEAR_MARK_PX);
+    }
+    const list = el('div', 'fs-sched-mbody');
+    box.append(list);
+    main.replaceChildren(box);
+    renderAgenda(occs, list);
+    return box;
+  }
+
+  type AgendaRow = { readonly day: WallTime; readonly occ?: Occurrence; readonly text?: string };
+  function renderAgenda(occs: readonly Occurrence[], into: HTMLElement = main): HTMLElement {
     const rows: AgendaRow[] = [];
+    const range = rowsRange();
     for (const d of agenda(occs, range)) {
       rows.push({ day: d.day });
       for (const occ of d.occurrences) rows.push({ day: d.day, occ });
     }
+    if (!rows.length && view === 'month-list') rows.push({ day: range.from }, { day: range.from, text: msgs.noEvents });
     agendaEvents = rows.flatMap((r, i) => (r.occ ? [i] : []));
     // The event a commit just wrote, else the one focused last, else the next event at or after the old Tab stop.
     const wanted = refocus ?? ((o: Occurrence) => tabStop.startsWith(`${keyOf(o)}/`));
@@ -2789,7 +2851,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     agendaStop = { from: range.from, row: stop };
     const host = el('div');
     host.style.height = '100%';
-    main.replaceChildren(host);
+    into.replaceChildren(host);
     const list = createVirtualList<AgendaRow>(host, {
       count: rows.length,
       rowHeight: AGENDA_ROW_PX,
@@ -2804,20 +2866,21 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           content = null;
         };
         return {
-          update({ day, occ }, i) {
+          update({ day, occ, text }, i) {
             row.setAttribute('role', 'listitem');
             row.setAttribute('aria-posinset', String(i + 1));
             row.setAttribute('aria-setsize', String(rows.length));
             row.style.height = `${AGENDA_ROW_PX}px`;
             if (!occ) {
               release();
-              row.dataset.day = '';
+              if (text === undefined) row.dataset.day = '';
+              else delete row.dataset.day;
               delete row.dataset.key;
               delete row.dataset.nav;
               // A recycled row that held a selected event must not keep its mark.
               row.removeAttribute('data-selected');
               row.removeAttribute('tabindex');
-              row.replaceChildren(el('span', undefined, fmt.dayFull(day)));
+              row.replaceChildren(el('span', undefined, text ?? fmt.dayFull(day)));
               return;
             }
             delete row.dataset.day;
@@ -3493,7 +3556,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     gesture = NONE;
     endScroll();
     const active = activeIn(main) as HTMLElement | null;
-    const was = active && main.contains(active) ? { nav: active.dataset.nav, key: active.dataset.key, grid: active === listEl() } : null;
+    const was = active && main.contains(active) ? { day: active.classList.contains('fs-sched-mday'), nav: active.dataset.nav, key: active.dataset.key, grid: active === listEl() } : null;
     const old = main.querySelector<HTMLElement>('.fs-sched-tg');
     if (old?.clientHeight && keepScroll !== null) keepScroll = old.scrollTop;
     keepLeft = old?.scrollLeft ?? 0;
@@ -3536,8 +3599,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
     if (home) home = { ...home, byKey: new Map(eventOccurrences(source, viewRange(view, home.date, rangeOptions)).filter(shows).map((o) => [keyOf(o), o])) };
-    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
-    const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
+    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : view === 'month-list' ? 'agenda' : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
+    const content = view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'month-list' ? renderMonthList(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
     if (content.classList.contains('fs-sched-tg')) {
@@ -3558,7 +3621,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       // Focus goes back to the same target; for an event (the held one first) to wherever it is drawn now or the "+K" holding it.
       const key = occ && gesture.kind !== 'none' ? keyOf(occ) : was.key;
       const q = (selector: string) => main.querySelector<HTMLElement>(selector);
-      const same = was.nav === 'slot' ? (slotEl?.isConnected ? slotEl : null) : was.nav !== undefined && (key === undefined || was.nav.startsWith(`${key}/`)) ? q(`[data-nav="${CSS.escape(was.nav)}"]`) : null;
+      const same = was.day ? q('.fs-sched-mday[tabindex="0"]') : was.nav === 'slot' ? (slotEl?.isConnected ? slotEl : null) : was.nav !== undefined && (key === undefined || was.nav.startsWith(`${key}/`)) ? q(`[data-nav="${CSS.escape(was.nav)}"]`) : null;
       const drawnNow = key === undefined ? undefined : drawnAs(key);
       const next = (was.grid && listEl()) || same || drawnNow || (key !== undefined && !home && restarted(key)) || q('[data-nav][tabindex="0"]') || listEl();
       // The same target sits where it was under the restored scroll, which a scroll into view would undo, as for a pinned agenda row scrolled away.
@@ -3581,6 +3644,15 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
 
   /** Focuses the first drawn event `wanted` accepts, in lane `row`, or the "+K" holding it; else the Tab stop. */
   function focusDrawn(wanted: (o: Occurrence) => boolean, row: number | null): void {
+    if (view === 'month-list') {
+      // The list goes with an event just written to another day of the month.
+      const o = [...byKey.values()].find(wanted);
+      if (o && !inWindow(o, rowsRange()) && midnight(o.start) !== midnight(date)) {
+        refocus = wanted;
+        navigate(o.start, view, true);
+        return;
+      }
+    }
     if (timeline && row !== null) revealRow(row);
     if (row !== null) unitCols?.reveal(row);
     const scope = (timeline && row !== null && laneCell(row)) || main;
@@ -4469,7 +4541,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    */
   function navKey(t: HTMLElement, e: KeyboardEvent): boolean {
     if (timeline) return laneNavKey(timeline, t, e);
-    if (view === 'agenda') return agendaNavKey(t, e);
+    if (agendaList) return agendaNavKey(t, e);
     const dir = e.key === 'ArrowUp' || e.key === back || e.key === 'E' ? -1 : 1;
     /** Columns Left and Right step: one, or with Ctrl or Cmd to the same column under the next top head. */
     const across = jump && (e.ctrlKey || e.metaKey) ? dir * jump : dir;
@@ -4570,7 +4642,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return false;
   }
 
-  /** `navKey` in the agenda: Up and Down go to the previous and next event, Enter and F2 open its editor. */
+  /** `navKey` in the agenda: Up and Down go to the previous and next event, Enter and F2 open its editor, Escape goes to the day in the month list. */
   function agendaNavKey(t: HTMLElement, e: KeyboardEvent): boolean {
     const i = Number(t.getAttribute('aria-posinset')) - 1;
     switch (e.key) {
@@ -4585,6 +4657,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         const occ = occOf(t);
         if (occ) openEditor(occ);
         return true;
+      }
+      case 'Escape': {
+        const day = main.querySelector<HTMLElement>('.fs-sched-mday[tabindex="0"]');
+        day?.focus();
+        return day !== null;
       }
     }
     return false;
@@ -4692,8 +4769,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     t.tabIndex = 0;
     tabStop = id;
     if (unitCols?.wide) (main.querySelector('.fs-sched-tg') as HTMLElement).tabIndex = -1;
-    if (view === 'agenda') {
-      agendaStop = { from: range.from, row: Number(t.getAttribute('aria-posinset')) - 1 };
+    if (agendaList) {
+      agendaStop = { from: rowsRange().from, row: Number(t.getAttribute('aria-posinset')) - 1 };
       agendaList?.setPin(agendaStop.row);
     }
     if (timeline) {
@@ -4819,9 +4896,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return ok;
   }
 
-  /** Where a new event starts: the next whole hour from now when the range shows today, else 9:00 on the range's first day. */
+  /** Where a new event starts: the next whole hour from now when the range shows today, else 9:00 on the range's first day; the range is the chosen day in the month list. */
   function newStart(): number {
     const t = now();
+    const range = rowsRange();
     return t >= range.from && t < range.to ? Math.ceil(t / HOUR) * HOUR : range.from + 9 * HOUR;
   }
   /** The New event button and `createEvent()`. */
@@ -5616,6 +5694,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** Shows `nextView` at `next`; `byUser` reports what changed through the option callbacks. */
   function navigate(next: WallTime, nextView: SchedulerView = view, byUser = false): void {
     const was = { view, date };
+    const { from } = range;
     // Throws before any state changes, so a refused view leaves the shown one intact.
     viewOk(nextView);
     viewRange(nextView, next, rangeOptions);
@@ -5632,15 +5711,18 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     // A view or date change asks `blocked` again, so spans changed since the last call show.
     blockMemo = null;
     render();
-    loadRange();
-    announce(shownText());
+    // A day chosen in the month list is said by the focus that goes to it; the range shown is the same.
+    if (view !== 'month-list' || view !== was.view || range.from !== from) {
+      loadRange();
+      announce(shownText());
+    }
     if (!byUser) return;
     if (view !== was.view) options.onViewChange?.(view);
     if (date !== was.date) options.onDateChange?.(date);
   }
 
-  /** The views that draw a calendar. The year, agenda and grid views read none, so a change there waits for the next draw. */
-  const shadesCalendar = (): boolean => view !== 'year' && view !== 'agenda' && view !== 'grid';
+  /** The views that draw a calendar. The year, agenda, month list and grid views read none, so a change there waits for the next draw. */
+  const shadesCalendar = (): boolean => view !== 'year' && view !== 'agenda' && view !== 'month-list' && view !== 'grid';
 
   function setCalendars(next: SchedulerCalendars): void {
     if (sameCalendar(next.calendar, calendar) && sameCalendarMap(next.calendars, calendars)) return;
@@ -5787,7 +5869,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     leave: () => drawGhost(gesture),
   };
   if (self) peers.add(self);
-  schedulerState.set(api, (() => [shownOptions, source, shows, calendarSystem, fmt, msgs, rangeOptions, hh, maxLanes, minEventWidth, shown, minDuration, fit, timeline, units, heads, unitWidth(), now, rtl, root, laneH, gutter]) as () => SchedulerState);
+  schedulerState.set(api, (() => [shownOptions, source, shows, calendarSystem, fmt, msgs, rangeOptions, hh, maxLanes, minEventWidth, shown, minDuration, fit, timeline, units, heads, unitWidth(), now, rtl, root, laneH, gutter, rowsRange]) as () => SchedulerState);
   if (options.tooltip) {
     const tooltip = options.tooltip;
     tip = createTooltip<SchedulerTooltipContext<R>>(root, {

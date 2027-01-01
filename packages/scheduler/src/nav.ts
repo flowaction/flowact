@@ -13,14 +13,14 @@ const DAY = 86_400_000;
  * events as rows of an editable grid. `week-agenda` is the week as seven day boxes listing the events of each day.
  * `day-timeline` is the week as day rows on one day's time axis.
  */
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'month-list' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
 
 /**
  * Whether `view` draws the time an event holds around itself, so it is also given the events the window holds through
  * a buffer alone. The day-cell and list views place an event by its own times and must not take one that is not in the
  * window at all.
  */
-export const drawsBuffers = (view: SchedulerView): boolean => view !== 'month' && view !== 'week-agenda' && view !== 'year' && view !== 'agenda' && view !== 'grid';
+export const drawsBuffers = (view: SchedulerView): boolean => view !== 'month' && view !== 'month-list' && view !== 'week-agenda' && view !== 'year' && view !== 'agenda' && view !== 'grid';
 
 /**
  * The half-open range `[from, to)` of whole days that holds `date`, as 4 days or 2 weeks from a week start. `weekStart`
@@ -91,7 +91,7 @@ const END = new Date(0).setUTCFullYear(10000, 0, 1);
 
 /**
  * The wall-time window a view shows for `date`: its day (also for the units view), its week (also for the week agenda, day timeline and `resource-week`) or two, the whole weeks of its month grid
- * (the same weeks `monthGrid` lays out) or `monthWeeks` weeks from its own, its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period`, `unitsPeriod` or `resourcePeriod` gives.
+ * (the same weeks `monthGrid` lays out) or `monthWeeks` weeks from its own, its calendar month (grid, `month-list`, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period`, `unitsPeriod` or `resourcePeriod` gives.
  */
 export function viewRange(view: SchedulerView, date: WallTime, options: RangeOptions = {}): WallRange {
   const span = (from: number, days: number): WallRange => ({ from: from as WallTime, to: (from + days * DAY) as WallTime });
@@ -117,6 +117,7 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
       return span(from, (last - from) / DAY + 7);
     }
     case 'grid':
+    case 'month-list':
     case 'resource-month':
       return calendarCell('month', date, options.calendarSystem);
     case 'year':
@@ -158,6 +159,7 @@ function step(view: SchedulerView, date: WallTime, dir: 1 | -1, options: RangeOp
       return (date + dir * (options.agendaDays ?? 12) * DAY) as WallTime;
     case 'month':
     case 'grid':
+    case 'month-list':
     case 'resource-month':
     case 'year': {
       const cal = options.calendarSystem;
