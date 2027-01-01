@@ -7,6 +7,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/graph`](packages/graph/README.md#the-minimap): `minimap: graphMinimap` draws the whole graph small in a corner with the part in view marked. A press or a drag on it moves the view.
 - [`flowact/graph`](packages/graph/README.md#ports): `ports: graphPorts(...)` gives nodes named points where links start and end, chosen by drag, by drop, or with `O` while a link is made. Layouts and lines follow them, and `attachPorts` does so for a layout without a view.
 - [`flowact/graph`](packages/graph/README.md#resizing-a-node): `resizeHandles: graphResizeHandles` resizes a node by its edges and corners. `minNodeSize` sets the least size and `canResize` refuses one, for the pointer and for `R`.
+- [`flowact/mspdi`](packages/mspdi/README.md#primavera-xer): `readXer` reads a Primavera XER file into the same plan as a project XML file, with its WBS, activities, links, calendars, resources, constraints, and progress. It names the line of a broken row and lists what it did not read.
 
 ## 0.7.0 (2027-01-01)
 

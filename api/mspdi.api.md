@@ -129,6 +129,46 @@ export interface MspdiTaskOptions<R, U = unknown> {
     readonly dates?: 'manual' | 'scheduled';
 }
 
+export declare class XerError extends Error {
+    readonly name = "XerError";
+    readonly code: XerErrorCode;
+    readonly line: number;
+    constructor(code: XerErrorCode, line: number, message: string);
+}
+
+export type XerErrorCode = 'not-xer' | 'bad-encoding' | 'bad-line';
+
+export interface XerFile {
+    readonly version: string;
+    readonly encoding?: string;
+    readonly projects: readonly XerProject[];
+    readonly unread: readonly XerUnread[];
+    readonly problems: readonly XerProblem[];
+}
+
+export interface XerOptions {
+    readonly encoding?: string;
+}
+
+export interface XerProblem {
+    readonly line: number;
+    readonly message: string;
+}
+
+export interface XerProject {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly baselineOf?: string;
+    readonly file: MspdiFile;
+}
+
+export interface XerUnread {
+    readonly table: string;
+    readonly rows: number;
+    readonly fields?: readonly string[];
+}
+
 export declare function mspdiCalendars(file: MspdiFile): MspdiCalendars;
 
 export declare function mspdiFields(file: MspdiFile, options: {
@@ -163,6 +203,8 @@ export declare function newMspdiTask(file: MspdiFile, tasks: readonly MspdiRecor
 }): MspdiTask;
 
 export declare function readMspdi(input: string | Uint8Array): MspdiFile;
+
+export declare function readXer(input: string | Uint8Array, options?: XerOptions): XerFile;
 
 export declare function setMspdiCapacity(r: MspdiRecord, capacity: Capacity): MspdiRecord;
 
