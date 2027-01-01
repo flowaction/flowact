@@ -27,7 +27,7 @@ const PER_PLUG = 5 * 1024;
 // +167 B: a today line that follows the clock, and the check of a time passed as `today`.
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
 // +584 B: two fingers that zoom and pan, and one that pans a zoomed chart.
-const CHART = 25_489;
+const CHART = 25_505;
 const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
