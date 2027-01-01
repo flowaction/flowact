@@ -76,6 +76,8 @@ async function open(page) {
   const errors = [];
   tab.on('pageerror', (e) => errors.push(e.message));
   tab.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // These pages draw no menu of their own, and the browser's own one would take the next clicks in WebKit.
+  await tab.addInitScript(() => window.addEventListener('contextmenu', (e) => e.preventDefault()));
   await tab.goto(`${base}/${page}`);
   await tab.waitForFunction(() => window.demo && performance.getEntriesByName('fs:first-render').length > 0);
   await frames(tab);
