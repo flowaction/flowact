@@ -9,9 +9,10 @@ import type { WallTime } from '@flowact/recurrence';
 import type { Calculate } from './calculated.ts';
 import { filterOf, setFilter, type ColumnDef, type ColumnState } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';
-import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type CalculatedMessages, type PivotPanelMessages, type PivotPanelZone } from './messages.ts';
+import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type CalculatedMessages, type PivotPanelMessages, type PivotPanelZone, type PivotTopPanelMessages } from './messages.ts';
+import type { PivotTopSettings, TopSettings } from './pivot-top-settings.ts';
 import { pivotCalendar } from './group.ts';
-import { FNS, showsOf, type GridPivot, type GridPivotLevel, type GridPivotValue, type PivotShow } from './pivot.ts';
+import { FNS, showsOf, type GridPivot, type GridPivotKeep, type GridPivotLevel, type GridPivotValue, type PivotShow } from './pivot.ts';
 import type { GridOptions } from './grid.ts';
 import { createPopup } from './popup.ts';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
@@ -42,8 +43,10 @@ export interface PivotPanelOptions<R> {
   readonly moreValues?: boolean;
   /** `gridCalculated()`: lets the user write values out of aggregates (`GridPivot.calculated`), under Values. Give the grid one too. */
   readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** `pivotTopSettings`: lets the user show the largest or smallest members of a level (`GridPivotLevel` `keep`). Give the grid's `pivotEngine` `gridPivotTop`. */
+  readonly topMembers?: PivotTopSettings;
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. */
-  readonly messages?: Partial<PivotPanelMessages & CalculatedMessages>;
+  readonly messages?: Partial<PivotPanelMessages & CalculatedMessages & PivotTopPanelMessages>;
   /** Replaces the toolbar icons (`arrow-up`, `arrow-down`, `more-vertical`, `x`) with SVG path data or markup. */
   readonly icons?: IconMap;
 }
@@ -118,6 +121,20 @@ export function movePivot<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], fr
   return place(levels[to], level ?? (kind === 'date' ? { column: field, unit: 'month' } : field));
 }
 
+/** `next` with each level's `keep.by` at the value it ranked by in `was`, or at the default when that one is gone. */
+function ranked(was: GridPivot, next: GridPivot): GridPivot {
+  const list = (p: GridPivot): readonly unknown[] => [...(p.values ?? []), ...(p.calculated ?? [])];
+  const [old, now] = [list(was), list(next)];
+  const again = (l: GridPivotLevel): GridPivotLevel => {
+    if (typeof l === 'string' || !l.keep) return l;
+    const { by = 0, ...keep } = l.keep;
+    // A value changed in its place is a new object at the same index.
+    const at = now.includes(old[by]) ? now.indexOf(old[by]) : now.length === old.length ? by : 0;
+    return at === by ? l : { ...l, keep: at ? { ...keep, by: at } : keep };
+  };
+  return { ...next, rows: next.rows.map(again), columns: next.columns.map(again) };
+}
+
 // Controls are the UI kit primitives of @flowact/ui-css: the toolbars' xs ghost icon `.fs-btn`, the
 // settings popover's `.fs-pop` with `.fs-item` rows and `.fs-field` selects. An area's fields are chips in a muted well.
 const STYLE = `
@@ -151,6 +168,7 @@ const STYLE = `
 .fs-pivot-panel .fs-grid-pop .fs-item{box-sizing:border-box;width:100%;margin:0;border:0;background:none;font:inherit;font-size:var(--fs-control-font-size);text-align:start;cursor:pointer;outline:none}
 .fs-pivot-panel .fs-grid-pop .fs-item[aria-disabled=true]{cursor:default}
 .fs-pivot-choice{display:grid;gap:6px;padding:8px 8px 4px;font-size:12px;font-weight:500;color:var(--fs-muted-fg)}
+.fs-pivot-choice[hidden]{display:none}
 .fs-pivot-choice>.fs-field{--_h:var(--fs-control-sm);box-sizing:border-box;height:var(--_h);padding-inline-end:8px;color:var(--fs-fg)}
 .fs-pivot-choice .fs-select-chev{pointer-events:none}
 .fs-pivot-panel .fs-grid-pop .fs-grid-ffield{flex:none;margin:8px 8px 4px;--_h:var(--fs-control-sm)}
@@ -175,6 +193,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       return false;
     }
   })();
+  const top = (options.topMembers as unknown as TopSettings | undefined)?.({ ...msgs, ...options.messages });
   let defs = options.columns;
   let pivot = options.pivot;
   let state: ColumnState = options.columnState ?? { columns: [], sort: [], filters: {} };
@@ -199,8 +218,9 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
     if (zone === 'fields') return defs.map((d) => ({ id: d.id, text: d.header }));
     if (zone === 'values') return (pivot.values ?? []).map((v) => ({ id: v.column, text: msgs.value(header(v.column), fnText(v.fn)) + (v.show ? ` ${share(v.show)}` : '') }));
     return pivot[zone].map((l) => {
-      if (typeof l === 'string') return { id: l, text: header(l) };
-      return { id: l.column, text: 'ranges' in l ? msgs.rangesLevel(header(l.column)) : msgs.dateLevel(header(l.column), msgs.unit(l.unit)) };
+      const id = fieldOf(l);
+      const text = typeof l === 'string' ? header(id) : 'ranges' in l ? msgs.rangesLevel(header(id)) : 'unit' in l ? msgs.dateLevel(header(id), msgs.unit(l.unit)) : header(id);
+      return { id, text: typeof l !== 'string' && l.keep ? (top?.text(text, l.keep) ?? text) : text };
     });
   };
 
@@ -340,7 +360,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
     const r = movePivot(pivot, defs, from, to, at, more);
     if (!r) return null;
     const name = header(itemsOf(from.zone)[from.index]!.id);
-    pivot = r.pivot;
+    pivot = ranked(pivot, r.pivot);
     const count = itemsOf(to).length;
     let focus: PivotPanelZone = to;
     if (from.zone === 'fields') {
@@ -365,7 +385,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
     move({ zone, index: active[zone] }, 'fields', 0);
   };
   const change = (next: GridPivot, text: string): void => {
-    pivot = next;
+    pivot = ranked(pivot, next);
     announce(text);
     render();
     options.onPivotChange?.(pivot);
@@ -416,7 +436,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       disable(b, movePivot(pivot, defs, from, to, Infinity, more) === null);
       children.push(b);
     };
-    const choice = <T extends string>(label: string, all: readonly T[], current: T, name: (v: T) => string, taken: (v: T) => boolean, pick: (v: T) => void): void => {
+    const choice = <T extends string>(label: string, all: readonly T[], current: T, name: (v: T) => string, taken: (v: T) => boolean, pick: (v: T) => void): HTMLElement => {
       const row = doc.createElement('label');
       row.className = 'fs-pivot-choice';
       const field = doc.createElement('span');
@@ -433,6 +453,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       field.append(box, chev);
       row.append(label, field);
       children.push(row);
+      return row;
     };
     if (zone === 'fields') for (const to of [...AXES, 'values'] as const) action(msgs.addTo(zoneName(to)), to);
     else if (zone !== 'values') {
@@ -447,6 +468,28 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
         choice(msgs.groupBy, units, l.unit, msgs.unit, () => false, (unit) => {
           const next = { ...pivot, [zone]: pivot[zone].map((x, k) => (k === index ? { ...l, unit } : x)) };
           change(next, msgs.grouped(header(id), msgs.unit(unit)));
+        });
+      }
+      if (top && l !== undefined) {
+        const names = [...(pivot.values ?? []).map((v) => msgs.value(header(v.column), fnText(v.fn))), ...(pivot.calculated ?? []).map((v) => v.header)];
+        top.draw({
+          doc,
+          name: header(id),
+          keep: () => {
+            const now = pivot[zone][index]!;
+            return typeof now === 'string' ? undefined : now.keep;
+          },
+          names: names.length ? names : [msgs.aggregate('count')],
+          choice,
+          add: (el) => void children.push(el),
+          set(keep, said) {
+            const next = pivot[zone].map((x, k): GridPivotLevel => {
+              if (k !== index) return x;
+              const { keep: _, ...rest } = typeof x === 'string' ? { column: x } : (x as { readonly column: string; readonly keep?: GridPivotKeep });
+              return keep ? { ...rest, keep } : Object.keys(rest).length > 1 ? (rest as GridPivotLevel) : rest.column;
+            });
+            change({ ...pivot, [zone]: next }, said);
+          },
         });
       }
     }

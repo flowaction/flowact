@@ -217,7 +217,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'ピボットにはすべてのレコードが必要ですが、一部しか読み込まれていません。サーバーはこのピボットを計算しません。',
   pivotFailed: (error) => `ピボットを読み込めませんでした：${reason(error)}`,
   pivotStale: 'サーバーでの計算後に行われた変更は、ピボットに含まれていません。',
+  pivotOthers: 'その他',
+  pivotKept: (header, count, pick, by) => `${header}（${by}の${pick === 'largest' ? '大きい' : '小さい'}順に${count}件）`,
+  pivotTotal: (counted) => `合計（${counted === 'all' ? 'その他を含む' : counted === 'none' ? 'その他を除く' : 'その他の一部を除く'}）`,
 };
+
+const REST = { group: '「その他」にまとめる', hide: '非表示、合計には含む', drop: '合計からも除く' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -253,6 +258,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `「${item}」を${zone}から削除しました。`,
   grouped: (item, unit) => `「${item}」のグループ化の単位：${unit}。`,
   summarized: (item, fn) => `「${item}」の集計方法：${fn}。`,
+  topMembers: '表示する項目',
+  topCount: '件数',
+  topBy: '順位の基準',
+  topOthers: '残りの項目',
+  topPick: (pick) => ({ all: 'すべて', largest: '大きい順', smallest: '小さい順' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}、${pick === 'largest' ? '大きい' : '小さい'}順に${count}件`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}はすべての項目を表示しています。` : `${field}は${by}の${pick === 'largest' ? '大きい' : '小さい'}順に${count}件を表示しています。残りの項目：${REST[others]}。`),
 };
 
 const JOINS = { and: 'すべて', or: 'いずれか' } as const;

@@ -20,7 +20,7 @@ import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
 import { SET_FILTER_STYLE, setFilterList } from './set-filter.ts';
 import { datesOf, groupLevels } from './group.ts';
-import { DEFAULT_MESSAGES, type BandMessages, type CalculatedMessages, type GridFound, type GridMessages } from './messages.ts';
+import { DEFAULT_MESSAGES, type BandMessages, type CalculatedMessages, type GridFound, type GridMessages, type PivotTopMessages } from './messages.ts';
 import { NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine, type PivotBand, type PivotLine, type PivotPlan, type PivotSeries, type PivotView, type pivotPlan } from './pivot.ts';
 import { createPopup, type Popup } from './popup.ts';
 import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions, type SheetView } from './sheet.ts';
@@ -157,7 +157,7 @@ export interface GridOptions<R> {
   /** Accessible name of the grid. */
   readonly label?: string;
   /** Replaces some or all of `DEFAULT_MESSAGES`. Read when the grid is created. */
-  readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages>;
+  readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages>;
   /**
    * Replaces some of the icons (tree and group toggle `chevron-right`, header `more-vertical`, sort `arrow-up` and
    * `arrow-down`) with SVG path data or markup. Read when the grid is created; other icons follow the preset's icon set.
@@ -1153,7 +1153,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   // The parts, made at the end, once everything they read is there.
   /** Header bands that collapse and move. */
   const folds = pivot ? undefined : (options.bands as unknown as BandEngine | undefined);
-  let banding: ReturnType<BandEngine['part']> | undefined;
+  let banding: (Omit<ReturnType<BandEngine['part']>, 'step' | 'beside'> & Partial<Pick<ReturnType<BandEngine['part']>, 'step' | 'beside'>>) | undefined;
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
@@ -1353,7 +1353,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** A pivot lays out its view's columns as defined; other grids lay out `defs` under the column state. */
   const layoutNow = (): Layout<R> => {
     if (!pivot) return layoutOf(defs, settingsNow(), treeId(), viewWidth, (gone = foldNow()));
-    return layoutOf((pview?.columns ?? []) as unknown as readonly Column<R>[], pview ? state.columns : [], PIVOT_ROWS);
+    return layoutOf((pview?.columns ?? []) as unknown as readonly Column<R>[], pview?.shown(state) ?? [], PIVOT_ROWS);
   };
   let viewWidth = -1;
   let lay = layoutNow();
@@ -1959,7 +1959,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const def = lay.cols[d] as Column<R>;
     if (pivot && def.id === PIVOT_ROWS) {
       // The row header holds the date filter of each row date level's column.
-      for (const id of new Set(pivot.rows.flatMap((l) => (typeof l === 'string' ? [] : [l.column])))) {
+      for (const id of new Set(pivot.rows.flatMap((l) => (typeof l !== 'string' && ('unit' in l || 'ranges' in l) ? [l.column] : [])))) {
         const col = defOf(id);
         if (col && col.filterable !== false) c.append(...filterEditors(container, col, filterOf(state, id), (f) => commit(setFilter(state, id, f)), () => {}, msgs, ['date'], options.icons, dates));
       }
@@ -2817,10 +2817,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const made = next.calculated !== prev.calculated;
     if (made) recalculate(next);
     state = made ? normalize(next) : pview ? keep(pview.settle(next)) : next;
-    const columns = made || next.columns !== prev.columns || next.collapsedBands !== prev.collapsedBands;
+    const folded = next.collapsedColumns !== prev.collapsedColumns;
+    const columns = made || folded || next.columns !== prev.columns || next.collapsedBands !== prev.collapsedBands;
     if (columns) relayout();
     // Hiding or showing a column changes which records the search matches, so a filtering search derives again.
-    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || next.group !== prev.group || made || (columns && finding?.filters())) refresh();
+    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || next.group !== prev.group || made || folded || (columns && finding?.filters())) refresh();
     else drawHeaders();
     options.onColumnStateChange?.(state);
   };
@@ -3732,7 +3733,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     pop.open(anchor, 'dialog', msgs.columns, boxes, backToCell);
   };
 
-  const stepped = (id: string, step: -1 | 1): ColumnState => banding?.step(id, step) ?? moveStep(state, id, step);
+  const stepped = (id: string, step: -1 | 1): ColumnState => banding?.step?.(id, step) ?? moveStep(state, id, step);
   const openMenu = (d: number): void => {
     const def = lay.cols[d];
     const anchor = headCells.get(d);
@@ -4308,7 +4309,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       move,
       up: () => {
         clear();
-        if (drop) commit(banding?.beside(id, drop.id, drop.after) ?? moveBeside(state, id, drop.id, drop.after));
+        if (drop) commit(banding?.beside?.(id, drop.id, drop.after) ?? moveBeside(state, id, drop.id, drop.after));
       },
       cancel: clear,
     });
@@ -4497,8 +4498,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (!details && defs.some((c) => c.id === DETAIL_COLUMN)) details = parts.details?.(core, rowDetail);
   };
   if (options.autoHeight === true) tall = parts.tall?.(core);
-  if (plan) pivoting = plan.part(core);
-  else {
+  if (plan) {
+    pivoting = plan.part(core);
+    banding = plan.folds?.part(core);
+  } else {
     startDetails();
     if (rowOrder) moves = parts.moves?.(core, rowOrder);
     sticky = options.stickyGroups === true ? parts.sticky?.(core) : (options as { [STICKY]?: (core: Core<R>) => StickyRows })[STICKY]?.(core);

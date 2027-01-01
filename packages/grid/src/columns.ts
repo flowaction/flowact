@@ -499,6 +499,11 @@ export interface ColumnState {
    * Absent when all are open. A column such a band hides is not `hidden`, so an open band shows what the user left in it.
    */
   readonly collapsedBands?: readonly (readonly string[])[];
+  /**
+   * The folded column groups of a pivot with `gridPivotFolds`, each by the JSON array of its member keys, as the ids of
+   * folded rows are. Absent when all are open. A column under one is not `hidden`.
+   */
+  readonly collapsedColumns?: readonly string[];
 }
 
 const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);

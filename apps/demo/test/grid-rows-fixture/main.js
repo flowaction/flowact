@@ -1,8 +1,8 @@
 // The row features of the Grid, for the grid-row-*.test.mjs files: `?case=<name>` picks the records and options of
 // cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
-// passes changed options, through the engine's setters without a wrapper. `?lean` makes a plain grid, `?numbers` adds the row numbers, `?flash` marks what changes, and `?rtl` turns the page right to left. `?rows=<n>` is how many records a case makes.
+// passes changed options, through the engine's setters without a wrapper. `?lean` makes a plain grid, `?numbers` adds the row numbers, `?flash` marks what changes, and `?rtl` turns the page right to left. `?rows=<n>` is how many records a case makes, and `?mode=dark` (or `light`) puts the page under the default preset.
 import { connect, createStore } from '@flowact/data';
-import { createGrid, createPlainGrid, gridSheet } from '@flowact/grid';
+import { createGrid, createPivotPanel, createPlainGrid, gridSheet } from '@flowact/grid';
 import { cases } from './cases.js';
 
 const params = new URLSearchParams(location.search);
@@ -11,6 +11,10 @@ if (params.has('numbers')) options.rowNumbers = true;
 if (params.has('flash')) options.flashChanges = true;
 const root = document.getElementById('root');
 if (params.has('rtl')) document.documentElement.dir = 'rtl';
+if (params.has('mode')) {
+  const [{ applyPreset }, { defaultPreset }] = await Promise.all([import('@flowact/theme'), import('@flowact/theme/presets/default')]);
+  applyPreset(document.documentElement, defaultPreset, { mode: params.get('mode') });
+}
 let set;
 let engine;
 
@@ -72,11 +76,39 @@ if (params.get('wrapper') === 'react') {
     el.append(box);
     return { update: (next) => show(next.record), unmount: () => void (window.unmounted = (window.unmounted ?? 0) + 1) };
   };
-  const grid = (params.has('lean') ? createPlainGrid : createGrid)(root, { ...options, ...(detail && { rowDetail }) });
+  const make = () => (params.has('lean') ? createPlainGrid : createGrid)(root, { ...options, ...(detail && { rowDetail }) });
+  let grid = make();
   set = (next) => {
+    // A pivot has no setter: as a wrapper does, a new one makes a new grid.
+    if (next.pivot) {
+      Object.assign(options, next, { columnState: grid.getColumnState() });
+      grid.destroy();
+      grid = make();
+      return;
+    }
     for (const [k, v] of Object.entries(next)) grid[`set${k[0].toUpperCase()}${k.slice(1)}`](v);
   };
   engine = () => grid;
+}
+
+if (extra.panel) {
+  const at = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
+  const given = { ...extra.panel, onPivotChange: (p) => ((window.pivot = p), set({ pivot: p })) };
+  const wrapper = params.get('wrapper') ?? 'vanilla';
+  if (wrapper === 'react') {
+    const [{ createElement }, { createRoot }, { PivotPanel }] = await Promise.all([import('react'), import('react-dom/client'), import('@flowact/react')]);
+    createRoot(at).render(createElement(PivotPanel, given));
+  } else if (wrapper === 'vue') {
+    const [{ createApp, h }, { PivotPanel }] = await Promise.all([import('vue'), import('@flowact/vue')]);
+    createApp({ render: () => h(PivotPanel, given) }).mount(at);
+  } else if (wrapper === 'angular') {
+    const [{ mountAngular }, { PivotPanel }] = await Promise.all([import('../angular-mount.js'), import('@flowact/angular')]);
+    const { onPivotChange, ...inputs } = given;
+    (await mountAngular(PivotPanel, at, inputs)).instance.pivotChange.subscribe(onPivotChange);
+  } else if (wrapper === 'svelte') {
+    const [{ mount }, { PivotPanel }] = await Promise.all([import('svelte'), import('@flowact/svelte')]);
+    mount(PivotPanel, { target: at, props: given });
+  } else createPivotPanel(at, given);
 }
 
 Object.defineProperty(window, 'grid', { get: engine });

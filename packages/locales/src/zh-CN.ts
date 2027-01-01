@@ -217,7 +217,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: '透视表需要所有记录，但目前只加载了一部分。服务器不计算此透视表。',
   pivotFailed: (error) => `无法加载透视表：${reason(error)}`,
   pivotStale: '透视表不包含服务器计算之后所做的更改。',
+  pivotOthers: '其他',
+  pivotKept: (header, count, pick, by) => `${header}（按${by}${pick === 'largest' ? '最大' : '最小'}的 ${count} 项）`,
+  pivotTotal: (counted) => `总计（${counted === 'all' ? '含其他' : counted === 'none' ? '不含其他' : '不含部分其他'}）`,
 };
+
+const REST = { group: '合并为“其他”', hide: '隐藏，但计入总计', drop: '也不计入总计' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -253,6 +258,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `已从${zone}中移除“${item}”。`,
   grouped: (item, unit) => `“${item}”的分组依据：${unit}。`,
   summarized: (item, fn) => `“${item}”的汇总方式：${fn}。`,
+  topMembers: '显示的项',
+  topCount: '项数',
+  topBy: '排名依据',
+  topOthers: '其余项',
+  topPick: (pick) => ({ all: '全部', largest: '最大', smallest: '最小' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}，${pick === 'largest' ? '最大' : '最小'}的 ${count} 项`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}：显示全部项。` : `${field}：显示按${by}${pick === 'largest' ? '最大' : '最小'}的 ${count} 项。其余项：${REST[others]}。`),
 };
 
 const JOINS = { and: '所有条件', or: '任一条件' } as const;

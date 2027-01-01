@@ -433,6 +433,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     locale?: string | undefined;
     calendarSystem?: string | undefined;
     moreValues?: boolean | undefined;
+    topMembers?: PivotPanelOptions<R>['topMembers'];
     calculatedColumns?: GridOptions<R>['calculatedColumns'];
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];

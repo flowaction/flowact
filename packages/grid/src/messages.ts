@@ -673,3 +673,49 @@ export const DEFAULT_BAND_MESSAGES: BandMessages = {
   bandMoved: (name, place, target) => `${name} moved ${place} ${target}`,
   bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} cannot leave ${parent}` : why === 'pinned' ? `${name} cannot leave its pinned side` : `${name} has no column to pass on that side`),
 };
+
+/** The texts of pivot levels that show a part of their members (`gridPivotTop`), English by default. They go in the grid's `messages`. */
+export interface PivotTopMessages {
+  /** The member that stands for those left out. */
+  readonly pivotOthers: string;
+  /** The header of a level that shows `count` members, the largest or the smallest by the value `by`. */
+  pivotKept(header: string, count: number, pick: 'largest' | 'smallest', by: string): string;
+  /** In place of `total` where no member stands for those left out: the total counts all of them, none, or some. */
+  pivotTotal(counted: 'all' | 'none' | 'some'): string;
+}
+
+export const DEFAULT_PIVOT_TOP_MESSAGES: PivotTopMessages = {
+  pivotOthers: 'Others',
+  pivotKept: (header, count, pick, by) => `${header} (${count} ${pick} by ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'others included' : counted === 'none' ? 'others left out' : 'some others left out'})`,
+};
+
+/** The texts of the pivot panel's `topMembers`, English by default. They go in the panel's `messages`. */
+export interface PivotTopPanelMessages {
+  /** Labels of the choices in a level's settings. */
+  readonly topMembers: string;
+  readonly topCount: string;
+  readonly topBy: string;
+  readonly topOthers: string;
+  /** Which members a level shows. */
+  topPick(pick: 'all' | 'largest' | 'smallest'): string;
+  /** What becomes of the other members. */
+  topRest(others: 'group' | 'hide' | 'drop'): string;
+  /** A level that shows a part of its members, in Rows and Columns. */
+  topLevel(level: string, count: number, pick: 'largest' | 'smallest'): string;
+  /** Announced after a change. `count` is null when all members show. */
+  topSet(field: string, count: number | null, pick: 'largest' | 'smallest', by: string, others: 'group' | 'hide' | 'drop'): string;
+}
+
+const REST = { group: 'In one member, Others', hide: 'Hidden, counted in totals', drop: 'Left out of the totals too' } as const;
+
+export const DEFAULT_PIVOT_TOP_PANEL_MESSAGES: PivotTopPanelMessages = {
+  topMembers: 'Show members',
+  topCount: 'How many',
+  topBy: 'Ranked by',
+  topOthers: 'Other members',
+  topPick: (pick) => ({ all: 'All', largest: 'Largest', smallest: 'Smallest' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} ${pick}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field} shows all members.` : `${field} shows the ${count} ${pick} by ${by}. Other members: ${REST[others].toLowerCase()}.`),
+};

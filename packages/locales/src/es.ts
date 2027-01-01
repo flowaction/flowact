@@ -220,7 +220,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'La tabla dinámica necesita todos los registros y solo se ha cargado una parte. El servidor no calcula esta tabla.',
   pivotFailed: (error) => `No se pudo cargar la tabla dinámica: ${reason(error)}`,
   pivotStale: 'La tabla dinámica no incluye los cambios posteriores al cálculo del servidor.',
+  pivotOthers: 'Otros',
+  pivotKept: (header, count, pick, by) => `${header} (${count} ${pick === 'largest' ? 'mayores' : 'menores'} por ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'con los demás' : counted === 'none' ? 'sin los demás' : 'sin parte de los demás'})`,
 };
+
+const REST = { group: 'En un solo elemento, Otros', hide: 'Ocultos, incluidos en los totales', drop: 'Excluidos también de los totales' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -256,6 +261,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item}: quitado de ${zone}.`,
   grouped: (item, unit) => `${item}, agrupar por: ${unit}.`,
   summarized: (item, fn) => `${item}, resumir por: ${fn}.`,
+  topMembers: 'Mostrar elementos',
+  topCount: 'Cuántos',
+  topBy: 'Ordenados por',
+  topOthers: 'Los demás elementos',
+  topPick: (pick) => ({ all: 'Todos', largest: 'Mayores', smallest: 'Menores' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} ${pick === 'largest' ? 'mayores' : 'menores'}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: se muestran todos los elementos.` : `${field}: los ${count} ${pick === 'largest' ? 'mayores' : 'menores'} por ${by}. Los demás elementos: ${REST[others].toLowerCase()}.`),
 };
 
 const JOINS = { and: 'todas las condiciones', or: 'alguna condición' } as const;

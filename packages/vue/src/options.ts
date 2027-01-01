@@ -205,6 +205,7 @@ export const PIVOT_PANEL = {
   locale: 'recreate',
   calendarSystem: 'recreate',
   moreValues: 'recreate',
+  topMembers: 'recreate',
   calculatedColumns: 'recreate',
   messages: 'recreate',
   icons: 'recreate',

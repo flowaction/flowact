@@ -161,6 +161,7 @@ export interface ColumnState {
     readonly group?: readonly ColumnGroup[];
     readonly calculated?: readonly CalculatedColumn[];
     readonly collapsedBands?: readonly (readonly string[])[];
+    readonly collapsedColumns?: readonly string[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -174,6 +175,10 @@ export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMes
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
 export declare const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages>;
+
+export declare const DEFAULT_PIVOT_TOP_MESSAGES: PivotTopMessages;
+
+export declare const DEFAULT_PIVOT_TOP_PANEL_MESSAGES: PivotTopPanelMessages;
 
 export declare const DETAIL_COLUMN = "fs-detail";
 
@@ -474,7 +479,7 @@ export interface GridOptions<R> {
     readonly headerWrap?: boolean;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
-    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages>;
+    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages>;
     readonly icons?: IconMap;
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
@@ -553,13 +558,26 @@ export type GridPivotEngine = ((internal: never) => unknown) & {
     readonly [engineBrand]: true;
 };
 
+export interface GridPivotKeep extends Omit<PivotKeep, 'by'> {
+    readonly by?: number;
+}
+
 export type GridPivotLevel = string | {
+    readonly column: string;
+    readonly keep?: GridPivotKeep;
+} | {
     readonly column: string;
     readonly unit: BucketUnit;
     readonly weekStart?: number;
+    readonly keep?: GridPivotKeep;
 } | {
     readonly column: string;
     readonly ranges: readonly WallRange[];
+    readonly keep?: GridPivotKeep;
+};
+
+export type GridPivotPart = {
+    readonly [partBrand]: true;
 };
 
 export interface GridPivotValue {
@@ -710,7 +728,8 @@ export interface PivotPanelOptions<R> {
     readonly calendarSystem?: string;
     readonly moreValues?: boolean;
     readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
-    readonly messages?: Partial<PivotPanelMessages & CalculatedMessages>;
+    readonly topMembers?: PivotTopSettings;
+    readonly messages?: Partial<PivotPanelMessages & CalculatedMessages & PivotTopPanelMessages>;
     readonly icons?: IconMap;
 }
 
@@ -731,6 +750,27 @@ export interface PivotSeries {
 }
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column' | 'running-total-down' | 'running-total-across';
+
+export interface PivotTopMessages {
+    readonly pivotOthers: string;
+    pivotKept(header: string, count: number, pick: 'largest' | 'smallest', by: string): string;
+    pivotTotal(counted: 'all' | 'none' | 'some'): string;
+}
+
+export interface PivotTopPanelMessages {
+    readonly topMembers: string;
+    readonly topCount: string;
+    readonly topBy: string;
+    readonly topOthers: string;
+    topPick(pick: 'all' | 'largest' | 'smallest'): string;
+    topRest(others: 'group' | 'hide' | 'drop'): string;
+    topLevel(level: string, count: number, pick: 'largest' | 'smallest'): string;
+    topSet(field: string, count: number | null, pick: 'largest' | 'smallest', by: string, others: 'group' | 'hide' | 'drop'): string;
+}
+
+export type PivotTopSettings = ((internal: never) => unknown) & {
+    readonly [settingsBrand]: true;
+};
 
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
@@ -856,6 +896,12 @@ export declare const gridNotes: <R>(options: GridNotesOptions<R>) => GridNotes<R
 
 export declare const gridPivot: GridPivotEngine;
 
+export declare const gridPivotFolds: GridPivotPart;
+
+export declare const gridPivotTop: GridPivotPart;
+
+export declare const gridPivotWith: (...parts: readonly GridPivotPart[]) => GridPivotEngine;
+
 export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
 
 export declare function gridSheet<R>(grid: PlainGrid<R>, options?: SheetOptions<R>): Sheet;
@@ -869,6 +915,8 @@ export declare const parseFormula: (text: string, columns: readonly Pick<ColumnD
 } | {
     readonly error: FormulaError;
 };
+
+export declare const pivotTopSettings: PivotTopSettings;
 
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone?: string, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R>;
 

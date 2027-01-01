@@ -228,7 +228,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'Die Pivot-Tabelle benötigt alle Datensätze, es sind aber nur einige geladen. Der Server berechnet diese Pivot-Tabelle nicht.',
   pivotFailed: (error) => `Pivot-Tabelle konnte nicht geladen werden: ${reason(error)}`,
   pivotStale: 'Änderungen nach der Berechnung durch den Server sind in der Pivot-Tabelle nicht enthalten.',
+  pivotOthers: 'Übrige',
+  pivotKept: (header, count, pick, by) => `${header} (${pick === 'largest' ? 'größte' : 'kleinste'} ${count} nach ${by})`,
+  pivotTotal: (counted) => `Gesamt (${counted === 'all' ? 'mit übrigen' : counted === 'none' ? 'ohne übrige' : 'ohne einen Teil der übrigen'})`,
 };
+
+const REST = { group: 'Als ein Element „Übrige“', hide: 'Ausgeblendet, in Gesamtwerten enthalten', drop: 'Auch nicht in Gesamtwerten enthalten' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -264,6 +269,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item} aus „${zone}“ entfernt.`,
   grouped: (item, unit) => `${item} gruppiert nach ${unit}.`,
   summarized: (item, fn) => `${item} zusammengefasst nach ${fn}.`,
+  topMembers: 'Elemente anzeigen',
+  topCount: 'Anzahl',
+  topBy: 'Rangfolge nach',
+  topOthers: 'Übrige Elemente',
+  topPick: (pick) => ({ all: 'Alle', largest: 'Größte', smallest: 'Kleinste' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${pick === 'largest' ? 'größte' : 'kleinste'} ${count}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: alle Elemente angezeigt.` : `${field}: die ${pick === 'largest' ? 'größten' : 'kleinsten'} ${count} nach ${by}. Übrige Elemente: ${REST[others]}.`),
 };
 
 const JOINS = { and: 'alle', or: 'mindestens eine' } as const;

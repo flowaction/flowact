@@ -343,10 +343,45 @@ createGrid(container, {
 - Server pivot wrappers. In all four wrapper tables `loadComputed` is `recreate`, so do not pass a new function on every render. Vue uses a prop, Angular an input.
 - Chart connection. `getPivotSeries()` emits the visible pivot as chart `kind: 'values'` data. See the pivot item in Chart connection below.
 
+### The largest members of a level
+
+```ts
+import { createGrid, gridPivotFolds, gridPivotTop, gridPivotWith } from 'flowact/grid';
+
+const pivotEngine = gridPivotWith(gridPivotTop, gridPivotFolds);   // Once, outside the render of a component
+createGrid(container, {
+  source: store,
+  columns,
+  pivotEngine,
+  pivot: {
+    rows: [{ column: 'customer', keep: { count: 10 } }],                                   // The 10 with the largest cost, and Others
+    columns: [{ column: 'due', unit: 'year' }, { column: 'due', unit: 'month' }],
+    values: [{ column: 'cost', fn: 'sum' }, { column: 'hours', fn: 'sum' }],
+  },
+});
+```
+
+- `gridPivotWith(...parts)` is `gridPivot` with parts. `gridPivotTop` computes `keep`, and `gridPivotFolds` is the next section. Each reaches a bundle only through its import, and a `keep` without `gridPivotTop` throws a RangeError. Another engine makes another grid, so make it once.
+- Any level takes a `keep`: `{ column: 'customer', keep }`, `{ column: 'due', unit: 'month', keep }`, or `{ column: 'due', ranges, keep }`. `count` is how many members show, `pick` is `'largest'` (default) or `'smallest'`, and `by` is what they are ranked by: an index in `values`, and after those in `calculated`. Without `by` it is the first value, and in a pivot without values the record count. A value shown as a share ranks by its aggregate.
+- Each axis is ranked over all the records of a member, whatever the other axis leaves out. An inner level is ranked under each member of the outer one. A member without a value ranks last either way, and equal members go by their own order. The kept members stay in the order of the members, not by rank; a click on the header of the value sorts them.
+- `others` says what becomes of the rest. `'group'` (default) puts them in one line, `messages.pivotOthers` ("Others"), whose cells are aggregates over all their records, so an average is right too. It comes after the kept members, and last in any sort. `'hide'` shows no line, and the totals still count them. `'drop'` leaves them out of the totals too.
+- The header of the level says what shows (`Customer (10 largest by Cost sum)`, `messages.pivotKept`), and where no line stands for the rest the totals say what they count: `Total (others included)` or `Total (others left out)` (`messages.pivotTotal`).
+- A level with a `keep` shows members with records alone, so a date filter does not fill its empty cells.
+- `getPivotFilter` works on Others, which is everything but the kept members, and on totals. It is null where a level hides members over a level that drops some.
+- A server gets `keep` in the levels of `PivotRequest`, with `by` as the key of an aggregate or a formula, when its `support` says `pivot: { keep: true }`. Without that the grid does not ask it, and shows what it shows when a server declines: the pivot of its own records when it has them all, and `messages.pivotPartialData` when not. An answer with more members on a line than its level keeps is refused.
+- The panel sets it with `topMembers: pivotTopSettings`: the dialog of an item in Rows or Columns gets Show members (all, largest, smallest), How many, Ranked by, and Other members. The level keeps the value it ranks by when the values are put in another order, and goes back to the first when that one is removed.
+
+### Column groups that fold
+
+- With `gridPivotFolds`, a press on the band of a column group folds it to the columns of its total, and another opens it. Bands take the focus: arrow up from a column header goes to the band over it, the arrows, Home, and End go through the bands, and Enter or Space folds. The band has `aria-expanded`, and `messages.bandToggled` is announced.
+- The folded groups are `collapsedColumns` of the column state, each by the JSON array of its member keys, as `query.collapsed` has the rows. So `onColumnStateChange`, `getView()`, `columnState`, and `setColumnState` have them, and one a filter takes away is still folded when it returns. A column under a folded group is not called `hidden`. Without the part a grid leaves the key of a saved state out.
+- `gridSheet`, `gridScene`, and `gridFirstView` have what shows. `getPivotSeries` has every column.
+- A server whose `support` says `pivot: { collapsedColumns: true }` gets the folded groups in `PivotRequest.collapsedColumns` and may leave the lines under them out. Opening such a group asks it again, and folding asks for nothing. Without the declaration the key is not sent, and the grid hides the columns by itself.
+
 ## Pivot configuration panel
 
 ```ts
-import { createGrid, createPivotPanel, gridPivot } from 'flowact/grid';
+import { createGrid, createPivotPanel, gridPivot, pivotTopSettings } from 'flowact/grid';
 
 const make = (pivot, columnState) =>
   createGrid(gridEl, { ...options, pivot, pivotEngine: gridPivot, columnState, onColumnStateChange: (s) => panel.setColumnState(s) });
@@ -357,6 +392,7 @@ const panel = createPivotPanel(panelEl, {
   columnState: grid.getColumnState(),       // The grid's column state. Required when onColumnStateChange is used (without it the panel starts from an empty state and the first filter clears pinning and sort)
   locale: options.locale,                   // The grid's locale and calendarSystem. A calendar without quarters has no quarter unit
   moreValues: true,                         // Optional. Offers running totals and a column's own aggregate function. Default false
+  topMembers: pivotTopSettings,             // Optional. Offers the largest and smallest members of a level. The grid's engine needs gridPivotTop
   onPivotChange(next) {                     // On every change. Rebuild the grid with that pivot and pass the column state
     const columnState = grid.getColumnState();
     grid.destroy();

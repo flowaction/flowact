@@ -31,6 +31,7 @@ import {
   type GridSelection,
   type GridSource,
   type PasteResult,
+  type PivotPanelOptions,
   type PivotPanel as PivotPanelEngine,
   type PivotPanelMessages,
   type RowDetailFactory,
@@ -315,6 +316,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     calendarSystem: { type: String },
     /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
     moreValues: { type: Boolean },
+    /** `pivotTopSettings`. See `PivotPanelOptions.topMembers`. A change recreates the panel. */
+    topMembers: { type: Function as unknown as PropType<PivotPanelOptions<AnyRecord>['topMembers']> },
     /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
     calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
     /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */

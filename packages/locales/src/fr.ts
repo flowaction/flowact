@@ -220,7 +220,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'Le tableau croisé dynamique nécessite tous les enregistrements et seule une partie est chargée. Le serveur ne calcule pas ce tableau.',
   pivotFailed: (error) => `Échec du chargement du tableau croisé dynamique\u00a0: ${reason(error)}`,
   pivotStale: 'Le tableau croisé dynamique ne tient pas compte des modifications faites depuis son calcul par le serveur.',
+  pivotOthers: 'Autres',
+  pivotKept: (header, count, pick, by) => `${header} (${count} plus ${pick === 'largest' ? 'grands' : 'petits'} par ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'autres compris' : counted === 'none' ? 'sans les autres' : 'sans une partie des autres'})`,
 };
+
+const REST = { group: 'En un seul élément, Autres', hide: 'Masqués, compris dans les totaux', drop: 'Exclus aussi des totaux' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -256,6 +261,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item}, retrait de ${zone}.`,
   grouped: (item, unit) => `${item}, regroupement par\u00a0: ${unit}.`,
   summarized: (item, fn) => `${item}, synthèse par\u00a0: ${fn}.`,
+  topMembers: 'Éléments affichés',
+  topCount: 'Combien',
+  topBy: 'Classés par',
+  topOthers: 'Autres éléments',
+  topPick: (pick) => ({ all: 'Tous', largest: 'Les plus grands', smallest: 'Les plus petits' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} plus ${pick === 'largest' ? 'grands' : 'petits'}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}\u00a0: tous les éléments sont affichés.` : `${field}\u00a0: les ${count} plus ${pick === 'largest' ? 'grands' : 'petits'} par ${by}. Autres éléments\u00a0: ${REST[others].toLowerCase()}.`),
 };
 
 const JOINS = { and: 'toutes les conditions', or: 'au moins une condition' } as const;

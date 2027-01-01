@@ -365,6 +365,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   @Input() calendarSystem?: string | undefined;
   /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
   @Input() moreValues?: boolean | undefined;
+  /** `pivotTopSettings`. See `PivotPanelOptions.topMembers`. A change recreates the panel. */
+  @Input() topMembers?: PivotPanelOptions<R>['topMembers'];
   /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
   @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */

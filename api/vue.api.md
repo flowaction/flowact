@@ -1666,6 +1666,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     moreValues: {
         type: BooleanConstructor;
     };
+    topMembers: {
+        type: PropType<PivotPanelOptions<AnyRecord>["topMembers"]>;
+    };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
@@ -1701,6 +1704,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     };
     moreValues: {
         type: BooleanConstructor;
+    };
+    topMembers: {
+        type: PropType<PivotPanelOptions<AnyRecord>["topMembers"]>;
     };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;

@@ -227,7 +227,12 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: '피벗에는 모든 레코드가 필요하지만 일부만 불러옴. 서버에서 이 피벗을 계산하지 않음.',
   pivotFailed: (error) => `피벗을 불러오지 못함: ${reason(error)}`,
   pivotStale: '서버에서 계산한 뒤의 변경 사항은 피벗에 반영되지 않음.',
+  pivotOthers: '기타',
+  pivotKept: (header, count, pick, by) => `${header}(${by} ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개)`,
+  pivotTotal: (counted) => `합계(${counted === 'all' ? '기타 포함' : counted === 'none' ? '기타 제외' : '기타 일부 제외'})`,
 };
+
+const REST = { group: '기타 하나로 묶음', hide: '숨김, 합계에는 포함', drop: '합계에서도 제외' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -263,6 +268,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${zone}에서 ${item} 제거됨.`,
   grouped: (item, unit) => `${item} 그룹 단위: ${unit}.`,
   summarized: (item, fn) => `${item} 집계 방식: ${fn}.`,
+  topMembers: '표시할 항목',
+  topCount: '개수',
+  topBy: '순위 기준',
+  topOthers: '나머지 항목',
+  topPick: (pick) => ({ all: '모두', largest: '큰 순', smallest: '작은 순' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: 모든 항목 표시.` : `${field}: ${by} ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개 표시. 나머지 항목: ${REST[others]}.`),
 };
 
 const JOINS = { and: '모두', or: '하나 이상' } as const;
