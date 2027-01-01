@@ -796,6 +796,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     insert: {
         type: PropType<Options["insert"]>;
     };
+    animation: {
+        type: PropType<Options["animation"]>;
+    };
     canConnect: {
         type: PropType<Options["canConnect"]>;
     };
@@ -925,6 +928,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     insert: {
         type: PropType<Options["insert"]>;
+    };
+    animation: {
+        type: PropType<Options["animation"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;

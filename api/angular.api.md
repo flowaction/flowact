@@ -204,6 +204,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     snap?: GraphOptions<R>['snap'];
     nodeToolbar?: GraphOptions<R>['nodeToolbar'];
     insert?: GraphOptions<R>['insert'];
+    animation?: GraphOptions<R>['animation'];
     canConnect?: GraphOptions<R>['canConnect'];
     selection?: readonly Id[] | undefined;
     collapsed?: CollapsedRows | undefined;

@@ -53,6 +53,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     snap: { type: Function as PropType<Options['snap']> },
     nodeToolbar: { type: Function as PropType<Options['nodeToolbar']> },
     insert: { type: Function as PropType<Options['insert']> },
+    animation: { type: Function as PropType<Options['animation']> },
     canConnect: { type: Function as PropType<Options['canConnect']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },

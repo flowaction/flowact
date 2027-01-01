@@ -16,6 +16,7 @@ import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, portsOf, readField, readGraph, sizeOf, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { cannotConnect, type GraphEditMessages } from '../edit-messages.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
+import type { GraphAnimation } from './animation.ts';
 import type { GraphClipboard } from './clipboard.ts';
 import type { GraphHistory } from './history.ts';
 import type { GraphInsert } from './insert.ts';
@@ -244,6 +245,11 @@ export interface GraphOptions<R> {
    * bundle.
    */
   readonly insert?: GraphInsert<R>;
+  /**
+   * Nodes and edges slide to their places after a layout: pass `graphAnimation()`. Without it they are there at once, and
+   * its code stays out of the bundle.
+   */
+  readonly animation?: GraphAnimation;
   /**
    * Whether an edge may join these two nodes: asked while a connect or a moved end is drawn, and again before it is
    * saved. False marks the node `data-refused` and writes nothing, and nodes no edge can go to are drawn faint
@@ -688,6 +694,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    */
   let editing: { readonly dialog: HTMLDialogElement; readonly title: string; readonly alive: () => boolean; readonly back: () => void; readonly destroy?: () => void } | null = null;
   let move: Move | null = null;
+  /** The next layout is of a move or a resize that just ended. */
+  let placing = false;
   let box: Box | null = null;
   const boxEl = doc.createElement('div');
   boxEl.className = 'fs-graph-box';
@@ -738,6 +746,21 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   let handleOf: Id | undefined;
   const doors = options.ports?.view(root);
   const grips = options.resizeHandles?.(root);
+  const motion = options.animation?.({
+    root,
+    scene: () => scene,
+    view: () => view(),
+    zoom: () => zoom,
+    nodes: drawn,
+    edges: paths,
+    near: () => nodesIn(scene, around(view())),
+    boxOf: (id) => boxOf(id),
+    pointsOf: (id) => pointsOf(id),
+    draw() {
+      draw();
+      placeEdge();
+    },
+  });
   /** The node whose resize handles show. */
   let gripOf: Id | undefined;
   const minSize = options.minNodeSize ?? MIN_SIZE;
@@ -890,7 +913,14 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const boxOf = (id: Id): NodeBox => {
     if (move?.id === id) return move.at;
     const b = move?.others.get(id);
-    return b ? { ...b, x: b.x + move!.at.x - move!.from.x, y: b.y + move!.at.y - move!.from.y } : scene.layout.nodes.get(id)!;
+    if (b) return { ...b, x: b.x + move!.at.x - move!.from.x, y: b.y + move!.at.y - move!.from.y };
+    const at = scene.layout.nodes.get(id)!;
+    return motion ? motion.box(id, at) : at;
+  };
+  /** The path of edge `id`, as `boxOf` gives a node's box. */
+  const pointsOf = (id: EdgeId): readonly Point[] => {
+    const { points } = scene.layout.edges.get(id)!;
+    return motion ? motion.points(id, points) : points;
   };
   const place = (el: HTMLElement, id: Id, free = false): void => {
     const b = boxOf(id);
@@ -1028,12 +1058,17 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     else el.removeAttribute('aria-expanded');
   };
   const placed = (): void => parts.forEach((p) => p.place?.());
+  /** `area` with the margin nodes are drawn in. */
+  const around = (area: Rect): Rect => {
+    const pad = ROW_OVERSCAN_PX / zoom;
+    return { x: area.x - pad, y: area.y - pad, width: area.width + 2 * pad, height: area.height + 2 * pad };
+  };
   /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
   const draw = (): void => {
+    if (connect || box || steering()) motion?.end();
     const area = view();
     room = map?.show(area) ?? 0;
-    const pad = ROW_OVERSCAN_PX / zoom;
-    const over: Rect = { x: area.x - pad, y: area.y - pad, width: area.width + 2 * pad, height: area.height + 2 * pad };
+    const over = around(area);
     const ids = nodesIn(scene, over);
     // The focused node, or both ends of the focused edge, stay mounted wherever they are.
     const held = focus === null ? [] : 'node' in focus ? [focus.node] : [scene.edges.get(focus.edge)?.source, scene.edges.get(focus.edge)?.target];
@@ -1042,6 +1077,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       held.push(move.id);
       for (const id of move.others.keys()) if (meets(boxOf(id), over)) held.push(id);
     }
+    if (motion) held.push(...motion.nodes);
     for (const id of held) if (id !== undefined && scene.order.has(id) && !ids.includes(id)) ids.push(id);
     const keep = new Set(ids);
     for (const [id, d] of drawn) {
@@ -1148,6 +1184,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (connect) fade();
     placeGrips();
     const edges = new Set(edgesIn(scene, area));
+    for (const id of motion?.edges ?? []) edges.add(id);
     // A node drawn away from its box has its edges drawn wherever it goes, as a positioned node's edges are (sceneOf).
     const moving = new Map<EdgeId, readonly Point[]>();
     if (move && move.at !== move.from) {
@@ -1186,7 +1223,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       }
       const { x, y } = scene.origin;
       const e = scene.edges.get(id)!;
-      let points = moving.get(id) ?? scene.layout.edges.get(id)!.points;
+      let points = moving.get(id) ?? pointsOf(id);
       if (portOf(scene.ports.get(e.target), e.targetPort)) points = beforePort(points);
       p.setAttribute('d', points.map((q, i) => `${i ? 'L' : 'M'}${q.x + x} ${q.y + y}`).join(''));
       const k = e.kind;
@@ -1242,6 +1279,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** Reads the store and lays it out. `keep` puts the canvas back in place. With `sized` only sizes changed, so no node is written again. */
   const build = (keep?: () => void, sized = false): void => {
+    const on = motion?.on;
+    // Not on the first draw, nor for what the user just put in its place, nor for a size that was read a moment later.
+    const go = scene && !placing && !connect && !move && !box && (!sized || on) ? motion?.from(sized) : undefined;
+    if (!go) motion?.end();
+    placing = false;
+    const at = focus && ('node' in focus ? focus.node : focus.from);
+    const seen = go && at !== null && scene.order.has(at) && meets(boxOf(at), view());
     sizes?.prune((id) => store.has(id));
     scene = sceneOf(shownRecords, fields, sizes ? counted : nodeSize, scene?.laid, collapsed, options.container, options.layout, look, options.ports);
     adjacency = null;
@@ -1273,7 +1317,9 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     map?.draw(scene.layout, scene.origin, scene.containers);
     keep?.();
     stale = marks !== undefined && !sized;
-    draw();
+    if (go) go();
+    else draw();
+    if (seen && scene.order.has(at!)) sight(at!);
     if (pruned) options.onSelectionChange?.({ ids: kept });
     // An editor whose draft another write made stale closes without a write, so Save cannot write over that change.
     if (editing && !editing.alive()) {
@@ -1396,18 +1442,32 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     return [r.left + r.width / 2 - o.left - root.clientLeft, r.top + r.height / 2 - o.top - root.clientTop];
   };
 
+  /** While nodes move: scrolls as little as it takes for the place node `id` goes to to be in view, and with it all of its way there. */
+  const sight = (id: Id): void => {
+    if (!motion?.on) return;
+    const v = view(), b = scene.layout.nodes.get(id)!, pad = 8 / zoom;
+    const by = (at: number, size: number, from: number, all: number): number => (at - pad < from || size + 2 * pad > all ? at - pad - from : Math.max(0, at + size + pad - from - all));
+    root.scrollLeft += by(b.x, b.width, v.x, v.width) * zoom * (rtl ? -1 : 1);
+    root.scrollTop += by(b.y, b.height, v.y, v.height - room / zoom) * zoom;
+    const now = view();
+    if (now.x === v.x && now.y === v.y) return;
+    motion.scrolled(now.x - v.x, now.y - v.y);
+    draw();
+  };
   /** Mounts `id` if it is not, then focuses it; focusing scrolls it into view and the scroll redraws. */
   const focusNode = (id: Id): void => {
     focus = { node: id };
     draw();
-    drawn.get(id)!.el.focus();
+    drawn.get(id)!.el.focus({ preventScroll: motion?.on === true });
+    sight(id);
   };
   /** Places the focused edge's element over its path and names it. */
   const placeEdge = (): void => {
-    if (!focus || !('edge' in focus)) return;
-    const e = scene.edges.get(focus.edge)!;
-    const xs = scene.layout.edges.get(focus.edge)!.points.map((q) => q.x + scene.origin.x);
-    const ys = scene.layout.edges.get(focus.edge)!.points.map((q) => q.y + scene.origin.y);
+    const e = focus && 'edge' in focus ? scene.edges.get(focus.edge) : undefined;
+    if (!e) return;
+    const points = pointsOf(e.id);
+    const xs = points.map((q) => q.x + scene.origin.x);
+    const ys = points.map((q) => q.y + scene.origin.y);
     const [x, y] = [Math.min(...xs), Math.min(...ys)];
     Object.assign(edgeEl.style, { [side]: `${x}px`, top: `${y}px`, width: `${Math.max(...xs) - x}px`, height: `${Math.max(...ys) - y}px` });
     // An end this focus move mounted is filled by a wrapper's template in a microtask flush queued by `draw`, so the name
@@ -2013,6 +2073,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const corner = { x: Math.round(at.x), y: Math.round(at.y) };
     const shifts = resize && (corner.x !== Math.round(from.x) || corner.y !== Math.round(from.y));
     try {
+      placing = true;
       if (resize && options.canResize?.({ id, record: store.get(id)!, size: v }) === false) throw null;
       store.transact(
         (d) => {
@@ -2023,6 +2084,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       );
       sayIn(live, withLines((resize ? msgs.resized : msgs.moved)(name, coord.format(v[a]), coord.format(v[b])), lines));
     } catch {
+      placing = false;
       sayIn(live, msgs.refused(undefined, name));
       mark('refused', id);
     }
@@ -2164,7 +2226,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const toggleGroup = (id: Id): void => {
     setCollapsed(id, !collapsed.has(id));
     focusNode(id);
-    drawn.get(id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!motion?.on) drawn.get(id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const name = nameOf(id);
     sayIn(live, collapsed.has(id) ? msgs.collapsed(name, count.format(scene.groups.get(id)!)) : msgs.expanded(name));
     options.onCollapsedChange?.(collapsedRows());
@@ -2982,6 +3044,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       doc.defaultView!.cancelAnimationFrame(edgeFrame);
       doc.defaultView!.cancelAnimationFrame(lateFrame);
       sizing?.disconnect();
+      motion?.destroy();
       for (const stop of stops) stop();
       for (const p of parts) p.destroy?.();
       resize.disconnect();

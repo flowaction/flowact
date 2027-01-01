@@ -91,6 +91,8 @@ export interface Graph<R> {
 
 export type GraphAlign = 'start' | 'center' | 'end' | 'top' | 'middle' | 'bottom';
 
+export type GraphAnimation = (graph: GraphMotionContext) => GraphMotion;
+
 export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart & {
     duplicate(ids: readonly Id[]): void;
 };
@@ -212,6 +214,33 @@ export interface GraphMessages {
 
 export type GraphMinimap = (root: HTMLElement, go: (x: number, y: number) => void) => MinimapView;
 
+export interface GraphMotion {
+    readonly on: boolean;
+    box(id: Id, to: NodeBox): NodeBox;
+    points(id: EdgeId, to: readonly Point[]): readonly Point[];
+    readonly nodes: Iterable<Id>;
+    readonly edges: Iterable<EdgeId>;
+    from(rest: boolean): () => void;
+    scrolled(dx: number, dy: number): void;
+    end(): void;
+    destroy(): void;
+}
+
+export interface GraphMotionContext {
+    readonly root: HTMLElement;
+    scene(): Scene;
+    view(): Rect;
+    zoom(): number;
+    readonly nodes: ReadonlyMap<Id, {
+        readonly el: HTMLElement;
+    }>;
+    readonly edges: ReadonlyMap<EdgeId, SVGPathElement>;
+    near(): readonly Id[];
+    boxOf(id: Id): NodeBox;
+    pointsOf(id: EdgeId): readonly Point[];
+    draw(): void;
+}
+
 export interface GraphOptions<R> {
     readonly store: Store<R>;
     readonly fields: GraphFields<R>;
@@ -252,6 +281,7 @@ export interface GraphOptions<R> {
     readonly snap?: GraphSnap<R>;
     readonly nodeToolbar?: GraphToolbar<R>;
     readonly insert?: GraphInsert<R>;
+    readonly animation?: GraphAnimation;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -671,6 +701,8 @@ export interface TreeOptions {
 export declare function attachPorts(graph: LayoutGraph, layout: GraphLayout): GraphLayout;
 
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
+
+export declare const graphAnimation: () => GraphAnimation;
 
 export declare const graphClipboard: <R>({ copy }: GraphClipboardOptions<R>) => GraphClipboard<R>;
 

@@ -9,6 +9,8 @@ export { DEFAULT_MESSAGES } from './messages.ts';
 export type { EdgeEnd, GraphMessages } from './messages.ts';
 export { createGraph } from './view/graph.ts';
 export type { CollapsedRows, EdgeEditor, EdgeEditorFactory, Graph, GraphMarks, GraphOptions, GraphView, NodeEditor, NodeEditorFactory, NodeFactory, NodeResize, NodeText, NodeView, PaletteEntry } from './view/graph.ts';
+export { graphAnimation } from './view/animation.ts';
+export type { GraphAnimation, GraphMotion, GraphMotionContext } from './view/animation.ts';
 export { graphClipboard } from './view/clipboard.ts';
 export type { GraphClipboard, GraphClipboardOptions } from './view/clipboard.ts';
 export { graphHistory } from './view/history.ts';
