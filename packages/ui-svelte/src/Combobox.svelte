@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ariaLabel, CLASS, type ComboboxManyProps, type Item, type ListEntry, mountCheck, mountChevron } from '@flowact/ui';
   import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import {
     Combobox, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
     ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
@@ -11,8 +12,9 @@
   // The union of index.ts, read as its widest member: the value goes through untouched.
   let {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open = $bindable(), defaultOpen, onOpenChange,
-    multiple, value = $bindable(), defaultValue, onChange, query = $bindable(), onQueryChange, onSearch, filter, status, onLoadMore, onCreate, freeText, messages, maxSelected, keepQuery, class: extra, style, ...rest
+    multiple, value = $bindable(), defaultValue, onChange, query = $bindable(), onQueryChange, onSearch, filter, status, onLoadMore, onCreate, freeText, messages: said, maxSelected, keepQuery, class: extra, style, ...rest
   }: ComboboxManyProps & Omit<HTMLInputAttributes, keyof ComboboxManyProps> = $props();
+  const messages = $derived.by(useMessages('combobox', () => said));
   const words = $derived({ ...COMBOBOX_MESSAGES, ...messages });
   const search = searchReporter((text) => onSearch?.(text));
   const ghost = { class: 'fs-btn', 'data-variant': 'ghost', 'data-size': 'xs', 'data-icon': '' };

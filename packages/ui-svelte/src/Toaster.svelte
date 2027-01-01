@@ -1,10 +1,12 @@
 <script lang="ts">
   import { buttonAttrs, CLASS, type ToastApi, type ToasterProps } from '@flowact/ui';
   import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle } from '@ui-sdk/svelte/toast';
   import { queueOf, type ToastContent } from './toast.ts';
 
-  const { toaster, position, limit = 3, expanded = false, shortcut, messages, class: extra, ...native }: ToasterProps & { toaster?: ToastApi<ToastContent>; class?: string } & Record<string, unknown> = $props();
+  const { toaster, position, limit = 3, expanded = false, shortcut, messages: said, class: extra, ...native }: ToasterProps & { toaster?: ToastApi<ToastContent>; class?: string } & Record<string, unknown> = $props();
+  const messages = $derived.by(useMessages('toast', () => said));
   const texts = $derived({ ...TOAST_MESSAGES, ...messages });
   const cls = $derived(toastRegionClass(position));
 </script>

@@ -2,11 +2,13 @@
 <script lang="ts">
   import type { OpenChangeDetails, TourProps } from '@flowact/ui';
   import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { untrack } from 'svelte';
   import Button from './Button.svelte';
   import Popover from './Popover.svelte';
 
-  let { steps, step = $bindable(), defaultStep = 0, onStepChange, onFinish, messages, open = $bindable(), defaultOpen = false, onOpenChange, class: extra, ...rest }: TourProps & { class?: string } = $props();
+  let { steps, step = $bindable(), defaultStep = 0, onStepChange, onFinish, messages: said, open = $bindable(), defaultOpen = false, onOpenChange, class: extra, ...rest }: TourProps & { class?: string } = $props();
+  const messages = $derived.by(useMessages('tour', () => said));
 
   let ownOpen = $state(untrack(() => defaultOpen));
   let ownStep = $state(untrack(() => defaultStep));

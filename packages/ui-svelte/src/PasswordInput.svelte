@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PasswordInputProps } from '@flowact/ui';
   import { adoptWith, INNER_BUTTON, INPUT_CLASS, INPUT_GROUP_CSS, inputAttrs, mountEye, PASSWORD_INPUT_MESSAGES } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { PasswordInput, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/svelte/password-input';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { given } from './given.ts';
@@ -20,10 +21,11 @@
     required,
     disabled,
     readOnly,
-    messages,
+    messages: said,
     class: extra,
     ...rest
   }: PasswordInputProps & { onChange?: (value: string) => void; onVisibleChange?: (visible: boolean) => void } & Omit<HTMLInputAttributes, keyof PasswordInputProps | 'onchange'> = $props();
+  const messages = $derived.by(useMessages('passwordInput', () => said));
 </script>
 
 <PasswordInput

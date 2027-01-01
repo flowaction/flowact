@@ -2,15 +2,18 @@
 <script lang="ts">
   import type { DateValue } from '@flowact/ui';
   import { DATE_PROPS, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
+  import { useInLanguage, type SetKey } from '@flowact/svelte/language';
   import { tick, untrack } from 'svelte';
 
-  let { value = $bindable(), props, mount, cls }: { value?: DateValue | undefined; props: { class?: string } & Record<string, unknown>; mount: (root: HTMLElement, state: DateState) => DateHandle; cls: string } = $props();
+  let { value = $bindable(), props, mount, cls, set }: { value?: DateValue | undefined; props: { class?: string } & Record<string, unknown>; mount: (root: HTMLElement, state: DateState) => DateHandle; cls: string; set: SetKey | (() => SetKey) } = $props();
+  // The props object is the one rest object of the picker, which stays the same.
+  const filled = untrack(() => useInLanguage(set, () => props));
 
   const own = new Set<string>([...DATE_PROPS, 'class']);
   const parts = $derived(splitControl(Object.fromEntries(Object.entries(props).filter(([name]) => !own.has(name)))));
   let handle: DateHandle | undefined;
   const state = (): DateState => {
-    const given = Object.fromEntries(DATE_PROPS.flatMap((name) => (props[name] === undefined ? [] : [[name, props[name]]]))) as DateState;
+    const given = Object.fromEntries(DATE_PROPS.flatMap((name) => (filled[name] === undefined ? [] : [[name, filled[name]]]))) as DateState;
     return {
       ...given,
       value,

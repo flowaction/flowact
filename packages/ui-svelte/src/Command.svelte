@@ -2,11 +2,13 @@
 <script lang="ts">
   import { buttonAttrs, type CommandItem, type CommandProps } from '@flowact/ui';
   import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, mountCommand, mountPrevious, mountSearch, runCommand } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Command, CommandEmpty, CommandInput, CommandList, CommandStatus, createCommandController } from '@ui-sdk/svelte/command';
   import type { Snippet } from 'svelte';
   import CommandRows from './CommandRows.svelte';
 
-  let { items, emptyItems, label, onSelect, query = $bindable(), defaultQuery, onQueryChange, pages = $bindable(), defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, item, footer, class: extra, ...rest }: CommandProps & { item?: Snippet<[CommandItem]>; footer?: Snippet; class?: string } = $props();
+  let { items, emptyItems, label, onSelect, query = $bindable(), defaultQuery, onQueryChange, pages = $bindable(), defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages: said, item, footer, class: extra, ...rest }: CommandProps & { item?: Snippet<[CommandItem]>; footer?: Snippet; class?: string } = $props();
+  const messages = $derived.by(useMessages('command', () => said));
   const controller = createCommandController();
   const words = $derived({ ...COMMAND_MESSAGES, ...messages });
   const root = $derived({ items, emptyItems, defaultQuery, defaultPages, filter, status, onLoadMore, loop: loop !== false } as object);

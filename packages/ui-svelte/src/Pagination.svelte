@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { PaginationProps } from '@flowact/ui';
   import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/svelte/pagination';
 
-  let { page = $bindable(), defaultPage, onPageChange, total, pageSize, pageCount, siblings = 1, boundaries = 1, showEnds, iconOnly, getHref, onNavigate, size, disabled, messages, class: extra, ...native }: PaginationProps & { onPageChange?: (page: number) => void; class?: string } & Record<string, unknown> = $props();
+  let { page = $bindable(), defaultPage, onPageChange, total, pageSize, pageCount, siblings = 1, boundaries = 1, showEnds, iconOnly, getHref, onNavigate, size, disabled, messages: said, class: extra, ...native }: PaginationProps & { onPageChange?: (page: number) => void; class?: string } & Record<string, unknown> = $props();
+  const messages = $derived.by(useMessages('pagination', () => said));
   const texts = $derived({ ...PAGINATION_MESSAGES, ...messages });
   const count = $derived(pageCountOf({ pageCount, total, pageSize } as PaginationProps));
   const step = (icon: boolean, name: string) => ({ ...pageLook(size, icon), class: icon ? PAGE_CLASS : `${PAGE_CLASS} fs-page-step`, 'aria-label': name });

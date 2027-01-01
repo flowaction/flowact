@@ -6,4 +6,4 @@
   let { value = $bindable(), ...props }: { value?: DateValue } & Record<string, unknown> = $props();
 </script>
 
-<DateField bind:value {props} mount={mountMonthPicker} cls="fs-month-picker" />
+<DateField bind:value {props} mount={mountMonthPicker} cls="fs-month-picker" set={() => (props['unit'] === 'quarter' ? 'quarterPicker' : 'monthPicker')} />

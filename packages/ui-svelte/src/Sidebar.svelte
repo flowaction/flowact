@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { SidebarEntry, SidebarItem, SidebarProps, SidebarState } from '@flowact/ui';
   import { entryKey, isCurrent, isExpanded, mountNext, mountSidebar, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { matchesShortcut } from '@ui-sdk/core';
   import { getContext, setContext, type Component, type Snippet, untrack } from 'svelte';
   import Button from './Button.svelte';
@@ -37,7 +38,7 @@
     sheetBelow,
     shortcut,
     loading,
-    messages,
+    messages: said,
     header,
     footer,
     extra,
@@ -45,6 +46,7 @@
     class: added,
     ...rest
   }: SidebarProps<Icon> & { header?: Snippet<[SidebarState]>; footer?: Snippet<[SidebarState]>; extra?: Snippet<[SidebarState]>; children?: Snippet; class?: string } = $props();
+  const messages = $derived.by(useMessages('sidebar', () => said));
 
   const id = $props.id();
   const words = $derived({ ...SIDEBAR_MESSAGES, ...messages });

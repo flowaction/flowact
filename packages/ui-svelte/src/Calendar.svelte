@@ -6,4 +6,4 @@
   let { value = $bindable(), ...props }: { value?: DateValue } & Record<string, unknown> = $props();
 </script>
 
-<DateField bind:value {props} mount={mountCalendar} cls="fs-calendar" />
+<DateField bind:value {props} mount={mountCalendar} cls="fs-calendar" set="datePicker" />

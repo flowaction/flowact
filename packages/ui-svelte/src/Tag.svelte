@@ -1,12 +1,14 @@
 <script lang="ts">
   import { mountCheck, type TagProps } from '@flowact/ui';
   import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Toggle } from '@ui-sdk/svelte/toggle';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import ItemIcon from './ItemIcon.svelte';
 
-  let { label, icon, tone, variant, size, removable, onRemove, selectable, selected = $bindable(), defaultSelected, onChange, disabled, messages, class: extra, onkeydown, ...rest }: TagProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLSpanElement>, keyof TagProps | 'class' | 'children'> = $props();
+  let { label, icon, tone, variant, size, removable, onRemove, selectable, selected = $bindable(), defaultSelected, onChange, disabled, messages: said, class: extra, onkeydown, ...rest }: TagProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLSpanElement>, keyof TagProps | 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('tag', () => said));
   const remove = () => onRemove?.();
 </script>
 

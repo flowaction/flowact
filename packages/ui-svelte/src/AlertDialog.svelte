@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AlertDialogProps } from '@flowact/ui';
   import { ALERT_DIALOG_MESSAGES, DIALOG_CLASS as CLASS, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/svelte/alert-dialog';
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
@@ -16,13 +17,14 @@
     onConfirm,
     initialFocus,
     finalFocus,
-    messages,
+    messages: said,
     open = $bindable(),
     defaultOpen,
     onOpenChange,
     class: extra,
     ...rest
   }: AlertDialogProps & { class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet; media?: Snippet } = $props();
+  const messages = $derived.by(useMessages('alertDialog', () => said));
   const words = $derived({ ...ALERT_DIALOG_MESSAGES, ...messages });
 </script>
 

@@ -2,10 +2,12 @@
 <script lang="ts">
   import type { TableOfContentsProps } from '@flowact/ui';
   import { CONTENTS_CLASS as CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, mountContents, pressContents } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { onMount, untrack } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
-  const { target, headings, items, offset, label = CONTENTS_LABEL, onNavigate, class: extra, ...rest }: TableOfContentsProps & { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> = $props();
+  const { target, headings, items, offset, label, onNavigate, class: extra, ...rest }: TableOfContentsProps & { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> = $props();
+  const words = $derived.by(useMessages('labels', () => undefined));
   let nav: HTMLElement;
   let view = $state.raw(CONTENTS_START);
   let handle: ReturnType<typeof mountContents> | undefined;
@@ -21,7 +23,7 @@
   });
 </script>
 
-<nav {...rest} bind:this={nav} aria-label={label} hidden={!rows.length} class={[CLASS.root, extra]}>
+<nav {...rest} bind:this={nav} aria-label={label ?? words?.contents ?? CONTENTS_LABEL} hidden={!rows.length} class={[CLASS.root, extra]}>
   <ul class={CLASS.list}>
     {#each rows as item (item.id)}
       <li><a {...contentsAttrs(item, view.current)} class={CLASS.link} onclick={(event) => pressContents(item.id, event, onNavigate, (id) => handle?.press(id))}>{item.label}</a></li>

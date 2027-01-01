@@ -1,13 +1,15 @@
 <script lang="ts">
   import { mountChevron, type ColorPickerProps } from '@flowact/ui';
   import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { ColorPicker, ColorPickerArea, ColorPickerAreaThumb, ColorPickerEyeDropper, ColorPickerInput, ColorPickerSlider, ColorPickerSliderThumb, ColorPickerSwatch, ColorPickerSwatches, ColorPickerSwatchItem } from '@ui-sdk/svelte/color-picker';
   import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/svelte/popover';
   import { untrack } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import { given } from './given.ts';
 
-  let { value = $bindable(), defaultValue = null, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper = true, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, class: extra, ...rest }: ColorPickerProps & { onChange?: (value: string | null) => void; onChangeEnd?: (value: string | null) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof ColorPickerProps | 'children'> = $props();
+  let { value = $bindable(), defaultValue = null, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper = true, placeholder, size, name, form, required, disabled, readOnly, invalid, messages: said, class: extra, ...rest }: ColorPickerProps & { onChange?: (value: string | null) => void; onChangeEnd?: (value: string | null) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof ColorPickerProps | 'children'> = $props();
+  const messages = $derived.by(useMessages('colorPicker', () => said));
   let kept = $state<string | null>(untrack(() => defaultValue));
   const current = $derived(value === undefined ? kept : value);
   const words = $derived({ ...COLOR_PICKER_MESSAGES, ...messages });

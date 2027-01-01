@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { SliderProps, SliderValue as Value } from '@flowact/ui';
   import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
+  import { useLocale, useMessages } from '@flowact/svelte/language';
   import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from '@ui-sdk/svelte/slider';
   import type { HTMLAttributes } from 'svelte/elements';
   import { given } from './given.ts';
 
-  let { value = $bindable(), defaultValue, onChange, onChangeEnd, min, max, step, largeStep, minStepsBetween, orientation, marks, valueLabel, format, locale, thumbLabels, size, name, form, disabled, readOnly, messages, class: extra, 'aria-label': label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, ...rest }: SliderProps & { onChange?: (value: Value) => void; onChangeEnd?: (value: Value) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof SliderProps | 'children'> = $props();
+  let { value = $bindable(), defaultValue, onChange, onChangeEnd, min, max, step, largeStep, minStepsBetween, orientation, marks, valueLabel, format, locale: region, thumbLabels, size, name, form, disabled, readOnly, messages: said, class: extra, 'aria-label': label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, ...rest }: SliderProps & { onChange?: (value: Value) => void; onChangeEnd?: (value: Value) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof SliderProps | 'children'> = $props();
+  const messages = $derived.by(useMessages('slider', () => said));
+  const locale = $derived.by(useLocale(() => region));
   const thumbs = $derived(thumbsOf(value ?? defaultValue));
   const one = $derived(thumbs.length < 2);
   // The name of a slider with one thumb is that of its thumb.

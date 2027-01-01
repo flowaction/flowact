@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { MessageScrollerProps } from '@flowact/ui';
   import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { announce } from '@ui-sdk/core';
   import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/svelte/scroll-area';
   import { onMount, type Snippet } from 'svelte';
@@ -8,7 +9,8 @@
   import { given } from './given.ts';
 
   // Fills its parent, so give that one a height.
-  const { follow, onReachStart, messages, class: extra, children, ...rest }: MessageScrollerProps & { children?: Snippet; class?: string } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> = $props();
+  const { follow, onReachStart, messages: said, class: extra, children, ...rest }: MessageScrollerProps & { children?: Snippet; class?: string } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('messageScroller', () => said));
   const controller = createScrollAreaController();
   let rows: HTMLElement;
   let mounted: Mounted | undefined;

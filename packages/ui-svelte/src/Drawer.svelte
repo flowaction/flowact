@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { DrawerProps, DrawerSnapPoint } from '@flowact/ui';
   import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { createDrawerController, Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/svelte/drawer';
   import type { Snippet } from 'svelte';
 
@@ -27,13 +28,14 @@
     modal,
     initialFocus,
     finalFocus,
-    messages,
+    messages: said,
     open = $bindable(),
     defaultOpen,
     onOpenChange,
     class: extra,
     ...rest
   }: DrawerProps & { class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet<[() => void]>; footer?: Snippet<[() => void]> } = $props();
+  const messages = $derived.by(useMessages('drawer', () => said));
 
   const controller = createDrawerController();
   const close = () => void controller.close();
