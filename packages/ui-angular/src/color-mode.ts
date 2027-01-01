@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
 import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, output, signal, untracked } from '@angular/core';

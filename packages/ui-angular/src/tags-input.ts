@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, FieldSize, TagsInputMessages } from '@flowact/ui';
 import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';

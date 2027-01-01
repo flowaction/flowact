@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, TourMessages, TourStep } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, mountTour, openDetails, placement, POPOVER_CLASS, TOUR_CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { afterRenderEffect, Component, computed, input, linkedSignal, numberAttribute, output, signal, untracked } from '@angular/core';

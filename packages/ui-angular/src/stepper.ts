@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountCheck, type Attrs, type StepItem as Item, type StepperMessages } from '@flowact/ui';
 import { adoptWith, buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

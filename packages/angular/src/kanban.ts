@@ -31,7 +31,7 @@ import {
 } from '@angular/core';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsKanbanCard` template gets: the card's record as the implicit `let-record`, and by name. */

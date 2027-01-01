@@ -1,4 +1,4 @@
-import { type SetKey, useLocale, useMessages } from '@flowact/angular/language';
+import { type SetKey, useLocale, useMessages } from '@flowact/angular/in-language';
 import type { Attrs, DateMessages, DateValue, PickerPreset } from '@flowact/ui';
 import { mountCalendar, mountDatePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, DestroyRef, Directive, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';

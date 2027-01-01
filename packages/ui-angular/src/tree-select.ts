@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
 import { INNER_BUTTON, inputAttrs, mountClear, mountPopover, mountSearch, mountTreeSearch, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { FileStatus, FileUploadMessages, RejectedFile } from '@flowact/ui';
 import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

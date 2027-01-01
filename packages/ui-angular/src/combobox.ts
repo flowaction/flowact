@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { ariaLabel, type Attrs, CLASS, type ComboboxMessages, type ComboboxOptions, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron, type SelectSize } from '@flowact/ui';
 import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

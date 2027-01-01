@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type ColorPickerFormat, type ColorPickerMessages, type ColorSwatch, type FieldSize } from '@flowact/ui';
 import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

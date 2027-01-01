@@ -1,4 +1,4 @@
-import { useLocale, useMessages } from '@flowact/angular/language';
+import { useLocale, useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
 import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

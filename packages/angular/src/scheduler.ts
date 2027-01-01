@@ -46,7 +46,7 @@ import {
 } from '@angular/core';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
 
 /** What an `fsSchedulerEvent` template gets: the event's record as the implicit `let-record`, and the content context by name. */

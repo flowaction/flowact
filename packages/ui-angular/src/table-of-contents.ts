@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, ContentsItem } from '@flowact/ui';
 import { CONTENTS_CLASS, CONTENTS_LABEL, CONTENTS_START, contentsAttrs, type ContentsState, mountContents, pressContents } from '@flowact/ui/internal';
 import { Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';

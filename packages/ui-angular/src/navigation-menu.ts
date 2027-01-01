@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuMessages } from '@flowact/ui';
 import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

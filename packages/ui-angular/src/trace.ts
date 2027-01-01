@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type TraceMessages, type TraceState } from '@flowact/ui';
 import { mountTraceMark, traceOpen, traceStepClass, traceWord } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

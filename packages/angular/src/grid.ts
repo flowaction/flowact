@@ -61,7 +61,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { createChanged, FOCUSABLE, GridCell, liveChanged, mountComponent, mountTemplate, templateColumns, watchControl } from './templates.ts';
 import { writeFirstView } from './first-view.ts';

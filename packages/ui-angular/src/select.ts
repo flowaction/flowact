@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { ariaLabel, type Attrs, CLASS, type Item, type ListEntry, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectMessages, type SelectOptions, type SelectSize } from '@flowact/ui';
 import { adoptWith, chosenIcon, controlAttrs, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

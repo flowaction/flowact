@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { AvatarGroupProps, AvatarItem, AvatarMessages, AvatarSize, AvatarStatus } from '@flowact/ui';
 import { AVATAR_STYLE, adoptWith, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';

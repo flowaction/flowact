@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
 import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';

@@ -33,7 +33,7 @@ import {
 } from '@angular/core';
 import { createChanged, GridCell, mountTemplate, liveChanged, templateColumns } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, GANTT, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsGanttBar` template gets: the task's record as the implicit `let-record`, and the content context by name. */

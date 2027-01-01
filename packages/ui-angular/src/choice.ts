@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountCheck, type Attrs, type CheckboxGroupMessages, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type SwitchIcons } from '@flowact/ui';
 import { adoptWith, CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, computed, DestroyRef, Directive, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';

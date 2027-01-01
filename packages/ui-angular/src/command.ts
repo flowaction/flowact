@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { buttonAttrs, type Attrs, type CommandEntry, type CommandItem as Item, type CommandMessages, type CommandProps } from '@flowact/ui';
 import { COMMAND_CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

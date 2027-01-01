@@ -1,4 +1,4 @@
-import { type SetKey } from '@flowact/angular/language';
+import { type SetKey } from '@flowact/angular/in-language';
 import type { DateTimeMessages, MonthMessages, PickerPreset, TimeMessages } from '@flowact/ui';
 import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, Directive, input } from '@angular/core';

@@ -1,4 +1,4 @@
-import { useLocale, useMessages } from '@flowact/angular/language';
+import { useLocale, useMessages } from '@flowact/angular/in-language';
 import type { Attrs, SliderMark, SliderMessages, SliderProps, SliderValue as Value } from '@flowact/ui';
 import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Component, computed, input, output } from '@angular/core';

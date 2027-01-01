@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountCheck, type TagMessages, type Tone } from '@flowact/ui';
 import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';

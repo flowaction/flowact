@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, CloseMessages, OverlayAlign, OverlayAnchor, OverlaySide, TooltipProps } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, placement, POPOVER_CLASS, tooltipType } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, numberAttribute, type Signal, viewChild } from '@angular/core';

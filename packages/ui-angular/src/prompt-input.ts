@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, PromptInputMessages, PromptInputProps, PromptMessage, RejectedFile } from '@flowact/ui';
 import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptFiles, type PromptText } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, linkedSignal, numberAttribute, output, signal } from '@angular/core';

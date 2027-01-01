@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountCheck, type Attrs, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
 import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, forwardRef, inject, input, output, viewChild } from '@angular/core';

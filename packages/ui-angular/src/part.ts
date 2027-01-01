@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs } from '@flowact/ui';
 import { adoptWith, partAttrs, type Part } from '@flowact/ui/internal';
 import { isPlatformBrowser } from '@angular/common';

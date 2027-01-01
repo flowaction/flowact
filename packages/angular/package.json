@@ -10,7 +10,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./language": "./src/language.ts"
+    "./in-language": "./src/in-language.ts"
   },
   "publishConfig": {
     "exports": {
@@ -18,9 +18,9 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./language": {
-        "types": "./dist/language.d.ts",
-        "default": "./dist/language.js"
+      "./in-language": {
+        "types": "./dist/in-language.d.ts",
+        "default": "./dist/in-language.js"
       }
     }
   },

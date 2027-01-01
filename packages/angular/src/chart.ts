@@ -6,7 +6,7 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { Component, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { CHART, defined, keysOf, live as liveOf, liveKey, same } from './options.ts';
 
 const CREATE = keysOf(CHART, 'recreate');

@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { buttonAttrs, CLASS, type Attrs, type ToastApi, type ToastMessages, type ToastPosition, type ToastTone } from '@flowact/ui';
 import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, type TemplateRef } from '@angular/core';

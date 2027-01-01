@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, Item, MentionMessages, TextareaProps } from '@flowact/ui';
 import { adoptWith, fitRows, INPUT_CSS, MENTION_CLASS, mountMention, textareaAttrs, type MentionHandle, type MentionState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, untracked, viewChild } from '@angular/core';

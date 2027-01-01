@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { SkipLinkMessages } from '@flowact/ui';
 import { mountSkipLink, skip, SKIP_LINK_MESSAGES, skipLinkAttrs } from '@flowact/ui/internal';
 import { afterNextRender, Component, input } from '@angular/core';

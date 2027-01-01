@@ -27,7 +27,7 @@ import {
   type WorkCalendarEditorOptions,
 } from '@flowact/time-editor';
 import { Component, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { useInLanguage } from './language.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, DURATION_EDITOR, keysOf, RECURRENCE_EDITOR, same, TIME_EDITOR, TIME_RANGE_EDITOR, WORK_CALENDAR_EDITOR } from './options.ts';
 
 type Value = TimeEditorOptions['value'] | TimeRange | DurationEditorOptions['value'] | RecurrenceValue;

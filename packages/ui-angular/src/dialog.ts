@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { AlertDialogMessages, Attrs, CloseMessages, OverlaySize, SheetSide } from '@flowact/ui';
 import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS, mountClose, mountDialog } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, Directive, input, type Signal, viewChild } from '@angular/core';

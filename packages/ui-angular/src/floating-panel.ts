@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { FloatingPanelMessages, FloatingPlace } from '@flowact/ui';
 import { createFloating, DIALOG_CLASS } from '@flowact/ui/internal';
 import { booleanAttribute, Component, input, output, type Signal, viewChild } from '@angular/core';

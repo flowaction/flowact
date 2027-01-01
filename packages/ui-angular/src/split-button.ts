@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type ButtonSize, type ButtonVariant, type MenuActionEntry, type MenuEntry, type MenuItemContent, type OverlayAlign, type OverlaySide, type SplitButtonMessages } from '@flowact/ui';
 import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output, type TemplateRef } from '@angular/core';

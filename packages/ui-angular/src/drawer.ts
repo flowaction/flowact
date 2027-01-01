@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, DrawerMessages, DrawerSnapPoint, OverlaySize, SheetSide } from '@flowact/ui';
 import { closeAttrs, DIALOG_CLASS, DRAWER_CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output, type Signal, viewChild } from '@angular/core';

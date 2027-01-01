@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, CarouselMessages, CarouselProps, Gap } from '@flowact/ui';
 import { ARROW_CLASS, ARROW_LOOK, adoptWith, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';

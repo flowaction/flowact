@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { AttachmentMessages, AttachmentProps, AttachmentSize, AttachmentState } from '@flowact/ui';
 import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, input, numberAttribute, output } from '@angular/core';

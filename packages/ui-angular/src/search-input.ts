@@ -1,4 +1,4 @@
-import { useMessages } from '@flowact/angular/language';
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, FieldSize, SearchMessages } from '@flowact/ui';
 import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
