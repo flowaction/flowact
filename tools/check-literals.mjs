@@ -107,6 +107,8 @@ export function scanSource(file, source) {
 	const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
 	const out = [];
 	const visit = (node) => {
+		// A function that returns a `Schema` writes to a language model, which reads English, and not to a user.
+		if (ts.isFunctionLike(node) && node.type?.getText(sf) === 'Schema') return;
 		let text = null;
 		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) text = node.text;
 		else if (ts.isTemplateExpression(node)) text = [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join('\u0001');
