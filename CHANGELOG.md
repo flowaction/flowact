@@ -8,6 +8,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/chart`](packages/chart/README.md#rangearea): `rangeArea` fills the band between a low and a high value, alone or behind a line.
 - [`flowact/chart`](packages/chart/README.md#error-bars): `errorBars` puts a whisker at each bar, line point, or scatter point, the same distance both ways or with a low and a high end.
 - [`flowact/chart`](packages/chart/README.md#one-cursor-over-several-plots): `plotCursor` links plots that share a time or a category axis, so that all show the cursor and the tooltip at the same place, by pointer, touch, and keys.
+- [`flowact/chart`](packages/chart/README.md#zoom-pan-brush-zoom-brush): two fingers zoom and pan a plot and a chart with `zoom`. In a zoomed `createChart` one finger pans, and in a plot zoomed only along x a finger that moves up or down scrolls the page again.
 
 ## 0.7.0 (2027-01-01)
 

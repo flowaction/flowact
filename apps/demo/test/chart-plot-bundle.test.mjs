@@ -26,12 +26,13 @@ const PER_PLUG = 5 * 1024;
 // -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
 // +167 B: a today line that follows the clock, and the check of a time passed as `today`.
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
-const CHART = 24_905;
+// +584 B: two fingers that zoom and pan, and one that pans a zoomed chart.
+const CHART = 25_489;
 const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
-const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/slider\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
+const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/(slider|pinch)\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
 const TIME = /packages\/(time|timeline|data|recurrence|scheduling)\//;
 
 /** gzip bytes of a bundle of `names`, and the modules that put bytes in it. */
