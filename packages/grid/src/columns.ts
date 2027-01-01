@@ -7,6 +7,7 @@ import { relativeDates, type ColumnFilter, type FilterNode, type RelativeDatesOp
 import type { AggregateFn, BucketAggregate, BucketUnit, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
+import type { CalculatedColumn } from './calculated.ts';
 import { groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
@@ -211,6 +212,10 @@ export type Column<R> = Omit<ColumnDef<R>, 'time' | 'duration' | 'workDay' | 'ag
   readonly unserved?: { readonly sort: boolean; readonly filter: boolean };
   /** The value as screen text when the grid has a locale. Copy, paste, and export keep `format`, the text paste reads. */
   readonly screen?: (v: Scalar) => string;
+  /** What the screen shows in place of an error value of a calculated column; undefined for any other value. */
+  readonly fault?: (v: Scalar) => string | undefined;
+  /** The description of the header: the formula of a calculated column. */
+  readonly about?: string;
 };
 
 /** Screen text in the grid's locale: times through `dateText`, numbers through `Intl.NumberFormat`. */
@@ -374,7 +379,9 @@ export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, ms
   if (!field) {
     const read = def.value;
     if (!read) throw new Error(`Column "${def.id}" needs value, time or duration`);
-    const screen = def.format ? undefined : def.type === 'number' ? loc && numberScreen(loc) : def.type === 'date' ? dates && timeScreen(dates) : undefined;
+    const { fault } = def as Column<R>;
+    const local = def.format ? undefined : def.type === 'number' ? loc && numberScreen(loc) : def.type === 'date' ? dates && timeScreen(dates) : undefined;
+    const screen = fault ? (v: Scalar) => fault(v) ?? (local ?? plain)(v) : local;
     if (!aggregate) return (screen ? { ...def, screen } : def) as Column<R>;
     const value = (r: R): number | null => {
       const v = read(r);
@@ -477,6 +484,8 @@ export interface ColumnState {
    * groups are folded is part of the query, and `Grid.getView` holds both. A pivot keeps it and does not group.
    */
   readonly group?: readonly ColumnGroup[];
+  /** The columns a user made out of others, which a grid with `calculatedColumns` shows. Absent when there is none. */
+  readonly calculated?: readonly CalculatedColumn[];
 }
 
 const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);

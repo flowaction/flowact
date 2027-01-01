@@ -6,11 +6,13 @@
 import { bucketStart, type BucketUnit, type ColumnFilter } from '@flowact/data';
 import { activeIn, announce as sayIn, rootOf } from '@flowact/dom/internal';
 import type { WallTime } from '@flowact/recurrence';
+import type { Calculate } from './calculated.ts';
 import { filterOf, setFilter, type ColumnDef, type ColumnState } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';
-import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type PivotPanelMessages, type PivotPanelZone } from './messages.ts';
+import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type CalculatedMessages, type PivotPanelMessages, type PivotPanelZone } from './messages.ts';
 import { pivotCalendar } from './group.ts';
 import { FNS, showsOf, type GridPivot, type GridPivotLevel, type GridPivotValue, type PivotShow } from './pivot.ts';
+import type { GridOptions } from './grid.ts';
 import { createPopup } from './popup.ts';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
 import { BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -38,8 +40,10 @@ export interface PivotPanelOptions<R> {
    * that is one of them already shows as it is either way.
    */
   readonly moreValues?: boolean;
+  /** `gridCalculated()`: lets the user write values out of aggregates (`GridPivot.calculated`), under Values. Give the grid one too. */
+  readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. */
-  readonly messages?: Partial<PivotPanelMessages>;
+  readonly messages?: Partial<PivotPanelMessages & CalculatedMessages>;
   /** Replaces the toolbar icons (`arrow-up`, `arrow-down`, `more-vertical`, `x`) with SVG path data or markup. */
   readonly icons?: IconMap;
 }
@@ -95,7 +99,7 @@ export function movePivot<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], fr
     id = level === undefined ? undefined : fieldOf(level);
   }
   if (id === undefined || from.index < 0 || (from.zone === 'fields' && to === 'fields')) return null;
-  const done = (index: number) => ({ pivot: { rows: levels.rows, columns: levels.columns, values }, index });
+  const done = (index: number) => ({ pivot: { ...pivot, rows: levels.rows, columns: levels.columns, values }, index });
   if (to === 'fields') return done(defs.findIndex((d) => d.id === id));
   const place = <T>(list: T[], item: T) => {
     const index = Math.max(0, Math.min(from.zone === to && at > from.index ? at - 1 : at, list.length));
@@ -279,6 +283,11 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
   const areas = Object.fromEntries(ZONES.map((z, i) => [z, built[i]![1]])) as Record<PivotPanelZone, Area>;
   const pop = createPopup(root, rtl);
   root.prepend(...built.map(([el]) => el), live);
+  const calculate = options.calculatedColumns as unknown as Calculate | undefined;
+  const calculationOf = () => calculate?.(defs, undefined, { zone: 'UTC', msgs: { ...DEFAULT_MESSAGES, ...options.messages } as never });
+  let calculation = calculationOf();
+  const formulas = calculation?.locked === false ? calculation.valueList({ container, doc, pop, icons: options.icons, announce: (text) => announce(text), calc: () => calculation!, pivot: () => pivot, change: (next, said) => change(next, said) }) : undefined;
+  if (formulas) built.at(-1)![0].append(formulas.el);
   container.append(root);
 
   const optionAt = (zone: PivotPanelZone, i: number): HTMLElement | undefined => areas[zone].list.children[i] as HTMLElement | undefined;
@@ -315,6 +324,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       );
       mark(zone);
     }
+    formulas?.draw();
   };
   const select = (zone: PivotPanelZone, i: number): void => {
     active[zone] = i;
@@ -574,6 +584,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
       if (columns === defs) return;
       reset();
       defs = columns;
+      calculation = calculationOf();
       render();
     },
     setColumnState(next) {

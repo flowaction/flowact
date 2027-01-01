@@ -15,6 +15,7 @@ import {
   type BucketUnit,
   type ColumnFilter,
   type ComputeResult,
+  type Expression,
   type FieldAggregate,
   type FilterNode,
   type PivotCell,
@@ -31,6 +32,7 @@ import type { Cell, MergeRange, Sheet, SheetRow } from '@flowact/export';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';
 import type { DurationUnits } from '@flowact/time-editor';
+import type { CalculatedValue, Calculation } from './calculated.ts';
 import { normalizeState, optionText, resolveColumn, timeOf, timeText, type Column, type ColumnDef, type ColumnSetting, type ColumnState, type LocalText } from './columns.ts';
 import { pivotCalendar, unitText } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -44,6 +46,8 @@ export interface GridPivot {
   readonly columns: readonly GridPivotLevel[];
   /** Each cell's aggregates, one grid column each under every column line. Without it, or empty, a cell shows its record count. */
   readonly values?: readonly GridPivotValue[];
+  /** Values made out of aggregates, as in `sum([Revenue]) / sum([Hours])`, after `values`. The grid needs `calculatedColumns`. */
+  readonly calculated?: readonly CalculatedValue[];
 }
 
 /**
@@ -206,6 +210,9 @@ export interface PivotPlan<R> {
    * sends one only when the server declared it.
    */
   request(filters: Readonly<Record<string, ColumnFilter>>, where?: FilterNode): Omit<PivotRequest, 'signal'> | 'too-large';
+  /** The columns the pivot reads, and its calculated values. */
+  readonly columns: readonly string[];
+  readonly expressions: readonly Expression[];
   /**
    * A server's result laid out as sent: no accessor or aggregate runs. 'too-large' when it has more than `MAX_CELLS`
    * cells. Throws TypeError when it fails a check of the server result, which shows it could not have come from the request.
@@ -223,6 +230,8 @@ export interface PlanContext {
   readonly units?: DurationUnits | undefined;
   /** The px a header cell needs to show `label` whole: a value column is widened to it from 120 px. */
   readonly header?: ((label: string) => number) | undefined;
+  /** What computes `GridPivot.calculated`. */
+  readonly calculation?: Pick<Calculation<never>, 'values'> | undefined;
 }
 
 interface Axis<R> {
@@ -244,6 +253,8 @@ interface Value<R> {
   readonly aggregate: BucketAggregate<R>;
   /** Absent for the app's own aggregate. */
   readonly field?: FieldAggregate;
+  /** Of a calculated value. */
+  readonly expression?: Expression;
   readonly header: string;
   readonly show: (n: number) => string;
   /** The aggregate as a sheet cell, when not the number itself. */
@@ -328,7 +339,7 @@ function checkAxis(lines: readonly (readonly PivotMember[])[], dates: readonly b
  * named twice, a date shown as a share, a running total of anything but a sum or a count, a function of its own that the column does not have, a quarter in a calendar without quarters, a range outside the bucket range, and the other settings
  * `derivePivot` refuses, all before any record is read.
  */
-export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { zone, msgs, text: textOptions, loc, units, header: fit }: PlanContext): PivotPlan<R> {
+export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { zone, msgs, text: textOptions, loc, units, header: fit, calculation }: PlanContext): PivotPlan<R> {
   if (textOptions.calendarSystem !== undefined) bucketStart('month', 0 as WallTime, { calendarSystem: textOptions.calendarSystem });
   const calendarSystem = pivotCalendar(textOptions);
   const UNIT = unitText(textOptions, msgs);
@@ -453,8 +464,15 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
 
   const rows = pivot.rows.map(axisOf);
   const cols = pivot.columns.map(axisOf);
-  const values = (pivot.values ?? []).map((v, k) => shareOf(v, valueOf(v, k)));
-  if (new Set((pivot.values ?? []).map((v) => JSON.stringify([v.column, v.fn, v.show]))).size < values.length) throw new RangeError('pivot values name a column and aggregate twice');
+  const plain = (pivot.values ?? []).map((v, k) => shareOf(v, valueOf(v, k)));
+  // A pivot comes from a saved view too, so its expressions are read as untrusted.
+  const made = (calculation as Pick<Calculation<R>, 'values'> | undefined)?.values(pivot.calculated) ?? [];
+  if (pivot.calculated?.length && !calculation) throw new RangeError('pivot.calculated needs calculatedColumns: pass gridCalculated() from @flowact/grid');
+  const values: readonly Value<R>[] = [
+    ...plain,
+    ...made.map(({ header, expression, compute }, k): Value<R> => ({ header, expression, show: count, aggregate: { key: String(plain.length + k), fn: compute } })),
+  ];
+  if (new Set((pivot.values ?? []).map((v) => JSON.stringify([v.column, v.fn, v.show]))).size < plain.length) throw new RangeError('pivot values name a column and aggregate twice');
   const query = (ranges: ReadonlyMap<Axis<R>, WallRange>): PivotQuery<R> => ({
     rows: rows.map((a) => a.level(ranges.get(a))),
     columns: cols.map((a) => a.level(ranges.get(a))),
@@ -699,7 +717,9 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
 
   return {
     part: pivotRows,
-    local: values.some((v) => !v.field),
+    local: values.some((v) => !v.field && !v.expression),
+    columns: [...[...rows, ...cols].map((a) => a.column), ...plain.flatMap((v) => v.field?.field ?? []), ...made.flatMap((v) => v.reads)],
+    expressions: made.map((v) => v.expression),
     bands: cols.length,
     view(records, filters) {
       let result: PivotResult;
@@ -714,7 +734,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
     request(filters, where) {
       const q = ranged(filters);
       if (pivotFixedCells(q) > MAX_CELLS) return 'too-large';
-      return { kind: 'pivot', rows: q.rows.map(fieldsOf(rows)), columns: q.columns.map(fieldsOf(cols)), zone, query: { sort: [], filters, zone, ...(where && { where }) }, aggregates: values.flatMap((v) => v.field ?? []) };
+      return { kind: 'pivot', rows: q.rows.map(fieldsOf(rows)), columns: q.columns.map(fieldsOf(cols)), zone, query: { sort: [], filters, zone, ...(where && { where }) }, aggregates: values.flatMap((v) => v.field ?? []), ...(made.length && { formulas: values.flatMap((v) => (v.expression ? [{ key: v.aggregate.key, expression: v.expression }] : [])) }) };
     },
     show(sent) {
       if (sent?.kind !== 'pivot') fail(1, "kind is 'pivot'");

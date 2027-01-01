@@ -2,6 +2,7 @@
 import { deriveRows, type DerivedRows, type Id, type Row, type RowQuery, type RowSource } from '@flowact/data';
 import type { FirstViewOptions, FirstViewRow } from '@flowact/dom';
 import { firstViewHtml, firstViewRows } from '@flowact/dom/internal';
+import type { Calculate } from './calculated.ts';
 import { bandDepth, bandsOf, cellText, createFinder, datedState, localText, normalizeState, queryOf, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from './columns.ts';
 import type { GridOptions } from './grid.ts';
 import { datesOf, groupLevels } from './group.ts';
@@ -22,12 +23,14 @@ const NUMBER = 'fs-number';
  * which takes it out. `connection` is not called: the table holds the records `source` has.
  */
 export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & { readonly rowDetail?: unknown }, first?: boolean | FirstViewOptions): string {
-  const { connection, view, columns, rowHeight, source } = options;
+  const { connection, view, rowHeight, source } = options;
   const msgs: Required<GridMessages> = { ...DEFAULT_MESSAGES, ...options.messages };
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const loc = options.locale !== undefined || options.hourCycle !== undefined || options.calendarSystem !== undefined ? localText(options) : undefined;
   const units = options.timeEditorMessages?.units;
   const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
+  const calculation = (options.calculatedColumns as unknown as Calculate | undefined)?.(options.columns, (view ? view.state : options.columnState)?.calculated, { zone, msgs, loc, units });
+  const columns = calculation?.defs ?? options.columns;
   const pivot = view ? pivotOf(view, options as GridOptions<R>) : options.pivot;
   // Rows the server sorts, filters, and counts, so what the source holds of them is drawn as it came.
   const range = !pivot && connection?.rows !== undefined;
@@ -58,7 +61,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
       return r !== undefined && (!keep || keep(r)) ? [r] : [];
     });
     // A pivot the server computes is not there yet, and one over a part of the records would show wrong numbers.
-    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units }).view(records, now.filters);
+    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units, calculation }).view(records, now.filters);
     if (!made || typeof made === 'string') return '';
     pview = made;
     state = made.settle(view ? view.state : options.columnState);
