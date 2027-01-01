@@ -273,10 +273,10 @@ export function createScrollCap(maxExtent: number = MAX_EXTENT_PX): ScrollCap {
     /** Where the bar belongs for `c`: the short travel laid over the long one. */
     const bar = mc <= 0 ? 0 : (c * me) / mc;
     const e = c - offset;
-    // The window slides at the two ends, where the bar must stand exactly, when the bar would leave its travel, and
+    // The window slides at the two ends, where the bar must stand exactly, when the bar has no travel left, and
     // when it would otherwise stand more than a hundredth of that travel from the content. Between those the
     // content and the bar move by the same amount and no item moves on the canvas.
-    if (e < 0 || e > me || c === 0 || c === mc || Math.abs(bar - e) > me / 100) offset = c - Math.min(Math.max(Math.round(bar), 0), me);
+    if (e <= 0 || e >= me || c === 0 || c === mc || Math.abs(bar - e) > me / 100) offset = c - Math.min(Math.max(Math.round(bar), 0), me);
     position = c;
     element = c - offset;
   };

@@ -11,7 +11,9 @@ const STYLE = `
 .fs-grid-folded dd{position:relative;display:flex;flex:1;align-items:center;gap:4px;min-width:0;min-height:var(--fs-grid-rh);margin:0;overflow-wrap:anywhere}
 .fs-grid-folded dd>span{min-width:0}
 .fs-grid-folded dd[data-editing]>:not(.fs-grid-editor){visibility:hidden}
-.fs-grid-folded button{flex:none;width:24px;height:24px;padding:0}
+/* An editor and its message lie over the values and the rows below. */
+.fs-grid-folded dd[data-editing],.fs-grid-detail:has(dd[data-editing]){z-index:2}
+.fs-grid-folded .fs-grid-edit{--_h:max(var(--fs-control-xs),24px);flex:none;color:var(--fs-grid-muted,var(--fs-muted-fg,#6b6b73))}
 `;
 
 /**
@@ -75,7 +77,8 @@ export function foldedRow<R>(core: Core<R>, own: RowDetailFactory<R> | undefined
       const [pair, name, box, value, edit] = [doc.createElement('div'), doc.createElement('dt'), doc.createElement('dd'), doc.createElement('span'), doc.createElement('button')];
       name.textContent = col.header;
       edit.type = 'button';
-      edit.className = 'fs-btn';
+      edit.className = 'fs-btn fs-grid-edit';
+      Object.assign(edit.dataset, { variant: 'ghost', size: 'xs', icon: '' });
       edit.setAttribute('aria-label', msgs.editValue(col.header));
       edit.append(pencil(doc));
       edit.addEventListener('click', () =>

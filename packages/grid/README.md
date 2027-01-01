@@ -689,7 +689,8 @@ createGrid(container, {
 - A value shows as in its cell, with its `format`, `render`, or `mount`. One that can be edited has a button beside it (`messages.editValue`) that opens the column's editor there. Enter or Tab writes, Escape leaves the value, and the focus goes back to the button. While an editor is open no column leaves or comes back.
 - The keyboard. Enter on the button opens the detail, Arrow Down moves into it, Enter goes on to the first edit button, Tab to the next, and Escape back. A screen reader reads every name and value when the focus is on the detail.
 - The search reads the columns left out too, and `findNext` opens the detail of the row it goes to. `gridSheet`, `gridScene`, and `gridFirstView` have every column, whatever the screen shows.
-- A column left out has no header, so its sort, filter, and total come back with it. Cell ranges, copy, and paste work on the columns shown. A pinned row has no detail, and a pivot ignores `priority`.
+- A column left out has no header, so its sort, filter, and total come back with it. Cell ranges, copy, and paste work on the columns shown. A pivot ignores `priority`.
+- A pinned row has no detail, so what it leaves out is not in the grid. Where the grid may be narrow, leave `priority` off the columns a pinned row is read for, pin no record while it is (`setPinnedRows({})` puts the record back among the rows), or open the record in a dialog of the app's own with `onOpen`.
 
 ## A grid as tall as its rows
 
@@ -703,7 +704,7 @@ createGrid(container, {
 
 The grid takes the height of its rows, and the page scrolls. The header sticks to the top of the page while the rows pass under it, and the summary row sticks to the bottom.
 
-- The container needs no height, and one it has is set aside (`height: auto`) until `destroy()`.
+- The container needs no height, and one it has is set aside (`height: auto`) until `destroy()`. An element of the app's own around it needs none either: with a fixed height the grid runs over its end.
 - The grid sticks to the nearest element around it whose `overflow` is not `visible` or `clip`, and to the page when there is none. An element that cuts what overflows but does not scroll keeps the header from sticking, as with any `position: sticky`: give it `overflow: clip`.
 - Under a bar of the app's own that stays at the top, set `--fs-grid-page-top: 56px` on the container, in px.
 - The cost. Only the rows on the screen are in the page, so 100,000 rows draw as few as 100 do. Each scroll of the page is one more layout read, and the rows follow the page in the frame after it. Where the rows are taller than a browser lays out, the page is as tall as it can be and the scrollbar moves over more rows a pixel. The browser's own find sees only the rows drawn, as in any grid. A server that loads rows as they come into view loads those on the screen.
