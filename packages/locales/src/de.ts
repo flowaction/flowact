@@ -1036,6 +1036,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, fallend`,
     describe: (series, count, first, last, low, high) => described(series, count, `${counted(count, 'Kerze', 'Kerzen')}, erster Start ${first}, letztes Ende ${last}, Minimum ${low}, Maximum ${high}`),
   },
+  drill: {
+    path: 'Ebenen',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, Ebene ${level}`,
+    opens: (point) => `${point}. Eingabetaste öffnet die nächste Ebene`,
+    failed: (label, error) => `${label} konnte nicht geladen werden: ${reason(error)}`,
+    retry: 'Erneut versuchen',
+  },
   errorBars: {
     value: 'Wert',
     low: 'Untergrenze',

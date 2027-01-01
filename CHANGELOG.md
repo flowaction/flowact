@@ -7,6 +7,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`TileLayout`](packages/ui-react/README.md#tilelayout) in `flowact/react`, `flowact/vue`, `flowact/svelte`, and `flowact/angular`: a dashboard whose cards a person moves and resizes by drag, from a menu, or by key, with a layout the app saves. Under 640 px the cards stand in one column. The language packs have its words.
 - [`flowact/chart`](packages/chart/README.md#trendline): `trendLine` draws the straight trend or the moving average of a series in the general chart, with its own legend entry, keys, and table column.
 - [`flowact/chart`](packages/chart/README.md#histogram): `histogram` counts numbers in bins, by how many there are or by their width, as bars of the general chart. The language packs have its words.
+- [`flowact/chart`](packages/chart/README.md#drill-down-plotdrill): `plotDrill` opens the level under a pressed mark of the general chart, from rows at hand or a Promise, with a path that goes back, and a path the app can save and set (`drilled`, `onDrillChange`, `setDrill`). A level that fails to load can be retried. In all four wrappers and the language packs.
+- Fixed: on a right-to-left page the zoom slider of the general chart did not stand under the plot area.
 
 ## 1.2.0 (2027-01-01)
 

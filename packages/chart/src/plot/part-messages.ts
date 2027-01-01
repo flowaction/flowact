@@ -16,6 +16,7 @@ import type { SankeyMessages } from '../kinds/sankey-messages.ts';
 import type { ScatterMessages } from '../kinds/scatter-messages.ts';
 import type { TreemapMessages } from '../kinds/treemap-messages.ts';
 import type { WaterfallMessages } from '../kinds/waterfall-messages.ts';
+import type { DrillMessages } from './drill-messages.ts';
 import type { ToolbarMessages } from './toolbar-messages.ts';
 
 /**
@@ -27,6 +28,7 @@ export interface PlotPartMessages {
   readonly boxPlot?: Partial<BoxPlotMessages> | undefined;
   readonly bullet?: Partial<BulletMessages> | undefined;
   readonly candlestick?: Partial<CandlestickMessages> | undefined;
+  readonly drill?: Partial<DrillMessages> | undefined;
   readonly errorBars?: Partial<ErrorBarMessages> | undefined;
   readonly funnel?: Partial<FunnelMessages> | undefined;
   readonly gauge?: Partial<GaugeMessages> | undefined;

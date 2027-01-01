@@ -515,6 +515,9 @@ export const PLOT = {
   onTooltipItemChange: 'callback',
   animation: 'setter',
   onPress: 'callback',
+  drill: 'recreate',
+  drilled: 'setter',
+  onDrillChange: 'callback',
   onMenu: 'callback',
 } as const satisfies Table<PlotOptions<unknown>>;
 

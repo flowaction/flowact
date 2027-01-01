@@ -1010,6 +1010,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}，下跌`,
     describe: (series, count, first, last, low, high) => described(series, count, `${count} 根蜡烛线，首个开始 ${first}，末个结束 ${last}，最低 ${low}，最高 ${high}`),
   },
+  drill: {
+    path: '层级',
+    name: (plot, labels) => [plot, ...labels].join('，'),
+    opened: (label, level) => `${label}，第 ${level} 层`,
+    opens: (point) => `${point}。按 Enter 键打开下一层`,
+    failed: (label, error) => `无法加载“${label}”：${reason(error)}`,
+    retry: '重试',
+  },
   errorBars: {
     value: '值',
     low: '下限',

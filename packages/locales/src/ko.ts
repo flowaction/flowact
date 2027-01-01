@@ -1012,6 +1012,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, 하락`,
     describe: (series, count, first, last, low, high) => described(series, count, `캔들 ${count}개, 첫 시작 ${first}, 마지막 종료 ${last}, 최소 ${low}, 최대 ${high}`),
   },
+  drill: {
+    path: '단계',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, ${level}단계`,
+    opens: (point) => `${point}. Enter를 누르면 다음 단계가 열립니다`,
+    failed: (label, error) => `${label}: 불러오지 못했습니다. ${reason(error)}`,
+    retry: '다시 시도',
+  },
   errorBars: {
     value: '값',
     low: '하한',

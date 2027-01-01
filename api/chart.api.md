@@ -236,6 +236,8 @@ export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
 
 export declare const DEFAULT_CANDLESTICK_MESSAGES: CandlestickMessages;
 
+export declare const DEFAULT_DRILL_MESSAGES: DrillMessages;
+
 export declare const DEFAULT_ERROR_BAR_MESSAGES: ErrorBarMessages;
 
 export declare const DEFAULT_FUNNEL_MESSAGES: FunnelMessages;
@@ -269,6 +271,30 @@ export declare const DEFAULT_TOOLBAR_MESSAGES: ToolbarMessages;
 export declare const DEFAULT_TREEMAP_MESSAGES: TreemapMessages;
 
 export declare const DEFAULT_WATERFALL_MESSAGES: WaterfallMessages;
+
+export interface DrillLevel {
+    readonly series?: readonly Series<any>[];
+    readonly dataset?: readonly any[];
+    readonly x?: readonly (PlotAxis<any, 'bottom' | 'top'> | TimeAxis<any>)[];
+    readonly y?: readonly PlotAxis<any, 'start' | 'end'>[];
+    readonly rotation?: readonly RotationAxis<any>[];
+    readonly radius?: readonly RadiusAxis<any>[];
+    readonly references?: readonly PlotReference[];
+}
+
+export interface DrillMessages {
+    readonly path: string;
+    name(plot: string, labels: readonly string[]): string;
+    opened(label: string, level: number): string;
+    opens(point: string): string;
+    failed(label: string, error: unknown): string;
+    readonly retry: string;
+}
+
+export interface DrillStep {
+    readonly id: string | number;
+    readonly label: string;
+}
 
 export interface DurationData<R> {
     readonly kind: 'durations';
@@ -470,6 +496,7 @@ export interface Plot<R> {
     setZoom(zoom: readonly PlotRange[]): void;
     setHighlight(item: PlotItem | null): void;
     setTooltipItem(item: PlotItem | null): void;
+    setDrill(path: readonly DrillStep[]): void;
     layout(): PlotLayout | null;
     destroy(): void;
 }
@@ -506,6 +533,19 @@ export interface PlotAxisZoom {
 
 export interface PlotCursor {
     readonly [CURSOR]: true;
+}
+
+export interface PlotDrill<R> {
+    readonly [DRILL]: (rows: readonly R[]) => void;
+}
+
+export interface PlotDrillOptions<R> {
+    into(mark: Omit<PressInfo<R>, 'event'>, path: readonly DrillStep[]): DrillStep | null;
+    load(path: readonly DrillStep[], from: {
+        readonly rows: readonly R[];
+        readonly signal: AbortSignal;
+    }): DrillLevel | Promise<DrillLevel>;
+    readonly messages?: Partial<DrillMessages>;
 }
 
 export interface PlotHighlight {
@@ -641,6 +681,9 @@ export interface PlotOptions<R> {
     readonly cursor?: PlotCursor;
     readonly onPress?: (press: PressInfo<R>) => void;
     readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
+    readonly drill?: PlotDrill<R>;
+    readonly drilled?: readonly DrillStep[];
+    readonly onDrillChange?: (path: readonly DrillStep[]) => void;
 }
 
 export interface PlotPaint {
@@ -656,6 +699,7 @@ export interface PlotPartMessages {
     readonly boxPlot?: Partial<BoxPlotMessages> | undefined;
     readonly bullet?: Partial<BulletMessages> | undefined;
     readonly candlestick?: Partial<CandlestickMessages> | undefined;
+    readonly drill?: Partial<DrillMessages> | undefined;
     readonly errorBars?: Partial<ErrorBarMessages> | undefined;
     readonly funnel?: Partial<FunnelMessages> | undefined;
     readonly gauge?: Partial<GaugeMessages> | undefined;
@@ -724,7 +768,7 @@ export interface PlotTooltip {
 }
 
 export type PlotUpdate<R> = {
-    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined;
+    readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor' | 'drilled']?: PlotOptions<R>[K] | undefined;
 };
 
 export interface PlotZoom {
@@ -1165,6 +1209,8 @@ export declare function plotAnimation(): PlotAnimation;
 export declare function plotCanvas(limits?: CanvasLimits): PlotRenderer;
 
 export declare function plotCursor(): PlotCursor;
+
+export declare function plotDrill<R>(options: PlotDrillOptions<R>): PlotDrill<R>;
 
 export declare function plotHighlight(options?: PlotHighlightOptions): PlotHighlight;
 

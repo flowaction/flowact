@@ -1015,6 +1015,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, baisse`,
     describe: (series, count, first, last, low, high) => described(series, count, `${n(count, 'chandelier')}, premier début ${first}, dernière fin ${last}, minimum ${low}, maximum ${high}`),
   },
+  drill: {
+    path: 'Niveaux',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, niveau ${level}`,
+    opens: (point) => `${point}. Entrée ouvre le niveau suivant`,
+    failed: (label, error) => `Impossible de charger ${label}\u00a0: ${reason(error)}`,
+    retry: 'Réessayer',
+  },
   errorBars: {
     value: 'Valeur',
     low: 'Bas',

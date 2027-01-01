@@ -8,7 +8,7 @@
  * the area of each overlay call, `window.highlights` the item of each `onHighlightChange` call, `window.tooltipItems`
  * each item `onTooltipItemChange` brings, and `window.tipLog` the template's mounts and unmounts.
  */
-import { bar, plotAnimation, plotCursor, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
+import { bar, plotAnimation, plotCursor, plotDrill, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type DrillStep, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
 
 export interface Week {
   readonly week: string;
@@ -65,6 +65,12 @@ export const options = {
   tooltip: plotTooltip(),
   tooltipItem: { series: 'bar-1', index: 0 } as PlotItem | null,
   onTooltipItemChange: (item: PlotItem | null) => void tooltipItems.push(item),
+  /** Only Week 5 has a level under it, so a press on another bar still goes to `onPress`. */
+  drill: plotDrill<Week>({
+    into: ({ row }, path) => (path.length === 0 && row?.week === 'Week 5' ? { id: row.week, label: row.week } : null),
+    load: () => ({ dataset: ['Monday', 'Tuesday'].map((day, i) => ({ day, hours: 20 + i })), x: [{ field: 'day' }], series: [bar({ value: 'hours', label: 'Hours' })] }),
+  }),
+  onDrillChange: (path: readonly DrillStep[]) => void plotEvents.push(['drill', path]),
   onPress: (press: PressInfo<Week>) => void plotEvents.push(['press', { series: press.series, index: press.index, week: press.row?.week ?? null }]),
   onMenu: (menu: MarkMenuInfo<Week>) => void plotEvents.push(['menu', { series: menu.series, index: menu.index, week: menu.row?.week ?? null, type: menu.event.type, x: menu.x, y: menu.y }]),
 } satisfies PlotOptions<Week>;
@@ -87,6 +93,7 @@ export const next = {
   references: [referenceLine({ y: 20, label: 'Floor' })],
   tooltipItem: { series: 'bar-2', index: 3 },
   cursor: plotCursor(),
+  drilled: [{ id: 'Week 5', label: 'Week 5' }],
 } satisfies Partial<PlotOptions<Week>>;
 
 /**
@@ -108,6 +115,7 @@ export interface PlotDemo {
   radius(): void;
   tooltipItem(): void;
   cursor(): void;
+  drilled(): void;
   loading(): void;
   hidden(): void;
   zoomed(): void;

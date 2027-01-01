@@ -130,6 +130,9 @@ Throughput and processing time. Throughput is a bar chart (`shape: 'bar'`) of th
 | `brush` | Drag over the time axis to select whole buckets (`changes`) or whole lower-row tick cells (`records`) (Brush section below). Changing it recreates the chart | `false` |
 | `onBrush` | Called with the selected range (`WallRange`, half-open [from, to) on the `zone` wall clock) on each selection, and with null when cleared. In Vue and Angular, the `brush` event | none |
 | `onPress` | Called with `PressInfo<R>` (`{ index, row?, event }`) on a press on a point and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
+| `drill` | A `PlotDrill<R>` made by `plotDrill({ into, load })`: a press on a mark opens the level under it ([Drill down](#drill-down-plotdrill)) | none, and no drill down code in the bundle |
+| `drilled` | `readonly DrillStep[]` (`{ id, label }`). The path to the level shown | `[]`, the first level |
+| `onDrillChange` | `(path) => void`. Called when the reader opens a level or goes back; not by `setDrill`. In Vue the `drillChange` event, in Angular `[(drilled)]` | none |
 
 ## Design
 
@@ -620,7 +623,7 @@ plot.destroy();
 
 | member | Meaning |
 |---|---|
-| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
+| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`, `drilled`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
 | `setDataset(rows)` | Draws new rows with the same series and axes |
 | `setSeries(series)` | Replaces the series list. A list of the same kinds with shallowly equal options draws nothing new (the image stays when a wrapper passes a new array each render) |
 | `setAxes({ x?, y?, rotation?, radius? })` | Replaces only the axis lists given |
@@ -629,6 +632,7 @@ plot.destroy();
 | `setHighlight(item)` | `update({ highlighted: item })`. With `highlight`, highlights the point, or clears it for null. Does not call `onHighlightChange` |
 | `setZoom(zoom)` | `update({ zoomed: zoom })`. Zooms as the `zoomed` option does, without calling `onZoomChange` |
 | `setTooltipItem(item)` | `update({ tooltipItem: item })`. With `tooltip`, shows the tooltip of that point, or hides it for null. Draws nothing new. Does not call `onTooltipItemChange` |
+| `setDrill(path)` | Shows the level at `path`, loaded anew even when it shows now. Does not call `onDrillChange` |
 | `layout()` | The last draw's `PlotLayout` (`area`, `center`, `rtl`, `x(id?)` and `y(id?)` giving each axis's value-to-px function, `rotation(id?)` giving a value's angle in degrees, and `radius(id?)` giving its px from the center). Null before a draw or at size 0. The px and angles are left to right, before the mirror |
 | `destroy()` | Removes the root and the table and disconnects the `ResizeObserver`. Calling it twice is fine |
 
@@ -909,6 +913,56 @@ createPlot(container, {
 | Accessibility | The tooltip is `aria-hidden="true"`. Screen readers hear the same point from the keyboard navigation's live region; the tooltip repeats what the screen shows. Color is not the only cue (series name text) |
 | CSS | `.fs-chart-tooltip` (border `--fs-chart-axis`, background `--fs-chart-surface`, text `--fs-chart-text`). It uses only the adopted stylesheet and CSSOM (`style.left`, `style.top`, swatch `style.background`), so it works under a strict CSP |
 | Wrappers | React `renderTooltip` (portal), the Vue `tooltip` slot, Angular `<ng-template fsPlotTooltip let-tip>`, and the Svelte `tooltipContent` snippet render the content as framework components in the caller's tree (each wrapper README). `tooltip` recreates, `tooltipItem` is a setter, `onTooltipItemChange` a callback |
+
+### Drill down (`plotDrill`)
+
+A press on a bar, a slice, or another mark, or Enter on it, opens the level under it. A path above the plot goes back to any level, and Backspace goes back one.
+
+```ts
+import { bar, createPlot, plotDrill } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Orders',
+  dataset: regions, // [{ name: 'North', orders: 44, cities: [{ name: 'Oslo', orders: 35 }, ...] }, ...]
+  x: [{ field: 'name' }],
+  series: [bar({ value: 'orders', label: 'Orders' })],
+  drill: plotDrill<Region>({
+    into: ({ row }) => (row?.cities ? { id: row.name, label: row.name } : null),
+    load: ([region], { rows }) => ({ dataset: rows.find((r) => r.name === region.id)?.cities ?? [] }),
+  }),
+});
+```
+
+A level from a server, with axes and series of its own:
+
+```ts
+load: async (path, { signal }) => ({
+  dataset: await (await fetch(`/orders?in=${path.map((step) => step.id).join('/')}`, { signal })).json(),
+  x: [timeAxis({ field: 'day' })],
+  series: [line({ value: 'orders', label: 'Orders' })],
+}),
+```
+
+The path is plain data. Save what `onDrillChange` gives and pass it as `drilled` the next time:
+
+```ts
+createPlot(container, { ...options, drilled: JSON.parse(saved), onDrillChange: (path) => save(JSON.stringify(path)) });
+```
+
+| Rule | Content |
+|---|---|
+| `into(mark, path)` | Gets what `onPress` gets of the mark, without the event, and the path it is on. Gives the step the mark opens, or null for a mark with nothing under it, whose press goes to `onPress`. A press that opens a level does not. It is asked for each mark the pointer or the keyboard comes to, so keep it quick |
+| `load(path, { rows, signal })` | Gives the level at `path` (`DrillLevel`: `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `references`), or a Promise of it. An option left out is the plot's own, so an empty list, such as `rotation: []`, takes one away. `rows` is the plot's own `dataset`. `signal` aborts when the reader goes elsewhere before the level has come, and what comes late is not drawn |
+| Loading | The plot shows its loading state, and the path and Backspace already go back |
+| Failure | A Promise that fails, or a level that cannot be drawn, shows `messages.failed` with a button that calls `load` again. The message is announced. A `TypeError`, `ReferenceError`, or `SyntaxError`, which is a mistake in code, also goes to the page as an uncaught error |
+| `drilled`, `setDrill`, `onDrillChange` | The reader's moves are reported, before a level that loads has come. `update({ drilled })` with the path shown does nothing, so an app may give back the path it got; `setDrill` loads it again, for a level whose server data changed |
+| New rows | `update` of `dataset`, `series`, or an axis changes the first level. A level `load` gave at once is made again from a new `dataset`; one that came from a Promise stays |
+| Other state | A zoom, a highlight, a tooltip, and hidden slices end with their level, and their change events say so. A hidden series stays hidden on levels that have its id |
+| Keyboard | The focus stays on the plot. On a new level the first arrow key goes to its first point; back on the level above, the cursor is on the mark that was opened. Backspace on the first level does nothing |
+| Screen reader | A mark with a level under it is read with `messages.opens`, such as "Oslo, Orders: 35. Enter opens it". The level that shows is announced, as "Oslo, level 3". The path is a `nav` named `messages.path` |
+| Name, table, output | The plot's name has the path in it ("Orders, North, Oslo"): the image, the table's caption, the title of `plotScene`, and the sheet of `plotSheet` are of the level shown. The path's buttons and a failure's message are not in an output |
+| Marks without an element | As for `onPress`, a pointer finds no mark in points drawn in bulk or on a canvas; the keyboard does |
+| Messages | `DrillMessages` (`path`, `name`, `opened`, `opens`, `failed`, `retry`), defaults `DEFAULT_DRILL_MESSAGES`, as `messages` of `plotDrill` or `partMessages.drill` |
 
 ### One cursor over several plots
 
@@ -1970,6 +2024,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
+- General chart drill down (`plotDrill`: levels from rows at hand or a Promise, a path back, saved state, failure and retry).
 - General chart tooltip (`plotTooltip`: axis, item, and none triggers, pointer, item, and plot positions with edge flipping, sorting and excluded series, a content function and wrapper templates, the keyboard point and Escape, controlled state and its change event).
 
 ## Source notice

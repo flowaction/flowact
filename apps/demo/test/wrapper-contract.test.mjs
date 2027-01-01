@@ -710,6 +710,8 @@ const COMPONENTS = {
       references: { change: (tab) => tab.evaluate(() => window.demo.references()), shows: (tab) => plotText(tab, 'Floor'), expect: true },
       highlighted: { change: (tab) => tab.evaluate(() => window.demo.highlighted()), shows: (tab) => tab.$$eval('.fs-plot .fs-plot-highlight', (els) => els.length), expect: 1 },
       loading: { change: (tab) => tab.evaluate(() => window.demo.loading()), shows: (tab) => tab.$eval('.fs-plot-note', (e) => [e.hidden, e.textContent]), expect: [false, 'Loading…'] },
+      // Last: the level has rows and axes of its own. The path's last item and the level's first category.
+      drilled: { change: (tab) => tab.evaluate(async () => (window.demo.drilled(), new Promise(requestAnimationFrame))), shows: (tab) => tab.$eval('.fs-plot-path [aria-current]', (e) => e.textContent), expect: 'Week 5' },
       // Motion is not a drawn state, so this checks the change the wrapper passed to the exposed instance's update: the
       // `plotAnimation()` the page starts with, taken off.
       animation: { change: (tab) => axesCall(tab, 'animation'), shows: (tab) => tab.evaluate(() => ({ keys: Object.keys(window.axesCall), off: window.axesCall.animation === undefined })), expect: { keys: ['animation'], off: true } },
@@ -717,7 +719,7 @@ const COMPONENTS = {
     recreate: {
       keys: 'label',
       change: (tab) => tab.evaluate(() => window.demo.label('Hours per week')),
-      shows: (tab) => tab.$eval('.fs-plot svg', (s) => s.getAttribute('aria-label').startsWith('Hours per week')),
+      shows: (tab) => tab.$eval('.fs-chart-svg', (s) => s.getAttribute('aria-label').startsWith('Hours per week')),
       expect: true,
       why: 'the new plot has the new label',
     },
@@ -772,13 +774,19 @@ const COMPONENTS = {
         await frames(tab);
         await tab.keyboard.press('Escape');
         await frames(tab);
+        // Then open the level under Week 5, which is the last, and go back.
+        await tab.keyboard.press('End');
+        await tab.keyboard.press('Enter');
+        await frames(tab);
+        await tab.keyboard.press('Backspace');
+        await frames(tab);
         // Then hide and show Test from the legend.
         await tab.click('.fs-plot .fs-chart-legend button >> text=Test');
         await tab.focus('.fs-plot .fs-chart-legend button >> text=Test');
         await tab.keyboard.press('Enter');
       },
       log: '[...window.overlays.map((a) => ["overlay", a]), ...window.zooms.map((z) => ["zoom", z]), ...window.brushes.map((r) => ["brush", r]), ...window.highlights.map((h) => ["highlight", h]), ...window.plotEvents, ...window.tooltipItems.map((i) => ["tooltip", i])]',
-      fired: { overlay: 'overlay', onZoomChange: 'zoom', onBrush: 'brush', onHighlightChange: 'highlight', onHiddenChange: 'hidden', onLegendClick: 'legendClick', onTooltipItemChange: 'tooltip', onPress: 'press', onMenu: 'menu' },
+      fired: { overlay: 'overlay', onZoomChange: 'zoom', onBrush: 'brush', onHighlightChange: 'highlight', onHiddenChange: 'hidden', onLegendClick: 'legendClick', onTooltipItemChange: 'tooltip', onPress: 'press', onMenu: 'menu', onDrillChange: 'drill' },
     },
   },
   Graph: {

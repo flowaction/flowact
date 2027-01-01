@@ -1003,6 +1003,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}、下降`,
     describe: (series, count, first, last, low, high) => described(series, count, `ローソク足${count}本、最初の開始 ${first}、最後の終了 ${last}、最小 ${low}、最大 ${high}`),
   },
+  drill: {
+    path: '階層',
+    name: (plot, labels) => [plot, ...labels].join('、'),
+    opened: (label, level) => `${label}、階層${level}`,
+    opens: (point) => `${point}。Enterキーで次の階層を開きます`,
+    failed: (label, error) => `${label}を読み込めませんでした：${reason(error)}`,
+    retry: '再試行',
+  },
   errorBars: {
     value: '値',
     low: '下限',

@@ -1018,6 +1018,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, a la baja`,
     describe: (series, count, first, last, low, high) => described(series, count, `${n(count, 'vela')}, primer inicio ${first}, último fin ${last}, mínimo ${low}, máximo ${high}`),
   },
+  drill: {
+    path: 'Niveles',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, nivel ${level}`,
+    opens: (point) => `${point}. Enter abre el nivel siguiente`,
+    failed: (label, error) => `No se pudo cargar ${label}: ${reason(error)}`,
+    retry: 'Reintentar',
+  },
   errorBars: {
     value: 'Valor',
     low: 'Inferior',

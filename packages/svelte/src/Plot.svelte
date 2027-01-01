@@ -1,7 +1,7 @@
 <!--
   Svelte wrapper over the framework-free plot. The props with a setter that one flush changes go to the plot's `update`
   together, so axes and the series on them change as one; `overlay`, `onHiddenChange`, `onHighlightChange`,
-  `onZoomChange`, `onBrush`, and `onTooltipItemChange` call the latest prop; so do `onLegendClick`, which makes the
+  `onZoomChange`, `onBrush`, `onDrillChange`, and `onTooltipItemChange` call the latest prop; so do `onLegendClick`, which makes the
   legend items buttons, and `onPress`, which listens for a click, when they were set at creation; a change of any other
   prop recreates the plot. The
   `tooltipContent` snippet renders the tooltip's content, mounted with the contexts of this component. Series come from
@@ -45,6 +45,7 @@
         onZoomChange: (zoom) => props.onZoomChange?.(zoom),
         onBrush: (range) => props.onBrush?.(range),
         onTooltipItemChange: (item) => props.onTooltipItemChange?.(item),
+        onDrillChange: (path) => props.onDrillChange?.(path),
         ...(props.onPress && { onPress: (press) => props.onPress?.(press) }),
         ...(props.onMenu && { onMenu: (menu) => props.onMenu?.(menu) }),
         ...(snippet && {
