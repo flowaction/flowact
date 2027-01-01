@@ -80,6 +80,6 @@ if (params.get('wrapper') === 'react') {
 }
 
 Object.defineProperty(window, 'grid', { get: engine });
-Object.assign(window, { gridSheet, store, set, ...extra, first: engine() });
+Object.assign(window, { gridSheet, store, set, options, ...extra, first: engine() });
 // For a test that builds its own grid on the page.
 window.lib = { connect, createGrid, createStore };

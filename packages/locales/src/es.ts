@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -38,7 +39,43 @@ const relativeDates = relativeText({
   span: (from, to) => `Desde ${from} hasta ${to}`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => 'Escriba una fórmula, por ejemplo [Precio] * 2',
+  syntax: (text) => text ? `«${text}» no va aquí` : 'La fórmula no está terminada',
+  column: (text) => `No hay ninguna columna ${text}`,
+  function: (text) => `No hay ninguna función «${text}»`,
+  arguments: (text) => `${text} tiene muy pocos o demasiados valores`,
+  circle: (text) => `${text} se calcula a partir de esta columna`,
+  total: (text) => `«${text}» solo funciona en una tabla dinámica`,
+  single: (text) => `${text} necesita un resumen, como en sum(${text})`,
+  size: () => 'La fórmula es demasiado larga',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: 'Añadir columna calculada',
+  editCalculated: 'Editar fórmula',
+  removeCalculated: 'Quitar columna calculada',
+  addCalculatedValue: 'Añadir valor calculado',
+  calculatedValues: 'Valores calculados',
+  calculatedColumn: (formula) => `Calculada: ${formula}`,
+  formulaName: 'Nombre',
+  formula: 'Fórmula',
+  formulaTotal: 'Total',
+  noTotal: 'Ninguno',
+  fromTotals: 'Fórmula de los totales',
+  suggestions: 'Columnas y funciones',
+  saveFormula: 'Guardar',
+  cancelFormula: 'Cancelar',
+  deleteFormula: 'Quitar',
+  firstRow: (value) => `Primera fila: ${value}`,
+  formulaComplete: 'La fórmula está completa',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (carácter ${from + 1})`,
+  formulaFault: (fault, column) => (fault === 'column' ? `No hay ninguna columna «${column}»` : fault === 'circle' ? 'Calculada a partir de sí misma' : 'Tipo de valor incorrecto'),
+  calculatedSaved: (name) => `${name}: guardado.`,
+  calculatedRemoved: (name) => `${name}: eliminado.`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: 'Seleccionar',
   selectAll: 'Seleccionar todas las filas',
   selectRow: 'Seleccionar fila',
@@ -182,6 +219,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'Configuración de la tabla dinámica',
   zone: (zone) => ({ fields: 'Campos', rows: 'Filas', columns: 'Columnas', values: 'Valores' })[zone],
   toolbar: (zone) => `Acciones: ${zone}`,

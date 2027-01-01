@@ -13,7 +13,7 @@ const LATER: ReadonlySet<string> = new Set(['endsWith', 'notContains', 'notEqual
 const STYLE = '.fs-grid-refused{padding:8px}';
 
 export function pivotRows<R>(core: Core<R>) {
-  const { container, doc, loadComputed, msgs, options, connection, refresh, support, zone, grid, focused } = core;
+  const { container, doc, loadComputed, msgs, options, connection, refresh, zone, grid, focused } = core;
   adoptStyle(container, STYLE);
 
   /** The latest view laid out from a server's answer, whose records the store may not hold. */
@@ -59,7 +59,8 @@ export function pivotRows<R>(core: Core<R>) {
   const undeclared = ({ filters }: ColumnState): boolean =>
     Object.entries(filters).some(([id, f]) => {
       const kind = f.kind === 'text' ? f.op : f.kind;
-      return LATER.has(kind) && !(support && Object.hasOwn(support.filter, id) && (support.filter[id] as readonly string[]).includes(kind));
+      const { support, calc } = core;
+      return (LATER.has(kind) || calc?.columns.some((c) => c.id === id)) && !(support && Object.hasOwn(support.filter, id) && (support.filter[id] as readonly string[]).includes(kind));
     });
 
   /** What a pivot shows: the server's answer laid out, the local view, or why it shows neither. */
@@ -70,13 +71,16 @@ export function pivotRows<R>(core: Core<R>) {
     if (!loadComputed || p.local) return local();
     // A filter tree the server never declared cannot be sent: an adapter written before it would ignore the key and
     // compute over records the tree excludes. The grid treats that as the answer null, and computes what it can. So it
-    // does with a later operator nobody declared.
-    if ((state.where && refuseWhere(state.where, support)) || undeclared(state)) {
+    // does with a later operator nobody declared, and with a calculated column or value.
+    const { calc, support } = core;
+    const calculated = calc?.sent({ sort: [], filters: state.filters, where: state.where }, support, p.columns);
+    if ((state.where && refuseWhere(state.where, support)) || undeclared(state) || calculated === null || !p.expressions.every((e) => calc?.takes(e, support))) {
       asked?.stop.abort();
       asked = null;
       return local();
     }
-    const request = p.request(state.filters, state.where);
+    const plain = p.request(state.filters, state.where);
+    const request = plain !== 'too-large' && calculated?.length ? { ...plain, query: { ...plain.query!, calculated } } : plain;
     if (request === 'too-large') {
       asked?.stop.abort();
       asked = null;

@@ -1,6 +1,7 @@
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
 import type { SelectionSummary } from './parts/summary.ts';
+import type { FormulaError } from './formula.ts';
 import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
@@ -576,4 +577,77 @@ export const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, k
   applied: 'Filter applied.',
   noColumns: 'No column can be filtered this way',
   notEditable: 'cannot be edited here',
+};
+
+/**
+ * Replaceable texts of calculated columns (`gridCalculated`), English by default. Give them in the grid's `messages`,
+ * and in the pivot panel's for a calculated value.
+ */
+export interface CalculatedMessages {
+  /** Items of a column's menu. */
+  readonly addCalculated: string;
+  readonly editCalculated: string;
+  readonly removeCalculated: string;
+  /** The button of the pivot panel, and the name of the list of values above it. */
+  readonly addCalculatedValue: string;
+  readonly calculatedValues: string;
+  /** The description of a calculated column's header, with its formula. */
+  calculatedColumn(formula: string): string;
+  /** Labels of the dialog's fields, and the names of its choices of a total that are no aggregate. */
+  readonly formulaName: string;
+  readonly formula: string;
+  readonly formulaTotal: string;
+  readonly noTotal: string;
+  readonly fromTotals: string;
+  /** Name of the list of columns and functions under the formula. */
+  readonly suggestions: string;
+  readonly saveFormula: string;
+  readonly cancelFormula: string;
+  readonly deleteFormula: string;
+  /** Under a formula without an error: its value in the first row, or that it can be saved when there is no row. */
+  firstRow(value: string): string;
+  readonly formulaComplete: string;
+  /** Under a formula with an error. `from` counts from 0. */
+  formulaError(error: FormulaError): string;
+  /** In place of a value: a column that is gone, with its id, a circle of columns, or a wrong kind of value. */
+  formulaFault(fault: 'column' | 'circle' | 'value', column?: string): string;
+  /** Announced after a change. */
+  calculatedSaved(name: string): string;
+  calculatedRemoved(name: string): string;
+}
+
+const ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => 'Write a formula, such as [Price] * 2',
+  syntax: (text) => (text ? `"${text}" does not belong here` : 'The formula is not finished'),
+  column: (text) => `There is no column ${text}`,
+  function: (text) => `There is no function "${text}"`,
+  arguments: (text) => `${text} has too few or too many values`,
+  circle: (text) => `${text} is made of this column`,
+  total: (text) => `"${text}" works only in a pivot`,
+  single: (text) => `${text} needs an aggregate, as in sum(${text})`,
+  size: () => 'The formula is too long',
+};
+
+export const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages = {
+  addCalculated: 'Add calculated column',
+  editCalculated: 'Edit formula',
+  removeCalculated: 'Remove calculated column',
+  addCalculatedValue: 'Add calculated value',
+  calculatedValues: 'Calculated values',
+  calculatedColumn: (formula) => `Calculated: ${formula}`,
+  formulaName: 'Name',
+  formula: 'Formula',
+  formulaTotal: 'Total',
+  noTotal: 'None',
+  fromTotals: 'Formula of the totals',
+  suggestions: 'Columns and functions',
+  saveFormula: 'Save',
+  cancelFormula: 'Cancel',
+  deleteFormula: 'Remove',
+  firstRow: (value) => `First row: ${value}`,
+  formulaComplete: 'The formula is complete',
+  formulaError: ({ kind, from, text }) => `${ERRORS[kind](text)} (character ${from + 1})`,
+  formulaFault: (fault, column) => (fault === 'column' ? `No column "${column}"` : fault === 'circle' ? 'Made of itself' : 'Wrong kind of value'),
+  calculatedSaved: (name) => `${name} saved.`,
+  calculatedRemoved: (name) => `${name} removed.`,
 };

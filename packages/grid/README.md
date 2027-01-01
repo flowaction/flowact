@@ -890,6 +890,105 @@ grid.openNote('o12', 'qty');       // opens the note of a cell, as Shift+F2 does
 - `gridSheet` puts the notes in the XLSX file as cell notes with their author, and `readXlsx` of `flowact/export` reads them back. The time of a note is not in the file. CSV has no notes. `gridScene` draws the marks, for PDF and pictures.
 - Make `gridNotes(...)` once, outside the render of a component: a new one makes a new grid. A pivot shows no notes, and the first HTML (`gridFirstView`) has no marks until the grid starts.
 
+## Calculated columns
+
+A user makes a column out of the others, such as `[Price] * [Quantity]`, from the column menu. `gridCalculated` is a separate import, so a grid without it has none of its code.
+
+```ts
+import { createGrid, gridCalculated } from 'flowact/grid';
+
+createGrid(container, {
+  source: store,
+  columns,
+  calculatedColumns: gridCalculated(),              // { locked: true } shows the columns and lets no user change them
+  columnState: {
+    columns: [], sort: [], filters: {},
+    calculated: [{                                  // optional: a column to start with. A saved state brings its own
+      id: 'margin',
+      header: 'Margin',
+      expression: { kind: 'call', fn: 'divide', args: [{ kind: 'column', id: 'profit' }, { kind: 'column', id: 'revenue' }] },
+      total: 'totals',
+    }],
+  },
+  onColumnStateChange: save,
+});
+```
+
+- The columns are in `ColumnState.calculated` (`{ id, header, expression, total? }`), so `onColumnStateChange`, `getView` and a saved view have them. Without the option the grid leaves them out. At most 50 are kept, and one that is malformed, too deep or too long, or that has the id of a column of the app, is dropped.
+- A calculated column is a column like the others: it sorts, filters, groups, is searched, copied and exported, and is a level or a value of a pivot, always by the same value. Its header has the formula as its description. Nobody edits its cells.
+- `expression` is data, a tree that names columns by id, so a formula survives a new header or another language. `formulaText(expression, columns)` writes it as the user reads it, and `parseFormula(text, columns)` returns `{ expression }` or `{ error }`, the error with its `kind` and the part of the text it is about, from `from` to `to`.
+- The column may use other calculated columns. One that leads back to itself is refused in the dialog.
+- `total` is what group rows and the summary row show: `'sum'`, `'avg'`, `'min'`, `'max'` or `'count'` of the values, or `'totals'`, the formula over the sums of its columns. Use `'totals'` for a ratio: a margin of a group is its profit by its revenue, not the sum of the margins.
+- Panels beside the grid take `calculatedColumns(columns, state, { zone })`, the columns with the calculated ones after them: `createFilterPanel`, `createPivotPanel`, `queryOf` and `selectedSeries`.
+- Make `gridCalculated()` once, outside the render of a component: a new one makes a new grid. In [`flowact/gantt`](https://github.com/flowaction/flowact/blob/main/packages/gantt/README.md) the option of the same name does this for the task table.
+
+### Formulas
+
+A column stands in brackets by its header, `[Unit price]`. A `]` in a header is written `]]`, and the second column of one header is `[Date (2)]`. Text stands in quotes, and a quote in it is written twice. `,` or `;` separates values, and a decimal number has a point. Names of functions and columns ignore case.
+
+| Write | Gives |
+|---|---|
+| `+` `-` `*` `/` `( )` | Arithmetic |
+| `&` | Two values as one text |
+| `=` `<>` `<` `>` `<=` `>=` | True or false. `=` between texts ignores case |
+| `if(test, yes, no)` | One of two values. Without `no`, empty |
+| `and(a, b)` `or(a, b)` `not(a)` | True or false |
+| `round(number, digits)` `abs(number)` | A number. Half is rounded away from zero, and negative `digits` round to tens and hundreds |
+| `min(a, b)` `max(a, b)` | The smallest or largest value that is not empty |
+| `ifEmpty(value, other)` `isEmpty(value)` | `other` in place of an empty value, and whether a value is empty |
+| `days(from, to)` `addDays(date, number)` | Whole days between two dates, and a date so many days later |
+| `true` `false` `empty` | These values |
+
+- The result is a number, a text, a date or true and false, told from the formula, and the column gets the filter and alignment for it.
+- Arithmetic with an empty value is empty, and so is a division by zero, in a cell, in a total and in a pivot. `ifEmpty([Price] / [Quantity], 0)` gives 0 in place of it. `&` takes an empty value as no text, and `<` and `>` with one are false.
+- A value of the wrong kind, such as a text in a sum, is `#VALUE!`, and a column that is gone is `#REF!`. Both are values: they sort, filter and export as that text and no sum counts them. The cell shows the reason in words, such as `No column "cost"`, which a screen reader reads.
+
+### The dialog
+
+`Add calculated column` is in the menu of every column, and `Edit formula` and `Remove calculated column` in that of a calculated one.
+
+| Key | In the formula |
+|---|---|
+| typing, or ArrowDown | Lists the columns and functions that fit the word at the caret |
+| ArrowDown, ArrowUp, then Enter | Picks one |
+| Enter | Saves |
+| Escape | Closes the list, then the dialog |
+
+- Under the formula stands its value in the first row, or what is wrong and at which character. A screen reader hears it when the typing rests. Saving a formula with an error selects the part it is about.
+- After saving, the focus is on the header of the column. A new column stands after the one whose menu made it.
+- The texts are in `DEFAULT_CALCULATED_MESSAGES` (`CalculatedMessages`). Set them in `messages`.
+
+### From a server
+
+In [range mode](#range-mode) the rows that arrived show their calculated values. To sort, filter or group by one, the server has to compute it over all rows, so the grid sends the expressions only to a server that declares it:
+
+```ts
+const support = {
+  sort: ['price', 'qty'], maxSort: 1, filter: { price: ['number'] },
+  calculated: { functions: ['divide', 'multiply'], filter: ['number'], group: ['value'] },
+};
+```
+
+`query.calculated` then has `{ id, expression }` for each calculated column the query names, each after those it is made of. A column that uses another function, or a column the server neither sorts nor filters, is not sortable or filterable, and its header says so. The server sends no total for a calculated column, so the dialog offers none.
+
+### Calculated pivot values
+
+```ts
+pivot: {
+  rows: ['region'],
+  columns: [],
+  values: [{ column: 'revenue', fn: 'sum' }],
+  calculated: [{ header: 'Per hour', expression }],   // sum([Revenue]) / sum([Hours])
+},
+pivotEngine: gridPivot,
+calculatedColumns: gridCalculated(),
+```
+
+- A value of a pivot is made of aggregates: `sum`, `avg`, `count`, `countUnique`, and `min` and `max` of one column. `sum([Price] * [Quantity])` adds up a formula of each record. `parseFormula(text, columns, { for: 'pivot' })` reads one.
+- Each cell, subtotal and total computes the formula over its own records, so the total of a ratio is the ratio of the totals. A `sum` of no records is 0, as elsewhere in a pivot.
+- `createPivotPanel` with `calculatedColumns: gridCalculated()` has `Add calculated value` under Values, and a button for each value that opens its formula.
+- A server computes them when `support.calculated` has their functions: `PivotRequest.formulas` has `{ key, expression }` for each, and the answer holds the value of a cell under `key`. Otherwise the grid computes the pivot from the records it holds, or says that it needs all of them.
+
 ## Column state
 
 A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting, grouping, and a pivot by the column follow it, and empty values stay last in both directions.
@@ -906,6 +1005,7 @@ interface ColumnState {
   filters: Record<string, ColumnFilter>;                                                     // by column id. Combined with AND
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
   group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
+  calculated?: CalculatedColumn[];                                                           // columns the user made. Kept with calculatedColumns. No key at all when there is none
 }
 type FilterNode =
   | { kind: 'condition'; key: string; filter: ColumnFilter; not?: boolean }                  // key is a column id. not is the exact complement

@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -35,7 +36,43 @@ const relativeDates = relativeText({
   span: (from, to) => `${from}至${to}`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '请输入公式，例如 [价格] * 2',
+  syntax: (text) => text ? `“${text}”不能放在这里` : '公式尚未写完',
+  column: (text) => `没有列 ${text}`,
+  function: (text) => `没有函数“${text}”`,
+  arguments: (text) => `${text} 的参数个数不对`,
+  circle: (text) => `${text} 是由此列计算得出的`,
+  total: (text) => `“${text}”只能用于数据透视表`,
+  single: (text) => `${text} 需要汇总，例如 sum(${text})`,
+  size: () => '公式过长',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '添加计算列',
+  editCalculated: '编辑公式',
+  removeCalculated: '移除计算列',
+  addCalculatedValue: '添加计算值',
+  calculatedValues: '计算值',
+  calculatedColumn: (formula) => `计算公式：${formula}`,
+  formulaName: '名称',
+  formula: '公式',
+  formulaTotal: '总计',
+  noTotal: '无',
+  fromTotals: '按总计计算公式',
+  suggestions: '列和函数',
+  saveFormula: '保存',
+  cancelFormula: '取消',
+  deleteFormula: '移除',
+  firstRow: (value) => `第一行：${value}`,
+  formulaComplete: '公式已完整',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（第 ${from + 1} 个字符）`,
+  formulaFault: (fault, column) => (fault === 'column' ? `没有列“${column}”` : fault === 'circle' ? '由自身计算得出' : '值的类型不对'),
+  calculatedSaved: (name) => `已保存“${name}”。`,
+  calculatedRemoved: (name) => `已移除“${name}”。`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: '选择',
   selectAll: '选择所有行',
   selectRow: '选择行',
@@ -179,6 +216,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: '透视表设置',
   zone: (zone) => ({ fields: '字段', rows: '行', columns: '列', values: '值' })[zone],
   toolbar: (zone) => `${zone}操作`,

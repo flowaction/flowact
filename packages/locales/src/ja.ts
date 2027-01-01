@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -35,7 +36,43 @@ const relativeDates = relativeText({
   span: (from, to) => `${from}から${to}まで`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '数式を入力してください。例: [価格] * 2',
+  syntax: (text) => text ? `「${text}」はここに置けません` : '数式が途中で終わっています',
+  column: (text) => `列${text}はありません`,
+  function: (text) => `関数「${text}」はありません`,
+  arguments: (text) => `${text}の値の数が正しくありません`,
+  circle: (text) => `${text}はこの列から計算されています`,
+  total: (text) => `「${text}」はピボットでのみ使えます`,
+  single: (text) => `${text}は集計が必要です。例: sum(${text})`,
+  size: () => '数式が長すぎます',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '計算列を追加',
+  editCalculated: '数式を編集',
+  removeCalculated: '計算列を削除',
+  addCalculatedValue: '計算値を追加',
+  calculatedValues: '計算値',
+  calculatedColumn: (formula) => `計算式: ${formula}`,
+  formulaName: '名前',
+  formula: '数式',
+  formulaTotal: '合計行の値',
+  noTotal: 'なし',
+  fromTotals: '合計から数式で計算',
+  suggestions: '列と関数',
+  saveFormula: '保存',
+  cancelFormula: 'キャンセル',
+  deleteFormula: '削除',
+  firstRow: (value) => `最初の行: ${value}`,
+  formulaComplete: '数式は完成しています',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)}（${from + 1}文字目）`,
+  formulaFault: (fault, column) => (fault === 'column' ? `列「${column}」がありません` : fault === 'circle' ? '自分自身から計算されています' : '値の種類が違います'),
+  calculatedSaved: (name) => `${name}を保存しました。`,
+  calculatedRemoved: (name) => `${name}を削除しました。`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: '選択',
   selectAll: 'すべての行を選択',
   selectRow: '行を選択',
@@ -179,6 +216,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'ピボットの設定',
   zone: (zone) => ({ fields: 'フィールド', rows: '行', columns: '列', values: '値' })[zone],
   toolbar: (zone) => `${zone}の操作`,

@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -46,7 +47,43 @@ const relativeDates = relativeText({
   span: (from, to) => `Zeitraum: ${from} bis ${to}`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => 'Schreiben Sie eine Formel, zum Beispiel [Preis] * 2',
+  syntax: (text) => text ? `„${text}“ passt hier nicht` : 'Die Formel ist noch nicht fertig',
+  column: (text) => `Es gibt keine Spalte ${text}`,
+  function: (text) => `Es gibt keine Funktion „${text}“`,
+  arguments: (text) => `${text} hat zu wenige oder zu viele Werte`,
+  circle: (text) => `${text} wird aus dieser Spalte berechnet`,
+  total: (text) => `„${text}“ geht nur in einer Pivot-Tabelle`,
+  single: (text) => `${text} braucht eine Zusammenfassung, wie in sum(${text})`,
+  size: () => 'Die Formel ist zu lang',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: 'Berechnete Spalte hinzufügen',
+  editCalculated: 'Formel bearbeiten',
+  removeCalculated: 'Berechnete Spalte entfernen',
+  addCalculatedValue: 'Berechneten Wert hinzufügen',
+  calculatedValues: 'Berechnete Werte',
+  calculatedColumn: (formula) => `Berechnet: ${formula}`,
+  formulaName: 'Bezeichnung',
+  formula: 'Formel',
+  formulaTotal: 'Gesamtwert',
+  noTotal: 'Keiner',
+  fromTotals: 'Formel aus den Gesamtwerten',
+  suggestions: 'Spalten und Funktionen',
+  saveFormula: 'Speichern',
+  cancelFormula: 'Abbrechen',
+  deleteFormula: 'Entfernen',
+  firstRow: (value) => `Erste Zeile: ${value}`,
+  formulaComplete: 'Die Formel ist vollständig',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (Zeichen ${from + 1})`,
+  formulaFault: (fault, column) => (fault === 'column' ? `Keine Spalte „${column}“` : fault === 'circle' ? 'Aus sich selbst berechnet' : 'Falsche Art von Wert'),
+  calculatedSaved: (name) => `${name} gespeichert.`,
+  calculatedRemoved: (name) => `${name} entfernt.`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: 'Auswählen',
   selectAll: 'Alle Zeilen auswählen',
   selectRow: 'Zeile auswählen',
@@ -190,6 +227,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'Pivot-Einstellungen',
   zone: (zone) => ({ fields: 'Felder', rows: 'Zeilen', columns: 'Spalten', values: 'Werte' })[zone],
   toolbar: (zone) => `Aktionen für ${zone}`,

@@ -180,6 +180,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     flashChanges: { type: Boolean },
     /** Notes on single cells: pass `gridNotes`, made once. See `GridOptions.notes`. A change recreates the grid. */
     notes: { type: Function as PropType<GridOptions<AnyRecord>['notes']> },
+    /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
+    calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
@@ -311,6 +313,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     calendarSystem: { type: String },
     /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
     moreValues: { type: Boolean },
+    /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
+    calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
     /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<PivotPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },

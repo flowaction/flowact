@@ -1924,7 +1924,7 @@ export declare class SplitButton {
 }
 
 export declare class Stack {
-    readonly direction: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<"row" | "column"> | undefined>;
+    readonly direction: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<"column" | "row"> | undefined>;
     readonly gap: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<import("@flowact/ui").Gap> | undefined>;
     readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | "baseline" | undefined>;
     readonly justify: import("@angular/core").InputSignal<"end" | "center" | "between" | undefined>;

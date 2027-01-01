@@ -6,6 +6,7 @@
  * every edit queued after it, and drops them from undo history. A save that answers with `refused`
  * rolls back only the records it names and the edits queued for them; the rest of the queue is saved.
  */
+import type { CalculatedField, CalculatedSupport, Expression } from './expression.ts';
 import type { Instant, WallRange } from '@flowact/recurrence';
 import type { FieldChange } from './changes.ts';
 import type { AggregateFn, Aggregates, Scalar } from './rows.ts';
@@ -137,6 +138,8 @@ export interface PivotRequest {
   /** Records that pass its filters; its sort is unused. Without it, every record the provider serves. */
   readonly query?: ServerQuery;
   readonly aggregates: readonly FieldAggregate[];
+  /** Calculated values: an expression over aggregates of a cell's records, under `key` in the result's `aggregates`. Present only when `QuerySupport.calculated` takes them. */
+  readonly formulas?: readonly { readonly key: string; readonly expression: Expression }[];
   readonly signal: AbortSignal;
 }
 
@@ -227,6 +230,11 @@ export interface ServerQuery {
   readonly group?: readonly GroupItem[];
   /** Records are asked for as a tree, a branch at a time. Present only when `QuerySupport.tree` is true. */
   readonly tree?: true;
+  /**
+   * The calculated columns the rest of the query names, each after those it is made of. Present only when
+   * `QuerySupport.calculated` takes every one of them.
+   */
+  readonly calculated?: readonly CalculatedField[];
 }
 
 /** One group of a server's answer: a row that opens into the rows below it. */
@@ -308,6 +316,8 @@ export interface QuerySupport {
   readonly group?: GroupSupport;
   /** The server answers records a branch at a time (`ServerQuery.tree`). */
   readonly tree?: boolean;
+  /** What the server does with `ServerQuery.calculated`. Without it nothing is sorted, filtered or grouped by a calculated column. */
+  readonly calculated?: CalculatedSupport;
 }
 
 /** What a server groups rows by. */

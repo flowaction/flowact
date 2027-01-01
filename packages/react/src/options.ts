@@ -162,6 +162,7 @@ export const GRID = {
   rowNumbers: 'recreate',
   flashChanges: 'recreate',
   notes: 'recreate',
+  calculatedColumns: 'recreate',
   groupTotals: 'recreate',
   autoHeight: 'recreate',
   pinnedRows: 'setter',
@@ -203,6 +204,7 @@ export const PIVOT_PANEL = {
   locale: 'recreate',
   calendarSystem: 'recreate',
   moreValues: 'recreate',
+  calculatedColumns: 'recreate',
   messages: 'recreate',
   icons: 'recreate',
 } as const satisfies Table<PivotPanelOptions<unknown>>;
@@ -228,6 +230,7 @@ export const GANTT = {
   treeColumn: 'recreate',
   headerFilters: 'recreate',
   columnState: 'setter',
+  calculatedColumns: 'recreate',
   onColumnStateChange: 'callback',
   selection: 'setter',
   onSelectionChange: 'callback',
