@@ -5,9 +5,9 @@ Public surface of the package's `.` export, generated from its declarations with
 ```ts
 export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type ClipboardOptions, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxManyProps, type ComboboxMessages, type ComboboxOneProps, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type ContentsItem, type CopyButtonMessages, type CopyButtonProps, type CopyState, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type ElementSize, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FloatingPanelMessages, type FloatingPanelProps, type FloatingPlace, type FocusTarget, type FormActions, type FormErrors, type FormHandle, type FormLink, type FormOptions, type FormProps, type FormRow, type FormRows, type FormStatus, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenActions, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectManyProps, type SelectMessages, type SelectOneProps, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TableOfContentsProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TourMessages, type TourProps, type TourStep, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
 
-export declare function Accordion({ value, defaultValue, onChange, multiple, collapsible, disabled, variant, headingLevel, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: AccordionProps & Native<AccordionProps>): import("react").JSX.Element;
+export declare const Accordion: ({ value, defaultValue, onChange, multiple, collapsible, disabled, variant, headingLevel, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: AccordionProps & Native<AccordionProps>) => import("react").JSX.Element;
 
-export declare function AccordionItem({ value, label, disabled, className, children, ...rest }: AccordionItemProps & Native<AccordionItemProps>): import("react").JSX.Element;
+export declare const AccordionItem: ({ value, label, disabled, className, children, ...rest }: AccordionItemProps & Native<AccordionItemProps>) => import("react").JSX.Element;
 
 export declare const Alert: import("./part.tsx").PartComponent<{
     tone?: Exclude<import("@flowact/ui").Tone, "primary">;
@@ -18,10 +18,10 @@ export declare const AlertActions: import("./part.tsx").PartComponent<object, "d
 
 export declare const AlertDescription: import("./part.tsx").PartComponent<object, "div">;
 
-export declare function AlertDialog({ trigger, children, media, title, description, size, tone, onConfirm, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: AlertDialogProps & TriggerProps & OverlayAttributes & {
+export declare const AlertDialog: ({ trigger, children, media, title, description, size, tone, onConfirm, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: AlertDialogProps & TriggerProps & OverlayAttributes & {
     children?: ReactNode;
     media?: ReactNode;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const AlertTitle: import("./part.tsx").PartComponent<object, "div">;
 
@@ -29,20 +29,20 @@ export declare const AspectRatio: import("./part.tsx").PartComponent<{
     ratio?: "1/1" | "4/3" | "3/4" | "16/9" | "21/9";
 }, "div">;
 
-export declare function Attachment({ name, detail, src, icon, state, progress, size, orientation, href, messages, onOpen, onRemove, className, children, ref, ...rest }: AttachmentProps & {
+export declare const Attachment: ({ name, detail, src, icon, state, progress, size, orientation, href, messages, onOpen, onRemove, className, children, ref, ...rest }: AttachmentProps & {
     onOpen?: () => void;
     onRemove?: () => void;
     children?: ReactNode;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
 export declare const AttachmentGroup: import("./part.tsx").PartComponent<{
     wrap?: boolean;
     label?: string;
 }, "div">;
 
-export declare function Avatar({ name, src, initials, size, status, decorative, delay, messages, className, ref, children, ...rest }: AvatarProps & Native<'span', AvatarProps>): import("react").JSX.Element;
+export declare const Avatar: ({ name, src, initials, size, status, decorative, delay, messages, className, ref, children, ...rest }: AvatarProps & Native<"span", AvatarProps>) => import("react").JSX.Element;
 
-export declare function AvatarGroup({ items, max, total, size, label, messages, className, ref, ...rest }: AvatarGroupProps & Omit<Native<'div', AvatarGroupProps>, 'children'>): import("react").JSX.Element;
+export declare const AvatarGroup: ({ items, max, total, size, label, messages, className, ref, ...rest }: AvatarGroupProps & Omit<Native<"div", AvatarGroupProps>, "children">) => import("react").JSX.Element;
 
 export declare const Badge: import("./part.tsx").PartComponent<{
     tone?: import("@flowact/ui").Tone;
@@ -79,10 +79,10 @@ export declare const BubbleReactions: import("./part.tsx").PartComponent<{
     label?: string;
 }, "div">;
 
-export declare function Button({ children, className, ref, onPress, onClick, variant, size, tone, type, disabled, loading, label, ...rest }: ButtonProps & {
+export declare const Button: ({ children, className, ref, onPress, onClick, variant, size, tone, type, disabled, loading, label, ...rest }: ButtonProps & {
     label?: string;
     onPress?: () => void;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
 export declare const ButtonGroup: import("./part.tsx").PartComponent<{
     orientation?: "horizontal" | "vertical";
@@ -118,25 +118,25 @@ export declare const CardMedia: import("./part.tsx").PartComponent<object, "img"
 
 export declare const CardTitle: import("./part.tsx").PartComponent<object, "h3">;
 
-export declare function Carousel<T>({ items, label, itemLabel, page, defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages, className, ref, children, ...rest }: CarouselProps<T> & Native & {
+export declare const Carousel: <T>({ items, label, itemLabel, page, defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages, className, ref, children, ...rest }: CarouselProps<T> & Native & {
     children: (item: T, index: number) => ReactNode;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const Checkbox: (props: CheckboxAll) => React.JSX.Element;
 
-export declare function CheckboxGroup({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages, className, ref, ...rest }: CheckboxGroupProps & Native<'div', CheckboxGroupProps>): import("react").JSX.Element;
+export declare const CheckboxGroup: ({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages, className, ref, ...rest }: CheckboxGroupProps & Native<"div", CheckboxGroupProps>) => import("react").JSX.Element;
 
 export declare const Code: import("./part.tsx").PartComponent<object, "code">;
 
-export declare function CodeBlock({ code, title, language, tokens, html, lineNumbers, startLine, highlight, added, removed, wrap, maxRows, size, tone, copy, messages, actions, className, ref, ...rest }: CodeBlockProps & {
+export declare const CodeBlock: ({ code, title, language, tokens, html, lineNumbers, startLine, highlight, added, removed, wrap, maxRows, size, tone, copy, messages, actions, className, ref, ...rest }: CodeBlockProps & {
     actions?: ReactNode;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
-export declare function Collapsible({ label, open, defaultOpen, onOpenChange, disabled, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: CollapsibleProps & Native<CollapsibleProps>): import("react").JSX.Element;
+export declare const Collapsible: ({ label, open, defaultOpen, onOpenChange, disabled, icon, iconPosition, keepMounted, hiddenUntilFound, className, ref, children, ...rest }: CollapsibleProps & Native<CollapsibleProps>) => import("react").JSX.Element;
 
-export declare function ColorModeSwitch({ value, defaultValue, onChange, modes, iconOnly, messages, target, size, ...rest }: ColorModeSwitchProps & Omit<ComponentPropsWithRef<'div'>, (typeof COLOR_MODE_PROPS)[number] | 'children'>): import("react").JSX.Element;
+export declare const ColorModeSwitch: ({ value, defaultValue, onChange, modes, iconOnly, messages, target, size, ...rest }: ColorModeSwitchProps & Omit<ComponentPropsWithRef<"div">, (typeof COLOR_MODE_PROPS)[number] | "children">) => import("react").JSX.Element;
 
-export declare function ColorPicker({ value, defaultValue, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: ColorPickerProps & Changes & Native): import("react").JSX.Element;
+export declare const ColorPicker: ({ value, defaultValue, onChange, onChangeEnd, format, alpha, swatches, inline, clearable, eyeDropper, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: ColorPickerProps & Changes & Native) => import("react").JSX.Element;
 
 export declare const Column: import("./part.tsx").PartComponent<{
     span?: import("@flowact/ui").Responsive<import("@flowact/ui").Columns>;
@@ -147,13 +147,13 @@ export declare const Columns: import("./part.tsx").PartComponent<{
     gap?: import("@flowact/ui").Responsive<import("@flowact/ui").Gap>;
 }, "div">;
 
-export declare function Combobox(props: ComboboxProps & Native): import("react").JSX.Element;
+export declare const Combobox: (props: ComboboxProps & Native) => import("react").JSX.Element;
 
-export declare function Command({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, footer, className, ...rest }: CommandProps & Slots & Native): import("react").JSX.Element;
+export declare const Command: ({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, footer, className, ...rest }: CommandProps & Slots & Native) => import("react").JSX.Element;
 
-export declare function CommandDialog({ trigger, shortcut, closeOnSelect, open, defaultOpen, onOpenChange, onSelect, ...rest }: CommandDialogProps & Slots & Native & {
+export declare const CommandDialog: ({ trigger, shortcut, closeOnSelect, open, defaultOpen, onOpenChange, onSelect, ...rest }: CommandDialogProps & Slots & Native & {
     trigger?: ReactElement;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const Container: import("./part.tsx").PartComponent<{
     size?: "sm" | "md" | "lg" | "full";
@@ -161,9 +161,9 @@ export declare const Container: import("./part.tsx").PartComponent<{
 
 export declare const ContextMenu: (props: Omit<MenuProps, "side" | "align" | "sideOffset"> & Slots) => import("react").JSX.Element;
 
-export declare function CopyButton({ value, variant, size, disabled, showLabel, messages, onCopy, className, onClick, ref, ...rest }: CopyButtonProps & {
+export declare const CopyButton: ({ value, variant, size, disabled, showLabel, messages, onCopy, className, onClick, ref, ...rest }: CopyButtonProps & {
     onCopy?: (done: boolean) => void;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
 export declare const DataList: import("./part.tsx").PartComponent<{
     orientation?: "horizontal" | "vertical";
@@ -185,7 +185,7 @@ export declare const Dialog: (props: DialogProps & Slots) => import("react").JSX
 
 export declare function Direction({ dir, className, children, ...rest }: DirectionProps & Omit<ComponentPropsWithRef<'div'>, 'dir' | 'ref'>): import("react").JSX.Element;
 
-export declare function Drawer({ trigger, children, footer, title, hideTitle, description, side, size, snapPoints, snapPoint, defaultSnapPoint, onSnapPointChange, modalAbove, handle, closeButton, closeOnOutsidePress, dismissible, onDismissAttempt, modal, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: DrawerProps & Slots): import("react").JSX.Element;
+export declare const Drawer: ({ trigger, children, footer, title, hideTitle, description, side, size, snapPoints, snapPoint, defaultSnapPoint, onSnapPointChange, modalAbove, handle, closeButton, closeOnOutsidePress, dismissible, onDismissAttempt, modal, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: DrawerProps & Slots) => import("react").JSX.Element;
 
 export declare const DropdownMenu: (props: MenuProps & Slots) => import("react").JSX.Element;
 
@@ -220,32 +220,32 @@ export declare const EventTimelineTime: import("./part.tsx").PartComponent<objec
 
 export declare const EventTimelineTitle: import("./part.tsx").PartComponent<object, "div">;
 
-export declare function Field({ label, description, error, name, required, disabled, invalid, orientation, count, messages, className, children, ref, ...rest }: Omit<FieldProps, 'label' | 'description'> & Text & Omit<ComponentPropsWithRef<'div'>, keyof FieldProps>): import("react").JSX.Element;
+export declare const Field: ({ label, description, error, name, required, disabled, invalid, orientation, count, messages, className, children, ref, ...rest }: Omit<FieldProps, "label" | "description"> & Text & Omit<ComponentPropsWithRef<"div">, keyof FieldProps>) => import("react").JSX.Element;
 
 export declare const FieldGroup: import("./part.tsx").PartComponent<object, "div">;
 
-export declare function FieldSet({ legend, description, disabled, className, children, ref, ...rest }: Omit<FieldSetProps, 'legend' | 'description'> & {
+export declare const FieldSet: ({ legend, description, disabled, className, children, ref, ...rest }: Omit<FieldSetProps, "legend" | "description"> & {
     legend: ReactNode;
     description?: ReactNode;
-} & Omit<ComponentPropsWithRef<'fieldset'>, keyof FieldSetProps>): import("react").JSX.Element;
+} & Omit<ComponentPropsWithRef<"fieldset">, keyof FieldSetProps>) => import("react").JSX.Element;
 
-export declare function FileUpload({ value, defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant, list, preview, fileStatus, description, name, form, required, disabled, messages, className, id, ref, ...rest }: FileUploadProps & Changes & Native): import("react").JSX.Element;
+export declare const FileUpload: ({ value, defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant, list, preview, fileStatus, description, name, form, required, disabled, messages, className, id, ref, ...rest }: FileUploadProps & Changes & Native) => import("react").JSX.Element;
 
-export declare function FloatingPanel({ children, defaultPlace, onPlaceChangeEnd, resizable, minWidth, minHeight, messages, ...rest }: FloatingPanelProps & TriggerProps & OverlayAttributes & {
+export declare const FloatingPanel: ({ children, defaultPlace, onPlaceChangeEnd, resizable, minWidth, minHeight, messages, ...rest }: FloatingPanelProps & TriggerProps & OverlayAttributes & {
     children?: OverlayContent;
     footer?: OverlayContent;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
-export declare function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>): import("react").JSX.Element;
+export declare const Form: <Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<"form">, keyof FormProps>) => import("react").JSX.Element;
 
 export declare const Heading: import("./part.tsx").PartComponent<{
     size?: 1 | 2 | 3 | 4;
 }, "h2">;
 
-export declare function HoverCard({ trigger, children, side, align, sideOffset, delay, closeDelay, arrow, disabled, open, defaultOpen, onOpenChange, className, ...rest }: HoverCardProps & OverlayAttributes & {
+export declare const HoverCard: ({ trigger, children, side, align, sideOffset, delay, closeDelay, arrow, disabled, open, defaultOpen, onOpenChange, className, ...rest }: HoverCardProps & OverlayAttributes & {
     trigger: ReactElement;
     children?: ReactNode;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const Icon: import("./part.tsx").PartComponent<{
     size?: "sm" | "md" | "lg" | "xl";
@@ -257,19 +257,19 @@ export declare const IconButton: (props: IconButtonProps & {
     onPress?: () => void;
 } & Native) => React.JSX.Element;
 
-export declare function Image({ src, alt, fallbackSrc, ratio, fit, shape, placeholder, fallback, className, ref, ...rest }: ImageProps & Native & {
+export declare const Image: ({ src, alt, fallbackSrc, ratio, fit, shape, placeholder, fallback, className, ref, ...rest }: ImageProps & Native & {
     placeholder?: ReactNode;
     fallback?: ReactNode;
     ref?: React.Ref<HTMLSpanElement>;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
-export declare function Indicator({ label, count, max, showZero, tone, size, position, shape, visible, className, ref, children, ...rest }: IndicatorProps & Native): import("react").JSX.Element;
+export declare const Indicator: ({ label, count, max, showZero, tone, size, position, shape, visible, className, ref, children, ...rest }: IndicatorProps & Native) => import("react").JSX.Element;
 
-export declare function Input({ size, invalid, value, defaultValue, onChange, className, ref, ...rest }: InputProps & Changes & Native<'input', InputProps>): import("react").JSX.Element;
+export declare const Input: ({ size, invalid, value, defaultValue, onChange, className, ref, ...rest }: InputProps & Changes & Native<"input", InputProps>) => import("react").JSX.Element;
 
-export declare function InputClear({ messages, className, ...rest }: InputClearProps & Native<'button', InputClearProps>): import("react").JSX.Element;
+export declare const InputClear: ({ messages, className, ...rest }: InputClearProps & Native<"button", InputClearProps>) => import("react").JSX.Element;
 
-export declare function InputGroup({ size, className, ref, ...rest }: InputGroupProps & Native<'div', InputGroupProps>): import("react").JSX.Element;
+export declare const InputGroup: ({ size, className, ref, ...rest }: InputGroupProps & Native<"div", InputGroupProps>) => import("react").JSX.Element;
 
 export declare const InputGroupAddon: import("./part.tsx").PartComponent<{
     block?: boolean;
@@ -307,9 +307,9 @@ export declare const Kbd: import("./part.tsx").PartComponent<object, "kbd">;
 
 export declare const KbdGroup: import("./part.tsx").PartComponent<object, "kbd">;
 
-export declare function Label({ required, className, ref, ...rest }: {
+export declare const Label: ({ required, className, ref, ...rest }: {
     required?: boolean;
-} & ComponentPropsWithRef<'label'>): import("react").JSX.Element;
+} & ComponentPropsWithRef<"label">) => import("react").JSX.Element;
 
 export declare const Link: import("./part.tsx").PartComponent<{
     underline?: "always" | "hover" | "none";
@@ -321,17 +321,17 @@ export declare const Marker: import("./part.tsx").PartComponent<{
     live?: "polite" | "assertive";
 }, "div">;
 
-export declare function MaskedInput({ mask, value, defaultValue, ref, ...rest }: MaskedInputProps & {
+export declare const MaskedInput: ({ mask, value, defaultValue, ref, ...rest }: MaskedInputProps & {
     onChange?: (value: string) => void;
-} & Omit<ComponentPropsWithRef<'input'>, keyof MaskedInputProps | 'onChange'>): import("react").JSX.Element;
+} & Omit<ComponentPropsWithRef<"input">, keyof MaskedInputProps | "onChange">) => import("react").JSX.Element;
 
-export declare function Mention({ items, trigger, loading, messages, onSearch, onMention, className, ...rest }: MentionProps & MentionEvents & {
+export declare const Mention: ({ items, trigger, loading, messages, onSearch, onMention, className, ...rest }: MentionProps & MentionEvents & {
     onChange?: (value: string) => void;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
-export declare function Menubar({ menus, label, orientation, loop, disabled, onSelect, renderItem, linkAs, className, ref, ...rest }: MenubarProps & Slots & Omit<ComponentPropsWithRef<'div'>, keyof MenubarProps | 'children'> & {
+export declare const Menubar: ({ menus, label, orientation, loop, disabled, onSelect, renderItem, linkAs, className, ref, ...rest }: MenubarProps & Slots & Omit<ComponentPropsWithRef<"div">, keyof MenubarProps | "children"> & {
     [data: `data-${string}`]: unknown;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const Message: import("./part.tsx").PartComponent<{
     side?: import("@flowact/ui").Side;
@@ -359,7 +359,7 @@ export declare const MessageHeader: import("./part.tsx").PartComponent<object, "
 
 export declare const MessageName: import("./part.tsx").PartComponent<object, "span">;
 
-export declare function MessageScroller({ follow, onReachStart, messages, className, children, ref, ...rest }: MessageScrollerProps & Native): import("react").JSX.Element;
+export declare const MessageScroller: ({ follow, onReachStart, messages, className, children, ref, ...rest }: MessageScrollerProps & Native) => import("react").JSX.Element;
 
 export declare const MessageStatus: import("./part.tsx").PartComponent<{
     tone?: "danger";
@@ -370,23 +370,23 @@ export declare const MessageTime: import("./part.tsx").PartComponent<object, "ti
 
 export declare const MonthPicker: (props: MonthPickerProps & DateNative) => React.JSX.Element;
 
-export declare function NativeSelect({ items, value, defaultValue, placeholder, size, invalid, onChange, className, ref, ...rest }: NativeSelectProps & {
+export declare const NativeSelect: ({ items, value, defaultValue, placeholder, size, invalid, onChange, className, ref, ...rest }: NativeSelectProps & {
     onChange?: (value: string) => void;
-} & Omit<ComponentPropsWithRef<'select'>, keyof NativeSelectProps | 'onChange' | 'children' | 'multiple'>): import("react").JSX.Element;
+} & Omit<ComponentPropsWithRef<"select">, keyof NativeSelectProps | "onChange" | "children" | "multiple">) => import("react").JSX.Element;
 
 export type NavigationLink = Link<ReactNode>;
 
-export declare function NavigationMenu({ items, label, value, onNavigate, orientation, collapseBelow, openOnHover, delay, closeDelay, align, indicator, messages, renderPanel, linkAs, className, ref, ...rest }: NavigationMenuProps<ReactNode> & Slots & Omit<ComponentPropsWithRef<'nav'>, keyof NavigationMenuProps | 'children'> & {
+export declare const NavigationMenu: ({ items, label, value, onNavigate, orientation, collapseBelow, openOnHover, delay, closeDelay, align, indicator, messages, renderPanel, linkAs, className, ref, ...rest }: NavigationMenuProps<ReactNode> & Slots & Omit<ComponentPropsWithRef<"nav">, keyof NavigationMenuProps | "children"> & {
     [data: `data-${string}`]: unknown;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export type NavigationMenuItem = Item<ReactNode>;
 
-export declare function NavigationMenuLink({ value, label, description, icon, as, className, onClick, children, ...rest }: LinkProps): import("react").JSX.Element;
+export declare const NavigationMenuLink: ({ value, label, description, icon, as, className, onClick, children, ...rest }: LinkProps) => import("react").JSX.Element;
 
-export declare function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper, wheel, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: NumberInputProps & Changes & Native): import("react").JSX.Element;
+export declare const NumberInput: ({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper, wheel, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: NumberInputProps & Changes & Native) => import("react").JSX.Element;
 
-export declare function OtpInput({ value, defaultValue, onChange, onComplete, length, groups, separator, pattern, masked, placeholder, size, autoComplete, name, form, required, disabled, readOnly, invalid, className, ref, ...rest }: OtpInputProps & Changes & Native): import("react").JSX.Element;
+export declare const OtpInput: ({ value, defaultValue, onChange, onComplete, length, groups, separator, pattern, masked, placeholder, size, autoComplete, name, form, required, disabled, readOnly, invalid, className, ref, ...rest }: OtpInputProps & Changes & Native) => import("react").JSX.Element;
 
 export type OverlayContent = ReactNode | ((close: () => void) => ReactNode);
 
@@ -394,47 +394,47 @@ export declare function Pagination({ page, defaultPage, onPageChange, total, pag
     onPageChange?: (page: number) => void;
 } & Native): import("react").JSX.Element;
 
-export declare function PasswordInput({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages, className, ref, ...rest }: PasswordInputProps & Changes & {
+export declare const PasswordInput: ({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages, className, ref, ...rest }: PasswordInputProps & Changes & {
     onVisibleChange?: (visible: boolean) => void;
-} & Native<'input', PasswordInputProps>): import("react").JSX.Element;
+} & Native<"input", PasswordInputProps>) => import("react").JSX.Element;
 
-export declare function Popover({ trigger, children, title, description, side, align, sideOffset, arrow, anchor, width, modal, closeButton, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: PopoverProps & Named & TriggerProps & OverlayAttributes & {
+export declare const Popover: ({ trigger, children, title, description, side, align, sideOffset, arrow, anchor, width, modal, closeButton, initialFocus, finalFocus, messages, open, defaultOpen, onOpenChange, className, ...rest }: PopoverProps & Named & TriggerProps & OverlayAttributes & {
     children?: OverlayContent;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
-export declare function Progress({ label, value, max, tone, size, hideLabel, showValue, formatValue, className, ref, ...native }: ProgressProps & Native): import("react").JSX.Element;
+export declare const Progress: ({ label, value, max, tone, size, hideLabel, showValue, formatValue, className, ref, ...native }: ProgressProps & Native) => import("react").JSX.Element;
 
-export declare function ProgressCircle({ label, value, max, tone, size, thickness, showValue, formatValue, className, ref, children, ...rest }: ProgressCircleProps & Native): import("react").JSX.Element;
+export declare const ProgressCircle: ({ label, value, max, tone, size, thickness, showValue, formatValue, className, ref, children, ...rest }: ProgressCircleProps & Native) => import("react").JSX.Element;
 
-export declare function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & {
+export declare const PromptInput: ({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & {
     children?: ReactNode;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
 export declare const Prose: import("./part.tsx").PartComponent<object, "div">;
 
-export declare function Questionnaire({ questions, layout, value, defaultValue, onChange, step, defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages, className, ref, ...rest }: QuestionnaireProps & Native): import("react").JSX.Element;
+export declare const Questionnaire: ({ questions, layout, value, defaultValue, onChange, step, defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages, className, ref, ...rest }: QuestionnaireProps & Native) => import("react").JSX.Element;
 
-export declare function RadioGroup({ items, value, defaultValue, onChange, label, description, orientation, size, variant, className, ref, ...rest }: RadioGroupProps & Native<'div', RadioGroupProps>): import("react").JSX.Element;
+export declare const RadioGroup: ({ items, value, defaultValue, onChange, label, description, orientation, size, variant, className, ref, ...rest }: RadioGroupProps & Native<"div", RadioGroupProps>) => import("react").JSX.Element;
 
-export declare function Rating({ value, defaultValue, onChange, icon, max, step, clearable, size, name, form, required, disabled, readOnly, messages, className, ref, ...rest }: RatingProps & Changes & Native): import("react").JSX.Element;
+export declare const Rating: ({ value, defaultValue, onChange, icon, max, step, clearable, size, name, form, required, disabled, readOnly, messages, className, ref, ...rest }: RatingProps & Changes & Native) => import("react").JSX.Element;
 
-export declare function Resizable({ sizes, defaultSizes, onSizesChange, onSizesChangeEnd, orientation, disabled, step, largeStep, autoSaveId, className, ref, ...rest }: ResizableProps & Native<ResizableProps>): import("react").JSX.Element;
+export declare const Resizable: ({ sizes, defaultSizes, onSizesChange, onSizesChangeEnd, orientation, disabled, step, largeStep, autoSaveId, className, ref, ...rest }: ResizableProps & Native<ResizableProps>) => import("react").JSX.Element;
 
 export declare const ResizableHandle: ({ label, grip, className, ...rest }: ResizableHandleProps & Omit<Native<ResizableHandleProps>, "children">) => import("react").JSX.Element;
 
 export declare const ResizablePanel: ({ className, ...rest }: ResizablePanelProps & Native<ResizablePanelProps>) => import("react").JSX.Element;
 
-export declare function ScrollArea({ axis, scrollbars, hideDelay, stickToEnd, fade, label, onScroll, className, children, ...rest }: ScrollAreaProps & {
+export declare const ScrollArea: ({ axis, scrollbars, hideDelay, stickToEnd, fade, label, onScroll, className, children, ...rest }: ScrollAreaProps & {
     onScroll?: UIEventHandler<HTMLDivElement>;
-} & Omit<ComponentPropsWithRef<'div'>, 'onScroll'> & {
+} & Omit<ComponentPropsWithRef<"div">, "onScroll"> & {
     [data: `data-${string}`]: unknown;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
-export declare function SearchInput({ onSearch, delay, loading, clearable, messages, size, className, onChange, onKeyDown, ...rest }: SearchInputProps & {
+export declare const SearchInput: ({ onSearch, delay, loading, clearable, messages, size, className, onChange, onKeyDown, ...rest }: SearchInputProps & {
     onChange?: (value: string) => void;
-} & Omit<ComponentPropsWithRef<'input'>, keyof SearchInputProps | 'onChange' | 'type'>): import("react").JSX.Element;
+} & Omit<ComponentPropsWithRef<"input">, keyof SearchInputProps | "onChange" | "type">) => import("react").JSX.Element;
 
-export declare function Select(props: SelectProps & Native): import("react").JSX.Element;
+export declare const Select: (props: SelectProps & Native) => import("react").JSX.Element;
 
 export declare const Separator: import("./part.tsx").PartComponent<{
     orientation?: "horizontal" | "vertical";
@@ -446,7 +446,7 @@ export declare const Sheet: (props: SheetProps & Slots) => import("react").JSX.E
 
 export declare const Shimmer: import("./part.tsx").PartComponent<object, "span">;
 
-export declare function Sidebar({ items, label, value, onNavigate, side, variant, collapse, open, defaultOpen, onOpenChange, expanded, defaultExpanded, onExpandedChange, resizable, width, defaultWidth, onWidthChange, minWidth, maxWidth, sheetBelow, shortcut, loading, messages, header, footer, extra, linkAs, className, style, children, ...rest }: SidebarProps<ReactNode> & Slots & Native): import("react").JSX.Element;
+export declare const Sidebar: ({ items, label, value, onNavigate, side, variant, collapse, open, defaultOpen, onOpenChange, expanded, defaultExpanded, onExpandedChange, resizable, width, defaultWidth, onWidthChange, minWidth, maxWidth, sheetBelow, shortcut, loading, messages, header, footer, extra, linkAs, className, style, children, ...rest }: SidebarProps<ReactNode> & Slots & Native) => import("react").JSX.Element;
 
 export type SidebarEntry = Entry<ReactNode>;
 
@@ -454,11 +454,11 @@ export type SidebarGroup = Group<ReactNode>;
 
 export type SidebarItem = Item<ReactNode>;
 
-export declare function SidebarTrigger({ side, label, onPress, children, ...rest }: Omit<ButtonProps, 'type'> & {
-    side?: 'start' | 'end';
+export declare const SidebarTrigger: ({ side, label, onPress, children, ...rest }: Omit<ButtonProps, "type"> & {
+    side?: "start" | "end";
     label?: string;
     onPress?: () => void;
-} & Omit<ComponentPropsWithRef<'button'>, 'onClick' | 'type'>): import("react").JSX.Element | null;
+} & Omit<ComponentPropsWithRef<"button">, "onClick" | "type">) => import("react").JSX.Element | null;
 
 export declare const Skeleton: import("./part.tsx").PartComponent<{
     shape?: "text" | "circle";
@@ -479,9 +479,9 @@ export declare const Spinner: import("./part.tsx").PartComponent<{
     label?: string;
 }, "span">;
 
-export declare function SplitButton({ items, onSelect, menuDisabled, messages, side, align, sideOffset, open, defaultOpen, onOpenChange, className, ...button }: SplitButtonProps & {
+export declare const SplitButton: ({ items, onSelect, menuDisabled, messages, side, align, sideOffset, open, defaultOpen, onOpenChange, className, ...button }: SplitButtonProps & {
     onPress?: () => void;
-} & Omit<ComponentPropsWithRef<'button'>, keyof SplitButtonProps>): import("react").JSX.Element;
+} & Omit<ComponentPropsWithRef<"button">, keyof SplitButtonProps>) => import("react").JSX.Element;
 
 export declare const Stack: import("./part.tsx").PartComponent<{
     direction?: import("@flowact/ui").Responsive<"row" | "column">;
@@ -510,27 +510,27 @@ export declare const StatValue: import("./part.tsx").PartComponent<object, "dd">
 
 export type StepItem = Item<ReactNode>;
 
-export declare function StepPanel({ value, className, ...rest }: {
+export declare const StepPanel: ({ value, className, ...rest }: {
     value: string;
 } & Native<{
     value: string;
-}>): import("react").JSX.Element;
+}>) => import("react").JSX.Element;
 
-export declare function Stepper({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>): import("react").JSX.Element;
+export declare const Stepper: ({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>) => import("react").JSX.Element;
 
-export declare function Switch({ checked, defaultChecked, onChange, icons, loading, readOnly, label, description, size, variant, children, className, id, ref, ...rest }: SwitchAll): import("react").JSX.Element;
+export declare const Switch: ({ checked, defaultChecked, onChange, icons, loading, readOnly, label, description, size, variant, children, className, id, ref, ...rest }: SwitchAll) => import("react").JSX.Element;
 
 export type TabItem = Item<ReactNode>;
 
-export declare function TabNav({ items, label, value, onNavigate, variant, size, className, ref, ...rest }: TabNavProps<ReactNode> & Omit<Native<'nav', TabNavProps>, 'children'>): import("react").JSX.Element;
+export declare const TabNav: ({ items, label, value, onNavigate, variant, size, className, ref, ...rest }: TabNavProps<ReactNode> & Omit<Native<"nav", TabNavProps>, "children">) => import("react").JSX.Element;
 
 export type TabNavItem = NavItem<ReactNode>;
 
-export declare function TabPanel({ value, className, ...rest }: {
+export declare const TabPanel: ({ value, className, ...rest }: {
     value: string;
-} & Native<'div', {
+} & Native<"div", {
     value: string;
-}>): import("react").JSX.Element;
+}>) => import("react").JSX.Element;
 
 export declare const Table: import("./part.tsx").PartComponent<{
     size?: "sm" | "md";
@@ -565,11 +565,11 @@ export declare const TableScroll: import("./part.tsx").PartComponent<{
     label?: string;
 }, "div">;
 
-export declare function Tabs({ items, label, value, defaultValue, onChange, orientation, activation, keepMounted, loop, variant, size, className, ref, children, ...rest }: TabsProps<ReactNode> & Native<'div', TabsProps>): import("react").JSX.Element;
+export declare const Tabs: ({ items, label, value, defaultValue, onChange, orientation, activation, keepMounted, loop, variant, size, className, ref, children, ...rest }: TabsProps<ReactNode> & Native<"div", TabsProps>) => import("react").JSX.Element;
 
-export declare function Tag({ label, icon, tone, variant, size, removable, onRemove, selectable, selected, defaultSelected, onChange, disabled, messages, className, ref, onKeyDown, ...rest }: TagProps<ReactNode> & Native): import("react").JSX.Element;
+export declare const Tag: ({ label, icon, tone, variant, size, removable, onRemove, selectable, selected, defaultSelected, onChange, disabled, messages, className, ref, onKeyDown, ...rest }: TagProps<ReactNode> & Native) => import("react").JSX.Element;
 
-export declare function TagsInput({ className, ...props }: TagsInputProps & Changes & Native): import("react").JSX.Element;
+export declare const TagsInput: ({ className, ...props }: TagsInputProps & Changes & Native) => import("react").JSX.Element;
 
 export declare const Text: import("./part.tsx").PartComponent<{
     size?: "xs" | "sm" | "md" | "lg";
@@ -578,7 +578,7 @@ export declare const Text: import("./part.tsx").PartComponent<{
     clamp?: 1 | 2 | 3 | 4 | 5 | 6;
 }, "p">;
 
-export declare function Textarea({ autoResize, minRows, maxRows, resize, invalid, value, defaultValue, onChange, className, ref, ...rest }: TextareaProps & Changes & Native<'textarea', TextareaProps>): import("react").JSX.Element;
+export declare const Textarea: ({ autoResize, minRows, maxRows, resize, invalid, value, defaultValue, onChange, className, ref, ...rest }: TextareaProps & Changes & Native<"textarea", TextareaProps>) => import("react").JSX.Element;
 
 export declare const TimePicker: (props: TimePickerProps & DateNative) => React.JSX.Element;
 
@@ -586,17 +586,17 @@ export declare function Toaster({ toaster, position, limit, expanded, shortcut, 
     toaster?: ToastApi<ReactNode>;
 } & Omit<ComponentPropsWithoutRef<'section'>, 'children'>): import("react").JSX.Element;
 
-export declare function Toggle({ pressed, defaultPressed, onChange, variant, size, label, className, ref, children, ...rest }: ToggleProps & Native<'button', ToggleProps>): import("react").JSX.Element;
+export declare const Toggle: ({ pressed, defaultPressed, onChange, variant, size, label, className, ref, children, ...rest }: ToggleProps & Native<"button", ToggleProps>) => import("react").JSX.Element;
 
-export declare function ToggleGroup({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<'div', ToggleGroupProps>, 'children'>): import("react").JSX.Element;
+export declare const ToggleGroup: ({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<"div", ToggleGroupProps>, "children">) => import("react").JSX.Element;
 
 export type ToggleItem = Item<ReactNode>;
 
-export declare function Toolbar({ label, variant, orientation, loop, disabled, className, ref, ...rest }: ToolbarProps & Native<'div', ToolbarProps>): import("react").JSX.Element;
+export declare const Toolbar: ({ label, variant, orientation, loop, disabled, className, ref, ...rest }: ToolbarProps & Native<"div", ToolbarProps>) => import("react").JSX.Element;
 
-export declare function ToolbarButton({ disabled, variant, size, tone, loading, label, onPress, children, ...rest }: ToolbarButtonProps & {
+export declare const ToolbarButton: ({ disabled, variant, size, tone, loading, label, onPress, children, ...rest }: ToolbarButtonProps & {
     onPress?: () => void;
-} & Native<'button', ToolbarButtonProps>): import("react").JSX.Element;
+} & Native<"button", ToolbarButtonProps>) => import("react").JSX.Element;
 
 export declare const ToolbarGroup: ({ label, className, ...rest }: ToolbarGroupProps & Native<"div", ToolbarGroupProps>) => import("react").JSX.Element;
 
@@ -606,29 +606,29 @@ export declare const ToolbarInput: ({ label, className, ...rest }: {
     label: string;
 }>) => import("react").JSX.Element;
 
-export declare function ToolbarLink({ variant, size, as, className, children, ...rest }: Pick<ToolbarButtonProps, 'variant' | 'size'> & {
+export declare const ToolbarLink: ({ variant, size, as, className, children, ...rest }: Pick<ToolbarButtonProps, "variant" | "size"> & {
     as?: ElementType;
-} & Native<'a', object>): import("react").JSX.Element;
+} & Native<"a", object>) => import("react").JSX.Element;
 
 export declare const ToolbarSeparator: ({ className, ...rest }: Native<"div", object>) => import("react").JSX.Element;
 
-export declare function Tooltip({ trigger, text, purpose, side, align, sideOffset, delay, closeDelay, arrow, shortcut, open, defaultOpen, onOpenChange, ...rest }: TooltipProps & {
+export declare const Tooltip: ({ trigger, text, purpose, side, align, sideOffset, delay, closeDelay, arrow, shortcut, open, defaultOpen, onOpenChange, ...rest }: TooltipProps & {
     trigger: ReactElement;
-} & ComponentPropsWithRef<'button'>): import("react").JSX.Element;
+} & ComponentPropsWithRef<"button">) => import("react").JSX.Element;
 
-export declare function Tour({ steps, step, defaultStep, onStepChange, onFinish, messages, open, defaultOpen, onOpenChange, className, ...rest }: TourProps & OverlayAttributes): import("react").JSX.Element;
+export declare const Tour: ({ steps, step, defaultStep, onStepChange, onFinish, messages, open, defaultOpen, onOpenChange, className, ...rest }: TourProps & OverlayAttributes) => import("react").JSX.Element;
 
 export declare const Trace: import("./part.tsx").PartComponent<object, "ol">;
 
-export declare function TraceStep({ label, state, description, time, icon, href, open, defaultOpen, onOpenChange, autoOpen, messages, className, children, ...rest }: TraceStepProps & {
+export declare const TraceStep: ({ label, state, description, time, icon, href, open, defaultOpen, onOpenChange, autoOpen, messages, className, children, ...rest }: TraceStepProps & {
     children?: ReactNode;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
-export declare function TreeSelect({ items, value, defaultValue, onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ...rest }: TreeSelectProps<ReactNode> & {
+export declare const TreeSelect: ({ items, value, defaultValue, onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ...rest }: TreeSelectProps<ReactNode> & {
     onChange?: (value: string[]) => void;
-} & Native): import("react").JSX.Element;
+} & Native) => import("react").JSX.Element;
 
-export declare function TreeView({ items, label, selection, value, defaultValue, onChange, activation, checkable, checked, defaultChecked, onCheckedChange, checkStrategy, expanded, defaultExpanded, onExpandedChange, expandOnPress, loadChildren, current, onAction, disabled, keepMounted, size, lines, name, messages, className, ref, ...rest }: TreeViewProps<ReactNode> & Native): import("react").JSX.Element;
+export declare const TreeView: ({ items, label, selection, value, defaultValue, onChange, activation, checkable, checked, defaultChecked, onCheckedChange, checkStrategy, expanded, defaultExpanded, onExpandedChange, expandOnPress, loadChildren, current, onAction, disabled, keepMounted, size, lines, name, messages, className, ref, ...rest }: TreeViewProps<ReactNode> & Native) => import("react").JSX.Element;
 
 export type TreeViewItem = Item<ReactNode>;
 
@@ -636,11 +636,11 @@ export declare const TypingIndicator: import("./part.tsx").PartComponent<{
     label?: string;
 }, "span">;
 
-export declare function VirtualScroller<T>({ className, ref, children, ...props }: VirtualScrollerProps<T> & {
+export declare const VirtualScroller: <T>({ className, ref, children, ...props }: VirtualScrollerProps<T> & {
     children: (item: T, index: number) => ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, (typeof VIRTUAL_PROPS)[number] | 'children'> & {
+} & Omit<ComponentPropsWithRef<"div">, (typeof VIRTUAL_PROPS)[number] | "children"> & {
     [data: `data-${string}`]: unknown;
-}): import("react").JSX.Element;
+}) => import("react").JSX.Element;
 
 export declare const VisuallyHidden: import("./part.tsx").PartComponent<object, "span">;
 
@@ -659,7 +659,7 @@ export declare function useDirection(): Dir;
 
 export declare function useElementSize(): {
     size: ElementSize | undefined;
-    ref(el: Element | null): () => void;
+    ref(el: Element | null): Leave;
 };
 
 export declare function useForm<Rows extends FormRows = {}>(options?: FormOptions<Rows>): FormHandle<Rows>;
