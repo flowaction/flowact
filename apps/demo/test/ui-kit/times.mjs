@@ -254,7 +254,7 @@ export const SCENARIOS = {
     await parts(page, 'Lap').first().click();
     await page.keyboard.type('050505');
     await month(page, 'Report month').click();
-    await months(page, 'Report month').getByRole('gridcell', { name: /^(January|December) / }).last().click();
+    await months(page, 'Report month').locator('[role=gridcell]:not([aria-disabled=true])').last().click();
     await said(page, 'start', '11:45');
     await sends(page, 'lap', '05:05:05');
     assert.ok((await sent(page)).report);
