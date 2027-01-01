@@ -126,6 +126,10 @@ export interface ListValidation extends SheetRange {
   readonly list: readonly (string | number)[];
 }
 
+declare const conditionalBrand: unique symbol;
+/** The type of `Sheet.conditionalFormats`, a function whose shape is internal: `conditionalFormats` makes one. */
+export type ConditionalFormats = ((internal: never) => unknown) & { readonly [conditionalBrand]: true };
+
 /** How a sheet prints. */
 export interface SheetPrint {
   /** Rows at the top and columns at the start that repeat on every page. `freeze` of the sheet has this shape. */
@@ -171,6 +175,8 @@ export interface Sheet {
   /** Puts filter buttons on the first row of this range, over the rows below it. */
   readonly autoFilter?: SheetRange;
   readonly validations?: readonly ListValidation[];
+  /** `conditionalFormats([...])`: looks the spreadsheet gives cells by their values. `toCsv` and `readXlsx` leave them out. */
+  readonly conditionalFormats?: ConditionalFormats;
   readonly print?: SheetPrint;
 }
 

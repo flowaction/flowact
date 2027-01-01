@@ -1,10 +1,12 @@
-export type { BorderLine, Cell, CellBorder, CellStyle, CellValue, Column, DateParts, HexColor, ImportErrorCode, ListValidation, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetNote, SheetPrint, SheetRange, SheetRow, StyledCell, Workbook } from './sheet.ts';
+export type { BorderLine, Cell, CellBorder, CellStyle, CellValue, Column, ConditionalFormats, DateParts, HexColor, ImportErrorCode, ListValidation, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetNote, SheetPrint, SheetRange, SheetRow, StyledCell, Workbook } from './sheet.ts';
 export { columnLetter, dateFromSerial, dateSerial, ImportError, sheetNames } from './sheet.ts';
 export { currencyFormat } from './currency.ts';
 export type { CsvOptions, ParseCsvOptions, ParsedCsv, RaggedRow } from './csv.ts';
 export { parseCsv, toCsv } from './csv.ts';
 export type { XlsxOptions } from './xlsx.ts';
 export { toXlsx } from './xlsx.ts';
+export type { ConditionalFormat, ConditionalStyle } from './conditional.ts';
+export { conditionalFormats } from './conditional.ts';
 export type { ReadXlsxOptions } from './xlsx-read.ts';
 export { readXlsx } from './xlsx-read.ts';
 export type { Compression, UnzipOptions, ZipArchive, ZipEntry } from './zip.ts';
