@@ -48,3 +48,5 @@
 ^http://\$\{\w\}$
 # License comments inside the SVG pictures of its stylesheet.
 ^http://mozilla\.org/MPL/2\.0/\.
+# Names of XML vocabularies that an XLSX file with data bars holds. Names, not addresses that are opened.
+^http://schemas\.microsoft\.com/office/(spreadsheetml/2009/9|excel/2006)/main$

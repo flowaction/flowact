@@ -54,6 +54,8 @@ export function createViewTalk<R>(grid: () => Grid<R>, options: ViewOptions<R>, 
       try {
         const view = grid().getColumnState();
         const answer = await askModel(text, viewSchema(options, view), view, signal);
+        // An askModel that goes on after it was stopped changes nothing.
+        signal.throwIfAborted();
         // The user may have sorted or filtered while the model was at it.
         const before = grid().getColumnState();
         const read = readView(options, before, answer);
