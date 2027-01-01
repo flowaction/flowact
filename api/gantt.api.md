@@ -302,6 +302,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly headerFilters?: boolean;
     readonly columnState?: ColumnState;
     readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    readonly bands?: GridOptions<R>['bands'];
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;

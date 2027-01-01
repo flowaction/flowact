@@ -302,6 +302,8 @@ export interface GanttOptions<R, U = unknown> {
   readonly columnState?: ColumnState;
   /** `gridCalculated()` of `flowact/grid`: lets the user make columns out of the others, kept in `ColumnState.calculated`. See `GridOptions.calculatedColumns`. */
   readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** `gridBands()` of `flowact/grid`: lets the user collapse and move the header bands of the task table. See `GridOptions.bands`. */
+  readonly bands?: GridOptions<R>['bands'];
   readonly onColumnStateChange?: (state: ColumnState) => void;
   /**
    * Controlled selection: the Gantt shows these tasks and reports gestures through `onSelectionChange` without
@@ -1766,6 +1768,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...(options.headerFilters !== undefined && { headerFilters: options.headerFilters }),
     ...(options.columnState !== undefined && { columnState: options.columnState }),
     ...(options.calculatedColumns && { calculatedColumns: options.calculatedColumns }),
+    ...(options.bands && { bands: options.bands }),
     onColumnStateChange(state) {
       paint();
       options.onColumnStateChange?.(state);
@@ -3321,7 +3324,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     split.setAttribute('aria-valuemax', String(max));
   };
   // No wider than its columns, so a short table leaves no empty strip beside the timeline.
-  setLeft(options.gridWidth ?? Math.min(400, grid.getColumnState().columns.reduce((w, c) => w + (c.hidden ? 0 : c.width), 0)));
+  // A collapsed band hides columns the state does not call hidden, so a table with bands is as wide as the grid laid it out.
+  const laidOut = options.bands ? parseFloat(gridBox.querySelector<HTMLElement>('.fs-grid')!.style.getPropertyValue('--fs-grid-w')) : 0;
+  setLeft(options.gridWidth ?? Math.min(400, laidOut || grid.getColumnState().columns.reduce((w, c) => w + (c.hidden ? 0 : c.width), 0)));
   split.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
