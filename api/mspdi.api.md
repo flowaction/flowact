@@ -107,12 +107,25 @@ export type MspdiTaskFields<R> = TaskFieldMap<R> & {
     readonly progress?: keyof R | {
         read(task: R): number | undefined;
     };
+    readonly baselineStart?: DateField<R> | TimeField<R>;
+    readonly baselineEnd?: DateField<R> | TimeField<R>;
+    readonly baselines?: keyof R | {
+        read(task: R): readonly SavedPlan[] | undefined;
+    } | ((task: R, zone: string) => readonly SavedPlan[] | undefined);
 };
 
-export interface MspdiTaskOptions<R> {
+export interface MspdiTaskOptions<R, U = unknown> {
     id(task: R): Predecessor['source'];
     readonly zone?: string;
     readonly calendar?: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly inheritCalendar?: boolean;
+    readonly resources?: ResourceSource<U> & {
+        name?(resource: U): string;
+    };
+    readonly baselines?: readonly {
+        readonly key?: Predecessor['source'];
+    }[];
     readonly dates?: 'manual' | 'scheduled';
 }
 
@@ -141,7 +154,7 @@ export declare function mspdiFields(file: MspdiFile, options?: {
 
 export declare function mspdiStatusDate(file: MspdiFile): Minute | undefined;
 
-export declare function mspdiTasks<R>(tasks: Iterable<R>, fields: MspdiTaskFields<NoInfer<R>>, options: MspdiTaskOptions<NoInfer<R>>): MspdiFile;
+export declare function mspdiTasks<R, U = unknown>(tasks: Iterable<R>, fields: MspdiTaskFields<NoInfer<R>>, options: MspdiTaskOptions<NoInfer<R>, U>): MspdiFile;
 
 export declare const mspdiText: (element: MspdiElement, name: string) => string | undefined;
 

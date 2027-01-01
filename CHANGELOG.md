@@ -13,6 +13,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/gantt`](packages/gantt/README.md#zoom-to-fit): `fit()` shows the whole plan across the timeline, and `fit(ids)` the tasks it names.
 - [`flowact/gantt`](packages/gantt/README.md#header-text-and-fiscal-year), [`flowact/timeline-view`](packages/timeline-view/README.md#header-text-and-fiscal-year): `scaleText` writes a header cell in the app's words, such as a project week, and `fiscalYearStart` starts quarters and years at another month, in the output too.
 - [`flowact/gantt`](packages/gantt/README.md#parents-that-stay): `stickyParents` keeps open parents at the top of both panes while their tasks scroll under them.
+- [`flowact/mspdi`](packages/mspdi/README.md#gantt-task-export): `mspdiTasks` writes the whole plan of an app's own records: task calendars, resources with their assignments, split parts, and baselines, from the options the Gantt has.
 
 ## 0.5.0 (2026-12-31)
 
