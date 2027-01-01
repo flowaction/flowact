@@ -249,6 +249,9 @@ importers:
       '@flowact/kanban':
         specifier: workspace:*
         version: link:../../packages/kanban
+      '@flowact/locales':
+        specifier: workspace:*
+        version: link:../../packages/locales
       '@flowact/mspdi':
         specifier: workspace:*
         version: link:../../packages/mspdi
