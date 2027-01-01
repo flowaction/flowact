@@ -47,7 +47,7 @@ export const SCENARIOS = {
 
   async 'a half-arrived table waits for the line under its head, and then grows by rows'(page) {
     await upTo(page, '| Order | Due');
-    assert.equal(await answer(page).innerText(), 'Two orders are late.');
+    assert.equal((await answer(page).innerText()).trim(), 'Two orders are late.'); // WebKit ends a paragraph with line breaks.
     await page.evaluate(() => window.hold(window.ANSWER.indexOf('| Glass')));
     await becomes(() => answer(page).locator('tr').count(), 2);
     assert.equal(await answer(page).getByText('---').count(), 0);
@@ -65,8 +65,8 @@ export const SCENARIOS = {
     const code = answer(page).getByRole('group', { name: 'Code' });
     await code.focus();
     assert.ok(await focused(code));
-    await page.keyboard.press('ArrowRight');
-    await becomes(() => code.evaluate((el) => el.scrollLeft > 0), true);
+    // WebKit drops the first arrow key on a page, on one without this library too, so press until it scrolls.
+    await becomes(async () => { await page.keyboard.press('ArrowRight'); return code.evaluate((el) => el.scrollLeft > 0); }, true);
   },
 
   async 'what came in stays in place while more comes'(page) {

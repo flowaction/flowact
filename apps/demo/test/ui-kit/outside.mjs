@@ -10,6 +10,9 @@ const tool = (page, field, name) => page.locator('.rich-text', { has: page.getBy
 const sent = async (page) => (await reported(page)).filter((one) => one.startsWith('sent=')).map((one) => JSON.parse(one.slice(5)));
 const html = (page, name) => page.evaluate((name) => new FormData(document.querySelector('[aria-label=Editor]')).get(name), name);
 
+/** The text of a box. WebKit ends its last paragraph with a line break. */
+const written = async (box) => (await box.innerText()).trim();
+
 const notes = (page, row) => page.locator('#cells [role=row]').nth(row).getByRole('gridcell').nth(1);
 const inCell = (page) => page.locator('#cells [role=textbox]');
 const saved = (page, id) => page.evaluate((id) => window.store.get(id).notes, id);
@@ -69,7 +72,7 @@ export const SCENARIOS = {
     await page.keyboard.type(' Then Grace.');
     await becomes(() => html(page, 'stored').then((text) => text.includes('Grace')), true);
     await button(page, 'Editor', 'Start over').click();
-    await becomes(() => stored.innerText(), 'Call Ada first.');
+    await becomes(() => written(stored), 'Call Ada first.');
     await becomes(() => html(page, 'stored'), '<p>Call <em>Ada</em> first.</p>');
   },
 
@@ -137,7 +140,7 @@ export const SCENARIOS = {
   },
 
   async 'editor: a script in a stored text does not run'(page) {
-    assert.equal(await at(page, 'Editor', 'Stored notes').innerText(), 'Call Ada first.');
+    assert.equal(await written(at(page, 'Editor', 'Stored notes')), 'Call Ada first.');
     await settle(page);
     assert.equal(await page.evaluate(() => window.hacked), undefined);
     assert.equal(await page.locator('#editor :is(img,script)').evaluateAll((all) => all.filter((el) => !el.classList.contains('ProseMirror-separator')).length), 0);
@@ -180,7 +183,7 @@ export const SCENARIOS = {
   async 'grid: a letter starts a new text, and Tab behind the buttons saves it'(page) {
     await notes(page, 3).click();
     await page.keyboard.type('Brass');
-    await becomes(() => inCell(page).innerText(), 'Brass');
+    await becomes(() => written(inCell(page)), 'Brass');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await becomes(() => saved(page, '3'), '<p>Brass</p>');
