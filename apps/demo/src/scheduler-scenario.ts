@@ -6,7 +6,7 @@
  */
 import { wallTime, type WallRange, type WallTime } from '@flowact/recurrence';
 import type { EventFields, EventWriter, RecurrenceId } from '@flowact/scheduler';
-import { WorkCalendar, type Assignment } from '@flowact/scheduling';
+import { WorkCalendar, type Assignment, type Predecessor } from '@flowact/scheduling';
 import { event, person } from './sample-names.ts';
 
 export interface Ev {
@@ -22,6 +22,8 @@ export interface Ev {
   /** Travel or setup minutes held before and after the event; read only on `?buffers=1`. */
   readonly before?: number;
   readonly after?: number;
+  /** The events this one waits for; read only with `?links`. */
+  readonly predecessors?: readonly Predecessor[];
   readonly group?: string;
   readonly color?: string;
 }

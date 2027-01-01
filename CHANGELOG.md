@@ -9,6 +9,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/chart`](packages/chart/README.md#error-bars): `errorBars` puts a whisker at each bar, line point, or scatter point, the same distance both ways or with a low and a high end.
 - [`flowact/chart`](packages/chart/README.md#one-cursor-over-several-plots): `plotCursor` links plots that share a time or a category axis, so that all show the cursor and the tooltip at the same place, by pointer, touch, and keys.
 - [`flowact/chart`](packages/chart/README.md#zoom-pan-brush-zoom-brush): two fingers zoom and pan a plot and a chart with `zoom`. In a zoomed `createChart` one finger pans, and in a plot zoomed only along x a finger that moves up or down scrolls the page again.
+- [`flowact/scheduler`](packages/scheduler/README.md#links-between-events): `links: schedulerLinks` draws the links between events in the resource timelines and the day timeline, and lets the user make, choose, and delete them by drag, touch, and keys. `canLink` refuses one.
+- [`flowact/kanban`](packages/kanban/README.md#columns-moved-and-renamed-by-hand): `columnEdit: kanbanColumnEdit` lets the user reorder columns by dragging their headers or by keys, and rename one in place. `onColumnChange` gives the app the new columns, and `canChangeColumn` refuses a change.
 
 ## 0.7.0 (2027-01-01)
 

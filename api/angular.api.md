@@ -331,6 +331,8 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     overdue?: KanbanOptions<R>['overdue'];
     readOnly?: KanbanOptions<R>['readOnly'];
     canDrop?: KanbanOptions<R>['canDrop'];
+    columnEdit?: KanbanOptions<R>['columnEdit'];
+    canChangeColumn?: KanbanOptions<R>['canChangeColumn'];
     now?: KanbanOptions<R>['now'];
     locale?: string | undefined;
     hourCycle?: KanbanOptions<R>['hourCycle'];
@@ -346,6 +348,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     readonly move: EventEmitter<KanbanEvents['move']>;
     readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']>;
     readonly collapsedChange: EventEmitter<KanbanEvents['collapsedChange']>;
+    readonly columnChange: EventEmitter<KanbanEvents['columnChange']>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     card?: KanbanCard<R>;
@@ -487,11 +490,13 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     blocked?: SchedulerOptions<R, U>['blocked'];
     readOnly?: SchedulerOptions<R, U>['readOnly'];
     canDrop?: SchedulerOptions<R, U>['canDrop'];
+    canLink?: SchedulerOptions<R, U>['canLink'];
     dropIn?: SchedulerOptions<R, U>['dropIn'];
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
     gridView?: SchedulerOptions<R, U>['gridView'];
+    links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];
     calendarSystem?: string | undefined;
@@ -514,6 +519,9 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly viewChange: EventEmitter<SchedulerView>;
     readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>>;
     readonly selectionChange: EventEmitter<SelectionChange>;
+    readonly linkSelectionChange: EventEmitter<{
+        readonly ids: readonly string[];
+    }>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;

@@ -15,7 +15,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime } from '@flowact/recurrence';
-import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, schedulerLinks, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -62,7 +62,7 @@ export const resources = createStore<Person>({
  * some, the default editor shows the two minute fields, and `?refuse=store` gives the store hook the held span.
  */
 const buffers = params.get('buffers') === '1';
-const generated = people ? assign(makeEvents(n, [0, Number(params.get('days') ?? 7) - 1]), people) : makeEvents(n);
+const generated = (people ? assign(makeEvents(n, [0, Number(params.get('days') ?? 7) - 1]), people) : makeEvents(n)).map((e, i, all) => (i > 0 && i <= Number(params.get('links') ?? 0) ? { ...e, predecessors: [{ source: all[i - 1]!.id }] } : e));
 export const store = createStore<Row>({ getId: (r) => r.id, records: jira ? jiraIssues : buffers ? withBuffers(generated) : generated });
 let created = 0;
 /** `?create=refuse` makes `create` return null, so drawing on empty time or days makes nothing; `?create=none` leaves the option out. */
@@ -147,6 +147,8 @@ export const drops: { record: Id; to: unknown }[] = [];
 let blockFrom = params.has('block') ? Number(params.get('block')) : undefined;
 /** `?nodrop=a,b`: the same `canDrop` refuses those records at every place, whatever `?block` says. */
 const noDrop = params.get('nodrop');
+/** `?links=N` draws links between events and makes each of the first N wait for the one before it; `&nolink=a,b` makes `canLink` refuse a link to those records. */
+const noLink = params.get('nolink');
 /** Makes `canDrop` answer true from now on, so a check can see whether a view kept an answer past its gesture. */
 export const allowAll = (): void => void (blockFrom = undefined);
 
@@ -177,7 +179,7 @@ export const vanillaResource: SchedulerResourceContentFactory<unknown> = (el, ct
 export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; readonly date: WallTime } = {
   ...(params.has('tooltip') && { tooltip: tooltipDemo(tooltipLog, ownTooltip, (ctx: SchedulerTooltipContext<Row>) => tooltipText(ctx)) }),
   store,
-  fields: (jira ? jiraFields : buffers ? bufferFields : fields) as EventFields<Row>,
+  fields: { ...((jira ? jiraFields : buffers ? bufferFields : fields) as EventFields<Row>), ...(params.has('links') && { predecessors: 'predecessors' as never }) },
   writer: (jira ? jiraWriter : writer()) as EventWriter<Row>,
   title: (r) => ('fields' in r ? String(r.fields.summary) : r.title),
   // A paste hands `create` the record it copies, and an app keeps what the scheduler knows nothing of by spreading it.
@@ -240,6 +242,11 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...(filterText && { filter: titleHas(filterText)! }),
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
+  ...(params.has('links') && {
+    links: schedulerLinks<Row>,
+    onLinkSelectionChange: ({ ids }: { readonly ids: readonly string[] }) => void navLog.push(`links ${ids.join(',')}`),
+    ...(noLink !== null && { canLink: ({ target }: { target: Row }) => !noLink.split(',').includes(String((target as { id: Id }).id)) }),
+  }),
   ...(params.has('open') && { onOpen }),
   ...menuOption,
   ...(params.has('narrow') && { narrow: { width: Number(params.get('narrow')!.split(',')[0]), view: params.get('narrow')!.split(',')[1] as SchedulerView } }),

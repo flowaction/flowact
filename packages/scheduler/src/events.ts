@@ -1,5 +1,6 @@
-import type { Id, RowSource } from '@flowact/data';
+import type { FieldOf, Id, RecordField, RowSource } from '@flowact/data';
 import { occurrences as expand, parseRule, toInstant, toWall, type Instant, type Rule, type WallRange, type WallTime } from '@flowact/recurrence';
+import type { Predecessor } from '@flowact/scheduling';
 import type { TimeField } from '@flowact/time';
 import { eventTimes, localZone, originalZone, type Times } from './times.ts';
 
@@ -70,6 +71,12 @@ export interface EventFields<R> {
   bufferBefore?(record: R): number | undefined;
   /** Travel or clean-up time held after the event, in minutes, as `bufferBefore`. */
   bufferAfter?(record: R): number | undefined;
+  /**
+   * The events this one waits for, as the Gantt's `predecessors`, drawn by the scheduler's `links` option: a key or a
+   * `RecordField` to let the user make and delete links, a function to draw them only. They belong to the record, so a
+   * series has one set for all its instances, drawn at the earliest one on screen, and an exception record its own.
+   */
+  readonly predecessors?: FieldOf<R, readonly Predecessor[] | undefined> | RecordField<R, readonly Predecessor[]> | ((record: R) => readonly Predecessor[] | undefined);
 }
 
 export interface EventSource<R> {

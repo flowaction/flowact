@@ -1,6 +1,6 @@
 /**
  * The Svelte scheduler's props, exports, the props whose change recreates it, and its snippet event content and
- * description box. `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most.
+ * description box. `title`, `create`, `now`, `blocked`, `readOnly`, `canDrop` and `canLink` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most.
  */
 import type { EventContentContext, EventContentFactory, EventEditorFactory, Occurrence, Scheduler as SchedulerEngine, SchedulerOptions, SchedulerResourceContentFactory, SchedulerResourceContext, SchedulerTooltipContext, FirstViewOptions } from '@flowact/scheduler';
 import type { Component, Snippet } from 'svelte';

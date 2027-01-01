@@ -1,6 +1,6 @@
 /**
  * Angular wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
- * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at most;
+ * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly`, `canDrop` and `canLink` are passed once as a stable function that calls the latest input, so a new inline function is one redraw at most;
  * a change of an input with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest input. An
  * `<ng-template fsSchedulerEvent let-record>` child renders each event's content as a view
  * attached to the application, and an `editor` component renders in the event editor dialog. `viewChange` and
@@ -134,11 +134,14 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() blocked?: SchedulerOptions<R, U>['blocked'];
   @Input() readOnly?: SchedulerOptions<R, U>['readOnly'];
   @Input() canDrop?: SchedulerOptions<R, U>['canDrop'];
+  @Input() canLink?: SchedulerOptions<R, U>['canLink'];
   @Input() dropIn?: SchedulerOptions<R, U>['dropIn'];
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;
   @Input() gridView?: SchedulerOptions<R, U>['gridView'];
+  /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
+  @Input() links?: SchedulerOptions<R, U>['links'];
   @Input() locale?: string | undefined;
   /** Hour cycle of times and `Intl` calendar id of the month, grid and year views and of date text. A change recreates the scheduler. */
   @Input() hourCycle?: SchedulerOptions<R, U>['hourCycle'];
@@ -176,6 +179,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Output() readonly viewChange = new EventEmitter<SchedulerView>();
   @Output() readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly linkSelectionChange = new EventEmitter<{ readonly ids: readonly string[] }>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
@@ -258,6 +262,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
       onViewChange: (v) => this.viewChange.emit(v),
       onDateChange: (d) => this.dateChange.emit(d),
       onSelectionChange: (c) => this.selectionChange.emit(c),
+      onLinkSelectionChange: (c) => this.linkSelectionChange.emit(c),
       onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),

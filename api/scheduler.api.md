@@ -16,6 +16,8 @@ export interface CollapsedRows {
     readonly ids: readonly Id[];
 }
 
+export declare const DEFAULT_LINK_MESSAGES: SchedulerLinkMessages;
+
 export declare const DEFAULT_MESSAGES: Required<SchedulerMessages>;
 
 export interface DaySegment {
@@ -67,6 +69,7 @@ export interface EventFields<R> {
     instanceRemoved?(record: R): boolean;
     bufferBefore?(record: R): number | undefined;
     bufferAfter?(record: R): number | undefined;
+    readonly predecessors?: FieldOf<R, readonly Predecessor[] | undefined> | RecordField<R, readonly Predecessor[]> | ((record: R) => readonly Predecessor[] | undefined);
 }
 
 export interface EventRange {
@@ -237,6 +240,8 @@ export interface Scheduler<R = unknown> {
     setFilter(filter: ((record: R) => boolean) | undefined): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    getLinkSelection(): readonly string[];
+    setLinkSelection(ids: readonly string[]): void;
     today(): void;
     next(): void;
     previous(): void;
@@ -284,6 +289,29 @@ export interface SchedulerGroups<R> {
     readonly color?: (record: R) => string | undefined;
     readonly onHiddenChange?: (hidden: readonly Id[]) => void;
 }
+
+export interface SchedulerLinkMessages {
+    links(before: readonly string[], after: readonly string[]): string;
+    readonly linkKeys: string;
+    linkMode(source: string): string;
+    linkAt(source: string, target: string, type: LinkType): string;
+    linkRefused(reason: SchedulerLinkRefusal, source: string, target: string, circle: readonly string[]): string;
+    readonly linkCancelled: string;
+    linked(source: string, target: string, type: LinkType): string;
+    linkSelected(source: string, target: string, type: LinkType): string;
+    unlinked(count: number, source: string, target: string, type: LinkType): string;
+    readonly unlink: string;
+}
+
+export interface SchedulerLinkQuery<R> {
+    readonly source: R;
+    readonly target: R;
+    readonly type: LinkType;
+}
+
+export type SchedulerLinkRefusal = 'self' | 'duplicate' | 'cycle' | 'app';
+
+export type SchedulerLinks<R> = (context: SchedulerLinksContext<R>) => SchedulerLinkPart;
 
 export interface SchedulerMember<R> {
     readonly field: LaneField<R, Id>;
@@ -412,6 +440,11 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly maxAllDayLanes?: number;
     readonly agendaDays?: number;
     readonly gridView?: SchedulerGridView<R>;
+    readonly links?: SchedulerLinks<R>;
+    readonly canLink?: (link: SchedulerLinkQuery<R>) => boolean;
+    readonly onLinkSelectionChange?: (change: {
+        readonly ids: readonly string[];
+    }) => void;
     readonly dateGrid?: TimeEditorOptions['dateGrid'];
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
     readonly locale?: string;
@@ -419,7 +452,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly calendarSystem?: string;
     readonly toolbar?: boolean;
     readonly label?: string;
-    readonly messages?: Partial<SchedulerMessages>;
+    readonly messages?: Partial<SchedulerMessages & SchedulerLinkMessages>;
     readonly icons?: IconMap;
     readonly resources?: SchedulerResources<R, U>;
     readonly collapsed?: CollapsedRows;
@@ -582,6 +615,8 @@ export declare function resourceRows(occs: readonly Occurrence[], options: Resou
 export declare function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOptions<R, U>, 'editor'>, first?: boolean | FirstViewOptions): string;
 
 export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]): SchedulerGridView<R>;
+
+export declare function schedulerLinks<R>(core: SchedulerLinksContext<R>): SchedulerLinkPart;
 
 export declare function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene;
 

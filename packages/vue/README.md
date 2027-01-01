@@ -56,7 +56,7 @@ h(Grid, {
 
 h(Kanban, {
   store, column: 'status', columns, lane: 'team', lanes, rank: 'order', cardHeight: 56, filter,  // columns, lanes, filter, cardHeight use setters on change
-  onMove: (e) => save(e),     // emit: selectionChange, focusChange, dragStart, dragCancel, move, moveRefused, collapsedChange
+  onMove: (e) => save(e),     // emit: selectionChange, focusChange, dragStart, dragCancel, move, moveRefused, collapsedChange, columnChange
   ref: boardRef,              // boardRef.value.engine is the engine instance (Kanban). typed in InstanceType<typeof Kanban>
   fields,                     // default card editor fields. recreated on change
   editor: TitleEditor,        // replaces the card editor with a Vue component. props record, fields. emit change(patch). optional

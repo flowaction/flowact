@@ -335,7 +335,7 @@ const COMPONENTS = {
     recreate: { keys: 'messages', change: (tab) => tab.evaluate(() => window.demo.messages({})) },
     events: {
       // `?open=prevent` adds an open handler that stops the editor, so the double click below opens no modal dialog.
-      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass`,
+      page: (fw) => `kanban${fw === 'vanilla' ? '' : `-${fw}`}.html?open=prevent&menu=pass&columns`,
       act: async (tab) => {
         await tab.evaluate(() => window.events.splice(0));
         await (await tab.$('.fs-kb-card[data-id="2"]')).click();
@@ -351,6 +351,9 @@ const COMPONENTS = {
         await tab.dblclick('.fs-kb-card[data-id="2"]');
         await tab.click('.fs-kb-card[data-id="2"]', { button: 'right' });
         await tab.click('button[aria-label="Collapse column Testing"]');
+        await tab.focus('button[aria-label="Collapse column Backlog"]');
+        await tab.keyboard.press('Control+Shift+ArrowRight');
+        await frames(tab);
         // Prop changes report nothing on the vanilla page; a wrapper must not add events for them.
         await tab.evaluate(() => window.demo.filter('Task'));
         await tab.evaluate(() => window.demo.cardHeight(80));
@@ -359,7 +362,7 @@ const COMPONENTS = {
         await frames(tab);
       },
       log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map(({ x, y, ...m }) => ["menu", m])]',
-      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapsedChange: 'collapsedChange', onOpen: 'open', onMenu: 'menu' },
+      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapsedChange: 'collapsedChange', onColumnChange: 'columnChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.kanban,
@@ -538,7 +541,7 @@ const COMPONENTS = {
       why: 'the new scheduler draws no toolbar',
     },
     events: {
-      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass&resources=6&teams=2`,
+      page: (fw) => `scheduler${fw === 'vanilla' ? '' : `-${fw}`}.html?events=5&open&menu=pass&resources=6&teams=2&links=4`,
       act: async (tab) => {
         // Space on an event selects its record, Ctrl/Cmd+Enter asks to open it. Before the navigation, which leaves
         // the day view three days on, where the page may draw no event.
@@ -556,10 +559,16 @@ const COMPONENTS = {
         await frames(tab);
         await tab.click('.fs-sched-fold');
         await frames(tab);
+        // K on an event chooses its first link.
+        await tab.evaluate(() => window.demo.show('resource-week', window.scheduler.getDate()));
+        await frames(tab);
+        await tab.focus('.fs-sched-ev');
+        await tab.keyboard.press('k');
+        await frames(tab);
       },
       log: 'window.navLog.map((e) => [e.split(" ")[0], e.split(" ")[1]]).concat(window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x, y, ...m }) => ["menu", m]))',
-      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu', onCollapsedChange: 'collapsed' },
-      after: (log) => assert.equal(log.length, 7, 'the view and date the props set are not reported back'),
+      fired: { onViewChange: 'view', onDateChange: 'date', onSelectionChange: 'selection', onOpen: 'open', onMenu: 'menu', onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links' },
+      after: (log) => assert.equal(log.length, 8, 'the view and date the props set are not reported back'),
     },
     template: {
       log: templates.scheduler,

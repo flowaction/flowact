@@ -59,10 +59,11 @@ const THEME = {
   '--fs-sched-ev-fg': '#262626',
   '--fs-sched-ev-line': '#276ee1',
   '--fs-sched-free': 'rgba(22,163,74,.12)',
+  '--fs-sched-link': '#57606a',
 } as const;
 type ThemeName = keyof typeof THEME;
 /** The shared tokens the screen's CSS reads for the variables it does not set on its root. */
-const ROOT_TOKEN: Partial<Record<ThemeName, string>> = { '--fs-sched-fg': '--fs-fg', '--fs-sched-bg': '--fs-bg' };
+const ROOT_TOKEN: Partial<Record<ThemeName, string>> = { '--fs-sched-fg': '--fs-fg', '--fs-sched-bg': '--fs-bg', '--fs-sched-link': '--fs-time-dependency' };
 /** Colours the screen's CSS writes as token fallbacks: gutter text, the now line, a resource's non-working time. */
 const MUTED = '#636363';
 const NOW = '#d1242f';
@@ -483,6 +484,12 @@ function laneRows(c: Ctx): Body {
     }
     return { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.resource(days ? null : row.key, 'timeline', { x: 8 + indent, y: y + 4, width: NAME_PX - 16 - indent, height: rowHeight - 9 }, () => p.text(row.name, 8 + indent, y + 4, { size: 12, fill: fg, maxWidth: NAME_PX - 16 - indent, auto: true })) }, ...tl.columns.map((col): SceneItem => ({ kind: 'group', role: 'cell', items: p.text(col.text(row.key as Id | null), col.x + 8, y + 4, { size: 12, fill: fg, maxWidth: col.width - 17 }) })), { kind: 'group', role: 'cell', items: cell }] };
   });
+  for (const l of tl.links?.() ?? []) {
+    let d = '';
+    // Cut at the sides of the time axis, as the screen clips a line to its row.
+    for (let k = 0; k < l.points.length; k += 2) d += `${k ? ' L' : 'M'} ${p.x(lead + Math.min(Math.max(l.points[k]!, 0), tl.width))} ${head + l.points[k + 1]!}`;
+    decor.push({ kind: 'path', d, stroke: c.color('--fs-sched-link'), strokeWidth: 1.5, arrow: true });
+  }
   for (const at of [NAME_PX, ...tl.columns.map((col) => col.x + col.width)]) decor.push(p.rect(at - 1, 0, 1, height, lineColor));
   const headRow: SceneItem = {
     kind: 'group',

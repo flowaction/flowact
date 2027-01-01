@@ -7,7 +7,7 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorFactory, type CardField, type KanbanCollapsed, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type KanbanLane, type IconMap, type KanbanFirstView } from '@flowact/kanban';
+import { createKanban, type CardEditorFactory, type CardField, type KanbanCollapsed, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type KanbanLane, type IconMap, type KanbanFirstView } from '@flowact/kanban';
 import { kanbanFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
@@ -57,7 +57,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     columnWidth: { type: Number },
     label: { type: String },
     /** Replaces some or all of the board's `DEFAULT_MESSAGES`. A change recreates the board. */
-    messages: { type: Object as PropType<Partial<KanbanMessages>> },
+    messages: { type: Object as PropType<KanbanOptions<AnyRecord>['messages']> },
     icons: { type: Object as PropType<IconMap> },
     fields: { type: Array as PropType<readonly CardField<AnyRecord>[]> },
     /** The zone the default editor's time fields show and write in. See `KanbanOptions.zone`. A change recreates the board. */
@@ -76,6 +76,9 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     overdue: { type: [Boolean, Function] as PropType<KanbanOptions<AnyRecord>['overdue']> },
     readOnly: { type: [Boolean, Function] as PropType<KanbanOptions<AnyRecord>['readOnly']> },
     canDrop: { type: Function as PropType<KanbanOptions<AnyRecord>['canDrop']> },
+    /** Moving and renaming columns by hand. See `KanbanOptions.columnEdit`. A change recreates the board. */
+    columnEdit: { type: Function as PropType<KanbanOptions<AnyRecord>['columnEdit']> },
+    canChangeColumn: { type: Function as PropType<KanbanOptions<AnyRecord>['canChangeColumn']> },
     now: { type: Function as PropType<KanbanOptions<AnyRecord>['now']> },
     /** Locale, hour cycle and `Intl` calendar id of the `cardDate` text. A change recreates the board. */
     locale: { type: String },
@@ -98,6 +101,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     move: (_: KanbanEvents['move']) => true,
     moveRefused: (_: KanbanEvents['moveRefused']) => true,
     collapsedChange: (_: KanbanEvents['collapsedChange']) => true,
+    columnChange: (_: KanbanEvents['columnChange']) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
@@ -119,6 +123,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
         onMove: (e) => emit('move', e),
         onMoveRefused: (e) => emit('moveRefused', e),
         onCollapsedChange: (e) => emit('collapsedChange', e),
+        onColumnChange: (e) => emit('columnChange', e),
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         card: (el) => ({

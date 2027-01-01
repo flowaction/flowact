@@ -10,6 +10,8 @@ import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TO
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { COLLAPSED_WIDTH, access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
+import type { KanbanColumnChange, KanbanColumnEdit } from './column-edit.ts';
+import type { KanbanColumnMessages } from './column-messages.ts';
 import { cardDates, type CardDate } from './date.ts';
 import { fieldEditor, type CardEditor, type CardEditorFactory, type CardField } from './editor.ts';
 import { cardHeights, ESTIMATE, GAP, type CardHeights } from './heights.ts';
@@ -60,6 +62,11 @@ export interface KanbanEvents {
   readonly moveRefused: DragInfo & { readonly to: CardPlace; readonly refusal: MoveRefusal };
   /** The user collapsed or expanded a column or a lane. Every collapsed one, as `getCollapsed` gives them. */
   readonly collapsedChange: KanbanCollapsed;
+  /**
+   * The user moved or renamed a column (`columnEdit`). The board shows nothing new until the app passes `columns`, or a
+   * list of its own, to `setColumns`; an app that does not leaves the board as it is.
+   */
+  readonly columnChange: KanbanColumnChange;
 }
 
 /** `onSelectionChange` and so on: one optional callback per event in `KanbanEvents`. */
@@ -120,8 +127,20 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
    * the lane. The board's own rules, a WIP limit among them, are asked first.
    */
   readonly canDrop?: (drop: DropQuery<R>) => boolean;
-  /** Replaces some or all of `DEFAULT_MESSAGES`. Read when the board is created. */
-  readonly messages?: Partial<KanbanMessages>;
+  /**
+   * Lets the user reorder the columns, by dragging a header or by keys, and rename one in place: pass `kanbanColumnEdit`
+   * from this package. The app owns the columns: it hears of a change through `onColumnChange` and answers with
+   * `setColumns`. No card changes by it. `readOnly: true` turns it off. Read when the board is created.
+   */
+  readonly columnEdit?: KanbanColumnEdit;
+  /**
+   * Whether the user may move or rename a column that way. False, or a text that says why, refuses: nothing is reported
+   * through `onColumnChange`, and the board says it. Asked while a header is dragged, when its place changes, and before
+   * a change is reported. Default: every change is allowed.
+   */
+  readonly canChangeColumn?: (change: KanbanColumnChange) => boolean | string;
+  /** Replaces some or all of `DEFAULT_MESSAGES`, and of `DEFAULT_COLUMN_MESSAGES` with `columnEdit`. Read when the board is created. */
+  readonly messages?: Partial<KanbanMessages & KanbanColumnMessages>;
   /**
    * Replaces the column and lane toggle icon (`chevron-right`, turned down when open) and the editor's remove icon (`x`)
    * with SVG path data or markup. Read when the board is created; other icons follow the preset's icon set.
@@ -978,6 +997,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       else dropped = endDrag();
     }
     decorate();
+    columnEdit?.drawn();
     settle(hadFocus, was, at);
     emitSelection(before.selection);
     if (focusId !== before.focusId) emit('focusChange', { id: focusId });
@@ -1699,6 +1719,19 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     refreshFrame = win.requestAnimationFrame(refresh);
   });
 
+  const columnEdit = options.columnEdit?.({
+    root,
+    rtl,
+    messages: options.messages,
+    options: () => options,
+    columns: () => config.columns,
+    heads: () => config.columns.map((c) => headOf.column.get(c.id) as Header),
+    busy: () => drag.kind !== 'idle' || editing !== null,
+    changed: (change) => emit('columnChange', change),
+    announce,
+    notice: showNotice,
+    cancelled: msgs.moveCancelled,
+  });
   refresh();
   if (options.selection) {
     // After the first refresh, which is what fills `where`: an id no cell holds is not drawn and not reported.
@@ -1777,6 +1810,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       destroyed = true;
       closeEditor();
       endDrag();
+      columnEdit?.destroy();
       offMenu?.();
       unsubscribe();
       offTheme();

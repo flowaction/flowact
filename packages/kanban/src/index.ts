@@ -2,6 +2,10 @@ export type { ApplyResult, Board, BoardCell, BoardColumn, BoardConfig, BoardLane
 export { applyMove, deriveBoard } from './board.ts';
 export type { CardIcon, CardParts, CardTone } from './card.ts';
 export { kanbanCard } from './card.ts';
+export type { KanbanColumnChange, KanbanColumnEdit } from './column-edit.ts';
+export { kanbanColumnEdit } from './column-edit.ts';
+export type { KanbanColumnMessages } from './column-messages.ts';
+export { DEFAULT_COLUMN_MESSAGES } from './column-messages.ts';
 export type { CardEditor, CardEditorContext, CardEditorFactory, CardField } from './editor.ts';
 export type { RankField, RankOrder } from '@flowact/dom';
 export { evenKeys, isOrderKey, keyBetween, keysBetween } from '@flowact/dom';
