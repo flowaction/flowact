@@ -19,3 +19,14 @@ export interface PressInfo<R> {
   /** The gesture: a `click` or a `keydown`. */
   readonly event: Event;
 }
+
+/**
+ * What a menu asked for on a mark tells the app: what `onPress` tells about the mark, and where to draw the menu. The
+ * same shape for `createChart` and `createPlot`. `event` is a `contextmenu` for a right click, a `touchend` for a long
+ * press, or a `keydown` for Shift+F10; `preventDefault()` on it keeps the browser's menu from opening.
+ */
+export interface MarkMenuInfo<R> extends PressInfo<R> {
+  /** The place in client pixels: under the pointer, or at the lower inline start corner of the keyboard cursor for a key. */
+  readonly x: number;
+  readonly y: number;
+}

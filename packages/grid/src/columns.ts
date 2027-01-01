@@ -68,6 +68,12 @@ export interface ColumnDef<R> {
    * added to `width`, follows the grid's size, and ends when a user sets the column's width. No part of the column state.
    */
   readonly flex?: number;
+  /**
+   * Lets the column leave a grid too narrow for its columns: the highest number first, and of equal ones the last. Its
+   * values then stand in the row's detail, under a button the grid adds, where they read and edit as in a cell. A column
+   * without a number stays. No part of the column state: an export and a wider grid have the column as before.
+   */
+  readonly priority?: number;
   /** The initial side; the column state owns it afterwards. */
   readonly pin?: Pin;
   readonly align?: 'start' | 'center' | 'end';

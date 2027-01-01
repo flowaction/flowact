@@ -66,10 +66,12 @@ const COMPONENTS = [
   // -3,023 B: the text cell editors hold no time list and no clock, and the alias table of time zones comes only with a
   // key field or `zoneName`. The four views below lose the same.
   // -1,004 B: the sheet comes with `gridSheet`, less the checks of a pin side and of an old option name, and `scrollToRecord`.
-  ['createGrid', 'grid', 41_265, 72_755],
+  // +641 B: `onMenu`, the watcher of a right click, a long press and Shift+F10 the other views hold. A grid without it still carries it.
+  ['createGrid', 'grid', 41_265, 73_396],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
-  ['createPlainGrid', 'grid', 41_265, 59_593],
+  // +607 B: the same `onMenu`. The Gantt already holds the watcher.
+  ['createPlainGrid', 'grid', 41_265, 60_200],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -140,7 +142,8 @@ const COMPONENTS = [
   // step or in the task dialog, and the choice of links that stays on the same one.
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
   // +382 B: the same, and a today line that follows the clock.
-  ['createGantt', 'gantt', 84_308, 128_497],
+  // -67 B: the grid reads the record of a gesture in one place, less the place a menu gesture can also be.
+  ['createGantt', 'gantt', 84_308, 128_430],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -183,6 +186,7 @@ const COMPONENTS = [
   // -21 B: `weekStart` is a number.
   // +923 B: the resource timeline over two weeks, a month and a range and cells of the app: the header row over the
   // cells, the texts of each unit and the lines of cells that differ in width.
+  // +4 B: what a menu gesture hit can also be a place, for the marks of a chart.
   ['createScheduler', 'scheduler', 57_511, 84_143],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
@@ -202,7 +206,8 @@ const COMPONENTS = [
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +92 B: the collapsed columns and lanes as one state to save and hand back, less the event listeners of `on`.
-  ['createKanban', 'kanban', 28_882, 35_912],
+  // +11 B: what a menu gesture hit can also be a place, for the marks of a chart.
+  ['createKanban', 'kanban', 28_882, 35_923],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -245,6 +250,7 @@ const COMPONENTS = [
   // +195 B: the same capacity over time.
   // +27 B: the check of an old option name.
   // +31 B: `fitZoom` of `@flowact/timeline`, the fitting of a preset to the pane, shared with the Scheduler.
+  // +24 B: what a menu gesture hit can also be a place, for the marks of a chart.
   ['createTimelineView', 'timeline-view', 24_717, 53_752],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
@@ -263,7 +269,8 @@ const COMPONENTS = [
   // +1,786 B: the view as data (`view`, `getView`, `setView`, `onViewChange`, `fit(ids)`, `scrollToNode`, `focusNode`),
   // `filter`, the selection box by mouse, finger and key, and a move that takes the whole selection. A graph with none
   // of these options still carries them.
-  ['createGraph', 'graph', 22_569, 39_013],
+  // +25 B: what a menu gesture hit can also be a place, for the marks of a chart.
+  ['createGraph', 'graph', 22_569, 39_038],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.

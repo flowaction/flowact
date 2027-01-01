@@ -2,6 +2,7 @@
 import type { Id, Row } from '@flowact/data';
 import { icon } from '@flowact/time-editor/icons';
 import { adoptStyle } from '../adopt-style.ts';
+import { foldedRow } from './folded.ts';
 import { DETAIL_COLUMN, flip, type Core, type RowDetailFactory, type Slot } from '../grid.ts';
 
 const STYLE = `
@@ -15,9 +16,12 @@ const STYLE = `
 .fs-grid[dir=rtl] .fs-grid-open[aria-expanded=false]>svg{transform:rotate(180deg)}
 `;
 
-export function rowDetails<R>(core: Core<R>, rowDetail: RowDetailFactory<R>) {
+export function rowDetails<R>(core: Core<R>, own: RowDetailFactory<R> | undefined) {
   const { view, options, isPinned, bodyTop, rowSize, ariaRow, isTree, mounted, msgs, nameOf, source, open, doc, body, focusedIn, relayoutRows, grid, rowCount, drawHeaders, restoreFocus, rowTop, rowPos, pinnedTop, stuckOver, rowAxis, pinnedBottom, scrollToY, sync, setFocus, container } = core;
   adoptStyle(container, STYLE);
+  const rowDetail = foldedRow(core, own);
+  /** False while the only details are those of columns left out, and every column fits. */
+  const on = (): boolean => own !== undefined || core.lay.folded.length > 0;
 
   let openIds: ReadonlySet<Id> = new Set(Array.isArray(view?.openDetails) ? view.openDetails : options.openDetails);
   /** The display rows with an open detail, ascending. */
@@ -32,7 +36,7 @@ export function rowDetails<R>(core: Core<R>, rowDetail: RowDetailFactory<R>) {
   /** The height of the open detail under row `i`: as last measured, a guess before that, 0 when none is open. */
   const detailSize = (i: number): number => {
     const row = core.derived.rows[i];
-    return row?.kind === 'record' && openIds.has(row.id) && !isPinned(i) ? (detailHeights.get(row.id) ?? 4 * core.rh) : 0;
+    return row?.kind === 'record' && on() && openIds.has(row.id) && !isPinned(i) ? (detailHeights.get(row.id) ?? 4 * core.rh) : 0;
   };
   /** Puts each detail under its row, on screen or not. One whose row does not show now waits unseen. */
   const placeDetails = (): void => {
@@ -66,10 +70,10 @@ export function rowDetails<R>(core: Core<R>, rowDetail: RowDetailFactory<R>) {
     for (const [id, d] of details) {
       const record = source.get(id) as R | undefined;
       // In range mode a record can leave the window and come back.
-      if (!openIds.has(id) || (record === undefined && !open)) shutDetail(id);
+      if (!on() || !openIds.has(id) || (record === undefined && !open)) shutDetail(id);
       else if (record !== undefined && record !== d.record) d.view.update?.({ id, record: (d.record = record) });
     }
-    for (const i of rows) {
+    if (on()) for (const i of rows) {
       const row = core.derived.rows[i];
       if (row?.kind !== 'record' || !openIds.has(row.id) || details.has(row.id) || isPinned(i)) continue;
       const [el, cell, box] = [doc.createElement('div'), doc.createElement('div'), doc.createElement('div')];
@@ -189,7 +193,11 @@ export function rowDetails<R>(core: Core<R>, rowDetail: RowDetailFactory<R>) {
       return true;
     },
     /** Finds the open details among the rows as derived now. */
-    layOut: (): readonly number[] => (openAt = [...openIds].map((id) => core.derived.indexOf(id)).filter((i) => i >= 0 && !isPinned(i)).sort((a, b) => a - b)),
+    layOut: (): readonly number[] => (openAt = (on() ? [...openIds] : []).map((id) => core.derived.indexOf(id)).filter((i) => i >= 0 && !isPinned(i)).sort((a, b) => a - b)),
+    /** Draws the open details again, after the columns left out changed. */
+    redraw(): void {
+      for (const [id, d] of details) d.view.update?.({ id, record: d.record });
+    },
     /** How many stand above display row `i`. */
     above(i: number): number {
       let [lo, hi] = [0, openAt.length];

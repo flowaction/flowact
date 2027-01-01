@@ -22,6 +22,11 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduler`](packages/scheduler/README.md#longer-resource-timelines): The resource timeline goes over two weeks (`resource-two-weeks`), a month (`resource-month`), and a range and cells of the app (`resource-period` with `resourcePeriod`). A short bar of a timeline can be moved by its middle: its two resize edges no longer cover it.
 - [`flowact/scheduler`](packages/scheduler/README.md#resource-headers): A resource can show more than its name. `resourceContent` draws it in its row or column header (`renderResource` in React, the `resource` slot in Vue, the `resource` snippet in Svelte, `fsSchedulerResource` in Angular), `resources.columns` puts text columns beside the names, and `minRowHeight` makes room. The PDF and the picture have the columns, and the `resource` option of `schedulerScene` draws the header there.
 - [`flowact/scheduler`](packages/scheduler/README.md#one-occurrence-on-another-resource): One occurrence of a repeating event can move to another resource, by drag, by key, and in the editor. It is written as an exception of the series, in one undo step. The text `keepsResources` is no longer said.
+- [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill), [`flowact/chart`](packages/chart/README.md#pressing-and-menus-onpress-onmenu): `onMenu` tells the app the record or the mark and the place of a right click, a long press, or Shift+F10, as in the other views, so it can draw a menu of its own.
+- [`flowact/grid`](packages/grid/README.md#export): `rows: 'selected'` of `gridSheet` and `gridScene` writes or draws the selected rows alone.
+- [`flowact/grid`](packages/grid/README.md#group-totals-under-their-columns): `groupTotals` shows the totals of each group under their own columns, in the group row, in a row after the group, or in both.
+- [`flowact/grid`](packages/grid/README.md#a-grid-as-tall-as-its-rows): `autoHeight` makes a grid as tall as its rows. The page scrolls it, the header sticks to the page, and only the rows on the screen are drawn.
+- [`flowact/grid`](packages/grid/README.md#columns-on-a-narrow-screen): a column with a `priority` leaves a grid that is too narrow, and its value is shown and edited in the row's detail.
 
 ## 0.5.0 (2026-12-31)
 

@@ -165,6 +165,7 @@ export interface ChartOptions<R> {
     readonly brush?: boolean;
     readonly onBrush?: (range: WallRange | null) => void;
     readonly onPress?: (press: PressInfo<R>) => void;
+    readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
 
 export interface ChartRange {
@@ -319,6 +320,11 @@ export interface LineOptions<R> extends CartesianOptions {
     readonly stackOrder?: StackOrder;
     readonly labels?: 'value' | ((value: number, index: number) => string);
     readonly messages?: Partial<LineMessages>;
+}
+
+export interface MarkMenuInfo<R> extends PressInfo<R> {
+    readonly x: number;
+    readonly y: number;
 }
 
 export type MarkerShape = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'star';
@@ -538,6 +544,7 @@ export interface PlotOptions<R> {
     readonly tooltipItem?: PlotItem | null;
     readonly onTooltipItemChange?: (item: PlotItem | null) => void;
     readonly onPress?: (press: PressInfo<R>) => void;
+    readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
 
 export interface PlotPaint {

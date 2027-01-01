@@ -98,7 +98,7 @@ import { createPlainGrid } from 'flowact/grid';
 const grid = createPlainGrid(container, { source, columns });
 ```
 
-`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
+`createPlainGrid` is `createGrid` without the code of the options that few grids turn on: `rowOrder`, `rowDetail`, `stickyGroups`, `groupTotals`, `autoHeight`, `page`, `cellSelection`, `search`, `connection`, `view`, and `pivot`. It leaves out the options that go with them, and the methods for them. Everything else is the same. Use it where the size of the script matters: it is about 15 kB smaller with gzip. The task list of the Gantt is such a grid.
 
 `gridSheet` and `gridScene` take it as they take any grid.
 
@@ -248,7 +248,7 @@ createGrid(container, {
 - `aggregate` also takes a function of the group's records, for a total none of the five gives, such as a weighted average: `aggregate: (records) => weighted(records)`. The number shows as a value of the column with no function name before it (minutes in a `duration` column, wall-clock ms in a `time` column), and null shows nothing. A function is not sent to a server: where the server gives the totals, its own value for that column shows, or none.
 - Time columns accept only `'min'`, `'max'`, `'count'`, and a function, on wall-clock times in `zone`. Display uses the same format as the cell. A sum or average of times has no meaning, so creating such a column throws.
 - A column's `format` writes its aggregates too. The group row, the summary row, a pivot value, the screen, a copy, and the PNG, PDF and print scene all read as the cells do (`1470 h`). One line stands for several records, so `format` is given no record: as for a value-level pivot member, a `format` that gives empty text or throws reading the record it was not given leaves the total as a column with no `format` writes it (`1,470` for a number, `72h` for a duration). `'count'` counts records rather than holding a value of the column, so it follows no `format`. The totals of group rows and the summary row in `gridSheet` stay number cells (export section).
-- A group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
+- Without `groupTotals` ([below](#group-totals-under-their-columns)) a group row is one cell, so after the value and count it appends text such as `Hours sum 32` in visible column order. Because it is one cell, a screen reader reads the group name and the aggregations together. Column alignment does not apply. Text longer than the cell is cut, and `title` holds the full text. `messages.groupRow(label, row)` receives this text and returns the visible text and `title` (by default unchanged).
 - If any visible column has an `aggregate`, a summary row sits below the body. CSS sticky keeps it at the bottom during vertical scroll. Its cells follow pinned columns and the horizontal column window like body cells. The tree column cell without an aggregation shows `Total`.
 - Summary cells follow the column's `align`. When the column is narrow, the function name (`sum`) shrinks to an ellipsis first and the value stays fully visible. The value is cut only when it alone overflows. The cell's `title` and accessible name are always the full text (`sum 4995000`).
 - The summary row is the grid's last row (`aria-rowindex` equals `aria-rowcount`) and is reachable with arrow keys, Ctrl+End, and `focusCell`. It is not a target for editing, selection, or paste. `data` in `onFocusChange` is null.
@@ -258,6 +258,27 @@ createGrid(container, {
 - `aggregates` in a response replaces the previous aggregation as a whole. There is no per-key merge. A response missing `totals` or `groups` clears that side. So a provider that sends aggregations must send `groups` in every response too.
 - When a user edit (including undo and redo) enters the store, `connection.aggregatesStale` becomes true. The grid adds the `fs-grid-stale` class (italic) to the summary row and group rows and appends `messages.staleAggregates` to the end of the `title` of aggregation cells and group labels. Aggregations in a save response or push that arrives with no pending edits clear the staleness. The grid does not request aggregations separately.
 - Per-record values from the server (rollup fields) show as is, like other fields.
+
+### Group totals under their columns
+
+```ts
+createGrid(container, {
+  source: store,
+  query: { groupBy: [{ value: (r) => r.region }] },
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name },
+    { id: 'cost', header: 'Cost', value: (r) => r.cost, type: 'number', align: 'end', aggregate: 'sum' },
+  ],
+  groupTotals: 'both',             // 'header', 'footer', or 'both'
+});
+```
+
+- `'header'` puts each aggregate of a group row into its column's own cell. `'footer'` adds a row after the last row of each open group with the totals in it, and the group row shows them only while the group is shut. `'both'` shows them in both. Without the option a group row is the one text above.
+- The name covers the columns before the next one with an aggregate, on the side its first column is pinned to. An aggregate of a column under the name stays in the name's text, so give the first column none.
+- The keyboard. The arrows, Home, and End cross the cells of these rows, where the one cell of a plain group row keeps them out. Enter and Space open and shut the group from any cell of its row, and do nothing on the row after it.
+- A screen reader reads each total as the cell of its column. The name says how many columns it covers (`aria-colspan`), and the row after a group stands at the level of its records.
+- `getRows().rows` and `rowClass` get the row after a group as a `group` row with `footer: true` and the group's `key`. It counts in `aria-rowcount` and not in the rows of a page, and a group with no records has none. Its name is `messages.groupTotal(group)`, `North total`.
+- It works with `stickyGroups`, pinned columns, pages, and the groups of a server. `gridSheet`, `gridScene`, and `gridFirstView` write the rows as the screen shows them.
 
 ## Pivot
 
@@ -469,6 +490,7 @@ const sheet = gridSheet(grid, {
 
 - `columns` (`SheetColumn[]`). The columns to write, in that order. Hidden columns can be picked by id. The checkbox column is not available. A missing id or an empty array throws a `RangeError`. `header` is the header row text (the column `header` when absent). Record cells and summary cells of a column given `format` (`NumberFormat` from `flowact/export`) carry that format, and record cells use the stored value instead of the column `format` function text, so Excel computes with numbers. A duration column given a format other than `duration` keeps the value in minutes. Column width is the width from column state. Frozen columns are the run of start-pinned columns (as shown on screen) from the start. The `Total` of a tree column without an aggregation goes where the tree column went.
 - `style(cell)`. Called for each record cell with `{ record, column, value }` (`value` is the stored value before formatting). The returned `CellStyle` is layered over that cell's style (date and date-time cell formats, `format` above). For a time column (`time` column), `value` is not the original record field value but the grid `zone` wall-clock text the grid stored (`2026-03-04T12:15`). It is not called for header, group, or summary rows. Colors accept only six-digit `#rrggbb` (`toXlsx` throws a `RangeError` otherwise). Scene (`Scene`) colors can be `#rrggbbaa`, so drop the last two digits when carrying over scene colors. CSV does not use styles.
+- `rows: 'selected'`. Writes the selected records alone (`rowSelection`), in display order as a flat list: no group rows, outline levels or summary row, whose totals are of every record. A selected record that a filter or a folded row hides is left out, as in the sheet of every row, and one on another page is written. `toCsv(gridSheet(grid, { format: 'csv', rows: 'selected' }).rows)` is what a button for the chosen rows downloads. Every row when absent.
 - `bands` (default true). False leaves the `headerBands` band rows out, so the sheet ends at its one header row and code that reads the CSV back as a table gets a single header row. A pivot sheet does not use this option.
 - A group row's aggregates follow the chosen columns, their order and their `format`. The aggregate of a column left out is not written. A pivot sheet matches the screen, so it does not use options and does not check option column ids. So even a missing id gives the option-free sheet in a pivot without a `RangeError` (export code keeps working after the pivot is turned on).
 - Pivot. One band row (bold) per column axis level, then a bold header row, then row axis lines in display order (sort and collapse applied), then a bold grand total line last. Columns are in display order (pinning applied), and bands are split per pinned side as on screen. Band text goes in the band's first column cell, and XLSX merges the columns the band covers. Row header cells and band text are screen text (cell names, `messages`, `locale`), and a line's tree depth is its outline level. Value cells write aggregations as values, as in the summary row rule. Numbers are number cells (averages unrounded). min and max of date columns are ISO 8601 text in CSV and date cells in XLSX. Empty cells (min, max, avg of cells with no records) are empty cells. Rows down to the header row (band row count + 1) and start-pinned columns are frozen. During a size refusal, the sheet is one cell with the refusal text. A server pivot has the same shape, and value cells are the values the server sent. During a refusal, error, or wait, the sheet is one cell with the status text. XLSX allows up to 16,384 columns per sheet, so for a pivot with more columns (for example a day column axis spanning decades) `toXlsx` splits it into several column strip sheets that repeat the row header column (the Excel limits row in the `flowact/export` README). CSV has no column limit.
@@ -486,7 +508,7 @@ const svg = toSvg(pages[0]!);                                       // string
 ```
 
 - `gridScene(grid, options)` does not capture the screen DOM. It builds a draw list (`Scene` from `flowact/export`) from the grid's current state. It is a separate export, so it is not in the bundle of an app that uses only `createGrid`. PNG and print pass the same scene to `flowact/dom` helpers.
-- Range. By default, every row of `getRows()` (sort, filter, and collapse applied, rows outside the scroll included) and the visible columns (checkbox column excluded). `rows: { from, to }` is a range of derived row numbers. `visible: true` takes only rows scrolled into view and unpinned columns on screen.
+- Range. By default, every row of `getRows()` (sort, filter, and collapse applied, rows outside the scroll included) and the visible columns (checkbox column excluded). `rows: { from, to }` is a range of derived row numbers, and `rows: 'selected'` the selected records alone, flat and without a summary row, by the rules of `gridSheet`. `visible: true` takes only rows scrolled into view and unpinned columns on screen.
 - Hidden grid (`display: none` or a detached host). The default scene is the same as when visible (column widths come from column state, rows from derived rows). `visible: true` throws a `RangeError`, because the host size is 0 and there is no visible area.
 - Included. Pivot band rows (one header cell over the columns a band covers), header rows (header text per column alignment, with sort indicator and rank at the end), record rows, tree indent and collapse indicators, group rows (`messages.groupRow` text), the summary row (aggregation names and values, `Total` in the tree column), and, during a pivot refusal, one paragraph with that text instead of the table. Excluded. Selection, range fill, focus, the filter row, column menu buttons, resize handles, editors, popups, scrollbars. Without the column menu button, header text of end-aligned columns sits toward the end by the button's width compared with the screen.
 - Text. Uses the same functions as the screen cell text rule (`screen`, `format`, then value text), plus `messages` and `locale`. For `render` and `mount` columns, when there is no scene template for that column id in `cells` (`(row, record, box) => SceneItem[] | undefined`, clipped to the cell) or it returns undefined, the text from that text rule is used. Text is one line and ends with an ellipsis when it overflows the cell. Text width is the `hmtx` width of the given font.
@@ -644,6 +666,50 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 - The header that stays is a copy for the eye. The group row keeps its own place, so `aria-rowindex`, the keyboard, and a screen reader see no second row. A press on the copy goes to the group row, and a press on its arrow opens or shuts the group.
 - A focused row never stands under the headers that stay.
 - It works for the groups of `query.groupBy`, those a user makes, and those a server makes in range mode. A tree parent (`query.parent`) does not stay, and a pivot has no such headers.
+
+## Columns on a narrow screen
+
+Give the columns a narrow grid can do without a `priority`. They leave it while it is too narrow, the highest number first, and a button at the start of each row shows their values under it.
+
+```ts
+createGrid(container, {
+  source,
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name, width: 160 },
+    { id: 'owner', header: 'Owner', value: (r) => r.owner, set: (r, v) => ({ ...r, owner: v }), priority: 1 },
+    { id: 'due', header: 'Due', time: keyField('due', isoDate), priority: 2 },
+    { id: 'note', header: 'Note', value: (r) => r.note, width: 240, priority: 3 },   // leaves first
+  ],
+});
+```
+
+- A column without a `priority` stays, so a grid in which no column has one scrolls sideways as before. Of columns with the same number the last one leaves first. The first column of a tree never leaves.
+- The widths decide: columns leave until the rest fit the grid. They come back as it grows. `getColumnState()` does not change, and a user who makes a column wider may send another one into the detail.
+- The button is the column of [row details](#row-details) (`DETAIL_COLUMN`), and it is there only while a column is left out. `openDetails`, `setOpenDetails`, and `onOpenDetailsChange` work on these details too. With a `rowDetail` of the app's own the values stand above it.
+- A value shows as in its cell, with its `format`, `render`, or `mount`. One that can be edited has a button beside it (`messages.editValue`) that opens the column's editor there. Enter or Tab writes, Escape leaves the value, and the focus goes back to the button. While an editor is open no column leaves or comes back.
+- The keyboard. Enter on the button opens the detail, Arrow Down moves into it, Enter goes on to the first edit button, Tab to the next, and Escape back. A screen reader reads every name and value when the focus is on the detail.
+- The search reads the columns left out too, and `findNext` opens the detail of the row it goes to. `gridSheet`, `gridScene`, and `gridFirstView` have every column, whatever the screen shows.
+- A column left out has no header, so its sort, filter, and total come back with it. Cell ranges, copy, and paste work on the columns shown. A pinned row has no detail, and a pivot ignores `priority`.
+
+## A grid as tall as its rows
+
+```ts
+createGrid(container, {
+  source,
+  columns,
+  autoHeight: true,
+});
+```
+
+The grid takes the height of its rows, and the page scrolls. The header sticks to the top of the page while the rows pass under it, and the summary row sticks to the bottom.
+
+- The container needs no height, and one it has is set aside (`height: auto`) until `destroy()`.
+- The grid sticks to the nearest element around it whose `overflow` is not `visible` or `clip`, and to the page when there is none. An element that cuts what overflows but does not scroll keeps the header from sticking, as with any `position: sticky`: give it `overflow: clip`.
+- Under a bar of the app's own that stays at the top, set `--fs-grid-page-top: 56px` on the container, in px.
+- The cost. Only the rows on the screen are in the page, so 100,000 rows draw as few as 100 do. Each scroll of the page is one more layout read, and the rows follow the page in the frame after it. Where the rows are taller than a browser lays out, the page is as tall as it can be and the scrollbar moves over more rows a pixel. The browser's own find sees only the rows drawn, as in any grid. A server that loads rows as they come into view loads those on the screen.
+- The horizontal scrollbar stands at the bottom of the screen while the grid goes on below it.
+- Keep two such grids one under the other, not one inside the other.
+- The keyboard, `focusCell`, and the search scroll the page to the cell they go to. A drag to the edge scrolls the page while the grid fills it.
 
 ## Row details
 
@@ -920,6 +986,7 @@ const grid = createGrid(container, {
   selection: controlled,           // if given, controlled. Actions are only reported through onSelectionChange and applied through setSelection
   onSelectionChange: ({ ids }) => {},  // ids as in the other views, with anchor and ranges
   onOpen: ({ id, record, part, event }) => panel(record),  // a double click and Ctrl/Cmd+Enter. part is always 'row'
+  onMenu: ({ record, x, y, event }) => (event.preventDefault(), menu(record, x, y)), // a right click, a long press, and Shift+F10
   onPaste: ({ written, errors }) => {},  // errors: { row, col, text, message }[]
 });
 grid.getSelection();
@@ -949,6 +1016,7 @@ grid.setSelection(EMPTY_SELECTION); // empty selection { ids: [], anchor: null, 
 - `onPaste` receives a `PasteResult` (`written`, `errors`), and each `errors` entry is a `CellError` (`row`, `col`, `text`, `message`).
 - Given `onOpen`, a double click and Ctrl/Cmd+Enter on a row cell each report `{ id, record, part, event }` once. `part` is always `'row'`. A header row, a group row, the summary row, and a row that has not arrived open nothing, and neither does a gesture inside a control the app drew in a cell, such as an input, a button, or a link.
 - Calling `event.preventDefault()` in the handler stops what the grid itself does with that gesture (the cell editor a double click opens, and the branch Ctrl/Cmd+Enter folds on the tree column). Without that call, or without `onOpen`, the grid does its own action. The `SelectionChange` and `OpenInfo` types live in [`flowact/dom`](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md) and are the same across the views.
+- Given `onMenu`, a right click, a long press lifted in place, and Shift+F10 or the menu key on a row cell each report `{ id, record, part, x, y, event }` once, with `part` `'row'` and `x` and `y` in client pixels, so the app draws a menu of its own there. `event.preventDefault()` keeps the browser's menu shut. The places that open nothing report nothing here either, except a button or a link in a cell, which is part of its record. The rules are in the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#a-menu-the-app-draws).
 - A range is stored as the product of record ids and column ids, not screen positions. `rows[0]` and `cols[0]` are the anchor cell, and the last entries are the opposite corner. It points to the same cells after sort, filter, and column moves, and when it appears split, only the visible parts are drawn.
 - When rows or columns disappear. Deleted records and columns removed by `setColumns` are cut from ranges and `ids`, and reported through `onSelectionChange`. A range left with no rows or no columns is removed. If the anchor record is deleted, `anchor` becomes null. Records hidden by a filter or collapsed, and hidden columns, are kept, so they reappear when the filter is cleared. Copy and drawing use only visible cells.
 - Drawing uses `aria-selected`, the background, and the outer border of mounted cells. There is no separate overlay layer; only virtualized cells are drawn, so off-screen parts have no DOM, and a range over pinned columns needs no special handling.

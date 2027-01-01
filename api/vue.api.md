@@ -57,6 +57,7 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     brush: (_: Parameters<NonNullable<Options["onBrush"]>>[0]) => true;
     press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+    menu: (_: Parameters<NonNullable<Options["onMenu"]>>[0]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     data: {
         type: PropType<Options["data"]>;
@@ -106,6 +107,7 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
         type: BooleanConstructor;
     };
 }>> & Readonly<{
+    onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
     onBrush?: (_: import("@flowact/recurrence").WallRange | null) => any;
     onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
 }>, {
@@ -892,6 +894,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -943,6 +948,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     columnStateChange: (_: ColumnState) => true;
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
     pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
@@ -1033,6 +1039,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -1078,6 +1087,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
 }>> & Readonly<{
     onPaste?: (_: PasteResult) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
@@ -1502,6 +1512,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     highlightChange: (_: PlotItem | null) => true;
     tooltipItemChange: (_: PlotItem | null) => true;
     press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+    menu: (_: Parameters<NonNullable<Options["onMenu"]>>[0]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     series: {
         type: PropType<Options["series"]>;
@@ -1578,6 +1589,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<Options["tooltipItem"]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
     onBrush?: (_: import("@flowact/chart").PlotRange | null) => any;
     onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
     onZoomChange?: (_: readonly import("@flowact/chart").PlotRange[]) => any;

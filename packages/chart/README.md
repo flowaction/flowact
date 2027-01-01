@@ -1703,7 +1703,7 @@ createPlot(container, {
 | RTL | The whole plot is mirrored, so the `start` axis is on the right and the `end` axis on the left |
 | Errors | Mixing kinds on axes with kinds without axes (such as pie) in one plot, or naming a missing axis id, throws `RangeError` with nothing mounted or changed |
 
-## Pressing (`onPress`)
+## Pressing and menus (`onPress`, `onMenu`)
 
 `createChart` and `createPlot` use the same option name and the same payload, so an app opens its own screen from the pressed point.
 
@@ -1722,6 +1722,12 @@ createChart(host, { data, onPress: ({ index, row, event }) => open(row) });
 | How a plot finds it | The mark element under the pointer is read back to its point, so a pie slice and a sankey ribbon answer for their own shape. A kind that draws its points in bulk (a scatter past its limit) and a `plotCanvas` layer have no element per point, so a pointer press reports nothing there. The keyboard cursor still does |
 | How a chart finds it | A press inside the box the keyboard cursor outlines is that point. A `records` axis draws no mark, but its points have their places, so a press on one reports that record |
 | Chart data forms with a `row` | `kind: 'records'` (axis) and `kind: 'values'`. Every other form is a cell that adds several records up, so it is left out |
+
+`onMenu` asks the app for a menu on a mark: a right click, a long press lifted in place, and Shift+F10 or the menu key on the point the keyboard cursor is on. It gets what `onPress` gets, found the same way, and `x` and `y` in client pixels. `event.preventDefault()` keeps the browser's menu shut. The gestures are those of the [other views](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#a-menu-the-app-draws). A mark has no record id, so `series`, `index` and `row` stand in for the `id` and `record` of those views.
+
+```ts
+createPlot(host, { series, dataset: rows, onMenu: ({ row, x, y, event }) => (event.preventDefault(), menu(row, x, y)) });
+```
 
 ## Icons
 

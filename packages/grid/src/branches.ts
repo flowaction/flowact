@@ -22,13 +22,15 @@ interface Run {
   readonly node: Node;
   readonly from: number;
   readonly n: number;
+  /** The one row is the row after the group in row `from`. */
+  readonly foot?: true;
 }
 
 export interface Branches {
   readonly win: Pick<RowWindow, 'length' | 'counted' | 'totals' | 'totalsStale' | 'error' | 'show' | 'retry' | 'dispose'>;
   readonly rowAt: (i: number) => Row | undefined;
   readonly indexOf: DerivedRows['indexOf'];
-  readonly indexOfGroup: (key: string) => number;
+  readonly indexOfGroup: (key: string, footer?: boolean) => number;
   /** The groups shown row `i` is in, itself when it is a group row, outermost first. */
   readonly groupsOver: (i: number) => readonly GroupSpan[];
   /** The rows of the outermost level. */
@@ -39,10 +41,12 @@ export interface Branches {
   records(): number;
 }
 
-export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => RowWindow, query: ServerQuery, has: (id: Id) => boolean, changed: () => void): Branches {
+export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => RowWindow, query: ServerQuery, has: (id: Id) => boolean, changed: () => void, footers = false): Branches {
   const depth = query.group?.length ?? 0;
   const nodes = new Map<string, Node>();
   let runs: Run[] = [];
+  /** By key, where the row after each open group shows. */
+  const feet = new Map<string, number>();
   let length = 0;
   let counted = false;
   let open: { readonly groups: ReadonlySet<string>; readonly ids: ReadonlySet<Id> } = { groups: new Set(), ids: new Set() };
@@ -61,6 +65,7 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
   const layout = (): void => {
     for (const node of nodes.values()) node.runs = [];
     runs = [];
+    feet.clear();
     length = 0;
     counted = true;
     // Limit: every open row not placed yet is looked for in every open window, a map lookup each. Index them by parent if thousands of branches are open at once.
@@ -100,6 +105,9 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
         const kid = again ?? nodeAt([...path, g ? g.value : (key as Scalar)], below === 1 && query.tree ? undefined : count);
         kids.set(key, { at: i, node: kid });
         walk(kid);
+        if (!footers || below <= 0) continue;
+        feet.set(key as string, length);
+        runs.push({ at: length++, node, from: i, n: 1, foot: true });
       }
       node.kids = kids;
       add(node, from, win.length);
@@ -108,7 +116,7 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
     walk(top);
   };
 
-  const at = (i: number): readonly [Node, number] | undefined => {
+  const at = (i: number): readonly [Node, number, true | undefined] | undefined => {
     if (!(i >= 0 && i < length)) return undefined;
     let lo = 0;
     let hi = runs.length - 1;
@@ -118,7 +126,7 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
       else hi = mid - 1;
     }
     const run = runs[lo] as Run;
-    return [run.node, run.from + i - run.at];
+    return [run.node, run.from + i - run.at, run.foot];
   };
   /** Where a record or a group shows, looked for in the open windows that hold such rows. */
   const find = (key: Id, grouped: boolean): number => {
@@ -175,26 +183,28 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
     rowAt(i) {
       const a = at(i);
       if (!a) return undefined;
-      const [{ path, win }, k] = a;
+      const [{ path, win }, k, footer] = a;
       if (path.length < depth) {
         const g = win.group(k);
         if (!g) return undefined;
         const key = keyOf([...path, g.value]);
-        return { kind: 'group', key, depth: path.length, value: g.value, count: g.count, collapsed: !open.groups.has(key), aggregates: g.aggregates ?? {} };
+        return { kind: 'group', key, depth: path.length, value: g.value, count: g.count, collapsed: !open.groups.has(key), aggregates: g.aggregates ?? {}, ...(footer && { footer }) };
       }
       const id = win.id(k);
       if (id === undefined || !has(id)) return undefined;
       return { kind: 'record', id, group: depth ? keyOf(path.slice(0, depth)) : null, level: path.length - depth, hasChildren: win.children(k) > 0, expanded: open.ids.has(id), context: false };
     },
     indexOf: (id) => find(id, false),
-    indexOfGroup: (key) => find(key, true),
+    indexOfGroup: (key, footer) => (footer ? (feet.get(key) ?? -1) : find(key, true)),
     groupsOver(i) {
       const a = at(i);
       if (!a) return [];
-      const [own, k0] = a;
+      const [own, k0, footer] = a;
       const { path } = own;
       const out: GroupSpan[] = [];
       let end = length;
+      /** The index after the row after a group, when it has one. */
+      const past = (key: string): number | undefined => (feet.has(key) ? feet.get(key)! + 1 : undefined);
       for (let d = 0; d < Math.min(path.length, depth); d++) {
         // An open group row is the last of its run, and the next run of the same window comes after everything in it.
         const node = nodes.get(keyOf(path.slice(0, d))) as Node;
@@ -202,12 +212,15 @@ export function openBranches(rows: (query: ServerQuery, branch?: RowBranch) => R
         const r = node.runs.findIndex((x) => x.from + x.n - 1 === k);
         if (r < 0) return out;
         const run = node.runs[r] as Run;
-        end = node.runs[r + 1]?.at ?? end;
+        end = past(keyOf(path.slice(0, d + 1))) ?? node.runs[r + 1]?.at ?? end;
         out.push({ row: run.at + run.n - 1, end });
       }
       if (path.length >= depth) return out;
       const g = own.win.group(k0);
-      const isOpen = g !== undefined && open.groups.has(keyOf([...path, g.value]));
+      const key = g && keyOf([...path, g.value]);
+      const isOpen = key !== undefined && open.groups.has(key);
+      const foot = isOpen ? past(key) : undefined;
+      if (foot !== undefined) return [...out, { row: footer ? find(key as string, true) : i, end: foot }];
       return [...out, { row: i, end: isOpen ? (own.runs.find((r) => r.at > i)?.at ?? end) : i + 1 }];
     },
     tops: {

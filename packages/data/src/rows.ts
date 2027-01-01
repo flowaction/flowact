@@ -71,6 +71,8 @@ export type Row =
       readonly count: number;
       readonly collapsed: boolean;
       readonly aggregates: Aggregates;
+      /** The row after an open group that a grid with `groupTotals` adds, with the group's own `key`. Never set by `deriveRows`. */
+      readonly footer?: true;
     }
   | {
       readonly kind: 'record';

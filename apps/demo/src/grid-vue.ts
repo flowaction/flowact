@@ -7,7 +7,7 @@ import type { ColumnDef, ColumnState, Grid as GridEngine, GridMessages, GridOpti
 import { Grid } from '@flowact/vue';
 import { computed, createApp, defineComponent, h, inject, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, type PropType } from 'vue';
 import { searchBox } from './grid-search-box.ts';
-import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
+import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logMenu, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
 import { customMessages, GRID } from './messages.ts';
 
 const RegionCell = defineComponent({
@@ -91,6 +91,7 @@ const app = createApp({
           onColumnStateChange: logEvent('columnState'),
           onSelectionChange: logEvent('selection'),
           onOpen: logOpen,
+          onMenu: logMenu,
           onPaste: logEvent('paste'),
           onRowsChange: logEvent('rows'),
           onQueryChange: logEvent('query'),

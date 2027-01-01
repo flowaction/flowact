@@ -5,7 +5,7 @@
  * component. Grid events are emitted; the grid instance is exposed as `engine`.
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { gridFirstView } from '@flowact/first-view';
 import {
   createFilterPanel,
@@ -164,6 +164,10 @@ export const Grid = /* @__PURE__ */ defineComponent({
     openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
     stickyGroups: { type: Boolean },
+    /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
+    groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
+    /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
+    autoHeight: { type: Boolean },
     /** Records that stay above or below the rows while those scroll, and where the summary row stands. See `GridOptions.pinnedRows`. */
     pinnedRows: { type: Object as PropType<GridOptions<AnyRecord>['pinnedRows']> },
     /** Lets the user move rows; the order is kept in a field. See `GridOptions.rowOrder`. A change recreates the grid. */
@@ -192,6 +196,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     columnStateChange: (_: ColumnState) => true,
     selectionChange: (_: GridSelection | GridQuerySelection) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
     pageChange: (_: GridPageInfo) => true,
     openDetailsChange: (_: readonly Id[]) => true,
@@ -225,6 +230,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onSelectionChange: (s) => emit('selectionChange', s),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         onPaste: (r) => emit('paste', r),
         onPageChange: (v) => emit('pageChange', v),
         onOpenDetailsChange: (v) => emit('openDetailsChange', v),

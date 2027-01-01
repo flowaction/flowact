@@ -89,7 +89,7 @@ export function serverRows<R>(core: Core<R>) {
         rowAxis.setScroll(0);
       }
       const has = (id: Id): boolean => source.get(id) !== undefined;
-      const branches = branched() ? openBranches(rows, q, has, () => refresh()) : null;
+      const branches = branched() ? openBranches(rows, q, has, () => refresh(), core.footers) : null;
       const one = branches ? null : rows(q);
       const win = (branches?.win ?? one)!;
       const unsubscribe = one?.subscribe(refresh);

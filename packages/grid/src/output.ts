@@ -8,7 +8,7 @@ import type { Row } from '@flowact/data';
 import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import type { PlainGrid } from './grid.ts';
-import { aggText, groupLabel, text } from './sheet.ts';
+import { aggText, footLabel, groupLabel, nameSpan, showsTotals, text, type SheetView } from './sheet.ts';
 import { STATE } from './state.ts';
 
 /** A cell's box in scene px. */
@@ -26,8 +26,8 @@ export interface GridSceneBox {
  * and throws `RangeError` for a grid with no size on screen, hidden or detached.
  */
 export interface GridSceneOptions<R> extends SceneOptions {
-  /** Derived rows `from` (inclusive) to `to` (exclusive), by index into `getRows().rows`, the page shown when the grid has pages. Without it and without `visible`, every page. */
-  readonly rows?: { readonly from: number; readonly to: number };
+  /** Derived rows `from` (inclusive) to `to` (exclusive), by index into `getRows().rows`, the page shown when the grid has pages. Without it and without `visible`, every page. `'selected'` draws the selected records alone, as `gridSheet` writes them: flat, with no group row and no summary row. A pivot draws every line. */
+  readonly rows?: { readonly from: number; readonly to: number } | 'selected';
   /**
    * By column id: scene items for a record cell in place of its text, as `render` and `mount` draw it on screen. Clipped
    * to the cell. Undefined keeps the cell's text.
@@ -76,7 +76,7 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
 export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridScene takes a grid that createGrid or createPlainGrid made');
-  const [root, lay, source, rh, placed, pview, refusal, foot, query, , msgs, range, locale, heights, over, seen, whole] = read();
+  const [root, lay, source, rh, placed, pview, refusal, footNow, query, , msgs, range, locale, heights, overNow, seen, whole, sheet] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
@@ -92,7 +92,12 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
   const tree = root.getAttribute('role') === 'treegrid';
   const title = options.title ?? root.getAttribute('aria-label') ?? msgs.sheet;
   const lang = locale ?? (root.ownerDocument.documentElement.lang || Intl.DateTimeFormat().resolvedOptions().locale);
-  const derived = options.rows || options.visible ? grid.getRows() : whole;
+  const sheetView = (): Partial<SheetView<unknown>> => sheet('xlsx') as Partial<SheetView<unknown>>;
+  /** Whether a record is selected, when only those are drawn. */
+  const picked = options.rows === 'selected' ? sheetView().picked : undefined;
+  const between = typeof options.rows === 'object' ? options.rows : undefined;
+  const [foot, over] = picked ? [0, 0] : [footNow, overNow];
+  const derived = between || options.visible ? grid.getRows() : whole;
   const sorted = grid.getColumnState().sort.filter((s) => lay.index.has(s.col));
   const scene = (items: SceneItem[], width: number, height: number, top: number, start: number, rows: number[], columns: number[]) => ({
     width,
@@ -187,10 +192,13 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
 
   // Rows: header bands, the column headers, the body rows asked for, the summary row.
   const head = placed.length + 1;
-  const from = Math.max(0, options.rows?.from ?? 0);
-  const to = options.rows?.to ?? derived.rows.length;
+  const from = Math.max(0, between?.from ?? 0);
+  const to = between?.to ?? derived.rows.length;
   /** The display indexes the scene holds. Pinned rows stand at the two ends of the list, so `visible` can skip some between. */
-  const list = (options.visible ? seen() : derived.rows.map((_, i) => i)).filter((i) => i >= from && i < to);
+  const list = (options.visible ? seen() : derived.rows.map((_, i) => i)).filter((i) => {
+    const row = derived.rows[i];
+    return i >= from && i < to && (!picked || (row?.kind === 'record' && picked(row.id)));
+  });
   /** The rows above the body: the headers, and a summary row at the top. */
   const above = head + over;
 
@@ -269,6 +277,10 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
   const collapsed = rtl ? '◂' : '▸';
   const groupDepth = query.groupBy?.length ?? 0;
   const lines: SceneItem[] = [];
+  const cols = shown.map((d) => lay.cols[d]!);
+  const count = (to: number): number => shown.filter((d) => d < to).length;
+  /** Where groups show their totals, read at the first group row. */
+  let mode: SheetView<unknown>['groupTotals'] | null = null;
   for (const [n, i] of list.entries()) {
     const row = derived.rows[i];
     const y = above * rh + (tops[n] as number);
@@ -278,7 +290,21 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
     rule(y, h);
     if (!row) continue;
     if (row.kind === 'group') {
-      const u = PAD + row.depth * INDENT;
+      const u = PAD + (row.depth + (row.footer ? 1 : 0)) * INDENT;
+      if (mode === null) mode = sheetView().groupTotals;
+      if (mode) {
+        const [first, to] = nameSpan(cols, count(lay.left), count(lay.right));
+        const totals = showsTotals(row, mode);
+        const own = totals ? cols.slice(first, to) : [];
+        const label = row.footer ? footLabel(row, query.groupBy, own, msgs) : msgs.groupRow(groupLabel(row, query.groupBy, own, msgs.aggregate), row);
+        const toggle = row.footer ? null : say(row.collapsed ? collapsed : '▾', starts[first]! + u, starts[first]! + u + INDENT, y, 'start', 600);
+        const cells = [group('cell', texts(toggle, say(label, starts[first]! + u + (toggle ? INDENT : 0), (starts[to] ?? W) - PAD, y, 'start', 600, size, true)))];
+        cols.forEach((col, k) => {
+          if (k < first || k >= to) cells.push(group('cell', texts(say(totals ? aggText(col, row.aggregates[col.id], msgs.aggregate) : '', starts[k]! + PAD, (starts[k + 1] ?? W) - PAD, y, anchor(col.align), 600))));
+        });
+        lines.push(group('row', cells));
+        continue;
+      }
       const label = msgs.groupRow(groupLabel(row, query.groupBy, lay.cols, msgs.aggregate), row);
       lines.push(group('row', [group('cell', texts(say(row.collapsed ? collapsed : '▾', u, u + INDENT, y, 'start', 600), say(label, u + INDENT, W - PAD, y, 'start', 600, size, true)))]));
       continue;
@@ -294,7 +320,7 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       if (made) return group(role, [{ kind: 'clip', x, y, width: w, height: h, items: [...made] }]);
       let u0 = u + PAD;
       let toggle: SceneText | null = null;
-      if (d === lay.tree) {
+      if (d === lay.tree && !picked) {
         u0 += ((row.group === null ? 0 : groupDepth) + row.level) * INDENT;
         if (tree) {
           toggle = say(row.hasChildren ? (row.expanded ? '▾' : collapsed) : '', u0, u0 + INDENT, y, 'start');

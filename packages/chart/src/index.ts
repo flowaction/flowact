@@ -1,6 +1,6 @@
 export type { Chart, ChartData, ChartOptions, ChartRange, RecordData } from './chart.ts';
 export { createChart } from './chart.ts';
-export type { PressInfo } from './parts/press.ts';
+export type { MarkMenuInfo, PressInfo } from './parts/press.ts';
 export type { ChartMessages } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export type { DurationData } from './histogram.ts';

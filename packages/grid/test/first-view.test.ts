@@ -60,6 +60,11 @@ test('groups and trees keep their headers and depth', () => {
   assert.match(tree, /<td data-indent="24">/);
 });
 
+test('group totals stand under their columns, and after the group', () => {
+  const html = gridFirstView({ ...options, groupTotals: 'footer', query: { groupBy: [{ value: (r) => r.team }], collapsedGroups: new Set(['["B"]']) } });
+  assert.deepEqual(rowsOf(html).slice(1, -1), [['A (2)', ''], ['Plan', '$1200'], ['Build', '$5'], ['A total', 'sum $1205'], ['B (1)', 'sum $30']]);
+});
+
 test('rows past the limit are counted', () => {
   assert.deepEqual(rowsOf(gridFirstView(options, { rows: 1 })).slice(1, 3), [['Plan', '$1200'], ['+2']]);
 });

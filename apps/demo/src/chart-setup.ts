@@ -11,7 +11,8 @@
  * and the zoom slider, and `?brush` the brush, whose selections each page passes to `onBrush` (the `brush` event of
  * Vue and Angular), which keeps them in `window.brushes`. `?dir=rtl` puts `dir="rtl"` on the root before the chart is
  * made, as chart-rtl.html does for the vanilla cumulative flow page. `?press` reports each press on a point to
- * `onPress` (the `press` event of Vue and Angular), which keeps them in `window.presses`.
+ * `onPress` (the `press` event of Vue and Angular), which keeps them in `window.presses`, and each menu asked for to
+ * `onMenu`, which keeps them in `window.chartMenus`.
  *
  * The cumulative flow pages (`chart-flow.html` and `chart-flow-<fw>.html`, `<html data-recipe="flow">`) show the recipe
  * of chart-flow.ts instead: Jira issues by status per week (`?unit=` for another bucket size), with the dated sprints as
@@ -31,7 +32,7 @@
  * fixture's planned minutes per week (`?unit=` too), with two ranges as range buttons. `record()` asks the server again
  * after an edit there; the page passes the answer when it comes.
  */
-import type { ChartData, ChartMessages, ChartOptions, ChartRange, PressInfo } from '@flowact/chart';
+import type { ChartData, ChartMessages, ChartOptions, ChartRange, MarkMenuInfo, PressInfo } from '@flowact/chart';
 import { createStore, recordChanges, type BucketUnit, type FieldChange } from '@flowact/data';
 import type { Instant, WallRange } from '@flowact/recurrence';
 import type { JiraIssue } from '@flowact/reference';
@@ -138,7 +139,9 @@ const marks = params.has('marks');
 const brushes: (WallRange | null)[] = [];
 /** Each press a page's chart reported: the point's place in the chart's table, and its record's id where it has one. */
 const presses: { readonly index: number; readonly id: string | null }[] = [];
-Object.assign(window, { brushes, presses });
+/** Each menu a page's chart asked for, as `presses` holds the presses. */
+const chartMenus: { readonly index: number; readonly id: string | null; readonly type: string; readonly x: number; readonly y: number }[] = [];
+Object.assign(window, { brushes, presses, chartMenus });
 export const zone = params.get('zone') ?? 'America/New_York';
 const hourCycle = params.get('hourCycle') as ChartOptions<Row>['hourCycle'] | null;
 const calendarSystem = params.get('calendarSystem');
@@ -165,7 +168,7 @@ export const options: Omit<ChartOptions<Row>, 'data'> & Required<Pick<ChartOptio
   ...(marks && { now: () => wall(dates ? '2026-03-12T12:00' : '2026-03-08T03:00') }),
   ...(params.has('zoom') && { zoom: true }),
   ...(params.has('brush') && { brush: true, onBrush: (range: WallRange | null) => void brushes.push(range) }),
-  ...(params.has('press') && { onPress: (press: PressInfo<Row>) => void presses.push({ index: press.index, id: rowId(press.row) }) }),
+  ...(params.has('press') && { onPress: (press: PressInfo<Row>) => void presses.push({ index: press.index, id: rowId(press.row) }), onMenu: (menu: MarkMenuInfo<Row>) => void chartMenus.push({ index: menu.index, id: rowId(menu.row), type: menu.event.type, x: menu.x, y: menu.y }) }),
 };
 
 /** A pressed record's id, for the press log: a change's record, a task, or a Jira issue. */

@@ -29,7 +29,7 @@ class Tip implements OnInit, OnDestroy {
   imports: [Plot, PlotTooltip, Tip],
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
-    <fs-plot [series]="series()" [dataset]="dataset()" [x]="x()" [y]="y()" [rotation]="rotation()" [radius]="radius()" [label]="label()" [loading]="loading()" [hidden]="hidden()" [references]="references()" [animation]="animation()" [highlighted]="highlighted()" [overlay]="o.overlay" [legend]="o.legend" (hiddenChange)="o.onHiddenChange($event)" (legendClick)="o.onLegendClick($event)" (highlightChange)="o.onHighlightChange($event)" [zoom]="o.zoom" [zoomed]="zoomed()" (zoomedChange)="o.onZoomChange($event)" [highlight]="o.highlight" (brush)="o.onBrush($event)" [tooltip]="o.tooltip" [tooltipItem]="tooltipItem()" (tooltipItemChange)="o.onTooltipItemChange($event)" (press)="o.onPress($event)">
+    <fs-plot [series]="series()" [dataset]="dataset()" [x]="x()" [y]="y()" [rotation]="rotation()" [radius]="radius()" [label]="label()" [loading]="loading()" [hidden]="hidden()" [references]="references()" [animation]="animation()" [highlighted]="highlighted()" [overlay]="o.overlay" [legend]="o.legend" (hiddenChange)="o.onHiddenChange($event)" (legendClick)="o.onLegendClick($event)" (highlightChange)="o.onHighlightChange($event)" [zoom]="o.zoom" [zoomed]="zoomed()" (zoomedChange)="o.onZoomChange($event)" [highlight]="o.highlight" (brush)="o.onBrush($event)" [tooltip]="o.tooltip" [tooltipItem]="tooltipItem()" (tooltipItemChange)="o.onTooltipItemChange($event)" (press)="o.onPress($event)" (menu)="o.onMenu($event)">
       <ng-template fsPlotTooltip let-tip><fs-tip [label]="tip.label" /></ng-template>
     </fs-plot>
   `,

@@ -8,7 +8,7 @@
  * the area of each overlay call, `window.highlights` the item of each `onHighlightChange` call, `window.tooltipItems`
  * each item `onTooltipItemChange` brings, and `window.tipLog` the template's mounts and unmounts.
  */
-import { bar, plotAnimation, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type PressInfo } from '@flowact/chart';
+import { bar, plotAnimation, plotHighlight, plotLegend, plotTooltip, plotZoom, referenceLine, type PlotItem, type PlotLayout, type PlotMark, type PlotOptions, type PlotRange, type MarkMenuInfo, type PressInfo } from '@flowact/chart';
 
 export interface Week {
   readonly week: string;
@@ -66,6 +66,7 @@ export const options = {
   tooltipItem: { series: 'bar-1', index: 0 } as PlotItem | null,
   onTooltipItemChange: (item: PlotItem | null) => void tooltipItems.push(item),
   onPress: (press: PressInfo<Week>) => void plotEvents.push(['press', { series: press.series, index: press.index, week: press.row?.week ?? null }]),
+  onMenu: (menu: MarkMenuInfo<Week>) => void plotEvents.push(['menu', { series: menu.series, index: menu.index, week: menu.row?.week ?? null, type: menu.event.type, x: menu.x, y: menu.y }]),
 } satisfies PlotOptions<Week>;
 
 /** The next value of each prop with a setter, which the pages' `PlotDemo` actions pass. */

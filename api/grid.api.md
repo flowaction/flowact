@@ -219,6 +219,7 @@ export interface GridMessages {
     groupRow(label: string, row: Extract<Row, {
         kind: 'group';
     }>): string;
+    groupTotal?(group: string): string;
     readonly staleAggregates: string;
     readonly loading: string;
     loadError(message: string): string;
@@ -348,6 +349,7 @@ export interface GridOptions<R> {
     readonly rowOrder?: RowOrder<R>;
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
+    readonly groupTotals?: GroupTotals;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
     readonly onPageChange?: (page: GridPageInfo) => void;
@@ -358,6 +360,7 @@ export interface GridOptions<R> {
     readonly selection?: GridSelectionInput;
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly onPaste?: (result: PasteResult) => void;
     readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
     readonly onRowsChange?: (rows: DerivedRows) => void;
@@ -434,7 +437,7 @@ export interface GridSceneOptions<R> extends SceneOptions {
     readonly rows?: {
         readonly from: number;
         readonly to: number;
-    };
+    } | 'selected';
     readonly cells?: Readonly<Record<string, (row: Extract<Row, {
         kind: 'record';
     }>, record: R, box: GridSceneBox) => readonly SceneItem[] | undefined>>;
@@ -473,6 +476,8 @@ export interface GridView {
     readonly openDetails?: readonly Id[];
     readonly page?: GridPage;
 }
+
+export type GroupTotals = 'header' | 'footer' | 'both';
 
 export declare const MOVE_COLUMN = "fs-move";
 
@@ -559,7 +564,7 @@ export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-colu
 
 export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;
@@ -611,6 +616,7 @@ export interface SheetOptions<R> {
     readonly columns?: readonly SheetColumn[];
     readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
     readonly bands?: boolean;
+    readonly rows?: 'selected';
 }
 
 export interface TimeEditing {

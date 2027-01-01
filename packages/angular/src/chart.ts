@@ -39,6 +39,8 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output('brush') readonly brushed: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onBrush']>>[0]> = new EventEmitter();
   /** The core's `onPress`, passed when the output has a listener at creation. */
   @Output() readonly press: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]> = new EventEmitter();
+  /** The core's `onMenu`, passed when the output has a listener at creation. */
+  @Output() readonly menu: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onMenu']>>[0]> = new EventEmitter();
 
   /** The chart instance, from view init until destroy. */
   engine: ChartEngine<R> | null = null;
@@ -74,6 +76,7 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       ...liveOf(() => this, LIVE),
       onBrush: (range) => this.brushed.emit(range),
       ...(this.press.observed && { onPress: (press: Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]) => this.press.emit(press) }),
+      ...(this.menu.observed && { onMenu: (menu: Parameters<NonNullable<ChartOptions<R>['onMenu']>>[0]) => this.menu.emit(menu) }),
     });
   }
 }

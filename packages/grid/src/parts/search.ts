@@ -2,7 +2,7 @@
 import { deriveRows, type DerivedRows, type Id, type Row } from '@flowact/data';
 import { adoptStyle } from '../adopt-style.ts';
 import { cellText, createFinder, screenText, searchWords, type CellText, type Column, type Finder } from '../columns.ts';
-import type { Core, GridSearch } from '../grid.ts';
+import { DETAIL_COLUMN, type Core, type GridSearch } from '../grid.ts';
 import type { GridFound } from '../messages.ts';
 
 const STYLE = `
@@ -44,7 +44,8 @@ export function gridSearch<R>(core: Core<R>) {
       searchCols = [];
       return;
     }
-    const cols = core.lay.cols;
+    // A column left out of a narrow grid is searched as the others are.
+    const cols = core.lay.folded.length ? [...core.lay.cols, ...core.lay.folded] : core.lay.cols;
     if (!cells || cols.length !== searchCols.length || cols.some((c, d) => c !== searchCols[d])) {
       searchCols = cols;
       cells = cellText(cols);
@@ -109,7 +110,7 @@ export function gridSearch<R>(core: Core<R>) {
   /** The column header and cell text the live region names for a match. */
   const foundCell = (row: number, col: number): [string, string] => {
     const r = core.derived.rows[row];
-    const c = core.lay.cols[col];
+    const c = searchCols[col] ?? core.lay.cols[col];
     const record = r?.kind === 'record' ? source.get(r.id) : undefined;
     return [c?.header ?? '', c && record !== undefined ? screenText(c, c.value(record), record) : ''];
   };
@@ -154,7 +155,10 @@ export function gridSearch<R>(core: Core<R>) {
     // Range mode: the server matched the row, so one whose own text holds no word keeps the column the user was in.
     const col = hit[0] ?? core.focus.col;
     core.stamp++;
-    setFocus({ row: at, col }, true, focusedIn() !== null);
+    // A match in a column left out is in the row's detail.
+    const away = col >= core.lay.cols.length;
+    if (away && id !== null) core.openDetail(id);
+    setFocus({ row: at, col: away ? (core.lay.index.get(DETAIL_COLUMN) ?? 0) : col }, true, focusedIn() !== null);
     announce(msgs.found(foundNow(), ...foundCell(at, col)));
     return true;
   };
