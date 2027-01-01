@@ -74,7 +74,7 @@ export declare class Attachment {
     readonly state: import("@angular/core").InputSignal<AttachmentState | undefined>;
     readonly progress: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly size: import("@angular/core").InputSignal<AttachmentSize | undefined>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly href: import("@angular/core").InputSignal<string | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<AttachmentMessages> | undefined>;
     protected readonly told: import("@angular/core").Signal<Partial<AttachmentMessages> | undefined>;
@@ -90,7 +90,7 @@ export declare class Attachment {
         state: AttachmentState | undefined;
         progress: number | undefined;
         size: AttachmentSize | undefined;
-        orientation: "vertical" | "horizontal" | undefined;
+        orientation: "horizontal" | "vertical" | undefined;
         href: string | undefined;
         messages: Partial<AttachmentMessages> | undefined;
     }>;
@@ -206,7 +206,7 @@ export declare class Button {
 }
 
 export declare class ButtonGroup {
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     constructor();
 }
 
@@ -270,9 +270,9 @@ export declare class Carousel<T> {
     readonly defaultPage: import("@angular/core").InputSignal<number | undefined>;
     readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<2 | 1 | 3 | 6 | 5 | 4> | undefined>;
     readonly step: import("@angular/core").InputSignal<number | "auto">;
-    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center">;
+    readonly align: import("@angular/core").InputSignal<"end" | "center" | "start">;
     readonly gap: import("@angular/core").InputSignal<Gap | undefined>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical">;
     readonly loop: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly autoplay: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly interval: import("@angular/core").InputSignal<number>;
@@ -580,7 +580,7 @@ export declare class CommandDialog extends CommandBase {
 }
 
 export declare class Container {
-    readonly size: import("@angular/core").InputSignal<"sm" | "md" | "lg" | "full" | undefined>;
+    readonly size: import("@angular/core").InputSignal<"full" | "sm" | "md" | "lg" | undefined>;
     constructor();
 }
 
@@ -612,7 +612,7 @@ export declare class CopyButton {
 }
 
 export declare class DataList {
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | "lg" | undefined>;
     readonly divided: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
@@ -723,7 +723,7 @@ export declare class EmptyTitle {
 }
 
 export declare class EventTimeline {
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly align: import("@angular/core").InputSignal<"end" | "start" | "alternate" | undefined>;
     constructor();
 }
@@ -763,7 +763,7 @@ export declare class Field {
     readonly error: import("@angular/core").InputSignal<string | readonly string[] | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly invalid: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | "responsive" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | "responsive" | undefined>;
     readonly count: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FieldMessages> | undefined>;
     protected readonly told: import("@angular/core").Signal<Partial<FieldMessages> | undefined>;
@@ -1052,7 +1052,7 @@ export declare class Mention extends FormControlInputs {
     readonly autoResize: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly minRows: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly maxRows: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
-    readonly resize: import("@angular/core").InputSignal<"none" | "vertical" | undefined>;
+    readonly resize: import("@angular/core").InputSignal<"vertical" | "none" | undefined>;
     protected readonly now: import("@angular/core").Signal<string | undefined>;
     protected readonly css: string;
     protected readonly attrs: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
@@ -1188,12 +1188,12 @@ export declare class NavigationMenu {
         value: string;
         event: Event;
     }>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical">;
     readonly collapseBelow: import("@angular/core").InputSignal<number>;
     readonly openOnHover: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly delay: import("@angular/core").InputSignal<number | undefined>;
     readonly closeDelay: import("@angular/core").InputSignal<number | undefined>;
-    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "center" | "start" | undefined>;
     readonly indicator: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<NavigationMenuMessages> | undefined>;
     protected readonly told: import("@angular/core").Signal<Partial<NavigationMenuMessages> | undefined>;
@@ -1204,7 +1204,7 @@ export declare class NavigationMenu {
     protected readonly narrow: import("@angular/core").WritableSignal<boolean>;
     protected readonly named: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly place: import("@angular/core").Signal<{
-        align?: "end" | "start" | "center" | undefined;
+        align?: "end" | "center" | "start" | undefined;
         sideOffset: number;
     }>;
     protected readonly css: Readonly<Record<string, string>>;
@@ -1547,7 +1547,7 @@ export declare class Questionnaire {
 }
 
 export declare class RadioGroup extends GroupInputs {
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly value: import("@angular/core").InputSignal<string | null | undefined>;
     readonly defaultValue: import("@angular/core").InputSignal<string | null | undefined>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string>;
@@ -1594,7 +1594,7 @@ export declare class ResizablePanel {
 }
 
 export declare class ScrollArea {
-    readonly axis: import("@angular/core").InputSignal<NonNullable<"vertical" | "horizontal" | "both" | undefined> | undefined>;
+    readonly axis: import("@angular/core").InputSignal<NonNullable<"horizontal" | "vertical" | "both" | undefined> | undefined>;
     readonly scrollbars: import("@angular/core").InputSignal<"auto" | "scroll" | "always" | "hover" | "native" | undefined>;
     readonly hideDelay: import("@angular/core").InputSignal<number | undefined>;
     readonly stickToEnd: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -1602,7 +1602,7 @@ export declare class ScrollArea {
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly scrolled: import("@angular/core").OutputEmitterRef<Event>;
     protected readonly kind: import("@angular/core").Signal<"auto" | "scroll" | "always" | "hover" | undefined>;
-    protected readonly bars: import("@angular/core").Signal<readonly ("vertical" | "horizontal")[]>;
+    protected readonly bars: import("@angular/core").Signal<readonly ("horizontal" | "vertical")[]>;
     protected readonly view: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly adopt: (el: Element | null | undefined) => void;
 }
@@ -1684,7 +1684,7 @@ export declare class Select<M extends boolean = false> extends FormValue {
 }
 
 export declare class Separator {
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly dashed: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     readonly decorative: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
@@ -1844,7 +1844,7 @@ export declare class Slider<V extends Value = number> extends FormControlInputs 
     readonly step: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly largeStep: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly minStepsBetween: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly marks: import("@angular/core").InputSignal<readonly (number | SliderMark)[] | undefined>;
     readonly valueLabel: import("@angular/core").InputSignal<"text" | "none" | "always" | "thumb" | undefined>;
     readonly format: import("@angular/core").InputSignal<Intl.NumberFormatOptions | ((value: number) => string) | undefined>;
@@ -1926,7 +1926,7 @@ export declare class SplitButton {
 export declare class Stack {
     readonly direction: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<"row" | "column"> | undefined>;
     readonly gap: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<import("@flowact/ui").Gap> | undefined>;
-    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | "baseline" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "center" | "start" | "baseline" | undefined>;
     readonly justify: import("@angular/core").InputSignal<"end" | "center" | "between" | undefined>;
     readonly wrap: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
@@ -1971,7 +1971,7 @@ export declare class Stepper {
     readonly label: import("@angular/core").InputSignal<string>;
     readonly value: import("@angular/core").InputSignal<string | null | undefined>;
     readonly defaultValue: import("@angular/core").InputSignal<string | undefined>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical">;
     readonly linear: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly clickable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly loop: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -2050,7 +2050,7 @@ export declare class TableCaption {
 }
 
 export declare class TableCell {
-    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "center" | "start" | undefined>;
     constructor();
 }
 
@@ -2059,7 +2059,7 @@ export declare class TableFooter {
 }
 
 export declare class TableHead {
-    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "center" | "start" | undefined>;
     readonly sort: import("@angular/core").InputSignal<"none" | "ascending" | "descending" | undefined>;
     constructor();
 }
@@ -2104,7 +2104,7 @@ export declare class Tabs extends Look {
     readonly items: import("@angular/core").InputSignal<readonly TabItem[]>;
     readonly value: import("@angular/core").InputSignal<string | null | undefined>;
     readonly defaultValue: import("@angular/core").InputSignal<string | undefined>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical">;
     readonly activation: import("@angular/core").InputSignal<"manual" | "automatic">;
     readonly keepMounted: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly loop: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -2167,7 +2167,7 @@ export declare class TagsInput extends FormControlInputs {
 export declare class Text {
     readonly size: import("@angular/core").InputSignal<"xs" | "sm" | "md" | "lg" | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | "muted" | undefined>;
-    readonly weight: import("@angular/core").InputSignal<"bold" | "medium" | undefined>;
+    readonly weight: import("@angular/core").InputSignal<"medium" | "bold" | undefined>;
     readonly clamp: import("@angular/core").InputSignal<2 | 1 | 3 | 6 | 5 | 4 | undefined>;
     constructor();
 }
@@ -2176,7 +2176,7 @@ export declare class Textarea extends NativeText {
     readonly autoResize: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly minRows: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly maxRows: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
-    readonly resize: import("@angular/core").InputSignal<"none" | "vertical" | undefined>;
+    readonly resize: import("@angular/core").InputSignal<"vertical" | "none" | undefined>;
     constructor();
 }
 
@@ -2242,7 +2242,7 @@ export declare class ToggleGroup extends FormValue {
     readonly defaultValue: import("@angular/core").InputSignal<readonly string[] | undefined>;
     readonly multiple: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly emptiable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
-    readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
+    readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical">;
     readonly gap: import("@angular/core").InputSignal<0 | 2 | 1 | 3 | 4 | undefined>;
     readonly variant: import("@angular/core").InputSignal<ToggleVariant | "segmented" | undefined>;
     readonly size: import("@angular/core").InputSignal<ToggleSize | undefined>;
