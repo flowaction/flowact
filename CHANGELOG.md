@@ -26,6 +26,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md), [`flowact/gantt`](packages/gantt/README.md), and the lists that draw only what is on screen: Fixed: past about 500,000 rows the wheel could stop a few rows before the last one.
 - [`flowact/scheduler`](packages/scheduler/README.md): Fixed: a Scheduler made in a closed tab or dialog starts at `scrollHour` when that opens, and one drawn again while hidden comes back where it was scrolled. Both started at midnight.
 - [`flowact/grid`](packages/grid/README.md#pivot): Fixed: after a change of the data, a pivot value shown as a share (`percent-of-total`, `percent-of-row`, `percent-of-column`) could be worked out from the totals of before the change.
+- [`flowact/grid`](packages/grid/README.md), [`flowact/gantt`](packages/gantt/README.md): Fixed in Firefox: the header stays in place in a grid of more than about 280,000 rows. Before, it left the screen. `MAX_EXTENT_PX` is 8,388,608 now.
+- `flowact/grid`, `flowact/gantt`, `flowact/chart`, and the other views: a right click after a menu opened with a key opens its menu in a Firefox that sends no pointer event for the press.
 
 ## 0.6.0 (2026-12-31)
 
