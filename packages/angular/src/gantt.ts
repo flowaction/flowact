@@ -146,6 +146,9 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() groupBy?: GanttOptions<R, U>['groupBy'];
   @Input() defaultDuration?: number | undefined;
   @Input() create?: GanttOptions<R, U>['create'];
+  /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
+  @Input() clipboard?: GanttOptions<R, U>['clipboard'];
+  @Input() createCopy?: GanttOptions<R, U>['createCopy'];
   /** Branch loading when its provider has `loadRows`. See `GanttOptions.connection`. */
   @Input() connection?: GanttOptions<R, U>['connection'];
 

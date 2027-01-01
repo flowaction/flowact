@@ -286,6 +286,8 @@ export const GANTT = {
   defaultDuration: 'recreate',
   groupBy: 'recreate',
   create: 'live',
+  clipboard: 'recreate',
+  createCopy: 'live',
   connection: 'recreate',
   barColor: 'live',
   barContent: 'initial',
