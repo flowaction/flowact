@@ -28,12 +28,13 @@ export function wbsCodes<R>(source: RowSource<R>, fields: Pick<GanttFields<R>, '
  * A read-only grid column of `wbsCodes`, read again once per store version, so an insert, move or delete renumbers the
  * later siblings and their subtrees on the next paint. Sorting by it gives store order (`1.10` after `1.9`).
  */
-export function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, header = DEFAULT_MESSAGES.wbsColumn): ColumnDef<R> {
+export function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, options: { readonly header?: string } = {}): ColumnDef<R> {
+  if (typeof options !== 'object') throw new TypeError('wbsColumn takes its header in options: { header }');
   let version = -1;
   let codes = new Map<R, string>();
   return {
     id: 'wbs',
-    header,
+    header: options.header ?? DEFAULT_MESSAGES.wbsColumn,
     width: 84,
     value(r) {
       if (store.version !== version) {
