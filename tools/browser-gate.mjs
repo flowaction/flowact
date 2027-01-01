@@ -150,9 +150,10 @@ export async function suiteLock({ lock = process.env.FLOWACT_SUITE_LOCK || '/tmp
 /**
  * Runs the sh `script` once this process ends, however it ends: sh holds a pipe from this process, and the pipe closes
  * also on SIGKILL, which skips exit handlers. `args` reach the script as $1, $2 and so on. Returns a function that
- * cancels it.
+ * cancels it. Windows has no sh, and only a throwaway CI machine runs this there, so nothing is cleaned up.
  */
 export function lifeline(script, ...args) {
+	if (process.platform === 'win32') return () => {};
 	const sh = spawn('/bin/sh', ['-c', `cat >/dev/null; ${script}`, 'sh', ...args], { detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
 	sh.unref();
 	sh.stdin.unref();
