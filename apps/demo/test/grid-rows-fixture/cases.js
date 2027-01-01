@@ -60,6 +60,8 @@ export const cases = {
    */
   tall(params) {
     const root = document.getElementById('root');
+    // A wrapper puts its own element in this one, and only that one is the grid's to size.
+    if ((params.get('wrapper') ?? 'vanilla') !== 'vanilla') root.style.setProperty('height', 'auto', 'important');
     const space = (px) => Object.assign(document.createElement('div'), { textContent: 'Text', style: `height:${px}px` });
     root.before(space(300));
     root.after(space(400));
@@ -161,6 +163,7 @@ export const cases = {
   /**
    * `?rows` orders (12) in 3 regions of 2 teams, each with a quantity and a cost. `?totals` is `groupTotals`, `?pin` pins
    * the name at the start and the cost at the end, and `?wide` puts 20 more columns between them.
+   * `?sticky` keeps the group headers in view, as `?totals` does too, and `?tall` is `autoHeight`.
    */
   report(params) {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 12) }, (_, i) => ({ id: `r${i}`, name: `Order ${i}`, region: ['East', 'North', 'West'][i % 3], team: `Team ${i % 2}`, qty: i, cost: 10 * i })));
@@ -179,7 +182,9 @@ export const cases = {
         ],
         label: 'Orders',
         rowSelection: true,
-        ...(params.has('totals') && { groupTotals: params.get('totals'), stickyGroups: true }),
+        ...(params.has('totals') && { groupTotals: params.get('totals') }),
+        ...((params.has('totals') || params.has('sticky')) && { stickyGroups: true }),
+        ...(params.has('tall') && { autoHeight: true }),
         query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] },
       },
     };

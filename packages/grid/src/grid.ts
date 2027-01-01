@@ -1402,7 +1402,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     }
     pinTop.style.top = `${headHeight()}px`;
     pinBottom.style.bottom = `${foot * rh}px`;
-    tall?.size();
+    if (tall) {
+      // The body's height sets the grid's, which the cap has to hear of.
+      tall.size();
+      rowCap.resize(axisExtent(rowAxis.axis), capViewport());
+    }
     // `placedAt` is still set when the rows just came back under the cap, where the bar has to move to them.
     if ((capped() || placedAt !== 0) && shown() && grid.scrollTop !== rowCap.element) scrollToY(rowCap.position);
     repositionRows();
