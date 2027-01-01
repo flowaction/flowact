@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import type { Id } from '@flowact/data';
-  import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
+  import type { Kanban as KanbanEngine, KanbanCollapsed, KanbanColumn, KanbanLane, KanbanMessages } from '@flowact/kanban';
   import { Kanban, type KanbanCardArgs, type KanbanExports } from '@flowact/svelte';
   import { setContext } from 'svelte';
   import KanbanCard from './kanban-card.svelte';
@@ -20,10 +20,10 @@
   // svelte-ignore state_referenced_locally
   const fields = cardFields(options);
   // svelte-ignore state_referenced_locally
-  let columns = $state.raw<readonly ColumnDef[]>(options.columns);
+  let columns = $state.raw<readonly KanbanColumn[]>(options.columns);
   let text = $state<string | null>(null);
   // svelte-ignore state_referenced_locally
-  let lanes = $state.raw<readonly LaneDef[]>(options.lanes ?? []);
+  let lanes = $state.raw<readonly KanbanLane[]>(options.lanes ?? []);
   // svelte-ignore state_referenced_locally
   let cardHeight = $state(options.cardHeight);
   // svelte-ignore state_referenced_locally
@@ -31,6 +31,7 @@
   // svelte-ignore state_referenced_locally
   let sort = $state.raw<TaskSort>(options.sort);
   let selection = $state.raw(signals.selection);
+  let collapsed = $state.raw<KanbanCollapsed>();
   // One state per option, so a change to one reruns only what reads it.
   // svelte-ignore state_referenced_locally
   let zone = $state(options.zone);
@@ -41,12 +42,13 @@
   let board: KanbanExports | undefined;
   const late = new URLSearchParams(location.search).get('editor') === 'late';
 
-  export const setColumns = (c: readonly ColumnDef[]): void => void (columns = c);
+  export const setColumns = (c: readonly KanbanColumn[]): void => void (columns = c);
   export const setText = (t: string | null): void => void (text = t);
-  export const setLanes = (l: readonly LaneDef[]): void => void (lanes = l);
+  export const setLanes = (l: readonly KanbanLane[]): void => void (lanes = l);
   export const setCardHeight = (px: number): void => void (cardHeight = px);
   export const setMessages = (m: Partial<KanbanMessages>): void => void (messages = m);
   export const setSort = (k: TaskSort): void => void (sort = k);
+  export const setCollapsed = (next: KanbanCollapsed): void => void (collapsed = next);
   export const setSelection = (ids: readonly Id[]): void => void (selection = ids);
   export const setTime = (t: KanbanTime): void => {
     if ('zone' in t) zone = t.zone;
@@ -68,6 +70,7 @@
   onOpen={signals.onOpen}
   onMenu={signals.onMenu}
   {selection}
+  {collapsed}
   {zone}
   {calendar}
   {timeEditorMessages}

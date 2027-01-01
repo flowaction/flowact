@@ -5,7 +5,7 @@
  */
 import type { Id } from '@flowact/data';
 import { Kanban, type KanbanEditorProps } from '@flowact/react';
-import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
+import type { Kanban as KanbanEngine, KanbanCollapsed, KanbanColumn, KanbanLane, KanbanMessages } from '@flowact/kanban';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -48,13 +48,14 @@ const options = boardOptions();
 performance.mark('fs:render-start');
 const fields = cardFields(options);
 let setText: (text: string | null) => void = () => {};
-let setColumns: (columns: readonly ColumnDef[]) => void = () => {};
+let setColumns: (columns: readonly KanbanColumn[]) => void = () => {};
 let setTime: (time: KanbanTime) => void = () => {};
-let setLanes: (lanes: readonly LaneDef[]) => void = () => {};
+let setLanes: (lanes: readonly KanbanLane[]) => void = () => {};
 let setCardHeight: (px: number) => void = () => {};
 let setMessages: (messages: Partial<KanbanMessages>) => void = () => {};
 let setSort: (keys: TaskSort) => void = () => {};
 let setSelection: (ids: readonly Id[]) => void = () => {};
+let setCollapsed: (next: KanbanCollapsed) => void = () => {};
 const { sort: firstSort, ...base } = options;
 
 function App() {
@@ -66,6 +67,7 @@ function App() {
   const [messages, setMessagesState] = useState(options.messages);
   const [sort, setSortState] = useState(firstSort);
   const [selection, setSelectionState] = useState(signals.selection);
+  const [collapsed, setCollapsedState] = useState<KanbanCollapsed>();
   setText = (t) => flushSync(() => set(t));
   setColumns = (c) => flushSync(() => setCols(c));
   setTime = (t) => flushSync(() => setTimeState((was) => ({ ...was, ...t })));
@@ -74,6 +76,7 @@ function App() {
   setMessages = (m) => flushSync(() => setMessagesState(m));
   setSort = (k) => flushSync(() => setSortState(k));
   setSelection = (ids) => flushSync(() => setSelectionState(ids));
+  setCollapsed = (next) => flushSync(() => setCollapsedState(next));
   const filter = useMemo(() => (text === null ? undefined : titleFilter(text)), [text]);
   return (
     <Parent value="parent">
@@ -83,6 +86,7 @@ function App() {
         {...callbacks}
         {...signals}
         {...(selection && { selection })}
+        {...(collapsed && { collapsed })}
         columns={columns}
         lanes={lanes}
         cardHeight={cardHeight}
@@ -111,6 +115,7 @@ const demo: KanbanDemo = {
   messages: (m) => setMessages(m),
   sort: (k) => setSort(k ?? undefined),
   selection: (ids) => setSelection(ids),
+  collapsed: (next) => setCollapsed(next),
   time: (t) => setTime(t),
   unmount: () => root.unmount(),
 };

@@ -117,7 +117,7 @@ const kanban = createKanban(container, {
   locale: 'de-DE', hourCycle: 'h23', calendarSystem: 'persian', // card date text format
 });
 kanban.element;                         // scroll root element of the board
-kanban.board;                           // Board last derived from the store
+kanban.getBoard();                           // Board last derived from the store
 kanban.getSelection();                  // the picked ids, in pick order
 kanban.setSelection(ids);               // draws those cards as picked; reports nothing
 kanban.destroy();

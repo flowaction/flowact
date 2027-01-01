@@ -336,6 +336,7 @@ export const SCHEDULER = {
 export const KANBAN = {
   store: 'recreate',
   card: 'initial',
+  collapsed: 'setter',
   cardHeight: 'setter',
   laneHeight: 'recreate',
   columnWidth: 'recreate',
@@ -376,7 +377,7 @@ export const KANBAN = {
   onDragCancel: 'callback',
   onMove: 'callback',
   onMoveRefused: 'callback',
-  onCollapseChange: 'callback',
+  onCollapsedChange: 'callback',
 } as const satisfies Table<KanbanOptions<unknown>>;
 
 export const TIMELINE_VIEW = {

@@ -307,7 +307,7 @@ const COMPONENTS = {
       // First, so the cells it checks still hold many cards.
       sort: {
         change: (tab) => tab.evaluate(() => window.demo.sort([{ value: (t) => t.points, dir: 'desc' }])),
-        shows: (tab) => tab.evaluate(() => window.kanban.board.cells.flat().every((c) => c.ids.every((id, i) => i === 0 || window.store.get(c.ids[i - 1]).points >= window.store.get(id).points))),
+        shows: (tab) => tab.evaluate(() => window.kanban.getBoard().cells.flat().every((c) => c.ids.every((id, i) => i === 0 || window.store.get(c.ids[i - 1]).points >= window.store.get(id).points))),
         expect: true,
       },
       // Before the filter, which hides the cards it picks; the board drops a card it no longer holds. Read from the
@@ -317,6 +317,11 @@ const COMPONENTS = {
         change: (tab) => tab.evaluate(() => window.demo.selection([2, 3, 4])),
         shows: (tab) => tab.evaluate(() => window.kanban.getSelection().length),
         expect: 3,
+      },
+      collapsed: {
+        change: (tab) => tab.evaluate(() => window.demo.collapsed({ columns: ['done'], lanes: ['gamma'] })),
+        shows: (tab) => tab.evaluate(() => [window.kanban.getCollapsed(), document.querySelectorAll('.fs-kb-colhead.fs-collapsed').length]),
+        expect: [{ columns: ['done'], lanes: ['gamma'] }, 1],
       },
       filter: { change: (tab) => tab.evaluate(() => window.demo.filter('Pick vent supplier')), shows: (tab) => tab.$$eval('.fs-kb-card[data-id]', (els) => els.length > 0 && els.every((e) => e.innerText.trim().startsWith('Pick vent supplier'))), expect: true },
       cardHeight: { change: (tab) => tab.evaluate(() => window.demo.cardHeight(90)), shows: (tab) => tab.$eval('.fs-kb-card[data-id]', (e) => Math.round(e.getBoundingClientRect().height)), expect: 90 },
@@ -350,7 +355,7 @@ const COMPONENTS = {
         await frames(tab);
       },
       log: '[...window.events, ...window.opens.map((o) => ["open", o]), ...window.menus.map(({ x, y, ...m }) => ["menu", m])]',
-      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapseChange: 'collapseChange', onOpen: 'open', onMenu: 'menu' },
+      fired: { onSelectionChange: 'selectionChange', onFocusChange: 'focusChange', onDragStart: 'dragStart', onDragCancel: 'dragCancel', onMove: 'move', onMoveRefused: 'moveRefused', onCollapsedChange: 'collapsedChange', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.kanban,

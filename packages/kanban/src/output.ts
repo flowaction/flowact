@@ -98,7 +98,7 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
   const [font] = fonts as [Font?];
   if (!font) throw new RangeError('kanbanScene needs at least one font');
   if (options.visible) throw new RangeError('kanbanScene draws the whole board; visible is not supported');
-  const board = kanban.board;
+  const board = kanban.getBoard();
   const hasLanes = opts.lane !== undefined;
   const columnWidth = opts.columnWidth ?? COLUMN_PX;
   const slotH = cardHeight + GAP;
