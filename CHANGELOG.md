@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 0.8.0 (2027-01-01)
 
 - [`flowact/chart`](packages/chart/README.md#boxplot): `boxPlot` shows how values are spread, from five numbers the app has or worked out from raw values, with outliers as points.
 - [`flowact/chart`](packages/chart/README.md#rangearea): `rangeArea` fills the band between a low and a high value, alone or behind a line.

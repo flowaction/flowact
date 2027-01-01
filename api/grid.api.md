@@ -243,6 +243,7 @@ export interface GridMessages {
     writeFailed(error: unknown): string;
     readonly incomplete: string;
     editDiscarded(header: string): string;
+    editRefused(header: string): string;
     changedElsewhere(header: string, value: string): string;
     cellChanged?(header: string, value: string): string;
     changedWhileChecking(header: string, value: string): string;
