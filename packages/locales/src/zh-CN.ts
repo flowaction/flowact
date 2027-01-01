@@ -937,6 +937,10 @@ const graph: LanguagePack['graph'] = {
   insertNode: (edge) => `在 ${edge} 中插入节点`,
   insertKind: '到下一个节点的连接类型',
   inserted: (node, source, target) => `已在 ${source} 和 ${target} 之间插入 ${node}`,
+  arranging: '正在排列关系图…',
+  arranged: '关系图已排列完成',
+  arrangeFailed: (error) => `无法排列关系图：${reason(error)}`,
+  retry: '重试',
 };
 
 const pert: LanguagePack['pert'] = {

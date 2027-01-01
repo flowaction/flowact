@@ -930,6 +930,10 @@ const graph: LanguagePack['graph'] = {
   insertNode: (edge) => `${edge}の間にノードを追加`,
   insertKind: '次のノードへの接続の種類',
   inserted: (node, source, target) => `${source}と${target}の間に${node}を追加しました`,
+  arranging: 'グラフを配置中…',
+  arranged: 'グラフの配置が完了しました',
+  arrangeFailed: (error) => `グラフを配置できませんでした：${reason(error)}`,
+  retry: '再試行',
 };
 
 const pert: LanguagePack['pert'] = {

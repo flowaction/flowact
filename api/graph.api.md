@@ -13,6 +13,8 @@ export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
 export declare const DEFAULT_INSERT_MESSAGES: GraphInsertMessages;
 
+export declare const DEFAULT_LAYOUT_MESSAGES: GraphLayoutMessages;
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
 export declare const DEFAULT_NODE_TOOLBAR_MESSAGES: GraphToolbarMessages;
@@ -163,6 +165,13 @@ export interface GraphLayout {
     readonly height: number;
 }
 
+export interface GraphLayoutMessages {
+    readonly arranging: string;
+    readonly arranged: string;
+    arrangeFailed(error: unknown): string;
+    readonly retry: string;
+}
+
 export interface GraphMarks {
     node?(id: Id): readonly string[];
     edge?(id: EdgeId): readonly string[];
@@ -251,7 +260,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages & GraphLayoutMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -261,7 +270,7 @@ export interface GraphOptions<R> {
     readonly nodeEditor?: NodeEditorFactory<R>;
     readonly palette?: readonly PaletteEntry<R>[];
     readonly container?: (id: Id) => 'group' | 'lane' | undefined;
-    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout | Promise<GraphLayout>;
     readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
     readonly selection?: readonly Id[];
     readonly boxSelection?: boolean;
@@ -573,8 +582,9 @@ export type PertFields<R> = TaskFieldMap<R> & {
 };
 
 export interface PertGraph<R> {
-    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize'> & {
+    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize' | 'layout'> & {
         readonly nodeSize?: Size;
+        readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
     };
     readonly node: NodeFactory<R>;
     values(id: Id): PertNode | undefined;

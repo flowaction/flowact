@@ -27,6 +27,7 @@
  * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
  * `?insert` lets a node be put into an edge, and `?insert=one` with one entry in the palette and no kinds.
  * `?animation` slides nodes and edges to their places after a layout.
+ * `?later` has a layout that answers later: `layered`, when a test calls `resolve()` or `reject(message)` of the next of `window.answers`.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
@@ -167,7 +168,12 @@ const joins = {
   ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
 };
 /** What every page passes besides its own data: the texts, the selection and open signals, and the edit guard. */
+const answers: { resolve(): void; reject(message: string): void }[] = [];
+if (params.has('later')) Object.assign(window, { answers });
 const signals = {
+  ...(params.has('later') && {
+    layout: (g: LayoutGraph, previous: GraphLayout | null) => new Promise<GraphLayout>((done, fail) => void answers.push({ resolve: () => done(layered(g, previous ? { previous } : {})), reject: (message) => fail(new Error(message)) })),
+  }),
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
   ...(params.has('collapsed') && { collapsed: { ids: params.get('collapsed')!.split(',').map(Number) } }),

@@ -963,6 +963,10 @@ const graph: LanguagePack['graph'] = {
   insertNode: (edge) => `Knoten in ${edge} einfügen`,
   insertKind: 'Art der Verbindung zum nächsten Knoten',
   inserted: (node, source, target) => `${node} zwischen ${source} und ${target} eingefügt`,
+  arranging: 'Das Diagramm wird angeordnet…',
+  arranged: 'Das Diagramm ist angeordnet',
+  arrangeFailed: (error) => `Das Diagramm konnte nicht angeordnet werden: ${reason(error)}`,
+  retry: 'Erneut versuchen',
 };
 
 const pert: LanguagePack['pert'] = {

@@ -21,6 +21,8 @@ import type { GraphClipboard } from './clipboard.ts';
 import type { GraphHistory } from './history.ts';
 import type { GraphInsert } from './insert.ts';
 import type { GraphInsertMessages } from '../insert-messages.ts';
+import { laterLayout } from './later.ts';
+import { DEFAULT_LAYOUT_MESSAGES, type GraphLayoutMessages } from '../layout-messages.ts';
 import type { GraphMinimap } from './minimap.ts';
 import type { GraphPart, GraphPartContext } from './part.ts';
 import type { GraphPorts } from './ports.ts';
@@ -108,7 +110,7 @@ export interface GraphOptions<R> {
   /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
   readonly locale?: string;
   /** Texts replacing some of the defaults. */
-  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages>;
+  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages & GraphLayoutMessages>;
   /**
    * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
    * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
@@ -157,8 +159,12 @@ export interface GraphOptions<R> {
    * called on each change with the drawn nodes, their parent hierarchy and the drawn edges, and the last result as
    * `previous` (null the first time). Returns a box for every node; an edge without a path is a straight line. A node
    * with a position value is still drawn there.
+   *
+   * It may return a Promise, such as of a layout engine in a worker. Until that answers, the graph is used at the old
+   * places, a new node stands by those it joins, and the canvas is `aria-busy`. A later result wins over an older one. A
+   * failure is shown with a retry button and given to `window.reportError`.
    */
-  readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+  readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout | Promise<GraphLayout>;
   /**
    * The text drawn on an edge, such as a flowchart branch's `yes`, at the middle of its longest segment over a halo of
    * the node background; undefined or empty draws none. Read on each draw. Without it no edge has text.
@@ -436,6 +442,9 @@ const STYLE = `
 .fs-graph-node[data-container]{background:var(--fs-graph-container,var(--fs-muted,#f2f2f2))}
 .fs-graph-node[data-container=lane]{border-radius:0}
 .fs-graph-node[aria-expanded=false]{--_stack:3px 3px 0 -1px var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff))),3px 3px 0 0 var(--fs-graph-rule,var(--fs-border,#d9d9d9))}
+.fs-graph-note{position:relative;z-index:3;height:0}
+.fs-graph-note>div{position:absolute;inset-block-start:8px;inset-inline-start:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-sizing:border-box;max-width:calc(100% - 16px);padding:4px 12px;border:1px solid var(--fs-border,#d9d9d9);border-radius:var(--fs-radius-control,6px);background:var(--fs-pop-bg,var(--fs-bg,#fff));color:var(--fs-fg,#262626);font:calc(13px * var(--fs-text-scale,1))/20px var(--fs-font,system-ui,sans-serif)}
+@media print{.fs-graph-note{display:none}}
 .fs-graph-table{font:calc(12px * var(--fs-text-scale,1)) var(--fs-font,system-ui,sans-serif);letter-spacing:var(--fs-letter-spacing);color:var(--fs-graph-text,var(--fs-fg,#262626));background:var(--fs-bg,transparent)}
 .fs-graph-table summary{display:flex;align-items:center;gap:4px;width:max-content;cursor:pointer;padding:4px 0;line-height:16px;list-style:none}
 .fs-graph-table summary::-webkit-details-marker{display:none}
@@ -603,7 +612,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const base = (): Size => ({ ...sized(), ...(typeof asked.width === 'number' && { width: asked.width }), ...(typeof asked.height === 'number' && { height: asked.height }) });
   let nodeSize = base();
   const sizes = auto.width || auto.height ? nodeSizes(nodeSize) : null;
-  const msgs = { ...DEFAULT_MESSAGES, ...options.messages };
+  const msgs = { ...DEFAULT_MESSAGES, ...DEFAULT_LAYOUT_MESSAGES, ...options.messages };
   const kinds = options.kinds ?? [];
   const edges = fields.edges;
   const uid = `fs-graph${++serial}`;
@@ -746,6 +755,18 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   let handleOf: Id | undefined;
   const doors = options.ports?.view(root);
   const grips = options.resizeHandles?.(root);
+  const later = options.layout && laterLayout(options.layout, {
+    root,
+    canvas,
+    msgs,
+    say: (text) => sayIn(live, text),
+    arrived(first) {
+      // The first places are no move from those the nodes waited at.
+      placing = first;
+      resized(false, first);
+    },
+    again: () => build(),
+  });
   const motion = options.animation?.({
     root,
     scene: () => scene,
@@ -969,11 +990,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (els.length) lateFrame = doc.defaultView!.requestAnimationFrame(() => els.forEach((el) => el.isConnected && watchSize(el)));
   });
   /** Lays the graph out with the new sizes, in place for the user: what the view was told to show, else the focused or the first node in it. */
-  const resized = (): void => {
+  const resized = (sized = true, first = sized): void => {
     const now = shown();
-    const fits = options.fit && fitted === now;
+    const fits = first && options.fit && fitted === now;
     const again = goal?.at === now ? goal.show : undefined;
-    build(fits || again ? undefined : hold(), true);
+    build(fits || again ? undefined : hold(), sized);
     if (fits) {
       fitView(undefined, true);
       fitted = shown();
@@ -1287,7 +1308,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const at = focus && ('node' in focus ? focus.node : focus.from);
     const seen = go && at !== null && scene.order.has(at) && meets(boxOf(at), view());
     sizes?.prune((id) => store.has(id));
-    scene = sceneOf(shownRecords, fields, sizes ? counted : nodeSize, scene?.laid, collapsed, options.container, options.layout, look, options.ports);
+    scene = sceneOf(shownRecords, fields, sizes ? counted : nodeSize, scene?.laid, collapsed, options.container, later?.run, look, options.ports);
     adjacency = null;
     handle.remove();
     if (connect && !(scene.order.has(connect.from) && (connect.to === undefined || scene.order.has(connect.to)) && connect.moved?.alive() !== false)) {
@@ -3045,6 +3066,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       doc.defaultView!.cancelAnimationFrame(lateFrame);
       sizing?.disconnect();
       motion?.destroy();
+      later?.destroy();
       for (const stop of stops) stop();
       for (const p of parts) p.destroy?.();
       resize.disconnect();

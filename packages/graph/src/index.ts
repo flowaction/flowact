@@ -33,6 +33,8 @@ export { graphInsert } from './view/insert.ts';
 export type { GraphInsert } from './view/insert.ts';
 export { DEFAULT_INSERT_MESSAGES } from './insert-messages.ts';
 export type { GraphInsertMessages } from './insert-messages.ts';
+export { DEFAULT_LAYOUT_MESSAGES } from './layout-messages.ts';
+export type { GraphLayoutMessages } from './layout-messages.ts';
 export { graphMinimap } from './view/minimap.ts';
 export type { GraphMinimap, MinimapView } from './view/minimap.ts';
 export { graphPorts } from './view/ports.ts';
