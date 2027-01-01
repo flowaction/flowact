@@ -15,6 +15,7 @@ import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
+import type { GraphMinimap } from './minimap.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
 import { END_GAP, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
@@ -141,6 +142,11 @@ export interface GraphOptions<R> {
    * store and in the selection. A shown child of a hidden parent is drawn as a root. `setFilter` replaces it later.
    */
   readonly filter?: (record: R) => boolean;
+  /**
+   * A small picture of the whole graph in its corner, to see and move the part in view: pass `graphMinimap`. Without it
+   * there is none, and its code stays out of the bundle.
+   */
+  readonly minimap?: GraphMinimap;
   /** The view to start at, in place of the one `fit` gives. Applied once there are nodes and the graph has a size. */
   readonly view?: GraphView;
   /**
@@ -738,6 +744,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
   const draw = (): void => {
     const area = view();
+    room = map?.show(area) ?? 0;
     const pad = ROW_OVERSCAN_PX / zoom;
     const over: Rect = { x: area.x - pad, y: area.y - pad, width: area.width + 2 * pad, height: area.height + 2 * pad };
     const ids = nodesIn(scene, over);
@@ -957,6 +964,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     stage.style.width = svg.style.width = `${width}px`;
     stage.style.height = svg.style.height = `${height}px`;
     sizeCanvas();
+    map?.draw(scene.layout, scene.origin, scene.containers);
     stale = marks !== undefined;
     draw();
     if (pruned) options.onSelectionChange?.({ ids: kept });
@@ -1045,11 +1053,18 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     fitted = '';
     settleView();
   };
+  /** What the minimap takes at the bottom of the scrollport, px. */
+  let room = 0;
+  const map = options.minimap?.(root, (x, y) => {
+    const v = view();
+    moveView(zoom, x - v.width / 2, y - v.height / 2);
+    tellView();
+  });
   /** Brings node `id` into view, centered unless all of it shows. */
   const reveal = (id: Id): boolean => {
     const b = scene.layout.nodes.get(id);
     if (!b) return false;
-    const v = view();
+    const v = { ...view(), height: (root.clientHeight - room) / zoom };
     if (b.x < v.x || b.y < v.y || b.x + b.width > v.x + v.width || b.y + b.height > v.y + v.height) {
       moveView(zoom, b.x + (b.width - v.width) / 2, b.y + (b.height - v.height) / 2);
       tellView();
@@ -2164,7 +2179,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (w <= pad || h <= pad) return;
     wanted = null;
     const z = Math.max(FIT_ZOOM, Math.min(1, (w - pad) / width, (h - pad) / height));
-    if (boxes) moveView(z, left + (width - root.clientWidth / z) / 2, top + (height - root.clientHeight / z) / 2);
+    if (boxes) moveView(z, left + (width - root.clientWidth / z) / 2, top + (height - (root.clientHeight - room) / z) / 2);
     else moveView(z, left, top);
     tellView();
     sayIn(live, msgs.zoom(percent.format(zoom)));
@@ -2243,6 +2258,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   doc.addEventListener('pointerdown', repress, true);
   doc.addEventListener('scroll', pageScrolled, { capture: true, passive: true });
   const resize = new ResizeObserver(() => {
+    room = map?.show(view()) ?? 0;
     settleView();
     autoFit();
     draw();
@@ -2290,6 +2306,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       for (const d of drawn.values()) d.view.destroy();
       drawn.clear();
       details.removeEventListener('toggle', fillTable);
+      map?.destroy();
       area.remove();
       details.remove();
     },

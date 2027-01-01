@@ -134,6 +134,8 @@ export interface GraphMessages {
     selection(selected: boolean, count: number): string;
 }
 
+export type GraphMinimap = (root: HTMLElement, go: (x: number, y: number) => void) => MinimapView;
+
 export interface GraphOptions<R> {
     readonly store: Store<R>;
     readonly fields: GraphFields<R>;
@@ -158,6 +160,7 @@ export interface GraphOptions<R> {
     readonly selection?: readonly Id[];
     readonly boxSelection?: boolean;
     readonly filter?: (record: R) => boolean;
+    readonly minimap?: GraphMinimap;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
     readonly onSelectionChange?: (change: SelectionChange) => void;
@@ -224,6 +227,14 @@ export interface LayoutNode {
 export interface ListEdgeOptions {
     readonly points?: 'in' | 'out';
     readonly acyclic?: boolean;
+}
+
+export interface MinimapView {
+    draw(layout: GraphLayout, origin: Point, containers: {
+        has(id: Id): boolean;
+    }): void;
+    show(area: NodeBox): number;
+    destroy(): void;
 }
 
 export interface NodeBox {
@@ -361,6 +372,8 @@ export interface TreeOptions {
 }
 
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
+
+export declare const graphMinimap: GraphMinimap;
 
 export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
 

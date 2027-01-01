@@ -715,6 +715,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
     };
+    minimap: {
+        type: PropType<Options["minimap"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -795,6 +798,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     edgeLabel: {
         type: PropType<Options["edgeLabel"]>;
+    };
+    minimap: {
+        type: PropType<Options["minimap"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;

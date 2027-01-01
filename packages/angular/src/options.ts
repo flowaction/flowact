@@ -513,6 +513,7 @@ export const GRAPH = {
   container: 'recreate',
   layout: 'recreate',
   edgeLabel: 'recreate',
+  minimap: 'recreate',
   selection: 'setter',
   boxSelection: 'recreate',
   filter: 'setter',

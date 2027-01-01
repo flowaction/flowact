@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/graph`](packages/graph/README.md#the-minimap): `minimap: graphMinimap` draws the whole graph small in a corner with the part in view marked. A press or a drag on it moves the view.
+
 ## 0.7.0 (2027-01-01)
 
 - **The default look changes**, all views and [`flowact/ui`](packages/ui/README.md): what is chosen now carries a thin line beside its tint, so a person who cannot tell light tints apart sees it. It is at the start edge of a selected row, a marked command, a tree row, and a chosen pivot field, and under an open tab, a pressed button, and the days of a range. A checkbox or radio with an error has a second ring. The size of nothing changes, and printed and exported output stays as it was. For the look from before, set `:root { --fs-selected-bar: 0px !important; --fs-check-invalid-width: 0px !important }`.

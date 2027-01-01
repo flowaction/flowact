@@ -18,11 +18,11 @@
  * the page apply every reported one, `?open` adds an open handler and `?open=prevent` one that also stops the graph's
  * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
  * callbacks were given.
- * `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
+ * `?minimap` adds the minimap. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphMinimap, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -126,6 +126,7 @@ const signals = {
   onSelectionChange,
   onViewChange: (view: GraphView) => void views.push(view),
   ...(params.has('box') && { boxSelection: true }),
+  ...(params.has('minimap') && { minimap: graphMinimap }),
   ...(params.has('open') && { onOpen }),
   ...menuOption,
   ...(readOnly !== undefined && { readOnly }),

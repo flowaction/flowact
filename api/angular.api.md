@@ -180,6 +180,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     container?: GraphOptions<R>['container'];
     layout?: GraphOptions<R>['layout'];
     edgeLabel?: GraphOptions<R>['edgeLabel'];
+    minimap?: GraphOptions<R>['minimap'];
     selection?: readonly Id[] | undefined;
     boxSelection?: boolean | undefined;
     filter?: GraphOptions<R>['filter'];

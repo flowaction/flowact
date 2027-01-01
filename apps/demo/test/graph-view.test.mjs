@@ -211,3 +211,46 @@ test('a finger held off the nodes draws a box, and one that moves at once scroll
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-svelte.html', 'graph-angular.html', 'graph.html?dir=rtl']) {
+  test(`${page}: the minimap marks the part in view, and a press and a drag on it move the view`, { skip }, async () => {
+    const tab = await open(`${page}${page.includes('?') ? '&' : '?'}minimap`);
+    /** The marked part, as shares of the map's picture from its inline start. */
+    const mark = () => tab.evaluate(() => {
+      const s = document.querySelector('.fs-graph-minimap g').getBoundingClientRect(), r = document.querySelector('.fs-graph-minimap rect').getBoundingClientRect();
+      const x = document.dir === 'rtl' ? s.right - r.right : r.left - s.left;
+      return { x, y: r.top - s.top, width: s.width, height: s.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    });
+    const first = await mark();
+    assert.ok(Math.abs(first.x) < 2 && Math.abs(first.y) < 2, JSON.stringify(first));
+    assert.equal(await tab.$eval('.fs-graph-minimap', (e) => e.closest('[aria-hidden=true]') === e && !e.querySelector('[tabindex]') && e.tabIndex < 0), true);
+
+    // A press goes there: the middle of the picture is the middle of the graph.
+    const box = await tab.$eval('.fs-graph-minimap svg', (e) => (({ x, y, width, height }) => ({ x, y, width, height }))(e.getBoundingClientRect()));
+    await tab.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await frames(tab);
+    const size = await tab.$eval('.fs-graph-stage', (e) => [e.offsetWidth, e.offsetHeight]);
+    const there = await view(tab);
+    const port = await tab.$eval('.fs-graph', (e) => [e.clientWidth, e.clientHeight]);
+    assert.ok(Math.abs(there.x + port[0] / 2 - size[0] / 2) < 20 && Math.abs(there.y + port[1] / 2 - size[1] / 2) < 20, JSON.stringify({ there, size, port }));
+    assert.ok((await views(tab)).length >= 1, 'the app hears the new view');
+
+    // A drag of the marked part moves the view with it.
+    const held = await mark(), dir = page.includes('rtl') ? -1 : 1;
+    await drag(tab, [held.cx, held.cy], [held.cx + 10 * dir, held.cy + 5]);
+    const after = await mark();
+    assert.ok(Math.abs(after.x - held.x - 10) < 1.5 && Math.abs(after.y - held.y - 5) < 1.5, JSON.stringify({ held, after }));
+
+    // The last node, focused by key, stands clear of the map at any zoom.
+    for (const zoom of [1, 0.5]) {
+      await tab.evaluate((z) => window.demo.set({ view: { zoom: z, x: 0, y: 0 } }), zoom);
+      await tab.click('.fs-graph-node[data-id="1"]');
+      await tab.keyboard.press('End');
+      await frames(tab);
+      const gap = await tab.evaluate(() => document.querySelector('.fs-graph-minimap').getBoundingClientRect().top - document.activeElement.getBoundingClientRect().bottom);
+      assert.ok(gap >= 0, `at zoom ${zoom} the focused node is ${-gap} px under the map`);
+    }
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+  });
+}

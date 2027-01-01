@@ -38,6 +38,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     container: { type: Function as PropType<Options['container']> },
     layout: { type: Function as PropType<Options['layout']> },
     edgeLabel: { type: Function as PropType<Options['edgeLabel']> },
+    minimap: { type: Function as PropType<Options['minimap']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
     boxSelection: { type: Boolean },

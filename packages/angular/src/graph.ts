@@ -57,6 +57,8 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() container?: GraphOptions<R>['container'];
   @Input() layout?: GraphOptions<R>['layout'];
   @Input() edgeLabel?: GraphOptions<R>['edgeLabel'];
+  /** A small picture of the whole graph: pass `graphMinimap`. See `GraphOptions.minimap`. */
+  @Input() minimap?: GraphOptions<R>['minimap'];
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
 
