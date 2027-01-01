@@ -40,6 +40,8 @@ test('file status: one answer of the app reads the same in a FileUpload and a Pr
     const { state, progress } = promptFile(file, { fileStatus: () => status });
     return [state, progress, promptBlocked({ fileStatus: () => status }, '', [file], false)];
   };
+  // The fields of 0.4. TypeScript lets them through in a union with `progress`.
+  for (const old of [{ error: 'No connection', progress: 40 }, { done: true }]) for (const read of [upload, prompt]) assert.throws(() => read(old), /state: 'error', detail/);
   assert.deepEqual([upload(), prompt()], [[undefined, undefined, undefined], [undefined, undefined, false]]);
   assert.deepEqual([upload({ progress: 40 }), prompt({ progress: 40 })], [[40, undefined, undefined], ['uploading', 40, true]]);
   assert.deepEqual([upload({ progress: null }), prompt({ state: 'uploading' })], [[null, undefined, undefined], ['uploading', undefined, true]]);

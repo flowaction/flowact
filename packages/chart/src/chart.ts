@@ -1024,7 +1024,11 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     const was = today;
     today = readToday();
     const on = (t: WallTime | null): boolean => !!frame && t !== null && frame.axis.from <= t && t < frame.axis.to;
-    if (today !== was && (on(was) || on(today))) draw();
+    if (today === was || !(on(was) || on(today))) return;
+    // The axis is the same, so a Shift+arrow brush goes on.
+    const from = anchor;
+    draw();
+    anchor = from;
   }, 60_000);
   const unTheme = onThemeChange(container, draw);
   let destroyed = false;
