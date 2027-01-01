@@ -47,7 +47,7 @@ When the primitive CSS is added inside a shadow root, add `TOKENS_CSS` to the do
 
 ## Size
 
-All sets bundled and minified are 5.8 KB gzip. `BASE_CSS` and `FIELD_CSS` alone are 2.3 KB gzip.
+All sets bundled and minified are 6.4 KB gzip. `BASE_CSS` and `FIELD_CSS` alone are 2.4 KB gzip.
 
 ## Attribution
 
