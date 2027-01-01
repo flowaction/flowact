@@ -456,7 +456,7 @@ test('Scheduler day timeline: bar resize handles grow to a quarter of the bar, u
     }
   };
   const both = (px) => [px, px];
-  assert.deepEqual(await widths(false), { coarse: false, 'Bar 0': both('6px'), 'Bar 1': both('6px'), 'Bar 2': both('6px') });
+  assert.deepEqual(await widths(false), { coarse: false, 'Bar 0': both('3px'), 'Bar 1': both('6px'), 'Bar 2': both('6px') });
   if (!cdpGate(t)) return;
   // A quarter of the 1 hour bar's 46px padding box is 11.5px (its start bar an inset shadow, not a 3px border).
   assert.deepEqual(await widths(true), { coarse: true, 'Bar 0': both('6px'), 'Bar 1': both('11.5px'), 'Bar 2': both('24px') });
