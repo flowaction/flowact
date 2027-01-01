@@ -40,7 +40,7 @@ export const BLOCK_GROUPS = [
     'deadline-list': { title: 'Deadlines', text: 'What is left between done and due.' },
     'candidate-comparison': { title: 'Candidate comparison', text: 'What each one costs, ends, and moves.', data: 'orders' },
     'auto-level': { title: 'Load balancing', text: 'Moves that are proposed, one by one.' },
-    'plan-versions': { title: 'Plan versions', text: 'Which one counts, and what the others cost.', data: 'orders' },
+    'plan-versions': { title: 'Plan versions', text: 'What changed since one, and a way back to all or part of it.', data: 'plan' },
     'dispatch-desk': { title: 'Dispatch desk', text: 'Calls on one side, people near on the other.' },
     'task-context-menu': { title: 'Task context menu', text: 'A right click, or a button with the same.' },
   } },
