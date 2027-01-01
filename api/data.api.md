@@ -92,17 +92,21 @@ export interface ChangeRequest {
 
 export type ColumnFilter = {
     readonly kind: 'text';
-    readonly op: 'contains' | 'equals' | 'startsWith';
+    readonly op: 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'notContains' | 'notEquals';
     readonly value: string;
 } | {
     readonly kind: 'number';
     readonly min?: number;
     readonly max?: number;
 } | {
+    readonly kind: 'compare';
+    readonly op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan';
+    readonly value: number;
+} | {
     readonly kind: 'date';
     readonly from?: string;
     readonly to?: string;
-} | {
+} | RelativeFilter | {
     readonly kind: 'set';
     readonly values: readonly Scalar[];
 } | {
@@ -187,7 +191,7 @@ export type FilterNode = FilterCondition | FilterGroup;
 
 export type FilterSupport = Extract<ColumnFilter, {
     kind: 'text';
-}>['op'] | Exclude<ColumnFilter['kind'], 'text'>;
+}>['op'] | Exclude<ColumnFilter['kind'], 'text' | 'relative'>;
 
 export interface FullProvider<R> extends Saving<R> {
     load(): Promise<readonly R[] | LoadResult<R>>;
@@ -262,7 +266,7 @@ export type PivotFieldLevel = {
 
 export type PivotLevel<R> = ({
     readonly kind: 'value';
-} & Omit<GroupLevel<R>, 'label' | 'compare'>) | {
+} & Omit<GroupLevel<R>, 'label'>) | {
     readonly kind: 'date';
     readonly time: (record: R) => WallTime | null | undefined;
     readonly by: BucketBy | (BucketOptions & {
@@ -344,6 +348,18 @@ export interface Relation {
 }
 
 export type RelationField<R> = RecordField<R, readonly Relation[]>;
+
+export interface RelativeDatesOptions extends BucketOptions {
+    readonly zone: string;
+    readonly now?: Instant;
+}
+
+export interface RelativeFilter {
+    readonly kind: 'relative';
+    readonly unit: BucketUnit;
+    readonly from: number;
+    readonly to: number;
+}
 
 export type Row = {
     readonly kind: 'group';
@@ -541,6 +557,10 @@ export declare function pivotFixedCells<R>(query: PivotQuery<R>): number;
 export declare function recordChanges<R>(store: Store<R>, options: ChangeRecorderOptions<R>): ChangeRecorder;
 
 export declare function refuseWhere(where: FilterNode, support: QuerySupport | undefined): WhereRefusal | null;
+
+export declare function relativeDates({ unit, from, to }: RelativeFilter, { zone, now, weekStart, calendarSystem }: RelativeDatesOptions): Extract<ColumnFilter, {
+    kind: 'date';
+}>;
 
 export declare function sameValue(a: unknown, b: unknown): boolean;
 ```

@@ -31,6 +31,7 @@ export type {
   PivotRequest,
   QuerySupport,
   RangeProvider,
+  RelativeFilter,
   SaveRefusal,
   RowBranch,
   RowGroup,
@@ -46,5 +47,7 @@ export type {
   WhereSupport,
 } from './provider.ts';
 export { connect, OwnerChangeError, refuseWhere } from './provider.ts';
+export type { RelativeDatesOptions } from './relative.ts';
+export { relativeDates } from './relative.ts';
 export type { FieldOf, RecordField, Relation, RelationField } from './field.ts';
 export { sameValue } from './same-value.ts';

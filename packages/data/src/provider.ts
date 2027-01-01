@@ -152,13 +152,33 @@ export interface SortItem {
   readonly dir: 'asc' | 'desc';
 }
 
-/** Range bounds are inclusive; a record whose value is empty (null or '') fails any bound. `blank`: true keeps only empty values, false only the rest. */
+/**
+ * Range bounds are inclusive; a record whose value is empty (null or '') fails any bound. `blank`: true keeps only empty
+ * values, false only the rest. `notContains` and `notEquals` are the exact complement of `contains` and `equals`, so they
+ * keep empty values too. `greaterThan` and `lessThan` leave the value itself out and keep no empty value.
+ */
 export type ColumnFilter =
-  | { readonly kind: 'text'; readonly op: 'contains' | 'equals' | 'startsWith'; readonly value: string }
+  | { readonly kind: 'text'; readonly op: 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'notContains' | 'notEquals'; readonly value: string }
   | { readonly kind: 'number'; readonly min?: number; readonly max?: number }
+  | { readonly kind: 'compare'; readonly op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan'; readonly value: number }
   | { readonly kind: 'date'; readonly from?: string; readonly to?: string }
+  | RelativeFilter
   | { readonly kind: 'set'; readonly values: readonly Scalar[] }
   | { readonly kind: 'blank'; readonly blank: boolean };
+
+/**
+ * Dates that move with the day: the calendar cells of `unit` from `from` to `to`, both included, counted from the cell
+ * that holds today, 0. This week is `week` 0 to 0, last month `month` -1 to -1, the last 30 days with today `day` -29 to
+ * 0. A view keeps it as it is and asks a server for the two dates it stands for now (`relativeDates`), so a request
+ * never holds one.
+ */
+export interface RelativeFilter {
+  readonly kind: 'relative';
+  readonly unit: BucketUnit;
+  /** Whole numbers from -1000 to 1000, `from` not after `to`. */
+  readonly from: number;
+  readonly to: number;
+}
 
 /** One column condition of a filter tree. */
 export interface FilterCondition {
@@ -327,7 +347,7 @@ export function refuseWhere(where: FilterNode, support: QuerySupport | undefined
       if (node.not && w.not !== true) return { kind: 'not', key: node.key };
       const ops = Object.hasOwn(support!.filter, node.key) ? support!.filter[node.key] : undefined;
       if (!ops?.length) return { kind: 'key', key: node.key };
-      if (!ops.includes(node.filter.kind === 'text' ? node.filter.op : node.filter.kind)) return { kind: 'filter', key: node.key };
+      if (!ops.includes((node.filter.kind === 'text' ? node.filter.op : node.filter.kind) as FilterSupport)) return { kind: 'filter', key: node.key };
       return null;
     }
     if (!groups.has(node.kind)) return { kind: 'group' };
@@ -341,8 +361,8 @@ export function refuseWhere(where: FilterNode, support: QuerySupport | undefined
   return walk(where, 1);
 }
 
-/** A text filter operator, or another filter kind. */
-export type FilterSupport = Extract<ColumnFilter, { kind: 'text' }>['op'] | Exclude<ColumnFilter['kind'], 'text'>;
+/** A text filter operator, or another filter kind. `relative` is not one: a server gets its dates as a `date` filter. */
+export type FilterSupport = Extract<ColumnFilter, { kind: 'text' }>['op'] | Exclude<ColumnFilter['kind'], 'text' | 'relative'>;
 
 export interface Connection<R> {
   /** Resolves after the first load is in the store, or at once for a range provider. */
