@@ -6,8 +6,8 @@
  * header rows as the first rows of the grid and the summary row, when a column has an aggregate, as the last.
  */
 import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type DerivedRows, type FilterNode, type FilterSupport, type Id, type QuerySupport, type Row, type RowBranch, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
-import { activeIn, announce as sayIn, placeInOrder, rootOf, dropFirstView } from '@flowact/dom/internal';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
+import { activeIn, announce as sayIn, placeInOrder, rootOf, dropFirstView, watchMenu } from '@flowact/dom/internal';
 import type { Sheet } from '@flowact/export';
 import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
@@ -237,6 +237,11 @@ export interface GridOptions<R> {
    * this option nothing changes.
    */
   readonly onOpen?: (open: OpenInfo<R>) => void;
+  /**
+   * The user asks for a menu on a record: a right click, a long press lifted in place, or Shift+F10 or the menu key on
+   * one of its cells, reported once per gesture with `part: 'row'`. The app draws the menu at `x` and `y`.
+   */
+  readonly onMenu?: (menu: MenuInfo<R>) => void;
   /** Fires after every paste with the cells written and the cells `parse` rejected. A paste whose write throws writes nothing and reports `written: 0`. */
   readonly onPaste?: (result: PasteResult) => void;
   /** Cell editors added to or replacing the built-in ones (`EDITORS`), by the name a column gives in `editor`. */
@@ -3746,24 +3751,25 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     startEdit(null);
   });
 
+  /** The record a gesture is on: the one a body row holds. Null on a header, a group row, a detail, or a row not arrived. */
+  const recordHit = (t: Element): Omit<OpenInfo<R>, 'event'> | null => {
+    const cell = detailOf(t) ? null : t.closest('.fs-grid-cell');
+    if (!cell?.parentElement || !body.contains(cell)) return null;
+    const row = derived.rows[rowIndex(cell.parentElement)];
+    const record = row?.kind === 'record' ? (source.get(row.id) as R | undefined) : undefined;
+    return record === undefined ? null : { id: (row as { readonly id: Id }).id, record, part: 'row' };
+  };
+  const offMenu = options.onMenu && watchMenu<R>(grid, recordHit, options.onMenu);
   if (options.onOpen) {
     const onOpen = options.onOpen;
     /** A gesture inside one of these opens nothing: it is typing, or a control the app or the grid drew in the cell. */
     const INSIDE = 'input,select,textarea,button,a[href],.fs-grid-editor';
-    /** The record a gesture opens: the one a body row holds. Undefined on a header, a group row, or a row not arrived. */
-    const openHit = (t: Element | null): Id | undefined => {
-      if (!t || detailOf(t) || (t as HTMLElement).isContentEditable || t.closest(INSIDE)) return undefined;
-      const cell = t.closest('.fs-grid-cell');
-      if (!cell?.parentElement || !body.contains(cell)) return undefined;
-      const row = derived.rows[rowIndex(cell.parentElement)];
-      return row?.kind === 'record' ? row.id : undefined;
-    };
     /** Reports the open, and keeps the gesture from the grid's own handlers for it once the app took it. */
     const open = (e: Event): void => {
-      const id = openHit(e.target as Element);
-      const record = id === undefined ? undefined : (source.get(id) as R | undefined);
-      if (id === undefined || record === undefined) return;
-      onOpen({ id, record, part: 'row', event: e });
+      const t = e.target as HTMLElement;
+      const hit = t.isContentEditable || t.closest(INSIDE) ? null : recordHit(t);
+      if (!hit) return;
+      onOpen({ ...hit, event: e });
       if (e.defaultPrevented) e.stopPropagation();
     };
     // Capture on the grid, so one listener answers once and runs before the cell editor and the branch toggle the
@@ -4170,6 +4176,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       doc.removeEventListener('copy', copy);
       doc.removeEventListener('paste', pasted);
       unwatchFocus();
+      offMenu?.();
       endGesture?.();
       pop.el.remove();
       liveRegion.remove();

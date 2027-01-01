@@ -163,6 +163,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
       onFocusChange: (f) => latest.current.onFocusChange?.(f),
       onSelectionChange: (s) => latest.current.onSelectionChange?.(s),
       onOpen: (o) => latest.current.onOpen?.(o),
+      ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       onPaste: (r) => latest.current.onPaste?.(r),
       onPageChange: (v) => latest.current.onPageChange?.(v),
       onOpenDetailsChange: (v) => latest.current.onOpenDetailsChange?.(v),

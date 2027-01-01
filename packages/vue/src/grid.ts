@@ -5,7 +5,7 @@
  * component. Grid events are emitted; the grid instance is exposed as `engine`.
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { gridFirstView } from '@flowact/first-view';
 import {
   createFilterPanel,
@@ -192,6 +192,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     columnStateChange: (_: ColumnState) => true,
     selectionChange: (_: GridSelection | GridQuerySelection) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
+    menu: (_: MenuInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
     pageChange: (_: GridPageInfo) => true,
     openDetailsChange: (_: readonly Id[]) => true,
@@ -225,6 +226,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
         onColumnStateChange: (s) => emit('columnStateChange', s),
         onSelectionChange: (s) => emit('selectionChange', s),
         onOpen: (o) => emit('open', o),
+        ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         onPaste: (r) => emit('paste', r),
         onPageChange: (v) => emit('pageChange', v),
         onOpenDetailsChange: (v) => emit('openDetailsChange', v),

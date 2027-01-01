@@ -21,6 +21,7 @@ export declare class Chart<R = unknown> implements AfterViewInit, OnChanges, OnD
     brush?: boolean | undefined;
     readonly brushed: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onBrush']>>[0]>;
     readonly press: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]>;
+    readonly menu: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onMenu']>>[0]>;
     engine: ChartEngine<R> | null;
     private readonly host;
     private readonly browser;
@@ -249,6 +250,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly selectionChange: EventEmitter<GridSelection | GridQuerySelection>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
     readonly openDetailsChange: EventEmitter<readonly Id[]>;
     readonly pageChange: EventEmitter<GridPageInfo>;
@@ -412,6 +414,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     tooltipItem?: PlotItem | null | undefined;
     readonly tooltipItemChange: EventEmitter<PlotItem | null>;
     readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]>;
+    readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]>;
     tooltipTemplate?: PlotTooltip;
     engine: PlotEngine<R> | null;
     private readonly host;

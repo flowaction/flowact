@@ -6,7 +6,7 @@
  * outputs; the grid instance is `engine`.
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { activeIn } from '@flowact/dom/internal';
 import { gridFirstView } from '@flowact/first-view';
 import {
@@ -226,6 +226,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly selectionChange = new EventEmitter<GridSelection | GridQuerySelection>();
   /** `onOpen`: the user asks to open a record. */
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
+  /** `onMenu`, passed when the output has a listener at creation: the user asks for a menu on a record. */
+  @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
   /** `onPaste`. Not `paste`: a `(paste)` binding on the host also gets the DOM paste event that bubbles out of the grid. */
   @Output() readonly pasted = new EventEmitter<PasteResult>();
   /** The user opened or shut a detail: every record whose detail is open now. */
@@ -294,6 +296,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onColumnStateChange: (s) => this.columnStateChange.emit(s),
       onSelectionChange: (s) => this.selectionChange.emit(s),
       onOpen: (o) => this.open.emit(o),
+      ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       onPaste: (r) => this.pasted.emit(r),
       onPageChange: (v) => this.pageChange.emit(v),
       onOpenDetailsChange: (v) => this.openDetailsChange.emit(v),

@@ -2,7 +2,7 @@ import { createStore, type DerivedRows, type RowQuery } from '@flowact/data';
 import { EDITORS, EMPTY_SELECTION, createGrid, type ColumnDef, type ColumnState, type EditorFactory, type GridFocus, type GridOptions, type GridQuerySelection, type GridSelection, type PasteResult } from '@flowact/grid';
 import { exportControl } from './grid-export.ts';
 import { searchBox } from './grid-search-box.ts';
-import { bandLevels, componentLog as log, columns as gridColumns, editColumns, gridEvents, highRowClass, logOpen, longHeaders, makeItems, monthQuery, nameQuery, rowHeightsOf, searchOf, summaryColumn, query as itemQuery, requireName, withBands, type GridDemo, type GridEventName, type Item } from './grid-scenario.ts';
+import { bandLevels, componentLog as log, columns as gridColumns, editColumns, gridEvents, highRowClass, logMenu, logOpen, longHeaders, makeItems, monthQuery, nameQuery, rowHeightsOf, searchOf, summaryColumn, query as itemQuery, requireName, withBands, type GridDemo, type GridEventName, type Item } from './grid-scenario.ts';
 import { customMessages, GRID, LOCALE } from './messages.ts';
 
 const params = new URLSearchParams(location.search);
@@ -117,6 +117,7 @@ const grid = createGrid(document.getElementById('root') as HTMLElement, {
   onRowsChange: on(rowsLog, 'rows'),
   onQueryChange: on(queryLog, 'query'),
   onOpen: logOpen,
+  onMenu: logMenu,
   ...selecting,
 });
 performance.mark('fs:first-render');

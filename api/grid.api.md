@@ -358,6 +358,7 @@ export interface GridOptions<R> {
     readonly selection?: GridSelectionInput;
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
+    readonly onMenu?: (menu: MenuInfo<R>) => void;
     readonly onPaste?: (result: PasteResult) => void;
     readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
     readonly onRowsChange?: (rows: DerivedRows) => void;

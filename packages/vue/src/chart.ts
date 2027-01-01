@@ -39,6 +39,7 @@ export const Chart = /* @__PURE__ */ defineComponent({
   emits: {
     brush: (_: Parameters<NonNullable<Options['onBrush']>>[0]) => true,
     press: (_: Parameters<NonNullable<Options['onPress']>>[0]) => true,
+    menu: (_: Parameters<NonNullable<Options['onMenu']>>[0]) => true,
   },
   setup(props, { emit }) {
     // Read in setup, where Vue knows the instance; its vnode props hold the parent's listeners at each create.
@@ -52,6 +53,7 @@ export const Chart = /* @__PURE__ */ defineComponent({
         ...liveOf(() => props, LIVE),
         onBrush: (range) => emit('brush', range),
         ...(instance?.vnode.props?.['onPress'] && { onPress: (press: Parameters<NonNullable<Options['onPress']>>[0]) => emit('press', press) }),
+        ...(instance?.vnode.props?.['onMenu'] && { onMenu: (menu: Parameters<NonNullable<Options['onMenu']>>[0]) => emit('menu', menu) }),
       });
     };
     const destroy = (): void => {

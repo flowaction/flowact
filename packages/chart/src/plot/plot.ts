@@ -1,4 +1,4 @@
-import { announce as sayIn } from '@flowact/dom/internal';
+import { announce as sayIn, watchMenu } from '@flowact/dom/internal';
 import { adoptStyle, onThemeChange } from '../adopt-style.ts';
 import { icon, ICON_STYLE, type IconMap } from '../icons.ts';
 import type { AnimationPlug, Drawing, PlotAnimation } from './animate.ts';
@@ -14,7 +14,7 @@ import type { HighlightPlug, PlotHighlight } from './highlight.ts';
 import { drawPlot, prepare, type Drawn, type PlotAxes, type PlotLayout, type Prepared } from './layout.ts';
 import type { LegendPlug, PlotLegend } from './legend.ts';
 import { DEFAULT_PLOT_MESSAGES, type PlotMessages } from './messages.ts';
-import type { PressInfo } from '../parts/press.ts';
+import type { MarkMenuInfo, PressInfo } from '../parts/press.ts';
 import { itemOf, keepAt, moveAt, tablesOf, type At, type PlotItem } from './points.ts';
 import type { RadiusAxis, RotationAxis } from './polar.ts';
 import type { PlotReference, ReferencePlug } from './reference.ts';
@@ -93,6 +93,11 @@ export interface PlotOptions<R> {
    * in bulk, and a `plotCanvas` layer, leave no element per point, and a click on those reports nothing.
    */
   readonly onPress?: (press: PressInfo<R>) => void;
+  /**
+   * The reader asks for a menu on a mark: a right click, a long press lifted in place, or Shift+F10 or the menu key at the
+   * keyboard cursor, once per gesture. It is found as `onPress` finds it. The app draws the menu at `x` and `y`.
+   */
+  readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
 
 /** A pressed legend item. */
@@ -331,14 +336,20 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     const series = slot === undefined ? -1 : drawn!.shown.findIndex((s) => s.entry.slot === slot);
     return series < 0 ? null : { series, index: inner!.item!.index };
   };
-  /** Reports the press of shown point `at`: its public item, and the dataset row its kind read it from. */
-  const pressed = (at: At, e: Event): void => {
-    // A draw between the press and the click can drop the series or the point it went down on: that presses nothing.
+  /**
+   * Shown point `at`: its public item, and the dataset row its kind read it from. Null for a series or a point that a
+   * draw between the press and the click dropped.
+   */
+  const pointOf = (at: At): Omit<PressInfo<R>, 'event'> | null => {
     const points = drawn?.shown[at.series]?.points;
-    if (!points || at.index >= points.length) return;
+    if (!points || at.index >= points.length) return null;
     const item = itemOf(drawn!.shown, at);
     const row = points.row?.(at.index);
-    options.onPress!({ series: item.series, index: item.index, ...(row !== undefined && { row: (state.dataset ?? [])[row] }), event: e });
+    return { series: item.series, index: item.index, ...(row !== undefined && { row: (state.dataset ?? [])[row] }) };
+  };
+  const pressed = (at: At, e: Event): void => {
+    const point = pointOf(at);
+    if (point) options.onPress!({ ...point, event: e });
   };
 
   let last: Drawing = { marks: [], shown: [] };
@@ -420,6 +431,11 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     });
   }
 
+  const offMenu = options.onMenu && watchMenu<R, Omit<PressInfo<R>, 'event'>>(root, (target, place) => {
+    const at = place ? markAt(target) : svg.contains(target) ? cursor : null;
+    return at && pointOf(at);
+  }, options.onMenu, () => [cursorPath, cursorRect].find((e) => e.isConnected) ?? null);
+
   draw(true);
   // Only a new size draws again: the observer's first call, at the size just drawn, would cut the first animation short.
   const resize = new ResizeObserver(() => {
@@ -460,6 +476,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
       unTheme();
       layer?.destroy();
       tip?.destroy();
+      offMenu?.();
       root.remove();
       table.details.remove();
     },

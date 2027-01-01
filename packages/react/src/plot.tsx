@@ -49,6 +49,7 @@ export function Plot<R>(props: PlotProps<R>): ReactNode {
       onHighlightChange: (item) => latest.current.onHighlightChange?.(item),
       onTooltipItemChange: (item) => latest.current.onTooltipItemChange?.(item),
       ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }),
+      ...(options.onMenu && { onMenu: (menu) => latest.current.onMenu?.(menu) }),
       ...(renderTooltip && {
         tooltipContent: (ctx: TooltipContext) => {
           portals.set(el, () => latest.current.renderTooltip?.(ctx));

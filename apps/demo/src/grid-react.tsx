@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { searchBox } from './grid-search-box.ts';
-import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
+import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logMenu, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
 import { customMessages, GRID } from './messages.ts';
 
 const Parent = createContext('missing');
@@ -101,6 +101,7 @@ function App() {
         onColumnStateChange={logEvent('columnState')}
         onSelectionChange={logEvent('selection')}
         onOpen={logOpen}
+        onMenu={logMenu}
         onPaste={logEvent('paste')}
         onRowsChange={logEvent('rows')}
         onQueryChange={logEvent('query')}

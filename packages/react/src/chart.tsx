@@ -2,7 +2,7 @@
 
 /**
  * React wrapper over the framework-free chart. Changes of `data`, `areas`, and `rangeButtons` go through the chart's
- * setters, so a pressed range button survives them; `onBrush` and `onPress` call the latest prop; a change of any other option
+ * setters, so a pressed range button survives them; `onBrush`, `onPress`, and `onMenu` call the latest prop; a change of any other option
  * recreates the chart.
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
@@ -30,7 +30,7 @@ export function Chart<R>(props: ChartProps<R>): ReactNode {
 
   useLayoutEffect(() => {
     const { className: _c, style: _s, ref: _r, ...options } = latest.current;
-    const chart = createChart<R>(host.current as HTMLDivElement, { ...options, ...liveOf(() => latest.current, LIVE), onBrush: (range) => latest.current.onBrush?.(range), ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }) });
+    const chart = createChart<R>(host.current as HTMLDivElement, { ...options, ...liveOf(() => latest.current, LIVE), onBrush: (range) => latest.current.onBrush?.(range), ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }), ...(options.onMenu && { onMenu: (menu) => latest.current.onMenu?.(menu) }) });
     applied.current = { data: options.data, areas: options.areas, rangeButtons: options.rangeButtons };
     engine.current = chart;
     return () => {

@@ -1,6 +1,6 @@
 <!--
   Svelte wrapper over the framework-free chart. Changes of `data`, `areas`, and `rangeButtons` go through the chart's
-  setters, so a pressed range button survives them; `onBrush` and `onPress` call the latest prop; a change of any other prop
+  setters, so a pressed range button survives them; `onBrush`, `onPress`, and `onMenu` call the latest prop; a change of any other prop
   recreates the chart.
 -->
 <script lang="ts" generics="R">
@@ -24,7 +24,7 @@
   /** The attachment reads the props without a setter, so a change to one reruns it and recreates the chart. */
   function attach(host: HTMLElement): () => void {
     void remake;
-    const chart = untrack(() => createChart<R>(host, { ...defined(props, OPTIONS), ...liveOf(() => props, LIVE), onBrush: (range) => props.onBrush?.(range), ...(props.onPress && { onPress: (press) => props.onPress?.(press) }) }));
+    const chart = untrack(() => createChart<R>(host, { ...defined(props, OPTIONS), ...liveOf(() => props, LIVE), onBrush: (range) => props.onBrush?.(range), ...(props.onPress && { onPress: (press) => props.onPress?.(press) }), ...(props.onMenu && { onMenu: (menu) => props.onMenu?.(menu) }) }));
     current = chart;
     watch(() => props.data, (data) => chart.setData(data));
     watch(() => props.areas, (a) => chart.setAreas(a ?? []));

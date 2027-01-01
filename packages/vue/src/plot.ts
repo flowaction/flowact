@@ -65,6 +65,7 @@ export const Plot = /* @__PURE__ */ defineComponent({
     highlightChange: (_: PlotItem | null) => true,
     tooltipItemChange: (_: PlotItem | null) => true,
     press: (_: Parameters<NonNullable<Options['onPress']>>[0]) => true,
+    menu: (_: Parameters<NonNullable<Options['onMenu']>>[0]) => true,
   },
   setup(props, { emit, slots }) {
     // Read in setup, where Vue knows the instance; its vnode props hold the parent's listeners at each create.
@@ -85,6 +86,7 @@ export const Plot = /* @__PURE__ */ defineComponent({
         onHighlightChange: (item) => emit('highlightChange', item),
         onTooltipItemChange: (item) => emit('tooltipItemChange', item),
         ...(instance?.vnode.props?.['onPress'] && { onPress: (press: Parameters<NonNullable<Options['onPress']>>[0]) => emit('press', press) }),
+        ...(instance?.vnode.props?.['onMenu'] && { onMenu: (menu: Parameters<NonNullable<Options['onMenu']>>[0]) => emit('menu', menu) }),
         ...(slots.tooltip && {
           tooltipContent: (ctx: TooltipContext) => {
             tips.set(el, () => slots.tooltip?.(ctx));

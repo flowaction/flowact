@@ -6,7 +6,7 @@
  * the expected rows.
  */
 import { bucketStart, type RowQuery, type Scalar } from '@flowact/data';
-import type { OpenInfo } from '@flowact/dom';
+import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import type { ColumnDef, ColumnState, GridMessages, GridOptions, GridSearch, GridSelection, RowHeights } from '@flowact/grid';
 import { dateText, isoDate, type DateTextOptions } from '@flowact/time';
 import { measure, phase, project, task } from './sample-names.ts';
@@ -192,7 +192,7 @@ export interface WrapperGridDemo extends GridDemo {
   messages(messages: Partial<GridMessages>): void;
 }
 
-export type GridEventName = 'focus' | 'columnState' | 'selection' | 'paste' | 'rows' | 'query' | 'open';
+export type GridEventName = 'focus' | 'columnState' | 'selection' | 'paste' | 'rows' | 'query' | 'open' | 'menu';
 /** Every grid event in the order it came, from the grid page's callbacks and the wrapper pages' outputs alike. */
 export const gridEvents: [GridEventName, unknown][] = [];
 export const logEvent =
@@ -202,6 +202,9 @@ export const logEvent =
 
 /** Every page's `onOpen`, recorded like the other grid events as plain data: a browser test cannot read its event across. */
 export const logOpen = (open: OpenInfo<Item>): void => logEvent('open')({ id: open.id as number, part: open.part, type: open.event.type, name: open.record.name });
+
+/** Every page's `onMenu`, recorded as `logOpen` records an open. */
+export const logMenu = (menu: MenuInfo<Item>): void => logEvent('menu')({ id: menu.id as number, part: menu.part, type: menu.event.type, name: menu.record.name, x: menu.x, y: menu.y });
 
 /**
  * The grid, React, and Vue pages count Region cell content mounted and unmounted, unmounts of content

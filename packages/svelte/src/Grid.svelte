@@ -44,7 +44,7 @@
     void remake;
     const grid = untrack(() => {
       const editors = props.editors ?? {};
-      return createGrid(host, {
+      return createGrid<R>(host, {
         ...defined(props, OPTIONS),
         // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
         ...(!props.onSelectionChange && !props.selection && { rowSelection: props.rowSelection ?? false }),
@@ -55,6 +55,7 @@
         onColumnStateChange: (s) => props.onColumnStateChange?.(s),
         onSelectionChange: (s) => props.onSelectionChange?.(s),
         onOpen: (o) => props.onOpen?.(o),
+        ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
         onPaste: (r) => props.onPaste?.(r),
         onPageChange: (v) => props.onPageChange?.(v),
         onOpenDetailsChange: (v) => props.onOpenDetailsChange?.(v),

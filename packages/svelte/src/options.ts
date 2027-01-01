@@ -160,6 +160,7 @@ export const GRID = {
   rowOrder: 'recreate',
   onSelectionChange: 'callback',
   onOpen: 'callback',
+  onMenu: 'callback',
   onPaste: 'callback',
   onPageChange: 'callback',
   onOpenDetailsChange: 'callback',
@@ -441,6 +442,7 @@ export const CHART = {
   brush: 'recreate',
   onBrush: 'callback',
   onPress: 'callback',
+  onMenu: 'callback',
 } as const satisfies Table<ChartOptions<unknown>>;
 
 export const PLOT = {
@@ -476,6 +478,7 @@ export const PLOT = {
   onTooltipItemChange: 'callback',
   animation: 'setter',
   onPress: 'callback',
+  onMenu: 'callback',
 } as const satisfies Table<PlotOptions<unknown>>;
 
 export const GRAPH = {
