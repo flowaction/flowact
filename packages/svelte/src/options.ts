@@ -312,6 +312,7 @@ export const SCHEDULER = {
   hiddenWeekdays: 'recreate',
   period: 'recreate',
   resourcePeriod: 'recreate',
+  unitsPeriod: 'recreate',
   zone: 'recreate',
   now: 'live',
   snapMinutes: 'recreate',

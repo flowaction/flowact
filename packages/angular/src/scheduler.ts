@@ -123,6 +123,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() period?: SchedulerOptions<R, U>['period'];
   /** The range and the cells of the `resource-period` view. See `SchedulerOptions.resourcePeriod`. */
   @Input() resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
+  /** The days and the columns of the `units-period` view. See `SchedulerOptions.unitsPeriod`. */
+  @Input() unitsPeriod?: SchedulerOptions<R, U>['unitsPeriod'];
   @Input() zone?: string | undefined;
   @Input() now?: SchedulerOptions<R, U>['now'];
   @Input() snapMinutes?: number | undefined;

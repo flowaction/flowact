@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/scheduler`](packages/scheduler/README.md#days-and-resources-as-columns): `unitsPeriod` adds the `units-period` view, a time grid with a column for each resource on each day, in either order. A drag goes to another day and another resource in one step.
+
 ## 1.0.0 (2027-01-01)
 
 - The API is stable. From this version on, only a major release breaks it ([compatibility](docs/compatibility.md#versioning)). No export or option of 0.5 was removed on the way to 1.0. Some accessibility roles changed in 0.6.0, which a test that finds elements by role may notice.

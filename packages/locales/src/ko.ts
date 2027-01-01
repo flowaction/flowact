@@ -460,6 +460,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': '자원별 월',
   'resource-period': '자원별 기간',
   units: '자원 열',
+  'units-period': '날짜별 자원 열',
   period: '기간',
 };
 /** The length a step of a view goes by. */
@@ -497,6 +498,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `왼쪽, 오른쪽 화살표로 한 자원의 일정 사이, 위쪽, 아래쪽 화살표로 다른 자원의 가까운 일정으로 이동. ${pick('왼쪽, 오른쪽 화살표로 시간 이동, Shift와 함께 누르면 종료 변경, 위쪽, 아래쪽 화살표로 다른 자원으로 이동')} ${slot('화살표 키로 한 칸 또는 한 자원씩 이동')}`;
       case 'units':
         return `위쪽, 아래쪽 화살표로 한 자원의 일정 사이와 종일 행, 왼쪽, 오른쪽 화살표로 다른 자원의 가까운 일정으로 이동. ${pick(`위쪽, 아래쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 왼쪽, 오른쪽 화살표로 다른 자원으로 이동`)} ${slot(`위쪽, 아래쪽 화살표로 ${snap}분씩, 왼쪽, 오른쪽 화살표로 다른 자원으로 이동`)}`;
+      case 'units-period':
+        return `열 하나는 하루의 자원 하나임. 위쪽, 아래쪽 화살표로 한 열의 일정 사이와 종일 행, 왼쪽, 오른쪽 화살표로 다른 열의 가까운 일정으로, Ctrl이나 Cmd와 함께 누르면 다음 날짜나 자원의 같은 열로 이동. ${pick(`위쪽, 아래쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 왼쪽, 오른쪽 화살표로 다른 열로 이동`)} ${slot(`위쪽, 아래쪽 화살표로 ${snap}분씩, 왼쪽, 오른쪽 화살표로 다른 열로 이동`)}`;
       case 'day-timeline':
         return `왼쪽, 오른쪽 화살표로 그날의 일정 사이, 위쪽, 아래쪽 화살표로 다른 날의 가까운 일정으로 이동. ${pick(`왼쪽, 오른쪽 화살표로 ${snap}분씩 이동, Shift와 함께 누르면 종료 변경, 위쪽, 아래쪽 화살표로 하루씩 이동`)} ${slot(`왼쪽, 오른쪽 화살표로 ${snap}분씩, 위쪽, 아래쪽 화살표로 하루씩 이동`)}`;
       case 'agenda':
@@ -539,7 +542,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '왼쪽, 오른쪽 화살표로';
     const upright = '위쪽, 아래쪽 화살표로';
     if (k.units) {
-      const across = k.rows ? `${sideways} 다른 자원으로 이동` : '';
+      const across = k.rows ? `${sideways} ${k.columns ? '다음 열로 이동, Ctrl이나 Cmd와 함께 누르면 다음 날짜나 자원의 같은 열로 이동' : '다른 자원으로 이동'}` : '';
       if (k.layout !== 'time') return across || '화살표 키로 이동할 수 없음';
       return `${upright} ${k.snap}분씩 이동${shift}${across ? `, ${across}` : ''}`;
     }

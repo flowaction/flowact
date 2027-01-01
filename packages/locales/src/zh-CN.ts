@@ -454,6 +454,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': '资源（月）',
   'resource-period': '资源（时段）',
   units: '资源列',
+  'units-period': '按天的资源列',
   period: '时段',
 };
 /** The name of the range one step before or after the one a view shows. */
@@ -495,6 +496,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `按向左键和向右键在同一资源的日程之间移动，按向上键和向下键转到其他资源中最近的日程。${pick('按向左键和向右键移动时间，同时按住 Shift 键可更改结束时间，按向上键和向下键移到其他资源')}${slot('按方向键每次移动一格或一个资源')}`;
       case 'units':
         return `按向上键和向下键在同一资源的日程之间移动并进入全天行，按向左键和向右键转到其他资源中最近的日程。${pick(`按向上键和向下键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向左键和向右键移到其他资源`)}${slot(`按向上键和向下键每次移动 ${snap} 分钟，按向左键和向右键转到其他资源`)}`;
+      case 'units-period':
+        return `每列是某一天的一个资源。按向上键和向下键在同一列的日程之间移动并进入全天行，按向左键和向右键转到其他列中最近的日程，同时按住 Ctrl 键或 Cmd 键可转到下一天或下一个资源的同一列。${pick(`按向上键和向下键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向左键和向右键移到其他列`)}${slot(`按向上键和向下键每次移动 ${snap} 分钟，按向左键和向右键转到其他列`)}`;
       case 'day-timeline':
         return `按向左键和向右键在同一天的日程之间移动，按向上键和向下键转到其他日期中最近的日程。${pick(`按向左键和向右键每次移动 ${snap} 分钟，同时按住 Shift 键可更改结束时间，按向上键和向下键每次移动一天`)}${slot(`按向左键和向右键每次移动 ${snap} 分钟，按向上键和向下键每次移动一天`)}`;
       case 'agenda':
@@ -537,7 +540,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '按向左键和向右键';
     const upright = '按向上键和向下键';
     if (k.units) {
-      const across = k.rows ? `${sideways}移到其他资源` : '';
+      const across = k.rows ? `${sideways}${k.columns ? '移到下一列，同时按住 Ctrl 键或 Cmd 键可移到下一天或下一个资源的同一列' : '移到其他资源'}` : '';
       if (k.layout !== 'time') return across || '无法用方向键移动';
       return `${upright}每次移动 ${k.snap} 分钟${shift}${across ? `，${across}` : ''}`;
     }

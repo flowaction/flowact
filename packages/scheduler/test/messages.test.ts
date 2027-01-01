@@ -41,6 +41,12 @@ test('the day timeline steps by a week, moves by keys in time and by day, and na
   assert.equal(DEFAULT_MESSAGES.continues('Tuesday, March 17', false, true), 'Tuesday, March 17 part, continues to the next day');
 });
 
+test('the columns of days and resources: the view, its period, and the keys that step through them', () => {
+  assert.equal(DEFAULT_MESSAGES.view('units-period'), 'Resource columns');
+  assert.equal(DEFAULT_MESSAGES.next('units-period', 12), 'Next period');
+  assert.match(DEFAULT_MESSAGES.keys({ layout: 'time', lane: false, snap: 15, resize: true, rows: true, units: true, days: false, columns: true }), /left and right arrows move to the next column, with Control or Command to the same column of the next day or resource$/);
+});
+
 test('the English overflow texts take the singular for one event and the plural otherwise', () => {
   assert.equal(DEFAULT_MESSAGES.moreEvents(1, 'Monday, March 9, 9:00 AM'), '+1 more event, Monday, March 9, 9:00 AM');
   assert.equal(DEFAULT_MESSAGES.moreEvents(2, 'Monday, March 9, 9:00 AM'), '+2 more events, Monday, March 9, 9:00 AM');
