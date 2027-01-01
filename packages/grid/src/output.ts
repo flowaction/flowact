@@ -60,8 +60,9 @@ const SORT_SIZE = 11;
 const WRAP_LEADING = 1.4;
 /** The grid's own cap on a row's height. */
 const MAX_ROW = 100_000;
-/** The columns the grid adds, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
+/** The columns of controls the grid adds, not imported: grid.ts would bring its stylesheet and closures into this function's bundle. */
 const TOOL = /^fs-(?:select|move|detail)$/;
+const NUMBER = 'fs-number';
 
 /** A column's `align` as a text anchor. */
 const anchor = (align: 'start' | 'center' | 'end' | undefined): SceneText['anchor'] => (align === 'center' ? 'middle' : (align ?? 'start'));
@@ -76,7 +77,7 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
 export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridScene takes a grid that createGrid or createPlainGrid made');
-  const [root, lay, source, rh, placed, pview, refusal, footNow, query, , msgs, range, locale, heights, overNow, seen, whole, sheet] = read();
+  const [root, lay, source, rh, placed, pview, refusal, footNow, query, , msgs, range, locale, heights, overNow, seen, whole, sheet, number] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
@@ -268,7 +269,7 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
         const mark = dir ? `${dir === 'asc' ? '▲' : '▼'}${sorted.length > 1 ? rank + 1 : ''}` : '';
         const u1 = starts[k]! + lay.widths[d]! - PAD;
         const sort = say(mark, starts[k]! + PAD, u1, hy, 'end', 600, SORT_SIZE);
-        return group('header', texts(say(col.header, starts[k]! + PAD, u1 - (sort ? sort.width + GAP : 0), hy, anchor(col.align), 600, size, true), sort));
+        return group('header', texts(say(col.id === NUMBER ? '' : col.header, starts[k]! + PAD, u1 - (sort ? sort.width + GAP : 0), hy, anchor(col.align), 600, size, true), sort));
       }),
     ),
   );
@@ -328,7 +329,7 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
         }
       }
       const v = col.value(record);
-      const s = col.screen ? col.screen(v) : col.format ? col.format(v, record) : text(v);
+      const s = col.id === NUMBER ? number!(row.id) : col.screen ? col.screen(v) : col.format ? col.format(v, record) : text(v);
       if (col.wrap) return group(role, [...texts(toggle), ...sayWrapped(s, u0, u + w - PAD, y, anchor(col.align))]);
       return group(role, texts(toggle, say(s, u0, u + w - PAD, y, anchor(col.align), 400, size, true)));
     });

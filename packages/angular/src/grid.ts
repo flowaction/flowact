@@ -205,6 +205,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() stickyGroups?: GridOptions<R>['stickyGroups'];
   /** Edits every cell of a row at once. See `GridOptions.rowEditing`. A change recreates the grid. */
   @Input() rowEditing?: GridOptions<R>['rowEditing'];
+  /** Adds a column that numbers the rows as shown. See `GridOptions.rowNumbers`. A change recreates the grid. */
+  @Input() rowNumbers?: GridOptions<R>['rowNumbers'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
   @Input() groupTotals?: GridOptions<R>['groupTotals'];
   /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */

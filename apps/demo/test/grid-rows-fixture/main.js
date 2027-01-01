@@ -1,12 +1,13 @@
 // The row features of the Grid, for the grid-row-*.test.mjs files: `?case=<name>` picks the records and options of
 // cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
-// passes changed options, through the engine's setters without a wrapper. `?rows=<n>` is how many records a case makes.
+// passes changed options, through the engine's setters without a wrapper. `?numbers` adds the row numbers. `?rows=<n>` is how many records a case makes.
 import { connect, createStore } from '@flowact/data';
 import { createGrid, gridSheet } from '@flowact/grid';
 import { cases } from './cases.js';
 
 const params = new URLSearchParams(location.search);
 const { store, options, detail, ...extra } = cases[params.get('case')](params);
+if (params.has('numbers')) options.rowNumbers = true;
 const root = document.getElementById('root');
 let set;
 let engine;

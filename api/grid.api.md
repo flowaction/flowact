@@ -286,6 +286,7 @@ export interface GridMessages {
     rowsFound?(rows: number): string;
     found?(found: GridFound | null, header: string, text: string): string;
     readonly cannotSearch?: string;
+    readonly numberColumn?: string;
     readonly moveColumn?: string;
     moveRow?(name: string): string;
     readonly moveUp?: string;
@@ -373,6 +374,7 @@ export interface GridOptions<R> {
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
     readonly groupTotals?: GroupTotals;
+    readonly rowNumbers?: boolean;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -509,6 +511,8 @@ export type GroupTotals = 'header' | 'footer' | 'both';
 
 export declare const MOVE_COLUMN = "fs-move";
 
+export declare const NUMBER_COLUMN = "fs-number";
+
 export interface PasteResult {
     readonly written: number;
     readonly errors: readonly CellError[];
@@ -592,7 +596,7 @@ export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-colu
 
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

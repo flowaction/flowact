@@ -126,6 +126,8 @@ export interface GridMessages {
   found?(found: GridFound | null, header: string, text: string): string;
   /** Announced when `setSearch` refuses: a pivot, or a range-mode server that does not take `ServerQuery.search`. */
   readonly cannotSearch?: string;
+  /** Header of the column that `rowNumbers` adds. */
+  readonly numberColumn?: string;
   /** Header of the column of handles that `rowOrder` adds. */
   readonly moveColumn?: string;
   /** Name of a row's handle and of the menu it opens. `name` is the text of the record's tree column. */
@@ -289,6 +291,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rowsFound: (rows) => `${counted(rows, 'row')} found`,
   found: (found, header, text) => (found ? `Match ${found.at} of ${found.count}, ${header}, ${text || 'empty'}` : 'No matches'),
   cannotSearch: 'This grid cannot search',
+  numberColumn: 'Row',
   moveColumn: 'Move',
   moveRow: (name) => `Move ${name}`,
   moveUp: 'Move up',

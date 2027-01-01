@@ -643,6 +643,18 @@ createGrid(container, {
 - While the user groups the rows (`ColumnState.group`) no row moves either, and the grid says so.
 - In range mode and in a pivot the option does nothing: there the server, or the pivot, orders the rows.
 
+## Row numbers
+
+`rowNumbers: true` adds a start-pinned column (`NUMBER_COLUMN`) that numbers the records from 1, in the order they are shown.
+
+- The numbers follow the sort, the filters, and the search: what is shown is always 1, 2, 3 without a gap. They name a place and not a record, so show an id of the record where people need to name one.
+- Group rows, and the rows of totals after a group, have no number and take none. The records of the next group count on. A folded group or parent hides its records, so the rows after it count from fewer.
+- The numbers go on over the [pages](#pages): page 2 of 20 rows starts at 21. Rows pinned at the top are the first numbers and rows pinned at the bottom the last, on every page.
+- In range mode a number is the place in the rows the server answered with. A row that has not arrived keeps its number free.
+- Nothing sorts, filters, copies, or edits the column. The user can hide, pin, and widen it in the column state; it starts 56 px wide, which holds 99,999.
+- `gridScene` draws the numbers and `gridSheet` leaves them out, since a spreadsheet numbers its own rows. A pivot has none.
+- The header is named by `messages.numberColumn` for a screen reader and shows no text.
+
 ## Pinned rows
 
 `pinnedRows` keeps records above or below the rows while those scroll, and can put the summary row at the top.

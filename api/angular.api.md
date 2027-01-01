@@ -240,6 +240,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
     rowEditing?: GridOptions<R>['rowEditing'];
+    rowNumbers?: GridOptions<R>['rowNumbers'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];

@@ -171,6 +171,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     stickyGroups: { type: Boolean },
     /** Edits every cell of a row at once. See `GridOptions.rowEditing`. A change recreates the grid. */
     rowEditing: { type: Boolean },
+    /** Adds a column that numbers the rows as shown. See `GridOptions.rowNumbers`. A change recreates the grid. */
+    rowNumbers: { type: Boolean },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */

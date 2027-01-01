@@ -74,7 +74,7 @@ export const showsTotals = (row: GroupRow, mode: GroupTotals): boolean => mode !
 
 /** The display columns [from, to) that the name of a group row with totals covers: the columns before the next one with an aggregate, on the side its first data column is on. */
 export function nameSpan<R>(cols: readonly Column<R>[], left: number, right: number): readonly [number, number] {
-  const first = Math.max(0, cols.findIndex((c) => !/^fs-(?:select|move|detail)$/.test(c.id)));
+  const first = Math.max(0, cols.findIndex((c) => !/^fs-(?:number|select|move|detail)$/.test(c.id)));
   const side = first < left ? left : first < right ? right : cols.length;
   let to = first + 1;
   while (to < side && !cols[to]!.agg) to++;

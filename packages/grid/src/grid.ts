@@ -31,6 +31,7 @@ import { rowDetails } from './parts/details.ts';
 import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
 import { rowMoves } from './parts/moves.ts';
+import { rowNumbers } from './parts/numbers.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
 import type { pivotRows } from './parts/pivot.ts';
 import { cellRanges } from './parts/ranges.ts';
@@ -84,8 +85,10 @@ export const SELECT_COLUMN = 'fs-select';
 export const MOVE_COLUMN = 'fs-move';
 /** Id of the column of open buttons `rowDetail` adds. It is in the column state like any column. */
 export const DETAIL_COLUMN = 'fs-detail';
-/** The columns the grid adds itself: they hold a control and no value, so nothing sorts, copies, edits or exports them. */
-export const TOOLS: ReadonlySet<string | undefined> = new Set([MOVE_COLUMN, SELECT_COLUMN, DETAIL_COLUMN]);
+/** Id of the column `rowNumbers` adds. It is in the column state like any column. */
+export const NUMBER_COLUMN = 'fs-number';
+/** The columns the grid adds itself: they hold no value of the record, so nothing sorts, copies, edits or exports them. */
+export const TOOLS: ReadonlySet<string | undefined> = new Set([NUMBER_COLUMN, MOVE_COLUMN, SELECT_COLUMN, DETAIL_COLUMN]);
 
 /**
  * What the grid looks for across its rows. Every whitespace-separated word of `text` must be in some visible
@@ -212,6 +215,11 @@ export interface GridOptions<R> {
    * `'both'` in both. The row after a group is a `group` row of `getRows()` with `footer` set.
    */
   readonly groupTotals?: GroupTotals;
+  /**
+   * Adds a start-pinned column (`NUMBER_COLUMN`) that numbers the records as they are shown, from 1: after the sort, the
+   * filters and the folding, and on over the pages. A group row has no number. Not in a pivot.
+   */
+  readonly rowNumbers?: boolean;
   /**
    * Makes the grid as tall as its rows and leaves the scrolling to the page, or to the nearest element around the grid
    * that scrolls. The header sticks to the top of the page, `--fs-grid-page-top` under it, and the summary row to the
@@ -843,6 +851,7 @@ interface Parts {
   readonly rowEdit?: typeof rowEditing;
   readonly clipboard?: typeof gridClipboard;
   readonly summary?: typeof selectionSummary;
+  readonly numbers?: typeof rowNumbers;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
@@ -1028,11 +1037,11 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, numbers: rowNumbers, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 /**
@@ -1084,6 +1093,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let details: ReturnType<typeof rowDetails<R>> | undefined;
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
+  let numbers: ReturnType<typeof rowNumbers<R>> | undefined;
   let stats: ReturnType<typeof selectionSummary<R>> | undefined;
   let clip: ReturnType<typeof gridClipboard<R>> | undefined;
   let sticky: StickyRows | undefined;
@@ -1106,6 +1116,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const rowOrder = pivot || open ? undefined : options.rowOrder;
   const rowDetail = pivot ? undefined : options.rowDetail;
   const toolsOf = (cols: readonly ColumnDef<R>[]): readonly Column<R>[] => [
+    // ponytail: wide enough for 99,999; a longer number needs the app to widen the column in the column state.
+    ...(parts.numbers && options.rowNumbers && !pivot ? [{ ...selectDef, id: NUMBER_COLUMN, header: msgs.numberColumn, width: 56, align: 'end' as const, type: 'number' as const }] : []),
     ...(rowOrder ? [{ ...selectDef, id: MOVE_COLUMN, header: msgs.moveColumn, width: 32, minWidth: 32 }] : []),
     ...(options.checkboxSelection && !pivot ? [selectDef] : []),
     ...(rowDetail || (parts.fold && !pivot && cols.some((c) => c.priority !== undefined)) ? [{ ...selectDef, id: DETAIL_COLUMN, header: msgs.detailColumn, width: 32, minWidth: 32 }] : []),
@@ -2046,6 +2058,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       else c.removeAttribute('aria-readonly');
       if (col.id === SELECT_COLUMN) {
         drawCheck(c, msgs.selectRow, picked(row.id));
+        continue;
+      }
+      if (col.id === NUMBER_COLUMN) {
+        numbers?.draw(c, i);
         continue;
       }
       if (col.id === DETAIL_COLUMN) {
@@ -4304,6 +4320,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (open) server = parts.server?.(core);
     pages = parts.pages?.(core, page);
     ranges = parts.ranges?.(core);
+    if (options.rowNumbers) numbers = parts.numbers?.(core);
     rows = parts.rowEdit?.(core);
   }
   finding = parts.search?.(core);
@@ -4467,6 +4484,6 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
-  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow, numbers?.of] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }
