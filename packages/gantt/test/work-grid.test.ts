@@ -128,6 +128,14 @@ describe('typed hours', () => {
     assert.deepEqual(g.days(id('a', 'ann'), 12), [8, 8, 8, 8, 8, null, null, 2, 2, 2, 2, 2]);
   });
 
+  test('records saved as JSON and read back hold the same hours', () => {
+    const g = setup([week({ fixed: 'units', work: 60 * 60 })]);
+    g.type([id('a', 'ann'), 1, '4'], [id('a', 'bob'), 8, '2.5']);
+    const again = setup(JSON.parse(JSON.stringify([g.store.get('a')])) as Task[]);
+    for (const row of g.work.source.ids() as string[]) assert.deepEqual([again.days(row, 10), again.total(row)], [g.days(row, 10), g.total(row)]);
+    assert.deepEqual(again.store.get('a'), g.store.get('a'));
+  });
+
   test('text that is no hours is refused with its reason', () => {
     const g = setup([week()]);
     const parse = (text: string) => g.col(0).parse!(text, g.row('a'));

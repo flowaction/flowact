@@ -168,7 +168,9 @@ const COMPONENTS = [
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
   // +431 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
-  ['createGantt', 'gantt', 84_308, 140_803],
+  // +421 B: the texts of the task dialog's sections and of the hours grid, and a save that writes other tasks too. The
+  // sections come with `taskSections`, about 9,300 B with all four, and the hours with `workGrid`, about 3,600 B.
+  ['createGantt', 'gantt', 84_308, 141_224],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
