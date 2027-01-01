@@ -17,6 +17,13 @@ export interface AllRows<R> {
     readonly changed: boolean;
 }
 
+export interface BandMessages {
+    bandMenu(name: string): string;
+    bandToggled(name: string, collapsed: boolean, columns: number): string;
+    bandMoved(name: string, place: 'before' | 'after', target: string): string;
+    bandNotMoved(name: string, why: 'parent' | 'pinned' | 'end', parent: string): string;
+}
+
 export interface CalculatedColumn {
     readonly id: string;
     readonly header: string;
@@ -117,6 +124,7 @@ export interface ColumnDef<R> {
     readonly filterable?: boolean;
     readonly searchable?: boolean;
     readonly headerBands?: readonly string[];
+    readonly bandShow?: 'expanded' | 'collapsed' | 'always';
     readonly wrap?: boolean;
     readonly render?: (el: HTMLElement, value: Scalar, record: R) => void;
     readonly mount?: (el: HTMLElement, cell: CellContext<R>) => CellView<R>;
@@ -152,9 +160,12 @@ export interface ColumnState {
     readonly where?: FilterNode;
     readonly group?: readonly ColumnGroup[];
     readonly calculated?: readonly CalculatedColumn[];
+    readonly collapsedBands?: readonly (readonly string[])[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
+
+export declare const DEFAULT_BAND_MESSAGES: BandMessages;
 
 export declare const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages;
 
@@ -261,6 +272,10 @@ export interface Grid<R> {
     getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
 }
+
+export type GridBands = {
+    readonly [bandsBrand]: true;
+};
 
 export type GridCalculated = ((internal: never) => unknown) & {
     readonly [calculatedBrand]: true;
@@ -459,7 +474,7 @@ export interface GridOptions<R> {
     readonly headerWrap?: boolean;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
-    readonly messages?: Partial<GridMessages & CalculatedMessages>;
+    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages>;
     readonly icons?: IconMap;
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
@@ -479,6 +494,7 @@ export interface GridOptions<R> {
     readonly flashChanges?: boolean;
     readonly notes?: GridNotes<R>;
     readonly calculatedColumns?: GridCalculated;
+    readonly bands?: GridBands;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -822,6 +838,8 @@ export declare function createPivotPanel<R>(container: HTMLElement, options: Piv
 export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
 
 export declare const formulaText: (expression: Expression, columns: readonly Pick<ColumnDef<never>, "id" | "header">[]) => string;
+
+export declare const gridBands: () => GridBands;
 
 export declare const gridCalculated: ({ locked }?: GridCalculatedOptions) => GridCalculated;
 

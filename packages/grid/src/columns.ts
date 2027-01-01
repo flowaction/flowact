@@ -106,6 +106,12 @@ export interface ColumnDef<R> {
    */
   readonly headerBands?: readonly string[];
   /**
+   * When the column shows in a grid whose bands collapse (`GridOptions.bands`): `'expanded'`, the default, while every
+   * band over it is open, `'collapsed'` while one of them is collapsed, or `'always'`. A collapsed band keeps its own
+   * columns of the last two kinds, without any those of the bands inside it, and without these its first column.
+   */
+  readonly bandShow?: 'expanded' | 'collapsed' | 'always';
+  /**
    * Lets the column's record cells break their content over several lines. Without `GridOptions.rowHeights` the lines
    * still have only the row's height and what does not fit is cut; with it, a measured row is as tall as the tallest
    * of its wrapping cells. A `render` or `mount` column wraps too: its content goes in the same box.
@@ -486,6 +492,11 @@ export interface ColumnState {
   readonly group?: readonly ColumnGroup[];
   /** The columns a user made out of others, which a grid with `calculatedColumns` shows. Absent when there is none. */
   readonly calculated?: readonly CalculatedColumn[];
+  /**
+   * The collapsed header bands of a grid with `bands`, each by its names, the outermost first, as in `headerBands`.
+   * Absent when all are open. A column such a band hides is not `hidden`, so an open band shows what the user left in it.
+   */
+  readonly collapsedBands?: readonly (readonly string[])[];
 }
 
 const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);

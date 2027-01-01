@@ -651,3 +651,25 @@ export const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages = {
   calculatedSaved: (name) => `${name} saved.`,
   calculatedRemoved: (name) => `${name} removed.`,
 };
+
+/** The texts of header bands a user collapses and moves (`gridBands`), English by default. They go in the grid's `messages`. */
+export interface BandMessages {
+  /** Name of a band's menu and of its button. */
+  bandMenu(name: string): string;
+  /** Announced after a band opens or collapses. `columns` of its columns show now. */
+  bandToggled(name: string, collapsed: boolean, columns: number): string;
+  /** Announced after a move. `target` is the name of the band or the column it went before or after. */
+  bandMoved(name: string, place: 'before' | 'after', target: string): string;
+  /**
+   * Announced when a band stays: it would leave the band it is in, `parent`, or its pinned side, or no column is left
+   * that way.
+   */
+  bandNotMoved(name: string, why: 'parent' | 'pinned' | 'end', parent: string): string;
+}
+
+export const DEFAULT_BAND_MESSAGES: BandMessages = {
+  bandMenu: (name) => `${name} band menu`,
+  bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? 'collapsed' : 'expanded'}, ${counted(columns, 'column')} shown`,
+  bandMoved: (name, place, target) => `${name} moved ${place} ${target}`,
+  bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} cannot leave ${parent}` : why === 'pinned' ? `${name} cannot leave its pinned side` : `${name} has no column to pass on that side`),
+};
