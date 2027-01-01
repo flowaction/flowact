@@ -451,7 +451,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
 
   const root = doc.createElement('div');
   root.className = 'fs-graph';
-  keyArea(root, msgs.graph);
+  root.setAttribute('role', 'group');
   if (options.label !== undefined) root.setAttribute('aria-label', options.label);
   // The scrollport is the graph's one Tab stop; a key from it focuses a node. Nodes and the edge element take focus by
   // script only, so Tab does not walk 10,000 nodes.
@@ -508,7 +508,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   toggle.append(icon(container, 'chevron-right', options.icons), msgs.table);
   const table = doc.createElement('table');
   details.append(toggle, table);
-  container.append(root, details);
+  // Around the root and not on it: NVDA looks for a toolbar around what has focus, and the root is the Tab stop.
+  const area = doc.createElement('div');
+  area.style.display = 'contents';
+  keyArea(area, msgs.graph);
+  area.append(root);
+  container.append(area, details);
 
   let scene: Scene;
   let zoom = 1;
@@ -2285,7 +2290,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       for (const d of drawn.values()) d.view.destroy();
       drawn.clear();
       details.removeEventListener('toggle', fillTable);
-      root.remove();
+      area.remove();
       details.remove();
     },
   };
