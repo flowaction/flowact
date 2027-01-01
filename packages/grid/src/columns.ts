@@ -4,7 +4,7 @@
  * grid can tell a layout change from a row change by identity.
  */
 import { relativeDates, type ColumnFilter, type FilterNode, type RelativeDatesOptions, type SortItem } from '@flowact/data';
-import type { AggregateFn, BucketAggregate, BucketUnit, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
+import type { AggregateFn, BucketAggregate, BucketUnit, Expression, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
 import type { CalculatedColumn } from './calculated.ts';
@@ -222,6 +222,8 @@ export type Column<R> = Omit<ColumnDef<R>, 'time' | 'duration' | 'workDay' | 'ag
   readonly fault?: (v: Scalar) => string | undefined;
   /** The description of the header: the formula of a calculated column. */
   readonly about?: string;
+  /** What a calculated column is made of. */
+  readonly expression?: Expression;
 };
 
 /** Screen text in the grid's locale: times through `dateText`, numbers through `Intl.NumberFormat`. */

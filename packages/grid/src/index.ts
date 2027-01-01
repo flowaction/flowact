@@ -36,6 +36,8 @@ export type { GridView } from './state.ts';
 export type { AllRows, LoadAllRowsOptions } from './all-rows.ts';
 export { loadAllRows, RowLimitError } from './all-rows.ts';
 export { gridSheet } from './sheet.ts';
+export type { SheetFormulas } from './sheet-formulas.ts';
+export { sheetFormulas } from './sheet-formulas.ts';
 export type { SheetCellContext, SheetColumn, SheetFormat, SheetOptions } from './sheet.ts';
 export type { GridSceneBox, GridSceneOptions } from './output.ts';
 export { gridScene } from './output.ts';

@@ -247,7 +247,7 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
     const read = readerOf(c.id);
     const problem = problemOf(c.id);
     const fault = (v: Scalar): string | undefined => (v === NO_COLUMN.code ? (problem ?? undefined) : v === WRONG_KIND.code ? msgs.formulaFault('value') : undefined);
-    const def: ColumnDef<R> & Pick<Column<R>, 'fault' | 'about'> = {
+    const def: ColumnDef<R> & Pick<Column<R>, 'fault' | 'about' | 'expression'> = {
       id: c.id,
       header: c.header,
       type: kind === 'number' || kind === 'date' ? kind : kind === 'boolean' ? 'set' : 'text',
@@ -260,6 +260,7 @@ const calculate = <R>(given: readonly ColumnDef<R>[], raw: unknown, context: Cal
         return written(read(r));
       },
       fault,
+      expression: c.expression,
       about: msgs.calculatedColumn(writeFormula(c.expression, names)),
       cellClass: (v) => (fault(v) === undefined ? undefined : 'fs-grid-fault'),
       ...(c.total && { aggregate: c.total === 'totals' ? (records) => numberOf(overTotals(c, records)) : c.total }),

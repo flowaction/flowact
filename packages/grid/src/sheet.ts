@@ -11,6 +11,7 @@ import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
 import type { Layout, PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GroupTotals } from './rows.ts';
+import type { SheetFormulas, SheetLine, WriteFormulas } from './sheet-formulas.ts';
 import { headsOf } from './span.ts';
 import { STATE } from './state.ts';
 
@@ -72,6 +73,12 @@ export interface SheetOptions<R> {
    * `format` or `formatCode` of the column here goes first.
    */
   readonly currency?: Readonly<Record<string, string>>;
+  /**
+   * XLSX: `sheetFormulas()` writes the calculated columns as formulas over the cells of their row, with the value as the
+   * result, so a changed cell counts in the spreadsheet too. A cell whose formula could give another value than the
+   * grid's stays a value, and so do totals. Values alone when absent.
+   */
+  readonly formulas?: SheetFormulas;
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
@@ -235,6 +242,8 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   const spots = out.map((o) => lay?.cols.indexOf(o.col) ?? -1);
   const totals = !flat && view.totals !== false && cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
   if (view.totalsOnTop) rows.push(...totals);
+  const write = format === 'csv' ? undefined : (options.formulas as unknown as WriteFormulas | undefined);
+  const lines: SheetLine<R>[] = [];
   /** The sheet row of the first line of the body. */
   const first = rows.length;
   for (const row of derived.rows) {
@@ -258,8 +267,11 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
       while (covered[to] && heads![spots[to]!] === at) to++;
       if (to > d + 1) merges.push({ row: rows.length, col: d, rows: 1, cols: to - d });
     });
-    rows.push({ cells: out.map((o, d) => (covered[d] ? null : format === 'csv' ? recordCell(o, d, record) : noted(recordCell(o, d, record), view.note?.(record, o.id)))), level: Math.min(level, MAX_LEVEL) });
+    const cells = out.map((o, d) => (covered[d] ? null : format === 'csv' ? recordCell(o, d, record) : noted(recordCell(o, d, record), view.note?.(record, o.id))));
+    rows.push({ cells, level: Math.min(level, MAX_LEVEL) });
+    if (write) lines.push({ at: rows.length, id: row.id, record, cells });
   }
+  write?.(lines, cols);
   const last = rows.length;
   if (!view.totalsOnTop) rows.push(...totals);
   const head = bands.length;

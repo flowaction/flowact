@@ -798,6 +798,10 @@ export interface SheetColumn {
 
 export type SheetFormat = 'csv' | 'xlsx';
 
+export type SheetFormulas = {
+    readonly [formulasBrand]: true;
+};
+
 export interface SheetOptions<R> {
     readonly format?: SheetFormat;
     readonly columns?: readonly SheetColumn[];
@@ -807,6 +811,7 @@ export interface SheetOptions<R> {
     readonly autoFilter?: boolean;
     readonly lists?: boolean;
     readonly currency?: Readonly<Record<string, string>>;
+    readonly formulas?: SheetFormulas;
 }
 
 export interface TimeEditing {
@@ -871,4 +876,6 @@ export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSe
     readonly source: RowSource<R>;
     readonly columns: readonly ColumnDef<R>[];
 }, time: string): SelectedSeries<R>;
+
+export declare const sheetFormulas: () => SheetFormulas;
 ```

@@ -1,7 +1,14 @@
+import type { Id } from '@flowact/data';
 import type { Sheet, SheetRange } from '@flowact/export';
 import { gridSheet, type SheetCellContext, type SheetOptions } from '@flowact/grid';
 import type { Gantt } from './gantt.ts';
 import { STATE } from './state.ts';
+
+/** A record's row as the `formulas` option gets it. */
+interface Line {
+  readonly at: number;
+  readonly id: Id;
+}
 
 /**
  * The Gantt's task grid as a `@flowact/export` sheet for `toXlsx({ sheets: [sheet] })` or `toCsv(sheet.rows)`, as the
@@ -30,10 +37,21 @@ export function ganttSheet<R>(gantt: Gantt<R>, options: SheetOptions<R> = {}): S
   const ids = new Set(grid.getColumnState().columns.map((c) => c.id));
   const unknown = picked?.find((c) => !ids.has(c.id));
   if (unknown) throw new RangeError(`ganttSheet: no column ${JSON.stringify(unknown.id)}`);
-  const sheet = gridSheet(grid, (style ? { ...options, style: (c) => (tasks.has(c.record) ? style(c as SheetCellContext<R>) : undefined) } : options) as SheetOptions<unknown>);
-  // Sheet row i + 1 is derived row i, after the header row; a summary row comes after the last.
+  // The rows left out move those below up, and a formula names its row.
+  const write = options.formulas as unknown as ((lines: readonly Line[], columns: unknown) => void) | undefined;
+  const formulas = (lines: readonly Line[], columns: unknown): void => {
+    let gone = 0;
+    write!(lines.flatMap((l) => (store.has(l.id) ? [{ ...l, at: l.at - gone }] : (gone++, []))), columns);
+  };
+  const sheet = gridSheet(grid, {
+    ...options,
+    ...(style && { style: (c: SheetCellContext<unknown>) => (tasks.has(c.record as R) ? style(c as SheetCellContext<R>) : undefined) }),
+    ...(write && { formulas: formulas as unknown as SheetOptions<R>['formulas'] }),
+  } as SheetOptions<unknown>);
+  // The derived rows come after the band rows, the header row and a summary row at the top.
+  const head = sheet.freeze?.rows ?? 1;
   const kept = sheet.rows.filter((_, i) => {
-    const row = rows[i - 1];
+    const row = rows[i - head];
     return row?.kind !== 'record' || store.has(row.id);
   });
   // The filter and the lists reach over every task row, so they lose the rows left out.
