@@ -54,7 +54,7 @@ function stage(store: Store<Rec>, write: (d: Draft<Rec>) => void) {
   const get = (id: Id) => (overlay.has(id) ? overlay.get(id) : store.get(id));
   write({
     get,
-    add: (r) => void overlay.set(r.id, r),
+    add: (r) => (overlay.set(r.id, r), r.id),
     update: (id, patch) => void overlay.set(id, { ...get(id)!, ...(patch as Partial<Rec>) }),
     remove: (id) => void overlay.set(id, undefined),
   });

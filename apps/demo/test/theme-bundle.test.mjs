@@ -156,7 +156,7 @@ const COMPONENTS = [
   // +166 B: the plain grid's places for notes.
   // +362 B: `clipboard`, its three methods, and its messages. What does the copying is a separate export,
   // `taskClipboard` (about 1,760 B), so only a Gantt that passes it has it.
-  ['createGantt', 'gantt', 84_308, 135_563],
+  ['createGantt', 'gantt', 84_308, 135_528],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
