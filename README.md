@@ -171,7 +171,7 @@ The views work together on one screen. A shift moved in the roster changes its h
 
 Plans come in and go out as [Microsoft Project XML](packages/mspdi/README.md) and [iCalendar](packages/icalendar/README.md) files. Views print and export to [PDF, SVG, and PNG](packages/export/README.md).
 
-Every text the library writes is in English, or in the language of a [language pack](packages/locales/README.md). Korean is the first one.
+Every text the library writes is in English, or in the language of a [language pack](packages/locales/README.md). German, Spanish, French, Japanese, Korean, and Simplified Chinese come with it.
 
 ### Basic UI
 

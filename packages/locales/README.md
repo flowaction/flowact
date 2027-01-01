@@ -5,7 +5,12 @@ A language pack holds every text the views and the basic UI write by themselves,
 | Language | Import | Checked by a native reader |
 |---|---|---|
 | English | nothing to import, the default | the texts the others are made from |
+| German | `import { de } from 'flowact/locales/de'` | No |
+| Spanish | `import { es } from 'flowact/locales/es'` | No |
+| French | `import { fr } from 'flowact/locales/fr'` | No |
+| Japanese | `import { ja } from 'flowact/locales/ja'` | No |
 | Korean | `import { ko } from 'flowact/locales/ko'` | No |
+| Simplified Chinese | `import { zhCN } from 'flowact/locales/zh-CN'` | No |
 
 The project translates the texts itself. "No" in the last column means that nobody who reads the language natively has checked them yet.
 

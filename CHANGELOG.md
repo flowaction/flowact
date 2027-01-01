@@ -4,7 +4,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
-- [`flowact/locales/ko`](packages/locales/README.md): a language pack with every text of the views and the basic UI in Korean. `Language` (`fsLanguage` in Angular) gives it to a whole app or a part of it, popups included, with the locale of dates and numbers. An app that imports no pack gets none of it. The texts are translated by the project and not yet checked by a native reader.
+- [`flowact/locales`](packages/locales/README.md): language packs with every text of the views and the basic UI in German, Spanish, French, Japanese, Korean, and Simplified Chinese. No native reader has checked them yet. `Language` (`fsLanguage` in Angular) gives it to a whole app or a part of it, popups included, with the locale of dates and numbers. An app that imports no pack gets none of it. The texts are translated by the project and not yet checked by a native reader.
 - [`flowact/gantt`](packages/gantt/README.md#duration-unit-letters): the message functions that name a length also get `lengths`, and `messages.quarter` writes the quarters of the header.
 - [`flowact/chart`](packages/chart/README.md#rtl-css-messages): `partMessages` of a plot sets the texts of every kind of series at once.
 - [`flowact/graph`](packages/graph/README.md): `messages` of `pert` takes `units` and `elapsed`.
