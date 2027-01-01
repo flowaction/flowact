@@ -432,7 +432,7 @@ panel.destroy();
 - Announcements. The panel's live region (`role="status"`) reads the result. `Name added, 1 of 2.`, `Name removed.`, and `Match any.` come from the `FilterPanelMessages` table, and `messages` replaces some of it. The defaults are `DEFAULT_FILTER_PANEL_MESSAGES` for the panel's own text and the grid's `DEFAULT_MESSAGES` for the value editors.
 - Redrawing. A value edit changes that node and nothing else, so focus is not lost while typing. A column change rebuilds only that condition's value area. `setWhere` does nothing when given a tree equal in content to the one on screen (`sameValue`, since reading it into the grid's column state makes new objects), so a wrapper that holds that value in state and passes it back as a prop does not redraw the panel. `setColumns` leaves the tree alone, so a new `columns` array on every render does not take away a condition whose value is still being filled in.
 - Wrappers. React `FilterPanel`, Vue `FilterPanel` (a `whereChange` event), Svelte `FilterPanel`, Angular `fs-filter-panel` (`[(where)]`). `columns` and `where` are setters, so the panel and its focus stay, while `support`, `apply`, `messages`, and `icons` recreate the panel on change, so do not pass a new object for them on every render.
-- Bundle size (minified, gzip). `createGrid` alone is 88,323 B. Importing `createFilterPanel` as well makes it 91,392 B (+3,069 B).
+- Bundle size (minified, gzip). `createGrid` alone is 88,371 B. Importing `createFilterPanel` as well makes it 91,457 B (+3,086 B).
 
 ## Search and find
 
