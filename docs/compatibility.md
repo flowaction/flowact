@@ -20,7 +20,7 @@
 A minor release may add a member to a union this library hands your code, and that is not treated as a breaking
 change. Write every `switch` and every exhaustive map over one with a `default` branch.
 
-- Which unions. Refusal and cause reasons (`Refusal`, `Cause`, `EditRefusal`, `MoveRefusal`, `LevelRefusal`,
+- Which unions. Refusal and cause reasons (`Refusal`, `Cause`, `GanttRefusal`, `SchedulerRefusal`, `MoveRefusal`, `LevelRefusal`,
   `GraphRefusal`), row and filter shapes (`Row`, `ColumnFilter`, `AggregateFn`, `PivotMember`), and the named
   scales and views a screen reports back (`TaskKind`, `SchedulerView`, `TimelinePreset`, `TimeUnit`).
 - What a `default` branch should do. Refuse the value or skip it, and say so where your user can see it. An

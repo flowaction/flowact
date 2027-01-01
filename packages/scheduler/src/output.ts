@@ -13,7 +13,7 @@ import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';
 import { assignmentLanes, cellsIn } from '@flowact/timeline';
 import { axisExtent, itemStart } from '@flowact/virtual';
-import { eventBuffers, occurrences, type Occurrence } from './events.ts';
+import { eventBuffers, eventOccurrences, type Occurrence } from './events.ts';
 import { agenda, calendarCell, columnShade, cutSides, monthGrid, offDay, shownHours, startOfWeek, timeGrid, type DaySegment, type TimeGrid } from './layout.ts';
 import { drawsBuffers, type SchedulerView } from './nav.ts';
 import { gridViews, ITEM_COLORS, schedulerState } from './state.ts';
@@ -838,7 +838,7 @@ export function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSce
   // As on screen: a view that draws strips also takes the events the range holds through a buffer alone. They reach
   // only `timeGrid`, which gives them a strip and no box; the timeline scene reads the layout the screen made.
   const held = drawsBuffers(view) && (source.fields.bufferBefore !== undefined || source.fields.bufferAfter !== undefined);
-  const occs = occurrences(source, scheduler.getRange(), { held }).filter(shows);
+  const occs = eventOccurrences(source, scheduler.getRange(), { held }).filter(shows);
   const theme = options.theme ?? 'screen';
   const css = theme === 'screen' ? root.ownerDocument.defaultView!.getComputedStyle(root) : null;
   const plain = sceneColor(root);

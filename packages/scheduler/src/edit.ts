@@ -91,7 +91,7 @@ function seriesOf<R>(source: EventSource<R>, id: Id): Series<R> | undefined {
   const found = originalZone(f, record);
   const read = eventTimes(source, found ?? display).read(record);
   if (!read) return undefined;
-  // An all-day series has no original zone, as `occurrences` expands it.
+  // An all-day series has no original zone, as `eventOccurrences` expands it.
   const original = read.allDay ? undefined : found;
   const zone = original ?? display;
   const rdate = f.rdate?.(record, zone) ?? [];
@@ -182,8 +182,8 @@ const removeExceptions = <R>(s: Series<R>, from: number): PatchOp<R>[] => s.exce
  * edit. `rdate`: the series has RDATE (`EventFields.rdate`), which the helpers move only with the whole series, so a
  * cut would keep the RDATEs after it and a split would leave them behind or copy them.
  */
-export interface EditRefusal {
-  readonly refused: 'unshiftable-rule' | 'rdate';
+export interface SchedulerRefusal {
+  readonly kind: 'unshiftable-rule' | 'rdate';
 }
 
 const MINUTE = 60_000;
@@ -311,7 +311,7 @@ function shiftedRule<R>(source: EventSource<R>, s: Series<R> & { readonly rule: 
 }
 
 /**
- * Store writes for editing `occurrence` (from `occurrences`) with `change`, which receives the record as
+ * Store writes for editing `occurrence` (from `eventOccurrences`) with `change`, which receives the record as
  * that occurrence shows it (start and end set to the occurrence) and returns the edited record.
  *
  * - Not recurring: the record is updated; `scope` is ignored.
@@ -335,7 +335,7 @@ function shiftedRule<R>(source: EventSource<R>, s: Series<R> & { readonly rule: 
  * moved instances exactly, such as BYDAY=2TU or BYMONTHDAY=31 moved by one day, or when a `following` COUNT
  * leaves no instance. Returns `{ kind: 'rdate' }` for `following` after the start of a series with RDATE.
  */
-export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: { readonly rrule: string | null; readonly exdate: readonly WallTime[] }): PatchOp<R>[] | EditRefusal {
+export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: { readonly rrule: string | null; readonly exdate: readonly WallTime[] }): PatchOp<R>[] | SchedulerRefusal {
   const own = source.records.get(occurrence.id);
   const inst = occurrence.instance;
   const s = inst && seriesOf(source, inst.series);
@@ -381,8 +381,8 @@ export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>
  * `following` after the series start returns `{ kind: 'rdate' }` on a series with RDATE.
  */
 export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: 'this' | 'all'): PatchOp<R>[];
-export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal;
-export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal {
+export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | SchedulerRefusal;
+export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | SchedulerRefusal {
   const inst = occurrence.instance;
   const s = inst && seriesOf(source, inst.series);
   if (!inst || !s) return source.records.get(occurrence.id) === undefined ? [] : [{ op: 'remove', id: occurrence.id }];

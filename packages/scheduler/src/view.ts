@@ -11,9 +11,9 @@ import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, 
 import { AmbiguousTimeError, dateText, type DateFields, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { assignmentLanes, cellsIn, dragStep, IDLE, nonWorkingRuns, timeAt, timeScale, xOf, type DragConfig, type DragState, type ItemPreview, type LaneField, type TickCell, type TimeScale, type UnitStep } from '@flowact/timeline';
-import { applyPatch, deleteOccurrence, editOccurrence, type EditRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
+import { applyPatch, deleteOccurrence, editOccurrence, type SchedulerRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
 import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, type EventEditorContext, type EventEditorFactory } from './editor.ts';
-import { eventBuffers, heldAround, heldSpan, inWindow, occurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
+import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
 import type { SchedulerGridView } from './grid-view.ts';
 import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
@@ -394,7 +394,7 @@ export interface SchedulerOptions<R, U = unknown> {
   /**
    * Draws the built-in toolbar. Default true. False leaves out its navigation, view, group, and New event controls, for
    * an app that draws its own with its UI kit and drives the scheduler through `today`, `previous`, `next`, `setView`,
-   * `setDate`, `createEvent` and `rangeTitle`. The range title stays in the DOM as the grid's accessible name, hidden
+   * `setDate`, `createEvent` and `getRangeTitle()`. The range title stays in the DOM as the grid's accessible name, hidden
    * from the screen, and the loading, error and Retry line still shows: no option replaces it. Read when the scheduler
    * is created.
    */
@@ -1280,7 +1280,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    * Records the ops add are not put in the overlay: nothing here can read back the id the writer gave one, and no
    * member can be a record this edit is creating.
    */
-  function groupOps(members: readonly Occurrence[], of: (over: EventSource<R>, m: Occurrence) => readonly PatchOp<R>[] | EditRefusal): { readonly ops: PatchOp<R>[]; readonly done: Occurrence[] } | EditRefusal {
+  function groupOps(members: readonly Occurrence[], of: (over: EventSource<R>, m: Occurrence) => readonly PatchOp<R>[] | SchedulerRefusal): { readonly ops: PatchOp<R>[]; readonly done: Occurrence[] } | SchedulerRefusal {
     const changed = new Map<Id, R | undefined>();
     const over: EventSource<R> = {
       ...source,
@@ -1330,7 +1330,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function bookings(w: WallRange, except?: ReadonlySet<string>): Map<Id, LoadItem[]> {
     const out = new Map<Id, LoadItem[]>();
     // An event outside `w` can still hold time inside it through its buffer, so the window takes the held spans.
-    for (const o of occurrences(source, w, { held: true })) {
+    for (const o of eventOccurrences(source, w, { held: true })) {
       if (except?.has(keyOf(o))) continue;
       const r = store.get(o.id);
       if (r === undefined) continue;
@@ -3071,7 +3071,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     // A view that draws strips is also given the events the window holds through a buffer alone. They have no box of
     // their own, so they stay out of `occs`, and with it out of `byKey`, the counts, the lists and the day cells.
     const held = buffered && drawsBuffers(view);
-    const all = occurrences(source, range, { held });
+    const all = eventOccurrences(source, range, { held });
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
@@ -4437,8 +4437,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const touched = (o: Occurrence): boolean => next.has(o.id) || (o.instance !== undefined && next.has(o.instance.series));
     const at = (o: Occurrence): string => `${o.start}/${o.end}`;
     const had = new Map<string, number>();
-    for (const o of occurrences(source, range)) if (touched(o)) had.set(at(o), (had.get(at(o)) ?? 0) + 1);
-    for (const o of occurrences({ ...source, records }, range)) {
+    for (const o of eventOccurrences(source, range)) if (touched(o)) had.set(at(o), (had.get(at(o)) ?? 0) + 1);
+    for (const o of eventOccurrences({ ...source, records }, range)) {
       if (!touched(o) || o.allDay) continue;
       const n = had.get(at(o)) ?? 0;
       if (n) had.set(at(o), n - 1);
@@ -4450,8 +4450,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return undefined;
   }
   /** A scope choice's writes, or why they are refused: an instance in the shown range would land in a blocked span. */
-  const unblocked = (ops: PatchOp<R>[] | EditRefusal): PatchOp<R>[] | EditRefusal | string => {
-    const block = 'refused' in ops ? undefined : blockedAfter(ops);
+  const unblocked = (ops: PatchOp<R>[] | SchedulerRefusal): PatchOp<R>[] | SchedulerRefusal | string => {
+    const block = 'kind' in ops ? undefined : blockedAfter(ops);
     return block ? msgs.blocked(when(block.from, block.to, false)) : ops;
   };
 
@@ -4535,7 +4535,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       announce(refusedText(label));
     };
     /** Every member's move under one scope, which only the ones that repeat read; the first refusal refuses the group. */
-    const under = (scope: EditScope): PatchOp<R>[] | EditRefusal => {
+    const under = (scope: EditScope): PatchOp<R>[] | SchedulerRefusal => {
       const got = groupOps(
         places.map((at) => at.occ),
         (over, m) => editOccurrence(over, writer, m, m.instance ? scope : 'this', changeOf(places.find((at) => at.occ === m)!)),
@@ -4555,7 +4555,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       return;
     }
     settle();
-    let ops: PatchOp<R>[] | EditRefusal;
+    let ops: PatchOp<R>[] | SchedulerRefusal;
     try {
       ops = under('this');
     } catch (err) {
@@ -4566,10 +4566,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
 
   /**
    * Asks which instances of recurring `o` a change applies to. `ops` gives a choice's writes, or refuses the choice by an
-   * `EditRefusal` or the text to say, which keeps the dialog open with the reason; `commit` gets the writes. `cancel` runs
+   * `SchedulerRefusal` or the text to say, which keeps the dialog open with the reason; `commit` gets the writes. `cancel` runs
    * when it closes without them.
    */
-  function askScope(o: Occurrence, action: 'edit' | 'delete', ops: (scope: EditScope) => readonly PatchOp<R>[] | EditRefusal | string, commit: (ops: readonly PatchOp<R>[]) => void, cancel: () => void, scopes = SCOPES): void {
+  function askScope(o: Occurrence, action: 'edit' | 'delete', ops: (scope: EditScope) => readonly PatchOp<R>[] | SchedulerRefusal | string, commit: (ops: readonly PatchOp<R>[]) => void, cancel: () => void, scopes = SCOPES): void {
     const heading = el('h2', 'fs-card-title', msgs.recurring(action));
     heading.id = `${titleEl.id}-dialog`;
     dialog.setAttribute('aria-labelledby', heading.id);
@@ -4644,7 +4644,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const carried = (m: Occurrence): boolean => m.instance !== undefined && m.instance.series !== m.id && members.some((k) => k.id === m.instance?.series);
     const ordered = [...members.filter((m) => !carried(m)), ...members.filter(carried)];
     /** Every member's delete under one scope, which only the ones that repeat read. */
-    const under = (scope: EditScope): PatchOp<R>[] | EditRefusal => {
+    const under = (scope: EditScope): PatchOp<R>[] | SchedulerRefusal => {
       const got = groupOps(ordered, (over, m) => deleteOccurrence(over, writer, m, m.instance ? scope : 'this'));
       if ('kind' in got) return got;
       went = got.done;

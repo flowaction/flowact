@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { WallTime } from '@flowact/recurrence';
-import { occurrences, resourceRows, timeGrid, type EventFields, type EventSource, type Occurrence } from '@flowact/scheduler';
+import { eventOccurrences, resourceRows, timeGrid, type EventFields, type EventSource, type Occurrence } from '@flowact/scheduler';
 import { DAY, HOUR, MINUTE, at, fields, fmt, int, pick, prng, store, type Ev } from './helpers.ts';
 
 interface Buffered extends Ev {
@@ -29,7 +29,7 @@ const occ = (id: string, start: number, end: number, before?: number, after?: nu
 });
 
 test('a buffer widens the held span only, in minutes, and only where the record gives a usable one', () => {
-  const got = occurrences(
+  const got = eventOccurrences(
     src([
       { id: 'both', start: at('2027-01-04 09:00'), end: at('2027-01-04 10:00'), before: 30, after: 15 },
       { id: 'after-only', start: at('2027-01-04 11:00'), end: at('2027-01-04 12:00'), after: 7.6 },
@@ -53,7 +53,7 @@ test('a buffer widens the held span only, in minutes, and only where the record 
 });
 
 test('a buffer is elapsed time: 30 minutes before 03:15 on the spring-forward day is 01:45', () => {
-  const [spring, fall] = occurrences(
+  const [spring, fall] = eventOccurrences(
     src([
       { id: 'spring', start: at('2027-03-14 03:15'), end: at('2027-03-14 04:00'), before: 30, after: 15 },
       { id: 'fall', start: at('2027-11-07 03:15'), end: at('2027-11-07 04:00'), before: 180 },
@@ -68,7 +68,7 @@ test('a buffer is elapsed time: 30 minutes before 03:15 on the spring-forward da
 });
 
 test('every instance of a series takes the series buffer; an exception record takes its own', () => {
-  const got = occurrences(
+  const got = eventOccurrences(
     src([
       { id: 's', start: at('2027-01-04 09:00'), end: at('2027-01-04 10:00'), rrule: 'FREQ=DAILY;COUNT=3', before: 30 },
       { id: 'x', start: at('2027-01-06 14:00'), end: at('2027-01-06 15:00'), rid: { series: 's', start: at('2027-01-06 09:00') }, before: 5, after: 45 },
@@ -90,8 +90,8 @@ test('held: true also lists the events whose buffer alone reaches the window, se
     { id: 'far', start: at('2027-01-05 09:00'), end: at('2027-01-05 10:00'), before: 30 },
   ];
   const day = { from: at('2027-01-04'), to: at('2027-01-05') };
-  assert.deepEqual(occurrences(src(events, 'UTC'), day).map((o) => o.id), []);
-  assert.deepEqual(occurrences(src(events, 'UTC'), day, { held: true }).map((o) => o.id), ['day-before', 'next-day', 's']);
+  assert.deepEqual(eventOccurrences(src(events, 'UTC'), day).map((o) => o.id), []);
+  assert.deepEqual(eventOccurrences(src(events, 'UTC'), day, { held: true }).map((o) => o.id), ['day-before', 'next-day', 's']);
 });
 
 test('without a buffer field the occurrences are the same objects as before, held or not', () => {
@@ -105,10 +105,10 @@ test('without a buffer field the occurrences are the same objects as before, hel
     return { id: `e${i}`, start, end };
   });
   const window = { from: at('2027-01-04'), to: at('2027-01-11') };
-  const plain = occurrences({ records: store(events as Ev[]), fields, zone: 'UTC' }, window);
-  const withFields = occurrences(src(events, 'UTC'), window);
+  const plain = eventOccurrences({ records: store(events as Ev[]), fields, zone: 'UTC' }, window);
+  const withFields = eventOccurrences(src(events, 'UTC'), window);
   assert.deepEqual(withFields, plain);
-  assert.deepEqual(occurrences(src(events, 'UTC'), window, { held: true }), plain);
+  assert.deepEqual(eventOccurrences(src(events, 'UTC'), window, { held: true }), plain);
   assert.deepEqual(timeGrid(withFields, { start: at('2027-01-04'), days: 7, minDuration: 15 * MINUTE }), timeGrid(plain, { start: at('2027-01-04'), days: 7, minDuration: 15 * MINUTE }));
   const rows = { rows: 1, rowsOf: () => [0], x: (t: number) => (t - at('2027-01-04')) / MINUTE, width: 7 * 1440, minWidth: 12, maxLanes: 4 };
   assert.deepEqual(resourceRows(withFields, rows), resourceRows(plain, rows));

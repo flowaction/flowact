@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { occurrences as expand, parseRule, type WallRange, type WallTime } from '@flowact/recurrence';
-import { applyPatch, deleteOccurrence, editOccurrence, occurrences, type EditRefusal, type EditScope, type Occurrence, type PatchOp } from '@flowact/scheduler';
+import { applyPatch, deleteOccurrence, editOccurrence, eventOccurrences, type SchedulerRefusal, type EditScope, type Occurrence, type PatchOp } from '@flowact/scheduler';
 import { DAY, HOUR, MINUTE, at, fields, fmt, int, pick, prng, source, store, writer, type Ev } from './helpers.ts';
 
-function applied<R>(result: PatchOp<R>[] | EditRefusal): PatchOp<R>[] {
+function applied<R>(result: PatchOp<R>[] | SchedulerRefusal): PatchOp<R>[] {
   assert.ok(Array.isArray(result), `refused: ${JSON.stringify(result)}`);
   return result;
 }
@@ -16,20 +16,20 @@ test('this: an exception record replaces the instance; editing it again updates 
   const src = source(s);
   const w = writer();
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  const second = occurrences(src, win)[1] as Occurrence;
+  const second = eventOccurrences(src, win)[1] as Occurrence;
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, w, second, 'this', (r) => ({ ...r, title: 'moved', start: at('2026-03-03 10:00'), end: at('2026-03-03 11:00') })))));
   assert.deepEqual(s.get('n0'), { id: 'n0', title: 'moved', start: at('2026-03-03 10:00'), end: at('2026-03-03 11:00'), rid: { series: 's', start: at('2026-03-03 09:00') } });
-  const moved = occurrences(src, win)[1] as Occurrence;
+  const moved = eventOccurrences(src, win)[1] as Occurrence;
   assert.equal(moved.id, 'n0');
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, w, moved, 'this', retime(at('2026-03-03 12:00'), at('2026-03-03 13:00'))))));
-  assert.deepEqual(occurrences(src, win).map((o) => `${String(o.id)} ${fmt(o.start)}`), ['s 2026-03-02 09:00', 'n0 2026-03-03 12:00', 's 2026-03-04 09:00']);
+  assert.deepEqual(eventOccurrences(src, win).map((o) => `${String(o.id)} ${fmt(o.start)}`), ['s 2026-03-02 09:00', 'n0 2026-03-03 12:00', 's 2026-03-04 09:00']);
   assert.equal(s.size, 2);
 });
 
 test('following with COUNT: the cut series ends by UNTIL, the new series keeps the remaining count', () => {
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;COUNT=5' }]);
   const src = source(s);
-  const third = occurrences(src, { from: at('2026-03-01'), to: at('2026-05-01') })[2] as Occurrence;
+  const third = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-05-01') })[2] as Occurrence;
   assert.equal(fmt(third.start), '2026-03-09 09:00');
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), third, 'following', retime(at('2026-03-09 14:00'), at('2026-03-09 16:00'))))));
   assert.equal(s.get('s')?.rrule, 'FREQ=WEEKLY;UNTIL=20260309T085959;BYDAY=MO,WE');
@@ -40,21 +40,21 @@ test('an all-day series keeps a DATE UNTIL, as RFC 5545 3.3.10 ties it to a date
   const s = store([{ id: 's', allDay: true, start: at('2026-03-02'), end: at('2026-03-03'), rrule: 'FREQ=DAILY;UNTIL=20260306' }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  s.transact((d) => applyPatch(d, applied(deleteOccurrence(src, writer(), occurrences(src, win)[2] as Occurrence, 'following'))));
+  s.transact((d) => applyPatch(d, applied(deleteOccurrence(src, writer(), eventOccurrences(src, win)[2] as Occurrence, 'following'))));
   assert.equal(s.get('s')?.rrule, 'FREQ=DAILY;UNTIL=20260303');
-  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), occurrences(src, win)[0] as Occurrence, 'all', retime(at('2026-03-04'), at('2026-03-05'))))));
+  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[0] as Occurrence, 'all', retime(at('2026-03-04'), at('2026-03-05'))))));
   assert.equal(s.get('s')?.rrule, 'FREQ=DAILY;UNTIL=20260305');
-  assert.deepEqual(occurrences(src, win).map((o) => fmt(o.start)), ['2026-03-04 00:00', '2026-03-05 00:00']);
+  assert.deepEqual(eventOccurrences(src, win).map((o) => fmt(o.start)), ['2026-03-04 00:00', '2026-03-05 00:00']);
 });
 
 test('a timed series with a DATE UNTIL (against RFC 5545 3.3.10) keeps it on a whole-day move: the form follows UNTIL, not all-day', () => {
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=DAILY;UNTIL=20260306' }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), occurrences(src, win)[0] as Occurrence, 'all', retime(at('2026-03-03 09:00'), at('2026-03-03 10:00'))))));
+  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[0] as Occurrence, 'all', retime(at('2026-03-03 09:00'), at('2026-03-03 10:00'))))));
   assert.equal(s.get('s')?.rrule, 'FREQ=DAILY;UNTIL=20260307');
   // A local UNTIL=20260307T235959 would admit the same instances.
-  assert.deepEqual(occurrences(src, win).map((o) => fmt(o.start)), ['2026-03-03 09:00', '2026-03-04 09:00', '2026-03-05 09:00', '2026-03-06 09:00', '2026-03-07 09:00']);
+  assert.deepEqual(eventOccurrences(src, win).map((o) => fmt(o.start)), ['2026-03-03 09:00', '2026-03-04 09:00', '2026-03-05 09:00', '2026-03-06 09:00', '2026-03-07 09:00']);
 });
 
 test('a removed instance stays removed after "all" and "following" moves: its override turns into an EXDATE that moves with the series', () => {
@@ -72,10 +72,10 @@ test('a removed instance stays removed after "all" and "following" moves: its ov
         { id: 'x6', title: 'cancelled', start: day(6), end: day(6, 10), rid: { series: 's', start: day(6) } },
       ]);
       const src = { records: s, fields: removed };
-      const os = occurrences(src, win);
+      const os = eventOccurrences(src, win);
       const o = (at5 ? os.find((x) => x.start === day(5)) : os[0]) as Occurrence;
       s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), o, scope, (r) => ({ ...r, start: (r.start + HOUR) as WallTime, end: (r.end + HOUR) as WallTime })))));
-      const got = occurrences(src, win).map((x) => fmt(x.start).slice(5, 13));
+      const got = eventOccurrences(src, win).map((x) => fmt(x.start).slice(5, 13));
       assert.deepEqual(got, expected, `${scope}, EXDATE ${exdate ? 'on 11-02' : 'none'}`);
     }
   }
@@ -85,22 +85,22 @@ test('a new rule from the event editor: "all" gives the series that rule and its
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8' }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-06-01') };
-  const third = occurrences(src, win)[2] as Occurrence;
+  const third = eventOccurrences(src, win)[2] as Occurrence;
   const repeat = { rrule: 'FREQ=WEEKLY;BYDAY=MO,FR;COUNT=4', exdate: [at('2026-03-06 09:00')] };
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), third, 'all', (r) => r, repeat))));
   assert.deepEqual(s.get('s'), { id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;COUNT=4;BYDAY=MO,FR', exdate: [at('2026-03-06 09:00')] });
-  assert.deepEqual(occurrences(src, win).map((o) => fmt(o.start).slice(0, 10)), ['2026-03-02', '2026-03-09', '2026-03-13']);
+  assert.deepEqual(eventOccurrences(src, win).map((o) => fmt(o.start).slice(0, 10)), ['2026-03-02', '2026-03-09', '2026-03-13']);
 });
 
 test('a new rule with "following" keeps the old rule before the instance; the new series holds the new rule\'s instances from it, COUNT from the series start', () => {
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=8' }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-06-01') };
-  const fourth = occurrences(src, win)[3] as Occurrence;
+  const fourth = eventOccurrences(src, win)[3] as Occurrence;
   assert.equal(fmt(fourth.start), '2026-03-09 09:00');
   assert.deepEqual(editOccurrence(src, writer(), fourth, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=1', exdate: [] }), { kind: 'unshiftable-rule' }, 'its one Monday is before the instance');
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), fourth, 'following', (r) => r, { rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4', exdate: [] }))));
-  assert.deepEqual(occurrences(src, win).map((o) => fmt(o.start).slice(0, 10)), ['2026-03-02', '2026-03-04', '2026-03-06', '2026-03-09', '2026-03-16', '2026-03-23']);
+  assert.deepEqual(eventOccurrences(src, win).map((o) => fmt(o.start).slice(0, 10)), ['2026-03-02', '2026-03-04', '2026-03-06', '2026-03-09', '2026-03-16', '2026-03-23']);
   assert.equal(s.get('n0')?.rrule, 'FREQ=WEEKLY;COUNT=3;BYDAY=MO');
 });
 
@@ -111,18 +111,18 @@ test('a null rule stops a series: "following" leaves the instance as one event, 
     const s = store([series]);
     const src = source(s);
     const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-    const third = occurrences(src, win)[2] as Occurrence;
+    const third = eventOccurrences(src, win)[2] as Occurrence;
     s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), third, scope, (r) => r, none))));
-    assert.deepEqual(occurrences(src, win).map((o) => `${fmt(o.start).slice(0, 10)}${o.instance ? '' : ` ${String(o.id)}`}`), kept, scope);
+    assert.deepEqual(eventOccurrences(src, win).map((o) => `${fmt(o.start).slice(0, 10)}${o.instance ? '' : ` ${String(o.id)}`}`), kept, scope);
   }
   const src = source(store([series]));
-  assert.throws(() => editOccurrence(src, writer(), occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') })[0] as Occurrence, 'this', (r) => r, none), RangeError);
+  assert.throws(() => editOccurrence(src, writer(), eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') })[0] as Occurrence, 'this', (r) => r, none), RangeError);
 });
 
 test('a series with RDATE draws those instances, refuses "following" edits and deletes after its start, which would leave its RDATEs behind or copy them; "this" still edits, "this" and "all" still delete', () => {
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4', rdate: [at('2026-03-05 09:00'), at('2026-03-19 09:00')] }]);
   const src = source(s);
-  const drawn = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') });
+  const drawn = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') });
   assert.deepEqual(drawn.map((o) => `${fmt(o.start)} ${fmt(o.end)} ${fmt(o.instance!.start)}`), ['2026-03-02', '2026-03-05', '2026-03-09', '2026-03-16', '2026-03-19', '2026-03-23'].map((d) => `${d} 09:00 ${d} 10:00 ${d} 09:00`));
   const [first, , second] = drawn as Occurrence[];
   const later = retime(second!.start + HOUR, second!.end + HOUR);
@@ -138,25 +138,25 @@ test('a series with RDATE draws those instances, refuses "following" edits and d
 test('"all" on a series with RDATE moves its start, rule, EXDATEs and RDATEs by the same amount, from an RRULE or an RDATE instance, and with a new rule', () => {
   const series: Ev = { id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4', exdate: [at('2026-03-16 09:00')], rdate: [at('2026-03-05 09:00'), at('2026-03-19 09:00')] };
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  const starts = (src: ReturnType<typeof source>) => occurrences(src, win).map((o) => `${fmt(o.start)} ${fmt(o.end)}`);
+  const starts = (src: ReturnType<typeof source>) => eventOccurrences(src, win).map((o) => `${fmt(o.start)} ${fmt(o.end)}`);
   const before = starts(source(store([series])));
   assert.deepEqual(before, ['2026-03-02 09:00 2026-03-02 10:00', '2026-03-05 09:00 2026-03-05 10:00', '2026-03-09 09:00 2026-03-09 10:00', '2026-03-19 09:00 2026-03-19 10:00', '2026-03-23 09:00 2026-03-23 10:00']);
   const moved: Ev = { ...series, start: at('2026-03-03 10:00'), end: at('2026-03-03 11:00'), rrule: 'FREQ=WEEKLY;COUNT=4;BYDAY=TU', exdate: [at('2026-03-17 10:00')], rdate: [at('2026-03-06 10:00'), at('2026-03-20 10:00')] };
   for (const pick of [0, 1]) {
     const s = store([series]);
     const src = source(s);
-    const o = occurrences(src, win)[pick] as Occurrence;
+    const o = eventOccurrences(src, win)[pick] as Occurrence;
     s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), o, 'all', retime(o.start + DAY + HOUR, o.end + DAY + HOUR)))));
     assert.deepEqual(s.get('s'), moved, `from the ${pick ? 'RDATE' : 'RRULE'} instance`);
     assert.deepEqual(starts(src), ['03-03', '03-06', '03-10', '03-20', '03-24'].map((d) => `2026-${d} 10:00 2026-${d} 11:00`));
   }
   const s = store([series]);
   const src = source(s);
-  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), occurrences(src, win)[1] as Occurrence, 'all', (r) => r, { rrule: 'FREQ=DAILY;COUNT=2', exdate: [] }))));
+  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[1] as Occurrence, 'all', (r) => r, { rrule: 'FREQ=DAILY;COUNT=2', exdate: [] }))));
   const { exdate: _, ...kept } = series;
   assert.deepEqual(s.get('s'), { ...kept, rrule: 'FREQ=DAILY;COUNT=2' }, 'a new rule keeps the RDATEs');
   assert.deepEqual(starts(src).map((t) => t.slice(0, 10)), ['2026-03-02', '2026-03-03', '2026-03-05', '2026-03-19']);
-  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), occurrences(src, win)[2] as Occurrence, 'all', (r) => r, { rrule: null, exdate: [] }))));
+  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[2] as Occurrence, 'all', (r) => r, { rrule: null, exdate: [] }))));
   assert.deepEqual(s.get('s'), { id: 's', start: series.start, end: series.end }, 'no rule: one event, without its RDATEs');
 });
 
@@ -165,16 +165,16 @@ test('an RDATE instance: "this" adds an exception or an EXDATE at its start; a s
   const s = store([series]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  const shown = () => occurrences(src, win).map((o) => `${String(o.id)} ${fmt(o.start)}`);
+  const shown = () => eventOccurrences(src, win).map((o) => `${String(o.id)} ${fmt(o.start)}`);
   assert.deepEqual(shown(), ['s 2026-03-02 09:00', 's 2026-03-04 13:00', 's 2026-03-06 09:00']);
-  const rd = occurrences(src, win)[1] as Occurrence;
+  const rd = eventOccurrences(src, win)[1] as Occurrence;
   assert.deepEqual(rd.instance, { series: 's', start: at('2026-03-04 13:00') });
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), rd, 'this', retime(at('2026-03-04 15:00'), at('2026-03-04 16:00'))))));
   assert.deepEqual(shown(), ['s 2026-03-02 09:00', 'n0 2026-03-04 15:00', 's 2026-03-06 09:00']);
-  s.transact((d) => applyPatch(d, applied(deleteOccurrence(src, writer(), occurrences(src, win)[2] as Occurrence, 'this'))));
+  s.transact((d) => applyPatch(d, applied(deleteOccurrence(src, writer(), eventOccurrences(src, win)[2] as Occurrence, 'this'))));
   assert.deepEqual(s.get('s')!.exdate, [at('2026-03-06 09:00')]);
   assert.deepEqual(shown(), ['s 2026-03-02 09:00', 'n0 2026-03-04 15:00']);
-  const later = occurrences(src, win)[0] as Occurrence;
+  const later = eventOccurrences(src, win)[0] as Occurrence;
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), later, 'all', retime(later.start + 7 * DAY, later.end + 7 * DAY)))));
   assert.deepEqual(s.get('s'), { ...series, start: at('2026-03-09 09:00'), end: at('2026-03-09 10:00'), exdate: [at('2026-03-13 09:00')], rdate: [at('2026-03-11 13:00'), at('2026-03-13 09:00')] });
   assert.equal(s.size, 1, 'the exception is dropped');
@@ -186,8 +186,8 @@ test('instanceEnd: an RDATE that outlasts the series length draws in a window it
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rdate: [at('2026-03-03 09:00')] }]);
   // As an iCalendar PERIOD: the DTSTART instance never takes one.
   const src = { records: s, fields: { ...fields, instanceEnd: (r: Ev, start: WallTime) => (start === r.start ? undefined : period.get(start)) } };
-  assert.deepEqual(occurrences(src, { from: at('2026-03-03 11:00'), to: at('2026-03-04') }).map((o) => `${fmt(o.start)} ${fmt(o.end)}`), ['2026-03-03 09:00 2026-03-03 12:00']);
-  const first = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') })[0] as Occurrence;
+  assert.deepEqual(eventOccurrences(src, { from: at('2026-03-03 11:00'), to: at('2026-03-04') }).map((o) => `${fmt(o.start)} ${fmt(o.end)}`), ['2026-03-03 09:00 2026-03-03 12:00']);
+  const first = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') })[0] as Occurrence;
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY)))));
   assert.deepEqual(s.get('s'), { id: 's', start: at('2026-03-03 09:00'), end: at('2026-03-03 10:00'), rdate: [at('2026-03-04 09:00')] }, 'not the PERIOD end at the new start');
 });
@@ -196,17 +196,17 @@ test('a rule on an event that does not repeat is written with the edit and makes
   const s = store([{ id: 'a', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00') }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-04-01') };
-  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), occurrences(src, win)[0] as Occurrence, 'this', (r) => ({ ...r, title: 'daily' }), { rrule: 'FREQ=DAILY;COUNT=2', exdate: [] }))));
+  s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[0] as Occurrence, 'this', (r) => ({ ...r, title: 'daily' }), { rrule: 'FREQ=DAILY;COUNT=2', exdate: [] }))));
   assert.deepEqual(s.get('a'), { id: 'a', title: 'daily', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=DAILY;COUNT=2' });
-  assert.equal(occurrences(src, win).length, 2);
+  assert.equal(eventOccurrences(src, win).length, 2);
 });
 
 function monWed() {
   const s = store([{ id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8' }]);
   const src = source(s);
   const win = { from: at('2026-03-01'), to: at('2026-06-01') };
-  const starts = () => occurrences(src, win).map((o) => fmt(o.start).slice(0, 10));
-  const nth = (i: number) => occurrences(src, win)[i] as Occurrence;
+  const starts = () => eventOccurrences(src, win).map((o) => fmt(o.start).slice(0, 10));
+  const nth = (i: number) => eventOccurrences(src, win)[i] as Occurrence;
   const plusDay = (o: Occurrence) => retime(o.start + DAY, o.end + DAY);
   return { s, src, starts, nth, plusDay };
 }
@@ -249,7 +249,7 @@ test('all: the rule moves when it can represent the moved series, and the helper
   for (const [rrule, days, hours, result] of cases) {
     const s = store([{ id: 's', start: at('2026-03-10 09:00'), end: at('2026-03-10 10:00'), rrule }]);
     const src = source(s);
-    const [first] = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') }) as [Occurrence];
+    const [first] = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') }) as [Occurrence];
     const delta = days * DAY + hours * HOUR;
     const out = editOccurrence(src, writer(), first, 'all', retime(first.start + delta, first.end + delta));
     if (result === null) assert.deepEqual(out, { kind: 'unshiftable-rule' }, rrule);
@@ -261,15 +261,15 @@ test('all: a mismatch first seen 72 years out still refuses (the check spans the
   // Every fourth Feb 28 from 2028 moved a day is Feb 29 through 2096, then Mar 1 in 2100, which is not a leap year.
   const s = store([{ id: 's', start: at('2028-02-28 09:00'), end: at('2028-02-28 10:00'), rrule: 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=28' }]);
   const src = source(s);
-  const [first] = occurrences(src, { from: at('2028-01-01'), to: at('2029-01-01') }) as [Occurrence];
-  assert.deepEqual(editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY)), { refused: 'unshiftable-rule' });
+  const [first] = eventOccurrences(src, { from: at('2028-01-01'), to: at('2029-01-01') }) as [Occurrence];
+  assert.deepEqual(editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY)), { kind: 'unshiftable-rule' });
 });
 
 test('all: a UTC UNTIL is compared to the series end, so a DST change that cuts one more instance refuses', () => {
   const series = (until: string) => {
     const s = store([{ id: 's', start: at('2026-02-20 09:00'), end: at('2026-02-20 10:00'), rrule: `FREQ=DAILY;UNTIL=${until}` }]);
     const src = { ...source(s), zone: 'America/New_York' };
-    const [first] = occurrences(src, { from: at('2026-02-01'), to: at('2026-04-01') }) as [Occurrence];
+    const [first] = eventOccurrences(src, { from: at('2026-02-01'), to: at('2026-04-01') }) as [Occurrence];
     return editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY));
   };
   // Mar 7 09:00 EST is 14:00Z, after the UNTIL; moved a day it is Mar 8 09:00 EDT, 13:00Z, before the moved UNTIL.
@@ -286,7 +286,7 @@ test('all: a move of a series that ends at the end of 9999 writes an UNTIL in 99
     const start = at(allDay ? '2026-03-02' : '2026-03-02 09:00');
     const s = store([{ id: 's', ...(allDay && { allDay }), start, end: (start + (allDay ? DAY : HOUR)) as WallTime, rrule: `FREQ=DAILY;UNTIL=${until}` }]);
     const src = { ...source(s), zone: 'America/Los_Angeles' };
-    const [first] = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') }) as [Occurrence];
+    const [first] = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') }) as [Occurrence];
     s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), first, 'all', retime(first.start + DAY, first.end + DAY)))));
     const rrule = s.get('s')!.rrule!;
     assert.equal(rrule, `FREQ=DAILY;UNTIL=${moved}`, until);
@@ -297,7 +297,7 @@ test('all: a move of a series that ends at the end of 9999 writes an UNTIL in 99
 test('non-recurring events ignore the scope', () => {
   const s = store([{ id: 'e', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00') }]);
   const src = source(s);
-  const [o] = occurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') });
+  const [o] = eventOccurrences(src, { from: at('2026-03-01'), to: at('2026-04-01') });
   assert.deepEqual(editOccurrence(src, writer(), o as Occurrence, 'following', retime(at('2026-03-05 09:00'), at('2026-03-05 10:00'))), [
     { op: 'update', id: 'e', record: { id: 'e', start: at('2026-03-05 09:00'), end: at('2026-03-05 10:00') } },
   ]);
@@ -379,7 +379,7 @@ test('recurring edits: patches then expansion equal the edit applied to the expa
     const log: string[] = [`${fmt(record.start)} ${record.rrule} exdate ${exdate.map(fmt).join(',')}`];
 
     for (let step = 0; step < 4; step++) {
-      const instances = occurrences(src, win).filter((o) => o.instance);
+      const instances = eventOccurrences(src, win).filter((o) => o.instance);
       if (!instances.length) break;
       const o = pick(rand, instances);
       const inst = o.instance!;
@@ -433,7 +433,7 @@ test('recurring edits: patches then expansion equal the edit applied to the expa
         .filter((x) => overlaps(x.start, x.end, win))
         .map((x) => key(x.start, x.end, x.base))
         .sort();
-      const actual = occurrences(src, win)
+      const actual = eventOccurrences(src, win)
         .map((x) => key(x.start, x.end, x.instance!.start))
         .sort();
       assert.deepEqual(actual, expected, `seed ${seed}\n${log.join('\n')}`);

@@ -11,7 +11,7 @@ export interface Span {
  * Why an edit was not saved. `duplicate`: a link of that type between those tasks exists. `self`: a link from a task
  * to itself. `subtree`: a row dropped into its own subtree.
  */
-export type EditRefusal = Refusal | { readonly kind: 'duplicate' } | { readonly kind: 'self' } | { readonly kind: 'subtree' };
+export type GanttRefusal = Refusal | { readonly kind: 'duplicate' } | { readonly kind: 'self' } | { readonly kind: 'subtree' };
 
 // Limit: bounded walk over snap cells, as in dragStep's nudge; a non-working gap wider than this stops the clamp there.
 const MAX_CELLS = 1000;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStore } from '@flowact/data';
 import { wallFields, wallTime, type WallTime } from '@flowact/recurrence';
-import { occurrences, startOfWeek, stepDate, viewRange, type SchedulerPeriod } from '@flowact/scheduler';
+import { eventOccurrences, startOfWeek, stepDate, viewRange, type SchedulerPeriod } from '@flowact/scheduler';
 import { isoDateTime, keyField } from '@flowact/time';
 import { DAY, HOUR, at, fmt } from './helpers.ts';
 
@@ -79,7 +79,7 @@ test('a period over the New York DST start day holds the whole wall day and its 
   const r = viewRange('period', at('2026-03-08 12:00'), { period: day });
   assert.equal(show(r), '2026-03-08 00:00 ~ 2026-03-09 00:00');
   assert.equal(r.to - r.from, 24 * HOUR, 'wall day, though 23 hours elapse in New York');
-  const drawn = occurrences({ records, fields, zone: NY }, r).map((o) => `${o.id} ${fmt(o.start)}`);
+  const drawn = eventOccurrences({ records, fields, zone: NY }, r).map((o) => `${o.id} ${fmt(o.start)}`);
   assert.deepEqual(drawn, ['before 2026-03-08 01:30', 'after 2026-03-08 03:30', 'late 2026-03-08 23:30']);
   assert.equal(fmt(stepDate('period', r.from, 1, { period: day })), '2026-03-09 00:00');
 });

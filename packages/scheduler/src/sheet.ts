@@ -6,7 +6,7 @@ import type { Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type Sheet } from '@flowact/export';
 import type { SheetColumn, SheetOptions } from '@flowact/grid';
 import type { WallTime } from '@flowact/recurrence';
-import { occurrences } from './events.ts';
+import { eventOccurrences } from './events.ts';
 import { schedulerState } from './state.ts';
 import { isoText } from './times.ts';
 import type { Scheduler } from './view.ts';
@@ -30,7 +30,7 @@ const COLUMNS = { title: 32, start: 18, end: 18, zone: 20, rrule: 40 } as const;
 type ColumnId = keyof typeof COLUMNS;
 
 /**
- * Every occurrence the scheduler shows in its range, start ascending: the occurrences of `occurrences` over
+ * Every occurrence the scheduler shows in its range, start ascending: the occurrences of `eventOccurrences` over
  * `scheduler.getRange()` less those of hidden groups, of other `member` keys, of records `filter` hides, and on hidden
  * weekdays only. Columns are title,
  * start and end in the display zone, the zone, and the repeat rule as the scheduler words it (ids `title`, `start`,
@@ -54,7 +54,7 @@ export function schedulerSheet<R>(scheduler: Scheduler<R>, options: SheetOptions
   });
   const { style } = options;
   const rows: Cell[][] = [out.map((c) => ({ value: c.header ?? headers[c.id], style: { bold: true } }))];
-  for (const o of occurrences(source, scheduler.getRange())) {
+  for (const o of eventOccurrences(source, scheduler.getRange())) {
     if (!shows(o)) continue;
     const record = store.get(o.id);
     let drawn = false;

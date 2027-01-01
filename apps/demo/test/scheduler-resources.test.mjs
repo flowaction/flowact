@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
 import { createStore } from '../../../packages/data/src/index.ts';
-import { occurrences, resourceRows, viewRange } from '../../../packages/scheduler/src/index.ts';
+import { eventOccurrences, resourceRows, viewRange } from '../../../packages/scheduler/src/index.ts';
 import { nonWorkingRuns, timeScale } from '../../../packages/timeline/src/index.ts';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
@@ -135,7 +135,7 @@ function expectedRows(records, view, width, people) {
     const rows = (src.records.get(o.id).assignees ?? []).map((a) => Number(a.resource.slice(1)) + 1).filter((r) => r <= people);
     return rows.length ? [...new Set(rows)] : [0];
   };
-  return resourceRows(occurrences(src, range), { rows: people + 1, rowsOf: rowOf, x: (t) => ((t - range.from) / (range.to - range.from)) * width, width, minWidth: 12, maxLanes: 3 });
+  return resourceRows(eventOccurrences(src, range), { rows: people + 1, rowsOf: rowOf, x: (t) => ((t - range.from) / (range.to - range.from)) * width, width, minWidth: 12, maxLanes: 3 });
 }
 
 test('each event shows in the row of every resource it is assigned to, unassigned ones in the Unassigned row, overlaps in lanes, as resourceRows places them; axe 0', { skip }, async () => {

@@ -44,12 +44,12 @@ import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselin
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
 import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
-import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type EditRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
+import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
@@ -1183,7 +1183,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const units = options.messages?.units ?? options.timeEditorMessages?.units;
   const dayMinutes = (options.workDay?.hoursPerDay ?? 8) * 60;
   const msg: Required<GanttMessages> = {
-    ...messagesWith(decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatDuration(work, dayMinutes, units), (m) => formatDuration(m, 24 * 60, units)),
+    ...messagesWith(decimal ? (work) => formatDecimalDuration(work, decimal, dayMinutes, units) : (work) => formatWorkDuration(work, dayMinutes, units), (m) => formatWorkDuration(m, 24 * 60, units)),
     ...options.messages,
   };
   const weekStart = options.weekStart ?? 1;
@@ -3715,7 +3715,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     placeBadge();
     announce(text);
   };
-  const refuse = (id: Id, refusal: EditRefusal): void => notify(id, msg.refused(refusal, nameOf));
+  const refuse = (id: Id, refusal: GanttRefusal): void => notify(id, msg.refused(refusal, nameOf));
   /** What the last `notify` said, read through a call so a caller that cleared `notice` first sees the new one. */
   const noticed = (): string | null => notice?.text ?? null;
   /** A keyboard edit a lock refuses: nothing changes, and the live region says why rather than staying silent. */
@@ -3838,12 +3838,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * writes. Both are previewed first; a refused one, and a move that keeps every date, is disabled. Nothing is
    * asked when both are refused, or when the store, the edit, or an open dialog changed meanwhile.
    */
-  const refuseOrAsk = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
+  const refuseOrAsk = (id: Id, refusal: GanttRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     refuse(id, refusal);
     ask(id, refusal, write, text, saved);
   };
   /** The `conflictChoices` question of `refuseOrAsk`, for a refusal already shown. `saved` runs once a choice is saved. */
-  const ask = (id: Id, refusal: EditRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
+  const ask = (id: Id, refusal: GanttRefusal, write: Write, text: (changes: readonly Change<R>[]) => string, saved?: () => void): void => {
     const { scheduler } = options;
     if (!options.conflictChoices || !scheduler || refusal.kind !== 'conflict' || constraintFields.length === 0 || asking) return;
     type Held = { readonly task: Id; readonly field: (typeof constraintFields)[number]; readonly c: { readonly type: DatedConstraintType; readonly date: Minute } };

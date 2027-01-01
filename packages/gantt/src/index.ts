@@ -1,5 +1,5 @@
 export type { BarContent, BarContentContext, BarContentFactory, BarInfo, CollapsedRows, Gantt, GanttDropIn, GanttLayer, GanttLayerContext, GanttLayerName, GanttLayerTask, GanttMarker, GanttOptions, GanttPreviewer, GanttTooltipContext, GanttUpdate, LinkInfo, LoadInfo, RollupInfo, SegmentInfo, UnloadedInfo } from './gantt.ts';
-export type { EditRefusal, RowPlace } from './edit.ts';
+export type { GanttRefusal, RowPlace } from './edit.ts';
 export { createGantt } from './gantt.ts';
 export type { GanttMessages, LegendPart } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
@@ -8,7 +8,7 @@ export { assignmentColumn, assignmentListColumn } from './load.ts';
 export type { BaselineColumnOptions, BaselineInfo, BaselineSide, CalendarColumn, GanttBaseline, TaskBaseline } from './baseline.ts';
 export { baselineColumn } from './baseline.ts';
 export type { GanttFields, GanttLink, TaskSpan, UnloadedReader, UnloadedTask } from './tasks.ts';
-export { formatDecimalDuration, formatDuration, formatMinute } from './tasks.ts';
+export { formatDecimalDuration, formatWorkDuration, formatMinute } from './tasks.ts';
 export type { DurationColumn, DurationColumnOptions } from './duration-column.ts';
 export { durationColumn } from './duration-column.ts';
 export type { TaskEditor, TaskEditorContext, TaskEditorFactory } from './task-editor.ts';
