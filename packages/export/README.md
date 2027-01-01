@@ -40,8 +40,9 @@ try {
 ```
 
 - Data shape. A workbook is a list of sheets. A sheet has a name, columns (width in characters, default number format), rows, frozen rows and columns, and merge ranges. A row is an array of cells or `{ cells, level, collapsed }`.
+- [Borders, currencies, formulas, filters, lists, and print settings](#looks-formulas-and-page-setup) are fields of the same sheet.
 - A cell value is `string | number | boolean | { y, m, d } | null`. A date is a `{ y, m, d }` without a time zone, or a serial number with the `date` format.
-- Style is a closed table. It allows only combinations of `bold` on or off, one `NumberFormat` (`general`, `integer` 0, `decimal` 0.00, `thousands` #,##0, `thousands-decimal`, `percent` 0%, `percent-decimal`, `date` yyyy-mm-dd, `datetime`, `time` h:mm, `duration` [h]:mm, `text` @), fill color `fill`, and text color `color`. A color is a `HexColor` (`#rrggbb`). The type blocks color names and `rgb()`, and `toXlsx` rejects values that are not six hex digits (`#abc`, `#rrggbbaa`, and so on) with `RangeError`. It does not accept arbitrary CSS.
+- Style is a closed table. It allows only `bold`, `italic`, `border`, `align`, `verticalAlign`, `wrap`, a `formatCode`, one `NumberFormat` (`general`, `integer` 0, `decimal` 0.00, `thousands` #,##0, `thousands-decimal`, `percent` 0%, `percent-decimal`, `date` yyyy-mm-dd, `datetime`, `time` h:mm, `duration` [h]:mm, `text` @), fill color `fill`, and text color `color`. A color is a `HexColor` (`#rrggbb`). The type blocks color names and `rgb()`, and `toXlsx` rejects values that are not six hex digits (`#abc`, `#rrggbbaa`, and so on) with `RangeError`. It does not accept arbitrary CSS.
 - `duration` shows a value in days as hours and minutes that keep adding up past 24 hours (`1.5` is `36:00`). It is written as custom id 166. A caller that holds a duration in minutes passes `minutes / 1440` as the value, so Excel gets a number cell it can add and compare.
 - Images are the `images` list. Each entry has PNG bytes, the cell where the top-left corner sits (`row`, `col`, from 0), the displayed size (`width`, `height`, integer pixels at 96 dpi), and an `alt` that screen readers read. The image is stretched or shrunk to the given size regardless of the PNG's original size. A later image in the list is drawn on top of an earlier one.
 - A cell `{ value, note: { text, author? } }` has a note, which `toXlsx` writes as a cell note and `readXlsx` reads back. An empty cell takes one with `value: null`. `toCsv` leaves notes out.
@@ -51,21 +52,58 @@ try {
 
 | type | Shape |
 |---|---|
-| `Workbook`, `Sheet` | `{ sheets }`, `{ name, rows, columns?, freeze?: { rows?, cols? }, merges?, images? }` |
+| `Workbook`, `Sheet` | `{ sheets }`, `{ name, rows, columns?, freeze?: { rows?, cols? }, merges?, images?, autoFilter?, validations?, print? }` |
 | `SheetImage` | `{ png, row, col, width, height, alt? }`. `png` is a `Uint8Array` |
-| `Column` | `{ width?, format? }`. Width is in characters |
-| `MergeRange` | `{ row, col, rows, cols }`. Counted from 0 |
+| `Column` | `{ width?, format?, formatCode? }`. Width is in characters |
+| `MergeRange`, `SheetRange` | `{ row, col, rows, cols }`. Counted from 0 |
+| `ListValidation` | A `SheetRange` with its `list` of strings and numbers |
+| `SheetPrint` | `{ titles?: { rows?, cols? }, size?, orientation?, fit?: { width?, height? }, margins?: { left?, right?, top?, bottom? } }` |
 | `Row`, `SheetRow` | `Cell[]` or `{ cells, level?, collapsed? }` |
-| `Cell`, `CellValue`, `StyledCell`, `CellStyle` | A `CellValue` or `{ value, style?, note? }`. style is `{ bold?, format?, fill?, color? }` |
+| `Cell`, `CellValue`, `StyledCell`, `CellStyle` | A `CellValue` or `{ value, formula?, style?, note? }`. style is `{ bold?, italic?, format?, formatCode?, fill?, color?, border?, align?, verticalAlign?, wrap? }` |
+| `CellBorder`, `BorderLine` | `{ left?, right?, top?, bottom? }`, each `{ style, color? }` |
 | `SheetNote` | `{ text, author? }` |
 | `HexColor` | `` `#${string}` ``. `#rrggbb` sRGB color |
 | `DateParts` | `{ y, m, d }`. A date without a time zone |
 | `CsvOptions` | `{ delimiter?, bom?, escapeFormulas? }` of `toCsv` |
 | `ParseCsvOptions`, `ParsedCsv`, `RaggedRow` | `{ delimiter?, maxBytes?, maxRows?, maxCells? }` of `parseCsv` and its result `{ rows, delimiter, ragged }`. A `ragged` entry is `{ row, cells }` |
 | `XlsxOptions`, `Compression` | `{ compression?: 'deflate' \| 'store' }` of `toXlsx`. `zip(entries, { compression })` takes the same values |
-| `ReadXlsxOptions` | `{ maxUncompressedBytes?, maxCells? }` of `readXlsx` |
+| `ReadXlsxOptions` | `{ maxUncompressedBytes?, maxCells?, full? }` of `readXlsx` |
 | `ImportErrorCode` | The values of `ImportError.code`. The list above |
 | `ZipEntry`, `ZipArchive`, `UnzipOptions` | The input `{ name, data }` of `zip`, and the result `{ names, read(name) }` of `unzip(bytes, { maxUncompressedBytes? })` |
+
+## Looks, formulas, and page setup
+
+```ts
+import { currencyFormat, toXlsx, type Sheet } from 'flowact/export';
+
+const line = { style: 'thin', color: '#808080' } as const;
+const sheet: Sheet = {
+  name: 'Offer',
+  columns: [{ width: 30 }, { formatCode: currencyFormat('EUR', 'de-DE') }, { width: 12 }],
+  freeze: { rows: 1 },
+  rows: [
+    ['Item', 'Price', 'State'].map((value) => ({ value, style: { bold: true, border: { bottom: line } } })),
+    ['Desk', 420, 'Open'],
+    ['Chair', 180.5, 'Done'],
+    [{ value: 'Sum', style: { italic: true, align: 'right' } }, { value: 600.5, formula: 'SUM(B2:B3)' }],
+  ],
+  autoFilter: { row: 0, col: 0, rows: 3, cols: 3 },
+  validations: [{ row: 1, col: 2, rows: 2, cols: 1, list: ['Open', 'Done'] }],
+  print: { titles: { rows: 1 }, size: 'A4', orientation: 'landscape', fit: { width: 1 } },
+};
+const bytes = await toXlsx({ sheets: [sheet] }); // the same call in a browser and in Node
+```
+
+- **Formulas.** Only `formula` is ever a formula. Text that starts with `=`, `+`, `-`, or `@` is written as text, so a value a user typed cannot run. Write the formula yourself and never join text from a user into it: put that text in a cell and name the cell. It has English function names, commas between arguments, and no `=`; a leading `=` is taken off. `toXlsx` does not check or calculate it. `value` beside it is the result that shows until a program calculates the file, and the one `toCsv` writes; a file with a formula asks the program to calculate when it opens. With `value: null` a program that only previews files shows an empty cell. Functions newer than the file format need their prefix, such as `_xlfn.XLOOKUP`.
+- **Number formats.** `formatCode` is a code of the file format, used in place of `format`. A `,` and a `.` in it stand for the separators of whoever opens the file, so one file shows `1,234.50` to one reader and `1.234,50` to another. A code with an open quote or bracket, or with more than four sections, is a `RangeError`, since Excel offers to repair such a file. Excel holds about 200 different codes in a workbook; that number is not checked.
+- **Currency.** `currencyFormat(currency, locale)` makes such a code from `Intl`: the sign and its side, the number of decimals, and the place of the minus. Groups are of three digits in every locale.
+- **Borders and alignment.** A border has a `style` for each side that has a line: `thin`, `medium`, `thick`, `dashed`, `dotted`, `double`, `hair`, and the dash and dot kinds of the type. `align` is `left`, `center`, `right`, or `justify`, and `verticalAlign` is `top`, `center`, `bottom`, or `justify`. Left and right are those of the screen in a right-to-left sheet too. The edges of a merged cell take their lines from the cells under them, so give each of those its border.
+- **Filter.** `autoFilter` puts filter buttons on the first row of its range. It filters nothing yet.
+- **Lists.** A cell in `validations` offers its `list` and refuses another typed value; a pasted one is not checked. A list of more than 255 characters, or with a comma, a quote, or an edge space in a value, does not fit in the place the format has for it. `toXlsx` writes those on a hidden sheet named `flowact_lists`, which `readXlsx` takes back into the validations.
+- **Print.** `titles` are the rows at the top and columns at the start that repeat on each page, in the shape of `freeze`. `fit` shrinks the sheet to a number of pages. Margins are inches. Headers, footers, and a print area are not written.
+- In a sheet wider than 16,384 columns, which is split, filters, lists, and titles go to each part. A formula there is a `RangeError`, because its references would name other columns.
+- **Reading back.** `readXlsx` gives `autoFilter`, `validations`, and `print`. The looks and formulas of the cells come with `readXlsx(bytes, { full: true })`. Without it a cell is what it was in 1.0: its value, and `bold`, colors, and a named `format`. A list that is a name or a function, an array formula, a cell that shares the formula of another, and a theme color are left out.
+- These files are checked against the schema of the format and with independent readers. They were not opened in Excel itself.
 
 ## Behavior
 
@@ -73,7 +111,7 @@ try {
 |---|---|---|
 | CSV | RFC 4180. CRLF line endings. Only fields that contain the delimiter, `"`, CR, or LF are quoted. The delimiter and BOM are options. NaN and Infinity numbers become empty fields (in XLSX, a `#NUM!` error cell) | https://www.rfc-editor.org/rfc/rfc4180 |
 | CSV formula injection | If a text cell starts with `=`, `+`, `-`, `@` (fullwidth forms included), tab, CR, or LF, it prepends `'` and wraps the field in quotes. On by default. `escapeFormulas: false` turns it off. Number cells are left alone. As the OWASP page says, the effect can disappear after the file is saved and reopened in Excel | https://community.owasp.org/attacks/CSV_Injection |
-| XLSX parts | `[Content_Types].xml`, `_rels/.rels`, workbook, worksheet, styles, sharedStrings. Text is always a shared string, so it never runs as a formula | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
+| XLSX parts | `[Content_Types].xml`, `_rels/.rels`, workbook, worksheet, styles, sharedStrings. Text is always a shared string, so it never runs as a formula; only the `formula` of a cell is written as one | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Cell colors | Text color is the `color rgb` of `font`. Fill color is `patternFill patternType="solid"` and `fgColor rgb` of `fill`. Both are ARGB (`FFRRGGBB`). Identical styles share one font, one fill, and one `cellXfs` entry. More than 65,470 distinct cell styles with colors raise `RangeError` (together with the 20 bold x format `cellXfs` entries that always exist even when unused, this is the Excel limit of 65,490). `readXlsx` reads only `rgb` colors, as lowercase `#rrggbb`, and drops alpha. Theme and indexed colors, and colors with a nonzero `tint` (Excel draws the `rgb` lighter or darker), are read as no color | ECMA-376 Part 1 18.3.1.15 (`color`), 18.8.32 (`patternFill`), 18.8.19 (`fgColor`), https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3 |
 | Line breaks | A text cell that holds an LF has `alignment wrapText="1"`: Excel shows a line break only in a cell with it. Row heights are not written, so the program that opens the file sets them | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Notes | One comments part (`xl/comments<n>.xml`) and one VML drawing part per sheet with notes, as Excel writes them: a note without its box in the drawing does not show. The sheet names them through its relationships | ECMA-376 Part 1 18.7, Part 4 19.4, https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
@@ -99,7 +137,7 @@ try {
 | Strings | Shared strings, inline strings, and rich text runs: the text of the runs is joined. East Asian phonetic readings (`rPh`) are not values. `_xHHHH_` escapes are restored | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Value kinds | Numbers, booleans, errors (as text like `#DIV/0!`), formula text results, ISO dates (`t="d"`). An error becomes its display text, as when Excel saves to CSV | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Date detection | Decided by the cell number format. Built-in ids 14 to 17, 22, 27 to 36, 45 to 47, 50 to 58, and the y, d, h, s, and AM/PM tokens of a custom format code (excluding quoted text, escapes, `[color]` and `[$-locale]`; `m` is the month when there is no h or s). An integer serial in a date format becomes `{ y, m, d }`. A value with a time becomes a serial number with the `datetime` format. A time-only format gives a fraction of a day with the `time` format (written with the built-in id 20). A file in the 1904 date system is also returned as serials in the 1900 system | https://learn.microsoft.com/en-us/office/troubleshoot/excel/1900-and-1904-date-system |
-| style | Returns only bold and formats that match the writer's `NumberFormat`. A custom format code with a bracketed `[h]`, `[m]` or `[s]` (`[h]:mm`, `[h]:mm:ss` and the like) is elapsed time, so it becomes `duration` whatever its id and letter case; a time code without the brackets becomes `time`. Other number formats become `general`. A file written with toXlsx returns its values, formats, merges, outline levels, column widths, frozen rows and columns, images, and notes unchanged | https://ecma-international.org/publications-and-standards/standards/ecma-376/, `[h]:mm` https://support.microsoft.com/en-us/office/display-numbers-as-dates-or-times-418bd3fe-0577-47c8-8caa-b4d30c528309 |
+| style | Returns only bold, colors, and formats that match the writer's `NumberFormat`. With `full: true` also the formula and every other field of `CellStyle`; `formatCode` holds a code that no `NumberFormat` stands for, beside the kind of `format` it is. A custom format code with a bracketed `[h]`, `[m]` or `[s]` (`[h]:mm`, `[h]:mm:ss` and the like) is elapsed time, so it becomes `duration` whatever its id and letter case; a time code without the brackets becomes `time`. Other number formats become `general`. A file written with toXlsx returns its values, formats, merges, outline levels, column widths, frozen rows and columns, images, and notes unchanged | https://ecma-international.org/publications-and-standards/standards/ecma-376/, `[h]:mm` https://support.microsoft.com/en-us/office/display-numbers-as-dates-or-times-418bd3fe-0577-47c8-8caa-b4d30c528309 |
 | Notes | From the comments part of the worksheet relationships, each note's text without its formatting and its author go to the cell it names. A cell the sheet does not have is made, and counts toward `maxCells`. Threaded comments are read as the note the file keeps beside them for older readers | ECMA-376 Part 1 18.7, https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Images | From the drawing part of the worksheet relationships, it reads every `pic` inside `oneCellAnchor` and `twoCellAnchor` whose image part is PNG, in document order. A `pic` inside a group (`grpSp`, nested groups included) is also read one by one. The position is always the cell of the anchor's `from`. The size is the anchor `ext` for a `pic` directly inside a `oneCellAnchor`. Otherwise it is the `pic`'s `xfrm` `ext` multiplied by the `ext`/`chExt` scale of each enclosing group. A group with a missing or zero `ext` or `chExt` has scale 1. EMUs are divided by 9,525 and rounded to integer pixels (minimum 1). `alt` is the `pic`'s `descr`. For `mc:AlternateContent` it reads only `Fallback`, not `Choice`. This is because this reader has no required extension namespaces, so under the Markup Compatibility rules it does not pick the Choice. Offsets within a cell, positions within a group, `absoluteAnchor`, non-PNG images such as JPEG, and shape and chart objects are dropped. Image bytes also count toward `maxUncompressedBytes` | ECMA-376 Part 1 20.5.2, Part 3 (Markup Compatibility), https://ecma-international.org/publications-and-standards/standards/ecma-376/ |
 | Merges | The two corners of a `mergeCell ref` give the same range in either order (`C3:A1` is `A1:C3`). Single-cell merges are dropped | https://ecma-international.org/publications-and-standards/standards/ecma-376/ |

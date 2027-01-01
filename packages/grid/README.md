@@ -504,6 +504,8 @@ const xlsx = await toXlsx({ sheets: [gridSheet(grid)] });  // Uint8Array
 - A group row puts its name and count (`North (12)`, as transformed by `messages.groupRow`) in its first cell and each column's aggregate in that column's own bold cell, by the summary row's rules, so Excel can add and sort group totals. The first column's own aggregate has no cell left and stays after the name (`North (12) · Hours sum 32`). The outline level is the group depth. A record row's level is the sum of group depth and tree depth (up to 7).
 - The summary row writes aggregations as values without function names. Number aggregations are numbers, `min` and `max` of time columns are date cells, and averages are unrounded values. The tree column without an aggregation gets `Total`.
 - The sheet name is `label` (`Sheet1` when absent). The header row and start-pinned columns are frozen. Column width is px divided by 7, in characters.
+- Filters, lists, and currencies. `autoFilter: true` puts filter buttons on the header row, `lists: true` lets each column with `options` take only those, and `currency: { cost: 'EUR' }` writes that column's numbers as money in the grid's `locale` ([below](#a-sheet-with-filters-lists-and-currencies)).
+- A grid in range mode writes its rows with [`loadAllRows`](#every-row-of-a-server).
 - Advanced settings. The other `SheetOptions` pick columns, cell styles and band rows. Without it, the rules above apply.
 
 ```ts
@@ -519,6 +521,57 @@ const sheet = gridSheet(grid, {
 - `bands` (default true). False leaves the `headerBands` band rows out, so the sheet ends at its one header row and code that reads the CSV back as a table gets a single header row. A pivot sheet does not use this option.
 - A group row's aggregates follow the chosen columns, their order and their `format`. The aggregate of a column left out is not written. A pivot sheet matches the screen, so it does not use options and does not check option column ids. So even a missing id gives the option-free sheet in a pivot without a `RangeError` (export code keeps working after the pivot is turned on).
 - Pivot. One band row (bold) per column axis level, then a bold header row, then row axis lines in display order (sort and collapse applied), then a bold grand total line last. Columns are in display order (pinning applied), and bands are split per pinned side as on screen. Band text goes in the band's first column cell, and XLSX merges the columns the band covers. Row header cells and band text are screen text (cell names, `messages`, `locale`), and a line's tree depth is its outline level. Value cells write aggregations as values, as in the summary row rule. Numbers are number cells (averages unrounded). min and max of date columns are ISO 8601 text in CSV and date cells in XLSX. Empty cells (min, max, avg of cells with no records) are empty cells. Rows down to the header row (band row count + 1) and start-pinned columns are frozen. During a size refusal, the sheet is one cell with the refusal text. A server pivot has the same shape, and value cells are the values the server sent. During a refusal, error, or wait, the sheet is one cell with the status text. XLSX allows up to 16,384 columns per sheet, so for a pivot with more columns (for example a day column axis spanning decades) `toXlsx` splits it into several column strip sheets that repeat the row header column (the Excel limits row in the `flowact/export` README). CSV has no column limit.
+
+### A sheet with filters, lists, and currencies
+
+```ts
+const sheet = gridSheet(grid, { autoFilter: true, lists: true, currency: { cost: 'EUR' } });
+const bytes = await toXlsx({ sheets: [{ ...sheet, print: { titles: sheet.freeze, orientation: 'landscape', fit: { width: 1 } } }] });
+```
+
+- All three are off unless asked for, and a sheet without them is the same file as before. They do nothing for CSV.
+- `autoFilter` covers the header row and the rows under it, not the summary row. A summary row at the top is among the rows it filters.
+- `lists` offers what the cells hold: the `format` text of an option, or the option itself where the sheet writes the value. Date and duration columns and columns with `values` get no list.
+- `currency` writes the number and not the column's `format` text, in record, group, and summary cells. A count stays a count. A `format` or `formatCode` in `columns` goes first. `formatCode` takes any [number format code](https://github.com/flowaction/flowact/blob/main/packages/export/README.md#looks-formulas-and-page-setup).
+- A sheet is plain data, so borders, print settings, and a row with a formula are added to it before `toXlsx`. `style` returns borders, alignment, and the rest of `CellStyle` for record cells.
+
+### Every row of a server
+
+```ts
+import { gridSheet, loadAllRows, RowLimitError } from 'flowact/grid';
+
+const stop = new AbortController();
+cancelButton.onclick = () => stop.abort();
+try {
+  const rows = await loadAllRows(grid, {
+    signal: stop.signal,
+    max: 200_000,
+    onProgress: ({ loaded, total }) => { bar.max = total ?? 1; bar.value = total ? loaded : 0; },
+  });
+  if (rows.changed) warn('Rows changed while they were read.');
+  const bytes = await toXlsx({ sheets: [gridSheet(grid, { rows })] });
+} catch (error) {
+  if (error instanceof RowLimitError) tell(`More than ${error.max} rows. Filter them first.`);
+  else if (!stop.signal.aborted) tell(String(error));
+}
+```
+
+- `loadAllRows(grid, options)` reads every row of the query a grid in [range mode](#range-mode) shows: its sort, filters, search, and groups. It calls the provider's `loadRows` one page after another, so the server needs nothing new. The grid does not scroll, redraw, or ask again, and the records do not go into the store.
+- The result is for `gridSheet(grid, { rows })`. Groups and the branches of a tree are all open in it, whatever is folded on screen, with the server's own group values. The summary row is there when the server sent `totals`. `rows.records` is a map of the records by id for other uses.
+- **All or nothing.** When a request fails, the promise rejects with the server's error, and no rows come out; retry inside `loadRows` where one failed page should not end it. `signal` rejects at once with its reason and aborts the request on its way.
+- **The limit.** More than `max` records, 1,048,575 when absent (an XLSX sheet under one header row), reject with a `RowLimitError`. With a server that sends `total` that is after the first page. The rows are never cut to fit.
+- **Rows that change meanwhile.** `rows.changed` is true when the server's `total` moved, a record came a second time, or the rows ended short of it. A record is in the result once, and one may be missing. A change that leaves no such trace cannot be seen. A server whose `cursor` goes on in a snapshot avoids it.
+- Edits still on their way are waited for, so the file has them. Those a connection with `hold` keeps back are not in it: call `connection.flush()` first. A sort or filter set while it reads does not change what is read.
+- `pageSize` (100) asks for more rows at a time, for a server that answers with more. Each group and each tree record with children takes a request of its own, so many small groups read slowly.
+- Show the progress in a `progress` element with a name, give the cancel button the focus, and announce a few steps and not each page. The demo page `grid-export-all.html` does this.
+- For a file of hundreds of thousands of rows, make it on the server. `flowact/export` has no DOM, so this runs in Node as it is:
+
+```ts
+import { writeFile } from 'node:fs/promises';
+import { toXlsx } from 'flowact/export';
+
+await writeFile('orders.xlsx', await toXlsx({ sheets: [{ name: 'Orders', rows: [['Id', 'Cost'], ...orders.map((o) => [o.id, o.cost])] }] }));
+```
 
 ## Output (PNG, SVG, PDF, print)
 
@@ -569,7 +622,7 @@ createGrid(container, {
 - Group rows are the server's. The levels of the column state's `group` go out as `ServerQuery.group` when `support.group` takes them, and the rest are dropped, as is every level past `depth`. With `query.parent` and `support.tree: true` the records are a tree the server answers a level at a time; the function itself is not called. Every group and record starts closed, `query.expandedGroups` and `query.expanded` name the open ones, and `onQueryChange` reports them. Opening a row asks for its own rows on screen, in blocks of 100. Closing it and opening it again asks for nothing. Counts and totals of group rows are the server's, and go stale with the summary row's. Without the declaration nothing groups, whatever `query` says. The adapter's side is in [Groups and trees the server makes](https://github.com/flowaction/flowact/blob/main/packages/data/README.md#groups-and-trees-the-server-makes).
 - The row count of a grouped query is known once every group of the first level has arrived, and of a tree never, so select all by query then announces no number.
 - The summary row shows only when the server sends `RowPage.totals`, and uses those values as is. The grid does not aggregate the partial rows it has received. The stale marker follows the window's `totalsStale` (aggregation section). Nothing else of `query` is used. The Grid does not re-sort or filter the order the server gives.
-- `gridSheet` throws. The grid holds only the rows it received, so it cannot export the whole set. Build the export on the server with the same `ServerQuery`.
+- `gridSheet` throws without `rows`. The grid holds only the rows it received. [`loadAllRows`](#every-row-of-a-server) reads the rest for it, or build the export on the server with the same `ServerQuery`.
 - `getRows().rows` is an array that reads the window directly. Rows not yet received are holes (undefined), and `count` is the window length. When a block arrives, the grid does not copy 100,000 row ids into an array.
 - Set filter values come from the column's `options`. Without them, they come from the values of the records received into the store. With the default `selectAll: 'received'`, select all through the header checkbox, Ctrl/Cmd+A, or `selectAll()` picks only the rows received for the current query. It does not pick records that remain in the store from the server total or from a previous sort or filter. Rows received after that are not selected, and the header checkbox becomes indeterminate. The selection persists across sort and filter changes, as in local mode. If the selection holds rows not received for the current query, the header checkbox is indeterminate even when no received row is selected. Clicking it then adds the received rows; clicking it when checked clears everything, including rows from earlier queries. The live region announces the total number of selected rows.
 - With `selectAll: 'query'`, select all becomes the query itself rather than the rows received. The value is a `GridQuerySelection`: `all.query` is the `ServerQuery` to send the server, and `all.except` holds the record ids the user took out. Taking two rows out of 100,000 gives two in `except`. Rows not yet received are in the selection too, so they are drawn checked when they arrive. The row checkbox, Space, click, the header checkbox, and `getSelection` all read the same value, and the live region announces the count of `aria-rowcount` less the rows taken out. While the server has not said how many rows the query answers with, the count is unknown, and `messages.allSelected` is announced in place of a number. Another filter, tree, or search answers with other records, so the selection is cleared and 0 is announced. A new sort answers with the same records, so it is kept and only `all.query` carries the new sort. Outside range mode, and without row selection, the option does nothing. The server runs the same query again and leaves out the ids in `except`. A record whose source `selectable` is false is in the query but not in the selection: the ones received for this query are neither drawn nor counted (records left in the store by an earlier query are not), and the server leaves out the rest, which the grid cannot know.

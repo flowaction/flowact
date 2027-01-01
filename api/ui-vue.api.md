@@ -518,8 +518,8 @@ export declare const Carousel: import("vue").DefineComponent<import("vue").Extra
 }>, {
     drag: boolean;
     interval: number;
-    orientation: "vertical" | "horizontal";
-    align: "end" | "start" | "center";
+    align: "end" | "center" | "start";
+    orientation: "horizontal" | "vertical";
     page: number;
     step: number | "auto";
     loop: boolean;
@@ -1331,7 +1331,7 @@ export declare const DateTimePicker: import("vue").DefineComponent<import("vue")
     required: boolean;
     clearable: boolean;
     weekNumbers: boolean;
-    picker: false | "clock" | "list";
+    picker: false | "list" | "clock";
     seconds: boolean;
     modelValue: string | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -1758,11 +1758,11 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
     "onUpdate:modelValue"?: (_value: File[]) => any;
     onReject?: (_rejected: readonly RejectedFile[]) => any;
 }>, {
+    list: boolean;
     defaultValue: readonly File[];
     disabled: boolean | undefined;
     required: boolean | undefined;
     variant: "button" | "dropzone";
-    list: boolean;
     multiple: boolean;
     preview: boolean;
     directory: boolean;
@@ -2568,7 +2568,7 @@ export declare const NavigationMenu: import("vue").DefineComponent<import("vue")
     onNavigate?: (_value: string, _event: Event) => any;
 }>, {
     value: string | null;
-    orientation: "vertical" | "horizontal";
+    orientation: "horizontal" | "vertical";
     openOnHover: boolean;
     indicator: boolean;
     collapseBelow: number;
@@ -4053,7 +4053,7 @@ export declare const Stepper: import("vue").DefineComponent<import("vue").Extrac
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
-    orientation: "vertical" | "horizontal";
+    orientation: "horizontal" | "vertical";
     loop: boolean;
     keepMounted: boolean;
     linear: boolean;
@@ -4300,7 +4300,7 @@ export declare const Tabs: import("vue").DefineComponent<import("vue").ExtractPr
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
-    orientation: "vertical" | "horizontal";
+    orientation: "horizontal" | "vertical";
     loop: boolean;
     activation: "manual" | "automatic";
     keepMounted: boolean;
@@ -4604,7 +4604,7 @@ export declare const TimePicker: import("vue").DefineComponent<import("vue").Ext
     readOnly: boolean;
     required: boolean;
     clearable: boolean;
-    picker: false | "clock" | "list";
+    picker: false | "list" | "clock";
     seconds: boolean;
     modelValue: string | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -4767,7 +4767,7 @@ export declare const ToggleGroup: import("vue").DefineComponent<import("vue").Ex
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string[]) => any;
 }>, {
-    orientation: "vertical" | "horizontal";
+    orientation: "horizontal" | "vertical";
     defaultValue: readonly string[];
     disabled: boolean;
     iconOnly: boolean;

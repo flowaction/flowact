@@ -119,6 +119,94 @@ print(json.dumps(out))
 
 export const pythonReadXlsx = (path: string): ReadBook => JSON.parse(python(READER, [path])) as ReadBook;
 
+/**
+ * The children each element may have, in the order the schema (ECMA-376 Part 1, sml.xsd) puts them: Excel refuses a part
+ * out of order that a tolerant reader takes. Gives each break of it, and each child the list does not know.
+ */
+const ORDER = String.raw`
+import sys, json, zipfile, xml.etree.ElementTree as ET
+NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+ORDER = {k: v.split() for k, v in {
+  'workbook': 'fileVersion fileSharing workbookPr workbookProtection bookViews sheets functionGroups externalReferences definedNames calcPr oleSize customWorkbookViews pivotCaches',
+  'worksheet': 'sheetPr dimension sheetViews sheetFormatPr cols sheetData sheetCalcPr sheetProtection protectedRanges scenarios autoFilter sortState dataConsolidate customSheetViews mergeCells phoneticPr conditionalFormatting dataValidations hyperlinks printOptions pageMargins pageSetup headerFooter rowBreaks colBreaks customProperties cellWatches ignoredErrors smartTags drawing legacyDrawing legacyDrawingHF picture oleObjects controls webPublishItems tableParts extLst',
+  'sheetPr': 'tabColor outlinePr pageSetUpPr',
+  'c': 'f v is',
+  'dataValidation': 'formula1 formula2',
+  'styleSheet': 'numFmts fonts fills borders cellStyleXfs cellXfs cellStyles dxfs tableStyles colors extLst',
+  'xf': 'alignment protection',
+  'border': 'left right top bottom diagonal vertical horizontal',
+}.items()}
+z = zipfile.ZipFile(sys.argv[1])
+out = []
+for part in z.namelist():
+    if not part.endswith('.xml') or not part.startswith('xl/'): continue
+    for el in ET.fromstring(z.read(part)).iter():
+        order = ORDER.get(el.tag.replace(NS, ''))
+        if order is None: continue
+        at = -1
+        for child in el:
+            name = child.tag.replace(NS, '')
+            k = order.index(name) if name in order else -1
+            if k <= at: out.append('%s: <%s> in <%s>' % (part, name, el.tag.replace(NS, '')))
+            at = max(at, k)
+print(json.dumps(out))
+`;
+
+export const pythonSchemaOrder = (path: string): string[] => JSON.parse(python(ORDER, [path])) as string[];
+
+export interface LookedCell {
+  /** The children of its font. */
+  readonly font: readonly string[];
+  /** By side, the line and its colour. */
+  readonly border: Readonly<Record<string, readonly [string, string | null]>>;
+  readonly align: Readonly<Record<string, string>> | null;
+  /** The code of a number format the file defines. */
+  readonly code: string | null;
+  readonly f: string | null;
+  readonly v: string | null;
+  readonly t: string;
+}
+
+export interface Looks {
+  /** The cells of the first sheet. */
+  readonly cells: Readonly<Record<string, LookedCell>>;
+  readonly names: readonly (readonly [name: string, sheet: string | null, hidden: string | null, text: string])[];
+  readonly calc: string | null;
+  readonly sheets: readonly { readonly name: string; readonly state: string | null; readonly autoFilter: string | null; readonly validations: readonly (readonly [string, string])[]; readonly pageSetup: Readonly<Record<string, string>> | null; readonly margins: Readonly<Record<string, string>> | null; readonly fitToPage: string | null }[];
+}
+
+const LOOKS = String.raw`
+import sys, json, zipfile, xml.etree.ElementTree as ET
+NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+z = zipfile.ZipFile(sys.argv[1])
+def part(n): return ET.fromstring(z.read(n))
+def tag(el): return el.tag.replace(NS, '')
+def attrs(el): return None if el is None else dict(el.attrib)
+def get(el, path, name):
+    e = el.find('/'.join(NS + p for p in path.split('/')))
+    return None if e is None else e.get(name)
+st = part('xl/styles.xml')
+codes = {f.get('numFmtId'): f.get('formatCode') for f in st.iter(NS + 'numFmt')}
+fonts = [[tag(c) for c in f] for f in st.find(NS + 'fonts')]
+borders = [{tag(s): [s.get('style'), get(s, 'color', 'rgb')] for s in b if s.get('style')} for b in st.find(NS + 'borders')]
+for name in ('numFmts', 'fonts', 'fills', 'borders', 'cellXfs'):
+    assert int(st.find(NS + name).get('count')) == len(st.find(NS + name)), name
+xfs = list(st.find(NS + 'cellXfs'))
+def cell(c):
+    x = xfs[int(c.get('s', '0'))]
+    text = lambda n: None if c.find(NS + n) is None else c.find(NS + n).text
+    return {'font': fonts[int(x.get('fontId'))], 'border': borders[int(x.get('borderId'))], 'align': attrs(x.find(NS + 'alignment')), 'code': codes.get(x.get('numFmtId')), 'f': text('f'), 'v': text('v'), 't': c.get('t', 'n')}
+wb = part('xl/workbook.xml')
+sheets = []
+for i, s in enumerate(wb.iter(NS + 'sheet')):
+    ws = part('xl/worksheets/sheet%d.xml' % (i + 1))
+    if i == 0: cells = {c.get('r'): cell(c) for c in ws.iter(NS + 'c')}
+    sheets.append({'name': s.get('name'), 'state': s.get('state'), 'autoFilter': get(ws, 'autoFilter', 'ref'), 'validations': [[v.get('sqref'), v.find(NS + 'formula1').text] for v in ws.iter(NS + 'dataValidation')], 'pageSetup': attrs(ws.find(NS + 'pageSetup')), 'margins': attrs(ws.find(NS + 'pageMargins')), 'fitToPage': get(ws, 'sheetPr/pageSetUpPr', 'fitToPage')})
+print(json.dumps({'cells': cells, 'names': [[d.get('name'), d.get('localSheetId'), d.get('hidden'), d.text] for d in wb.iter(NS + 'definedName')], 'calc': get(wb, 'calcPr', 'fullCalcOnLoad'), 'sheets': sheets}))
+`;
+
+export const pythonLooks = (path: string): Looks => JSON.parse(python(LOOKS, [path])) as Looks;
+
 /** Decodes the OOXML `_xHHHH_` escape. */
 export const unescapeOoxml = (s: string): string => s.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 

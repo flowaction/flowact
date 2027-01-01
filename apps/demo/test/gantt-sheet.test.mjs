@@ -87,6 +87,8 @@ test('gantt sheet reads back with the screen grid cells', { skip, timeout: 120_0
     const sheet = window.ganttSheet(window.gantt);
     return { bytes: Array.from(await window.toXlsx({ sheets: [sheet] })), rows: sheet.rows.length, hidden: kids.length };
   });
+  const filter = await tab.evaluate(() => window.ganttSheet(window.gantt, { autoFilter: true }).autoFilter);
+  assert.deepEqual([filter.row, filter.rows], [0, rows], 'a filter ends with the last task, not with the input row left out');
   assert.ok(hidden > 0, 'the collapsed summary has children');
   assert.deepEqual(seen.header.slice(0, 5), ['WBS', 'Task', 'Start', 'End', 'Days'], 'columns in screen order');
   for (const h of ['Work', 'Predecessors']) assert.ok(seen.header.includes(h), `${h} is on screen`);

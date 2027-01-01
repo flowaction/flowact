@@ -131,6 +131,7 @@
 .demo-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--demo-hover); }
 .demo-btn:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-hover) 88%, var(--demo-fg)); }
 .demo-btn > svg { flex: none; width: 16px; height: 16px; }
+.demo-btn[hidden] { display: none; }
 
 .demo-btn.is-primary { border-color: var(--demo-primary); background: var(--demo-primary); color: var(--demo-on-primary); font-weight: 600; }
 .demo-btn.is-primary:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--demo-primary) 88%, var(--demo-fg)); border-color: color-mix(in srgb, var(--demo-primary) 88%, var(--demo-fg)); }

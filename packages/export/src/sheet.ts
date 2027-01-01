@@ -1,6 +1,6 @@
 /**
  * Export data shape shared by the CSV and XLSX writers: a workbook of sheets, each a list of rows
- * of cells. Styling is a closed set of fields (bold, number format, fill and text colour), not CSS.
+ * of cells. Styling is a closed set of fields (font, number format, colours, borders, alignment), not CSS.
  */
 
 /** A calendar date without time zone. `m` is 1-12. */
@@ -32,13 +32,41 @@ export type NumberFormat =
 /** An opaque sRGB colour `#rrggbb`. The type stops CSS names and `rgb()`; `toXlsx` refuses any other length or digit. */
 export type HexColor = `#${string}`;
 
+/** The line on one side of a cell, by its name in the file format. */
+export interface BorderLine {
+  readonly style: 'thin' | 'medium' | 'thick' | 'dashed' | 'dotted' | 'double' | 'hair' | 'mediumDashed' | 'dashDot' | 'mediumDashDot' | 'dashDotDot' | 'mediumDashDotDot' | 'slantDashDot';
+  /** Black in most programs when absent. `readXlsx` returns it lower-case. */
+  readonly color?: HexColor;
+}
+
+/** The sides of a cell that have a line. */
+export interface CellBorder {
+  readonly left?: BorderLine;
+  readonly right?: BorderLine;
+  readonly top?: BorderLine;
+  readonly bottom?: BorderLine;
+}
+
 export interface CellStyle {
   readonly bold?: boolean;
+  readonly italic?: boolean;
   readonly format?: NumberFormat;
+  /**
+   * A number format code in the notation of the file format, in place of `format`: `0.0 "h"`, `#,##0;[Red]-#,##0`. A `,`
+   * and a `.` in it stand for the separators of whoever opens the file. `currencyFormat` makes one for a currency.
+   */
+  readonly formatCode?: string;
   /** Solid background colour. `readXlsx` returns it lower-case. */
   readonly fill?: HexColor;
   /** Text colour. `readXlsx` returns it lower-case. */
   readonly color?: HexColor;
+  readonly border?: CellBorder;
+  /** Left and right are those of the screen, in a right-to-left sheet too. Without it numbers stand right and text left. */
+  readonly align?: 'left' | 'center' | 'right' | 'justify';
+  /** Bottom when absent. */
+  readonly verticalAlign?: 'top' | 'center' | 'bottom' | 'justify';
+  /** Breaks long text over lines. A text with a line break of its own always wraps. */
+  readonly wrap?: boolean;
 }
 
 /** A note on a cell, which `toXlsx` writes as a cell note and `toCsv` leaves out. */
@@ -48,7 +76,14 @@ export interface SheetNote {
 }
 
 export interface StyledCell {
+  /** With a `formula`, the result to show until the file is calculated, and what `toCsv` writes. */
   readonly value: CellValue;
+  /**
+   * What the spreadsheet calculates, such as `SUM(B2:B9)`: English function names, a comma between arguments. This is
+   * the only thing written as a formula. A `value` that starts with `=`, `+`, `-` or `@` is text. Never build one from
+   * text a user typed.
+   */
+  readonly formula?: string;
   readonly style?: CellStyle;
   readonly note?: SheetNote;
 }
@@ -70,6 +105,8 @@ export interface Column {
   readonly width?: number;
   /** Default format for cells in this column that carry no format of their own. */
   readonly format?: NumberFormat;
+  /** `CellStyle.formatCode` for those cells, in place of `format`. */
+  readonly formatCode?: string;
 }
 
 /** Zero-based, inclusive top-left corner plus a span. */
@@ -79,6 +116,35 @@ export interface MergeRange {
   readonly rows: number;
   readonly cols: number;
 }
+
+/** A block of cells: the zero-based top-left corner plus a span. */
+export type SheetRange = MergeRange;
+
+/** Cells that take one of a list of values, which the spreadsheet offers in a menu. It refuses any other typed value. */
+export interface ListValidation extends SheetRange {
+  /** What the cells hold, a number as a number. At least one. */
+  readonly list: readonly (string | number)[];
+}
+
+/** How a sheet prints. */
+export interface SheetPrint {
+  /** Rows at the top and columns at the start that repeat on every page. `freeze` of the sheet has this shape. */
+  readonly titles?: { readonly rows?: number; readonly cols?: number };
+  /** Default: what the printer of whoever prints it has. */
+  readonly size?: 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal' | 'Tabloid';
+  readonly orientation?: 'portrait' | 'landscape';
+  /** Shrinks the sheet to this many pages across and down. A number left out is as many as it takes: `{ width: 1 }` keeps every column on the page. */
+  readonly fit?: { readonly width?: number; readonly height?: number };
+  /** Inches on each side. Default 0.7 left and right, 0.75 top and bottom. */
+  readonly margins?: { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number };
+}
+
+/** Paper sizes by their number in the file format. */
+export const PAPER: Readonly<Record<NonNullable<SheetPrint['size']>, number>> = { Letter: 1, Tabloid: 3, Legal: 5, A3: 8, A4: 9, A5: 11 };
+/** The words of the types above, which the writer checks and the reader knows. */
+export const BORDER_STYLES: readonly BorderLine['style'][] = ['thin', 'medium', 'thick', 'dashed', 'dotted', 'double', 'hair', 'mediumDashed', 'dashDot', 'mediumDashDot', 'dashDotDot', 'mediumDashDotDot', 'slantDashDot'];
+export const ALIGNS: readonly NonNullable<CellStyle['align']>[] = ['left', 'center', 'right', 'justify'];
+export const VERTICAL_ALIGNS: readonly NonNullable<CellStyle['verticalAlign']>[] = ['top', 'center', 'bottom', 'justify'];
 
 /** A PNG picture over the sheet whose top-left corner sits on the top-left corner of a cell. */
 export interface SheetImage {
@@ -102,11 +168,18 @@ export interface Sheet {
   readonly merges?: readonly MergeRange[];
   /** Pictures in drawing order: a later one covers an earlier one. */
   readonly images?: readonly SheetImage[];
+  /** Puts filter buttons on the first row of this range, over the rows below it. */
+  readonly autoFilter?: SheetRange;
+  readonly validations?: readonly ListValidation[];
+  readonly print?: SheetPrint;
 }
 
 export interface Workbook {
   readonly sheets: readonly Sheet[];
 }
+
+/** The hidden sheet `toXlsx` keeps long lists on, which `readXlsx` takes back into the validations. */
+export const LISTS_SHEET = 'flowact_lists';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 

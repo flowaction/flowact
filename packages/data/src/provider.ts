@@ -422,6 +422,13 @@ export interface Connection<R> {
    */
   rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
   /**
+   * With `loadRows`: one page as the server answers it. The store, the rows on screen and what is known of them stay as
+   * they are, so an export can read past them. Rejects with the server's error, and after `dispose`.
+   */
+  loadRows?(request: RowRequest): Promise<RowPage<R>>;
+  /** `ConnectOptions.getId`. */
+  readonly getId?: (record: R) => Id;
+  /**
    * With `loadPeriod`: `range` (half-open wall time of `zone`) shows. Asks only for the parts neither received nor in
    * flight; a new zone aborts and forgets them. A store record that overlaps an asked part but is missing from its
    * answer is removed: `overlaps` is the component's rule for picking the records a range shows, bound to its zone.
@@ -1031,7 +1038,10 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
       for (const w of windows) w.reset();
       resetPeriods(shown);
     },
-    ...(loadRows && { rows }),
+    ...(loadRows && { rows, getId, loadRows: async (request: RowRequest) => {
+      if (disposed) throw new Error('the connection is disposed');
+      return loadRows(request);
+    } }),
     ...(loadPeriod && { period }),
   };
 }

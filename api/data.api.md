@@ -149,6 +149,8 @@ export interface Connection<R> {
     dispose(): void;
     refresh(): void;
     rows?(query: ServerQuery, branch?: RowBranch): RowWindow;
+    loadRows?(request: RowRequest): Promise<RowPage<R>>;
+    readonly getId?: (record: R) => Id;
     period?(range: WallRange, zone: string, overlaps: (record: R, range: WallRange) => boolean): Promise<void>;
 }
 

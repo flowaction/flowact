@@ -5,7 +5,8 @@
  * aggregate as a typed value, or as a duration column's text where its cells carry text.
  */
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
-import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet, type SheetNote } from '@flowact/export';
+import { currencyFormat, dateSerial, type Cell, type CellStyle, type CellValue, type ListValidation, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet, type SheetNote } from '@flowact/export';
+import type { AllRows } from './all-rows.ts';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
 import type { Layout, PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -27,6 +28,8 @@ export interface SheetColumn {
   readonly header?: string;
   /** Number format of the column's value cells, which then hold the value without the column's `format` text. */
   readonly format?: NumberFormat;
+  /** A number format code for those cells, in place of `format` (`CellStyle.formatCode`). */
+  readonly formatCode?: string;
 }
 
 /** A record cell as the style callback sees it. */
@@ -52,9 +55,23 @@ export interface SheetOptions<R> {
   /**
    * `'selected'` writes the selected records alone, in display order as a flat list: no group row, outline level or
    * summary row, whose totals are of every record. A selected record that a filter or a folded row hides is left out.
-   * Every row when absent.
+   * Every row when absent. The result of `loadAllRows` writes those rows, with every group and branch open: the way to
+   * export a grid in range mode, which holds only the rows it showed.
    */
-  readonly rows?: 'selected';
+  readonly rows?: 'selected' | AllRows<R>;
+  /** XLSX: filter buttons on the header row, over the rows down to the last before the summary row. With the summary row at the top it is among the rows a filter hides. */
+  readonly autoFilter?: boolean;
+  /**
+   * XLSX: a column with `options` takes only those, picked from a list. The list has the text or value its cells have.
+   * Left out are columns of dates and lengths and columns with `values`, whose cells hold something else.
+   */
+  readonly lists?: boolean;
+  /**
+   * XLSX: by column id, the currency of the column's numbers, such as `{ cost: 'EUR' }`. They are written as the grid's
+   * `locale` writes that currency (`currencyFormat`), and the cells hold the number without the column's `format` text. A
+   * `format` or `formatCode` of the column here goes first.
+   */
+  readonly currency?: Readonly<Record<string, string>>;
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
@@ -132,6 +149,10 @@ export interface SheetView<R> {
   readonly layout?: Pick<Layout<R>, 'cols' | 'left' | 'right' | 'tree'>;
   readonly treeId: string | undefined;
   readonly derived: DerivedRows;
+  /** False for no summary row: the server sent no totals. */
+  readonly totals?: boolean;
+  /** Of the grid, for `SheetOptions.currency`. */
+  readonly locale?: string | undefined;
   /** The summary row stands above the rows, not after them. */
   readonly totalsOnTop?: boolean;
   readonly get: (id: Id) => R;
@@ -166,23 +187,31 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   const tree = cols.findIndex((c) => c.id === view.treeId);
   const isDate = cols.map((c) => c.type === 'date');
   // A work duration counts work minutes, so 1d of an 8-hour day goes out as 8:00.
-  const inDays = out.map((o) => format === 'xlsx' && o.col.basis !== undefined && (o.format ?? 'duration') === 'duration');
+  const inDays = out.map((o) => format === 'xlsx' && o.col.basis !== undefined && (o.formatCode || (o.format ?? 'duration') === 'duration'));
   const days = (minutes: number): Cell => ({ value: minutes / 1440, style: { format: 'duration' } });
   const { style } = options;
+  /** The number format the sheet gives the cells of each column, in place of the column's own text. */
+  const looks = out.map((o): CellStyle | undefined => {
+    if (o.formatCode) return { formatCode: o.formatCode };
+    if (o.format) return { format: o.format };
+    const currency = format === 'xlsx' && options.currency && Object.hasOwn(options.currency, o.id) ? options.currency[o.id] : undefined;
+    return currency === undefined ? undefined : { formatCode: currencyFormat(currency, view.locale) };
+  });
   const recordCell = (o: Out<R>, d: number, record: R): Cell => {
     const v = o.col.value(record);
-    const cell = isDate[d] && typeof v === 'string' ? dateCell(v, format) : inDays[d] && typeof v === 'number' ? days(v) : !o.format && o.col.format ? o.col.format(v, record) : v;
+    const cell = isDate[d] && typeof v === 'string' ? dateCell(v, format) : inDays[d] && typeof v === 'number' ? days(v) : !looks[d] && o.col.format ? o.col.format(v, record) : v;
     const shown = cell === '' ? null : cell;
-    if (!o.format && !style) return shown;
-    const s = { ...(o.format && { format: o.format }), ...style?.({ record, column: o.id, value: v }) };
+    if (!looks[d] && !style) return shown;
+    const s = { ...looks[d], ...style?.({ record, column: o.id, value: v }) };
     return Object.keys(s).length ? styled(shown, s) : shown;
   };
   const aggCell = (o: Out<R>, d: number, values: DerivedRows['totals']): Cell => {
     const { col } = o;
     const n = col.agg && values[col.id];
     if (!col.agg || n === null || n === undefined) return null;
-    const cell = col.agg.fn === 'count' ? n : isDate[d] ? dateCell(col.agg.show(n), format) : inDays[d] ? days(n) : col.basis && !o.format ? col.agg.show(n) : n;
-    return o.format ? styled(cell, { format: o.format }) : cell;
+    const cell = col.agg.fn === 'count' ? n : isDate[d] ? dateCell(col.agg.show(n), format) : inDays[d] ? days(n) : col.basis && !looks[d] ? col.agg.show(n) : n;
+    // A count is no amount of money, nor of whatever a code of the app's writes.
+    return looks[d] && (o.format || col.agg.fn !== 'count') ? styled(cell, looks[d]) : cell;
   };
   // Header bands, outermost first: the name in the band's first column, merged over the rest. None on a pinned side
   // here, where every column sits in line.
@@ -204,8 +233,10 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   const lay = view.layout;
   /** Where each column of the sheet stands on screen, -1 for a hidden one. */
   const spots = out.map((o) => lay?.cols.indexOf(o.col) ?? -1);
-  const totals = !flat && cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
+  const totals = !flat && view.totals !== false && cols.some((c) => c.agg) ? [out.map((o, d) => bold(!o.col.agg && d === tree ? view.messages.total : aggCell(o, d, derived.totals)))] : [];
   if (view.totalsOnTop) rows.push(...totals);
+  /** The sheet row of the first line of the body. */
+  const first = rows.length;
   for (const row of derived.rows) {
     if (flat && !(row.kind === 'record' && view.picked?.(row.id))) continue;
     if (row.kind === 'group') {
@@ -229,15 +260,34 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     });
     rows.push({ cells: out.map((o, d) => (covered[d] ? null : format === 'csv' ? recordCell(o, d, record) : noted(recordCell(o, d, record), view.note?.(record, o.id)))), level: Math.min(level, MAX_LEVEL) });
   }
+  const last = rows.length;
   if (!view.totalsOnTop) rows.push(...totals);
+  const head = bands.length;
+  const validations = !options.lists || format === 'csv' || last === first ? [] : out.flatMap((o, col): ListValidation[] => {
+    const { options: choices, basis, values } = o.col;
+    if (!choices?.length || isDate[col] || basis || values) return [];
+    // A boolean cell shows as TRUE or FALSE, and the list names it so.
+    const list = choices.map((v) => (looks[col] || !o.col.format ? v : o.col.format(v, undefined as R))).flatMap((v) => (v === null || v === '' ? [] : [typeof v === 'boolean' ? String(v).toUpperCase() : v]));
+    return list.length ? [{ row: first, col, rows: last - first, cols: 1, list }] : [];
+  });
   return {
     name: view.name,
     rows,
     columns: out.map((o) => ({ width: Math.round(o.setting.width / PX_PER_CHAR) })),
     freeze: { rows: bands.length + 1 + (view.totalsOnTop ? totals.length : 0), cols: pinned },
     ...(merges.length && { merges }),
+    ...(options.autoFilter && format !== 'csv' && { autoFilter: { row: head, col: 0, rows: last - head, cols: out.length } }),
+    ...(validations.length && { validations }),
   };
 }
+
+/** The rows of a server in place of those the grid holds. */
+const viewOfAll = <R>({ rows, records, totals, groupBy }: AllRows<R>): Pick<SheetView<R>, 'derived' | 'totals' | 'get' | 'groupBy'> => ({
+  derived: { rows, count: rows.length, totals: totals ?? {}, indexOf: () => -1 },
+  totals: totals !== undefined,
+  get: (id) => records.get(id) as R,
+  groupBy,
+});
 
 /**
  * What the grid shows, as a `@flowact/export` sheet for `toCsv(sheet.rows)` or `toXlsx({ sheets: [sheet] })`:
@@ -246,12 +296,13 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
  * one); a date column's ISO value becomes ISO 8601 text for 'csv' and a date or date-time cell for 'xlsx', in the
  * grid's zone. A group row holds its label in the first cell and its outline level; the summary row holds each
  * aggregate as a value. The sheet is named after `label`, freezes the header row and the start-pinned columns, and
- * takes the column widths. Throws in range mode, where the grid holds only the loaded rows.
+ * takes the column widths. Throws in range mode without `options.rows`, since the grid holds only the loaded rows.
  *
  * `options.columns` picks the columns, visible or hidden, in its order, each with its own header text and number
  * format; the freeze then covers the leading columns pinned at the start on screen. `options.style` styles each record cell,
  * such as a fill and a text colour. Group rows keep the label the grid shows. `options.rows` writes the selected records
- * alone. Throws a RangeError for an unknown id.
+ * alone, or with the result of `loadAllRows` every row of a server. Throws a RangeError for an unknown id. `autoFilter`,
+ * `lists` and `currency` add a filter, lists of choices, and a currency; a sheet without them is as it was.
  *
  * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
  * lines in display order with their tree level, and the total line. Row header cells hold the labels on screen; value
@@ -264,7 +315,10 @@ export function gridSheet<R>(grid: PlainGrid<R>, options: SheetOptions<R> = {}):
   if (typeof options !== 'object') throw new TypeError("gridSheet takes the format in its options: { format: 'csv' }");
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridSheet takes a grid that createGrid or createPlainGrid made');
-  const { format = 'xlsx' } = options;
-  const sheet = read()[17](format) as Sheet | SheetView<R>;
-  return 'rows' in sheet ? sheet : sheetOf(sheet, format, options);
+  const { format = 'xlsx', rows } = options;
+  const state = read();
+  const all = typeof rows === 'object' ? rows : undefined;
+  const sheet = state[17](format, all !== undefined) as Sheet | SheetView<R>;
+  if ('rows' in sheet) return sheet;
+  return sheetOf({ ...sheet, locale: state[12], ...(all && viewOfAll(all)) }, format, options);
 }

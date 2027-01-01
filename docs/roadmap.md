@@ -11,8 +11,6 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **Excel files that look right.** Borders, currency formats, validation lists, and formulas in the files you export.
-- **Export of all server rows.** A grid over a server exports the whole query, with progress and a cancel button.
 - **A graph without dragging.** A way to move and connect nodes with single presses.
 
 ## Have a say

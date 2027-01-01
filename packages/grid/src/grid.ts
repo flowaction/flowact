@@ -4609,8 +4609,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   // A Gantt conflict question that saves a refused cell edit ends its editor; not public API.
   Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: cancelEdit });
   /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. */
-  const sheetNow = (format: SheetFormat): Sheet | SheetView<R> => {
-    if (open) throw new Error('gridSheet is not available in range mode: the grid holds only the loaded rows');
+  const sheetNow = (format: SheetFormat, all?: boolean): Sheet | SheetView<R> => {
+    if (open && !all) throw new Error('gridSheet is not available in range mode: the grid holds only the loaded rows. Read them with loadAllRows and pass them as `rows`');
     return pivoting?.sheet(options.label ?? msgs.sheet, placed, format) ?? sheetView();
   };
   /** The layout with the columns left out back in: what an export and an output draw does not depend on the screen. */
@@ -4642,6 +4642,6 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
-  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow, numbers?.of] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow, numbers?.of, range && { connection: connection!, query: range.query }] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }

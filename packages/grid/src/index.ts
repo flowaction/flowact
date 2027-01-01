@@ -31,6 +31,8 @@ export { calculatedColumns, formulaText, gridCalculated, parseFormula } from './
 export type { FormulaError } from './formula.ts';
 export type { CalculatedField, CalculatedSupport, Expression, ExpressionFunction } from '@flowact/data';
 export type { GridView } from './state.ts';
+export type { AllRows, LoadAllRowsOptions } from './all-rows.ts';
+export { loadAllRows, RowLimitError } from './all-rows.ts';
 export { gridSheet } from './sheet.ts';
 export type { SheetCellContext, SheetColumn, SheetFormat, SheetOptions } from './sheet.ts';
 export type { GridSceneBox, GridSceneOptions } from './output.ts';

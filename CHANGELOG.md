@@ -12,6 +12,11 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#calculated-pivot-values): `calculated` of a pivot holds values made out of aggregates, such as `sum([Revenue]) / sum([Hours])`. The pivot configuration panel writes them.
 - [`flowact/data`](packages/data/README.md): a server that declares `calculated` in its `QuerySupport` gets the formulas as data, in `ServerQuery.calculated` and `PivotRequest.formulas`.
 - [`flowact/gantt`](packages/gantt/README.md): `calculatedColumns` does the same for the task table.
+- [`flowact/export`](packages/export/README.md#looks-formulas-and-page-setup): XLSX files with borders, alignment, italic, wrapped text, any number format code, formulas with their results, filter buttons, lists of allowed values, rows that repeat on each printed page, and page setup. `currencyFormat` makes the format of a currency in a locale. Text that starts with `=` stays text. A sheet that uses none of it is the same file, byte for byte.
+- [`flowact/export`](packages/export/README.md#looks-formulas-and-page-setup): `readXlsx` reads filters, lists, and page setup, and with `full: true` the formula and every style of a cell.
+- [`flowact/grid`](packages/grid/README.md#a-sheet-with-filters-lists-and-currencies): `gridSheet` takes `autoFilter`, `lists`, which offers the `options` of each column, and `currency`, which writes money in the grid's `locale`.
+- [`flowact/grid`](packages/grid/README.md#every-row-of-a-server): `loadAllRows` reads every row of a server grid's query for an export, with progress, a stop, and a limit, and leaves the grid and the store as they are. `gridSheet(grid, { rows })` writes them.
+- [`flowact/data`](packages/data/README.md#server-connection): `connection.loadRows` asks the server for one page past the store.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
 
 ## 1.1.0 (2027-01-01)

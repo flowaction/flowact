@@ -1,5 +1,6 @@
-export type { Cell, CellStyle, CellValue, Column, DateParts, HexColor, ImportErrorCode, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetNote, SheetRow, StyledCell, Workbook } from './sheet.ts';
+export type { BorderLine, Cell, CellBorder, CellStyle, CellValue, Column, DateParts, HexColor, ImportErrorCode, ListValidation, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetNote, SheetPrint, SheetRange, SheetRow, StyledCell, Workbook } from './sheet.ts';
 export { columnLetter, dateFromSerial, dateSerial, ImportError, sheetNames } from './sheet.ts';
+export { currencyFormat } from './currency.ts';
 export type { CsvOptions, ParseCsvOptions, ParsedCsv, RaggedRow } from './csv.ts';
 export { parseCsv, toCsv } from './csv.ts';
 export type { XlsxOptions } from './xlsx.ts';
