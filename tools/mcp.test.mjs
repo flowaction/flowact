@@ -2,7 +2,7 @@
 // made from this repository.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +16,7 @@ before(() => {
 	dir = mkdtempSync(join(tmpdir(), 'fs-mcp-'));
 	const packages = innerPackages();
 	writeDocs({ out: dir, packages, root, named: (text) => publicNames(text, packages) });
+	execFileSync(process.execPath, [join(root, 'tools/mcp/blocks.mjs'), dir]);
 	mkdirSync(join(dir, 'bin'));
 	cpSync(join(root, 'tools/mcp/server.mjs'), join(dir, 'bin/flowact.js'));
 	cpSync(join(root, 'README.md'), join(dir, 'README.md'));
@@ -47,7 +48,7 @@ test('a client that opens with initialize lists the tools and calls each one', a
 	assert.deepEqual((await send(request(2, 'ping'))).result, {}, 'the notification got no reply');
 
 	const { tools } = (await send(request(3, 'tools/list'))).result;
-	assert.deepEqual(tools.map((tool) => tool.name), ['search_docs', 'get_props', 'get_example']);
+	assert.deepEqual(tools.map((tool) => tool.name), ['search_docs', 'get_props', 'get_example', 'get_block']);
 	for (const tool of tools) assert.equal(tool.inputSchema.type, 'object');
 
 	const call = async (name, args) => {
@@ -67,6 +68,14 @@ test('a client that opens with initialize lists the tools and calls each one', a
 	const [, example] = await call('get_example', { name: 'Gantt', framework: 'angular' });
 	assert.match(example, /import { Gantt } from 'flowact\/angular';[\s\S]*<fs-gantt \[store\]="options\.store"/);
 	assert.match((await call('get_example', { name: 'CardTitle', framework: 'svelte' }))[1], /^Card in svelte/, 'a part is shown in the whole it belongs to');
+
+	const [, blocks] = await call('get_block', { name: 'rules to filter a table', framework: 'vue' });
+	assert.match(blocks, /^Blocks that fit [^\n]*\n\n[\s\S]*- filter-builder: Filter builder\. /);
+	const [, block] = await call('get_block', { name: 'Filter builder', framework: 'angular' });
+	assert.match(block, /^filter-builder in angular \(docs\/blocks\/filter-builder\.md:\d+\)[\s\S]*\nfilter-builder\.ts:\n[\s\S]*from 'flowact\/angular'[\s\S]*export class FilterBuilder[\s\S]*\norders\.ts:\n[\s\S]*export const ORDERS/);
+	const [, parts] = await call('get_block', { name: 'org-chart', framework: 'svelte' });
+	assert.match(parts, /org-chart\.svelte:\n[\s\S]*org-chart-member\.svelte:\n/, 'every file of it, its own first');
+	assert.ok((await call('get_block', { name: 'zzz', framework: 'vue' }))[0]);
 
 	const [failed, near] = await call('get_props', { name: 'Datepick', framework: 'react' });
 	assert.ok(failed);
@@ -105,7 +114,7 @@ test('a bad message gets the error of the protocol, and the next one is still an
 	assert.equal(await code(request(2, 'resources/list', { _meta })), -32601);
 	assert.equal(await code(request(3, 'tools/call', { _meta, name: 'rm' })), -32602);
 	assert.equal(await code(request(4, 'tools/call', { _meta, name: 'get_props', arguments: [] })), -32602);
-	assert.equal((await send(request(5, 'tools/list', { _meta }))).result.tools.length, 3);
+	assert.equal((await send(request(5, 'tools/list', { _meta }))).result.tools.length, 4);
 	assert.equal(await end(), 0);
 });
 

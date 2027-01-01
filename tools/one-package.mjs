@@ -193,6 +193,7 @@ export function assemble({ out, packages, version }) {
 
 	// `npx flowact mcp` gives a coding agent the documentation in docs/.
 	writeDocs({ out, packages, root, named: (text) => publicNames(text, packages) });
+	run(process.execPath, [join(root, 'tools/mcp/blocks.mjs'), out], root);
 	mkdirSync(join(out, 'bin'));
 	cpSync(join(root, 'tools/mcp/server.mjs'), join(out, 'bin/flowact.js'));
 

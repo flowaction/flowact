@@ -50,6 +50,7 @@ const declarations = once((file) => {
 	}));
 });
 
+const BLOCKS = 'docs/blocks.md';
 const list = (folder) => readdirSync(join(root, folder)).filter((file) => file.endsWith('.md')).sort().map((file) => `${folder}/${file}`);
 const pages = () => list('docs');
 const apis = () => list('docs/api');
@@ -67,9 +68,9 @@ const index = once(() => [...['README.md', ...pages()].flatMap(sections), ...api
 	return { ...one, head: new Set([...words(one.title), fold(one.title)]), place: new Set(words(basename(one.file, '.md'))), count };
 }));
 
-/** The sections that fit a query best. A word that few sections have counts for more, and one in a heading for most. */
-function search(query, framework, limit) {
-	const all = index('all').filter((one) => !about(one.file) || about(one.file) === (framework ?? 'react'));
+/** The sections that fit a query best, of all pages or of one. A word that few sections have counts for more, and one in a heading for most. */
+function search(query, framework, limit, page) {
+	const all = index('all').filter((one) => (page ? one.file === page : !about(one.file) || about(one.file) === (framework ?? 'react')));
 	const terms = [...new Set([...words(query), ...query.split(/\s+/).map(fold)])].filter(Boolean);
 	const asked = terms.filter((word) => !PLAIN.has(word));
 	const weights = asked.map((word) => {
@@ -86,7 +87,7 @@ function search(query, framework, limit) {
 				if (fit) met += weights[i];
 			});
 			// A section with every word comes before one that repeats a single word.
-			return { one, score: (score * met) / (one.file.startsWith('docs/api/') ? 2 : 1) };
+			return { one, score: (score * met) / (one.file.startsWith('docs/api/') || one.file === BLOCKS ? 2 : 1) };
 		})
 		.filter(({ score }) => score > 0)
 		.sort((a, b) => b.score - a.score || a.one.file.localeCompare(b.one.file) || a.one.line - b.one.line)
@@ -163,6 +164,25 @@ function getExample({ name, framework }) {
 	return `${view.title} has no example file of its own. In docs/${framework}.md it is used like this, with names that stand for your own:\n\n${fence(EXTENSIONS[framework], uses.join('\n') || `import { ${view.title} } from 'flowact/${framework}';`)}\n\nget_props lists what it takes.`;
 }
 
+function getBlock({ name, framework }) {
+	const blocks = sections(BLOCKS).filter((one) => one.level === 3);
+	const asked = fold(name.trim());
+	const block = blocks.find((one) => one.title === asked || fold(one.text).startsWith(`${asked}. `));
+	if (!block) {
+		const near = search(name, framework, 10, BLOCKS).filter((one) => one.level === 3);
+		if (!near.length) throw new Refusal(`flowact ${version} has no block for "${name}". Try other words for what it does, or read the list in ${BLOCKS}.`);
+		return `Blocks that fit "${name}", the best first. Ask again with one of these names to get its code.\n\n${near.map((one) => `- ${one.title}: ${one.text}`).join('\n')}`;
+	}
+	const code = sections(`docs/blocks/${block.title}.md`).find(same(framework));
+	const records = ['orders', 'plan'].filter((one) => code.text.includes(`from './${one}'`));
+	return [
+		`${block.title} in ${framework} (${at(code)}): ${block.text}`,
+		code.text,
+		...records.map((one) => `${one}.ts:\n\n${fence('ts', read(`docs/blocks/${one}.ts`))}`),
+		'Put each file under its name into one folder of the app. The records are samples: put those of the app in their place.',
+	].join('\n\n');
+}
+
 function searchDocs({ query, framework, limit = 5 }) {
 	const found = search(query, framework, limit);
 	if (!found.length) throw new Refusal(`Nothing in the documentation of flowact ${version} has "${query}". Try other words, or the name of a component.`);
@@ -206,6 +226,14 @@ const TOOLS = [
 		annotations,
 		run: getExample,
 	},
+	{
+		name: 'get_block',
+		title: 'Code of a flowact block',
+		description: 'The code of a block, a part of a page that already works, in one framework: tables with filters, forms, sign-in, settings, dashboards, plans, chat. Takes its name, or words for what it does, and then answers with the blocks that fit.',
+		inputSchema: { type: 'object', properties: { name: { ...name, description: 'The name of the block, such as filter-builder, or what it does, such as approve a request' }, framework }, required: ['name', 'framework'], additionalProperties: false },
+		annotations,
+		run: getBlock,
+	},
 ];
 
 /** What is wrong with the arguments of a tool, as a sentence, or undefined. Knows the keywords the schemas above use. */
@@ -231,7 +259,7 @@ class RpcError extends Error {
 }
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const serverInfo = { name: 'flowact', title: 'flowact documentation', version };
-const instructions = `Documentation of flowact ${version}, the version installed here. Before you write code with a component, get its props and its example in the framework of the app. Import from flowact/<framework>.`;
+const instructions = `Documentation of flowact ${version}, the version installed here. Before you write code with a component, get its props and its example in the framework of the app. Before you build a part of a page, look for a block that does it. Import from flowact/<framework>.`;
 
 function callTool(params) {
 	if (typeof params.name !== 'string') throw new RpcError(-32602, 'params.name must be a string');
