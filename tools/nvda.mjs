@@ -50,7 +50,7 @@ async function pageReader(page) {
 async function nvdaReader() {
 	const { nvda } = await import('@guidepup/guidepup');
 	await nvda.start();
-	return { press: (key) => nvda.press(key), log: () => nvda.spokenPhraseLog(), clear: () => nvda.clearSpokenPhraseLog(), stop: () => nvda.stop() };
+	return { press: (key) => nvda.press(key), mode: () => nvda.perform(nvda.keyboardCommands.toggleBetweenBrowseAndFocusMode), log: () => nvda.spokenPhraseLog(), clear: () => nvda.clearSpokenPhraseLog(), stop: () => nvda.stop() };
 }
 
 const real = process.platform === 'win32';
@@ -58,7 +58,8 @@ const server = await serve(resolve(process.argv[2] ?? 'apps/demo/dist'));
 const browser = await launch(real ? { headless: false } : {});
 const failed = [];
 try {
-	for (const { id, page: path, focus, keys, said, once, kept } of STEPS) {
+	for (const how of ['focus mode', 'application'])
+	for (const { id, page: path, focus, keys, said, once, kept } of STEPS.slice(1)) {
 		const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'en-US' });
 		await page.goto(`http://127.0.0.1:${server.address().port}/${path}`);
 		const from = page.locator(focus).first();
@@ -67,8 +68,11 @@ try {
 		const reader = await (real ? nvdaReader() : pageReader(page));
 		const faults = [];
 		try {
+			if (how === 'application') await from.evaluate((el) => el.parentElement.setAttribute('role', 'application'));
 			await from.focus();
 			await page.waitForTimeout(real ? 1500 : 200);
+			console.log(`[${how}] on focus: ${(await reader.log()).join(' / ')}`);
+			if (how === 'focus mode') await reader.mode?.();
 			await reader.clear();
 			for (const key of keys) {
 				await reader.press(key);
