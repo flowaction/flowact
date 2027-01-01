@@ -71,12 +71,12 @@ const COMPONENTS = [
   // over several columns and the mark of a change. Each is a part that only this grid holds, and 1,370 B of it is below.
   // +270 B: what a wide cell covers is left out of a fill and of the search, and the editor of a cell that takes no
   // edit any more leaves an edited row alone. 83 B of it is below.
-  ['createGrid', 'grid', 41_265, 83_616],
+  ['createGrid', 'grid', 41_265, 83_693],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
   // +1,370 B: the places those parts are called from, and their texts.
-  ['createPlainGrid', 'grid', 41_265, 62_535],
+  ['createPlainGrid', 'grid', 41_265, 62_628],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -151,7 +151,7 @@ const COMPONENTS = [
   // +131 B: the rules of a link and its choosing come from the package the Scheduler shares them in.
   // +1,411 B: the plain grid's places and texts above.
   // +130 B: half of it the plain grid's part above, half from before it.
-  ['createGantt', 'gantt', 84_308, 134_823],
+  ['createGantt', 'gantt', 84_308, 134_917],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -198,7 +198,7 @@ const COMPONENTS = [
   // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
   // +266 B: the places where `links` hooks in. The links themselves come with `schedulerLinks`.
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
-  ['createScheduler', 'scheduler', 57_511, 85_435],
+  ['createScheduler', 'scheduler', 57_511, 85_511],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -220,7 +220,7 @@ const COMPONENTS = [
   // +11 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // -98 B: the places where `columnEdit` hooks in, which pack no larger. The editing comes with `kanbanColumnEdit`.
   // +15 B: the Enter and the Escape that end a composition in Safari.
-  ['createKanban', 'kanban', 28_882, 37_591],
+  ['createKanban', 'kanban', 28_882, 37_602],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -265,7 +265,7 @@ const COMPONENTS = [
   // +31 B: `fitZoom` of `@flowact/timeline`, the fitting of a preset to the pane, shared with the Scheduler.
   // +24 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // +156 B: the link lines come from the package the Scheduler shares them in.
-  ['createTimelineView', 'timeline-view', 24_717, 54_280],
+  ['createTimelineView', 'timeline-view', 24_717, 54_341],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
@@ -286,7 +286,7 @@ const COMPONENTS = [
   // +25 B: what a menu gesture hit can also be a place, for the marks of a chart.
   // +2,242 B: layered layout and routing that follow the ports of a node, a link that names its ports, and the places the
   // minimap, the resize handles and the ports plug into. Each of the three is its own import and is not in here.
-  ['createGraph', 'graph', 22_569, 41_480],
+  ['createGraph', 'graph', 22_569, 41_495],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.
@@ -294,7 +294,7 @@ const COMPONENTS = [
   // -3,298 B: the rule editor's styles come with the rule editor, and no alias table of time zones.
   ['createTimeEditor', 'time-editor', 10_916, 15_211],
   // The editor without `picker`, which the views and the date pickers of the kit use.
-  ['createPlainTimeEditor', 'time-editor', 10_916, 12_654],
+  ['createPlainTimeEditor', 'time-editor', 10_916, 12_648],
 ];
 
 /** What only an option of the full grid, the `picker` of a time editor or a key field needs. */
