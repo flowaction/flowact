@@ -1,0 +1,70 @@
+{
+  "name": "@flowact/locales",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./internal": "./src/internal.ts",
+    "./*": "./src/*.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./internal": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
+      },
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --declaration --declarationMap --rewriteRelativeImportExtensions --outDir dist --rootDir src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test \"test/**/*.test.*\""
+  },
+  "dependencies": {
+    "@flowact/chart": "workspace:*",
+    "@flowact/gantt": "workspace:*",
+    "@flowact/graph": "workspace:*",
+    "@flowact/grid": "workspace:*",
+    "@flowact/kanban": "workspace:*",
+    "@flowact/scheduler": "workspace:*",
+    "@flowact/time-editor": "workspace:*",
+    "@flowact/timeline-view": "workspace:*",
+    "@flowact/ui": "workspace:*"
+  },
+  "flowact": {
+    "allow": [
+      "@flowact/chart",
+      "@flowact/gantt",
+      "@flowact/graph",
+      "@flowact/grid",
+      "@flowact/kanban",
+      "@flowact/scheduler",
+      "@flowact/time-editor",
+      "@flowact/timeline-view",
+      "@flowact/ui"
+    ],
+    "forbid": [
+      "@mui/*",
+      "@emotion/*",
+      "@angular/*",
+      "react",
+      "react-dom",
+      "svelte",
+      "vue"
+    ]
+  }
+}

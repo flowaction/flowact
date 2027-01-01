@@ -1,0 +1,50 @@
+// For the framework packages in this repository, not for apps: any of it may change in any release. Nothing here reads a
+// pack by itself, so an app carries only the packs it imports.
+import type { LanguagePack } from './en.ts';
+
+/** What a `Language` takes, and what it says to its inside. */
+export interface LanguageState {
+  /** The texts of the views and the basic UI inside. Without one they stay those of the `Language` around it, else English. */
+  readonly pack?: LanguagePack | undefined;
+  /** The BCP 47 tag dates and numbers inside are written by. Default the pack's own, else the one around it. */
+  readonly locale?: string | undefined;
+}
+export const LANGUAGE_CLASS = 'fs-direction';
+/** The element is there for its `lang` alone, as the one of `Direction` is for its `dir`. */
+export const LANGUAGE_CSS = '.fs-direction{display:contents}';
+/** The message set a component takes as `messages`. */
+export type SetKey = Exclude<keyof LanguagePack, 'locale' | 'plotParts'>;
+
+/** `own` inside `around`: a part that names no pack keeps the one around it. */
+export const languageIn = (own: LanguageState, around: LanguageState | undefined): LanguageState => ({
+  pack: own.pack ?? around?.pack,
+  locale: own.locale ?? own.pack?.locale ?? around?.locale,
+});
+
+/** The options a language fills beside `messages`, and the set of each. */
+const SETS = { timeEditorMessages: 'timeEditor', gridMessages: 'grid', partMessages: 'plotParts' } as const;
+export const FILLED = ['locale', 'messages', ...Object.keys(SETS)];
+
+/** The texts of a set with a component's own over them, key by key; the set itself when it has none, so nothing looks changed. */
+export const mergeTexts = <T extends object>(texts: T | undefined, own: Partial<T> | undefined): T | undefined => (texts && own ? { ...texts, ...own } : (own as T | undefined)) ?? texts;
+
+/** What option `name` of a component is in `language`, where the component itself says `own`. */
+export function filled(language: LanguageState, key: SetKey, name: PropertyKey, own: unknown): unknown {
+  const { pack, locale } = language;
+  if (name === 'locale') return own ?? locale;
+  const set = name === 'messages' ? key : Object.hasOwn(SETS, name) ? SETS[name as keyof typeof SETS] : undefined;
+  if (!pack || !set) return own;
+  if (set !== 'plotParts' || !own) return mergeTexts(pack[set], own as object | undefined);
+  const parts = own as Partial<Record<string, object>>;
+  return Object.fromEntries(Object.entries(pack.plotParts).map(([kind, texts]) => [kind, mergeTexts(texts, parts[kind])]));
+}
+
+/** `props` as `language` fills them, read when asked for, so a reactive object stays one. */
+export const inLanguage = <P extends object>(language: () => LanguageState | undefined, key: SetKey | (() => SetKey), props: P): P =>
+  new Proxy(props, {
+    get(target, name) {
+      const own: unknown = Reflect.get(target, name);
+      const around = language();
+      return around ? filled(around, typeof key === 'function' ? key() : key, name, own) : own;
+    },
+  });
