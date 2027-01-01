@@ -36,6 +36,13 @@ test('totals, the header checkbox, a sort, the search and the sheet work over ev
   assert.equal(await tab.evaluate(() => window.gridSheet(window.grid).rows.length), 97);
   await tab.evaluate(() => (window.grid.setSearch({ text: 'r77', filter: false }), window.grid.findNext()));
   assert.deepEqual([(await now(tab)).page, await first(tab)], [4, 'r60']);
+  await tab.evaluate(() => document.activeElement.blur());
+  assert.deepEqual(await tab.evaluate(() => [window.grid.scrollToRecord('r19'), window.grid.scrollToRecord('none'), document.activeElement === document.body]), [true, false, true]);
+  assert.equal((await now(tab)).page, 1, 'scrollToRecord turns to the page of the record');
+  const box = await row(tab, 'r19').boundingBox();
+  const frame = await tab.locator('.fs-grid').boundingBox();
+  assert.ok(box.y >= frame.y && box.y + box.height <= frame.y + frame.height, 'and shows its row, with no focus moved');
+  await tab.evaluate(() => window.grid.setPage({ page: 4, size: 20 }));
   const saved = await tab.evaluate(() => window.grid.getView().page);
   assert.deepEqual(saved, { page: 4, size: 20 });
   await tab.evaluate(() => window.grid.setSearch(null));

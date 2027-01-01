@@ -638,6 +638,8 @@ export interface Gantt<R = unknown> {
   expandAll(): void;
   /** Scrolls the task's bar into view and focuses it. False when the task has no visible row or no dates. */
   focusBar(id: Id): boolean;
+  /** Scrolls the row of this task, and the start of its bar, into view. Focus stays. False when no row shows the task. */
+  scrollToRecord(id: Id): boolean;
   /**
    * Opens the task detail dialog of `id`, the only way in for a task with no dates and no bar, and says whether it
    * opened. False without an `editor`, with one already open, during a drag or a conflict question, for a task the
@@ -3149,7 +3151,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = grid.getRows().indexOf(id);
     if (row?.kind === 'record' && row.id === newRow && at >= 0) grid.focusCell(at, Number(cell!.getAttribute('aria-colindex')) - 1);
   };
-  const focusBar = (id: Id): boolean => {
+  const scrollToTask = (id: Id): boolean => {
     if (frame) flushNow();
     const row = rowOf(id);
     if (row < 0) return false;
@@ -3157,9 +3159,19 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = rowCap.position;
     if (row * rh < at) scrollToY(row * rh);
     else if ((row + 1) * rh > at + viewH) scrollToY((row + 1) * rh - viewH);
-    const { x, width } = spanX(scale, s.start, s.end);
-    const view = viewX();
-    if (x < view || x + width > view + right.clientWidth) scrollEdgeTo(xOf(scale, s.start), 'start');
+    const s = spans.get(id);
+    if (s) {
+      const { x, width } = spanX(scale, s.start, s.end);
+      const view = viewX();
+      if (x < view || x + width > view + right.clientWidth) scrollEdgeTo(xOf(scale, s.start), 'start');
+    }
+    readView();
+    paint();
+    return true;
+  };
+  const focusBar = (id: Id): boolean => {
+    if (frame) flushNow();
+    if (!spans.has(id) || !scrollToTask(id)) return false;
     focusId = activeId = id;
     paint();
     bars.peek(String(id))?.focus({ preventScroll: true });
@@ -5083,6 +5095,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
     expandAll: () => foldTo(new Set(branching ? [...collapsed].filter((id) => flagged(store.get(id)) && branches.get(id) !== 'loaded') : []), new Set()),
     focusBar,
+    scrollToRecord: scrollToTask,
     openEditor: (id) => openEditor(id),
     dropIn(item) {
       if (!options.dropIn || editing || asking || session || destroyed) return false;

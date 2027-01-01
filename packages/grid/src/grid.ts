@@ -387,6 +387,11 @@ export interface Grid<R> {
   setQuery(query: RowQuery<R>): void;
   /** Moves the active cell (clamped), scrolls it into view, and focuses it. An open cell edit commits first; focus moves once the value is written. */
   focusCell(row: number, col: number): void;
+  /**
+   * Scrolls the row of this record into view, turning to its page first. Focus and the scroll sideways stay. False
+   * when no row shows the record: filtered out, in a collapsed parent or group, or not loaded.
+   */
+  scrollToRecord(id: Id): boolean;
   getColumnState(): ColumnState;
   /**
    * The view as plain data for `JSON.stringify`: the column state with its groups, sort and filters, the rows folded or
@@ -871,8 +876,8 @@ export interface Core<R> {
 }
 
 /**
- * The key of an option for the Gantt alone, not public API: a cap to slide the rows with, instead of one of the grid's own. For a view that puts a pane of its own beside
- * the grid and draws the same rows (the Gantt timeline): both panes then place their rows by the one `offset` and
+ * The key of an option for the Gantt alone, not public API: a cap to slide the rows with, instead of one of the grid's
+ * own. The timeline pane beside the grid draws the same rows, and both panes place them by the one `offset`, so they
  * agree at every scroll position. The grid alone resizes, reads and moves it; the other pane reads `offset` and
  * `position` and writes `element` to its own scroller. Its `maxExtent` must be `MAX_EXTENT_PX`, the length every
  * browser lays out, which `createScrollCap()` gives.
@@ -2113,18 +2118,21 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     (cellAt(focus) ?? grid).focus({ preventScroll: true });
   };
 
+  /** Scrolls row `i` into view, drawn by the next `sync`. */
+  const revealRow = (i: number): void => {
+    if (i < 0 || i >= derived.rows.length || isPinned(i)) return;
+    const over = stuckOver(i);
+    const y = rowTop(i) - pinnedTop() - over;
+    const h = rowSize(i) - detailSize(i) + over;
+    const vh = rowAxis.viewport - pinnedTop() - pinnedBottom();
+    const at = rowPos();
+    // A row taller than the viewport shows its top: there is no scroll position that shows all of it.
+    if (y < at || h > vh) scrollToY(y);
+    else if (y + h > at + vh) scrollToY(y + h - vh);
+  };
   const reveal = (f: CellFocus): void => {
     goal = f;
-    if (f.row >= 0 && f.row < derived.rows.length && !isPinned(f.row)) {
-      const over = stuckOver(f.row);
-      const y = rowTop(f.row) - pinnedTop() - over;
-      const h = rowSize(f.row) - detailSize(f.row) + over;
-      const vh = rowAxis.viewport - pinnedTop() - pinnedBottom();
-      const at = rowPos();
-      // A row taller than the viewport shows its top: there is no scroll position that shows all of it.
-      if (y < at || h > vh) scrollToY(y);
-      else if (y + h > at + vh) scrollToY(y + h - vh);
-    }
+    revealRow(f.row);
     if (isCenter(f.col) && derived.rows[f.row]?.kind !== 'group') {
       const x = itemStart(lay.center, f.col - lay.left);
       const w = lay.widths[f.col] as number;
@@ -4119,6 +4127,14 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       const r = derived.rows[row];
       const c = lay.cols[col];
       commitEdit(r && c ? { row: r, col: c.id } : null);
+    },
+    scrollToRecord(id) {
+      const at = whole.indexOf(id);
+      if (at < 0) return false;
+      pages?.turnToRow(at);
+      revealRow(derived.indexOf(id));
+      sync();
+      return true;
     },
     getColumnState: () => state,
     getView: () => ({ ...viewOf(state, query, pivot), ...(details && { openDetails: details.openIds() }), ...(pages?.page() && { page: pages.page()! }) }),
