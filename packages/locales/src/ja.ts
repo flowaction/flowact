@@ -1023,6 +1023,11 @@ const plotParts: LanguagePack['plotParts'] = {
     describe: (series, cells, count, low, high) => `${series}：セル${cells}個、${count === 0 ? '値なし' : `値のあるセル${count}個、最小 ${low}、最大 ${high}`}`,
     cell: (x, y) => `${y}、${x}`,
   },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)}の${bins}区間に${all}個の値、最多は${range(most.from, most.to)}で${most.count}`),
+    range: (from, to) => `${from}以上${to}未満`,
+    bin: '範囲',
+  },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `スライス${count}個、合計 ${total}、最大は${largest}で${share}`), share: '構成比' },
   radar: { describe: (series, count, metric, value, max) => described(series, count, `指標${count}件、最も高い指標は${metric}、${max}中 ${value}`) },

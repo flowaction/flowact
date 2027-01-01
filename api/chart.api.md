@@ -244,6 +244,8 @@ export declare const DEFAULT_GAUGE_MESSAGES: GaugeMessages;
 
 export declare const DEFAULT_HEATMAP_MESSAGES: HeatmapMessages;
 
+export declare const DEFAULT_HISTOGRAM_MESSAGES: HistogramMessages;
+
 export declare const DEFAULT_LINE_MESSAGES: LineMessages;
 
 export declare const DEFAULT_MESSAGES: Required<ChartMessages>;
@@ -364,6 +366,24 @@ export interface HeatmapOptions<R> extends CartesianOptions {
     readonly colorMap?: ContinuousColorMap | PiecewiseColorMap;
     readonly labels?: boolean;
     readonly messages?: Partial<HeatmapMessages>;
+}
+
+export interface HistogramMessages {
+    describe(series: string, values: number, bins: number, from: string, to: string, most: {
+        readonly from: string;
+        readonly to: string;
+        readonly count: string;
+    }): string;
+    range(from: string, to: string): string;
+    readonly bin: string;
+}
+
+export interface HistogramOptions<R> extends Pick<BarOptions<R>, 'id' | 'label' | 'color' | 'format' | 'x' | 'y' | 'stack' | 'labelPlacement' | 'radius' | 'minSize'> {
+    readonly value: Field<R, number>;
+    readonly bins?: number;
+    readonly binWidth?: number;
+    readonly labels?: 'value' | ((count: number) => string | null | undefined);
+    readonly messages?: Partial<HistogramMessages>;
 }
 
 export type IconMap = Partial<Record<IconName, string>>;
@@ -640,6 +660,7 @@ export interface PlotPartMessages {
     readonly funnel?: Partial<FunnelMessages> | undefined;
     readonly gauge?: Partial<GaugeMessages> | undefined;
     readonly heatmap?: Partial<HeatmapMessages> | undefined;
+    readonly histogram?: Partial<HistogramMessages> | undefined;
     readonly line?: Partial<LineMessages> | undefined;
     readonly pie?: Partial<PieMessages> | undefined;
     readonly radar?: Partial<RadarMessages> | undefined;
@@ -1130,6 +1151,8 @@ export declare const funnel: <R>(options: FunnelOptions<R>) => Series<R>;
 export declare const gauge: <R = unknown>(options: GaugeOptions) => Series<R>;
 
 export declare const heatmap: <R>(options: HeatmapOptions<R>) => Series<R>;
+
+export declare const histogram: <R>(options: HistogramOptions<R>) => Series<R>;
 
 export declare function historyPoints(changes: readonly FieldChange[], field: string): Map<Id, SparkPoint[]>;
 

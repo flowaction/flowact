@@ -6,6 +6,7 @@ import type { ErrorBarMessages } from '../kinds/error-bars-messages.ts';
 import type { FunnelMessages } from '../kinds/funnel-messages.ts';
 import type { GaugeMessages } from '../kinds/gauge-messages.ts';
 import type { HeatmapMessages } from '../kinds/heatmap-messages.ts';
+import type { HistogramMessages } from '../kinds/histogram-messages.ts';
 import type { LineMessages } from '../kinds/line-messages.ts';
 import type { PieMessages } from '../kinds/pie-messages.ts';
 import type { RadarMessages } from '../kinds/radar-messages.ts';
@@ -30,6 +31,7 @@ export interface PlotPartMessages {
   readonly funnel?: Partial<FunnelMessages> | undefined;
   readonly gauge?: Partial<GaugeMessages> | undefined;
   readonly heatmap?: Partial<HeatmapMessages> | undefined;
+  readonly histogram?: Partial<HistogramMessages> | undefined;
   readonly line?: Partial<LineMessages> | undefined;
   readonly pie?: Partial<PieMessages> | undefined;
   readonly radar?: Partial<RadarMessages> | undefined;

@@ -1032,6 +1032,11 @@ const plotParts: LanguagePack['plotParts'] = {
     describe: (series, cells, count, low, high) => `${series}: 셀 ${cells}개, ${count === 0 ? '값 없음' : `값 있는 셀 ${count}개, 최소 ${low}, 최대 ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
   },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)} 구간 ${bins}개에 값 ${all}개, 가장 많은 구간 ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `${from} 이상 ${to} 미만`,
+    bin: '범위',
+  },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `조각 ${count}개, 합계 ${total}, 가장 큰 조각 ${largest} ${share}`), share: '비율' },
   radar: { describe: (series, count, metric, value, max) => described(series, count, `지표 ${count}개, 가장 높은 지표 ${metric} ${value} / ${max}`) },

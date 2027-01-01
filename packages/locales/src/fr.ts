@@ -1035,6 +1035,11 @@ const plotParts: LanguagePack['plotParts'] = {
     describe: (series, cells, count, low, high) => `${series}\u00a0: ${n(cells, 'cellule')}, ${count === 0 ? 'aucune valeur' : `${count} avec une valeur, minimum ${low}, maximum ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
   },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${n(all, 'valeur')} en ${n(bins, 'tranche')} de ${range(from, to)}, le plus grand nombre de ${range(most.from, most.to)}\u00a0: ${most.count}`),
+    range: (from, to) => `de ${from} à moins de ${to}`,
+    bin: 'Tranche',
+  },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${n(count, 'secteur')}, total ${total}, le plus grand ${largest} avec ${share}`), share: 'Part' },
   radar: { describe: (series, count, metric, text, max) => described(series, count, `${n(count, 'indicateur')}, le plus élevé ${metric} avec ${text} sur ${max}`) },

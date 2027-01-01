@@ -1374,6 +1374,46 @@ createPlot(container, {
 | Name | `messages.describe(series, rows with a value, total, largest slice, its share)`, for example "This sprint: 5 slices, total 72, largest Build at 47.2%" |
 | RTL | The RTL mirror turns the angles counter-clockwise. Arrow keys follow the visible direction |
 
+#### histogram
+
+How many rows have a value in each range of numbers. For lengths of time between two dates, use [`createChart` with `kind: 'durations'`](#histogram-kind-durations).
+
+```ts
+import { createPlot, histogram } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Order values',
+  dataset: orders, // [{ euros: 34 }, ...]
+  x: [{ scale: 'linear', label: 'Euros' }],
+  y: [{ label: 'Orders' }],
+  series: [histogram({ value: 'euros', label: 'Orders', binWidth: 10, labels: 'value' })],
+});
+```
+
+The x axis is `linear` and the y axis a number axis.
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The number each row puts in a bin. A value that is not a finite number is not counted | required |
+| `bins` | About how many bins. Their width is 1, 2, or 5 times a power of ten, so the edges are short numbers. Bins over whole numbers are at least 1 wide | by how many values there are |
+| `binWidth` | The width of a bin. The edges are its multiples. Not with `bins` | none |
+| `labels` | `'value'` writes each count past its bar's end, a function its own text | none |
+| `stack`, `labelPlacement`, `radius`, `minSize` | As for bar. `labelPlacement` starts as `'outside'` here | none, `'outside'`, `0`, `0` |
+| `messages` | `HistogramMessages` (`describe`, `range`, `bin`) | `DEFAULT_HISTOGRAM_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Edges | A bin holds values from its first edge up to, but not including, its second. A highest value on an edge gets a bin of its own |
+| Empty bins | A bin between others with no value counts 0. It has a point and a table row |
+| Several histograms | On one x axis they share their bins, which the first `bins` or `binWidth` among them sets, and their bars stand side by side, or stack |
+| Points and keyboard | One per bin, as for bar. Announced as "10 to under 20, Orders: 2", with the numbers as the x axis writes them |
+| Table | A table per series: the range of each bin, headed by the x axis `label` or `messages.bin`, and its count |
+| Press | `onPress` and `onMenu` get no `row`, since a bin counts several |
+| Name | `messages.describe(series, values, bins, from, to, most)`. Default "Orders: 15 values in 8 bins from 0 to 80, most from 20 to 30: 4" |
+| Errors | `RangeError`: another x axis than `linear`, a y axis that is not a number axis, `bins` and `binWidth` together, two histograms on one x axis that ask for other bins, more than 10,000 bins |
+
+Few counts can put ticks between whole numbers. `tickInterval: 1` on the y axis avoids that.
+
 #### rangeArea
 
 The band between a low and a high value: the coldest and the warmest hour of a day, or how far a forecast can be off. The axes are those of line, so the band and a line share their points.
@@ -1926,7 +1966,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, trendLine, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, trendLine, histogram, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
