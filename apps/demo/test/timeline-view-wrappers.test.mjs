@@ -73,8 +73,8 @@ const snapshot = (tab) =>
     const grid = document.querySelector('.fs-tl-grid');
     const g = grid.getBoundingClientRect();
     return {
-      preset: window.timeline.preset,
-      date: window.timeline.date,
+      preset: window.timeline.getPreset(),
+      date: window.timeline.getDate(),
       title: document.querySelector('[id^="fs-tl-title-"]').textContent,
       pressed: [...document.querySelectorAll('.fs-tl [aria-checked=true]')].map((b) => b.textContent),
       grid: { role: grid.getAttribute('role'), label: grid.getAttribute('aria-label') },
@@ -262,7 +262,7 @@ test('the vanilla page shows the title and header cells as Intl writes them in d
       tab.evaluate(
         ([fields, title, cellMs]) => {
           const f = (o) => new Intl.DateTimeFormat('de-DE', { ...o, hourCycle: 'h23', calendar: 'persian', timeZone: 'UTC' });
-          const { from } = window.timeline.range;
+          const { from } = window.timeline.getRange();
           const ticks = [...document.querySelectorAll('.fs-tl-tick')];
           const w = ticks[0].getBoundingClientRect().width;
           return {

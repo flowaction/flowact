@@ -71,7 +71,7 @@ test('selection, the sheet and the scene hold the rows as the screen shows them,
     window.grid.selectAll();
     const text = (items) => items.flatMap((i) => (i.kind === 'text' ? [i.text] : i.items ? text(i.items) : []));
     const scene = (visible) => window.gridScene(window.grid, { fonts: [window.readFont(new Uint8Array(font))], visible }).items[1].items.map((r) => text(r.items)[0]);
-    const sheet = window.grid.getSheet('csv').rows.map((r) => (r.cells ?? r)[0]);
+    const sheet = window.gridSheet(window.grid, { format: 'csv' }).rows.map((r) => (r.cells ?? r)[0]);
     const all = scene(false);
     return { selected: window.grid.getSelection().ranges[0].rows, sheet, all, seen: scene(true) };
   }, FONT);

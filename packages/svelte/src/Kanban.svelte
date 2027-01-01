@@ -42,7 +42,7 @@
         onDragCancel: (e) => props.onDragCancel?.(e),
         onMove: (e) => props.onMove?.(e),
         onMoveRefused: (e) => props.onMoveRefused?.(e),
-        onCollapseChange: (e) => props.onCollapseChange?.(e),
+        onCollapsedChange: (e) => props.onCollapsedChange?.(e),
       });
     });
     current = board;
@@ -54,6 +54,7 @@
     watch(() => props.sort, (k) => board.setSort(k ?? null));
     watch(() => props.cardHeight, (px) => board.setCardHeight(px));
     watch(() => props.selection, (s) => s && board.setSelection(s));
+    watch(() => props.collapsed, (c) => c && board.setCollapsed(c));
     return () => {
       board.destroy();
       current = null;

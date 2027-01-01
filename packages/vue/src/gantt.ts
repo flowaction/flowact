@@ -62,8 +62,9 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     unloaded: { type: Function as PropType<Options['unloaded']> },
     conflictChoices: { type: Boolean },
     project: { type: Object as PropType<Options['project']> },
-    /** Null hides the today marker; leaving it out shows the wall-clock time. */
-    today: { type: Number as unknown as PropType<Options['today']> },
+    now: { type: Function as PropType<Options['now']> },
+    /** `false` hides the today line. */
+    today: { type: Boolean, default: undefined },
     /** Where the work was last reported, drawn as a line with the work each bar has done. */
     statusDate: { type: Number as unknown as PropType<Options['statusDate']> },
     markers: { type: Array as PropType<Options['markers']> },
@@ -106,7 +107,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const cells = createTeleports();
-    const engine = shallowRef<GanttEngine | null>(null);
+    const engine = shallowRef<GanttEngine<AnyRecord> | null>(null);
     const barContent: BarContentFactory<AnyRecord> = (el, ctx) => {
       const show = (c: BarContentContext<AnyRecord>): void => cells.set(el, () => slots.bar?.(c));
       show(ctx);

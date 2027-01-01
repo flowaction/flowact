@@ -392,7 +392,7 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(params.has('workday') && { workDay: { hoursPerDay: Number(params.get('workday')), daysPerWeek: 5 } }),
   project: { start: PROJECT_START },
   ...(zone && { zone }),
-  today: (PROJECT_START + 4 * 1440) as Minute,
+  now: () => (PROJECT_START + 4 * 1440) as Minute,
   ...(params.has('markers') && { markers: MARKERS }),
   /** `?layer` adds a `demoLayer` over the grid lines, under the bars. */
   ...(params.has('layer') && { layers: [demoLayer('lines')] }),

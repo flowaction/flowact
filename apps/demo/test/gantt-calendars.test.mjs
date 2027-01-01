@@ -7,7 +7,7 @@
 // dir. Needs Chrome.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { formatDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
+import { formatWorkDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
 import { WorkCalendar } from '../../../packages/scheduling/src/index.ts';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
@@ -313,7 +313,7 @@ test('the load panel, the difference column and the output scene read the calend
   assert.ok(cell.text !== undefined, 'the task has a row on screen');
   const cal = new WorkCalendar(s.short);
   const want = cell.start >= cell.baseStart ? cal.workBetween(cell.baseStart, cell.start) : -cal.workBetween(cell.start, cell.baseStart);
-  assert.equal(cell.text, want === 0 ? '0m' : formatDuration(want, 480), 'the start difference is counted on the new calendar');
+  assert.equal(cell.text, want === 0 ? '0m' : formatWorkDuration(want, 480), 'the start difference is counted on the new calendar');
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });

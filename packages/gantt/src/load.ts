@@ -235,7 +235,8 @@ export function assignmentListColumn<R, U>(fields: Pick<GanttFields<R>, 'assignm
  * a resource replaces the first one and keeps its units; choosing none removes it. Reads and writes through
  * `fields.assignments`.
  */
-export function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, header = DEFAULT_MESSAGES.resourceColumn): ColumnDef<R> {
+export function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, options: { readonly header?: string } = {}): ColumnDef<R> {
+  if (typeof options !== 'object') throw new TypeError('assignmentColumn takes its header in options: { header }');
   if (fields.assignments === undefined) throw new RangeError('assignmentColumn needs fields.assignments');
   const field = assignmentField(fields.assignments);
   const names = new Map<Id, string>();
@@ -246,7 +247,7 @@ export function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttR
   const first = (r: R): Scalar => field.read(r)[0]?.resource ?? null;
   return {
     id: 'assignments',
-    header,
+    header: options.header ?? DEFAULT_MESSAGES.resourceColumn,
     type: 'set',
     options: [null, ...names.keys()],
     value: first,

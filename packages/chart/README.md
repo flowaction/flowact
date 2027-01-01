@@ -122,7 +122,8 @@ Throughput and processing time. Throughput is a bar chart (`shape: 'bar'`) of th
 | `weekStart` | Weekday of week ticks and of the first row of the calendar heatmap. 0 is Sunday | 1 |
 | `label` | Chart name. The start of the summary name | `messages.chart` |
 | `messages` | Table that replaces part or all of `DEFAULT_MESSAGES` | English |
-| `today` | Position of the today line on the `zone` wall clock (`WallTime`). Not drawn when `null` | Now in `zone` at creation |
+| `now` | `() => WallTime`, the time of the today line on the `zone` wall clock. Read again each minute | The clock, in `zone` |
+| `today` | `false` hides the today line | `true` |
 | `areas` | Reference areas (`ChartRange` list). To change, `setAreas` | none |
 | `rangeButtons` | Range buttons (`ChartRange` list). Pressing one sets the axis range to that range; pressing it again restores it. To change, `setRangeButtons` | none |
 | `zoom` | Time axis zoom and pan. A zoom slider under the axis, `+` (`=`) and `-` on the focused figure, ctrl+wheel and pinch over the plot, horizontal wheel pan (Zoom section below). Changing it recreates the chart | `false` |
@@ -177,7 +178,7 @@ Year intervals keep the cell count near width / 44px even with one outlier value
 
 | rule | content |
 |---|---|
-| today line | A vertical line drawn at `axis.x(today)`. Only when inside the axis range [from, to) |
+| today line | A vertical line drawn at the time `now` gives. Only when inside the axis range [from, to) |
 | reference area | A fill from x(from) to x(to) with `label` at the top left. Only the part overlapping the axis is drawn, and it does not widen the axis. An area whose `to` is the axis start or whose `from` is the axis end does not overlap. Two adjacent areas share one boundary x. If `label` is wider than the fill, the text is not drawn |
 | range button | An `aria-pressed` button inside a `role=group` (`messages.ranges`) above the plot. Pressing it sets the axis range to [from, to) (the axis is drawn even without values) and picks the tick level again for that width. If there is no value with a time of day (date-only values or no values), hour-unit ticks are not picked, so a range shorter than a day shows a single day tick. Pressing it again returns to the day range of the values. The pressed state survives `setData`, and after `setRangeButtons` it stays if a button with the same `from`, `to`, and `label` remains |
 | DST | Boundaries are wall-clock positions, so they do not turn into one instant. A record instant is inside when its `zone` wall clock falls in [from, to). At a boundary inside the repeated hour of the fall transition, the two instants (1:30 EDT, 1:30 EST) share one x, so they fall on the same side. A boundary inside the missing hour of the spring transition has no instant |

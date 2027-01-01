@@ -256,7 +256,7 @@ test('an edit whose new length breaks a deadline is refused and the store is unc
     () => store.transact((d) => d.update('A', { assignments: [{ resource: 'ann', units: 0.5 }] })),
     (e) => ((refusal = e), e instanceof ScheduleRefusal),
   );
-  assert.equal((refusal as ScheduleRefusal).reason.kind, 'conflict');
+  assert.equal((refusal as ScheduleRefusal).refusal.kind, 'conflict');
   assert.equal(store.version, version, 'the refused edit wrote nothing');
   store.transact((d) => d.update('A', { assignments: on('ann', 'bob') }));
   assert.equal(store.get('A')!.duration, D, 'a shorter length meets the same deadline');

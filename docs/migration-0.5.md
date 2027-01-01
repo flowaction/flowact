@@ -1,6 +1,110 @@
-# Moving to 0.5
+# Migrating to 0.5
 
-0.5 is the last version before 1.0 that breaks an API. The old names are gone, without an alias. TypeScript finds almost every place: an old prop or field is an error. The exception is a prop in an `h()` call or an untyped template of Vue, where an old name passes in silence, so search for those.
+0.5.0 replaces names. The old ones are gone: there is no alias. TypeScript reports each one. In JavaScript, the options and arguments marked "throws" stop with an error that gives the new name.
+
+In an `h()` call or an untyped template of Vue, an old prop name is not reported either.
+
+## Views
+
+### Changes no type reports
+
+Check these by hand in a JavaScript app.
+
+| What | Before | Now |
+|---|---|---|
+| Grid, `onSelectionChange` and `getSelection()` | The selected ids are in `rows` | They are in `ids`, as in every other view. A cell range and a query selection keep their shape. A selection saved with `rows` still reads |
+| Grid, `onSelectionChange` given and `rowSelection` left out | The handler never ran, as row selection was off | Row selection is on. `rowSelection: false` turns it off. It stays off with `cellSelection` |
+| Grid, `data-pin` on a cell, for a style sheet | `left`, `right` | `start`, `end` |
+| Gantt and Chart, today line | Stands at the time the view was made | Follows the clock, or the time `now` gives |
+| Kanban, `onCollapsedChange` | `{ kind, id, collapsed }`, the one that changed | `{ columns, lanes }`, every collapsed one |
+| Refusals | The cause is in `reason` or `refused` | It is in `kind`. A branch on the old key never matches |
+
+The first day of the week is the same as before: Monday unless `weekStart` says otherwise. Some guides of the Grid, Gantt and Kanban said Sunday.
+
+### React, Vue, Svelte, Angular
+
+Every option below has the same name as a prop or input. A core callback `onName` is the event `name` in Vue and the output `name` in Angular. The handles of `Gantt`, `Scheduler` and `TimelineView` carry the record type: `useRef<Gantt<Task>>(null)`.
+
+### `flowact/grid`
+
+| Old | New | Example |
+|---|---|---|
+| `pin: 'left'`, `pin: 'right'` (throws) | `'start'`, `'end'` | `{ id: 'name', header: 'Name', value, pin: 'start' }` |
+| `pinColumn(id, 'left')` (throws) | `pinColumn(id, 'start')` | `grid.pinColumn('qty', 'end')` |
+| `selection.rows` | `selection.ids` | `onSelectionChange: ({ ids }) => show(ids)` |
+| `setSelection({ rows, anchor, ranges })` | a list of ids, or what `getSelection` gave | `grid.setSelection(['a', 'b'])` |
+| `timeMessages` (throws) | `timeEditorMessages` | `timeEditorMessages: { incomplete: 'Enter the whole value' }` |
+| `grid.getSheet(format, options)` | `gridSheet(grid, { format, ...options })` | `gridSheet(grid, { format: 'csv' })` |
+| `rowCap` | none, it was for the Gantt alone | |
+
+A column state saved with `left` and `right` pins still reads, and is saved with `start` and `end` from then on.
+
+### `flowact/gantt`
+
+| Old | New | Example |
+|---|---|---|
+| `today: time` (throws) | `now` | `now: () => time` |
+| `today: null` (throws) | `today: false` | `today: false` |
+| `ganttSheet(gantt, 'csv', options)` (throws) | `ganttSheet(gantt, { format, ...options })` | `ganttSheet(gantt, { format: 'csv' })` |
+| `assignmentColumn(fields, resources, 'Who')` (throws) | `{ header }` | `assignmentColumn(fields, resources, { header: 'Who' })` |
+| `wbsColumn(store, fields, 'No.')` (throws) | `{ header }` | `wbsColumn(store, fields, { header: 'No.' })` |
+| `formatDuration` | `formatWorkDuration` | `formatWorkDuration(720)` |
+| type `EditRefusal` | `GanttRefusal` | `refused: (refusal: GanttRefusal) => text[refusal.kind]` |
+| type `Gantt` | `Gantt<R>` | `let gantt: Gantt<Task>` |
+
+### `flowact/scheduler`
+
+| Old | New | Example |
+|---|---|---|
+| `weekStart: 'MO'` (throws) | 0 for Sunday to 6 for Saturday, as in the other views | `weekStart: 0` |
+| `hiddenWeekdays: ['SA', 'SU']` (throws) | the same numbers | `hiddenWeekdays: [6, 0]` |
+| `period: (date, weekStart)` with a weekday name | `weekStart` is a number | `period: (date, weekStart) => range(date, weekStart)` |
+| `startOfWeek(time, 'SU')` | `startOfWeek(time, 0)` | `startOfWeek(time)` |
+| `scheduler.view`, `.date`, `.range`, `.rangeTitle` | `getView()`, `getDate()`, `getRange()`, `getRangeTitle()` | `const { from, to } = scheduler.getRange()` |
+| `occurrences(source, window)` | `eventOccurrences` | `eventOccurrences(source, { from, to })` |
+| `{ refused: 'rdate' }` | `{ kind: 'rdate' }` | `if ('kind' in result) say(result.kind)` |
+| type `EditRefusal` | `SchedulerRefusal` | |
+| `timeMessages` in `SchedulerGridViewContext` | `timeEditorMessages` | |
+| type `Scheduler`, `setFilter<T>` | `Scheduler<R>` | `let scheduler: Scheduler<Visit>` |
+
+### `flowact/timeline-view`
+
+| Old | New | Example |
+|---|---|---|
+| `timeline.preset`, `.date`, `.range`, `.rangeTitle` | `getPreset()`, `getDate()`, `getRange()`, `getRangeTitle()` | `timeline.getPreset()` |
+| `timeMessages` (throws) | `timeEditorMessages` | `timeEditorMessages: { incomplete: 'Enter the whole value' }` |
+| type `TimelineView`, `setFilter<T>` | `TimelineView<R>` | `let timeline: TimelineView<Task>` |
+
+### `flowact/kanban`
+
+| Old | New | Example |
+|---|---|---|
+| `onCollapseChange` (throws) | `onCollapsedChange`, with every collapsed column and lane | `onCollapsedChange: (collapsed) => save(collapsed)` |
+| `kanban.on(event, listener)` | the option of that event | `onMove: ({ ids, to }) => save(ids, to)` |
+| `kanban.board` | `kanban.getBoard()` | `kanban.getBoard().cell('todo')` |
+| `refusal.reason` | `refusal.kind` | `onMoveRefused: ({ refusal }) => say(refusal.kind)` |
+| types `ColumnDef`, `LaneDef` | `KanbanColumn`, `KanbanLane` | `const columns: KanbanColumn[] = []` |
+
+### `flowact/chart`
+
+| Old | New | Example |
+|---|---|---|
+| `today: time` (throws) | `now` | `now: () => time` |
+| `today: null` (throws) | `today: false` | `today: false` |
+
+### `flowact/data`
+
+| Old | New | Example |
+|---|---|---|
+| `refuseWhere(...)` with `reason` | `kind` | `refuseWhere(where, support)?.kind` |
+| type `Refusal` | `SaveRefusal` | `const refused: SaveRefusal[] = []` |
+
+### `flowact/scheduling`
+
+| Old | New | Example |
+|---|---|---|
+| `ScheduleRefusal.reason` | `.refusal` | `if (error instanceof ScheduleRefusal) say(error.refusal.kind)` |
+| `LevelRefusal` of kind `schedule`, its `reason` | `.refusal` | `if (refusal.kind === 'schedule') say(refusal.refusal.kind)` |
 
 ## UI kit
 

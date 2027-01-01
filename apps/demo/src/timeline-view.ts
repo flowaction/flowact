@@ -23,7 +23,7 @@ const demo: TimelineViewDemo = {
   show(preset, date) {
     timeline.setPreset(preset);
     // As the wrappers do: a date already shown, here the one the preset change moved to, is not set again.
-    if (date !== timeline.date) timeline.setDate(date);
+    if (date !== timeline.getDate()) timeline.setDate(date);
   },
   allDay: (same) => timeline.setCalendars({ calendar: same ? allDayAgain() : ALL_DAY }),
   filter: (text) => timeline.setFilter(titleHas(text)),

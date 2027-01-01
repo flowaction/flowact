@@ -11,4 +11,5 @@ export interface ChartExports<R = AnyRecord> {
 }
 
 export const CREATE = keysOf(CHART, 'recreate');
+export const LIVE = keysOf(CHART, 'live');
 export const OPTIONS = keysOf(CHART, 'recreate', 'setter');

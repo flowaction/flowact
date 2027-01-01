@@ -6,7 +6,7 @@ import type { Scalar } from '@flowact/data';
 import { dateSerial, type Cell, type CellStyle, type CellValue, type Sheet } from '@flowact/export';
 import type { SheetColumn, SheetOptions } from '@flowact/grid';
 import type { WallTime } from '@flowact/recurrence';
-import { occurrences } from './events.ts';
+import { eventOccurrences } from './events.ts';
 import { schedulerState } from './state.ts';
 import { isoText } from './times.ts';
 import type { Scheduler } from './view.ts';
@@ -30,23 +30,23 @@ const COLUMNS = { title: 32, start: 18, end: 18, zone: 20, rrule: 40 } as const;
 type ColumnId = keyof typeof COLUMNS;
 
 /**
- * Every occurrence the scheduler shows in its range, start ascending: the occurrences of `occurrences` over
- * `scheduler.range` less those of hidden groups, of other `member` keys, of records `filter` hides, and on hidden
+ * Every occurrence the scheduler shows in its range, start ascending: the occurrences of `eventOccurrences` over
+ * `scheduler.getRange()` less those of hidden groups, of other `member` keys, of records `filter` hides, and on hidden
  * weekdays only. Columns are title,
  * start and end in the display zone, the zone, and the repeat rule as the scheduler words it (ids `title`, `start`,
  * `end`, `zone`, `rrule`). Timed start and end are date-time cells; an all-day event's are date cells of its first and
  * last day, and its zone cell is empty. `options` picks, orders, renames, and formats those columns and styles the
- * occurrence cells as the grid's `getSheet` options do: the style callback gets the occurrence's record (`R`, the record
+ * occurrence cells as the grid's `gridSheet` options do: the style callback gets the occurrence's record (`R`, the record
  * type given to `createScheduler`) and the cell's value before any format (the start or end as display-zone ISO 8601
  * text, the zone name, the series' RRULE).
  */
-export function schedulerSheet<R = unknown>(scheduler: Scheduler, options: SheetOptions<R> = {}): Sheet {
+export function schedulerSheet<R>(scheduler: Scheduler<R>, options: Omit<SheetOptions<R>, 'format'> = {}): Sheet {
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerSheet needs a scheduler made by createScheduler');
   const [opts, source, shows, , fmt, msgs, , , , , shown] = state;
   const { store } = opts;
   const zone = source.zone as string;
-  const { from, to } = scheduler.range;
+  const { from, to } = scheduler.getRange();
   const headers: Record<ColumnId, string> = { title: msgs.titleField, start: msgs.startField, end: msgs.endField, zone: msgs.zoneField, rrule: msgs.recurrenceField };
   const out = (options.columns ?? (Object.keys(COLUMNS) as ColumnId[]).map((id) => ({ id }))).map((c: SheetColumn) => {
     if (!Object.hasOwn(COLUMNS, c.id)) throw new RangeError(`schedulerSheet: no column ${JSON.stringify(c.id)}`);
@@ -54,7 +54,7 @@ export function schedulerSheet<R = unknown>(scheduler: Scheduler, options: Sheet
   });
   const { style } = options;
   const rows: Cell[][] = [out.map((c) => ({ value: c.header ?? headers[c.id], style: { bold: true } }))];
-  for (const o of occurrences(source, scheduler.range)) {
+  for (const o of eventOccurrences(source, scheduler.getRange())) {
     if (!shows(o)) continue;
     const record = store.get(o.id);
     let drawn = false;
@@ -72,5 +72,5 @@ export function schedulerSheet<R = unknown>(scheduler: Scheduler, options: Sheet
       }),
     );
   }
-  return { name: fmt.title(scheduler.view, scheduler.range), rows, columns: out.map((c) => ({ width: COLUMNS[c.id] })), freeze: { rows: 1 } };
+  return { name: fmt.title(scheduler.getView(), scheduler.getRange()), rows, columns: out.map((c) => ({ width: COLUMNS[c.id] })), freeze: { rows: 1 } };
 }

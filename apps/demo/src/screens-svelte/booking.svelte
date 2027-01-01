@@ -36,6 +36,6 @@
     </FieldGroup>
   </Form>
   <div class="screen-fill">
-    <Scheduler {store} fields={eventFields} {writer} {title} hours={HOURS} views={['day', 'week']} view="week" hiddenWeekdays={['SA', 'SU']} date={at(date ?? FIRST, 0)} locale="en-US" label="Meeting room" />
+    <Scheduler {store} fields={eventFields} {writer} {title} hours={HOURS} views={['day', 'week']} view="week" hiddenWeekdays={[6, 0]} date={at(date ?? FIRST, 0)} locale="en-US" label="Meeting room" />
   </div>
 </div>

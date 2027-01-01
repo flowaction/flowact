@@ -3,11 +3,9 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { type IconMap, type IconName } from '@flowact/time-editor/icons';
+
 export declare const DEFAULT_MESSAGES: Required<TimelineViewMessages>;
-
-export type IconMap = Partial<Record<IconName, string>>;
-
-export type IconName = 'chevron-down' | 'chevron-up' | 'chevron-left' | 'chevron-right' | 'more-vertical' | 'more-horizontal' | 'x' | 'plus' | 'minus' | 'check' | 'calendar' | 'clock' | 'search' | 'filter' | 'sort-asc' | 'sort-desc' | 'arrow-up' | 'arrow-down' | 'zoom-in' | 'zoom-out' | 'reset' | 'today' | 'repeat' | 'settings' | 'grip-vertical' | 'trash' | 'pencil' | 'link' | 'alert' | 'info' | 'maximize' | 'download';
 
 export interface Item<R> {
     readonly id: Id;
@@ -73,16 +71,16 @@ export interface TimelinePeriods<P, R = unknown> {
 
 export type TimelinePreset = 'day' | 'week' | 'month' | 'quarter';
 
-export interface TimelineView {
-    readonly preset: TimelinePreset;
-    readonly date: WallTime;
-    readonly range: WallRange;
-    readonly rangeTitle: string;
+export interface TimelineView<R = unknown> {
+    getPreset(): TimelinePreset;
+    getDate(): WallTime;
+    getRange(): WallRange;
+    getRangeTitle(): string;
     update(next?: TimelineViewUpdate): void;
     setPreset(preset: TimelinePreset): void;
     setDate(date: WallTime): void;
     setCalendars(next: TimelineCalendars): void;
-    setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+    setFilter(filter: ((record: R) => boolean) | undefined): void;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
     dropIn(item: DragItem): boolean;
@@ -167,7 +165,7 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
     readonly toolbar?: boolean;
     readonly label?: string;
     readonly messages?: Partial<TimelineViewMessages>;
-    readonly timeMessages?: Partial<TimeEditorMessages>;
+    readonly timeEditorMessages?: Partial<TimeEditorMessages>;
     readonly dateGrid?: TimeEditorOptions['dateGrid'];
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
     readonly icons?: IconMap;
@@ -205,7 +203,7 @@ export type TimelineViewUpdate = {
     readonly [K in 'hideNonWorking']?: TimelineViewOptions<unknown>[K] | undefined;
 };
 
-export declare function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView;
+export declare function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView<R>;
 
-export declare function timelineViewScene<R = unknown>(view: TimelineView, options: TimelineViewSceneOptions<R>): Scene;
+export declare function timelineViewScene<R>(view: TimelineView<R>, options: TimelineViewSceneOptions<R>): Scene;
 ```

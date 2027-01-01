@@ -36,7 +36,7 @@ export default function UndoHistory() {
           </ItemList>
         </Popover>
       </Stack>
-      <div style={{ height: 330 }}><Gantt<Task> store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" today={TODAY} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div>
+      <div style={{ height: 330 }}><Gantt<Task> store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" now={() => TODAY} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div>
       <Text tone="muted" size="sm">Drag a bar, or press a button, then open the history.</Text>
     </Stack>
   );

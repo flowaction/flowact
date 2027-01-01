@@ -200,7 +200,7 @@ test('in RTL header keys and pointer gestures follow the screen: move, resize, r
   assert.ok(menu.items.includes('Pin to left') && !menu.items.includes('Pin to right'), 'a start-pinned column offers the left side');
   await tab.getByRole('menuitem', { name: 'Pin to left' }).click();
   const pinned = await tab.evaluate(() => {
-    const c = document.querySelector('.fs-grid-head[aria-rowindex="1"] [data-pin=right]');
+    const c = document.querySelector('.fs-grid-head[aria-rowindex="1"] [data-pin=end]');
     return [c.textContent.replace('⋮', ''), Math.round(c.getBoundingClientRect().left)];
   });
   assert.deepEqual(pinned, ['Name', 0], 'Name pinned at the left edge');

@@ -10,7 +10,7 @@ import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
 import { createStore } from '../../../packages/data/src/index.ts';
-import { agenda, occurrences, viewRange } from '../../../packages/scheduler/src/index.ts';
+import { agenda, eventOccurrences, viewRange } from '../../../packages/scheduler/src/index.ts';
 import { ANCHOR, fields, makeEvents } from '../src/scheduler-scenario.ts';
 
 const skip = browserSkip();
@@ -111,7 +111,7 @@ test('agenda: Tab reaches the first event, arrows walk the events, Enter and a c
 test('agenda of 2,000 events: Down walks past the drawn rows in agenda order; after a scroll Tab returns to the focused row, and a click on the list then Down goes to the first event in sight', { skip }, async () => {
   const tab = await open('?view=agenda');
   const source = { records: createStore({ getId: (r) => r.id, records: makeEvents(2000) }), fields };
-  const days = agenda(occurrences(source, viewRange('agenda', ANCHOR)), viewRange('agenda', ANCHOR));
+  const days = agenda(eventOccurrences(source, viewRange('agenda', ANCHOR)), viewRange('agenda', ANCHOR));
   const order = days.flatMap((d) => d.occurrences.map((o) => `${o.id}@${o.start}`));
   await tab.focus('button[data-view=agenda]');
   await tab.keyboard.press('Tab');

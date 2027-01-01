@@ -34,7 +34,7 @@ import {
   type RowDetailFactory,
   type IconMap,
 } from '@flowact/grid';
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
+import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -146,12 +146,13 @@ export const Grid = /* @__PURE__ */ defineComponent({
     /** Finds rows by the text they show. See `GridOptions.search`. A value equal in content changes nothing. */
     search: { type: Object as PropType<GridSearch> },
     columnState: { type: Object as PropType<ColumnState> },
-    rowSelection: { type: Boolean },
+    /** On by itself once `selection` or `@selection-change` is given without `cellSelection`. See `GridOptions.rowSelection`. */
+    rowSelection: { type: Boolean, default: undefined },
     checkboxSelection: { type: Boolean },
     cellSelection: { type: Boolean },
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
-    selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    selection: { type: [Array, Object] as PropType<GridOptions<AnyRecord>['selection']> },
     /** The page of rows shown. See `GridOptions.page`. */
     page: { type: Object as PropType<GridOptions<AnyRecord>['page']> },
     /** The records whose detail is open. See `GridOptions.openDetails`. */
@@ -169,7 +170,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     locale: { type: String },
     hourCycle: { type: String as PropType<GridOptions<AnyRecord>['hourCycle']> },
     calendarSystem: { type: String },
-    timeMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeMessages']> },
+    timeEditorMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeEditorMessages']> },
     /** The cell editors' date grid and its first weekday. See `GridOptions.dateGrid`. A change recreates the grid. */
     dateGrid: { type: Function as PropType<GridOptions<AnyRecord>['dateGrid']> },
     /** The date and time inputs as the suite's own sections. See `GridOptions.segmentedInput`. A change recreates the grid. */
@@ -193,6 +194,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     queryChange: (_: RowQuery<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const teleports = createTeleports();
     const engine = shallowRef<GridEngine<AnyRecord> | null>(null);
@@ -209,6 +211,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
       const { editors } = props;
       engine.value = createGrid(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
+        // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+        ...(!instance.vnode.props?.['onSelectionChange'] && !props.selection && { rowSelection: props.rowSelection ?? false }),
         columns: columnsOf(props.columns),
         ...(slots.rowDetail && { rowDetail }),
         editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, vueEditor(teleports, () => props.editors?.[name])])),

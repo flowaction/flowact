@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { connect, createStore } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
-import { agenda, applyPatch, editOccurrence, occurrences, type EventFields, type EventSource, type EventWriter } from '@flowact/scheduler';
+import { agenda, applyPatch, editOccurrence, eventOccurrences, type EventFields, type EventSource, type EventWriter } from '@flowact/scheduler';
 import { isoDate, isoDateTime, keyField } from '@flowact/time';
 import { eventTimes } from '../src/times.ts';
 import { assertAsSent, either, extent, fullServer, getId, load, overlaps, periodServer, spanOf, VARIANTS, ZONE, type Item } from '../../../fixtures/server-computed/harness.ts';
@@ -31,7 +31,7 @@ for (const variant of VARIANTS) {
     assertAsSent(records, store.get, 'after load');
     const version = store.version;
     const source: EventSource<Item> = { records: store, fields, zone: ZONE };
-    const shown = occurrences(source, window(records));
+    const shown = eventOccurrences(source, window(records));
     agenda(shown, window(records));
     assert.equal(store.version, version, 'drawing commits nothing');
     assertAsSent(records, store.get, 'after drawing');
@@ -63,7 +63,7 @@ for (const variant of VARIANTS) {
     await connection.ready;
     const source: EventSource<Item> = { records: store, fields, zone: ZONE };
     for (const id of EDITED) {
-      const occurrence = occurrences(source, window(records)).find((o) => o.id === id)!;
+      const occurrence = eventOccurrences(source, window(records)).find((o) => o.id === id)!;
       const step = occurrence.allDay ? DAY : HOUR;
       const ops = editOccurrence(source, writer, occurrence, 'this', (r) => eventTimes(source).write(r, { start: (occurrence.start + step) as WallTime, end: (occurrence.end + step) as WallTime }, writer));
       assert.ok(Array.isArray(ops));

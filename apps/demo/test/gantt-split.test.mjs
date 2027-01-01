@@ -6,7 +6,7 @@
 // whole bar, and the load panel counts each segment. Builds the demo first. Needs Chrome.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { DEFAULT_MESSAGES, formatDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
+import { DEFAULT_MESSAGES, formatWorkDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
 import { resourceLoad } from '../../../packages/scheduling/src/index.ts';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
@@ -108,7 +108,7 @@ test('a split task is a group of its whole bar across its span and one named bar
       const work = s.segments.map((p) => calendar.workBetween(p.start, p.end));
       const total = work.reduce((a, b) => a + b, 0);
       assert.deepEqual([g.role, g.label, g.bar.id, g.bar.role, g.bar.split], ['group', t.name, g.id, 'button', true]);
-      assert.ok(g.bar.label.startsWith(`${t.name}, start ${formatMinute(s.start)}, end ${formatMinute(s.end)}, duration ${formatDuration(total)}, 2 segments`), g.bar.label);
+      assert.ok(g.bar.label.startsWith(`${t.name}, start ${formatMinute(s.start)}, end ${formatMinute(s.end)}, duration ${formatWorkDuration(total)}, 2 segments`), g.bar.label);
       close(g.bar.left, g.x.start, `${g.id} whole bar start`);
       close(g.bar.right, g.x.end, `${g.id} whole bar end`);
       assert.equal(g.segments.length, s.segments.length, `${g.id} segment count`);
@@ -117,7 +117,7 @@ test('a split task is a group of its whole bar across its span and one named bar
         const p = s.segments[k];
         assert.equal(seg.role, 'button');
         assert.equal(seg.tabIndex, -1);
-        assert.equal(seg.label, `Segment ${k + 1} of 2, start ${formatMinute(p.start)}, end ${formatMinute(p.end)}, duration ${formatDuration(work[k])}`);
+        assert.equal(seg.label, `Segment ${k + 1} of 2, start ${formatMinute(p.start)}, end ${formatMinute(p.end)}, duration ${formatWorkDuration(work[k])}`);
         close(seg.left, g.x.segments[k][0], `${g.id} segment ${k + 1} start`);
         close(seg.right, g.x.segments[k][1], `${g.id} segment ${k + 1} end`);
         assert.deepEqual([seg.top, seg.bottom], [g.bar.top, g.bar.bottom], `${g.id} segment ${k + 1} in the bar's band`);

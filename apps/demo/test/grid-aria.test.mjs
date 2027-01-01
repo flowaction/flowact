@@ -131,7 +131,7 @@ test('Delete clears the selected range through the paste path, as one undo step,
   const before = await values();
   await tab.evaluate(() => {
     const at = window.grid.getRows().rows.findIndex((r) => r?.kind === 'record' && r.id === 0);
-    window.grid.setSelection({ rows: [], anchor: null, ranges: [{ rows: [0, 1], cols: ['name', 'id', 'region', 'notes'] }] });
+    window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: [0, 1], cols: ['name', 'id', 'region', 'notes'] }] });
     window.grid.focusCell(at, 1);
   });
   await frames(tab);
@@ -155,7 +155,7 @@ test('Delete clears only the cells shown now, as a copy takes only those', { ski
   const values = () => tab.evaluate((ids) => ids.map((id) => window.store.get(id).metrics[2]), picked);
   const before = await values();
   await tab.evaluate((ids) => {
-    window.grid.setSelection({ rows: [], anchor: null, ranges: [{ rows: ids, cols: ['m3'] }] });
+    window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: ids, cols: ['m3'] }] });
     window.grid.focusCell(window.grid.getRows().rows.findIndex((r) => r?.kind === 'record' && r.id === ids[0]), 1);
   }, picked);
   await frames(tab);
@@ -176,7 +176,7 @@ test('Delete reads an empty value through the column parse, as a paste of an emp
   const codes = () => tab.evaluate(() => [0, 1].map((id) => window.store.get(id).region));
   const before = await codes();
   await tab.evaluate(() => {
-    window.grid.setSelection({ rows: [], anchor: null, ranges: [{ rows: [0, 1], cols: ['code'] }] });
+    window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: [0, 1], cols: ['code'] }] });
     window.grid.focusCell(window.grid.getRows().rows.findIndex((r) => r?.kind === 'record' && r.id === 0), 1);
   });
   await frames(tab);

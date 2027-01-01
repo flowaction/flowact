@@ -127,7 +127,7 @@ test('a resize writes the duration from the new end and moves successors', () =>
 });
 
 test('a resize that puts the end before the start is refused with end-before-start, in preview and commit', () => {
-  const refused = (e: unknown) => e instanceof ScheduleRefusal && e.reason.kind === 'end-before-start' && e.reason.tasks.join() === 'A';
+  const refused = (e: unknown) => e instanceof ScheduleRefusal && e.refusal.kind === 'end-before-start' && e.refusal.tasks.join() === 'A';
   const { store, auto } = chain();
   const before = snapshot(store);
   const early = (d: Pick<Draft<Rec>, 'get' | 'update'>) => d.update('A', { end: d.get('A')!.start! - 60 });
@@ -157,7 +157,7 @@ test('an edit that creates a cycle is refused and the store is unchanged', () =>
     () => store.transact((d) => d.update('A', { preds: [{ source: 'C', type: 'SS' }] })),
     (e) => ((refusal = e), e instanceof ScheduleRefusal),
   );
-  const reason = (refusal as ScheduleRefusal).reason;
+  const reason = (refusal as ScheduleRefusal).refusal;
   assert.equal(reason.kind, 'cycle');
   assert.deepEqual(reason.kind === 'cycle' && new Set(reason.cycles[0]!.tasks), new Set(['A', 'B', 'C']));
   assert.deepEqual(snapshot(store), before);
@@ -172,7 +172,7 @@ test('an edit that adds a conflict is refused; one that keeps an existing confli
   const before = snapshot(store);
   assert.throws(
     () => store.transact((d) => d.update('A', { start: at(11, 3, 8) })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts[0]!.task === 'C' && e.reason.conflicts[0]!.violated.kind === 'constraint',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts[0]!.task === 'C' && e.refusal.conflicts[0]!.violated.kind === 'constraint',
   );
   assert.deepEqual(snapshot(store), before);
   const accepting = chain({ onConflict: 'accept' }, fnlt).store;
@@ -270,7 +270,7 @@ test('refuse commits a milestone that meets its FNLT at the finish it follows, a
   const before = snapshot(store);
   assert.throws(
     () => store.transact((d) => d.update('A', { duration: 2 * D + 1 })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts.map((c) => c.task).join() === 'M',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts.map((c) => c.task).join() === 'M',
   );
   assert.deepEqual(snapshot(store), before);
 });
@@ -284,7 +284,7 @@ test('reordering or removing predecessors keeps a conflict that does not grow', 
   assert.deepEqual(store.get('C')!.preds, [{ source: 'B' }], 'removing another predecessor commits');
   assert.throws(
     () => store.transact((d) => d.update('C', { preds: [{ source: 'B', type: 'SS', lag: 2 * D }] })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict',
     'an SS link with a two-day lag ends C later than the FS link did, so the conflict grows',
   );
 });
@@ -294,7 +294,7 @@ test('a duplicate link with a longer lag makes the conflict worse; an exact dupl
   store.transact((d) => d.update('C', { constraint: { type: 'FNLT', date: at(11, 4, 17) as Minute } }), { origin: 'load' });
   assert.throws(
     () => store.transact((d) => d.update('C', { preds: [{ source: 'B' }, { source: 'B', lag: D }] })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts.some((c) => c.by.kind === 'link' && c.by.link === 'C:1'),
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts.some((c) => c.by.kind === 'link' && c.by.link === 'C:1'),
   );
   store.transact((d) => d.update('C', { preds: [{ source: 'B' }, { source: 'B' }] }));
   assert.equal(store.get('C')!.preds!.length, 2, 'an exact duplicate binds no later than the link it repeats, so the conflict stays the same size');
@@ -320,13 +320,13 @@ test('removing, reordering or repeating links keeps a conflict that does not gro
   store.transact((d) => d.update('C', { preds: [B, late], constraint: { type: 'FNLT', date: at(11, 4, 17) as Minute } }), { origin: 'load' });
   assert.throws(
     () => store.transact((d) => d.update('C', { preds: [B, { source: 'B', lag: 2 * D }] })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict',
     'a longer lag on the binding link makes the conflict grow',
   );
   store.transact((d) => d.update('C', { preds: [B, { source: 'D' }] }), { origin: 'load' });
   assert.throws(
     () => store.transact((d) => d.update('D', { start: at(11, 6, 8) })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts.some((c) => c.by.kind === 'link' && c.by.link === 'C:1'),
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts.some((c) => c.by.kind === 'link' && c.by.link === 'C:1'),
     'a link the task already had binds it later because its source moved, so the conflict grows',
   );
 });
@@ -339,7 +339,7 @@ test('a conflict is compared by task and broken bound, and refused only when it 
     return store;
   };
   const refused = (store: Store<Rec>, write: (d: Draft<Rec>) => void, message: string, task = 'C') =>
-    assert.throws(() => store.transact(write), (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts.map((c) => c.task).join() === task, message);
+    assert.throws(() => store.transact(write), (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts.map((c) => c.task).join() === task, message);
 
   let store = loaded([{ source: 'B', lag: D }]);
   store.transact((d) => d.update('C', { preds: [{ source: 'B', lag: D / 2 }] }));
@@ -376,7 +376,7 @@ test('moving a conflicted task to a calendar that grows the conflict in real tim
   store.transact((d) => d.update('C', { constraint: tuesdayDeadline, calendar: 'all-day' }), { origin: 'load' });
   assert.throws(
     () => store.transact((d) => d.update('C', ({ calendar: _, ...rest }) => rest)),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'conflict' && e.reason.conflicts.map((c) => c.task).join() === 'C',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'conflict' && e.refusal.conflicts.map((c) => c.task).join() === 'C',
     'back on the office calendar C ends 16 hours later past its deadline, so the conflict grows',
   );
 });
@@ -435,7 +435,7 @@ test('preview equals the committed result for random drags, resizes and new link
       const preview: Preview = auto.preview(write);
       const before = new Map(store.ids().map((x) => [x, store.get(x)]));
       if (!preview.ok) {
-        assert.throws(() => store.transact(write), (err) => err instanceof ScheduleRefusal && err.reason.kind === preview.refusal.kind, label);
+        assert.throws(() => store.transact(write), (err) => err instanceof ScheduleRefusal && err.refusal.kind === preview.refusal.kind, label);
         assert.deepEqual(new Map(store.ids().map((x) => [x, store.get(x)])), before, `${label}: refused edit left the store unchanged`);
         seen[preview.refusal.kind === 'cycle' ? 'cycles' : 'conflicts']++;
         continue;
@@ -656,7 +656,7 @@ test('an edit that leaves a task no working time is refused with no-working-time
     const version = store.version;
     assert.throws(
       () => store.transact(write),
-      (err) => err instanceof ScheduleRefusal && err.message === 'Not saved: the task would have no working time' && err.reason.kind === 'no-working-time',
+      (err) => err instanceof ScheduleRefusal && err.message === 'Not saved: the task would have no working time' && err.refusal.kind === 'no-working-time',
     );
     assert.deepEqual(snapshot(store), before, 'store unchanged');
     assert.equal(store.version, version, 'version unchanged');
@@ -826,7 +826,7 @@ test('an edit that puts a childless summary end before its start is refused with
   const auto = autoSchedule(store, fields, { project: { start: at(11, 2, 8) }, calendar: office });
   const before = snapshot(store);
   const refused = { ok: false, refusal: { kind: 'end-before-start', tasks: ['E'] } };
-  const isRefused = (err: unknown) => err instanceof ScheduleRefusal && (assert.deepEqual(err.reason, refused.refusal), true);
+  const isRefused = (err: unknown) => err instanceof ScheduleRefusal && (assert.deepEqual(err.refusal, refused.refusal), true);
   for (const edit of [{ end: at(11, 2, 17) }, { start: at(11, 6, 8) }, { start: at(11, 6, 8), end: at(11, 5, 8) }]) {
     assert.deepEqual(auto.preview((d) => d.update('E', edit)), refused, JSON.stringify(edit));
     assert.throws(() => store.transact((d) => d.update('E', edit)), isRefused, JSON.stringify(edit));
@@ -938,7 +938,7 @@ test('a task with only a start is unscheduled: its edit writes only the start, a
 test('a record with one date given the other before it is refused by name', () => {
   const store = make([{ id: 'S', start: at(11, 10, 8) }, { id: 'E', end: at(11, 4, 17) }]);
   autoSchedule(store, fields, { project: { start: at(11, 2, 8) }, calendar: office });
-  const refusedFor = (id: string) => (err: unknown) => err instanceof ScheduleRefusal && (assert.deepEqual(err.reason, { kind: 'end-before-start', tasks: [id] }), true);
+  const refusedFor = (id: string) => (err: unknown) => err instanceof ScheduleRefusal && (assert.deepEqual(err.refusal, { kind: 'end-before-start', tasks: [id] }), true);
   assert.throws(() => store.transact((d) => d.update('S', { end: at(11, 9, 17) })), refusedFor('S'));
   assert.throws(() => store.transact((d) => d.update('E', { start: at(11, 5, 8) })), refusedFor('E'));
 });
@@ -1047,7 +1047,7 @@ test('a finished task is not moved by its predecessor, and moving it by hand is 
     () => store.transact((d) => d.update('B', { start: at(12, 9, 8), end: at(12, 9, 17) })),
     (e) => ((refusal = e), e instanceof ScheduleRefusal),
   );
-  assert.deepEqual((refusal as ScheduleRefusal).reason, { kind: 'actual', tasks: ['B'] });
+  assert.deepEqual((refusal as ScheduleRefusal).refusal, { kind: 'actual', tasks: ['B'] });
   assert.equal(store.version, version, 'the refused edit wrote nothing');
   store.transact((d) => d.update('B', { actualEnd: at(12, 9, 17) }));
   assert.deepEqual([store.get('B')!.end, store.get('B')!.duration], [at(12, 9, 17), 2 * D], 'a later actual end is the end, and the duration is the work between the actual dates');
@@ -1074,7 +1074,7 @@ test('an actual end before the actual start is refused, like an end before a sta
   const version = store.version;
   assert.throws(
     () => store.transact((d) => d.update('B', { actualEnd: at(12, 7, 17) })),
-    (e) => e instanceof ScheduleRefusal && e.reason.kind === 'end-before-start' && e.reason.tasks.join() === 'B',
+    (e) => e instanceof ScheduleRefusal && e.refusal.kind === 'end-before-start' && e.refusal.tasks.join() === 'B',
   );
   assert.equal(store.version, version);
 });

@@ -60,8 +60,8 @@ const LONG_HEADER: Record<string, string> = {
 };
 
 export const columns: readonly ColumnDef<Item>[] = [
-  { id: 'name', header: 'Name', value: (r) => r.name, width: 180, pin: 'left', set: (r, v) => ({ ...r, name: str(v) }) },
-  { id: 'id', header: 'ID', value: (r) => r.id, width: 80, pin: 'left', align: 'end', type: 'number' },
+  { id: 'name', header: 'Name', value: (r) => r.name, width: 180, pin: 'start', set: (r, v) => ({ ...r, name: str(v) }) },
+  { id: 'id', header: 'ID', value: (r) => r.id, width: 80, pin: 'start', align: 'end', type: 'number' },
   { id: 'region', header: 'Region', value: (r) => r.region, width: 110, type: 'set', options: REGIONS, set: (r, v) => ({ ...r, region: str(v) }) },
   ...Array.from({ length: METRICS }, (_, j): ColumnDef<Item> => ({
     id: `m${j + 1}`,

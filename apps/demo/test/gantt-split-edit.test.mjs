@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createStore } from '../../../packages/data/src/index.ts';
-import { formatDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
+import { formatWorkDuration, formatMinute } from '../../../packages/gantt/src/index.ts';
 import { autoSchedule } from '../../../packages/scheduling/src/index.ts';
 import { shiftWork } from '../../../packages/gantt/src/edit.ts';
 import { roundTo } from '../../../packages/timeline/src/index.ts';
@@ -311,7 +311,7 @@ const active = (tab) =>
     const a = document.activeElement;
     return { cls: a.className, id: a.dataset.id ?? a.parentElement?.dataset.id ?? null, label: a.getAttribute('aria-label') };
   });
-const segmentName = (k, n, p) => `Segment ${k} of ${n}, start ${formatMinute(p.start)}, end ${formatMinute(p.end)}, duration ${formatDuration(work(p))}`;
+const segmentName = (k, n, p) => `Segment ${k} of ${n}, start ${formatMinute(p.start)}, end ${formatMinute(p.end)}, duration ${formatWorkDuration(work(p))}`;
 const onSegment = (k, n, p) => ({ cls: 'fs-gantt-segment', id: SPLIT, label: segmentName(k, n, p) });
 const onBar = async (tab, id) => ({ cls: 'fs-gantt-bar', id, label: await tab.locator(`.fs-gantt-bar[data-id="${id}"]`).getAttribute('aria-label') });
 async function press(tab, ...keys) {

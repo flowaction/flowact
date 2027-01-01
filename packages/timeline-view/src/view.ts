@@ -207,14 +207,14 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
   /**
    * Draws the built-in toolbar. Default true. False leaves out its navigation and preset controls, for an app that
    * draws its own with its UI kit and drives the view through `today`, `previous`, `next`, `setPreset`, `setDate` and
-   * `rangeTitle`. The range title stays in the DOM as the grid's accessible name, hidden from the screen, and the
+   * `getRangeTitle()`. The range title stays in the DOM as the grid's accessible name, hidden from the screen, and the
    * loading, error and Retry line still shows: no option replaces it. Read when the view is created.
    */
   readonly toolbar?: boolean;
   readonly label?: string;
   readonly messages?: Partial<TimelineViewMessages>;
   /** Replaces some or all of the texts of the editor's time inputs (`@flowact/time-editor` `DEFAULT_MESSAGES`). */
-  readonly timeMessages?: Partial<TimeEditorMessages>;
+  readonly timeEditorMessages?: Partial<TimeEditorMessages>;
   /**
    * Adds a date grid to the editor's date and date-and-time inputs: pass `dateGrid` from `@flowact/time-editor`. The grid
    * shows `locale`, `calendarSystem` and `weekStart`. Default: none, so its code is left out of a bundle that does not import it.
@@ -288,15 +288,15 @@ export interface TimelineCalendars {
 /** The options `TimelineView.update` changes on a view already on screen. */
 export type TimelineViewUpdate = { readonly [K in 'hideNonWorking']?: TimelineViewOptions<unknown>[K] | undefined };
 
-export interface TimelineView {
-  readonly preset: TimelinePreset;
-  readonly date: WallTime;
-  readonly range: WallRange;
+export interface TimelineView<R = unknown> {
+  getPreset(): TimelinePreset;
+  getDate(): WallTime;
+  getRange(): WallRange;
   /**
    * The toolbar's range title as it reads now, such as `March 2026`: what an app that hides the toolbar draws in its
    * own. Read it again after each call that moves the preset or the date, which it follows at once.
    */
-  readonly rangeTitle: string;
+  getRangeTitle(): string;
   /**
    * Applies `next` and draws the view again, keeping its scroll and focus: what an app that toggles `hideNonWorking`,
    * or whose `title` or `tooltip` now answers differently, needs. With no argument it only draws again. A key `next`
@@ -319,7 +319,7 @@ export interface TimelineView {
    * counted again. Focus on an item that goes moves to the grid, and on a list entry to the first one left, and a drag or keyboard
    * move of a record that goes ends without a write.
    */
-  setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+  setFilter(filter: ((record: R) => boolean) | undefined): void;
   /** The selected records, as the view holds them: what the last `onSelectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -658,11 +658,12 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, classN
  * A lane timeline over a day, a week, a month, or a quarter: a row per lane of `lanes` after a "None" row, the records'
  * items placed in their lanes and stacked in rows where they overlap.
  */
-export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView {
+export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView<R> {
   const doc = container.ownerDocument;
   // Default control tokens on the document (a preset on any element wins), then the primitives, then this view's rules.
   adoptStyle(doc.documentElement, TOKENS_CSS);
   for (const css of [BASE_CSS, TABS_CSS, FIELD_CSS, SURFACE_CSS, MENU_CSS, STYLE, ICON_STYLE]) adoptStyle(container, css);
+  if ('timeMessages' in options) throw new TypeError('timeMessages is now timeEditorMessages');
   const maxStack = options.maxStack ?? 3;
   if (!(Number.isInteger(maxStack) && maxStack > 0)) throw new RangeError(`maxStack must be a positive integer: ${maxStack}`);
   const defaultDuration = options.defaultDuration ?? 1440;
@@ -2376,7 +2377,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // One input for a record that has one of the two values alone, or has no end field; a range for the rest.
     const has = (t: TimeField<R> | undefined): boolean => !!t && t.read(record, zone) != null;
     const single = !fields.end ? 'start' : has(fields.start) === has(fields.end) ? undefined : has(fields.start) ? 'start' : 'end';
-    const times = { label: dateOnly ? msgs.dateField : msgs.timeField, zone, calendar, dateGrid: options.dateGrid, segmentedInput: options.segmentedInput, locale: options.locale, hourCycle: options.hourCycle, calendarSystem, weekStart, dateOnly, ...(options.timeMessages && { messages: options.timeMessages }) };
+    const times = { label: dateOnly ? msgs.dateField : msgs.timeField, zone, calendar, dateGrid: options.dateGrid, segmentedInput: options.segmentedInput, locale: options.locale, hourCycle: options.hourCycle, calendarSystem, weekStart, dateOnly, ...(options.timeEditorMessages && { messages: options.timeEditorMessages }) };
     const slot = el(doc, 'div');
     body.append(slot);
     const range = single ? createPlainTimeEditor(slot, { ...times, value: shown(item.times[single], single === 'end') }) : createPlainRangeEditor(slot, { ...times, start: shown(item.times.start, false), end: shown(item.times.end, true) });
@@ -2761,25 +2762,17 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     options.onPresetChange?.(preset);
     if (date !== before) options.onDateChange?.(date);
   }
-  const view: TimelineView = {
+  const view: TimelineView<R> = {
     update(next) {
       // The cast: with `exactOptionalPropertyTypes` an explicit undefined is not an absent key. Here it is the
       // option's default, which is what a caller holding no value for the key passes; an absent key keeps the value.
       if (next) options = { ...options, ...next } as typeof options;
       render();
     },
-    get preset() {
-      return preset;
-    },
-    get date() {
-      return date;
-    },
-    get range() {
-      return range;
-    },
-    get rangeTitle() {
-      return title.textContent ?? '';
-    },
+    getPreset: () => preset,
+    getDate: () => date,
+    getRange: () => range,
+    getRangeTitle: () => title.textContent ?? '',
     setPreset: (p) => showPreset(p),
     setDate: (d) => go(d),
     setCalendars(next) {
@@ -2798,9 +2791,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
       cancel();
       render();
     },
-    setFilter(given) {
-      // The view's type does not name its record type, as its other methods take none.
-      const next = given as typeof filter;
+    setFilter(next) {
       if (next === filter) return;
       filter = next;
       if (stacked) stacked = { ...stacked, items: passing(stacked.all), rowsAt: undefined, rows: [] };

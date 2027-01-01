@@ -21,7 +21,7 @@ export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<Tim
   readonly renderTooltip?: (ctx: TimelineViewTooltipContext<R>) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly ref?: Ref<TimelineEngine>;
+  readonly ref?: Ref<TimelineEngine<R>>;
 }
 
 const CREATE = keysOf(TIMELINE_VIEW, 'recreate');
@@ -30,7 +30,7 @@ const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 
 export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<TimelineEngine | null>(null);
+  const engine = useRef<TimelineEngine<R> | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
@@ -72,15 +72,15 @@ export function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewPro
     };
   }, recreate);
 
-  useImperativeHandle(props.ref, () => engine.current as TimelineEngine, recreate);
+  useImperativeHandle(props.ref, () => engine.current as TimelineEngine<R>, recreate);
 
   useLayoutEffect(() => {
     const view = engine.current;
     const a = applied.current;
     if (!view) return;
     // A prop that follows the user's navigation through onPresetChange or onDateChange is already shown.
-    if (props.preset !== a.preset && props.preset !== undefined && props.preset !== view.preset) view.setPreset(props.preset);
-    if (props.date !== a.date && props.date !== undefined && props.date !== view.date) view.setDate(props.date);
+    if (props.preset !== a.preset && props.preset !== undefined && props.preset !== view.getPreset()) view.setPreset(props.preset);
+    if (props.date !== a.date && props.date !== undefined && props.date !== view.getDate()) view.setDate(props.date);
     if (props.selection !== a.selection && props.selection) view.setSelection(props.selection);
     applied.current = { preset: props.preset, date: props.date, selection: props.selection };
     // Every render, as a render that builds the same calendar again passes a new object; the view reads what it holds.

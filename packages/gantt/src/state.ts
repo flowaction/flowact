@@ -66,5 +66,5 @@ export type GanttState<R> = readonly [
   status: { of(id: Id): Minute | null; runs(from: number, to: number): readonly StatusRun[] },
 ];
 
-/** Registered by `createGantt`. A Gantt does not carry its record type, so its records read as unknown. */
+/** Registered by `createGantt`. The records read as unknown: one map holds every Gantt. */
 export const STATE = new WeakMap<Gantt, () => GanttState<unknown>>();

@@ -2,7 +2,7 @@ import type { Id, Scalar, Store } from '@flowact/data';
 import type { ColumnDef } from '@flowact/grid';
 import { readField, writeField, type LinkType, type Predecessor } from '@flowact/scheduling';
 import { formatLag, lagOf, parseLag, type LagText } from '@flowact/time-editor';
-import { findPath, type EditRefusal } from './edit.ts';
+import { findPath, type GanttRefusal } from './edit.ts';
 import { DEFAULT_MESSAGES, type GanttMessages } from './messages.ts';
 import { type GanttFields, type UnloadedReader } from './tasks.ts';
 import { wbsCodes } from './wbs.ts';
@@ -50,10 +50,10 @@ export interface PredecessorColumnOptions {
 
 /** A predecessor edit the column refuses; the Gantt shows it with `messages.refused`. */
 export class EditRefused extends Error {
-  readonly reason: EditRefusal;
-  constructor(reason: EditRefusal) {
-    super(DEFAULT_MESSAGES.refused(reason, String));
-    this.reason = reason;
+  readonly refusal: GanttRefusal;
+  constructor(refusal: GanttRefusal) {
+    super(DEFAULT_MESSAGES.refused(refusal, String));
+    this.refusal = refusal;
   }
 }
 

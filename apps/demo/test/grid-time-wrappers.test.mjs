@@ -1,7 +1,7 @@
 // One time column scenario on grid-time.html, which uses
 // grid-time-setup.ts. The browser runs in Asia/Seoul and the grid's zone is America/Los_Angeles. The page must
 // show the cell text in that zone and store the values after the same edits. A `zone` prop change on the
-// React, Vue, Angular, and Svelte pages must show and write the times in the new zone, with one grid, and a `timeMessages` prop change must show
+// React, Vue, Angular, and Svelte pages must show and write the times in the new zone, with one grid, and a `timeEditorMessages` prop change must show
 // its texts in the next time cell editor.
 // Builds the demo into a temp dir. Needs Chrome (CHROME_PATH or the macOS default).
 import assert from 'node:assert/strict';
@@ -115,7 +115,7 @@ for (const fw of WRAPPERS) {
     await tab.done();
   });
 
-  test(`${fw}: a new timeMessages prop shows its texts in the next time cell editor, with one grid`, { skip }, async () => {
+  test(`${fw}: a new timeEditorMessages prop shows its texts in the next time cell editor, with one grid`, { skip }, async () => {
     const tab = await open(fw);
     const zoneText = async () => {
       await tab.evaluate((d) => window.grid.focusCell(0, d), ORDER.indexOf('created'));
@@ -125,7 +125,7 @@ for (const fw of WRAPPERS) {
       return shown;
     };
     assert.match(await zoneText(), /^America\/Los_Angeles \(UTC/, 'default text');
-    await tab.evaluate(() => window.demo.timeMessages({ zone: (name) => `In ${name}` }));
+    await tab.evaluate(() => window.demo.timeEditorMessages({ zone: (name) => `In ${name}` }));
     await frames(tab);
     assert.equal(await zoneText(), 'In America/Los_Angeles');
     assert.equal(await tab.$$eval('.fs-grid', (g) => g.length), 1, 'one grid');

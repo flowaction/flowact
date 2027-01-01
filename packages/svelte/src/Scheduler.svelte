@@ -16,13 +16,13 @@
 
   const props: SchedulerProps<R, U> = $props();
   const context = getAllContexts();
-  let current: SchedulerEngine | null = null;
+  let current: SchedulerEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   // `groups` goes in by the parts that recreate the scheduler: all but `onHiddenChange`.
   let kept: readonly unknown[] = [];
   const remake = $derived.by(() => (kept = keep(kept, [...CREATE.flatMap((k): unknown[] => (k === 'groups' ? [props.groups?.field, props.groups?.list, props.groups?.hidden, props.groups?.color] : [props[k]])), ...given(props, LIVE)])));
 
-  export function engine(): SchedulerEngine | null {
+  export function engine(): SchedulerEngine<R> | null {
     return current;
   }
 
@@ -52,8 +52,8 @@
     // One draw for a render that passed a new inline `title`, `create`, `now` or `blocked`; none for any other render.
     watch(() => LIVE.map((k) => props[k]), () => scheduler.update());
     // A prop that follows the user's navigation through onViewChange or onDateChange is already shown.
-    watch(() => props.view, (v) => v !== undefined && v !== scheduler.view && scheduler.setView(v));
-    watch(() => props.date, (d) => d !== undefined && d !== scheduler.date && scheduler.setDate(d));
+    watch(() => props.view, (v) => v !== undefined && v !== scheduler.getView() && scheduler.setView(v));
+    watch(() => props.date, (d) => d !== undefined && d !== scheduler.getDate() && scheduler.setDate(d));
     watch(() => props.selection, (ids) => ids && scheduler.setSelection(ids));
     watch(() => props.collapsed, (c) => c && scheduler.setCollapsed(c));
     watch(() => props.filter, (f) => scheduler.setFilter(f));

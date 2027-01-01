@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { workUnits } from '@flowact/time';
 import { parseDuration } from '@flowact/time-editor';
-import { DEFAULT_MESSAGES, formatDecimalDuration, formatDuration } from '../src/index.ts';
+import { DEFAULT_MESSAGES, formatDecimalDuration, formatWorkDuration } from '../src/index.ts';
 
 const readBack = (text: string, hoursPerDay: number): number => Math.round(workUnits({ hoursPerDay, daysPerWeek: 5 }).parse(text.replace(/^-/, '')) as number) * (text.startsWith('-') ? -1 : 1);
 
@@ -34,7 +34,7 @@ test('the text reads back as the same whole minutes for every length up to 30 wo
 });
 
 test('the unit notation stays as it was', () => {
-  assert.deepEqual([0, 61, 487, 720, -90].map((m) => formatDuration(m)), ['0m', '1h 1m', '1d 7m', '1d 4h', '-1h 30m']);
+  assert.deepEqual([0, 61, 487, 720, -90].map((m) => formatWorkDuration(m)), ['0m', '1h 1m', '1d 7m', '1d 4h', '-1h 30m']);
   const bar = { name: 'A', kind: 'task', start: 0, end: 0, duration: 720 } as Parameters<typeof DEFAULT_MESSAGES.bar>[0];
   assert.match(DEFAULT_MESSAGES.bar(bar), /, duration 1d 4h$/);
   assert.deepEqual(DEFAULT_MESSAGES.units, { w: 'w', d: 'd', h: 'h', m: 'm' });
@@ -43,12 +43,12 @@ test('the unit notation stays as it was', () => {
 const WORDS = { w: 'wk', d: 'day', h: 'hr', m: 'min' };
 
 test('both notations write the letters of the message table, and the text reads back with them', () => {
-  assert.deepEqual([0, 61, 487, 720, -90].map((m) => formatDuration(m, 480, WORDS)), ['0min', '1hr 1min', '1day 7min', '1day 4hr', '-1hr 30min']);
+  assert.deepEqual([0, 61, 487, 720, -90].map((m) => formatWorkDuration(m, 480, WORDS)), ['0min', '1hr 1min', '1day 7min', '1day 4hr', '-1hr 30min']);
   assert.deepEqual([720, 487, 0, -240].map((m) => formatDecimalDuration(m, 'd', 480, WORDS)), ['1.5day', '1.015day', '0day', '-0.5day']);
   assert.deepEqual([135, 0].map((m) => formatDecimalDuration(m, 'h', 480, WORDS)), ['2.25hr', '0hr']);
   const basis = { basis: 'work', hoursPerDay: 8, daysPerWeek: 5 } as const;
   const back = (text: string): number => (parseDuration(text.replace(/^-/, ''), basis, WORDS) as number) * (text.startsWith('-') ? -1 : 1);
   for (let m = -480; m <= 30 * 480; m++) {
-    for (const text of [formatDuration(m, 480, WORDS), formatDecimalDuration(m, 'd', 480, WORDS), formatDecimalDuration(m, 'h', 480, WORDS)]) assert.equal(back(text), m, `${m} as ${text}`);
+    for (const text of [formatWorkDuration(m, 480, WORDS), formatDecimalDuration(m, 'd', 480, WORDS), formatDecimalDuration(m, 'h', 480, WORDS)]) assert.equal(back(text), m, `${m} as ${text}`);
   }
 });

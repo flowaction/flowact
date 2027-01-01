@@ -63,7 +63,7 @@ test('the column reads the codes after each store change and writes nothing', ()
   const s = make();
   const col = wbsColumn(s, fields);
   assert.deepEqual([col.id, col.header, col.set], ['wbs', 'WBS', undefined]);
-  assert.equal(wbsColumn(s, fields, 'No.').header, 'No.');
+  assert.equal(wbsColumn(s, fields, { header: 'No.' }).header, 'No.');
   const value = (id: string) => col.value!(s.get(id)!);
   assert.equal(value('211'), '2.1.1');
   const before = JSON.stringify(s.ids().map((id) => s.get(id)));

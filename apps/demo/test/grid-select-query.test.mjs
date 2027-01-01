@@ -71,12 +71,12 @@ const idAt = (tab, i) => tab.evaluate((at) => window.grid.getRows().rows[at]?.id
 test('the header checkbox selects the query itself, and the selection carries no row ids', { skip }, async () => {
   const tab = await open();
   assert.equal(await tab.evaluate(() => document.querySelector('.fs-grid').getAttribute('aria-rowcount')), String(TOTAL + HEAD), 'the grid knows the server total');
-  assert.deepEqual(await shape(tab), { rows: [] }, 'nothing selected is still an id list');
+  assert.deepEqual(await shape(tab), { ids: [] }, 'nothing selected is still an id list');
 
   await clickHead(tab);
   const picked = await shape(tab);
   assert.deepEqual(picked.except, [], 'the whole query, nothing taken out');
-  assert.equal(picked.rowsKey, false, 'no rows at all: code that reads an id list cannot take it for an empty or a partial selection');
+  assert.equal(picked.idsKey, false, 'no rows at all: code that reads an id list cannot take it for an empty or a partial selection');
   assert.deepEqual(picked.query.sort, [], 'the query the app sends the server');
   assert.deepEqual(picked.query.filters, {});
   assert.equal(await live(tab), `${TOTAL} rows selected`, 'the announced count is the query, not the rows received');
@@ -108,7 +108,7 @@ test('taking two rows out of 100,000 gives two exceptions, by pointer and by key
   await tab.keyboard.press('Space');
   const two = await shape(tab);
   assert.deepEqual(two.except, [first, second], 'Space takes the focused row out');
-  assert.equal(two.rowsKey, false);
+  assert.equal(two.idsKey, false);
   assert.equal(await live(tab), `${TOTAL - 2} rows selected`, 'the announced count agrees with the two exceptions');
   assert.match(await headBox(tab), /^- checkbox "Select all rows" \[checked=mixed\]$/, 'rows taken out: mixed');
   const rows = (await drawn(tab)).filter((r) => r.i === 3 || r.i === 5);
@@ -120,7 +120,7 @@ test('taking two rows out of 100,000 gives two exceptions, by pointer and by key
   assert.equal(await live(tab), `${TOTAL - 1} rows selected`);
 
   await clickHead(tab);
-  assert.deepEqual(await shape(tab), { rows: [] }, 'the header checkbox clears the query selection');
+  assert.deepEqual(await shape(tab), { ids: [] }, 'the header checkbox clears the query selection');
   assert.equal(await live(tab), '0 rows selected');
   assert.match(await headBox(tab), /^- checkbox "Select all rows"$/);
   await tab.done();
@@ -145,8 +145,8 @@ test('a new filter clears the query selection and a new sort keeps it with the q
   await tab.keyboard.type('Greenhouse');
   await tab.waitForFunction(() => window.server.log().some((c) => c.query.filters.name && c.answer));
   await settled(tab);
-  assert.deepEqual(await shape(tab), { rows: [] }, 'another filter answers with other records, so the selection goes');
-  assert.deepEqual((await events(tab)).at(-1), { rows: [] });
+  assert.deepEqual(await shape(tab), { ids: [] }, 'another filter answers with other records, so the selection goes');
+  assert.deepEqual((await events(tab)).at(-1), { ids: [] });
   assert.match(await headBox(tab), /^- checkbox "Select all rows"$/);
   assert.equal(await live(tab), '0 rows selected');
   await tab.done();
@@ -163,7 +163,7 @@ test('a total the grid does not know yet is announced as unknown', { skip }, asy
 
 test('a grid that cannot make query selections shows none it is given', { skip }, async () => {
   const tab = await open('?mode=received&initial=query');
-  assert.deepEqual(await shape(tab), { rows: [] }, 'the option is off, so the query selection it was made with is an empty row selection');
+  assert.deepEqual(await shape(tab), { ids: [] }, 'the option is off, so the query selection it was made with is an empty row selection');
   assert.match(await headBox(tab), /^- checkbox "Select all rows"$/);
   const top = await drawn(tab);
   assert.ok(top.length > 0 && top.every((r) => r.selected === 'false' && !r.checked), 'no row is drawn selected');
@@ -174,7 +174,7 @@ test('a query selection given at creation is drawn, and goes when another filter
   const tab = await open('?initial=query');
   const picked = await shape(tab);
   assert.deepEqual(picked.except, [], 'the grid shows the query it was made with');
-  assert.equal(picked.rowsKey, false);
+  assert.equal(picked.idsKey, false);
   const top = await drawn(tab);
   assert.ok(top.length > 0 && top.every((r) => r.selected === 'true' && r.checked), 'every drawn row is selected');
 
@@ -182,7 +182,7 @@ test('a query selection given at creation is drawn, and goes when another filter
   await tab.keyboard.type('Greenhouse');
   await tab.waitForFunction(() => window.server.log().some((c) => c.query.filters.name && c.answer));
   await settled(tab);
-  assert.deepEqual((await events(tab)).at(-1), { rows: [] }, 'another filter answers with other records, so the grid reports the selection gone');
+  assert.deepEqual((await events(tab)).at(-1), { ids: [] }, 'another filter answers with other records, so the grid reports the selection gone');
   await tab.done();
 });
 
@@ -197,10 +197,10 @@ test('a query selection for another query is taken as an empty row selection', {
   await tab.keyboard.type('Greenhouse');
   await tab.waitForFunction(() => window.server.log().some((c) => c.query.filters.name && c.answer));
   await settled(tab);
-  assert.deepEqual(await shape(tab), { rows: [] }, 'the filter cleared it');
+  assert.deepEqual(await shape(tab), { ids: [] }, 'the filter cleared it');
 
   await tab.evaluate((s) => window.grid.setSelection({ all: { query: s.query, except: s.except }, anchor: null, ranges: [] }), stale);
-  assert.deepEqual(await shape(tab), { rows: [] }, 'putting the old selection back names records this query does not answer, so the grid takes none of it');
+  assert.deepEqual(await shape(tab), { ids: [] }, 'putting the old selection back names records this query does not answer, so the grid takes none of it');
   const rows = await drawn(tab);
   assert.ok(rows.length > 0 && rows.every((r) => r.selected === 'false' && !r.checked), 'no row is drawn selected');
   assert.match(await headBox(tab), /^- checkbox "Select all rows"$/);

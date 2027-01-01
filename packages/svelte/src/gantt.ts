@@ -34,9 +34,9 @@ export function snippetTooltip(snippet: Snippet<[GanttTooltipContext<AnyRecord>]
   };
 }
 
-export interface GanttExports {
+export interface GanttExports<R = AnyRecord> {
   /** The Gantt instance, from the first effect run until destroy. */
-  engine(): GanttEngine | null;
+  engine(): GanttEngine<R> | null;
 }
 
 export const CREATE = [...keysOf(GANTT, 'recreate'), 'cells'] as const;

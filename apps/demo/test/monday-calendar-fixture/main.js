@@ -52,7 +52,7 @@ if (c.startsWith('resource-')) {
     ...(c === 'resource' && { calendars, resources }),
     zone: 'UTC',
     project: { start: minuteFromCivil({ year: 2026, month: 11, day: 30 }) },
-    today: null,
+    today: false,
     label: 'Items',
     gridWidth: 260,
     columns: [{ id: 'name', header: 'Name', value: title, width: 200 }],

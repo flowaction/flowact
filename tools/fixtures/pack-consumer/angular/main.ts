@@ -5,7 +5,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { Grid, GridCell, Kanban, KanbanCard } from '@flowact/angular';
 import { createStore } from '@flowact/data';
 import type { ColumnDef } from '@flowact/grid';
-import { evenKeys, type ColumnDef as BoardColumnDef } from '@flowact/kanban';
+import { evenKeys, type KanbanColumn } from '@flowact/kanban';
 
 interface Item {
   readonly id: number;
@@ -50,7 +50,7 @@ class App {
     getId: (r) => r.id,
     records: ORDER.map((order, id) => ({ id, title: `task ${id}`, status: id % 2 ? 'done' : 'todo', order })),
   });
-  readonly board: readonly BoardColumnDef[] = [
+  readonly board: readonly KanbanColumn[] = [
     { id: 'todo', label: 'To do' },
     { id: 'done', label: 'Done' },
   ];

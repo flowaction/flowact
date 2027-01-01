@@ -81,8 +81,10 @@ export interface ChartOptions<R> {
   readonly messages?: Partial<ChartMessages>;
   /** Replaces the data table toggle's `chevron-right` (turned down when open) with SVG path data or markup. */
   readonly icons?: IconMap;
-  /** Where the today line is drawn, on the wall clock in `zone`. Default: now in `zone` at creation. Null hides it. */
-  readonly today?: WallTime | null;
+  /** The current wall time, for the today line. Read again each minute. Default: the clock, in `zone`. */
+  readonly now?: () => WallTime;
+  /** `false` hides the today line. Default: true. */
+  readonly today?: boolean;
   /** Reference areas, such as the periods records are grouped in. Drawn where they meet the axis; they never widen it. */
   readonly areas?: readonly ChartRange[];
   /**
@@ -224,7 +226,10 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
   const written = (v: TimeValue): string => (v.dateOnly ? day : dayTime).format(v.wall);
   /** A range's ends as text: its first and last day when both edges are midnight, else its start and the end it leaves out. */
   const ends = (r: WallRange): [string, string] => (r.from % DAY === 0 && r.to % DAY === 0 ? [day.format(r.from), day.format(r.to - DAY)] : [dayTime.format(r.from), dayTime.format(r.to)]);
-  const today = options.today === undefined ? isoDateTime.parse(new Date().toISOString(), zone)!.wall : options.today;
+  const { today: marked = true, now } = options;
+  if (typeof marked !== 'boolean') throw new TypeError('today is true or false: pass the time as now: () => time');
+  const readToday = (): WallTime => (now ? now() : isoDateTime.parse(new Date().toISOString(), zone)!.wall);
+  let today = marked ? readToday() : null;
   let areas = checked(options.areas ?? [], 'area');
   let buttons = checked(options.rangeButtons ?? [], 'rangeButtons');
   /** The pressed button's range, which the axis shows instead of the values' days. */
@@ -1015,6 +1020,12 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
   draw();
   const resize = new ResizeObserver(draw);
   resize.observe(plot);
+  const tick = marked && setInterval(() => {
+    const was = today;
+    today = readToday();
+    const on = (t: WallTime | null): boolean => !!frame && t !== null && frame.axis.from <= t && t < frame.axis.to;
+    if (today !== was && (on(was) || on(today))) draw();
+  }, 60_000);
   const unTheme = onThemeChange(container, draw);
   let destroyed = false;
   const chart: Chart<R> = {
@@ -1041,6 +1052,7 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      if (tick) clearInterval(tick);
       resize.disconnect();
       unTheme();
       root.remove();

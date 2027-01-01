@@ -60,7 +60,7 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
   latest.current = props;
   const portals = usePortals();
   /** What the board shows now, so a render applies only the props that changed. */
-  const applied = useRef({ columns: props.columns, lanes: props.lanes, filter: props.filter, sort: props.sort, cardHeight: props.cardHeight, selection: props.selection });
+  const applied = useRef({ columns: props.columns, lanes: props.lanes, filter: props.filter, sort: props.sort, cardHeight: props.cardHeight, selection: props.selection, collapsed: props.collapsed });
   /** The `update` and `live` props as the board last read them, so a render that changed none asks it for nothing. */
   const live = useRef([...UPDATE.map((k) => props[k]), ...LIVE.map((k) => props[k])] as readonly unknown[]);
   const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
@@ -79,14 +79,14 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
       onDragCancel: (e) => latest.current.onDragCancel?.(e),
       onMove: (e) => latest.current.onMove?.(e),
       onMoveRefused: (e) => latest.current.onMoveRefused?.(e),
-      onCollapseChange: (e) => latest.current.onCollapseChange?.(e),
+      onCollapsedChange: (e) => latest.current.onCollapsedChange?.(e),
       card: (el) => ({
         update: (record, index) => portals.set(el, () => latest.current.renderCard(record, index)),
         flush: portals.flush,
         destroy: () => portals.delete(el),
       }),
     });
-    applied.current = { columns: options.columns, lanes: options.lanes, filter: options.filter, sort: options.sort, cardHeight: options.cardHeight, selection: options.selection };
+    applied.current = { columns: options.columns, lanes: options.lanes, filter: options.filter, sort: options.sort, cardHeight: options.cardHeight, selection: options.selection, collapsed: options.collapsed };
     engine.current = board;
     return () => {
       engine.current = null;
@@ -107,7 +107,8 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
     if (props.sort !== a.sort) board.setSort(props.sort ?? null);
     if (props.cardHeight !== a.cardHeight) board.setCardHeight(props.cardHeight);
     if (props.selection && props.selection !== a.selection) board.setSelection(props.selection);
-    applied.current = { columns: props.columns, lanes: props.lanes, filter: props.filter, sort: props.sort, cardHeight: props.cardHeight, selection: props.selection };
+    if (props.collapsed && props.collapsed !== a.collapsed) board.setCollapsed(props.collapsed);
+    applied.current = { columns: props.columns, lanes: props.lanes, filter: props.filter, sort: props.sort, cardHeight: props.cardHeight, selection: props.selection, collapsed: props.collapsed };
     // One draw for a render that toggled an option or passed a new inline function; none for any other render.
     const next = [...UPDATE.map((k) => props[k]), ...LIVE.map((k) => props[k])] as readonly unknown[];
     if (next.some((v, i) => v !== live.current[i])) board.update(picked(props, UPDATE));

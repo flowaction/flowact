@@ -9,7 +9,7 @@
  */
 import { createStore, type Id, type Relation } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { evenKeys, type CardEditorFactory, type CardField, type ColumnDef, type KanbanCallbacks, type KanbanMessages, type KanbanOptions, type LaneDef } from '@flowact/kanban';
+import { evenKeys, type CardEditorFactory, type CardField, type KanbanColumn, type KanbanCallbacks, type KanbanCollapsed, type KanbanMessages, type KanbanOptions, type KanbanLane } from '@flowact/kanban';
 import { isoDateTime, isoLocalDateTime, keyField, type WallTime } from '@flowact/time';
 import { listContainer, listPopup } from './dialog-list.ts';
 import { CALENDAR, customMessages, KANBAN, TIME } from './messages.ts';
@@ -142,7 +142,7 @@ export const callbacks: KanbanCallbacks = {
   onDragCancel: record('dragCancel'),
   onMove: record('move'),
   onMoveRefused: record('moveRefused'),
-  onCollapseChange: record('collapseChange'),
+  onCollapsedChange: record('collapsedChange'),
 };
 
 /** What every page passes besides its own data: the selection and open signals of the shared rules. */
@@ -197,10 +197,12 @@ export interface KanbanDemo {
   filter(text: string): void;
   /** Shows these cards as picked, through the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
+  /** Shows exactly these columns and lanes collapsed, through the `collapsed` prop on the wrapper pages. */
+  collapsed(next: KanbanCollapsed): void;
   /** Shows these columns in place of the scenario's. */
-  columns(columns: readonly ColumnDef[]): void;
+  columns(columns: readonly KanbanColumn[]): void;
   /** Shows these lanes in place of the scenario's. */
-  lanes(lanes: readonly LaneDef[]): void;
+  lanes(lanes: readonly KanbanLane[]): void;
   cardHeight(px: number): void;
   /** Orders each cell by these keys, then rank; null by rank alone. */
   sort(keys: TaskSort | null): void;

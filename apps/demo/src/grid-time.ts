@@ -7,5 +7,5 @@ performance.mark('fs:render-start');
 const grid = createGrid(document.getElementById('root') as HTMLElement, options);
 performance.mark('fs:first-render');
 
-exportControl(grid, 'issues');
+exportControl(() => grid, 'issues');
 Object.assign(window, { grid, store, columns: options.columns });

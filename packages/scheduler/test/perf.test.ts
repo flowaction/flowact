@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { timing } from '../../../tools/timing-gate.mjs';
 import type { WallTime } from '@flowact/recurrence';
-import { monthGrid, occurrences, startOfWeek, timeGrid } from '@flowact/scheduler';
+import { monthGrid, eventOccurrences, startOfWeek, timeGrid } from '@flowact/scheduler';
 import { DAY, MINUTE, at, int, pick, prng, source, store, type Ev } from './helpers.ts';
 
 const RULES = ['FREQ=DAILY', 'FREQ=WEEKLY;BYDAY=MO,WE,FR', 'FREQ=WEEKLY;INTERVAL=2', 'FREQ=MONTHLY;BYMONTHDAY=1,15', 'FREQ=MONTHLY;BYDAY=2TU', 'FREQ=DAILY;COUNT=30', 'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261231T000000'];
@@ -40,13 +40,13 @@ for (const back of [28, 180]) {
     const src = source(store(events(back)));
     const week = startOfWeek(at('2026-03-18'));
     const w = median(() => {
-      const occs = occurrences(src, { from: week, to: (week + 7 * DAY) as WallTime });
+      const occs = eventOccurrences(src, { from: week, to: (week + 7 * DAY) as WallTime });
       timeGrid(occs, { start: week, days: 7, minDuration: 15 * MINUTE });
       return occs.length;
     });
     const m = median(() => {
       const first = startOfWeek(at('2026-03-01'));
-      const occs = occurrences(src, { from: first, to: (first + 6 * 7 * DAY) as WallTime });
+      const occs = eventOccurrences(src, { from: first, to: (first + 6 * 7 * DAY) as WallTime });
       monthGrid(occs, { year: 2026, month: 3, maxLanes: 3 });
       return occs.length;
     });

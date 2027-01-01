@@ -47,7 +47,7 @@ const store = createStore<Item>({ getId: (r) => r.id, historyLimit: 20 });
 const scheduler = autoSchedule(store, fields, { project, calendar, zone: ZONE });
 store.transact((d) => records.forEach((r) => d.add(r)), { origin: 'load' });
 
-const ganttOptions: GanttOptions<Item> = { store, fields, calendar, columns, zone: ZONE, project, scheduler, label: 'Items', gridWidth: 400, today: null };
+const ganttOptions: GanttOptions<Item> = { store, fields, calendar, columns, zone: ZONE, project, scheduler, label: 'Items', gridWidth: 400, today: false };
 performance.mark('fs:render-start');
 const gantt = createGantt(document.getElementById('root') as HTMLElement, ganttOptions);
 performance.mark('fs:first-render');

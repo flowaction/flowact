@@ -36,7 +36,7 @@ const zone = 'UTC';
 function grid(ranges: CellRange[], state: ColumnState = normalizeState(columns)) {
   return {
     getRows: () => deriveRows(source, queryOf(columns, state, {}, zone)),
-    getSelection: () => ({ rows: [], anchor: null, ranges }),
+    getSelection: () => ({ ids: [], anchor: null, ranges }),
     getColumnState: () => state,
   };
 }

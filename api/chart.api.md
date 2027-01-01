@@ -157,7 +157,8 @@ export interface ChartOptions<R> {
     readonly label?: string;
     readonly messages?: Partial<ChartMessages>;
     readonly icons?: IconMap;
-    readonly today?: WallTime | null;
+    readonly now?: () => WallTime;
+    readonly today?: boolean;
     readonly areas?: readonly ChartRange[];
     readonly rangeButtons?: readonly ChartRange[];
     readonly zoom?: boolean;

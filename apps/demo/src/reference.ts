@@ -80,7 +80,7 @@ function mount<R>(p: Profile<R>, files: readonly Uint8Array[], history: readonly
     gridWidth: 220,
     zoom: 'week',
     zone,
-    today: null,
+    today: false,
   });
   // No parent: the profiles give no task kind, so a record with children is a task with its own dates, as the Gantt
   // draws it, and a schedule pass refuses a parent that is not a summary.
@@ -210,7 +210,7 @@ function mount<R>(p: Profile<R>, files: readonly Uint8Array[], history: readonly
     locale: 'en-US',
     label: `Records by ${p.column.header.toLowerCase()}`,
     messages: { series: (k) => names.get(k) ?? k },
-    today: null,
+    today: false,
   });
   recorder.subscribe(() => flow.setData(flowData()));
   const counted = () => {

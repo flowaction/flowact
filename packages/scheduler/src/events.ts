@@ -161,7 +161,7 @@ function rule(text: string): Rule {
  * `held` takes the window against the span each event holds (`EventFields.bufferBefore`), so an event whose buffer
  * alone reaches into `window` is listed too; the caller tells them apart by `heldFrom` and `heldTo`. Off by default.
  */
-export function occurrences<R>(source: EventSource<R>, window: WallRange, options?: { readonly held?: boolean }): Occurrence[] {
+export function eventOccurrences<R>(source: EventSource<R>, window: WallRange, options?: { readonly held?: boolean }): Occurrence[] {
   const { records, fields: f } = source;
   const times = eventTimes(source);
   const zone = source.zone ?? localZone();
@@ -254,7 +254,7 @@ export function showsIn<R>(record: R, fields: EventFields<R>, zone: string, wind
       return typeof v === 'function' ? v.bind(t) : v;
     },
   });
-  return occurrences({ records: { ids: () => [0], get: () => record }, fields: counted, zone }, window).length > 0;
+  return eventOccurrences({ records: { ids: () => [0], get: () => record }, fields: counted, zone }, window).length > 0;
 }
 
 /**

@@ -59,7 +59,7 @@ async function open(context) {
 async function load(tab, v) {
   await tab.goto(`${base}/${url(v)}`);
   await tab.waitForFunction(() => window.scheduler && performance.getEntriesByName('fs:first-render').length > 0);
-  const state = await tab.evaluate((drawn) => ({ view: window.scheduler.view, store: window.store.ids().length, drawn: document.querySelectorAll(drawn).length }), v.drawn);
+  const state = await tab.evaluate((drawn) => ({ view: window.scheduler.getView(), store: window.store.ids().length, drawn: document.querySelectorAll(drawn).length }), v.drawn);
   assert.deepEqual({ view: state.view, store: state.store }, { view: v.view, store: N });
   assert.ok(state.drawn > 0, `${v.view}: ${state.drawn} drawn`);
   if (v.view === 'week-agenda') {

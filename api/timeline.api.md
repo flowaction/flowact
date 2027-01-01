@@ -3,6 +3,8 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { type LinkType } from '@flowact/scheduling';
+
 export interface Bar<T, Id> {
     readonly id: Id;
     readonly item: T;
@@ -183,8 +185,6 @@ export interface LinkPreview<Id> {
     readonly y: number;
     readonly over: LinkHandle<Id> | null;
 }
-
-export type LinkType = 'FS' | 'SS' | 'FF' | 'SF';
 
 export interface RoutedLink<L> {
     readonly link: L;

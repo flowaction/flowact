@@ -24,4 +24,4 @@ const demo: ChartDemo = {
   },
   unmount: () => chart.destroy(),
 };
-Object.assign(window, { chart, store, demo });
+Object.assign(window, { chart, store, demo, createChart, chartOptions: options, chartData: data });

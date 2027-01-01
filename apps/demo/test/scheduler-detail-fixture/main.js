@@ -3,7 +3,7 @@
 // says so: `server.calls[i].answer()` or `.fail(message)`.
 import { connect, createStore } from '@flowact/data';
 import { Scheduler as ReactScheduler } from '@flowact/react';
-import { createScheduler, occurrences } from '@flowact/scheduler';
+import { createScheduler, eventOccurrences } from '@flowact/scheduler';
 import { assignmentField } from '@flowact/scheduling';
 import { isoDate, isoDateTime, isoLocalDateTime, keyField } from '@flowact/time';
 import { Scheduler as VueScheduler } from '@flowact/vue';
@@ -26,7 +26,7 @@ const FIELDS = {
 function periodServer(fields) {
   const calls = [];
   const overlapping = (period, zone) => {
-    const ids = new Set(occurrences({ records: server.records, fields, zone }, period).map((o) => o.id));
+    const ids = new Set(eventOccurrences({ records: server.records, fields, zone }, period).map((o) => o.id));
     return [...ids].map((id) => server.records.get(id));
   };
   const server = {

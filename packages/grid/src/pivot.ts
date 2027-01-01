@@ -153,7 +153,7 @@ export interface PivotView {
    */
   place(at: (id: string) => number, left: number, right: number): readonly (readonly PivotBand[])[];
   /**
-   * The view as the grid shows it, for `getSheet`: a row per band row, `shown.bands` merged over their columns, the bold
+   * The view as the grid shows it, for `gridSheet`: a row per band row, `shown.bands` merged over their columns, the bold
    * header row, the body rows in `shown.rows` order with their tree level, and the bold total line. A row header cell
    * holds the line's label; a value cell holds the aggregate as a value, a date column's min or max as a date cell.
    */
@@ -174,7 +174,7 @@ export interface PivotShown {
   /** Column ids in display order. */
   readonly ids: readonly string[];
   readonly widths: readonly number[];
-  /** Left-pinned columns, frozen with the header rows. */
+  /** Start-pinned columns, frozen with the header rows. */
   readonly left: number;
   /** The bands as `place` gave them. */
   readonly bands: readonly (readonly PivotBand[])[];
@@ -208,7 +208,7 @@ export interface PlanContext {
   /** The grid's locale, hour cycle, and calendar system: the labels' text and the calendar of the date cells. */
   readonly text: DateTextOptions;
   readonly loc: LocalText | undefined;
-  /** The grid's `timeMessages.units`: the letters of `duration` values on screen. */
+  /** The grid's `timeEditorMessages.units`: the letters of `duration` values on screen. */
   readonly units?: DurationUnits | undefined;
   /** The px a header cell needs to show `label` whole: a value column is widened to it from 120 px. */
   readonly header?: ((label: string) => number) | undefined;
@@ -478,7 +478,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
     header: msgs.pivotRowHeader(rows.map((a) => a.header)) || msgs.total,
     value: (l) => l.label,
     width: Math.max(VALUE_WIDTH, ...rows.map((a) => a.width)) + INDENT_PX * Math.max(rows.length - 1, 0),
-    pin: 'left',
+    pin: 'start',
     sortValue: (l) => l.order,
     filterable: false,
   };
@@ -569,7 +569,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
           .filter((c) => index.has(c.id))
           .sort((a, b) => index.get(a.id)! - index.get(b.id)!);
         const own = normalizeState(defs, next);
-        return { columns: [...side('left'), ...middle, ...side('right')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
+        return { columns: [...side('start'), ...middle, ...side('end')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
       },
       place(at, left, right) {
         const sideOf = (d: number): number => (d < left ? 0 : d < right ? 1 : 2);

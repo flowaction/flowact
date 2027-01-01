@@ -1,4 +1,4 @@
-/** Grid with time fields, Svelte: the time column pages' options through the Svelte wrapper, with `zone` and `timeMessages` as props. */
+/** Grid with time fields, Svelte: the time column pages' options through the Svelte wrapper, with `zone` and `timeEditorMessages` as props. */
 import { flushSync, mount } from 'svelte';
 import App from './grid-time-svelte.svelte';
 import { store, type GridTimeDemo } from './grid-time-setup.ts';
@@ -14,7 +14,7 @@ const demo: GridTimeDemo = {
     app.setZone(next);
     flushSync();
   },
-  timeMessages: (next) => {
+  timeEditorMessages: (next) => {
     app.setTimeMessages(next);
     flushSync();
   },

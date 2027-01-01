@@ -131,7 +131,7 @@ test('gantt sheet options choose, order and rename columns', { skip, timeout: 12
     };
     const error = (() => {
       try {
-        ganttSheet(gantt, 'xlsx', { columns: [{ id: 'nope' }] });
+        ganttSheet(gantt, { columns: [{ id: 'nope' }] });
       } catch (e) {
         return e.name;
       }
@@ -139,10 +139,10 @@ test('gantt sheet options choose, order and rename columns', { skip, timeout: 12
     return {
       ids,
       plain: ganttSheet(gantt),
-      empty: ganttSheet(gantt, 'xlsx', {}),
-      every: ganttSheet(gantt, 'xlsx', { columns: ids.map((id) => ({ id })) }),
-      pick: ganttSheet(gantt, 'xlsx', { columns: [{ id: 'end', header: 'Finish' }, { id: 'name' }, { id: 'start', format: 'date' }] }),
-      styled: ganttSheet(gantt, 'xlsx', { style }),
+      empty: ganttSheet(gantt, {}),
+      every: ganttSheet(gantt, { columns: ids.map((id) => ({ id })) }),
+      pick: ganttSheet(gantt, { columns: [{ id: 'end', header: 'Finish' }, { id: 'name' }, { id: 'start', format: 'date' }] }),
+      styled: ganttSheet(gantt, { style }),
       tasks: seen.length > 0 && seen.every((r) => store.get(r.id) === r),
       error,
     };
@@ -177,7 +177,7 @@ test('ganttSheet names itself for an unknown column', { skip, timeout: 120_000 }
   const errors = await tab.evaluate(() =>
     [[{ id: 'nope' }], []].map((columns) => {
       try {
-        window.ganttSheet(window.gantt, 'xlsx', { columns });
+        window.ganttSheet(window.gantt, { columns });
         return null;
       } catch (e) {
         return `${e.name}: ${e.message}`;
@@ -195,15 +195,15 @@ test('a RangeError the style callback throws reaches the caller as the same obje
   await tab.waitForFunction(() => window.gantt && performance.getEntriesByName('fs:first-render').length > 0);
   const out = await tab.evaluate(() => {
     class Stop extends RangeError {}
-    const mine = new Stop('getSheet: stop');
+    const mine = new Stop('gridSheet: stop');
     try {
-      window.ganttSheet(window.gantt, 'xlsx', { style: () => { throw mine; } });
+      window.ganttSheet(window.gantt, { style: () => { throw mine; } });
       return 'no throw';
     } catch (e) {
       return { same: e === mine, message: e.message };
     }
   });
-  assert.deepEqual(out, { same: true, message: 'getSheet: stop' });
+  assert.deepEqual(out, { same: true, message: 'gridSheet: stop' });
   await context.close();
 });
 
@@ -220,7 +220,7 @@ test('the style callback skips the loading row of an expanding summary', { skip,
   const out = await tab.evaluate(() => {
     const { gantt, ganttSheet, store } = window;
     const seen = [];
-    const sheet = ganttSheet(gantt, 'xlsx', { style: (c) => void seen.push(c.record) });
+    const sheet = ganttSheet(gantt, { style: (c) => void seen.push(c.record) });
     return { rows: sheet.rows.length - 1, cols: sheet.columns.length, tasks: store.ids().length, calls: seen.length, inStore: seen.every((r) => store.get(r.id) === r) };
   });
   assert.ok(out.tasks > 0);

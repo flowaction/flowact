@@ -34,7 +34,7 @@ window.make = (options = {}) => {
     calendars,
     project,
     scheduler,
-    today: null,
+    today: false,
     label: 'Tasks',
     gridWidth: 200,
     columns: [{ id: 'name', header: 'Task', value: (r) => r.name, width: 200 }],

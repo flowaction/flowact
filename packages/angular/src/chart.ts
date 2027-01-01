@@ -6,9 +6,10 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { Component, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { CHART, defined, keysOf, same } from './options.ts';
+import { CHART, defined, keysOf, live as liveOf, liveKey, same } from './options.ts';
 
 const CREATE = keysOf(CHART, 'recreate');
+const LIVE = keysOf(CHART, 'live');
 const OPTIONS = keysOf(CHART, 'recreate', 'setter');
 
 @Component({
@@ -27,7 +28,9 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   /** Replaces some or all of the chart's `DEFAULT_MESSAGES`. A change recreates the chart. */
   @Input() messages?: ChartOptions<R>['messages'];
   @Input() icons?: ChartOptions<R>['icons'];
-  @Input() today?: ChartOptions<R>['today'];
+  @Input() now?: ChartOptions<R>['now'];
+  /** `false` hides the today line. */
+  @Input() today?: boolean | undefined;
   @Input() areas?: ChartOptions<R>['areas'];
   @Input() rangeButtons?: ChartOptions<R>['rangeButtons'];
   @Input() zoom?: boolean | undefined;
@@ -50,7 +53,7 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.engine) return;
     // `createChanged` of grid.ts, read here so a chart-only app carries no grid: an input built again with the content it had is no change.
-    if (CREATE.some((k) => changes[k] && !same(changes[k].previousValue, changes[k].currentValue))) {
+    if (CREATE.some((k) => changes[k] && !same(changes[k].previousValue, changes[k].currentValue)) || LIVE.some((k) => changes[k] && liveKey(changes[k].previousValue) !== liveKey(changes[k].currentValue))) {
       this.ngOnDestroy();
       this.make();
       return;
@@ -68,6 +71,7 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   private make(): void {
     this.engine = createChart<R>(this.host, {
       ...defined(this, OPTIONS),
+      ...liveOf(() => this, LIVE),
       onBrush: (range) => this.brushed.emit(range),
       ...(this.press.observed && { onPress: (press: Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]) => this.press.emit(press) }),
     });

@@ -64,7 +64,7 @@ const received = async (tab, sort = SORT, order = ORDER) => {
   }
   return [...at].sort((a, b) => a - b).map((p) => order[p]);
 };
-const selected = (tab) => tab.evaluate(() => window.grid.getSelection().rows);
+const selected = (tab) => tab.evaluate(() => window.grid.getSelection().ids);
 const events = (tab) => tab.evaluate(() => window.events);
 const live = (tab) => tab.evaluate(() => document.querySelector('.fs-grid-live').textContent);
 const headBox = (tab) => tab.getByRole('checkbox', { name: 'Select all rows' }).ariaSnapshot();

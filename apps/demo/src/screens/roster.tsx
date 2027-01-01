@@ -65,7 +65,7 @@ export function Roster() {
       <div className="screen-fill roster-body">
         <Resizable orientation="vertical">
           <ResizablePanel defaultSize={60} minSize={25}>
-            <Scheduler<Shift> store={store} fields={FIELDS} writer={WRITER} title={title} resources={ROWS} groups={GROUPS} views={VIEWS} view="resource-week" date={MONDAY} now={now} weekStart="MO" zone="UTC" locale="en-US" hourCycle="h23" label="Shifts by person" messages={TEXT} />
+            <Scheduler<Shift> store={store} fields={FIELDS} writer={WRITER} title={title} resources={ROWS} groups={GROUPS} views={VIEWS} view="resource-week" date={MONDAY} now={now} weekStart={1} zone="UTC" locale="en-US" hourCycle="h23" label="Shifts by person" messages={TEXT} />
           </ResizablePanel>
           <ResizableHandle label="Height of the hours" grip />
           <ResizablePanel defaultSize={40} minSize={15}>

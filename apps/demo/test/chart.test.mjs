@@ -241,6 +241,46 @@ const marks = (tab) =>
 
 const near = (x, want, label) => assert.ok(Math.abs(x - want) <= 1, `${label}: ${x} within 1 px of ${want}`);
 
+test('the today line follows now each minute, today false draws none, and a time passed as today is refused', { skip }, async () => {
+  const tab = await open('vanilla', '?marks');
+  const got = await tab.evaluate(async () => {
+    const ticks = [];
+    const set = window.setInterval;
+    window.setInterval = (f) => ticks.push(f);
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.cssText = 'width:900px;height:300px';
+    let at = window.chartOptions.now();
+    const make = (extra) => window.createChart(host, { ...window.chartOptions, data: window.chartData(), now: () => at, ...extra });
+    const chart = make();
+    window.setInterval = set;
+    const line = () => Number(host.querySelector('.fs-chart-today')?.getAttribute('x1'));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const was = line();
+    at += 3_600_000;
+    for (const f of ticks) f();
+    const moved = line() > was;
+    at += 400 * 86_400_000;
+    for (const f of ticks) f();
+    const gone = host.querySelector('.fs-chart-today') === null;
+    chart.destroy();
+    at = window.chartOptions.now();
+    const plain = make({ today: false });
+    const none = host.querySelector('.fs-chart-today') === null;
+    plain.destroy();
+    const refused = [at, null].map((today) => {
+      try {
+        make({ today });
+      } catch (e) {
+        return e.name;
+      }
+    });
+    host.remove();
+    return { moved, gone, none, refused };
+  });
+  assert.deepEqual(got, { moved: true, gone: true, none: true, refused: ['TypeError', 'TypeError'] });
+  await tab.close();
+});
+
 test('the vanilla page draws the today line and half-open period areas on axis coordinates, and a range button sets the axis to its period', { skip }, async () => {
   const runs = {};
   for (const fw of FRAMEWORKS) {

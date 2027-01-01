@@ -42,13 +42,13 @@ export type FilterPanelProps<R = AnyRecord> = Props<FilterPanelOptions<R>>;
 export declare const Gantt: GanttComponent;
 
 export interface GanttComponent {
-    new <R, U = unknown>(options: ComponentConstructorOptions<GanttProps<R, U>>): Instance<GanttProps<R, U>, GanttExports>;
-    <R, U = unknown>(this: void, internals: Internals, props: GanttProps<R, U>): GanttExports;
+    new <R, U = unknown>(options: ComponentConstructorOptions<GanttProps<R, U>>): Instance<GanttProps<R, U>, GanttExports<R>>;
+    <R, U = unknown>(this: void, internals: Internals, props: GanttProps<R, U>): GanttExports<R>;
     (this: void, internals: Internals, props: GanttProps): GanttExports;
 }
 
-export interface GanttExports {
-    engine(): GanttEngine | null;
+export interface GanttExports<R = AnyRecord> {
+    engine(): GanttEngine<R> | null;
 }
 
 export interface GanttProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<GanttOptions<R, U>, 'barContent' | 'tooltip'>> {
@@ -185,13 +185,13 @@ export type RecurrenceEditorProps = Props<RecurrenceEditorOptions>;
 export declare const Scheduler: SchedulerComponent;
 
 export interface SchedulerComponent {
-    new <R, U = unknown>(options: ComponentConstructorOptions<SchedulerProps<R, U>>): Instance<SchedulerProps<R, U>, SchedulerExports>;
-    <R, U = unknown>(this: void, internals: Internals, props: SchedulerProps<R, U>): SchedulerExports;
+    new <R, U = unknown>(options: ComponentConstructorOptions<SchedulerProps<R, U>>): Instance<SchedulerProps<R, U>, SchedulerExports<R>>;
+    <R, U = unknown>(this: void, internals: Internals, props: SchedulerProps<R, U>): SchedulerExports<R>;
     (this: void, internals: Internals, props: SchedulerProps): SchedulerExports;
 }
 
-export interface SchedulerExports {
-    engine(): SchedulerEngine | null;
+export interface SchedulerExports<R = AnyRecord> {
+    engine(): SchedulerEngine<R> | null;
 }
 
 export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'tooltip'>> {
@@ -222,13 +222,13 @@ export interface TimeRangeEditorProps extends Props<Omit<TimeRangeEditorOptions,
 export declare const TimelineView: TimelineViewComponent;
 
 export interface TimelineViewComponent {
-    new <R, L = unknown, P = unknown>(options: ComponentConstructorOptions<TimelineViewProps<R, L, P>>): Instance<TimelineViewProps<R, L, P>, TimelineViewExports>;
-    <R, L = unknown, P = unknown>(this: void, internals: Internals, props: TimelineViewProps<R, L, P>): TimelineViewExports;
+    new <R, L = unknown, P = unknown>(options: ComponentConstructorOptions<TimelineViewProps<R, L, P>>): Instance<TimelineViewProps<R, L, P>, TimelineViewExports<R>>;
+    <R, L = unknown, P = unknown>(this: void, internals: Internals, props: TimelineViewProps<R, L, P>): TimelineViewExports<R>;
     (this: void, internals: Internals, props: TimelineViewProps): TimelineViewExports;
 }
 
-export interface TimelineViewExports {
-    engine(): TimelineEngine | null;
+export interface TimelineViewExports<R = AnyRecord> {
+    engine(): TimelineEngine<R> | null;
 }
 
 export interface TimelineViewProps<R = AnyRecord, L = AnyRecord, P = AnyRecord> extends Props<Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'>> {

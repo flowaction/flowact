@@ -107,8 +107,9 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() unloaded?: GanttOptions<R, U>['unloaded'];
   @Input() conflictChoices?: boolean | undefined;
   @Input() project?: GanttOptions<R, U>['project'];
-  /** Null hides the today marker; leaving it out shows the wall-clock time. */
-  @Input() today?: GanttOptions<R, U>['today'];
+  @Input() now?: GanttOptions<R, U>['now'];
+  /** `false` hides the today line. */
+  @Input() today?: boolean | undefined;
   /** Where the work was last reported, drawn as a line with the work each bar has done. */
   @Input() statusDate?: GanttOptions<R, U>['statusDate'];
   @Input() markers?: GanttOptions<R, U>['markers'];
@@ -151,7 +152,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @ContentChild(GanttTooltip) tooltip?: GanttTooltip<R>;
 
   /** The Gantt instance, from view init until destroy. */
-  engine: GanttEngine | null = null;
+  engine: GanttEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';

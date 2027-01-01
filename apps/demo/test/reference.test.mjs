@@ -358,7 +358,7 @@ async function dragInScheduler(tab, p, r, days) {
   const [from, to] = await tab.evaluate(
     ([id, day, days]) => {
       const cells = [...document.querySelectorAll('#scheduler .fs-sched-cell')];
-      const at = (day - window.scheduler.range.from) / 86_400_000;
+      const at = (day - window.scheduler.getRange().from) / 86_400_000;
       const ev = document.querySelector(`#scheduler .fs-sched-ev[data-key^="${id}@"]`);
       ev.scrollIntoView({ block: 'center' });
       const bar = ev.getBoundingClientRect();

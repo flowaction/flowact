@@ -3,7 +3,7 @@ import type { ColumnDef } from '@flowact/grid';
 import { readField, type Minute, type ScheduleCalendars, type WorkCalendar } from '@flowact/scheduling';
 import { DEFAULT_MESSAGES, type GanttMessages } from './messages.ts';
 import type { WorkDay } from './predecessors.ts';
-import { formatDuration, taskReader, type GanttFields, type TaskReader } from './tasks.ts';
+import { formatWorkDuration, taskReader, type GanttFields, type TaskReader } from './tasks.ts';
 
 /**
  * One saved plan of a task: the dates it held when that plan was saved. `key` names the plan among the task's
@@ -156,6 +156,6 @@ export function baselineColumn<R>(store: Store<R>, fields: GanttFields<R>, optio
     type: 'number',
     aggregate: 'sum',
     value,
-    format: (v: Scalar) => (typeof v === 'number' ? formatDuration(v, day.hoursPerDay * 60, msg.units) : ''),
+    format: (v: Scalar) => (typeof v === 'number' ? formatWorkDuration(v, day.hoursPerDay * 60, msg.units) : ''),
   };
 }

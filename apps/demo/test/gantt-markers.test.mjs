@@ -161,3 +161,58 @@ test('axe finds no serious or critical violation with markers drawn', { skip }, 
   assert.deepEqual(v, []);
   await tab.close();
 });
+
+test('the today line follows now each minute, today false draws none, and a time passed as today is refused', { skip }, async () => {
+  const tab = await open('vanilla');
+  const got = await tab.evaluate(async (t) => {
+    const ticks = [];
+    const set = window.setInterval;
+    window.setInterval = (f) => ticks.push(f);
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.cssText = 'width:1000px;height:400px';
+    let at = t;
+    const gantt = window.createGantt(host, { ...window.ganttOptions, now: () => at });
+    window.setInterval = set;
+    const line = () => {
+      const el = host.querySelector('.fs-gantt-today');
+      const pane = host.querySelector('.fs-gantt-right');
+      return el && Math.abs(el.getBoundingClientRect().left + 1 - pane.getBoundingClientRect().left + pane.scrollLeft - gantt.xOf(at)) <= 1;
+    };
+    const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    gantt.scrollToTime(t - 1440);
+    await frame();
+    const out = [line()];
+    at += 1440;
+    for (const f of ticks) f();
+    await frame();
+    out.push(line());
+    gantt.update({ today: false });
+    await frame();
+    out.push(host.querySelector('.fs-gantt-today'));
+    for (const today of [t, null]) {
+      try {
+        gantt.update({ today });
+      } catch (e) {
+        out.push(e.name);
+      }
+    }
+    gantt.destroy();
+    host.remove();
+    return out;
+  }, TODAY);
+  assert.deepEqual(got, [true, true, null, 'TypeError', 'TypeError']);
+});
+
+test('scrollToRecord brings the row and the bar of a far task into view and leaves focus', { skip }, async () => {
+  const tab = await open('vanilla');
+  const got = await tab.evaluate(async () => {
+    const id = window.store.ids().at(-1);
+    document.activeElement?.blur?.();
+    const found = [window.gantt.scrollToRecord(id), window.gantt.scrollToRecord('nope')];
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const bar = document.querySelector(`.fs-gantt-bar[data-id="${CSS.escape(String(id))}"]`)?.getBoundingClientRect();
+    const pane = document.querySelector('.fs-gantt-right').getBoundingClientRect();
+    return { found, seen: bar !== undefined && bar.top >= pane.top && bar.bottom <= pane.bottom && bar.left < pane.right && bar.right > pane.left, focus: document.activeElement === document.body };
+  });
+  assert.deepEqual(got, { found: [true, false], seen: true, focus: true });
+});

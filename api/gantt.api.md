@@ -95,16 +95,8 @@ export interface DurationColumnOptions {
     readonly messages?: Partial<GanttMessages>;
 }
 
-export type EditRefusal = Refusal | {
-    readonly kind: 'duplicate';
-} | {
-    readonly kind: 'self';
-} | {
-    readonly kind: 'subtree';
-};
-
-export interface Gantt {
-    update(next?: GanttUpdate): void;
+export interface Gantt<R = unknown> {
+    update(next?: GanttUpdate<R>): void;
     setZoom(name: string, clientX?: number): void;
     zoomIn(clientX?: number): void;
     zoomOut(clientX?: number): void;
@@ -116,6 +108,7 @@ export interface Gantt {
     collapseAll(): void;
     expandAll(): void;
     focusBar(id: Id): boolean;
+    scrollToRecord(id: Id): boolean;
     openEditor(id: Id): boolean;
     dropIn(item: DragItem): boolean;
     xOf(t: Minute): number;
@@ -256,7 +249,7 @@ export interface GanttMessages {
     notUnits?(text: string): string;
     readonly units?: DurationUnits;
     readonly elapsed?: string;
-    refused(refusal: EditRefusal, name: (id: Id) => string): string;
+    refused(refusal: GanttRefusal, name: (id: Id) => string): string;
     readOnly(name: string): string;
     cannotDrop(name: string): string;
     overlap?(task: string, resource: string, start: Minute, end: Minute): string;
@@ -323,7 +316,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly unloaded?: UnloadedReader;
     readonly conflictChoices?: boolean;
     readonly project?: ProjectAnchor;
-    readonly today?: Minute | null;
+    readonly now?: () => Minute;
+    readonly today?: boolean;
     readonly statusDate?: Minute | null;
     readonly statusDates?: ReadonlyMap<string | number, Minute>;
     readonly progressLine?: boolean;
@@ -347,7 +341,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly workDay?: WorkDay;
     readonly messages?: Partial<GanttMessages>;
     readonly gridMessages?: Partial<GridMessages>;
-    readonly timeEditorMessages?: GridOptions<R>['timeMessages'];
+    readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;
     readonly dropIn?: (drop: GanttDropIn) => R | null;
@@ -362,6 +356,14 @@ export interface GanttOptions<R, U = unknown> {
 export interface GanttPreviewer<R> {
     preview(write: (draft: Pick<Draft<R>, 'get' | 'update'>) => void): Preview | PromiseLike<Preview>;
 }
+
+export type GanttRefusal = Refusal | {
+    readonly kind: 'duplicate';
+} | {
+    readonly kind: 'self';
+} | {
+    readonly kind: 'subtree';
+};
 
 export interface GanttResources<U> extends ResourceSource<U> {
     name?(resource: U): string;
@@ -396,8 +398,8 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
     readonly anchor: HTMLElement;
 }
 
-export type GanttUpdate = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<never>[K] | undefined;
+export type GanttUpdate<R = unknown> = {
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
 export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
@@ -499,25 +501,27 @@ export interface WorkDay {
     readonly daysPerWeek: number;
 }
 
-export declare function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, header?: string): ColumnDef<R>;
+export declare function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, options?: {
+    readonly header?: string;
+}): ColumnDef<R>;
 
 export declare function assignmentListColumn<R, U>(fields: Pick<GanttFields<R>, 'assignments'>, resources: GanttResources<U>, options?: AssignmentListColumnOptions): ColumnDef<R>;
 
 export declare function baselineColumn<R>(store: Store<R>, fields: GanttFields<R>, options: BaselineColumnOptions): CalendarColumn<R>;
 
-export declare function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt;
+export declare function createGantt<R, U = unknown>(container: HTMLElement, options: GanttOptions<R, U>): Gantt<R>;
 
 export declare function durationColumn<R>(fields: GanttFields<R>, options?: DurationColumnOptions): DurationColumn<R>;
 
 export declare function formatDecimalDuration(work: number, unit: 'd' | 'h', minutesPerDay?: number, units?: DurationUnits): string;
 
-export declare function formatDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
-
 export declare function formatMinute(t: Minute): string;
 
-export declare function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions<R>): Scene;
+export declare function formatWorkDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
 
-export declare function ganttSheet<R = unknown>(gantt: Gantt, format?: SheetFormat, options?: SheetOptions<R>): Sheet;
+export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene;
+
+export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>): Sheet;
 
 export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
 
@@ -525,5 +529,7 @@ export declare function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>
 
 export declare function wbsCodes<R>(source: RowSource<R>, fields: Pick<GanttFields<R>, 'parent'>): Map<Id, string>;
 
-export declare function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, header?: string): ColumnDef<R>;
+export declare function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, options?: {
+    readonly header?: string;
+}): ColumnDef<R>;
 ```

@@ -23,6 +23,7 @@ const demo: KanbanDemo = {
   messages: (m) => now(() => app.setMessages(m)),
   sort: (k) => now(() => app.setSort(k ?? undefined)),
   selection: (ids) => now(() => app.setSelection(ids)),
+  collapsed: (next) => now(() => app.setCollapsed(next)),
   time: (t) => now(() => app.setTime(t)),
   unmount: () => void unmount(app),
 };

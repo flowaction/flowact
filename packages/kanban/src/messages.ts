@@ -97,7 +97,7 @@ export const DEFAULT_MESSAGES: Required<KanbanMessages> = {
   },
   position: (name, index, of) => `${name}, position ${index} of ${of}.`,
   refused(r, place) {
-    switch (r.reason) {
+    switch (r.kind) {
       case 'wip':
         return `${place} allows ${r.limit} ${noun(r.limit)}; the move would make ${r.count}.`;
       case 'unknown-column':

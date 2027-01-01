@@ -1,7 +1,7 @@
 /**
  * The scheduler pages' store and options from the page query. The vanilla, React, Vue, Angular, and Svelte pages show the
  * same scheduler from this module. `?locale=`, `?hourCycle=`, and `?calendarSystem=` set the date text and calendar, `?date=YYYY-MM-DD` the shown date.
- * `?weekStart=SU` starts the week there.
+ * `?weekStart=0` starts the week there.
  * `?calendar=1` shades the non-working time of `LUNCH`, `?blocked=1` blocks the `afternoons` (`?blocked=other` on the
  * `?between` page's second scheduler only). `?hours=8-18` shows those hours of each day. `?toolbar=0` leaves the
  * built-in toolbar out, as an app that draws its own does.
@@ -14,7 +14,7 @@
  */
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import type { WallTime, Weekday } from '@flowact/recurrence';
+import type { WallTime } from '@flowact/recurrence';
 import { schedulerGridView, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
@@ -169,12 +169,12 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   ...(params.has('hourCycle') && { hourCycle: params.get('hourCycle') as NonNullable<SchedulerOptions<Row>['hourCycle']> }),
   ...(params.has('calendarSystem') && { calendarSystem: params.get('calendarSystem') as string }),
   label: 'Team calendar',
-  ...(params.has('weekStart') && { weekStart: params.get('weekStart') as Weekday }),
+  ...(params.has('weekStart') && { weekStart: Number(params.get('weekStart')) }),
   ...(params.get('toolbar') === '0' && { toolbar: false }),
   ...(params.get('calendar') === '1' && { calendar: LUNCH }),
   ...(params.get('blocked') === '1' && { blocked: afternoons }),
   ...(params.has('views') && { views: (params.get('views') ?? '').split(',').filter(Boolean) as SchedulerView[] }),
-  ...(params.has('hide') && { hiddenWeekdays: (params.get('hide') ?? '').split(',') as Weekday[] }),
+  ...(params.has('hide') && { hiddenWeekdays: (params.get('hide') ?? '').split(',').map(Number) }),
   ...(params.has('hours') && { hours: { from: Number(params.get('hours')!.split('-')[0]), to: Number(params.get('hours')!.split('-')[1]) } }),
   ...(params.has('period') && {
     period: (d: WallTime) => {

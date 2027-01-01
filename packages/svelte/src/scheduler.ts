@@ -26,9 +26,9 @@ export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit
   readonly tooltip?: Snippet<[SchedulerTooltipContext<R>]> | undefined;
 }
 
-export interface SchedulerExports {
+export interface SchedulerExports<R = AnyRecord> {
   /** The scheduler instance, from the first effect run until destroy. */
-  engine(): SchedulerEngine | null;
+  engine(): SchedulerEngine<R> | null;
 }
 
 export const CREATE = keysOf(SCHEDULER, 'recreate');

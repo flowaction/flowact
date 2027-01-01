@@ -107,7 +107,7 @@ for (let g = 0; g < projects; g++) {
         side.store.transact((d) => d.update(id, patch));
         return { committed: true as const };
       } catch (error) {
-        if (error instanceof ScheduleRefusal || (error as ScheduleRefusal).code === 'refused') return { committed: false as const, reason: (error as ScheduleRefusal).reason };
+        if (error instanceof ScheduleRefusal || (error as ScheduleRefusal).code === 'refused') return { committed: false as const, reason: (error as ScheduleRefusal).refusal };
         throw error;
       }
     };

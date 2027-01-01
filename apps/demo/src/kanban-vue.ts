@@ -6,7 +6,7 @@
 import type { Id } from '@flowact/data';
 import { Kanban } from '@flowact/vue';
 import { createApp, defineComponent, h, inject, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, type PropType } from 'vue';
-import type { ColumnDef, Kanban as KanbanEngine, KanbanMessages, LaneDef } from '@flowact/kanban';
+import type { Kanban as KanbanEngine, KanbanCollapsed, KanbanColumn, KanbanLane, KanbanMessages } from '@flowact/kanban';
 import { boardOptions, callbacks, cardFields, customEditor, editorLog, events, log, meta, opens, readOnly, selections, signals, titleFilter, type KanbanDemo, type KanbanTime, type Task, type TaskSort } from './kanban-scenario.ts';
 import { menuOption } from './menu-demo.ts';
 
@@ -46,13 +46,14 @@ const options = boardOptions();
 performance.mark('fs:render-start');
 const fields = cardFields(options);
 const text = ref<string | null>(null);
-const columns = shallowRef<readonly ColumnDef[]>(options.columns);
+const columns = shallowRef<readonly KanbanColumn[]>(options.columns);
 const time = shallowRef<KanbanTime>({});
-const lanes = shallowRef<readonly LaneDef[]>(options.lanes ?? []);
+const lanes = shallowRef<readonly KanbanLane[]>(options.lanes ?? []);
 const cardHeight = ref(options.cardHeight);
 const messages = shallowRef<Partial<KanbanMessages> | undefined>(options.messages);
 const sort = shallowRef<TaskSort>(options.sort);
 const selection = shallowRef<readonly Id[] | undefined>(signals.selection);
+const collapsed = shallowRef<KanbanCollapsed>();
 const board = ref<InstanceType<typeof Kanban> | null>(null);
 
 const app = createApp({
@@ -69,6 +70,7 @@ const app = createApp({
           ...(signals.onOpen && { onOpen: signals.onOpen }),
           ...menuOption,
           ...(selection.value && { selection: selection.value }),
+          ...(collapsed.value && { collapsed: collapsed.value }),
           columns: columns.value,
           lanes: lanes.value,
           cardHeight: cardHeight.value,
@@ -95,6 +97,7 @@ const demo: KanbanDemo = {
   messages: (m) => void (messages.value = m),
   sort: (k) => void (sort.value = k ?? undefined),
   selection: (ids) => void (selection.value = ids),
+  collapsed: (next) => void (collapsed.value = next),
   time: (t) => void (time.value = { ...time.value, ...t }),
   unmount: () => app.unmount(),
 };

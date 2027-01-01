@@ -90,7 +90,7 @@ export function Plans() {
           <Resizable orientation="vertical">
             <ResizablePanel defaultSize={64} minSize={25}>
               <div className="plans-view" hidden={view !== 'gantt'}>
-                <Gantt<Plan> onOpen={openRecord} ref={gantt} store={store} fields={fields} calendar={calendar} scheduler={scheduler} columns={columns.gantt} groupBy={GROUP} gridWidth={GRID_WIDTH} rowHeight={28} zoom={zoom} zoomLevels={ZOOM} onZoomChange={setZoom} hideNonWorking barColor={projectColor} today={TODAY} zone="UTC" locale="en-US" label="Schedule" messages={SPAN_TEXT} />
+                <Gantt<Plan> onOpen={openRecord} ref={gantt} store={store} fields={fields} calendar={calendar} scheduler={scheduler} columns={columns.gantt} groupBy={GROUP} gridWidth={GRID_WIDTH} rowHeight={28} zoom={zoom} zoomLevels={ZOOM} onZoomChange={setZoom} hideNonWorking barColor={projectColor} now={() => TODAY} zone="UTC" locale="en-US" label="Schedule" messages={SPAN_TEXT} />
               </div>
               <div className="plans-view" hidden={view !== 'board'}>
                 <Kanban<Plan> onOpen={openRecord}

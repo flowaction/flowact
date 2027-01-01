@@ -123,7 +123,7 @@ test('a selection box, by mouse and by key, and one undo step for a move of seve
     await tab.keyboard.up('Shift');
     assert.deepEqual(await held(tab), [0, 1, 100, 101]);
     assert.equal(await status(tab), 'Selected, 4 in selection.');
-    assert.equal(await tab.$('.fs-graph-box'), null);
+    assert.equal(await tab.locator('.fs-graph-box').count(), 0);
 
     // Dragging one of them moves all but the locked one, in one undo step.
     await drag(tab, await p(80, 24), await p(110, 64));
