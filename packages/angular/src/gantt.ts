@@ -89,6 +89,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() columnState?: ColumnState | undefined;
   /** `gridCalculated()`, made once. See `GanttOptions.calculatedColumns`. A change recreates the Gantt. */
   @Input() calculatedColumns?: GanttOptions<R, U>['calculatedColumns'];
+  /** `gridBands()`. See `GanttOptions.bands`. A change recreates the Gantt. */
+  @Input() bands?: GanttOptions<R, U>['bands'];
   /** Controlled selection. See `GanttOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
   @Input() collapsed?: GanttOptions<R, U>['collapsed'];

@@ -75,6 +75,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
     calculatedColumns?: GanttOptions<R, U>['calculatedColumns'];
+    bands?: GanttOptions<R, U>['bands'];
     selection?: readonly Id[] | undefined;
     collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
@@ -268,6 +269,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     flashChanges?: GridOptions<R>['flashChanges'];
     notes?: GridOptions<R>['notes'];
     calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    bands?: GridOptions<R>['bands'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];

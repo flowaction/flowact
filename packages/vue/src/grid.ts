@@ -182,6 +182,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     notes: { type: Function as PropType<GridOptions<AnyRecord>['notes']> },
     /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
     calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
+    /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
+    bands: { type: Object as PropType<GridOptions<AnyRecord>['bands']> },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */

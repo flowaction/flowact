@@ -216,6 +216,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() notes?: GridOptions<R>['notes'];
   /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
   @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
+  @Input() bands?: GridOptions<R>['bands'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
   @Input() groupTotals?: GridOptions<R>['groupTotals'];
   /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */

@@ -265,6 +265,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     calculatedColumns: {
         type: PropType<Options["calculatedColumns"]>;
     };
+    bands: {
+        type: PropType<Options["bands"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -488,6 +491,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     calculatedColumns: {
         type: PropType<Options["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<Options["bands"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;
@@ -1034,6 +1040,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
+    bands: {
+        type: PropType<GridOptions<AnyRecord>["bands"]>;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1207,6 +1216,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
+    bands: {
+        type: PropType<GridOptions<AnyRecord>["bands"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
