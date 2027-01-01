@@ -1,4 +1,4 @@
-// Bullet, waterfall, sunburst, box, range area and error bar plots (chart-parts.html): the keyboard reads each point and the ring stands on it, the
+// Bullet, waterfall, sunburst, box, range area, error bar and trend line plots (chart-parts.html): the keyboard reads each point and the ring stands on it, the
 // table holds what is drawn, a right-to-left page mirrors it, and axe finds nothing.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -27,6 +27,7 @@ const SAID = {
   boxPlot: [['ArrowRight', 'North, Days: median 3.5, box 2.25 to 4.75, whiskers 1 to 5, outlier 20'], ['ArrowRight', 'South, Days: median 4, box 3 to 5, whiskers 2 to 6']],
   rangeArea: [['ArrowRight', 'May 1, Night to day: 7 to 16'], ['ArrowRight', 'May 2, Night to day: -2 to 11'], ['ArrowDown', 'May 2, Mean: 9']],
   errorBars: [['ArrowRight', 'Home, Now: 1.2, from 0.9 to 1.5'], ['ArrowDown', 'Home, Before: 1, low 0.8'], ['ArrowRight', 'Search, Before: 2, from 1.5 to 3'], ['End', 'Help, Before: 1.1']],
+  trendLine: [['ArrowRight', 'January, Orders: 10'], ['ArrowDown', 'January, Trend: 9.628'], ['ArrowDown', 'March, Three-month average: 13'], ['ArrowRight', 'May, Three-month average: 17'], ['ArrowUp', 'May, Trend: 23.581']],
 };
 const TABLE = {
   bullet: [['Orders', '86', '80', '40', '70', '100'], ['On time', '71', '95', '60', '85', '100']],
@@ -35,11 +36,12 @@ const TABLE = {
   boxPlot: [['North', '1', '2.25', '3.5', '4.75', '5', '1'], ['South', '2', '3', '4', '5', '6', '0'], ['North', '20']],
   rangeArea: [['May 1', '7', '16', '12'], ['May 2', '-2', '11', '9'], ['May 3', '6', '15', '10']],
   errorBars: [['Home', '1.2', '0.9', '1.5', '1', '0.8', 'No value'], ['Search', '2.5', '2', '3', '2', '1.5', '3'], ['Help', '0.9', 'No value', 'No value', '1.1', 'No value', 'No value']],
+  trendLine: [['January', '10', '9.628', 'No value'], ['February', '16', '13.116', 'No value'], ['March', '13', '16.605', '13'], ['April', 'No value', 'No value', 'No value'], ['May', '21', '23.581', '17'], ['June', '30', '27.07', '25.5']],
 };
 
 test('the keys, the table and the ring agree with what is drawn, both ways round', { skip }, async () => {
   for (const query of ['', '?dir=rtl']) {
-    const page = await browser.newPage({ viewport: { width: 900, height: 2300 } });
+    const page = await browser.newPage({ viewport: { width: 900, height: 2700 } });
     const wrong = [];
     page.on('pageerror', (error) => wrong.push(error.message));
     await page.goto(`${base}/chart-parts.html${query}`);

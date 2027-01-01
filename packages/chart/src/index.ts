@@ -43,6 +43,8 @@ export type { BarMessages } from './kinds/bar-messages.ts';
 export { DEFAULT_BAR_MESSAGES } from './kinds/bar-messages.ts';
 export type { LineOptions } from './kinds/line.ts';
 export { line } from './kinds/line.ts';
+export type { TrendLineOptions } from './kinds/trend-line.ts';
+export { trendLine } from './kinds/trend-line.ts';
 export type { ErrorBarOptions, ErrorBars } from './kinds/error-bars.ts';
 export { errorBars } from './kinds/error-bars.ts';
 export type { ErrorBarMessages } from './kinds/error-bars-messages.ts';

@@ -1066,6 +1066,13 @@ export interface TreemapOptions<R> extends SeriesOptions {
     readonly messages?: Partial<TreemapMessages>;
 }
 
+export interface TrendLineOptions<R> extends CartesianOptions {
+    readonly value: Field<R, number>;
+    readonly window?: number;
+    readonly connectNulls?: boolean;
+    readonly messages?: Partial<LineMessages>;
+}
+
 export interface ValueData<R> {
     readonly kind: 'values';
     readonly records: readonly R[];
@@ -1182,6 +1189,8 @@ export declare const sunburst: <R>(options: SunburstOptions<R>) => Series<R>;
 export declare function timeAxis<R>(options: TimeAxisOptions<R>): TimeAxis<R>;
 
 export declare const treemap: <R>(options: TreemapOptions<R>) => Series<R>;
+
+export declare const trendLine: <R>(options: TrendLineOptions<R>) => Series<R>;
 
 export declare const waterfall: <R>(options: WaterfallOptions<R>) => Series<R>;
 ```

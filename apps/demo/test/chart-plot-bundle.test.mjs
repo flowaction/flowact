@@ -29,7 +29,7 @@ const PER_PLUG = 5 * 1024;
 // +584 B: two fingers that zoom and pan, and one that pans a zoomed chart.
 const CHART = 25_505;
 const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
-const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
+const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'trendLine', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
 const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/(slider|pinch)\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;

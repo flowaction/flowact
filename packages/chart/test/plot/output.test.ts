@@ -22,6 +22,7 @@ import { scatter } from '../../src/kinds/scatter.ts';
 import { boxPlot } from '../../src/kinds/box-plot.ts';
 import { bullet } from '../../src/kinds/bullet.ts';
 import { sunburst } from '../../src/kinds/sunburst.ts';
+import { trendLine } from '../../src/kinds/trend-line.ts';
 import { treemap } from '../../src/kinds/treemap.ts';
 import { waterfall } from '../../src/kinds/waterfall.ts';
 import { colors, seriesColor } from '../../src/parts/color.ts';
@@ -87,6 +88,7 @@ const KINDS: Readonly<Record<string, readonly [readonly Series<never>[], readonl
   bullet: [[bullet({ value: 'a', target: 'b', ranges: [{ to: 'c', label: 'Fair' }], label: 'A' })], weeks, {}],
   boxPlot: [[boxPlot({ low: 'l', q1: 'o', median: 'e', q3: 'h', high: (r: Row) => Number(r.h) + 2, outliers: () => [1, 30.5], label: 'Spread' } as never)], weeks, { x: [{ field: 'k' }] } as never],
   rangeArea: [[rangeArea({ low: 'l', high: 'h', label: 'Range' }), line({ value: 'e', label: 'End' })], weeks, {}],
+  trendLine: [[line({ value: 'c', label: 'C' }), trendLine({ value: 'c', label: 'Trend' }), trendLine({ value: 'a', label: 'Mean', window: 2 })], weeks, {}],
   errorBar: [[bar({ value: 'a', label: 'A', error: errorBars({ margin: 'b' }) }), line({ value: 'e', label: 'End', error: errorBars({ low: 'l', high: 'c' }) })], weeks, {}],
   errorScatter: [[scatter({ xValue: 'a', yValue: 'b', label: 'A', error: errorBars({ low: 'l', high: 'c' }) })], weeks, { x: [{ scale: 'linear' }], y: [{}] } as never],
   treemap: [[treemap({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],

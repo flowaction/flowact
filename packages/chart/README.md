@@ -1293,6 +1293,44 @@ Lines and areas. On a band or point x axis one value per category; on a number x
 
 On band axes a step runs from the first point to the last and does not extend to the band edges.
 
+#### trendLine
+
+Where the values of a series are heading: a straight line through them, or with `window` their moving average.
+
+```ts
+import { bar, createPlot, trendLine } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Orders per month',
+  dataset: months, // [{ month: 'January', orders: 10 }, ...]
+  x: [{ field: 'month' }],
+  series: [
+    bar({ value: 'orders', label: 'Orders' }),
+    trendLine({ value: 'orders', label: 'Trend' }),
+    trendLine({ value: 'orders', label: 'Three-month average', window: 3 }),
+  ],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The `value` of the series the line goes with | required |
+| `window` | How many places in a row each point is the mean of, the point's own included. A whole number above 1. A place is a category of a band or point axis, else a row in x order | none: one straight line, the least squares fit |
+| `connectNulls` | Joins the points on either side of an empty value | `false` |
+| `messages` | `LineMessages` (`describe`) | `DEFAULT_LINE_MESSAGES` |
+
+The axes are those of line, and so are the legend entry, the keys, the table column and the name.
+
+| Rule | Content |
+|---|---|
+| Empty values | No value, no point: the line breaks there, or passes over it with `connectNulls`. An empty value in a window is left out of its mean |
+| Start of a moving average | The first point is at the first full window |
+| Too few values | A straight line needs values at two places on x. With fewer the series is empty |
+| Log y axis | A straight line ends where it would reach 0 |
+| Zoom | It is worked out from every row. With `filter: 'discard'` it is worked out from the rows in view |
+| Press | `onPress` and `onMenu` get no `row`, since a point comes from several |
+| Errors | `RangeError`: a `window` that is not a whole number above 1, a y axis that is not a number axis, two rows for one category |
+
 #### pie
 
 Pie and donut. A kind without axes: it takes no `x` or `y` and uses the whole plot area. Mixing another kind into the same plot throws `RangeError`. Several pie series are rings (see rings below).
@@ -1831,7 +1869,7 @@ createPlot(container, {
 | Draw order | Series list order. In one band, a later series draws over an earlier one |
 | Band sharing | Only bar and rangeBar split a band into slots. Candle bodies and line points sit at the band middle, whatever the bar slot count. A single bar series fills the band |
 | Amount bars at the bottom | An amount axis `max` of three times the largest amount with `domainLimit: 'strict'` makes the largest bar 1/3 of the height. A lower value axis `min` lifts the candles. There is no separate pane or axis split option |
-| Moving average | A dataset value, not a kind. Add the three-day mean of `end` to each row from the third day and `null` to the first two (no line point, `noValue` in the table). A field function works too |
+| Moving average | A dataset value here: the three-day mean of `end` on each row from the third day, and `null` on the first two (no line point, `noValue` in the table). [`trendLine`](#trendline) works it out from the rows |
 | Grid | Drawn at the first y axis's ticks only. The second axis's ticks may not line up with it |
 | Table | Every series gives categories on the same band axis, so one wide table. Columns follow series order (four for a candlestick, such as "Value: Start") |
 | Keyboard | ArrowDown and ArrowUp move between bars, candles, and line at the same category. A series without a point there (the average's first two days) takes the nearest category |
@@ -1888,7 +1926,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, trendLine, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
