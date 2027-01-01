@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FONTS, STYLES, applyPreset, contrast, definePreset, luminance, presetCss, resolvePreset, type FontName, type Tokens } from '../src/index.ts';
 import { PRESETS, defaultPreset } from '../src/presets/index.ts';
+import { flatten } from '../src/color/contrast.ts';
 import { simulate } from '../src/color/cvd.ts';
 
 const MODES = ['light', 'dark', 'dim', 'black'] as const;
@@ -22,6 +23,16 @@ const SHADOW_RANK = { none: 0, weak: 1, medium: 2, strong: 3 } as const;
 /** Largest blur radius in a shadow list; `none` is 0. */
 const blur = (shadow: string): number => (shadow === 'none' ? 0 : Math.max(...[...shadow.matchAll(/\S+px (\d+)px/g)].map((m) => Number(m[1]))));
 
+test('the line that marks a chosen part keeps its contrast on every fill, in every built-in preset and brightness', () => {
+  for (const preset of PRESETS) for (const mode of ['light', 'dark', 'dim', 'black'] as const) for (const level of ['standard', 'high'] as const) {
+    const t = resolvePreset(preset, { mode, contrast: level });
+    for (const name of ['bg', 'surface-1', 'surface-2', 'surface-3', 'muted', 'input', 'selection', 'primary-subtle']) {
+      const back = flatten(t[`--fs-${name}`]!, t['--fs-bg']!);
+      assert.ok(contrast(t['--fs-selection-line']!, back) >= (level === 'high' ? 4.5 : 3), `${preset.name} ${mode} ${level} on ${name}`);
+    }
+  }
+});
+
 test('style 8 bundle values match the style table', () => {
   assert.deepEqual(Object.keys(STYLES), Object.keys(STYLE_TABLE));
   const shadowBlur = new Map<number, number>();
@@ -31,7 +42,7 @@ test('style 8 bundle values match the style table', () => {
     assert.equal(t['--fs-border-width'], `${border}px`, `${style} border`);
     assert.equal(t['--fs-density'], resolvePreset(plain({ style }), { density })['--fs-density'], `${style} density`);
     assert.equal(t['--fs-selection'] !== 'transparent', selection === 'fill', `${style} selection fill`);
-    assert.equal(t['--fs-selection-bar'] !== '0px', selection === 'bar', `${style} selection bar`);
+    assert.equal(t['--fs-selection-bar'], { bar: '3px', fill: 'var(--fs-selected-bar)', outline: '0px' }[selection], `${style} selection bar`);
     assert.equal(t['--fs-selection-outline'] !== '0px', selection === 'outline', `${style} selection outline`);
     // Layered: in light the page sits under lighter cards; solid cards are a step darker than the page.
     assert.equal(luminance(t['--fs-surface-1']!) > luminance(t['--fs-bg']!), surface === 'layered', `${style} surface`);

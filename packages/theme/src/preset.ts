@@ -278,7 +278,7 @@ export function resolvePreset(preset: Preset, display: Partial<Display> = {}): T
   set('selection', selection === 'fill' ? a(4) : 'transparent');
   set('on-selection', g(12));
   set('selection-line', a(9));
-  set('selection-bar', selection === 'bar' ? '3px' : '0px');
+  set('selection-bar', selection === 'bar' ? '3px' : selection === 'fill' ? 'var(--fs-selected-bar)' : '0px');
   set('selection-outline', selection === 'outline' ? '2px' : '0px');
 
   const [s1, s2, s3] = print ? (['none', 'none', 'none'] as const) : shadows(style.shadow, dark);
@@ -447,6 +447,10 @@ export function resolvePreset(preset: Preset, display: Partial<Display> = {}): T
     bg: base, fg: t['--fs-fg']!, primary: t['--fs-primary']!, ring: t['--fs-ring']!, danger: t['--fs-danger']!,
   });
   for (const [name, value] of Object.entries(ui)) set(name, value);
+  // The line that marks a chosen row, tab or button is drawn on any of these fills, and it is what tells the state.
+  for (const name of ['bg', 'surface-1', 'surface-2', 'surface-3', 'muted', 'input', 'selection', 'primary-subtle']) {
+    t['--fs-selection-line'] = ensureContrast(t['--fs-selection-line']!, flatten(t[`--fs-${name}`]!, base), partMin);
+  }
   // `.fs-btn` sets its own tracking over the inherited letter spacing, so the letter spacing toggle adds to it.
   if (d.a11y.spacing) set('control-tracking', `${Math.round((parseFloat(ui['control-tracking']!) + 0.02) * 1000) / 1000}em`);
   // An icon set drawn at its own weight (bold outline, filled) keeps it over the interface style's stroke.

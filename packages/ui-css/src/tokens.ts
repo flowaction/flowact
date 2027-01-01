@@ -80,6 +80,9 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-outline-shadow:0 1px 2px #0000000f;
 --fs-selected-bg:var(--fs-surface-3);
 --fs-selected-fg:var(--fs-fg);
+--fs-selected-bar:2px;
+--fs-selection-bar:var(--fs-selected-bar);
+--fs-selection-line:#276ee1;
 --fs-field-bg:var(--fs-input);
 --fs-field-border:var(--fs-border-strong);
 --fs-field-border-bottom:var(--fs-border-strong);
@@ -93,6 +96,7 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-check-size:16px;
 --fs-check-border-width:1px;
 --fs-check-shadow:0 1px 2px #0000000d;
+--fs-check-invalid-width:1px;
 --fs-switch-w:32px;
 --fs-switch-h:18px;
 --fs-switch-thumb-off:14px;
@@ -110,7 +114,7 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-tab-active-bg:var(--fs-bg);
 --fs-tab-active-fg:var(--fs-fg);
 --fs-tab-active-shadow:0 1px 2px #0000001a;
---fs-tab-indicator:0px;
+--fs-tab-indicator:var(--fs-selected-bar);
 --fs-seg-bg:var(--fs-muted);
 --fs-seg-pad:3px;
 --fs-seg-border:transparent;

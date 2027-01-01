@@ -2,7 +2,7 @@ import { mountMenu } from './menu.ts';
 import { IconPart, SPINNER_CSS } from './parts.ts';
 import { COMBOBOX_CSS } from './combobox.ts';
 import { INPUT_CSS } from './input.ts';
-import { adoptWith } from './style.ts';
+import { adoptWith, START_BAR } from './style.ts';
 import type { OpenProps } from './types.ts';
 
 export interface CommandItem {
@@ -99,7 +99,9 @@ const CSS =
   '.fs-command-head{display:flex;flex:none;align-items:center;gap:8px;height:44px;padding-inline:12px;border-block-end:1px solid var(--fs-border);color:var(--fs-muted-fg)}.fs-command-head > .fs-btn{flex:none;margin-inline-start:-6px}.fs-command-input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;background:none;color:var(--fs-fg);font:inherit;font-size:14px;outline:none;appearance:none}.fs-command-input::placeholder{color:var(--fs-muted-fg);opacity:1}' +
   '.fs-command-list{box-sizing:border-box;flex:0 1 auto;min-height:0;max-height:320px;padding:4px;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:4px}.fs-command-list > .fs-menu-group > .fs-item{scroll-margin-block:4px}.fs-command-list:not(:has([role=option])){padding:0}' +
   // Typing and the pointer move one mark, so the row under a resting pointer has none of its own.
-  '.fs-command-item{box-sizing:border-box;height:auto;min-height:var(--fs-control-md);padding-block:6px;font-weight:400;text-decoration:none;cursor:pointer;box-shadow:none}.fs-command-item[aria-selected="true"]{font-weight:400}.fs-command-item:hover:not([aria-selected="true"]){background:transparent}.fs-command-item[aria-selected="true"]{background:var(--fs-item-active-bg)}.fs-command-item[aria-disabled="true"]{cursor:default}.fs-command-item[aria-busy="true"]{opacity:.5}.fs-command-item .fs-item-label{line-height:1.35}' +
+  '.fs-command-item{box-sizing:border-box;height:auto;min-height:var(--fs-control-md);padding-block:6px;font-weight:400;text-decoration:none;cursor:pointer;box-shadow:none}.fs-command-item[aria-selected="true"]{font-weight:400}.fs-command-item:hover:not([aria-selected="true"]){background:transparent}.fs-command-item[aria-selected="true"]{background:var(--fs-item-active-bg)}' +
+  `.fs-command-item[aria-selected="true"]::after${START_BAR}` +
+  '.fs-command-item[aria-disabled="true"]{cursor:default}.fs-command-item[aria-busy="true"]{opacity:.5}.fs-command-item .fs-item-label{line-height:1.35}' +
   '.fs-command-list mark{background:none;color:inherit;font-weight:600}' +
   '.fs-command-status:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px;padding:24px 16px;color:var(--fs-muted-fg);font-size:13px}.fs-command-status[hidden]{display:none}' +
   '.fs-command-foot{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;border-block-start:1px solid var(--fs-border);color:var(--fs-muted-fg);font-size:12px}.fs-command-foot:empty{display:none}' +

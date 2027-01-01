@@ -6,7 +6,7 @@
 
 /**
  * Base and button: icon size and stroke, the letter spacing token on native controls inside `fs-` markup (the browser
- * resets it there), the state layer of every interactive part, spinner, separators, forced
+ * resets it there), the state layer of every interactive part, the line under a pressed or current one, spinner, separators, forced
  * colors, then `.fs-btn` (six variants, four sizes, icon only, toggle, busy) and the attached `.fs-group`. Every
  * other group needs it.
  */
@@ -21,6 +21,7 @@ export const BASE_CSS: string = `.fs-icon{flex:none;width:var(--fs-icon-size);he
 :is(.fs-btn,.fs-seg-item,.fs-tab,.fs-day,.fs-time):is(:hover,.is-hover)::before,.fs-item.is-active::before{opacity:var(--fs-hover-layer)}
 :is(.fs-btn,.fs-seg-item,.fs-tab,.fs-day,.fs-time):is(:active,.is-press)::before{opacity:var(--fs-press-layer)}
 .fs-item.is-active::before{opacity:0}
+:is(.fs-btn:is([aria-pressed="true"],[aria-current="page"]),.fs-seg-item:is([aria-checked="true"],[aria-pressed="true"],[aria-current="page"]),.fs-tab:is([aria-selected="true"],[aria-current="page"]))::after{content:"";position:absolute;inset-inline:min(12px,25%);bottom:0;height:var(--_bar,var(--fs-selected-bar));border-radius:1px;background:var(--fs-selection-line);pointer-events:none}
 .fs-btn{--_h:var(--fs-control-md);--_px:var(--fs-control-pad-md);--_bg:var(--fs-primary);--_fg:var(--fs-on-primary);--_bd:transparent;--_shadow:var(--fs-primary-shadow);--_focus:0 0 #0000;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--fs-control-gap);flex:none;height:var(--_h);min-width:var(--_h);padding:0 var(--_px);margin:0;border:var(--fs-control-border-width) solid var(--_bd);border-radius:var(--fs-radius-control);background:var(--_bg);color:var(--_fg);box-shadow:var(--_focus),var(--_shadow);font:inherit;font-size:var(--fs-control-font-size);font-weight:var(--fs-control-weight);letter-spacing:var(--fs-control-tracking);line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;user-select:none;outline:none;transition:background-color var(--fs-duration) var(--fs-ease),box-shadow var(--fs-duration) var(--fs-ease),transform var(--fs-duration) var(--fs-ease),color var(--fs-duration) var(--fs-ease)}
 .fs-btn:not([data-icon]) > .fs-icon:first-child{margin-inline-start:-4px}
 .fs-btn:not([data-icon]) > .fs-icon:last-child:not(:first-child){margin-inline-end:-4px}
@@ -54,7 +55,7 @@ export const BASE_CSS: string = `.fs-icon{flex:none;width:var(--fs-icon-size);he
 .fs-group > .fs-btn:is(:hover,:focus-visible,.is-focus){z-index:1}
 .fs-sep{height:1px;background:var(--fs-border)}
 .fs-vsep{flex:none;align-self:center;width:1px;height:16px;margin:0 4px;background:var(--fs-border)}
-@media (forced-colors:active){:is(.fs-btn,.fs-seg-item,.fs-tab,.fs-item,.fs-day,.fs-time)::before{display:none}:is(.fs-btn,.fs-seg-item,.fs-tab,.fs-day,.fs-check,.fs-radio,.fs-switch):is(:focus-visible,.is-focus),.fs-field:is(:focus-within,.is-focus){outline:2px solid Highlight;outline-offset:2px}:is(.fs-btn:not([data-variant]),.fs-btn[data-variant="destructive"],.fs-btn[aria-pressed="true"],.fs-seg-item:is([aria-checked="true"],[aria-pressed="true"]),.fs-tab[aria-selected="true"],.fs-check:is([aria-checked="true"],[aria-checked="mixed"]),.fs-switch[aria-checked="true"],.fs-item[aria-selected="true"],.fs-time.is-selected,td:is(.is-start,.is-end,.is-selected) .fs-day){forced-color-adjust:none;background:Highlight;color:HighlightText}.fs-item.is-active{outline:2px solid Highlight;outline-offset:-2px}.fs-item.is-active[aria-selected="true"]{outline-color:HighlightText;outline-offset:-4px}:is(.fs-btn,.fs-field,.fs-seg,.fs-switch,.fs-check,.fs-radio){border-color:ButtonText}.fs-radio[aria-checked="true"]::after{forced-color-adjust:none;background:Highlight}}`;
+@media (forced-colors:active){td.in-range::after{forced-color-adjust:none;background:Highlight}:is(.fs-btn,.fs-seg-item,.fs-tab,.fs-item,.fs-day,.fs-time)::before{display:none}:is(.fs-btn,.fs-seg-item,.fs-tab,.fs-day,.fs-check,.fs-radio,.fs-switch):is(:focus-visible,.is-focus),.fs-field:is(:focus-within,.is-focus){outline:2px solid Highlight;outline-offset:2px}:is(.fs-btn:not([data-variant]),.fs-btn[data-variant="destructive"],.fs-btn[aria-pressed="true"],.fs-seg-item:is([aria-checked="true"],[aria-pressed="true"]),.fs-tab[aria-selected="true"],.fs-check:is([aria-checked="true"],[aria-checked="mixed"]),.fs-switch[aria-checked="true"],.fs-item[aria-selected="true"],.fs-time.is-selected,td:is(.is-start,.is-end,.is-selected) .fs-day){forced-color-adjust:none;background:Highlight;color:HighlightText}.fs-item.is-active{outline:2px solid Highlight;outline-offset:-2px}.fs-item.is-active[aria-selected="true"]{outline-color:HighlightText;outline-offset:-4px}:is(.fs-btn,.fs-field,.fs-seg,.fs-switch,.fs-check,.fs-radio){border-color:ButtonText}.fs-radio[aria-checked="true"]::after{forced-color-adjust:none;background:Highlight}}`;
 
 /**
  * Field: `.fs-form-item`, `.fs-label`, `.fs-help`, the `.fs-field` input group with addons, separator, and the
@@ -159,9 +160,8 @@ export const TABS_CSS: string = `.fs-seg{box-sizing:border-box;display:inline-fl
 .fs-seg-item:has(.fs-seg-check + .fs-icon) .fs-seg-check{display:none}
 .fs-tabs{display:inline-flex;align-items:center;gap:var(--fs-tab-gap);max-width:100%;padding:var(--fs-tab-list-pad);border-radius:var(--fs-radius-tab-list);background:var(--fs-tab-list-bg);box-shadow:var(--fs-tab-list-shadow);overflow-x:auto}
 .fs-tab{display:inline-flex;align-items:center;gap:6px;flex:none;height:var(--fs-tab-h);padding:0 12px;margin:0;border:0;border-radius:var(--fs-radius-tab);background:transparent;color:var(--fs-on-muted,var(--fs-muted-fg));font:inherit;font-size:var(--fs-control-font-size);font-weight:var(--fs-control-weight);line-height:1;cursor:pointer;outline:none;transition:background-color var(--fs-duration) var(--fs-ease),color var(--fs-duration) var(--fs-ease),box-shadow var(--fs-duration) var(--fs-ease)}
-.fs-tab::after{content:"";position:absolute;inset-inline:12px;bottom:0;height:var(--fs-tab-indicator);border-radius:1px;background:var(--fs-primary);opacity:0}
+.fs-tab{--_bar:var(--fs-tab-indicator)}
 .fs-tab[aria-selected="true"]{background:var(--fs-tab-active-bg);color:var(--fs-tab-active-fg);box-shadow:var(--fs-tab-active-shadow)}
-.fs-tab[aria-selected="true"]::after{opacity:1}
 .fs-tab:focus-visible{box-shadow:var(--fs-focus-ring)}
 .fs-tab-count{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:var(--fs-radius-badge);background:color-mix(in oklab,var(--fs-fg) 10%,transparent);color:var(--fs-fg);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 .fs-toolbar{display:flex;align-items:center;gap:4px;width:100%;padding:var(--fs-toolbar-pad);border:var(--fs-toolbar-border-width) solid var(--fs-border);border-radius:var(--fs-toolbar-radius);background:var(--fs-toolbar-bg);box-shadow:var(--fs-toolbar-shadow)}
@@ -189,6 +189,8 @@ export const CALENDAR_CSS: string = `.fs-cal{display:grid;gap:8px;width:max-cont
 td.is-outside .fs-day{color:var(--fs-muted-fg)}
 td.in-range{background:var(--fs-range-bg)}
 td.in-range .fs-day{color:var(--fs-range-fg)}
+td.in-range:not(.is-start,.is-end){position:relative}
+td.in-range:not(.is-start,.is-end)::after{content:"";position:absolute;inset:auto 0 0;height:var(--fs-selected-bar);background:var(--fs-selection-line);pointer-events:none}
 td.in-range.is-start{background:linear-gradient(to right,transparent 50%,var(--fs-range-bg) 50%)}
 td.in-range.is-end{background:linear-gradient(to left,transparent 50%,var(--fs-range-bg) 50%)}
 td.in-range.is-start:dir(rtl){background:linear-gradient(to left,transparent 50%,var(--fs-range-bg) 50%)}

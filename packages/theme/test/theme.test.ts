@@ -127,7 +127,7 @@ const UI_TOKENS = [
   'icon-size', 'icon-stroke', ...['control', 'field', 'card', 'popover', 'item', 'check', 'badge', 'cell', 'tab', 'tab-list', 'avatar',
     'event', 'kbd', 'tooltip', 'switch'].map((n) => `radius-${n}`),
   'layer-color', 'hover-layer', 'press-layer', 'press-shift', 'focus-ring', 'primary-shadow', 'primary-hover-shadow', 'secondary-bg',
-  'secondary-fg', 'secondary-border', 'secondary-shadow', 'outline-bg', 'outline-border', 'outline-shadow', 'selected-bg', 'selected-fg',
+  'secondary-fg', 'secondary-border', 'secondary-shadow', 'outline-bg', 'outline-border', 'outline-shadow', 'selected-bg', 'selected-fg', 'selected-bar', 'check-invalid-width',
   'field-bg', 'field-border', 'field-border-bottom', 'field-border-width', 'field-shadow', 'field-pad', 'field-focus',
   'field-focus-border', 'field-invalid', 'addon-bg', 'check-size', 'check-border-width', 'check-shadow', 'switch-w', 'switch-h',
   'switch-thumb-off', 'switch-thumb-on', 'switch-off-bg', 'switch-off-ring', 'switch-thumb-off-bg', 'switch-thumb-shadow',

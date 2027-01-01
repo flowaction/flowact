@@ -1,6 +1,7 @@
 import { BUTTON_CSS } from './button.ts';
 import { focusAround, plainPress } from './page.ts';
 import { buttonLook, IconPart } from './parts.ts';
+import { START_BAR } from './style.ts';
 import type { Attrs } from './types.ts';
 
 /** `Icon` is SVG path data or trusted SVG markup as text, and in each framework package also what it draws with. */
@@ -89,6 +90,7 @@ const CSS =
   '.fs-nav-panel:dir(rtl):is([data-motion="from-end"][data-starting-style],[data-motion="to-end"][data-ending-style]){translate:-48px 0}.fs-nav-panel:dir(rtl):is([data-motion="from-start"][data-starting-style],[data-motion="to-start"][data-ending-style]){translate:48px 0}' +
   '.fs-nav-body{box-sizing:border-box;padding:8px}.fs-nav-links{display:grid;gap:2px;grid-template-columns:minmax(0,1fr);width:min(280px,calc(100vw - 40px))}.fs-nav-links[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,calc(100vw - 40px))}.fs-nav-links[data-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr));width:min(760px,calc(100vw - 40px))}' +
   '.fs-nav-link{display:flex;align-items:flex-start;gap:10px;box-sizing:border-box;padding:8px 10px;border-radius:var(--fs-radius-item);color:var(--fs-fg);line-height:1.35;text-decoration:none;outline:none}.fs-nav-link:hover{background:var(--fs-item-active-bg)}.fs-nav-link:focus-visible{box-shadow:var(--fs-focus-ring)}.fs-nav-link[aria-current="page"]{background:var(--fs-selected-bg);color:var(--fs-selected-fg)}.fs-nav-link > .fs-icon{margin-block-start:1px;color:var(--fs-muted-fg)}' +
+  `.fs-nav-link[aria-current="page"]{position:relative}.fs-nav-link[aria-current="page"]::after${START_BAR}` +
   '.fs-nav-text{display:grid;gap:2px;min-width:0;font-weight:500}.fs-nav-desc{color:var(--fs-muted-fg);font-size:12px;font-weight:400;line-height:1.4}' +
   '.fs-nav-line{position:absolute;left:var(--active-item-left);bottom:-4px;width:var(--active-item-width);height:2px;border-radius:1px;background:var(--fs-primary);opacity:0;pointer-events:none;transition:left 200ms var(--fs-ease),width 200ms var(--fs-ease),opacity 200ms}.fs-nav-line[data-visible]{opacity:1}.fs-nav-line[data-orientation="vertical"]{left:-4px;top:var(--active-item-top);bottom:auto;width:2px;height:var(--active-item-height)}' +
   '.fs-nav[data-orientation="vertical"] .fs-nav-list{flex-direction:column;align-items:stretch}.fs-nav[data-orientation="vertical"] .fs-nav-item > .fs-nav-top:first-child{flex:1;justify-content:flex-start}.fs-nav[data-orientation="vertical"]:not(.is-narrow) .fs-nav-chev{margin-inline-start:auto;rotate:-90deg}.fs-nav[data-orientation="vertical"]:not(.is-narrow) .fs-nav-chev:dir(rtl){rotate:90deg}' +
