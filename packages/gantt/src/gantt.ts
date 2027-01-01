@@ -964,6 +964,7 @@ const STYLE = `
 .fs-gantt-bar:focus{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:var(--fs-focus-offset,1px)}
 .fs-gantt-sticky .fs-gantt-bar{overflow:clip}
 .fs-gantt-sticky .fs-gantt-bar:not([data-kind=milestone])>.fs-gantt-content{position:sticky;box-sizing:border-box;width:max-content;max-width:100%;height:100%}
+.fs-gantt-sticky .fs-gantt-bar[data-kind=summary]:not([data-color])>.fs-gantt-content{color:var(--fs-grid-fg,var(--fs-fg,#1f2328))}
 .fs-gantt-progress{position:absolute;pointer-events:none;inset-inline-start:0;top:0;bottom:0;border-start-start-radius:calc(var(--fs-radius-event,4px) - 1px);border-end-start-radius:calc(var(--fs-radius-event,4px) - 1px);background:var(--fs-gantt-progress,var(--fs-time-progress,#1d4ed8));background-image:var(--fs-time-progress-pattern,none);opacity:.45}
 .fs-gantt-group{left:0;top:0}
 .fs-gantt-group>*{position:absolute;box-sizing:border-box}
