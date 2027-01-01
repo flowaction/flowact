@@ -538,6 +538,8 @@ export const GRAPH = {
   removal: 'recreate',
   canRemove: 'recreate',
   clipboard: 'recreate',
+  reconnect: 'recreate',
+  canConnect: 'recreate',
   selection: 'setter',
   collapsed: 'setter',
   boxSelection: 'recreate',

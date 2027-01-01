@@ -76,6 +76,10 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() canRemove?: GraphOptions<R>['canRemove'];
   /** Copy, cut, paste and duplicate by key: pass `graphClipboard({ copy })`. See `GraphOptions.clipboard`. */
   @Input() clipboard?: GraphOptions<R>['clipboard'];
+  /** Move an end of an edge: pass `graphReconnect`. See `GraphOptions.reconnect`. */
+  @Input() reconnect?: GraphOptions<R>['reconnect'];
+  /** Whether an edge may join two nodes. See `GraphOptions.canConnect`. */
+  @Input() canConnect?: GraphOptions<R>['canConnect'];
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
   /** The groups shown collapsed. See `GraphOptions.collapsed`. */

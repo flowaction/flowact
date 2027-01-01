@@ -21,11 +21,12 @@
  * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
  * `?edit` turns on undo, delete and copy by key; `&keep=5` refuses to delete those ids, and `&links` keeps the edges of the grid in a
  * store of their own, `window.links`, each with a `note` its copy gets too.
+ * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -95,6 +96,11 @@ const links = grid && params.has('links')
   ? createStore<Link>({ getId: (l) => l.id, records: records().flatMap((r) => r.after.map((a) => ({ id: `l${linked++}`, from: a.source, to: r.id, ...(a.kind && { kind: a.kind }), note: `${a.source}-${r.id}` }))) })
   : undefined;
 if (links) Object.assign(window, { links });
+const deny = params.get('deny')?.split(',');
+const joins = {
+  ...(params.has('reconnect') && { reconnect: graphReconnect }),
+  ...(deny && { canConnect: (q: { target: GridNode; targetPort?: string }) => !deny.includes(String(q.target.id)) && !deny.includes(q.targetPort ?? '') }),
+};
 const edit = params.has('edit') && grid && {
   history: graphHistory,
   removal: graphRemoval,
@@ -171,6 +177,7 @@ export const options = (
         ...(groups && params.has('containers') && { container: () => 'group' as const }),
         ...(lanes && { container: (id: number) => (id >= 300 ? ('lane' as const) : undefined) }),
         ...edit,
+        ...joins,
         ...view,
         ...signals,
       }

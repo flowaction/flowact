@@ -743,6 +743,12 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     clipboard: {
         type: PropType<Options["clipboard"]>;
     };
+    reconnect: {
+        type: PropType<Options["reconnect"]>;
+    };
+    canConnect: {
+        type: PropType<Options["canConnect"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -854,6 +860,12 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     clipboard: {
         type: PropType<Options["clipboard"]>;
+    };
+    reconnect: {
+        type: PropType<Options["reconnect"]>;
+    };
+    canConnect: {
+        type: PropType<Options["canConnect"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;

@@ -48,6 +48,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     removal: { type: Function as PropType<Options['removal']> },
     canRemove: { type: Function as PropType<Options['canRemove']> },
     clipboard: { type: Function as PropType<Options['clipboard']> },
+    reconnect: { type: Function as PropType<Options['reconnect']> },
+    canConnect: { type: Function as PropType<Options['canConnect']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },
     collapsed: { type: Object as PropType<CollapsedRows> },

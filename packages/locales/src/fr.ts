@@ -820,6 +820,9 @@ const graph: LanguagePack['graph'] = {
   copied: (name) => `Copié\u00a0: ${name}`,
   pasted: (name, edges) => `Collé\u00a0: ${name}${links(edges)}`,
   pasteNothing: 'Rien à coller',
+  reconnectHelp: 'Sur un lien, S pour déplacer son début et T pour déplacer sa fin\u00a0: touches fléchées pour choisir le nœud, Entrée pour enregistrer, Échap pour annuler.',
+  reconnecting: (edge, end) => `Déplacement ${end === 'source' ? 'du début' : 'de la fin'}\u00a0: ${edge}`,
+  cannotConnect: (edge) => `Liaison impossible\u00a0: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

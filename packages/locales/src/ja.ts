@@ -809,6 +809,9 @@ const graph: LanguagePack['graph'] = {
   copied: (node) => `コピーしました：${node}`,
   pasted: (node, edges) => `貼り付けました：${node}${links(edges)}`,
   pasteNothing: '貼り付けるノードがありません',
+  reconnectHelp: 'リンクではSキーで始点、Tキーで終点を移動：矢印キーでノードを選択、Enterキーで保存、Escapeキーでキャンセル。',
+  reconnecting: (edge, end) => `${end === 'source' ? '始点' : '終点'}を移動中：${edge}`,
+  cannotConnect: (edge) => `接続できません：${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

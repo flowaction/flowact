@@ -20,6 +20,7 @@ export interface EdgeAccessor {
     connect(source: Id, target: Id, kind?: string, ports?: EdgePorts): EdgeWrite;
     disconnect(id: EdgeId): EdgeWrite;
     setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
+    reconnect?(id: EdgeId, end: 'source' | 'target', node: Id, port?: string): EdgeWrite;
 }
 
 export interface EdgeEditor {
@@ -86,6 +87,15 @@ export interface GraphClipboardOptions<R> {
     readonly copy: (record: R) => R | null;
 }
 
+export interface GraphConnectQuery<R> {
+    readonly source: R;
+    readonly target: R;
+    readonly kind?: string;
+    readonly sourcePort?: string;
+    readonly targetPort?: string;
+    readonly edge?: EdgeId;
+}
+
 export interface GraphEdge {
     readonly id: EdgeId;
     readonly source: Id;
@@ -99,11 +109,14 @@ export interface GraphEditMessages {
     readonly historyHelp: string;
     readonly removalHelp: string;
     readonly clipboardHelp: string;
+    readonly reconnectHelp: string;
     history(kind: 'undo' | 'redo'): string;
     removed(node: string, edges: number): string;
     copied(node: string): string;
     pasted(node: string, edges: number): string;
     readonly pasteNothing: string;
+    reconnecting(edge: string, end: 'source' | 'target'): string;
+    cannotConnect(edge: string): string;
 }
 
 export interface GraphFields<R> {
@@ -213,6 +226,8 @@ export interface GraphOptions<R> {
     readonly removal?: GraphRemoval<R>;
     readonly canRemove?: (removal: NodeRemoval<R>) => boolean;
     readonly clipboard?: GraphClipboard<R>;
+    readonly reconnect?: GraphReconnect<R>;
+    readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
     readonly onSelectionChange?: (change: SelectionChange) => void;
@@ -223,6 +238,8 @@ export interface GraphOptions<R> {
 export interface GraphPart {
     readonly help: string;
     key(e: KeyboardEvent, at: Element): boolean;
+    edge?(el: HTMLElement, ends: readonly Point[]): void;
+    press?(e: PointerEvent): boolean;
     destroy?(): void;
 }
 
@@ -243,6 +260,21 @@ export interface GraphPartContext<R> {
     busy(): boolean;
     settle(id: Id | undefined): void;
     step(write: () => void): void;
+    focused(): {
+        readonly node: Id;
+    } | {
+        readonly edge: EdgeId;
+    } | null;
+    edgeName(id: EdgeId): string;
+    moveEnd(at: {
+        readonly from: Id;
+        readonly to: Id | undefined;
+        readonly fromPort: string | undefined;
+        readonly toPort: string | undefined;
+        readonly moved: MovedEnd;
+    }, pointer?: number): void;
+    focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
+    focusNode(id: Id): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
 }
 
@@ -259,6 +291,8 @@ export interface GraphRead {
     readonly outside: readonly GraphEdge[];
     readonly parent: ReadonlyMap<Id, Id>;
 }
+
+export type GraphReconnect<R> = (graph: GraphPartContext<R>) => GraphPart;
 
 export type GraphRefusal = {
     readonly kind: 'self';
@@ -525,6 +559,8 @@ export declare const graphHistory: <R>(graph: GraphPartContext<R>) => ReturnType
 export declare const graphMinimap: GraphMinimap;
 
 export declare function graphPorts<R>(of: (record: R) => readonly NodePort[]): GraphPorts<R>;
+
+export declare const graphReconnect: <R>(graph: GraphPartContext<R>) => GraphPart;
 
 export declare const graphRemoval: <R>(graph: GraphPartContext<R>) => ReturnType<GraphRemoval<R>>;
 

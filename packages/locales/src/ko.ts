@@ -818,6 +818,9 @@ const graph: LanguagePack['graph'] = {
   copied: (node) => `복사됨: ${node}`,
   pasted: (node, edges) => `붙여 넣음: ${node}${links(edges)}`,
   pasteNothing: '붙여 넣을 노드 없음',
+  reconnectHelp: '연결에서 S로 시작점, T로 끝점 이동: 화살표 키로 노드 선택, Enter로 저장, Escape로 취소.',
+  reconnecting: (edge, end) => `${end === 'source' ? '시작점' : '끝점'} 이동 중: ${edge}`,
+  cannotConnect: (edge) => `연결할 수 없음: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

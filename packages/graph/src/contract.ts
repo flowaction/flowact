@@ -63,6 +63,11 @@ export interface EdgeAccessor {
   connect(source: Id, target: Id, kind?: string, ports?: EdgePorts): EdgeWrite;
   disconnect(id: EdgeId): EdgeWrite;
   setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
+  /**
+   * Gives the edge another node at one end, or another port, and keeps its other values, as one transaction. Only an
+   * accessor an app writes itself needs it, for a graph with `reconnect`: the graph does this for the ones made here.
+   */
+  reconnect?(id: EdgeId, end: 'source' | 'target', node: Id, port?: string): EdgeWrite;
 }
 
 export interface GraphFields<R> {
@@ -174,13 +179,13 @@ function findPath(edges: readonly GraphEdge[], from: Id, to: Id): Id[] | null {
 const READ_ONLY: GraphRefusal = { kind: 'read-only' };
 
 /** The ports of `e` that are set, and nothing else. */
-const portsOf = ({ sourcePort, targetPort }: EdgePorts = {}): EdgePorts => ({ ...(sourcePort !== undefined && { sourcePort }), ...(targetPort !== undefined && { targetPort }) });
+export const portsOf = ({ sourcePort, targetPort }: EdgePorts = {}): EdgePorts => ({ ...(sourcePort !== undefined && { sourcePort }), ...(targetPort !== undefined && { targetPort }) });
 
 const duplicate = (edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts = {}, except?: EdgeId): boolean =>
   edges.some((e) => e.id !== except && e.source === source && e.target === target && e.kind === kind && e.sourcePort === ports.sourcePort && e.targetPort === ports.targetPort);
 
 /** The refusal of a new edge `source -> target` of `kind` among `edges`, or null. */
-function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts | undefined, acyclic: boolean): GraphRefusal | null {
+export function refusal(edges: readonly GraphEdge[], source: Id, target: Id, kind: string | undefined, ports: EdgePorts | undefined, acyclic: boolean): GraphRefusal | null {
   if (source === target) return { kind: 'self' };
   if (duplicate(edges, source, target, kind, ports)) return { kind: 'duplicate' };
   const path = acyclic ? findPath(edges, target, source) : null;
@@ -232,7 +237,11 @@ export interface EdgeHome {
   readonly at: () => ReadonlyMap<EdgeId, { readonly owner: Id; readonly index: number }>;
   /** The list of a record, for edges held in lists. */
   readonly list?: { read(record: unknown): readonly Relation[]; write(record: unknown, list: readonly Relation[]): unknown };
-  readonly create?: NonNullable<EdgeStoreFields<unknown>['create']> | undefined;
+  /** Each list is on the source of its edges (`points: 'out'`). */
+  readonly out?: boolean;
+  /** The fields of an edge that is a record of its own. */
+  readonly fields?: EdgeStoreFields<unknown>;
+  readonly acyclic: boolean;
 }
 /** The home of each accessor made here. `src/index.ts` does not export it: an accessor an app writes has none. */
 export const edgeHomes = new WeakMap<EdgeAccessor, EdgeHome>();
@@ -292,7 +301,7 @@ export function listEdges<R>(store: Store<R>, id: (record: R) => Id, field: Fiel
       );
     },
   };
-  edgeHomes.set(accessor, { store, at: () => current().at, list: { read: list, write: (r: R, l: readonly Relation[]) => writeField(r, field, l) } } as unknown as EdgeHome);
+  edgeHomes.set(accessor, { store, at: () => current().at, acyclic: options.acyclic === true, out, list: { read: list, write: (r: R, l: readonly Relation[]) => writeField(r, field, l) } } as unknown as EdgeHome);
   return accessor;
 }
 
@@ -358,7 +367,7 @@ export function storeEdges<E>(store: Store<E>, fields: EdgeStoreFields<E>, optio
       return write((d) => d.update(owner, (r) => writeField<E, string>(r, kindField, kind)));
     },
   };
-  edgeHomes.set(accessor, { store, at: () => current().at, create } as unknown as EdgeHome);
+  edgeHomes.set(accessor, { store, at: () => current().at, acyclic: options.acyclic === true, fields } as unknown as EdgeHome);
   return accessor;
 }
 

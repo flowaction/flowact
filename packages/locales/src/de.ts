@@ -841,6 +841,9 @@ const graph: LanguagePack['graph'] = {
   copied: (node) => `Kopiert: ${node}`,
   pasted: (node, edges) => `Eingefügt: ${node}${links(edges)}`,
   pasteNothing: 'Nichts zum Einfügen vorhanden',
+  reconnectHelp: 'Auf einer Verbindung verschiebt S ihren Anfang und T ihr Ende: Pfeiltasten wählen den Knoten, Eingabetaste speichert, Esc bricht ab.',
+  reconnecting: (edge, end) => `${end === 'source' ? 'Anfang' : 'Ende'} wird verschoben: ${edge}`,
+  cannotConnect: (edge) => `Verbindung nicht möglich: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

@@ -823,6 +823,9 @@ const graph: LanguagePack['graph'] = {
   copied: (name) => `Copiado: ${name}`,
   pasted: (name, edges) => `Pegado: ${name}${links(edges)}`,
   pasteNothing: 'Nada que pegar',
+  reconnectHelp: 'En un vínculo, S para mover su inicio y T para mover su final: teclas de flecha para elegir el nodo, Enter para guardar, Esc para cancelar.',
+  reconnecting: (edge, end) => `Moviendo el ${end === 'source' ? 'inicio' : 'final'}: ${edge}`,
+  cannotConnect: (edge) => `No se puede vincular: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

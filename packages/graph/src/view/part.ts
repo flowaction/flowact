@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Draft, Id, Store } from '@flowact/data';
-import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge } from '../contract.ts';
+import type { MovedEnd } from './reconnect.ts';
+import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge, type Point } from '../contract.ts';
 import { DEFAULT_EDIT_MESSAGES, type GraphEditMessages } from '../edit-messages.ts';
 import type { GraphMessages } from '../messages.ts';
 import type { GraphOptions } from './graph.ts';
@@ -31,6 +32,15 @@ export interface GraphPartContext<R> {
   settle(id: Id | undefined): void;
   /** Runs `write`, the stores' transactions in it being one undo step for `history`. */
   step(write: () => void): void;
+  /** What has focus in the graph. */
+  focused(): { readonly node: Id } | { readonly edge: EdgeId } | null;
+  /** What an announcement calls edge `id`, as it is stored. */
+  edgeName(id: EdgeId): string;
+  /** Starts the gesture that chooses another node for an end of an edge: by keys from the node `to`, or without one by the pointer `pointer`. */
+  moveEnd(at: { readonly from: Id; readonly to: Id | undefined; readonly fromPort: string | undefined; readonly toPort: string | undefined; readonly moved: MovedEnd }, pointer?: number): void;
+  /** Gives focus to a drawn edge, as reached from the node `from`. */
+  focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
+  focusNode(id: Id): void;
   /** Deletes `ids`, with `removal`. */
   readonly remove: ((ids: readonly Id[]) => void) | undefined;
 }
@@ -41,6 +51,10 @@ export interface GraphPart {
   readonly help: string;
   /** A key no gesture, control or app handler took, on the element `at`. Whether it was one of the part's. */
   key(e: KeyboardEvent, at: Element): boolean;
+  /** The focused edge was placed: `el` covers it, and `ends` are its two end points in `el`, zoom 1 CSS px. */
+  edge?(el: HTMLElement, ends: readonly Point[]): void;
+  /** A press no gesture took. Whether it was one of the part's. */
+  press?(e: PointerEvent): boolean;
   destroy?(): void;
 }
 
@@ -117,9 +131,9 @@ export function copyEdges(home: EdgeHome, edges: readonly GraphEdge[], nodes: Re
   return {
     count: inner.length,
     add(draft, to) {
-      const { list, create } = home;
+      const { list, fields } = home;
       if (!list) {
-        for (const { edge: { id: _, ...e }, entry } of inner) draft.add(create!({ ...e, source: to.get(e.source)!, target: to.get(e.target)! }, entry));
+        for (const { edge: { id: _, ...e }, entry } of inner) draft.add(fields!.create!({ ...e, source: to.get(e.source)!, target: to.get(e.target)! }, entry));
         return;
       }
       // A copied record came with the list of the first one: what it joins to nodes that were not copied goes.

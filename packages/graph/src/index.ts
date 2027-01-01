@@ -14,6 +14,8 @@ export type { GraphClipboard, GraphClipboardOptions } from './view/clipboard.ts'
 export { graphHistory } from './view/history.ts';
 export type { GraphHistory } from './view/history.ts';
 export type { GraphPart, GraphPartContext } from './view/part.ts';
+export { graphReconnect } from './view/reconnect.ts';
+export type { GraphConnectQuery, GraphReconnect } from './view/reconnect.ts';
 export { graphRemoval } from './view/removal.ts';
 export type { GraphRemoval, NodeRemoval } from './view/removal.ts';
 export { graphMinimap } from './view/minimap.ts';

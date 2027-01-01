@@ -193,6 +193,8 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     removal?: GraphOptions<R>['removal'];
     canRemove?: GraphOptions<R>['canRemove'];
     clipboard?: GraphOptions<R>['clipboard'];
+    reconnect?: GraphOptions<R>['reconnect'];
+    canConnect?: GraphOptions<R>['canConnect'];
     selection?: readonly Id[] | undefined;
     collapsed?: CollapsedRows | undefined;
     boxSelection?: boolean | undefined;

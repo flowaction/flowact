@@ -816,6 +816,9 @@ const graph: LanguagePack['graph'] = {
   copied: (node) => `已复制：${node}`,
   pasted: (node, edges) => `已粘贴：${node}${links(edges)}`,
   pasteNothing: '没有可粘贴的节点',
+  reconnectHelp: '在链接上，按 S 键移动起点，按 T 键移动终点：按方向键选择节点，按 Enter 键保存，按 Escape 键取消。',
+  reconnecting: (edge, end) => `正在移动${end === 'source' ? '起点' : '终点'}：${edge}`,
+  cannotConnect: (edge) => `无法连接：${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {
