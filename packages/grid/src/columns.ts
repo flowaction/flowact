@@ -634,7 +634,8 @@ export function normalizeState<R>(defs: readonly ColumnDef<R>[], state?: ColumnS
   }
   for (const def of defs) {
     if (seen.has(def.id)) continue;
-    columns.push({ id: def.id, width: clampWidth(def, initialWidth(def)), pin: def.pin ?? null, hidden: false });
+    // A state saved before the row numbers were turned on has columns pinned at the start, which the numbers stand before.
+    columns[def.id === 'fs-number' ? 'unshift' : 'push']({ id: def.id, width: clampWidth(def, initialWidth(def)), pin: def.pin ?? null, hidden: false });
   }
   columns.sort((a, b) => sideOf(a) - sideOf(b));
   if (columns.length && columns.every((c) => c.hidden)) columns[0] = { ...(columns[0] as ColumnSetting), hidden: false };
