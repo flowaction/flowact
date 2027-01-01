@@ -1,4 +1,4 @@
-import { adoptWith, partAttrs, partRest, type Part } from '@flowact/ui';
+import { adoptWith, partAttrs, partRest, type Part } from '@flowact/ui/internal';
 import { type Component, type FunctionalComponent, h, type HTMLAttributes, mergeProps } from 'vue';
 
 /** `as` draws another element or a router's link. Attributes and listeners reach the element as they are. */

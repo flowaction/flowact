@@ -1,4 +1,5 @@
-import { mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateMessages, type DateState, type DateValue, type PickerPreset } from '@flowact/ui';
+import type { DateMessages, DateValue, PickerPreset } from '@flowact/ui';
+import { mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, type PropType } from 'vue';
 
 const shared = {
@@ -58,7 +59,7 @@ export function dateSetup(mount: (root: HTMLElement, state: DateState) => DateHa
 }
 
 /** One date typed or picked, or with `range` a start and an end. */
-export const DatePicker = defineComponent({
+export const DatePicker = /* @__PURE__ */ defineComponent({
   name: 'FsDatePicker',
   inheritAttrs: false,
   props: { ...shared, size: String as PropType<'sm' | 'md' | 'lg'>, clearable: { type: Boolean, default: true }, presets: Array as PropType<readonly PickerPreset<DateValue>[]> },
@@ -67,7 +68,7 @@ export const DatePicker = defineComponent({
 });
 
 /** The same calendar, open on the page. */
-export const Calendar = defineComponent({
+export const Calendar = /* @__PURE__ */ defineComponent({
   name: 'FsCalendar',
   inheritAttrs: false,
   props: shared,

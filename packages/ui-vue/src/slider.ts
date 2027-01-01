@@ -1,4 +1,5 @@
-import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText, type SliderMark, type SliderMessages, type SliderProps, type SliderValue } from '@flowact/ui';
+import type { SliderMark, SliderMessages, SliderProps, SliderValue } from '@flowact/ui';
+import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Slider as LibSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue as LibValue } from '@ui-sdk/vue/slider';
 import { defineComponent, h, type PropType } from 'vue';
 import { formProps, given, useMounted } from './given.ts';
@@ -8,7 +9,7 @@ const CSS = [SLIDER_CSS];
 const value = { type: [Number, Array] as PropType<SliderValue>, default: undefined };
 
 /** A number, or a list of them for a range. */
-export const Slider = defineComponent({
+export const Slider = /* @__PURE__ */ defineComponent({
   name: 'FsSlider',
   inheritAttrs: false,
   props: {

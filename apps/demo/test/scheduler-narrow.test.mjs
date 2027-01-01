@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
-import { LONG_PRESS_MS } from '@flowact/dom';
+import { LONG_PRESS_MS } from '@flowact/dom/internal';
 
 const skip = browserSkip();
 let server, browser, base;
@@ -27,11 +27,11 @@ async function open(page, width = 320) {
   tab.errors = [];
   tab.on('pageerror', (e) => tab.errors.push(e.message));
   await tab.goto(`${base}/${page}`);
-  await tab.waitForFunction(() => window.scheduler?.range && performance.getEntriesByName('fs:first-render').length > 0);
+  await tab.waitForFunction(() => window.scheduler?.getRange() && performance.getEntriesByName('fs:first-render').length > 0);
   await frames(tab);
   return tab;
 }
-const view = (tab) => tab.evaluate(() => window.scheduler.view);
+const view = (tab) => tab.evaluate(() => window.scheduler.getView());
 const events = (tab) => tab.evaluate(() => window.store.ids().map((i) => window.store.get(i)));
 const fits = (tab) => tab.evaluate(() => document.querySelector('.fs-sched').scrollWidth <= document.querySelector('.fs-sched').clientWidth && document.documentElement.scrollWidth <= innerWidth);
 const resize = async (tab, width) => {

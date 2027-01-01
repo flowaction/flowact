@@ -1,9 +1,7 @@
 'use client';
 
-import {
-  adoptWith, ariaLabel, boxAnchor, chosenIcon, CLASS, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, type ComboboxManyProps, type ComboboxProps, comboboxStatus,
-  controlAttrs, given, type Item, labelOf, type ListEntry, listRows, mountCheck, mountChevron, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter,
-} from '@flowact/ui';
+import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxProps, type Item, type ListEntry, mountCheck, mountChevron } from '@flowact/ui';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,

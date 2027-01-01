@@ -91,7 +91,7 @@ const both: GanttFields<Row> = {
                 treeColumn="name"
                 [gridWidth]="180"
                 zoom="week"
-                [today]="TODAY"
+                [now]="() => TODAY"
                 [readOnly]="true"
                 zone="UTC"
                 locale="en-US"

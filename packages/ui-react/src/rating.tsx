@@ -1,6 +1,7 @@
 'use client';
 
-import { inputAttrs, RATING_CSS, ratingNames, STAR, type RatingProps } from '@flowact/ui';
+import type { RatingProps } from '@flowact/ui';
+import { inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
 import { Rating as LibRating, RatingItem } from '@ui-sdk/react/rating';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { given } from './given.ts';

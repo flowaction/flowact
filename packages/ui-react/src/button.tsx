@@ -1,6 +1,7 @@
 'use client';
 
-import { BUTTON_PROPS, buttonAttrs, CLASS, mountButton, pressButton, type ButtonProps, type IconButtonProps } from '@flowact/ui';
+import { buttonAttrs, CLASS, pressButton, type ButtonProps, type IconButtonProps } from '@flowact/ui';
+import { BUTTON_PROPS, mountButton } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { useAdopt } from './part.tsx';
 

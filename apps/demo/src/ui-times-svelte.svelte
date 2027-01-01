@@ -123,7 +123,7 @@
     <Button onPress={() => controller.scrollToIndex(9999)}>Go to the end</Button>
     <Button onPress={() => (lines = lines.slice(0, 5))}>Keep five</Button>
     <Button onPress={() => (lines = [...makeOlder(10), ...lines])}>Ten above</Button>
-    <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onEndReached={() => change('end', String(lines.length))}>
+    <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onReachEnd={() => change('end', String(lines.length))}>
       {#snippet children(line, index)}
         <div class="ui-line">
           <b>{index + 1}</b> {line.text} <button type="button">Open {line.id}</button>

@@ -62,7 +62,7 @@ import {
     <div class="screen-fill roster-body">
       <div fsResizable orientation="vertical">
         <div fsResizablePanel [defaultSize]="60" [minSize]="25">
-          <fs-scheduler [store]="store" [fields]="fields" [writer]="writer" [title]="title" [resources]="rows" [groups]="groups" [views]="views" view="resource-week" [date]="monday" [now]="now" weekStart="MO" zone="UTC" locale="en-US" hourCycle="h23" label="Shifts by person" [messages]="text" />
+          <fs-scheduler [store]="store" [fields]="fields" [writer]="writer" [title]="title" [resources]="rows" [groups]="groups" [views]="views" view="resource-week" [date]="monday" [now]="now" [weekStart]="1" zone="UTC" locale="en-US" hourCycle="h23" label="Shifts by person" [messages]="text" />
         </div>
         <div fsResizableHandle label="Height of the hours" grip></div>
         <div fsResizablePanel [defaultSize]="40" [minSize]="15">

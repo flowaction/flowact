@@ -13,7 +13,7 @@ interface Rec {
   readonly s: string;
 }
 const col = (id: string, extra: Partial<ColumnDef<Rec>> = {}): ColumnDef<Rec> => ({ id, header: id.toUpperCase(), value: (r) => r.s, ...extra });
-const defs = [col('a', { pin: 'left' }), col('b'), col('c', { pin: 'right', width: 90 }), col('d', { minWidth: 60, width: 10 }), col('e'), col('f', { pin: 'left' })];
+const defs = [col('a', { pin: 'start' }), col('b'), col('c', { pin: 'end', width: 90 }), col('d', { minWidth: 60, width: 10 }), col('e'), col('f', { pin: 'start' })];
 
 /** Deterministic PRNG so a failing seed can be replayed. */
 function rng(seed: number): () => number {
@@ -21,11 +21,11 @@ function rng(seed: number): () => number {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
-const RANK = { left: 0, null: 1, right: 2 } as const;
+const RANK = { start: 0, null: 1, end: 2 } as const;
 function assertInvariants(s: ColumnState, why: string): void {
   assert.deepEqual(s.columns.map((c) => c.id).sort(), defs.map((d) => d.id).sort(), `${why}: a permutation of the columns`);
   const ranks = s.columns.map((c) => RANK[String(c.pin) as keyof typeof RANK]);
-  assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y), `${why}: left, unpinned, right`);
+  assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y), `${why}: start, unpinned, end`);
   assert.ok(s.columns.some((c) => !c.hidden), `${why}: one column stays visible`);
   for (const c of s.columns) assert.ok(c.width >= (defs.find((d) => d.id === c.id)?.minWidth ?? 40), `${why}: ${c.id} width honors minWidth`);
   assert.deepEqual(normalizeState(defs, JSON.parse(JSON.stringify(s)) as ColumnState), s, `${why}: survives JSON and normalization unchanged`);
@@ -34,18 +34,27 @@ function assertInvariants(s: ColumnState, why: string): void {
 test('normalizeState: definition defaults, side order, minWidth, and saved state restored', () => {
   const s = normalizeState(defs);
   assert.deepEqual(s.columns.map((c) => [c.id, c.pin, c.width]), [
-    ['a', 'left', 120],
-    ['f', 'left', 120],
+    ['a', 'start', 120],
+    ['f', 'start', 120],
     ['b', null, 120],
     ['d', null, 60],
     ['e', null, 120],
-    ['c', 'right', 90],
+    ['c', 'end', 90],
   ]);
   const saved: ColumnState = { columns: [...s.columns].reverse(), sort: [{ col: 'b', dir: 'desc' }], filters: { e: { kind: 'text', op: 'contains', value: 'x' } } };
   const back = normalizeState(defs, saved);
   assert.deepEqual(back.columns.map((c) => c.id), ['f', 'a', 'e', 'd', 'b', 'c'], 'saved order within each side');
   assert.deepEqual(back.sort, saved.sort);
   assert.deepEqual(back.filters, saved.filters);
+});
+
+test('normalizeState reads the sides a state saved before 0.5 names; a column and setPin refuse them', () => {
+  const now = setPin(normalizeState(defs), 'b', 'end');
+  const old = JSON.parse(JSON.stringify(now).replaceAll('"start"', '"left"').replaceAll('"end"', '"right"')) as ColumnState;
+  assert.ok(old.columns.some((c) => String(c.pin) === 'left') && old.columns.some((c) => String(c.pin) === 'right'));
+  assert.deepEqual(normalizeState(defs, old), now);
+  assert.throws(() => setPin(now, 'b', 'left' as never), RangeError);
+  assert.throws(() => resolveColumn(col('x', { pin: 'right' as never }), 'UTC'), RangeError);
 });
 
 test('normalizeState: a timed time column starts 160 px wide, a date-only one 120, an explicit width wins', () => {
@@ -154,7 +163,7 @@ test('cycleSort: a plain activation replaces the sort and cycles asc, desc, none
 });
 
 test('random pin, move, hide, and width edits keep the state a valid, side-ordered permutation', () => {
-  const pins: (Pin | null)[] = ['left', 'right', null];
+  const pins: (Pin | null)[] = ['start', 'end', null];
   for (let seed = 1; seed <= 200; seed++) {
     const r = rng(seed);
     const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)] as T;
@@ -169,8 +178,8 @@ test('random pin, move, hide, and width edits keep the state a valid, side-order
         s = setPin(s, id, pin);
         const i = s.columns.findIndex((c) => c.id === id);
         const same = s.columns.filter((c) => c.pin === pin);
-        if (before?.pin !== pin && pin === 'left') assert.equal(same.at(-1)?.id, id, `${why}: lands at the end of the left block`);
-        if (before?.pin !== pin && pin === 'right') assert.equal(same[0]?.id, id, `${why}: lands at the start of the right block`);
+        if (before?.pin !== pin && pin === 'start') assert.equal(same.at(-1)?.id, id, `${why}: lands at the end of the left block`);
+        if (before?.pin !== pin && pin === 'end') assert.equal(same[0]?.id, id, `${why}: lands at the start of the right block`);
         assert.equal(s.columns[i]?.pin, pin, why);
       } else if (op === 1) {
         const step1 = r() < 0.5 ? -1 : 1;

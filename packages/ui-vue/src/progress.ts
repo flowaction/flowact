@@ -1,9 +1,10 @@
-import { adoptWith, PROGRESS_CSS, progressView, splitControl, type ProgressProps, type Tone } from '@flowact/ui';
+import type { ProgressProps, Tone } from '@flowact/ui';
+import { adoptWith, PROGRESS_CSS, progressView, splitControl } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 
 const adopt = adoptWith(PROGRESS_CSS);
 
-export const Progress = defineComponent({
+export const Progress = /* @__PURE__ */ defineComponent({
   name: 'FsProgress',
   inheritAttrs: false,
   props: {

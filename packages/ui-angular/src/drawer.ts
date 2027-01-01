@@ -1,18 +1,5 @@
-import {
-  closeAttrs,
-  DIALOG_CLASS,
-  DRAWER_CLASS,
-  DRAWER_MESSAGES,
-  drawerAttrs,
-  handleMoves,
-  mountClose,
-  mountDrawer,
-  type Attrs,
-  type DrawerMessages,
-  type DrawerSnapPoint,
-  type OverlaySize,
-  type SheetSide,
-} from '@flowact/ui';
+import type { Attrs, DrawerMessages, DrawerSnapPoint, OverlaySize, SheetSide } from '@flowact/ui';
+import { closeAttrs, DIALOG_CLASS, DRAWER_CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output, type Signal, viewChild } from '@angular/core';
 import { createDrawerController, Drawer as DrawerRoot, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle } from '@ui-sdk/angular/drawer';
 import { FsAttrs } from './attrs.ts';

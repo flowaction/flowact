@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle, type TreeSelectProps } from '@flowact/ui';
+  import { mountChevron, type TreeSelectProps } from '@flowact/ui';
+  import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
   import { Input } from '@ui-sdk/svelte/input';
   import { type Component, onMount, untrack } from 'svelte';
   import { given } from './given.ts';

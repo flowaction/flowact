@@ -34,7 +34,7 @@ import {
   type RowDetailFactory,
   type IconMap,
 } from '@flowact/grid';
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
+import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -115,7 +115,7 @@ export function slotColumns(cols: readonly ColumnDef<AnyRecord>[], slots: Slots,
 const CREATE = keysOf(GRID, 'recreate');
 const OPTIONS = keysOf(GRID, 'recreate', 'setter');
 
-export const Grid = defineComponent({
+export const Grid = /* @__PURE__ */ defineComponent({
   name: 'FsGrid',
   props: {
     source: { type: Object as PropType<GridSource<AnyRecord>>, required: true },
@@ -146,12 +146,13 @@ export const Grid = defineComponent({
     /** Finds rows by the text they show. See `GridOptions.search`. A value equal in content changes nothing. */
     search: { type: Object as PropType<GridSearch> },
     columnState: { type: Object as PropType<ColumnState> },
-    rowSelection: { type: Boolean },
+    /** On by itself once `selection` or `@selection-change` is given without `cellSelection`. See `GridOptions.rowSelection`. */
+    rowSelection: { type: Boolean, default: undefined },
     checkboxSelection: { type: Boolean },
     cellSelection: { type: Boolean },
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
-    selection: { type: Object as PropType<GridSelection | GridQuerySelection> },
+    selection: { type: [Array, Object] as PropType<GridOptions<AnyRecord>['selection']> },
     /** The page of rows shown. See `GridOptions.page`. */
     page: { type: Object as PropType<GridOptions<AnyRecord>['page']> },
     /** The records whose detail is open. See `GridOptions.openDetails`. */
@@ -169,7 +170,7 @@ export const Grid = defineComponent({
     locale: { type: String },
     hourCycle: { type: String as PropType<GridOptions<AnyRecord>['hourCycle']> },
     calendarSystem: { type: String },
-    timeMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeMessages']> },
+    timeEditorMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeEditorMessages']> },
     /** The cell editors' date grid and its first weekday. See `GridOptions.dateGrid`. A change recreates the grid. */
     dateGrid: { type: Function as PropType<GridOptions<AnyRecord>['dateGrid']> },
     /** The date and time inputs as the suite's own sections. See `GridOptions.segmentedInput`. A change recreates the grid. */
@@ -193,6 +194,7 @@ export const Grid = defineComponent({
     queryChange: (_: RowQuery<AnyRecord>) => true,
   },
   setup(props, { emit, slots }) {
+    const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const teleports = createTeleports();
     const engine = shallowRef<GridEngine<AnyRecord> | null>(null);
@@ -209,6 +211,8 @@ export const Grid = defineComponent({
       const { editors } = props;
       engine.value = createGrid(host.value as HTMLElement, {
         ...defined(props, OPTIONS),
+        // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
+        ...(!instance.vnode.props?.['onSelectionChange'] && !props.selection && { rowSelection: props.rowSelection ?? false }),
         columns: columnsOf(props.columns),
         ...(slots.rowDetail && { rowDetail }),
         editors: Object.fromEntries(Object.keys(editors ?? {}).map((name) => [name, vueEditor(teleports, () => props.editors?.[name])])),
@@ -266,7 +270,7 @@ const PANEL_OPTIONS = keysOf(PIVOT_PANEL, 'recreate', 'setter');
  * so the panel and its focus survive them. Emits `pivotChange` and `columnStateChange`: bind the grid's `pivot` and
  * `columnState` to the same values. The panel instance is exposed as `engine`.
  */
-export const PivotPanel = defineComponent({
+export const PivotPanel = /* @__PURE__ */ defineComponent({
   name: 'FsPivotPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
@@ -327,7 +331,7 @@ const FILTER_OPTIONS = keysOf(FILTER_PANEL, 'recreate', 'setter');
  * its focus survive them. Emits `whereChange`: put it into the grid's column state as `where`, and bind `where` back
  * to the state the grid reports, which drops a tree it cannot apply. The panel instance is exposed as `engine`.
  */
-export const FilterPanel = defineComponent({
+export const FilterPanel = /* @__PURE__ */ defineComponent({
   name: 'FsFilterPanel',
   props: {
     columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },

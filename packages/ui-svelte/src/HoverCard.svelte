@@ -1,6 +1,7 @@
 <!-- A preview of what a link points to. The `trigger` snippet draws that link. -->
 <script lang="ts">
-  import { mountPopover, placement, POPOVER_CLASS as CLASS, type HoverCardProps, type PlacementProps } from '@flowact/ui';
+  import type { HoverCardProps, PlacementProps } from '@flowact/ui';
+  import { mountPopover, placement, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
   import { HoverCard, HoverCardArrow, HoverCardContent, HoverCardTrigger } from '@ui-sdk/svelte/hover-card';
   import type { Snippet } from 'svelte';
 

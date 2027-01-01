@@ -1,6 +1,7 @@
 'use client';
 
-import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, VIRTUAL_PROPS, virtualAttrs, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+import type { VirtualScrollerProps } from '@flowact/ui';
+import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, VIRTUAL_PROPS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
 import { reactAttrs } from './part.tsx';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 

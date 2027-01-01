@@ -1,6 +1,7 @@
 'use client';
 
-import { firstValue, inputAttrs, isGroup, mountChevron, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS, type Item, type NativeSelectProps } from '@flowact/ui';
+import { mountChevron, type Item, type NativeSelectProps } from '@flowact/ui';
+import { firstValue, inputAttrs, isGroup, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS } from '@flowact/ui/internal';
 import { FieldControl } from '@ui-sdk/react/field';
 import { type ComponentPropsWithRef, useEffect, useRef } from 'react';
 import { useAdopt } from './part.tsx';

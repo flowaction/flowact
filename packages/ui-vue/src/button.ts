@@ -1,4 +1,5 @@
-import { buttonAttrs, CLASS, mountButton, pressButton, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { buttonAttrs, CLASS, pressButton, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { mountButton } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 
 const base = {
@@ -26,14 +27,14 @@ const draw = (props: Props, children: unknown, press: () => void) =>
   );
 
 /** `press` runs only when the button can be pressed: never while disabled, `aria-disabled` or loading. Nor does `@click`. */
-export const Button = defineComponent({
+export const Button = /* @__PURE__ */ defineComponent({
   name: 'FsButton',
   props: base,
   emits: ['press'],
   setup: (props, { slots, emit }) => () => draw(props as Props, slots['default']?.(), () => emit('press')),
 });
 
-export const IconButton = defineComponent({
+export const IconButton = /* @__PURE__ */ defineComponent({
   name: 'FsIconButton',
   props: { ...base, label: { type: String, required: true } },
   emits: ['press'],

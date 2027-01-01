@@ -3,7 +3,8 @@
  * `paginate` A4 pages). `?font=<path>` (repeatable) fetches font bytes from this origin for the scene's font list;
  * without it the text has no font list and draws in the default font at an estimated width.
  */
-import { paintedColor, printPages, toPng } from '@flowact/dom';
+import { printPages, toPng } from '@flowact/dom';
+import { paintedColor } from '@flowact/dom/internal';
 import { layoutText, paginate, readFont, toSvg, type Font, type MissingGlyph, type Scene, type SceneItem, type SceneText } from '@flowact/export';
 
 const ROWS = 60;

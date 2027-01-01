@@ -1,4 +1,5 @@
-import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableItem, type SortableListMessages, type SortableListState } from '@flowact/ui';
+import type { SortableItem, SortableListMessages } from '@flowact/ui';
+import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, watch } from 'vue';
 import { given } from './given.ts';
 import { elementOf } from './input.ts';
@@ -6,7 +7,7 @@ import { ref } from './item-icon.ts';
 import type { MaybeSlots } from './slots.ts';
 
 /** `v-model:items` holds the rows in their order. The default slot draws a row from `{ item, index }`; without it the label shows. */
-export const SortableList = defineComponent({
+export const SortableList = /* @__PURE__ */ defineComponent({
   name: 'FsSortableList',
   props: {
     items: { type: Array as PropType<readonly SortableItem[]>, required: true },

@@ -40,7 +40,7 @@ function vueEditor(teleports: Teleports, editor: () => Component | undefined): E
   };
 }
 
-export const Scheduler = defineComponent({
+export const Scheduler = /* @__PURE__ */ defineComponent({
   name: 'FsScheduler',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
@@ -51,7 +51,7 @@ export const Scheduler = defineComponent({
     view: { type: String as PropType<SchedulerView> },
     views: { type: Array as PropType<Options['views']> },
     date: { type: Number as unknown as PropType<Options['date']> },
-    weekStart: { type: String as PropType<Options['weekStart']> },
+    weekStart: { type: Number },
     hiddenWeekdays: { type: Array as PropType<Options['hiddenWeekdays']> },
     period: { type: Function as PropType<Options['period']> },
     zone: { type: String },
@@ -104,7 +104,7 @@ export const Scheduler = defineComponent({
   },
   emits: {
     viewChange: (_: SchedulerView) => true,
-    dateChange: (_: SchedulerEngine['date']) => true,
+    dateChange: (_: ReturnType<SchedulerEngine['getDate']>) => true,
     selectionChange: (_: SelectionChange) => true,
     collapsedChange: (_: CollapsedRows) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
@@ -118,7 +118,7 @@ export const Scheduler = defineComponent({
     }
     const host = ref<HTMLElement | null>(null);
     const contents = createTeleports();
-    const engine = shallowRef<SchedulerEngine | null>(null);
+    const engine = shallowRef<SchedulerEngine<AnyRecord> | null>(null);
     const eventContent: EventContentFactory<AnyRecord> = (el, ctx) => {
       const show = (c: EventContentContext<AnyRecord>): void => contents.set(el, () => slots.event?.(c));
       show(ctx);
@@ -170,8 +170,8 @@ export const Scheduler = defineComponent({
       () => engine.value?.update(),
     );
     // A prop that follows the user's navigation through viewChange or dateChange is already shown.
-    watch(() => props.view, (v) => v !== undefined && v !== engine.value?.view && engine.value?.setView(v));
-    watch(() => props.date, (d) => d !== undefined && d !== engine.value?.date && engine.value?.setDate(d));
+    watch(() => props.view, (v) => v !== undefined && v !== engine.value?.getView() && engine.value?.setView(v));
+    watch(() => props.date, (d) => d !== undefined && d !== engine.value?.getDate() && engine.value?.setDate(d));
     // A render that builds the same calendar again passes a new object; the scheduler reads what it holds.
     // The resource calendars come with `resources`, which recreates.
     watch(

@@ -167,7 +167,7 @@ import { ALIGN, AREAS, ask, asked, change, COMMANDS, DETAILS, DRAWERS, endless, 
 
     <section id="panels">
       <div class="cell">
-        <div fsResizable [sizes]="sizes()" (sizesChange)="resize($event)" (sizesCommit)="note('commit', rounded($event))">
+        <div fsResizable [sizes]="sizes()" (sizesChange)="resize($event)" (sizesChangeEnd)="note('commit', rounded($event))">
           <div fsResizablePanel class="pad" [minSize]="20" maxSize="70%" [collapsible]="true">List</div>
           <div fsResizableHandle label="Resize the list" grip></div>
           <div fsResizablePanel class="pad">{{ shown() }}</div>

@@ -91,7 +91,7 @@ function seriesOf<R>(source: EventSource<R>, id: Id): Series<R> | undefined {
   const found = originalZone(f, record);
   const read = eventTimes(source, found ?? display).read(record);
   if (!read) return undefined;
-  // An all-day series has no original zone, as `occurrences` expands it.
+  // An all-day series has no original zone, as `eventOccurrences` expands it.
   const original = read.allDay ? undefined : found;
   const zone = original ?? display;
   const rdate = f.rdate?.(record, zone) ?? [];
@@ -182,8 +182,8 @@ const removeExceptions = <R>(s: Series<R>, from: number): PatchOp<R>[] => s.exce
  * edit. `rdate`: the series has RDATE (`EventFields.rdate`), which the helpers move only with the whole series, so a
  * cut would keep the RDATEs after it and a split would leave them behind or copy them.
  */
-export interface EditRefusal {
-  readonly refused: 'unshiftable-rule' | 'rdate';
+export interface SchedulerRefusal {
+  readonly kind: 'unshiftable-rule' | 'rdate';
 }
 
 const MINUTE = 60_000;
@@ -311,7 +311,7 @@ function shiftedRule<R>(source: EventSource<R>, s: Series<R> & { readonly rule: 
 }
 
 /**
- * Store writes for editing `occurrence` (from `occurrences`) with `change`, which receives the record as
+ * Store writes for editing `occurrence` (from `eventOccurrences`) with `change`, which receives the record as
  * that occurrence shows it (start and end set to the occurrence) and returns the edited record.
  *
  * - Not recurring: the record is updated; `scope` is ignored.
@@ -331,11 +331,11 @@ function shiftedRule<R>(source: EventSource<R>, s: Series<R> & { readonly rule: 
  * a rule, the instances from the first one the scope covers become one event at its edited times. `this` cannot
  * take `repeat` and throws RangeError. On an event that does not repeat, `repeat` is written with `change`.
  *
- * Returns `{ refused: 'unshiftable-rule' }` and writes nothing when no RRULE of the series' form yields the
+ * Returns `{ kind: 'unshiftable-rule' }` and writes nothing when no RRULE of the series' form yields the
  * moved instances exactly, such as BYDAY=2TU or BYMONTHDAY=31 moved by one day, or when a `following` COUNT
- * leaves no instance. Returns `{ refused: 'rdate' }` for `following` after the start of a series with RDATE.
+ * leaves no instance. Returns `{ kind: 'rdate' }` for `following` after the start of a series with RDATE.
  */
-export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: { readonly rrule: string | null; readonly exdate: readonly WallTime[] }): PatchOp<R>[] | EditRefusal {
+export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope, change: (record: R) => R, repeat?: { readonly rrule: string | null; readonly exdate: readonly WallTime[] }): PatchOp<R>[] | SchedulerRefusal {
   const own = source.records.get(occurrence.id);
   const inst = occurrence.instance;
   const s = inst && seriesOf(source, inst.series);
@@ -356,7 +356,7 @@ export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>
     return [{ op: 'add', record: writer.write(edited, { id: writer.newId(), rrule: null, exdate: null, recurrenceId: inst }, s.zone) }];
   }
   const whole = scope === 'all' || inst.start <= s.start;
-  if (!whole && s.rdate.length) return { refused: 'rdate' };
+  if (!whole && s.rdate.length) return { kind: 'rdate' };
   const t = s.times.read(edited);
   if (!t) return [];
   const delta = t.start - inst.start;
@@ -370,7 +370,7 @@ export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>
   const rdate = repeat?.rrule === null ? [] : s.rdate.map((x) => (x + delta) as WallTime);
   const split = whole ? undefined : cut(source, writer, s, inst.start, given);
   const rule = given && shiftedRule(source, { ...next, rule: given }, from, split ? split.rest : given.end, delta);
-  if (given && !rule) return { refused: 'unshiftable-rule' };
+  if (given && !rule) return { kind: 'unshiftable-rule' };
   if (!split) return [...removeExceptions(s, -Infinity), { op: 'update', id: s.id, record: rebuild(source, writer, next, edited, s.id, from, rule, rdate, delta, duration) }];
   return [...removeExceptions(s, from), split.op, { op: 'add', record: rebuild(source, writer, next, edited, writer.newId(), from, rule, rdate, delta, duration) }];
 }
@@ -378,11 +378,11 @@ export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>
 /**
  * Store writes for deleting `occurrence`. `this` adds an EXDATE (and removes the instance's exception
  * record), `following` ends the series before the instance, `all` removes the series and its exceptions.
- * `following` after the series start returns `{ refused: 'rdate' }` on a series with RDATE.
+ * `following` after the series start returns `{ kind: 'rdate' }` on a series with RDATE.
  */
 export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: 'this' | 'all'): PatchOp<R>[];
-export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal;
-export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | EditRefusal {
+export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | SchedulerRefusal;
+export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>, occurrence: Occurrence, scope: EditScope): PatchOp<R>[] | SchedulerRefusal {
   const inst = occurrence.instance;
   const s = inst && seriesOf(source, inst.series);
   if (!inst || !s) return source.records.get(occurrence.id) === undefined ? [] : [{ op: 'remove', id: occurrence.id }];
@@ -391,6 +391,6 @@ export function deleteOccurrence<R>(source: EventSource<R>, writer: EventWriter<
     return [...s.exceptions.filter(([, at]) => at === inst.start).map(([id]): PatchOp<R> => ({ op: 'remove', id })), { op: 'update', id: s.id, record: writer.write(s.record, { exdate }, s.zone) }];
   }
   if (scope === 'all' || inst.start <= s.start) return [...removeExceptions(s, -Infinity), { op: 'remove', id: s.id }];
-  if (s.rdate.length) return { refused: 'rdate' };
+  if (s.rdate.length) return { kind: 'rdate' };
   return [...removeExceptions(s, inst.start), cut(source, writer, s, inst.start).op];
 }

@@ -94,7 +94,7 @@ const gridEvents = (tab) =>
     window.gridEvents.map(([name, v]) => {
       if (name === 'focus') return [name, v.row, v.col];
       if (name === 'columnState') return [name, v.sort.map((s) => `${s.col} ${s.dir}`)];
-      if (name === 'selection') return [name, v.rows, v.ranges.length];
+      if (name === 'selection') return [name, v.ids, v.ranges.length];
       if (name === 'paste') return [name, v];
       if (name === 'rows') return [name, v.rows.length];
       return [name, [...(v.collapsed ?? [])], [...(v.collapsedGroups ?? [])]];
@@ -188,10 +188,10 @@ describe('grid', { skip }, () => {
       const tab = await open('grid', fw, '?select=all&rows=200');
       await watchRoots(tab, '.fs-grid');
       const ids = await tab.evaluate(() => window.grid.getRows().rows.filter((r) => r.kind === 'record').slice(1, 4).map((r) => r.id));
-      await tab.evaluate((ids) => window.demo.selection({ rows: ids, anchor: null, ranges: [] }), ids);
+      await tab.evaluate((ids) => window.demo.selection({ ids: ids, anchor: null, ranges: [] }), ids);
       await frames(tab);
       const picked = await gridSnapshot(tab);
-      await tab.evaluate(() => window.demo.selection({ rows: [], anchor: null, ranges: [] }));
+      await tab.evaluate(() => window.demo.selection({ ids: [], anchor: null, ranges: [] }));
       await frames(tab);
       const cleared = await gridSnapshot(tab);
       runs[fw] = { ids, picked, cleared, selection: await tab.evaluate(() => window.grid.getSelection()) };
@@ -203,7 +203,7 @@ describe('grid', { skip }, () => {
     const selected = (shot) => shot.rows.filter((r) => r['aria-selected'] === 'true').length;
     assert.equal(selected(v.picked), 3, 'three rows selected');
     assert.equal(selected(v.cleared), 0, 'the empty selection clears them');
-    assert.deepEqual(v.selection.rows, []);
+    assert.deepEqual(v.selection.ids, []);
   });
 
   for (const fw of FRAMEWORKS) {
@@ -577,7 +577,7 @@ describe('kanban', { skip }, () => {
     }
     const moves = runs.vanilla.filter(([name]) => name === 'move');
     assert.deepEqual(moves, [['move', { ids: [1], via: 'pointer', from: [{ column: 'backlog', lane: 'alpha', index: 0 }], to: { column: 'ready', lane: 'beta', index: 1 } }]]);
-    assert.deepEqual(new Set(runs.vanilla.map(([name]) => name)), new Set(['selectionChange', 'focusChange', 'dragStart', 'move', 'moveRefused', 'dragCancel', 'collapseChange']), 'every event fired');
+    assert.deepEqual(new Set(runs.vanilla.map(([name]) => name)), new Set(['selectionChange', 'focusChange', 'dragStart', 'move', 'moveRefused', 'dragCancel', 'collapsedChange']), 'every event fired');
   });
 
   test('the vanilla page keeps the board, its scroll, focus, and selection through cardHeight and lanes changes; cards of a removed lane fall into an undefined lane', async () => {

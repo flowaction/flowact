@@ -1,6 +1,7 @@
 'use client';
 
-import { mountScrollArea, scrollAxes, scrollViewAttrs, type ScrollAreaProps } from '@flowact/ui';
+import type { ScrollAreaProps } from '@flowact/ui';
+import { mountScrollArea, scrollAxes, scrollViewAttrs } from '@flowact/ui/internal';
 import { ScrollArea as ScrollRoot, ScrollAreaContent, ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from '@ui-sdk/react/scroll-area';
 import type { ComponentPropsWithRef, UIEventHandler } from 'react';
 import { classes } from './dialog.tsx';

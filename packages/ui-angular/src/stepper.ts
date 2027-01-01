@@ -1,4 +1,5 @@
-import { adoptWith, buttonLook, mountAlert, mountCheck, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass, type Attrs, type StepItem as Item, type StepperMessages } from '@flowact/ui';
+import { mountCheck, type Attrs, type StepItem as Item, type StepperMessages } from '@flowact/ui';
+import { adoptWith, buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, contentChildren, Directive, inject, input, output, TemplateRef } from '@angular/core';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/angular/stepper';

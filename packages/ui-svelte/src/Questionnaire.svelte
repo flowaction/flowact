@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CLASS, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type QuestionnaireHandle, type QuestionnaireProps } from '@flowact/ui';
+  import { CLASS, type QuestionnaireProps } from '@flowact/ui';
+  import { adoptWith, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type QuestionnaireHandle } from '@flowact/ui/internal';
   import { onMount, untrack } from 'svelte';
   import type { HTMLFormAttributes } from 'svelte/elements';
   import { ownValue } from './given.ts';

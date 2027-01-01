@@ -4,5 +4,5 @@ import { createGrid } from '@flowact/grid';
 import { connection, options, server, store } from '../../src/grid-range-setup.ts';
 
 const events = [];
-const grid = createGrid(document.getElementById('root'), { ...options, checkboxSelection: true, onSelectionChange: (s) => events.push([...s.rows]) });
+const grid = createGrid(document.getElementById('root'), { ...options, checkboxSelection: true, onSelectionChange: (s) => events.push([...s.ids]) });
 Object.assign(window, { grid, store, connection, server, events });

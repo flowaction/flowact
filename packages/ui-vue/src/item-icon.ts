@@ -1,4 +1,4 @@
-import { adoptWith, mountSvg } from '@flowact/ui';
+import { adoptWith, mountSvg } from '@flowact/ui/internal';
 import { type Component, getCurrentInstance, h, onBeforeMount, onMounted, type VNode } from 'vue';
 
 /** SVG path data or trusted markup as text, or an icon component. */

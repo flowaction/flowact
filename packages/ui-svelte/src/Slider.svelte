@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText, type SliderProps, type SliderValue as Value } from '@flowact/ui';
+  import type { SliderProps, SliderValue as Value } from '@flowact/ui';
+  import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
   import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from '@ui-sdk/svelte/slider';
   import type { HTMLAttributes } from 'svelte/elements';
   import { given } from './given.ts';

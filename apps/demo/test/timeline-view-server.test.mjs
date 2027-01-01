@@ -51,8 +51,8 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1, `${msg}: ${a} vs ${b
 async function assertPlaced(tab, sent, what) {
   const { ids, preset, range, width, rows } = await tab.evaluate(() => ({
     ids: window.store.ids(),
-    preset: window.timeline.preset,
-    range: window.timeline.range,
+    preset: window.timeline.getPreset(),
+    range: window.timeline.getRange(),
     width: document.querySelector('.fs-tl-grid').clientWidth,
     rows: [...document.querySelectorAll('.fs-tl-lane')].map((cell) => {
       const r = cell.getBoundingClientRect();

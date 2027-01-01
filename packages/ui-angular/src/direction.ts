@@ -1,4 +1,5 @@
-import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir, type Dir } from '@flowact/ui';
+import type { Dir } from '@flowact/ui';
+import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir } from '@flowact/ui/internal';
 import { afterNextRender, computed, DestroyRef, Directive, ElementRef, inject, input, signal, type Signal } from '@angular/core';
 import { adopts } from './part.ts';
 

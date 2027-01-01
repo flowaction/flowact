@@ -1,4 +1,5 @@
-import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages, type ButtonSize, type PaginationMessages, type PaginationProps } from '@flowact/ui';
+import type { ButtonSize, PaginationMessages, PaginationProps } from '@flowact/ui';
+import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
 import { Pagination as Root, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/vue/pagination';
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue';
 import { drawLink } from './menu.ts';
@@ -10,7 +11,7 @@ interface State {
   state: { page: number; items: readonly (number | string)[] };
 }
 
-export const Pagination = defineComponent({
+export const Pagination = /* @__PURE__ */ defineComponent({
   name: 'FsPagination',
   props: {
     /** With `v-model:page`. Left out, the component keeps the page, from `defaultPage`. */

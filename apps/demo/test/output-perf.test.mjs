@@ -8,7 +8,7 @@
  * reading cannot see. A stage or heap without a limit is logged only.
  * Every value is logged with the host load. Chrome only: the heap reads CDP, and every case is a timing gate.
  *
- * grid-xlsx: a client mode Grid of 100,000 rows in 30 columns, `getSheet('xlsx')` then `toXlsx`.
+ * grid-xlsx: a client mode Grid of 100,000 rows in 30 columns, `gridSheet` then `toXlsx`.
  * grid-pdf, gantt-pdf, graph-pdf: a Grid of 10,000 rows in 30 columns, a Gantt of 10,000 tasks, and a graph of
  * 10,000 nodes, each through its scene function, `paginate` and `toPdf` (output-perf.ts says which page options). The
  * text is in a test font made by packages/export/test/test-font.ts, since the suite carries no font.
@@ -25,12 +25,12 @@ import { timing, timingGate } from '../../../tools/timing-gate.mjs';
 const skip = browserSkip();
 /**
  * Twice the median of 3, rounded up to two significant digits. grid-xlsx on 2026-12-12:
- * getSheet 67.7 ms, toXlsx 1654.5 ms, heap 54.5 MB at load 12.2 on 14 cores. The PDF cases on 2026-12-13, at load 2.3
+ * gridSheet 67.7 ms, toXlsx 1654.5 ms, heap 54.5 MB at load 12.2 on 14 cores. The PDF cases on 2026-12-13, at load 2.3
  * to 3.2 on 14 cores: grid-pdf total 2187.6 ms and heap 225.9 MB, gantt-pdf 7778.8 ms and 435.5 MB, graph-pdf
  * 1206.7 ms and 88.9 MB. A PDF case gates its total and logs each stage.
  */
 const LIMITS = {
-  'grid-xlsx': { getSheet: 140, toXlsx: 3400, heap: 110 },
+  'grid-xlsx': { gridSheet: 140, toXlsx: 3400, heap: 110 },
   'grid-pdf': { total: 4400, heap: 460 },
   'gantt-pdf': { total: 12_000, heap: 880 },
   'graph-pdf': { total: 2500, heap: 180 },

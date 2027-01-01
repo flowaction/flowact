@@ -31,7 +31,7 @@ export type {
   PivotRequest,
   QuerySupport,
   RangeProvider,
-  Refusal,
+  SaveRefusal,
   RowBranch,
   RowGroup,
   RowPage,

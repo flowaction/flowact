@@ -79,8 +79,8 @@ export interface ToasterProps {
   limit?: number;
   /** Shows the stack open. Otherwise it opens under the pointer and with keyboard focus in it. */
   expanded?: boolean;
-  /** The key that moves focus to the newest toast and back, such as `alt+t`; null for none. Default: F6. */
-  shortcut?: string | null;
+  /** The key that moves focus to the newest toast and back, such as `alt+t`; `false` for none. Default: F6. */
+  shortcut?: string | false;
   messages?: Partial<ToastMessages>;
 }
 

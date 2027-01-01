@@ -89,7 +89,7 @@ const add = () => {
         tree-column="name"
         :grid-width="180"
         :zoom="zoom"
-        :today="TODAY"
+        :now="() => TODAY"
         zone="UTC"
         locale="en-US"
         label="Greenhouse retrofit"

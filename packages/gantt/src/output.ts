@@ -6,7 +6,7 @@
  * then the load panel of a Gantt with resources. Selection, focus, edit previews, badges, handles, and consumer layers are left out, and `barContent` is drawn by the `bar` option.
  */
 import type { Id } from '@flowact/data';
-import { paintedColor, sceneColor } from '@flowact/dom';
+import { paintedColor, sceneColor } from '@flowact/dom/internal';
 import { cssStripes, layoutText, type LegendEntry, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import type { LegendPart } from './messages.ts';
 import { gridScene } from '@flowact/grid';
@@ -740,7 +740,7 @@ const LAYERS: readonly ((frame: Frame) => SceneItem[])[] = [shading, lines, base
  * bottom-row time cells, and a bar across a cut shows on both pages. A right-to-left Gantt gives a mirrored scene, the
  * grid at the right and time running leftward. Throws for a Gantt `createGantt` did not make and an unknown zoom.
  */
-export function ganttScene<R = unknown>(gantt: Gantt, options: GanttSceneOptions<R>): Scene {
+export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene {
   const read = STATE.get(gantt);
   if (!read) throw new TypeError('ganttScene takes a Gantt that createGantt made');
   const state = read();

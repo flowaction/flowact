@@ -5,10 +5,11 @@
  * Enter or a double click on a card opens its editor in a modal dialog; a save is one store transaction.
  */
 import { historyKey, sameValue, type FieldOf, type Id, type Relation, type RelationField, type Scalar, type SortKey, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, rootOf, watchMenu, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
+import { onThemeChange, readDensity, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
+import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu } from '@flowact/dom/internal';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
-import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type ColumnDef, type LaneDef, type MoveRefusal, type WipState } from './board.ts';
+import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
 import { cardDates, type CardDate } from './date.ts';
 import { fieldEditor, type CardEditor, type CardEditorFactory, type CardField } from './editor.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
@@ -27,6 +28,12 @@ export interface CardPlace {
 
 export type CollapseKind = 'column' | 'lane';
 
+/** The collapsed columns and lanes by id, as plain data. Every other one is open. */
+export interface KanbanCollapsed {
+  readonly columns?: readonly Scalar[];
+  readonly lanes?: readonly Scalar[];
+}
+
 export interface DragInfo {
   /** The dragged cards in board order. */
   readonly ids: readonly Id[];
@@ -34,7 +41,7 @@ export interface DragInfo {
 }
 
 /**
- * Board events by name. Each user gesture fires each event at most once. Changes the board makes on its own
+ * Board events by name, each passed to its `on…` option. Each user gesture fires each event at most once. Changes the board makes on its own
  * (a store write that removes the focused or selected cards, a setter that filters them out) fire too; a
  * method never reports the change it was asked to make. Every `dragStart` ends in exactly one `move`,
  * `moveRefused`, or `dragCancel`.
@@ -50,7 +57,8 @@ export interface KanbanEvents {
   readonly move: DragInfo & { readonly from: readonly CardPlace[]; readonly to: CardPlace };
   /** A drop the board refused (WIP `block`, an undefined column or lane, or a plan stale twice); the store is unchanged. */
   readonly moveRefused: DragInfo & { readonly to: CardPlace; readonly refusal: MoveRefusal };
-  readonly collapseChange: { readonly kind: CollapseKind; readonly id: Scalar; readonly collapsed: boolean };
+  /** The user collapsed or expanded a column or a lane. Every collapsed one, as `getCollapsed` gives them. */
+  readonly collapsedChange: KanbanCollapsed;
 }
 
 /** `onSelectionChange` and so on: one optional callback per event in `KanbanEvents`. */
@@ -117,6 +125,11 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
   readonly icons?: IconMap;
   /** Fields of the default card editor. Without them and without `editor`, cards have no editor. */
   readonly fields?: readonly CardField<R>[];
+  /**
+   * The columns and lanes collapsed at creation, as `getCollapsed` gave them. Every other one is open. Changed with
+   * `setCollapsed`.
+   */
+  readonly collapsed?: KanbanCollapsed;
   /** Replaces the default card editor. */
   readonly editor?: CardEditorFactory<R>;
   /**
@@ -139,7 +152,7 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
    * Default: the browser's own inputs, so its code is left out of a bundle that does not import it.
    */
   readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
-  /** First day of a row in the default editor's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: Sunday. */
+  /** First day of a row in the default editor's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
   readonly weekStart?: number;
   /**
    * A time each card shows at its foot, below the card view's content: a date for a date-only value, a date and time
@@ -191,7 +204,7 @@ export interface Kanban<R> {
   /** The board's scrolling root element. */
   readonly element: HTMLElement;
   /** The board as last derived from the store. */
-  readonly board: Board<R>;
+  getBoard(): Board<R>;
   /** The selected cards, as the board holds them: what the last `selectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -200,17 +213,12 @@ export interface Kanban<R> {
    */
   setSelection(ids: readonly Id[]): void;
   /**
-   * Subscribes to an event; returns the unsubscribe function. Option callbacks run before subscribers. A listener
-   * that throws is reported through `reportError`, as DOM event dispatch does, and the others still run.
-   */
-  on<K extends keyof KanbanEvents>(event: K, listener: (event: KanbanEvents[K]) => void): () => void;
-  /**
    * The setters below update the board in place: cells whose column and lane stay keep their elements and
    * scroll, the board keeps the cell at its top start corner (top right in `rtl`) where it was, and focus and
    * selection stay on cards still shown. Selected or focused cards that are no longer shown are dropped and reported.
    */
-  setColumns(columns: readonly ColumnDef[]): void;
-  setLanes(lanes: readonly LaneDef[]): void;
+  setColumns(columns: readonly KanbanColumn[]): void;
+  setLanes(lanes: readonly KanbanLane[]): void;
   setFilter(filter: ((record: R) => boolean) | undefined): void;
   /**
    * Orders each cell by these keys, then rank (`BoardConfig.sort`); null orders by rank alone. While sorted, a drag
@@ -221,6 +229,10 @@ export interface Kanban<R> {
   setCardHeight(px: number): void;
   isCollapsed(kind: CollapseKind, id: Scalar): boolean;
   setCollapsed(kind: CollapseKind, id: Scalar, collapsed: boolean): void;
+  /** Shows exactly these columns and lanes collapsed, from `getCollapsed` or saved data. Ids the board does not hold are kept. */
+  setCollapsed(collapsed: KanbanCollapsed): void;
+  /** Every collapsed column and lane, as plain data for `collapsed` or `setCollapsed`. */
+  getCollapsed(): KanbanCollapsed;
   /** Scrolls the card's cell and the board so the card is in view. False when the card is not shown (unknown, filtered out, or collapsed). */
   scrollToCard(id: Id): boolean;
   /** Scrolls the card into view and focuses it. False when the card is not shown. */
@@ -306,6 +318,7 @@ interface EditSession<R> {
 let serial = 0;
 
 export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R>): Kanban<R> {
+  if ('onCollapseChange' in options) throw new TypeError('onCollapseChange is now onCollapsedChange');
   const { store, card: factory } = options;
   const doc = container.ownerDocument;
   const win = doc.defaultView as Window;
@@ -324,7 +337,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   const readDates = (): ((record: R) => CardDate) | undefined => options.cardDate && cardDates({ ...options, cardDate: options.cardDate }, time.zone);
   let dateOf = readDates();
   const makeEditor: CardEditorFactory<R> | undefined = options.editor ?? (fields.length ? (el, ctx) => fieldEditor(el, ctx, time, { store, messages: msgs, icons: options.icons }) : undefined);
-  let defs = new Map<unknown, ColumnDef>(options.columns.map((c) => [c.id, c]));
+  let defs = new Map<unknown, KanbanColumn>(options.columns.map((c) => [c.id, c]));
   const relationField = options.relations === undefined ? undefined : access(options.relations);
 
   /**
@@ -390,8 +403,8 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   /** Headers and cells by column and lane id, so a structure change keeps the elements that stay. */
   let headOf: Record<CollapseKind, Map<unknown, Header>> = { column: new Map(), lane: new Map() };
   let cellAt = new Map<unknown, Map<unknown, CellView<R>>>();
-  const collapsed: Record<CollapseKind, Set<unknown>> = { column: new Set(), lane: new Set() };
-  const listeners = new Map<keyof KanbanEvents, Set<(event: never) => void>>();
+  const collapsed: Record<CollapseKind, ReadonlySet<Scalar>> = { column: new Set(options.collapsed?.columns), lane: new Set(options.collapsed?.lanes) };
+  const collapsedState = (): KanbanCollapsed => ({ columns: [...collapsed.column], lanes: [...collapsed.lane] });
   const spare: Slot<R>[] = [];
   const slotOf = new WeakMap<Element, Slot<R>>();
   const cellOf = new WeakMap<Element, CellView<R>>();
@@ -406,12 +419,11 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
 
   const emit = <K extends keyof KanbanEvents>(name: K, event: KanbanEvents[K]): void => {
     const callback = options[`on${name.charAt(0).toUpperCase()}${name.slice(1)}` as keyof KanbanCallbacks] as ((e: KanbanEvents[K]) => void) | undefined;
-    for (const fn of [callback, ...(listeners.get(name) ?? [])] as (((e: KanbanEvents[K]) => void) | undefined)[]) {
-      try {
-        fn?.(event);
-      } catch (error) {
-        win.reportError(error);
-      }
+    // As DOM event dispatch does, so a handler that throws does not stop the board halfway.
+    try {
+      callback?.(event);
+    } catch (error) {
+      win.reportError(error);
     }
   };
   /** Reports the selection if it differs from `before`. */
@@ -472,7 +484,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   const colLabel = (ci: number): string => board.columns[ci]?.label ?? '';
   const cellName = (li: number, ci: number): string => (hasLanes ? `${colLabel(ci)}, ${laneLabel(li)}` : colLabel(ci));
   const open = (li: number, ci: number): boolean =>
-    !collapsed.column.has(board.columns[ci]?.id) && !(hasLanes && collapsed.lane.has(board.lanes[li]?.id));
+    !collapsed.column.has(board.columns[ci]?.id as Scalar) && !(hasLanes && collapsed.lane.has(board.lanes[li]?.id as Scalar));
   const shown = (li: number, ci: number): readonly Id[] =>
     drag.kind === 'drag' ? (drag.rest[li]?.[ci] ?? []) : (board.cells[li]?.[ci]?.ids ?? []);
 
@@ -484,9 +496,8 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     Object.assign(toggle.dataset, { variant: 'ghost', size: 'xs', icon: '' });
     toggle.append(icon(container, 'chevron-right', options.icons));
     toggle.addEventListener('click', () => {
-      const now = !collapsed[kind].has(id);
-      setCollapsed(kind, id, now);
-      emit('collapseChange', { kind, id, collapsed: now });
+      setCollapsed(kind, id, !collapsed[kind].has(id));
+      emit('collapsedChange', collapsedState());
     });
     const title = el('div', 'fs-kb-title', wrap);
     title.setAttribute('role', 'heading');
@@ -815,7 +826,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       if (at && ci >= 0 && li >= 0) {
         const inColumn = (l: number): readonly Id[] => (open(l, ci) ? (board.cells[l]?.[ci]?.ids ?? []) : []);
         focusId = successor(was.cells[at.lane]?.[at.column]?.ids ?? [], { lane: li, index: at.index }, inColumn, board.lanes.length);
-        const shut = collapsed.column.has(column) ? headOf.column.get(column) : headOf.lane.get(lane);
+        const shut = collapsed.column.has(column as Scalar) ? headOf.column.get(column as Scalar) : headOf.lane.get(lane as Scalar);
         fallback = open(li, ci) ? cells[li]?.[ci]?.el : shut?.toggle;
       }
     }
@@ -871,18 +882,29 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     d.rest = board.cells.map((row) => row.map((c) => c.ids.filter((id) => !d.moving.has(id))));
   };
 
-  /** Collapses or expands one column or lane; a drag in progress is cancelled. */
-  const setCollapsed = (kind: CollapseKind, id: Scalar, shut: boolean): void => {
-    if (collapsed[kind].has(id) === shut) return;
+  const sameSet = (a: ReadonlySet<Scalar>, b: ReadonlySet<Scalar>): boolean => a.size === b.size && [...a].every((id) => b.has(id));
+  /** Collapses or expands one column or lane, or shows exactly the given ones collapsed; a drag in progress is cancelled. */
+  function setCollapsed(what: CollapseKind | KanbanCollapsed, id?: Scalar, shut?: boolean): void {
+    let { column, lane } = collapsed;
+    if (typeof what === 'object') [column, lane] = [new Set(what.columns), new Set(what.lanes)];
+    else {
+      const next = new Set(collapsed[what]);
+      if (shut) next.add(id as Scalar);
+      else next.delete(id as Scalar);
+      if (what === 'column') column = next;
+      else lane = next;
+    }
+    // By value: a wrapper hands back what `onCollapsedChange` reported.
+    if (sameSet(column, collapsed.column) && sameSet(lane, collapsed.lane)) return;
     const hadFocus = cardHasFocus();
     const prev = focusId;
-    if (shut) collapsed[kind].add(id);
-    else collapsed[kind].delete(id);
+    collapsed.column = column;
+    collapsed.lane = lane;
     cancel();
     decorate();
     settle(hadFocus, board, focusId === null ? undefined : where.get(focusId));
     if (focusId !== prev) emit('focusChange', { id: focusId });
-  };
+  }
 
   const announce = (text: string): void => {
     sayIn(live, text);
@@ -920,7 +942,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   };
 
   const refusalText = (r: MoveRefusal): string => {
-    if (r.reason !== 'wip') return msgs.refused(r, '');
+    if (r.kind !== 'wip') return msgs.refused(r, '');
     const ci = board.columns.findIndex((c) => c.id === r.column);
     const li = board.lanes.findIndex((l) => l.id === r.lane);
     return msgs.refused(r, r.scope === 'cell' ? cellName(li, ci) : colLabel(ci));
@@ -934,7 +956,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     const plan = board.planMove(d.ids, placeOf(t));
     // The board's own rules first, so the app is asked only about slots the board itself allows.
     if (!plan.ok) return plan.refusal;
-    return refusesDrop(t, d.ids) ? { reason: 'not-allowed' } : null;
+    return refusesDrop(t, d.ids) ? { kind: 'not-allowed' } : null;
   };
 
   /** The slot's position, and why the board refuses a drop there. */
@@ -1102,7 +1124,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
         ...(lane !== undefined && { lane: lane.read(next) as Scalar }),
         index: 0,
       });
-      if (plan && !plan.ok && plan.refusal.reason === 'wip') {
+      if (plan && !plan.ok && plan.refusal.kind === 'wip') {
         // Marks the changed fields that led to the refused place: a column limit only the column, a cell limit both.
         const onLane = movedLane && plan.refusal.scope === 'cell';
         // An accessor field has no key, so no editor control to mark.
@@ -1295,7 +1317,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       // rules first, so the app is asked only about a cell the board allows. The drop writes nothing and says why.
       if (plan.ok && refusesDrop(t, ended.ids)) {
         paint();
-        done(msgs.cannotMove(name, refusalText({ reason: 'not-allowed' })), true);
+        done(msgs.cannotMove(name, refusalText({ kind: 'not-allowed' })), true);
         return emit('dragCancel', ended);
       }
       let applied;
@@ -1313,7 +1335,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
         return emit('move', { ...ended, from: origins, to });
       }
       // A stale plan means the store moved since the last derive: derive again and plan once more.
-      if (applied.refusal.reason !== 'stale' || attempt > 0) {
+      if (applied.refusal.kind !== 'stale' || attempt > 0) {
         refresh();
         done(msgs.cannotMove(name, refusalText(applied.refusal)), true);
         return emit('moveRefused', { ...ended, to, refusal: applied.refusal });
@@ -1568,22 +1590,13 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       refresh();
     },
     element: root,
-    get board() {
-      return board;
-    },
+    getBoard: () => board,
     getSelection: () => selection.ids,
     setSelection(ids) {
       const next = asSelection(ids);
       if (sameIds(next.ids)) return;
       selection = next;
       paint();
-    },
-    on(event, listener) {
-      let set = listeners.get(event);
-      if (!set) listeners.set(event, (set = new Set()));
-      const fn = (e: never) => listener(e);
-      set.add(fn);
-      return () => void set.delete(fn);
     },
     setColumns(columns) {
       config = { ...config, columns };
@@ -1618,12 +1631,12 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
     },
     isCollapsed: (kind, id) => collapsed[kind].has(id),
     setCollapsed,
+    getCollapsed: collapsedState,
     scrollToCard: reveal,
     focusCard: (id) => focusCard(id, true),
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      listeners.clear();
       closeEditor();
       endDrag();
       offMenu?.();

@@ -30,9 +30,9 @@ export function snippetTooltip(snippet: Snippet<[TimelineViewTooltipContext<AnyR
   };
 }
 
-export interface TimelineViewExports {
+export interface TimelineViewExports<R = AnyRecord> {
   /** The view instance, from the first effect run until destroy. */
-  engine(): TimelineEngine | null;
+  engine(): TimelineEngine<R> | null;
 }
 
 export const CREATE = keysOf(TIMELINE_VIEW, 'recreate');

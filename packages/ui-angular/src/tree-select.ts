@@ -1,4 +1,5 @@
-import { INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountPopover, mountSearch, mountTreeSearch, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type Attrs, type FieldSize, type TreeSelectHandle, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { mountChevron, type Attrs, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { INNER_BUTTON, inputAttrs, mountClear, mountPopover, mountSearch, mountTreeSearch, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Input as UiInput } from '@ui-sdk/angular/input';

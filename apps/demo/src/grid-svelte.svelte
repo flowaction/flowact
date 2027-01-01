@@ -54,6 +54,7 @@
   {rowHeights}
   {columnState}
   {selection}
+  rowSelection={selectAll}
   checkboxSelection={selectAll || undefined}
   cellSelection={selectAll || undefined}
   onFocusChange={logEvent('focus')}

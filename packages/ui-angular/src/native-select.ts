@@ -1,4 +1,5 @@
-import { adoptWith, firstValue, inputAttrs, isGroup, mountChevron, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS, type Attrs, type FieldSize, type Item, type NativeSelectProps } from '@flowact/ui';
+import { mountChevron, type Attrs, type FieldSize, type Item, type NativeSelectProps } from '@flowact/ui';
+import { adoptWith, firstValue, inputAttrs, isGroup, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, input, output, untracked, viewChild } from '@angular/core';
 import { FieldControl } from '@ui-sdk/angular/field';

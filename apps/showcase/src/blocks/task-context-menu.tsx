@@ -10,7 +10,7 @@ export default function TaskContextMenu() {
   const [tasks, setTasks] = useState(FIRST);
   const put = (id: number, next: Partial<(typeof FIRST)[number]>) => setTasks(tasks.map((one) => (one.id === id ? { ...one, ...next } : one)));
   const menu = ({ id, who, state }: (typeof FIRST)[number]): readonly MenuEntry[] => [
-    { type: 'group', label: 'State', items: [{ type: 'radio', value: state, onChange: (next) => put(id, { state: next }), options: STATES.map((value) => ({ value, label: value })) }] }, { type: 'separator' },
+    { type: 'group', label: 'State', items: [{ type: 'radio', value: state, onChange: (next) => put(id, { state: next }), items: STATES.map((value) => ({ value, label: value })) }] }, { type: 'separator' },
     { type: 'submenu', label: 'Give it to', items: PEOPLE.filter((one) => one !== who).map((label) => ({ label, onSelect: () => put(id, { who: label }) })) },
     { label: 'Make a copy', onSelect: () => setTasks([...tasks, { ...tasks.find((one) => one.id === id)!, id: Math.max(...tasks.map((one) => one.id)) + 1, state: 'Planned' }]) }, { type: 'separator' },
     { label: 'Delete', tone: 'danger', onSelect: () => { setTasks(tasks.filter((one) => one.id !== id)); toast('Deleted', { action: { label: 'Undo', onPress: () => setTasks(tasks) } }); } },

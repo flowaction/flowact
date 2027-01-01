@@ -54,7 +54,7 @@ const pick = (file?: File) => {
             :max-size="2_000_000"
             variant="button"
             :list="false"
-            hint="Up to 2 MB"
+            description="Up to 2 MB"
             @update:model-value="(files) => pick(files.at(-1))"
           />
           <Field label="Name" required>

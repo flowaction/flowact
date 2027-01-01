@@ -1,7 +1,7 @@
 // The row order a move writes: which records get a new key, and when a whole list is keyed again.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ORDER_KEYS } from '@flowact/dom';
+import { ORDER_KEYS } from '@flowact/dom/internal';
 import { planRowMove, rankedIds, rankingOf } from '../src/order.ts';
 
 interface Item { readonly id: string; readonly rank?: string; readonly parent?: string | null }

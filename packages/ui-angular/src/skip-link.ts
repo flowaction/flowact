@@ -1,4 +1,5 @@
-import { mountSkipLink, skip, SKIP_LINK_MESSAGES, skipLinkAttrs, type SkipLinkMessages } from '@flowact/ui';
+import type { SkipLinkMessages } from '@flowact/ui';
+import { mountSkipLink, skip, SKIP_LINK_MESSAGES, skipLinkAttrs } from '@flowact/ui/internal';
 import { afterNextRender, Component, input } from '@angular/core';
 import { drawAttrs } from './part.ts';
 

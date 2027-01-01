@@ -25,7 +25,7 @@ export default function CriticalPath() {
     <Stack gap={4}>
       <Switch label="Show the critical path" checked={on} onChange={setOn} />
       <Columns columns={{ base: 1, md: 3 }} gap={4}>
-        <Column span={{ base: 1, md: 2 }}><div style={{ height: 340 }}><Gantt<Task> ref={gantt} store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" today={TODAY} critical={on} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div></Column>
+        <Column span={{ base: 1, md: 2 }}><div style={{ height: 340 }}><Gantt<Task> ref={gantt} store={store} fields={fields} scheduler={scheduler} calendar={calendar} columns={columns} treeColumn="name" gridWidth={180} zoom="week" now={() => TODAY} critical={on} zone="UTC" locale="en-US" label="Greenhouse retrofit" /></div></Column>
         <Column><ItemList divided>{spare.map(({ name, days }) => <li key={name}><Item size="sm"><ItemContent><ItemTitle>{name}</ItemTitle></ItemContent><ItemActions>{days > 0 ? <Badge size="sm" tone="success">Can wait {days} {days === 1 ? 'day' : 'days'}</Badge> : <Badge size="sm" tone="danger">Cannot wait</Badge>}</ItemActions></Item></li>)}</ItemList></Column>
       </Columns>
     </Stack>

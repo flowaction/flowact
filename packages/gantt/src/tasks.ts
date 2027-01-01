@@ -687,7 +687,7 @@ export function formatMinute(t: Minute): string {
  * Work minutes as `2d 4h 30m`, a day being `minutesPerDay` work minutes, in the letters of `units` (the time editor's
  * `messages.units`, English by default). Zero parts are left out; zero is `0m`.
  */
-export function formatDuration(work: number, minutesPerDay = 480, units: DurationUnits = TIME_MESSAGES.units): string {
+export function formatWorkDuration(work: number, minutesPerDay = 480, units: DurationUnits = TIME_MESSAGES.units): string {
   return formatSignedDuration(work, minutesPerDay, units);
 }
 

@@ -41,7 +41,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
-import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
 
 /** What an `fsSchedulerEvent` template gets: the event's record as the implicit `let-record`, and the content context by name. */
@@ -151,7 +151,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() editorFactory?: EventEditorFactory<R> | undefined;
 
   @Output() readonly viewChange = new EventEmitter<SchedulerView>();
-  @Output() readonly dateChange: EventEmitter<SchedulerEngine['date']> = new EventEmitter();
+  @Output() readonly dateChange: EventEmitter<ReturnType<SchedulerEngine['getDate']>> = new EventEmitter();
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
   @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
@@ -163,7 +163,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @ContentChild(SchedulerTooltip) tooltip?: SchedulerTooltip<R>;
 
   /** The scheduler instance, from view init until destroy. */
-  engine: SchedulerEngine | null = null;
+  engine: SchedulerEngine<R> | null = null;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
@@ -185,8 +185,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
     // One draw for a change of an option or a new inline function; none for any other change detection.
     if (LIVE.some((k) => changes[k])) scheduler.update();
     // An input that follows the user's navigation through viewChange or dateChange is already shown.
-    if (changes['view'] && this.view !== undefined && this.view !== scheduler.view) scheduler.setView(this.view);
-    if (changes['date'] && this.date !== undefined && this.date !== scheduler.date) scheduler.setDate(this.date);
+    if (changes['view'] && this.view !== undefined && this.view !== scheduler.getView()) scheduler.setView(this.view);
+    if (changes['date'] && this.date !== undefined && this.date !== scheduler.getDate()) scheduler.setDate(this.date);
     // A change that builds the same calendar again passes a new object; the scheduler reads what it holds.
     // The resource calendars come with `resources`, which recreates.
     if (changes['calendar'] || changes['resources']) scheduler.setCalendars({ ...(this.calendar && { calendar: this.calendar }), ...(this.resources?.calendars && { calendars: this.resources.calendars }) });

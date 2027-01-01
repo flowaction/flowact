@@ -1,4 +1,5 @@
-import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Attrs, type Loose, type PromptInputMessages, type PromptInputProps, type PromptFiles, type PromptMessage, type PromptText, type RejectedFile } from '@flowact/ui';
+import type { Attrs, PromptInputMessages, PromptInputProps, PromptMessage, RejectedFile } from '@flowact/ui';
+import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptFiles, type PromptText } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, linkedSignal, numberAttribute, output, signal } from '@angular/core';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/angular/file-input';
 import { createInputController, Textarea } from '@ui-sdk/angular/textarea';
@@ -45,10 +46,10 @@ export class PromptInput {
   readonly attach = input(false, { transform: booleanAttribute });
   readonly files = input<readonly File[]>();
   readonly defaultFiles = input<readonly File[]>();
-  readonly accept = input<string>();
+  readonly accept = input<string | readonly string[]>();
   readonly maxFiles = input(undefined, { transform: count });
   readonly maxSize = input(undefined, { transform: count });
-  readonly fileState = input<PromptInputProps['fileState']>();
+  readonly fileStatus = input<PromptInputProps['fileStatus']>();
   readonly messages = input<Partial<PromptInputMessages>>();
   readonly aria = input<Attrs>({});
   readonly valueChange = output<string>();
@@ -85,7 +86,7 @@ export class PromptInput {
   }
 
   private props(): Loose<PromptInputProps> {
-    return { busy: this.busy(), disabled: this.disabled(), messages: this.messages(), fileState: this.fileState(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
+    return { busy: this.busy(), disabled: this.disabled(), messages: this.messages(), fileStatus: this.fileStatus(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
   }
 
   protected item(file: File) {

@@ -1,4 +1,5 @@
-import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type FieldSize, type TagsHandle, type TagsInputMessages, type TagsInputState } from '@flowact/ui';
+import type { FieldSize, TagsInputMessages } from '@flowact/ui';
+import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/vue/input';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, type PropType } from 'vue';
 import { flag, formProps, given } from './given.ts';
@@ -7,7 +8,7 @@ import { elementOf } from './input.ts';
 const tags = { type: Array as PropType<readonly string[]>, default: undefined };
 
 /** The class goes to the box, every other native attribute to the text input. */
-export const TagsInput = defineComponent({
+export const TagsInput = /* @__PURE__ */ defineComponent({
   name: 'FsTagsInput',
   inheritAttrs: false,
   props: {

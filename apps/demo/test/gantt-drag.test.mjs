@@ -757,7 +757,7 @@ test('a drop past SNLT offers remove and move; move writes the new date and the 
   autoSchedule(store, fields, { project: { start: PROJECT_START }, calendar });
   store.transact(snlt, { origin: 'load' });
   assert.deepEqual(loaded, store.ids().map((id) => store.get(id)));
-  assert.throws(() => store.transact(moveT4), (e) => e.reason?.kind === 'conflict', 'the drop alone is refused');
+  assert.throws(() => store.transact(moveT4), (e) => e.refusal?.kind === 'conflict', 'the drop alone is refused');
   // Where t6 lands without its constraint is where the moved constraint goes.
   const removed = loadedStore();
   removed.transact((d) => (moveT4(d), unconstrained(d)));

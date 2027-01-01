@@ -1,14 +1,14 @@
 <!--
   Svelte wrapper over the framework-free graph view. The `node` snippet renders each drawn node, mounted with the
-  contexts of this component; a node leaving the drawn area unmounts it. A change of `selection` goes through the
-  view's setter; a change of any other prop recreates the view.
+  contexts of this component; a node leaving the drawn area unmounts it. A change of `selection`, `filter` or `view` goes
+  through the view's setter; a change of any other prop recreates the view.
 -->
 <script lang="ts" generics="R">
   import { createGraph, type Graph as GraphEngine } from '@flowact/graph';
   import { getAllContexts, untrack } from 'svelte';
   import { CREATE, OPTIONS, snippetNodes, type GraphProps } from './graph.ts';
   import { watch } from './Grid.svelte';
-  import { defined, keep } from './options.ts';
+  import { defined, keep, same } from './options.ts';
 
   const props: GraphProps<R> = $props();
   const context = getAllContexts();
@@ -31,6 +31,7 @@
       createGraph<R>(host, {
         ...defined(props, OPTIONS),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
+        onViewChange: (v) => props.onViewChange?.(v),
         onOpen: (o) => props.onOpen?.(o),
         ...(props.onMenu && { onMenu: (m) => props.onMenu?.(m) }),
         node: snippetNodes(() => props.node, context),
@@ -38,6 +39,13 @@
     );
     current = graph;
     watch(() => props.selection, (s) => s && graph.setSelection(s));
+    watch(() => props.filter, (f) => graph.setFilter(f));
+    // By content: a view written inline is a new object on every render.
+    let was = untrack(() => props.view);
+    watch(() => props.view, (v) => {
+      if (v && !same(v, was)) graph.setView(v);
+      was = v;
+    });
     return () => {
       graph.destroy();
       current = null;

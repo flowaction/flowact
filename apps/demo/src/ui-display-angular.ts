@@ -87,8 +87,8 @@ import { BROKEN, EVENTS, FILES, FRENCH_SLIDES, fetchChildren, PAGES, PER_VIEW, P
       <fs-tag label="Plain" />
       <fs-tag label="Primary" tone="primary" />
       <fs-tag label="Success" tone="success" size="lg" [icon]="STAR" />
-      <fs-tag label="Warning" tone="warning" look="outline" size="sm" />
-      <fs-tag label="Danger" tone="danger" look="solid" />
+      <fs-tag label="Warning" tone="warning" variant="outline" size="sm" />
+      <fs-tag label="Danger" tone="danger" variant="solid" />
     </div>
     <div class="ui-row">
       @for (tag of tags(); track tag) {
@@ -122,13 +122,13 @@ import { BROKEN, EVENTS, FILES, FRENCH_SLIDES, fetchChildren, PAGES, PER_VIEW, P
       <fs-indicator label="3 unread messages" [count]="3">
         <span class="ui-square"></span>
       </fs-indicator>
-      <fs-indicator label="120 updates" [count]="120" tone="primary" placement="top-start">
+      <fs-indicator label="120 updates" [count]="120" tone="primary" position="top-start">
         <span class="ui-square"></span>
       </fs-indicator>
-      <fs-indicator label="Ten or more" [count]="12" [max]="9" size="sm" tone="info" placement="bottom-start">
+      <fs-indicator label="Ten or more" [count]="12" [max]="9" size="sm" tone="info" position="bottom-start">
         <span class="ui-square"></span>
       </fs-indicator>
-      <fs-indicator label="Online" tone="success" shape="circle" placement="bottom-end">
+      <fs-indicator label="Online" tone="success" shape="circle" position="bottom-end">
         <fs-avatar name="Ada Lovelace" size="lg" />
       </fs-indicator>
       <fs-indicator label="Nothing new" [count]="0" showZero tone="warning">

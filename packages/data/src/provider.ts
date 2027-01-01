@@ -26,11 +26,11 @@ export interface SaveResult<R> {
    * the edits still queued for it, and `onReject` is called once per entry with its `error`. An id this save did not
    * carry is ignored. Read from a save answer only; a push carrying it changes nothing.
    */
-  readonly refused?: readonly Refusal[];
+  readonly refused?: readonly SaveRefusal[];
 }
 
 /** One record of a save the server would not take, and the error to hand the app. */
-export interface Refusal {
+export interface SaveRefusal {
   readonly id: Id;
   readonly error: unknown;
 }
@@ -309,7 +309,7 @@ export interface WhereSupport {
 
 /** Why a server cannot apply a filter tree: the part it refuses, and the condition's key when one is to blame. */
 export interface WhereRefusal {
-  readonly reason: 'where' | 'key' | 'filter' | 'not' | 'group' | 'depth';
+  readonly kind: 'where' | 'key' | 'filter' | 'not' | 'group' | 'depth';
   readonly key?: string;
 }
 
@@ -320,18 +320,18 @@ export interface WhereRefusal {
  */
 export function refuseWhere(where: FilterNode, support: QuerySupport | undefined): WhereRefusal | null {
   const w = support?.where;
-  if (!w) return { reason: 'where' };
+  if (!w) return { kind: 'where' };
   const groups = new Set(w.groups);
   const walk = (node: FilterNode, depth: number): WhereRefusal | null => {
     if (node.kind === 'condition') {
-      if (node.not && w.not !== true) return { reason: 'not', key: node.key };
+      if (node.not && w.not !== true) return { kind: 'not', key: node.key };
       const ops = Object.hasOwn(support!.filter, node.key) ? support!.filter[node.key] : undefined;
-      if (!ops?.length) return { reason: 'key', key: node.key };
-      if (!ops.includes(node.filter.kind === 'text' ? node.filter.op : node.filter.kind)) return { reason: 'filter', key: node.key };
+      if (!ops?.length) return { kind: 'key', key: node.key };
+      if (!ops.includes(node.filter.kind === 'text' ? node.filter.op : node.filter.kind)) return { kind: 'filter', key: node.key };
       return null;
     }
-    if (!groups.has(node.kind)) return { reason: 'group' };
-    if (depth > w.depth) return { reason: 'depth' };
+    if (!groups.has(node.kind)) return { kind: 'group' };
+    if (depth > w.depth) return { kind: 'depth' };
     for (const child of node.nodes) {
       const refusal = walk(child, depth + 1);
       if (refusal) return refusal;
@@ -765,7 +765,7 @@ export function connect<R>(store: Store<R>, provider: DataProvider<R>, options: 
    * record's part only. A record another record names (a parent, a dependency) is not followed: the connection
    * cannot know which fields hold an id, so a server that must undo more than the record it names throws instead.
    */
-  const refuse = (answered: readonly Queued<R>[], refused: readonly Refusal[]): void => {
+  const refuse = (answered: readonly Queued<R>[], refused: readonly SaveRefusal[]): void => {
     const ids = new Set(refused.map((r) => r.id));
     const part = (q: Queued<R>): Queued<R> | undefined => {
       const changes = q.changes.filter((c) => ids.has(c.id));

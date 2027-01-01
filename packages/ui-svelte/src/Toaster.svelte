@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { buttonAttrs, CLASS, mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type ToastApi, type ToasterProps } from '@flowact/ui';
+  import { buttonAttrs, CLASS, type ToastApi, type ToasterProps } from '@flowact/ui';
+  import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone } from '@flowact/ui/internal';
   import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle } from '@ui-sdk/svelte/toast';
   import { queueOf, type ToastContent } from './toast.ts';
 
@@ -16,7 +17,7 @@
   {...toastSide(position)}
   maxVisible={limit}
   {expanded}
-  {...(shortcut !== undefined ? { shortcut } : {})}
+  {...(shortcut !== undefined ? { shortcut: shortcut || null } : {})}
   pendingAnnouncement={texts.pending}
 >
   {#snippet children(item)}

@@ -62,7 +62,7 @@ async function axe(tab) {
 const lanePoint = (tab, row, t) =>
   tab.evaluate(([row, t]) => {
     const r = document.querySelector(`.fs-sched-lane[data-row="${row}"]`).getBoundingClientRect();
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     return { x: r.left + ((t - from) / (to - from)) * r.width, y: r.top + 12 };
   }, [row, t]);
 
@@ -253,7 +253,7 @@ const columnStrips = (tab) =>
 /** Free runs per row name, in minutes of the day. */
 const laneFree = (tab) =>
   tab.evaluate(() => {
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     const out = {};
     for (const cell of document.querySelectorAll('.fs-sched-lrow:not([hidden]) > .fs-sched-lane')) {
       const r = cell.getBoundingClientRect();
@@ -283,7 +283,7 @@ test('a resource row and a day-timeline row draw the strip of an event outside t
   const row = await tab.evaluate(() => {
     const lane = document.querySelector('.fs-sched-lane[data-row="1"]');
     const r = lane.getBoundingClientRect();
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     const t = (x) => Math.round((from + ((x - r.left) / r.width) * (to - from) - from) / 60_000);
     return {
       strips: [...lane.querySelectorAll('.fs-sched-buffer')].map((e) => [t(e.getBoundingClientRect().left), t(e.getBoundingClientRect().right)]),

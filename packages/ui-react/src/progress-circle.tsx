@@ -1,6 +1,7 @@
 'use client';
 
-import { PROGRESS_CIRCLE_CSS, progressCircleView, type Attrs, type ProgressCircleProps } from '@flowact/ui';
+import type { Attrs, ProgressCircleProps } from '@flowact/ui';
+import { PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { useAdopt } from './part.tsx';
 

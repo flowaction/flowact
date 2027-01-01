@@ -1,5 +1,5 @@
 import { bucketEnd, bucketStart, type BucketOptions } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { toWall, type Instant } from '@flowact/recurrence';
 import type { WorkCalendar } from '@flowact/scheduling';
 import { dateText, type DateTextOptions, type TimeValue, type WallTime } from '@flowact/time';
@@ -773,7 +773,7 @@ function buildGrid(spec: GridSpec, host: GridHost) {
  * the locale's default calendar; PageUp and PageDown move by that calendar's months and years. With `range`, the grid shows
  * `range.months` months from the start's, the keys move across them, and the second pick writes both ends at once, so
  * the range reports one change, announcing `messages.pickEnd` after the first pick and `messages.pickedRange` after
- * the second; a date-only end is the last day of the range, inclusive. Rows start on `weekStart`, Sunday by default,
+ * the second; a date-only end is the last day of the range, inclusive. Rows start on `weekStart`, Monday by default,
  * and Home and End go to the row's first and last day. Each row starts with the number of the week `weekNumbering`
  * (ISO 8601 by default) starts in it, the week holding the row's last day: with Sunday rows and ISO weeks the week of
  * its Monday, so its Sunday is the last day of the week before, unless `weekNumbers` is false, which leaves the column

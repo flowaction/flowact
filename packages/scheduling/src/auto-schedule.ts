@@ -225,21 +225,21 @@ export type Refusal =
 /** Thrown out of `store.transact` for a refused edit. The store is unchanged. `message` is one English sentence a view can show; `reason` holds the tasks. */
 export class ScheduleRefusal extends Error {
   readonly code = 'refused';
-  readonly reason: Refusal;
-  constructor(reason: Refusal) {
+  readonly refusal: Refusal;
+  constructor(refusal: Refusal) {
     super(
-      reason.kind === 'cycle'
+      refusal.kind === 'cycle'
         ? 'Not saved: the tasks would depend on each other in a circle'
-        : reason.kind === 'conflict'
+        : refusal.kind === 'conflict'
           ? 'Not saved: the dates would break a date constraint or a dependency'
-          : reason.kind === 'no-working-time'
+          : refusal.kind === 'no-working-time'
             ? 'Not saved: the task would have no working time'
-            : reason.kind === 'actual'
+            : refusal.kind === 'actual'
               ? 'Not saved: the task has already started or finished'
               : 'Not saved: the end would come before the start',
     );
     this.name = 'ScheduleRefusal';
-    this.reason = reason;
+    this.refusal = refusal;
   }
 }
 
@@ -1303,7 +1303,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
         const tx = store.transact((d) => p.starts.forEach((start, id) => d.update(id, (r) => moveTo(r, start))));
         return { ok: true, moved: tx?.changes.map((c) => c.id) ?? [], unresolved: p.unresolved };
       } catch (error) {
-        if (error instanceof ScheduleRefusal) return { ok: false, refusal: { kind: 'schedule', reason: error.reason } };
+        if (error instanceof ScheduleRefusal) return { ok: false, refusal: { kind: 'schedule', refusal: error.refusal } };
         throw error;
       }
     },

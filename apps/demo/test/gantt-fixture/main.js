@@ -99,7 +99,7 @@ const options = {
   ...(s.zone && { zone: s.zone }),
   critical: true,
   project: s.project,
-  today: null,
+  today: false,
   ...(statusDate !== null && { statusDate }),
   ...(s.scheduler && { scheduler: s.scheduler }),
   ...(params.get('refused') === 'custom' && { messages: { refused: (r) => `custom ${r.kind}` } }),

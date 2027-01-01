@@ -1,5 +1,5 @@
 // The whole Form, free of any framework: it listens to a native form, checks it, and hands each Field its errors.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { asList, controlError, hubOf, type FormEntry, type FormErrors, type Mounted } from './field.ts';
 import { keepsFocus } from './submit.ts';
 import { adoptWith } from './style.ts';

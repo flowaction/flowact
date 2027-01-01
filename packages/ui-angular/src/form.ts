@@ -1,4 +1,5 @@
-import { FORM_START, mountForm, type FormErrors, type FormProps, type FormValues, type Mounted, type StandardSchema } from '@flowact/ui';
+import type { FormErrors, FormProps, FormValues, StandardSchema } from '@flowact/ui';
+import { FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, Component, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
 import { given } from './part.ts';
 

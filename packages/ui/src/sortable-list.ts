@@ -1,6 +1,6 @@
 // SortableList: rows put in order by a handle, dragged, tapped or moved with the arrow keys. The frameworks draw the rows
 // and own their order; this moves them on screen meanwhile and hands over the new order at the end.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { INNER_BUTTON } from './input.ts';
 import { adoptWith } from './style.ts';
 import { STORE_CSS } from './submit.ts';

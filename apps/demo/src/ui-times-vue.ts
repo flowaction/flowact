@@ -107,7 +107,7 @@ const Page = defineComponent({
           h(Button, { onPress: () => (lines.value = [...makeOlder(10), ...lines.value]) }, () => 'Ten above'),
           h(
             VirtualScroller,
-            { label: 'Lines', items: lines.value, itemKey: lineKey, estimate: 40, gap: 4, height: 320, controller, onEndReached: () => change('end', String(lines.value.length)) },
+            { label: 'Lines', items: lines.value, itemKey: lineKey, estimate: 40, gap: 4, height: 320, controller, onReachEnd: () => change('end', String(lines.value.length)) },
             { default: ({ item, index }: { item: Line; index: number }) => h('div', { class: 'ui-line' }, [h('b', index + 1), ` ${item.text} `, h('button', { type: 'button' }, `Open ${item.id}`)]) },
           ),
         ]),

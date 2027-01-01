@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStore } from '@flowact/data';
 import type { WallTime } from '@flowact/recurrence';
-import { editOccurrence, occurrences, type EventFields, type EventSource, type EventWrite, type EventWriter, type Occurrence, type RecurrenceId } from '@flowact/scheduler';
+import { editOccurrence, eventOccurrences, type EventFields, type EventSource, type EventWrite, type EventWriter, type Occurrence, type RecurrenceId } from '@flowact/scheduler';
 import { isoDate, isoDateTime, isoLocalDateTime, keyField, type TimeField } from '@flowact/time';
 import { eventTimes } from '../src/times.ts';
 import { DAY, HOUR, at, fmt } from './helpers.ts';
@@ -38,7 +38,7 @@ function writer(): EventWriter<Rec> & { readonly calls: EventWrite[] } {
 }
 
 const sourceOf = (records: Rec[], fields: EventFields<Rec>, zone: string): EventSource<Rec> => ({ records: createStore<Rec>({ getId: (r) => r.id, records }), fields, zone });
-const all = (src: EventSource<Rec>) => occurrences(src, { from: at('2026-01-01'), to: at('2027-01-01') });
+const all = (src: EventSource<Rec>) => eventOccurrences(src, { from: at('2026-01-01'), to: at('2027-01-01') });
 const show = (os: readonly Occurrence[]) => os.map((o) => `${String(o.id)} ${fmt(o.start)}..${fmt(o.end)}${o.allDay ? ' all-day' : ''}`);
 const wall = (text: string) => at(text) as number;
 

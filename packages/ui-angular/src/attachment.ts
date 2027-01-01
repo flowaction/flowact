@@ -1,4 +1,5 @@
-import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Loose } from '@flowact/ui';
+import type { AttachmentMessages, AttachmentProps, AttachmentSize, AttachmentState } from '@flowact/ui';
+import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, input, numberAttribute, output } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { FsMount } from './mount.ts';

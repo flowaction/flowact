@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
-import { LONG_PRESS_MS } from '@flowact/dom';
+import { LONG_PRESS_MS } from '@flowact/dom/internal';
 
 const skip = browserSkip();
 let server, browser, base;
@@ -55,7 +55,7 @@ const inWeek = async (tab, down) => {
 
 test('Scheduler: a mouse drop writes the record at the pointer in one undo step', { skip }, async () => {
   const tab = await open('scheduler.html?events=0&view=week&hours=8-18&dragin');
-  const from = await tab.evaluate(() => window.scheduler.range.from);
+  const from = await tab.evaluate(() => window.scheduler.getRange().from);
   const at = await inWeek(tab, 0.201);
   await drag(tab, 'job1', at, false);
   assert.deepEqual((await ghost(tab)).map((g) => g[1]), [false], 'one box where it lands');

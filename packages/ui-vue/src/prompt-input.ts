@@ -1,4 +1,5 @@
-import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptInputMessages, type PromptInputProps, type RejectedFile } from '@flowact/ui';
+import type { PromptInputMessages, PromptInputProps, RejectedFile } from '@flowact/ui';
+import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose } from '@flowact/ui/internal';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
 import { createInputController, Textarea } from '@ui-sdk/vue/textarea';
 import { defineComponent, h, onMounted, onUpdated, type PropType, shallowRef } from 'vue';
@@ -9,7 +10,7 @@ import { ref } from './item-icon.ts';
 const given = (props: object): object => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** The default slot holds controls of the app, in the row of the send button. The class goes to the box, the rest to the text field. */
-export const PromptInput = defineComponent({
+export const PromptInput = /* @__PURE__ */ defineComponent({
   name: 'FsPromptInput',
   inheritAttrs: false,
   props: {
@@ -26,12 +27,12 @@ export const PromptInput = defineComponent({
     attach: Boolean,
     files: Array as PropType<readonly File[]>,
     defaultFiles: Array as PropType<readonly File[]>,
-    accept: String,
+    accept: [String, Array] as PropType<string | readonly string[]>,
     maxFiles: Number,
     maxSize: Number,
     // Not in `emits`, since the field waits for the promise it returns. `@submit` sets it.
     onSubmit: Function as PropType<NonNullable<PromptInputProps['onSubmit']>>,
-    fileState: Function as PropType<NonNullable<PromptInputProps['fileState']>>,
+    fileStatus: Function as PropType<NonNullable<PromptInputProps['fileStatus']>>,
     messages: Object as PropType<Partial<PromptInputMessages>>,
   },
   emits: { 'update:modelValue': (_value: string) => true, 'update:files': (_files: File[]) => true, stop: () => true, reject: (_rejected: readonly RejectedFile[]) => true },
@@ -43,7 +44,7 @@ export const PromptInput = defineComponent({
     const sending = shallowRef(false);
     const wait = (on: boolean) => void (sending.value = on);
     const el = elementOf();
-    const read = (): Loose<PromptInputProps> => ({ busy: props.busy, disabled: props.disabled, messages: props.messages, fileState: props.fileState, onSubmit: props.onSubmit, onStop: () => emit('stop') });
+    const read = (): Loose<PromptInputProps> => ({ busy: props.busy, disabled: props.disabled, messages: props.messages, fileStatus: props.fileStatus, onSubmit: props.onSubmit, onStop: () => emit('stop') });
     const fit = () => fitRows(el().querySelector<HTMLElement>('.fs-prompt-text'), given({ minRows: props.minRows, maxRows: props.maxRows }));
     onMounted(() => (adoptPrompt(el()), fit()));
     onUpdated(fit);

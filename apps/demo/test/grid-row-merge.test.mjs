@@ -44,7 +44,7 @@ test('an edit and a clear change their own records, and the sheet has every valu
   await tab.keyboard.press('Shift+ArrowDown');
   await tab.keyboard.press('Delete');
   assert.deepEqual([await team('r9'), await team('r10'), await team('r11'), await team('r12')], ['Team 0', '', '', 'Team 1']);
-  const sheet = await tab.evaluate(() => JSON.stringify(window.grid.getSheet()));
+  const sheet = await tab.evaluate(() => JSON.stringify(window.gridSheet(window.grid)));
   assert.equal(sheet.match(/Team 2/g).length, 10);
   assert.deepEqual(tab.errors, []);
   await tab.close();

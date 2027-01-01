@@ -1,6 +1,7 @@
 'use client';
 
-import { MENU_CLASS, MENUBAR_STYLE, menubarTrigger, placement, type MenubarProps, type MenuItemContent } from '@flowact/ui';
+import type { MenubarProps, MenuItemContent } from '@flowact/ui';
+import { MENU_CLASS, MENUBAR_STYLE, menubarTrigger, placement } from '@flowact/ui/internal';
 import { Menu, MenuContent, MenuTrigger } from '@ui-sdk/react/menu';
 import { Menubar as Root } from '@ui-sdk/react/menubar';
 import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';

@@ -3,7 +3,7 @@
 // Builds the demo first. Needs Chrome (CHROME_PATH or the macOS default).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
 
@@ -22,11 +22,12 @@ after(async () => {
 
 const frames = (tab) => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 async function open(page, width = 1280) {
-  const tab = await browser.newPage({ viewport: { width, height: 700 }, hasTouch: true });
+  // With touch on, Firefox sends no pointer events for the mouse.
+  const tab = await browser.newPage({ viewport: { width, height: 700 }, hasTouch: browserName() === 'chromium' });
   tab.errors = [];
   tab.on('pageerror', (e) => tab.errors.push(e.message));
   await tab.goto(`${base}/${page}`);
-  await tab.waitForFunction(() => window.scheduler?.range && performance.getEntriesByName('fs:first-render').length > 0);
+  await tab.waitForFunction(() => window.scheduler?.getRange() && performance.getEntriesByName('fs:first-render').length > 0);
   await frames(tab);
   return tab;
 }
@@ -49,7 +50,7 @@ test('rows fit their own events, a parent totals what is under it, and folding k
   }
   const counted = await tab.evaluate(() => {
     const team = new Set(window.resources.ids().filter((id) => window.resources.get(id).team === 't0'));
-    const { from, to } = window.scheduler.range;
+    const { from, to } = window.scheduler.getRange();
     return window.store.ids().map((i) => window.store.get(i)).filter((e) => e.start < to && e.end > from && (e.assignees ?? []).some((a) => team.has(a.resource))).length;
   });
   const before = await totals(tab, 'Team 1');
@@ -60,7 +61,7 @@ test('rows fit their own events, a parent totals what is under it, and folding k
   assert.equal((await rows(tab)).length, 6);
   assert.equal((await rows(tab))[1].open, 'false');
   assert.deepEqual(await totals(tab, 'Team 1'), before, 'the total stays');
-  assert.equal(await tab.$$eval('.fs-sched-lane[data-row="0"] .fs-sched-ev', (l) => l.length), await tab.evaluate(() => { const { from, to } = window.scheduler.range; return window.store.ids().map((i) => window.store.get(i)).filter((e) => !(e.assignees ?? []).length && e.start < to && e.end > from).length; }), 'a folded event does not show as unassigned');
+  assert.equal(await tab.$$eval('.fs-sched-lane[data-row="0"] .fs-sched-ev', (l) => l.length), await tab.evaluate(() => { const { from, to } = window.scheduler.getRange(); return window.store.ids().map((i) => window.store.get(i)).filter((e) => !(e.assignees ?? []).length && e.start < to && e.end > from).length; }), 'a folded event does not show as unassigned');
 
   // Keys: from the slot of a person, Minus folds the group it is in and Plus opens it.
   await tab.focus('.fs-sched-slot');

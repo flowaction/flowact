@@ -3,7 +3,8 @@
  * WIP limits per column and per lane, and move plans that a store applies as one transaction.
  */
 import type { FieldOf, Id, RecordField, RowSource, Scalar, SortKey, Store, Transaction } from '@flowact/data';
-import { ORDER_KEYS, ranksBetween, type RankField, type RankOrder } from '@flowact/dom';
+import type { RankField, RankOrder } from '@flowact/dom';
+import { ORDER_KEYS, ranksBetween } from '@flowact/dom/internal';
 
 /** A field read, and turned into a patch: a key patches itself, an accessor the top-level keys its write changed. */
 export interface Access<R, V> {
@@ -35,13 +36,13 @@ export interface WipLimit {
   readonly policy?: 'warn' | 'block';
 }
 
-export interface ColumnDef {
+export interface KanbanColumn {
   readonly id: Scalar;
   readonly label: string;
   readonly limit?: WipLimit;
 }
 
-export interface LaneDef {
+export interface KanbanLane {
   readonly id: Scalar;
   readonly label: string;
 }
@@ -49,10 +50,10 @@ export interface LaneDef {
 export interface BoardConfig<R> {
   /** Field holding the card's column id: a key, or an accessor that moves write through. */
   readonly column: FieldOf<R, Scalar> | RecordField<R, Scalar>;
-  readonly columns: readonly ColumnDef[];
+  readonly columns: readonly KanbanColumn[];
   /** Field holding the card's lane id. Without it the board has one lane with id null. */
   readonly lane?: FieldOf<R, Scalar> | RecordField<R, Scalar>;
-  readonly lanes?: readonly LaneDef[];
+  readonly lanes?: readonly KanbanLane[];
   /** Field holding the card's rank: an order key (see `keyBetween`), or a value in the field's own `order`. */
   readonly rank: FieldOf<R, string> | RankField<R>;
   /** Cards that fail it are hidden from `ids` but still count toward WIP limits. */
@@ -106,13 +107,13 @@ export interface WipBreach {
 
 export type MoveRefusal =
   /** Only from `applyMove`: the store changed after the plan was made. */
-  | { readonly reason: 'stale' }
-  | { readonly reason: 'unknown-column'; readonly column: Scalar }
-  | { readonly reason: 'unknown-lane'; readonly lane: Scalar }
-  | { readonly reason: 'unknown-card'; readonly id: Id }
-  | ({ readonly reason: 'wip' } & WipBreach)
+  | { readonly kind: 'stale' }
+  | { readonly kind: 'unknown-column'; readonly column: Scalar }
+  | { readonly kind: 'unknown-lane'; readonly lane: Scalar }
+  | { readonly kind: 'unknown-card'; readonly id: Id }
+  | ({ readonly kind: 'wip' } & WipBreach)
   /** Only from the view: the app's `canDrop` refused that place. */
-  | { readonly reason: 'not-allowed' };
+  | { readonly kind: 'not-allowed' };
 
 export interface CardPatch<R> {
   readonly id: Id;
@@ -132,11 +133,11 @@ export type MovePlan<R> =
       /** The source's `version` when the board was derived, null when the source has none. */
       readonly version: number | null;
     }
-  | { readonly ok: false; readonly refusal: Exclude<MoveRefusal, { reason: 'stale' }> };
+  | { readonly ok: false; readonly refusal: Exclude<MoveRefusal, { kind: 'stale' }> };
 
 export type ApplyResult<R> =
   | { readonly ok: true; readonly tx: Transaction<R> | null }
-  | { readonly ok: false; readonly refusal: Extract<MoveRefusal, { reason: 'stale' }> };
+  | { readonly ok: false; readonly refusal: Extract<MoveRefusal, { kind: 'stale' }> };
 
 /** A record source; a `version` that changes on every write (as `Store` has) lets `applyMove` detect stale plans. */
 export type BoardSource<R> = RowSource<R> & { readonly version?: number };
@@ -226,15 +227,15 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
   const colValue = (r: R): Scalar => colField.read(r) ?? null;
   const laneValue = (r: R): Scalar => (laneField === undefined ? null : (laneField.read(r) ?? null));
 
-  const laneDefs: readonly LaneDef[] = laneField === undefined ? [{ id: null, label: '' }] : (config.lanes ?? []);
-  const withExtras = (defs: readonly LaneDef[], value: (r: R) => Scalar) => {
+  const laneDefs: readonly KanbanLane[] = laneField === undefined ? [{ id: null, label: '' }] : (config.lanes ?? []);
+  const withExtras = (defs: readonly KanbanLane[], value: (r: R) => Scalar) => {
     const known = new Set(defs.map((d) => d.id));
     const extra = new Set<Scalar>();
     for (const r of records) {
       const v = value(r);
       if (!known.has(v)) extra.add(v);
     }
-    const all: { def: LaneDef | ColumnDef | undefined; id: Scalar; label: string }[] = [
+    const all: { def: KanbanLane | KanbanColumn | undefined; id: Scalar; label: string }[] = [
       ...defs.map((def) => ({ def, id: def.id, label: def.label })),
       ...[...extra].sort(compareScalar).map((id) => ({ def: undefined, id, label: String(id) })),
     ];
@@ -259,14 +260,14 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
       const entries = grid[li * C + ci] as Entry[];
       colCount[ci] = (colCount[ci] as number) + entries.length;
       laneCount[li] = (laneCount[li] as number) + entries.length;
-      const limit = (col.def as ColumnDef | undefined)?.limit?.perLane?.get(lane.id) ?? null;
+      const limit = (col.def as KanbanColumn | undefined)?.limit?.perLane?.get(lane.id) ?? null;
       const visible: Id[] = [];
       for (const e of entries) if (e.visible) visible.push(e.id);
       return { column: col.id, lane: lane.id, ids: visible, count: entries.length, limit, wip: wipOf(entries.length, limit) };
     }),
   );
   const columns = cols.all.map((col, ci): BoardColumn => {
-    const limit = (col.def as ColumnDef | undefined)?.limit?.max ?? null;
+    const limit = (col.def as KanbanColumn | undefined)?.limit?.max ?? null;
     const count = colCount[ci] as number;
     return { id: col.id, label: col.label, defined: col.def !== undefined, count, limit, wip: wipOf(count, limit) };
   });
@@ -301,16 +302,16 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
     },
     planRebalance(column, lane) {
       const at = find(column, lane);
-      if (at < 0) return { ok: false, refusal: cols.index.has(column) ? { reason: 'unknown-lane', lane: lane ?? null } : { reason: 'unknown-column', column } };
+      if (at < 0) return { ok: false, refusal: cols.index.has(column) ? { kind: 'unknown-lane', lane: lane ?? null } : { kind: 'unknown-column', column } };
       return { ok: true, patches: rekey(grid[at] as Entry[], () => null), warnings: [], version };
     },
     planMove(moveIds, target) {
       const ci = cols.index.get(target.column);
       const col = ci === undefined ? undefined : cols.all[ci];
-      if (ci === undefined || col?.def === undefined) return { ok: false, refusal: { reason: 'unknown-column', column: target.column } };
+      if (ci === undefined || col?.def === undefined) return { ok: false, refusal: { kind: 'unknown-column', column: target.column } };
       const lane = target.lane ?? null;
       const li = lns.index.get(lane);
-      if (li === undefined || lns.all[li]?.def === undefined) return { ok: false, refusal: { reason: 'unknown-lane', lane } };
+      if (li === undefined || lns.all[li]?.def === undefined) return { ok: false, refusal: { kind: 'unknown-lane', lane } };
       const at = li * C + ci;
 
       const moved = [...new Set(moveIds)];
@@ -318,7 +319,7 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
       let colIn = 0;
       for (const id of moved) {
         const r = source.get(id);
-        if (r === undefined) return { ok: false, refusal: { reason: 'unknown-card', id } };
+        if (r === undefined) return { ok: false, refusal: { kind: 'unknown-card', id } };
         const from = cellIndex(r);
         if (from !== at) cellIn++;
         if (from % C !== ci) colIn++;
@@ -340,14 +341,14 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
         if (rank !== undefined) put(rankField, rank);
         return { id, patch };
       };
-      const limit = (col.def as ColumnDef).limit;
+      const limit = (col.def as KanbanColumn).limit;
       const breaches: WipBreach[] = [];
       const check = (scope: WipBreach['scope'], incoming: number, count: number, max: number | undefined): void => {
         if (max !== undefined && incoming > 0 && count + incoming > max) breaches.push({ scope, column: target.column, lane, limit: max, count: count + incoming });
       };
       check('column', colIn, columns[ci]?.count as number, limit?.max);
       check('cell', cellIn, (grid[at] as Entry[]).length, limit?.perLane?.get(lane));
-      if (breaches.length && limit?.policy === 'block') return { ok: false, refusal: { reason: 'wip', ...(breaches[0] as WipBreach) } };
+      if (breaches.length && limit?.policy === 'block') return { ok: false, refusal: { kind: 'wip', ...(breaches[0] as WipBreach) } };
       if (sorted) return { ok: true, patches: moved.filter((id) => cellIndex(source.get(id) as R) !== at).map((id) => place(id)), warnings: breaches, version };
 
       const movedSet = new Set(moved);
@@ -374,7 +375,7 @@ export function deriveBoard<R>(source: BoardSource<R>, config: BoardConfig<R>): 
  * board and plan again.
  */
 export function applyMove<R>(store: Store<R>, plan: Extract<MovePlan<R>, { ok: true }>): ApplyResult<R> {
-  if ((plan.version !== null && plan.version !== store.version) || plan.patches.some((p) => !store.has(p.id))) return { ok: false, refusal: { reason: 'stale' } };
+  if ((plan.version !== null && plan.version !== store.version) || plan.patches.some((p) => !store.has(p.id))) return { ok: false, refusal: { kind: 'stale' } };
   return {
     ok: true,
     tx: store.transact((draft) => {

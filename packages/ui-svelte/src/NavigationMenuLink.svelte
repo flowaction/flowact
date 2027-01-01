@@ -1,6 +1,6 @@
 <!-- A link of a panel the app draws. Following it closes the panel. Its children stand in for `label` and `description`. -->
 <script lang="ts">
-  import { navigate, NAVIGATION_CLASS as CLASS, navigationTop, safeHref } from '@flowact/ui';
+  import { navigate, NAVIGATION_CLASS as CLASS, navigationTop, safeHref } from '@flowact/ui/internal';
   import { NavigationMenuLink } from '@ui-sdk/svelte/navigation-menu';
   import { getContext, type Component, type Snippet } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';

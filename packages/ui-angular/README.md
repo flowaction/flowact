@@ -287,7 +287,7 @@ export class ToggleGroupExample {
 | `multiple` | `boolean` | `false` | Takes several values, as an array. |
 | `emptiable` | `boolean` | `true` | False keeps one pressed once any is. |
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | The direction it runs in, and the arrow keys with it. |
-| `spacing` | `0 \| 1 \| 2 \| 3 \| 4` |  | Steps of 4 px between the toggles. 0 attaches them. |
+| `gap` | `0 \| 1 \| 2 \| 3 \| 4` |  | Steps of 4 px between the toggles. 0 attaches them. |
 | `variant` | `ToggleVariant \| 'segmented'` |  | `segmented` draws them as one control. |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height and text size. Controls of one size line up. |
 | `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
@@ -383,7 +383,7 @@ interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -394,7 +394,7 @@ interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 
@@ -485,7 +485,7 @@ interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -496,7 +496,7 @@ interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 
@@ -601,7 +601,7 @@ interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -612,7 +612,7 @@ interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 
@@ -971,7 +971,7 @@ Text, an icon or buttons beside the input of an InputGroup. `block` gives it a r
 | prop | type | default | what it does |
 |---|---|---|---|
 | `block` | `boolean` |  | Gives it a row of its own, above or below the input. |
-| `look` | `'plain' \| 'solid'` |  | `solid` sets it off with a ground of its own. |
+| `variant` | `'plain' \| 'solid'` |  | `solid` sets it off with a ground of its own. |
 
 ### InputClear
 
@@ -2405,7 +2405,7 @@ import { FileUpload } from 'flowact/angular';
       accept="image/*"
       multiple
       [maxSize]="1000000"
-      hint="Pictures up to 1 MB"
+      description="Pictures up to 1 MB"
       [(value)]="files"
       [aria]="{ 'aria-label': 'Attachments' }"
     />
@@ -2431,14 +2431,14 @@ export class FileUploadExample {
 | `variant` | `'dropzone' \| 'button'` | `'dropzone'` | `button` leaves the drop zone out. |
 | `list` | `boolean` | `true` | The files and their state below. True unless said. |
 | `preview` | `boolean` | `true` | Small pictures of image files. True unless said. |
-| `statusOf` | `(file: File) => FileStatus \| undefined` |  | How far the app is with sending each file. Sending is the app's. |
-| `hint` | `string` |  | A line under the button, such as the limits. |
+| `fileStatus` | `(file: File) => FileStatus \| undefined` |  | How far the app is with sending each file. Sending is the app's. |
+| `description` | `string` |  | A line under the button, such as the limits. |
 | `name` | `string` |  | The name in the form data. Nothing is sent while it is empty. |
 | `form` | `string` |  | The id of a form elsewhere on the page. |
 | `required` | `boolean` | `false` | An empty value stops the form from being sent. |
 | `disabled` | `boolean` | `false` | Takes no input. A form leaves its value out. |
 | `messages` | `Partial<FileUploadMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
-| `(refuse)` | `RefusedFile[]` |  | The files that were left out, and why. |
+| `(reject)` | `readonly RejectedFile[]` |  | The files that were left out, and why. |
 | `readOnly` | `boolean` | `false` | Keeps the focus and the submitted value, and refuses changes. |
 | `aria` | `Attrs` |  | `id`, ARIA and other native attributes for the control: Angular cannot hand on what is written on the host. |
 | `invalid` | `boolean` | `false` | Marks the control as wrong. A form directive sets it, and then it shows once the control was touched. |
@@ -2447,11 +2447,15 @@ Types in these tables:
 
 ```ts
 interface FileStatus {
-  /** 0 to 100, or null while the end is unknown. Leave it out once the file is sent. */
+  /** `uploading` unless said, once there is a `progress`. */
+  readonly state?: AttachmentState;
+  /** 0 to 100, or null while the end is unknown. */
   readonly progress?: number | null;
-  readonly error?: string;
-  readonly done?: boolean;
+  /** What stands beside or under the name, such as why it failed. */
+  readonly detail?: string;
 }
+
+type AttachmentState = 'idle' | 'uploading' | 'processing' | 'done' | 'error';
 
 interface FileUploadMessages {
   /** In the drop zone, above the button. */
@@ -2461,7 +2465,10 @@ interface FileUploadMessages {
   files: string;
   remove: (name: string) => string;
   progress: (name: string) => string;
+  processing: string;
   done: string;
+  /** Without a `detail` that says why. */
+  error: string;
   size: (bytes: number) => string;
   /** The texts beside a file that was left out. */
   wrongType: (accept: string) => string;
@@ -2474,12 +2481,12 @@ interface FileUploadMessages {
   removed: (name: string) => string;
 }
 
-interface RefusedFile {
+interface RejectedFile {
   readonly file: File;
-  readonly reasons: readonly FileRefusal[];
+  readonly reasons: readonly FileRejectionReason[];
 }
 
-type FileRefusal = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
+type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
 
 type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
@@ -3532,7 +3539,7 @@ interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -3543,7 +3550,7 @@ interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 
@@ -3765,7 +3772,7 @@ interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -3776,7 +3783,7 @@ interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 
@@ -4172,7 +4179,7 @@ export class ToasterExample {
 | `position` | `'top-start' \| 'top-center' \| 'top-end' \| 'bottom-start' \| 'bottom-center' \| 'bottom-end'` | `'bottom-end'` | Default: `bottom-end`. Start and end follow the writing direction. |
 | `limit` | `number` | `3` | How many show at once. The rest wait, with their time stopped. Default: 3. |
 | `expanded` | `boolean` | `false` | Shows the stack open. Otherwise it opens under the pointer and with keyboard focus in it. |
-| `shortcut` | `string \| null` | `'F6'` | The key that moves focus to the newest toast and back; null for none. |
+| `shortcut` | `string \| false` | `'F6'` | The key that moves focus to the newest toast and back; `false` for none. |
 | `messages` | `Partial<ToastMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 | `toaster` | `ToastApi<ToastContent>` |  | A list of toasts of its own, from `createToaster()`. |
 
@@ -4440,7 +4447,7 @@ export class IndicatorExample {}
 | `showZero` | `boolean` | `false` | Shows the mark for a count of 0 as well. |
 | `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  | What the colour means. |
 | `size` | `'sm' \| 'md'` | `'md'` | Height and text size. Controls of one size line up. |
-| `placement` | `'top-end' \| 'top-start' \| 'bottom-end' \| 'bottom-start'` |  | The corner it sits on. |
+| `position` | `'top-end' \| 'top-start' \| 'bottom-end' \| 'bottom-start'` |  | The corner it sits on. |
 | `shape` | `'square' \| 'circle'` |  | `circle` moves the mark onto the edge of a round content, an avatar for instance. |
 | `visible` | `boolean` | `true` | False takes the mark and its text away and keeps the content. |
 | content | content |  | The content. |
@@ -4806,7 +4813,7 @@ export class BadgeExample {}
 | prop | type | default | what it does |
 |---|---|---|---|
 | `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  | What the colour means. |
-| `look` | `'solid' \| 'soft' \| 'outline'` |  | How strong it stands out. |
+| `variant` | `'solid' \| 'soft' \| 'outline'` |  | How strong it stands out. |
 | `size` | `'sm' \| 'md'` | `'md'` | Height and text size. Controls of one size line up. |
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
@@ -5309,7 +5316,7 @@ export class TagExample {
 | `label` | `string` | required | The visible name. |
 | `icon` | `IconSource` |  | SVG path data on a 24 x 24 box, or trusted SVG markup, and in each framework package also what it draws with. |
 | `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  | What the colour means. |
-| `look` | `'solid' \| 'soft' \| 'outline'` |  | How strong it stands out. |
+| `variant` | `'solid' \| 'soft' \| 'outline'` |  | How strong it stands out. |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height and text size. Controls of one size line up. |
 | `removable` | `boolean` | `false` | Adds a button that asks the app to take the tag away. Delete and Backspace on the tag do the same. |
 | `(remove)` | `void` |  | Asks the app to take the tag away. |
@@ -5542,7 +5549,7 @@ export class VirtualScrollerExample {
 | `overscan` | `number` |  | Px drawn above and below what is in view. Read once, as it mounts. |
 | `height` | `number` |  | Height in px. Without one CSS sets it, 320px unless the app's own says otherwise. |
 | `initialIndex` | `number` |  | The row it opens on. |
-| `(endReached)` | `void` |  | Runs when the last row comes near, for a list that loads as it goes: once, and again after other items came, told by `itemKey`, or the reader went away from the end and back. |
+| `(reachEnd)` | `void` |  | Runs when the last row comes near, for a list that loads as it goes: once, and again after other items came, told by `itemKey`, or the reader went away from the end and back. |
 | `(rangeChange)` | `{ start: number; end: number; }` |  | The rows in view changed. |
 | `controller` | `VirtualController` |  | From `createVirtualController()`: `scrollToIndex(index, { align })`. |
 
@@ -5797,7 +5804,7 @@ export class PromptInputExample {
 | `label` | `string` | required | The accessible name of the text field. |
 | `[(value)]` | `string` |  | The value, when the app holds it. A change the app does not take is not shown. |
 | `defaultValue` | `string` |  | The value it starts with and a form reset goes back to, when the component holds it. |
-| `onSubmit` | `(message: PromptMessage) => void \| Promise<unknown>` |  | Gets the text and the files, and the field empties after. Return a promise that settles once the message is taken: the field waits for it, sends nothing else until then, and keeps everything when it is rejected. Never while it is busy, there is nothing to send, or a file is on its way by `fileState`. |
+| `onSubmit` | `(message: PromptMessage) => void \| Promise<unknown>` |  | Gets the text and the files, and the field empties after. Return a promise that settles once the message is taken: the field waits for it, sends nothing else until then, and keeps everything when it is rejected. Never while it is busy, there is nothing to send, or a file is on its way by `fileStatus`. |
 | `(submit)` | `PromptMessage` |  | The same, for an app that has nothing to wait for: an event returns no promise. |
 | `busy` | `boolean` | `false` | An answer is being made: the send button stops it instead. Typing goes on. |
 | `(stop)` | `void` |  | Runs when the button is pressed while `busy`. |
@@ -5810,11 +5817,11 @@ export class PromptInputExample {
 | `attach` | `boolean` | `false` | Takes files: a button, a drop on the box, and a paste. |
 | `[(files)]` | `readonly File[]` |  | The files, when the app holds them. |
 | `defaultFiles` | `readonly File[]` |  | The files it starts with. |
-| `accept` | `string` |  | As the `accept` of a file input. |
+| `accept` | `string \| readonly string[]` |  | Types and endings, `image/*` or `.pdf`, as a list or with commas between. |
 | `maxFiles` | `number` |  | How many files it takes. |
 | `maxSize` | `number` |  | In bytes. |
-| `(reject)` | `readonly RejectedFile[]` |  | Runs with the files it refused and why. |
-| `fileState` | `(file: File) => Pick<AttachmentProps, 'state' \| 'progress' \| 'detail'> \| undefined` |  | How the upload of a file goes, for an app that starts it before sending. |
+| `(reject)` | `readonly RejectedFile[]` |  | The files that were left out, and why. |
+| `fileStatus` | `(file: File) => FileStatus \| undefined` |  | How far the app is with sending a file, for one that starts before the message goes. Sending is the app's. |
 | `messages` | `Partial<PromptInputMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
 | content | content |  | The content. |
 | `aria` | `Attrs` |  |  |
@@ -5829,35 +5836,21 @@ interface PromptMessage {
 
 interface RejectedFile {
   readonly file: File;
-  readonly reasons: readonly (FileRejectionReason | (string & {}))[];
+  readonly reasons: readonly FileRejectionReason[];
 }
 
-type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files';
+type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
 
-interface AttachmentProps {
-  /** The file's name. */
-  name: string;
-  /** What stands under the name: a type, a size, or why it failed. */
-  detail?: string;
-  /** A picture of it. Without one a file icon shows. */
-  src?: string;
-  /** Another icon: SVG path data on a 24 x 24 box, or trusted SVG markup. */
-  icon?: string;
-  /** `done` unless said. */
-  state?: AttachmentState;
-  /** How far the upload is, 0 to 100. */
-  progress?: number;
-  size?: AttachmentSize;
-  /** `vertical` puts a large picture above the name. */
-  orientation?: 'horizontal' | 'vertical';
-  /** Makes the whole card a link. */
-  href?: string;
-  messages?: Partial<AttachmentMessages>;
+interface FileStatus {
+  /** `uploading` unless said, once there is a `progress`. */
+  readonly state?: AttachmentState;
+  /** 0 to 100, or null while the end is unknown. */
+  readonly progress?: number | null;
+  /** What stands beside or under the name, such as why it failed. */
+  readonly detail?: string;
 }
 
 type AttachmentState = 'idle' | 'uploading' | 'processing' | 'done' | 'error';
-
-type AttachmentSize = 'xs' | 'sm' | 'md';
 
 interface AttachmentMessages {
   /** `percent` is there once `progress` is. */
@@ -6341,7 +6334,7 @@ export class ResizableExample {}
 | `orientation` | `'horizontal' \| 'vertical'` |  | `horizontal` puts the panels side by side, `vertical` on top of each other. The group needs a height then. |
 | `[(sizes)]` | `readonly number[]` |  | The size of each panel in percent, in order. |
 | `defaultSizes` | `readonly number[]` |  | The percents it starts with, one per panel. |
-| `(sizesCommit)` | `number[]` |  | Once the hand or the key lets go, for saving. |
+| `(sizesChangeEnd)` | `number[]` |  | Once the hand or the key lets go, for saving. |
 | `disabled` | `boolean` |  | Takes no input. A form leaves its value out. |
 | `step` | `number` | `1` | What an arrow key moves a handle by, in percent. 1 unless said. |
 | `largeStep` | `number` | `10` | The same with Shift. 10 unless said. |

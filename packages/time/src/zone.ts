@@ -1,3 +1,4 @@
+import { toWall, type Instant } from '@flowact/recurrence';
 import { MERGED, RENAMED } from './tz-aliases.ts';
 
 const names = new Map<string, string | null>();
@@ -36,6 +37,13 @@ function primaryName(name: string): string {
  * primary name for the location too, so two names of one location give one name.
  */
 export function zoneName(name: string): string | undefined {
+  primaryOf = primaryName;
+  const n = givenName(name);
+  return n === undefined ? undefined : primaryName(n);
+}
+
+/** What the runtime calls `name`, an alias as it is in WebKit, or undefined for a name it does not take. */
+export function givenName(name: string): string | undefined {
   let n = names.get(name);
   if (n === undefined) {
     try {
@@ -43,10 +51,29 @@ export function zoneName(name: string): string | undefined {
     } catch {
       n = null;
     }
-    if (n !== null) n = primaryName(n);
     names.set(name, n);
   }
   return n ?? undefined;
+}
+
+/** `primaryName` once something asked for a name: only `zoneName` puts the table of links in a bundle. */
+let primaryOf: ((name: string) => string) | undefined;
+
+/**
+ * Whether the runtime takes both names and they are of two locations. Without the table of links, which `keyField` and
+ * `zoneName` bring, an alias WebKit keeps counts as a location its clock agrees with, twice a year since 1970.
+ */
+export function zonesDiffer(a: string, b: string): boolean {
+  const [x, y] = [givenName(a), givenName(b)];
+  if (x === undefined || y === undefined || x === y) return false;
+  if (primaryOf) return primaryOf(x) !== primaryOf(y);
+  const runtime = (primary ??= new Set(Intl.supportedValuesOf('timeZone')));
+  if ([x, y].every((n) => n === 'UTC' || runtime.has(n))) return true;
+  for (let m = 0; m < 136; m++) {
+    const at = Date.UTC(1970, m * 6) as Instant;
+    if (toWall(at, x) !== toWall(at, y)) return true;
+  }
+  return false;
 }
 
 /**
@@ -63,9 +90,9 @@ export class AmbiguousTimeError extends RangeError {
   }
 }
 
-/** The canonical name of `recordZone`; throws RangeError when the runtime does not take it. */
+/** The name of `recordZone`, canonical once `zoneName` was asked for one; throws RangeError when the runtime does not take it. */
 export function zoneOrThrow(recordZone: string): string {
-  const n = zoneName(recordZone);
+  const n = givenName(recordZone);
   if (n === undefined) throw new RangeError(`Unknown time zone: ${recordZone}`);
-  return n;
+  return primaryOf?.(n) ?? n;
 }

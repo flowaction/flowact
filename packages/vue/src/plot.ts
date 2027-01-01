@@ -19,7 +19,7 @@ const CREATE = keysOf(PLOT, 'recreate');
 const OPTIONS = keysOf(PLOT, 'recreate', 'setter');
 const SET = keysOf(PLOT, 'setter');
 
-export const Plot = defineComponent({
+export const Plot = /* @__PURE__ */ defineComponent({
   name: 'FsPlot',
   props: {
     series: { type: Array as PropType<Options['series']>, required: true },

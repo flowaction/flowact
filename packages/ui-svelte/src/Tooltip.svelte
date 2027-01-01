@@ -3,7 +3,8 @@ A few words about its trigger, on hover and on keyboard focus. Attributes go to 
 the `trigger` snippet of another overlay: `{#snippet trigger(props)}<Tooltip {...props} text="Share">…`.
 -->
 <script lang="ts">
-  import { mountPopover, placement, POPOVER_CLASS as CLASS, tooltipType, type PlacementProps, type TooltipProps } from '@flowact/ui';
+  import type { PlacementProps, TooltipProps } from '@flowact/ui';
+  import { mountPopover, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
   import { Tooltip, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/svelte/tooltip';
   import type { Snippet } from 'svelte';
 

@@ -1,18 +1,5 @@
-import {
-  ALERT_DIALOG_MESSAGES,
-  closeAttrs,
-  DIALOG_CLASS as CLASS,
-  mountClose,
-  mountDialog,
-  openDetails,
-  windowAttrs,
-  type AlertDialogMessages,
-  type CloseMessages,
-  type FocusTarget,
-  type OpenChangeDetails,
-  type OverlaySize,
-  type SheetSide,
-} from '@flowact/ui';
+import type { AlertDialogMessages, CloseMessages, FocusTarget, OpenChangeDetails, OverlaySize, SheetSide } from '@flowact/ui';
+import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/vue/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/vue/dialog';
 import { defineComponent, h, type PropType } from 'vue';
@@ -76,7 +63,7 @@ const drawWindow = (
 };
 
 /** A window over the page. The `trigger` slot opens it without any state in the app. */
-export const Dialog = defineComponent({
+export const Dialog = /* @__PURE__ */ defineComponent({
   name: 'FsDialog',
   inheritAttrs: false,
   props: dialogProps,
@@ -89,7 +76,7 @@ export const Dialog = defineComponent({
 });
 
 /** A window held against one side of the screen. */
-export const Sheet = defineComponent({
+export const Sheet = /* @__PURE__ */ defineComponent({
   name: 'FsSheet',
   inheritAttrs: false,
   props: { ...dialogProps, side: { type: String as PropType<SheetSide>, default: 'end' } },
@@ -102,7 +89,7 @@ export const Sheet = defineComponent({
 });
 
 /** A question that has to be answered. A press outside does not close it, and Escape is the same as cancel. */
-export const AlertDialog = defineComponent({
+export const AlertDialog = /* @__PURE__ */ defineComponent({
   name: 'FsAlertDialog',
   inheritAttrs: false,
   props: {

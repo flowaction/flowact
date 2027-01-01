@@ -1,6 +1,6 @@
 // MonthPicker: a month of a year behind a button. The calendar of @flowact/time-editor picks days and has no month
 // value, so the twelve months are drawn here. The value, the form and the reset are the date picker's.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { nameOf, store, type DateHandle, type DateState } from './date.ts';
 import { icon } from './icons.ts';
 import { INNER_BUTTON, INPUT_CSS } from './input.ts';

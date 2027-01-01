@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, ariaLabel, chosenIcon, CLASS, controlAttrs, given, type Item, labelOf, listRows, mountCheck, mountChevron, mountSvg, mountSelect, mountClose, SELECT_CSS, SELECT_MESSAGES, type SelectManyProps, type SelectProps } from '@flowact/ui';
+import { ariaLabel, CLASS, type Item, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectManyProps, type SelectProps } from '@flowact/ui';
+import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { type ComponentPropsWithRef, Fragment, useEffect, useRef } from 'react';
 

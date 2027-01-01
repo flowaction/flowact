@@ -1,6 +1,6 @@
 export type { EventFields, EventSource, EventTime, Occurrence, RecurrenceId } from './events.ts';
-export { occurrences } from './events.ts';
-export type { EditRefusal, EditScope, EventWrite, EventWriter, PatchOp } from './edit.ts';
+export { eventOccurrences } from './events.ts';
+export type { SchedulerRefusal, EditScope, EventWrite, EventWriter, PatchOp } from './edit.ts';
 export { applyPatch, deleteOccurrence, editOccurrence } from './edit.ts';
 export type { EventEditor, EventEditorContext, EventEditorFactory } from './editor.ts';
 export type { AgendaDay, DaySegment, LaneBuffer, LaneItem, LaneMore, MonthGridOptions, MonthWeek, ResourceRow, ResourceRowsOptions, TimedBuffer, TimedItem, TimedMore, TimeGrid, TimeGridOptions } from './layout.ts';

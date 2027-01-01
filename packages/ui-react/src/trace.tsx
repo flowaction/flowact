@@ -1,6 +1,7 @@
 'use client';
 
-import { mountChevron, mountTraceMark, traceOpen, traceStepClass, traceWord, type TraceStepProps, safeHref } from '@flowact/ui';
+import { mountChevron, type TraceStepProps } from '@flowact/ui';
+import { mountTraceMark, traceOpen, traceStepClass, traceWord, safeHref } from '@flowact/ui/internal';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { type ComponentPropsWithRef, type ReactNode, useState } from 'react';
 

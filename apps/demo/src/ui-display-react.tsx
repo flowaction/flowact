@@ -110,8 +110,8 @@ function Page() {
           <Tag label="Plain" />
           <Tag label="Primary" tone="primary" />
           <Tag label="Success" tone="success" size="lg" icon={STAR} />
-          <Tag label="Warning" tone="warning" look="outline" size="sm" />
-          <Tag label="Danger" tone="danger" look="solid" />
+          <Tag label="Warning" tone="warning" variant="outline" size="sm" />
+          <Tag label="Danger" tone="danger" variant="solid" />
         </div>
         <div className="ui-row">
           {tags.map((tag) => (
@@ -144,13 +144,13 @@ function Page() {
           <Indicator label="3 unread messages" count={3}>
             <span className="ui-square" />
           </Indicator>
-          <Indicator label="120 updates" count={120} tone="primary" placement="top-start">
+          <Indicator label="120 updates" count={120} tone="primary" position="top-start">
             <span className="ui-square" />
           </Indicator>
-          <Indicator label="Ten or more" count={12} max={9} size="sm" tone="info" placement="bottom-start">
+          <Indicator label="Ten or more" count={12} max={9} size="sm" tone="info" position="bottom-start">
             <span className="ui-square" />
           </Indicator>
-          <Indicator label="Online" tone="success" shape="circle" placement="bottom-end">
+          <Indicator label="Online" tone="success" shape="circle" position="bottom-end">
             <Avatar name="Ada Lovelace" size="lg" />
           </Indicator>
           <Indicator label="Nothing new" count={0} showZero tone="warning">

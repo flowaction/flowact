@@ -1,4 +1,4 @@
-import { adoptWith, handleAttrs, mountGrip, RESIZABLE_STYLE } from '@flowact/ui';
+import { adoptWith, handleAttrs, mountGrip, RESIZABLE_STYLE } from '@flowact/ui/internal';
 import { booleanAttribute, Component, Directive, inject, input, output } from '@angular/core';
 import { Resizable as Root, ResizableHandle as Handle, ResizablePanel as Panel } from '@ui-sdk/angular/resizable';
 import { host } from './item-icon.ts';
@@ -13,11 +13,11 @@ import { adopts, drawAttrs } from './part.ts';
 })
 export class Resizable {
   /** Once the hand or the key lets go, for saving. */
-  readonly sizesCommit = output<number[]>();
+  readonly sizesChangeEnd = output<number[]>();
 
   constructor() {
     const element = host();
-    inject(Root).layoutCommit.subscribe(({ value }) => this.sizesCommit.emit(value));
+    inject(Root).layoutCommit.subscribe(({ value }) => this.sizesChangeEnd.emit(value));
     adopts(element, adoptWith(...RESIZABLE_STYLE));
   }
 }

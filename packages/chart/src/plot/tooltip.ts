@@ -3,7 +3,7 @@
  * under it, the point the keyboard is on, or the point `setTooltipItem` gives. Only `plotTooltip` reaches this module,
  * so a plot without it carries none of it.
  */
-import { placeTooltip } from '@flowact/dom';
+import { placeTooltip } from '@flowact/dom/internal';
 import { adoptStyle } from '../adopt-style.ts';
 import { mirrorBox, type Box, type Mark } from './draw.ts';
 import { sharedFinder, type PointerSearch } from './hit.ts';

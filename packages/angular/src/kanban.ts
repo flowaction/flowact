@@ -8,7 +8,7 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorContext, type ColumnDef, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type LaneDef } from '@flowact/kanban';
+import { createKanban, type CardEditorContext, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type KanbanLane } from '@flowact/kanban';
 import {
   ApplicationRef,
   Component,
@@ -28,7 +28,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
-import { createChanged, dialogEditor, mountTemplate, liveChanged } from './grid.ts';
+import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsKanbanCard` template gets: the card's record as the implicit `let-record`, and by name. */
@@ -58,9 +58,9 @@ const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
 export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) column!: KanbanOptions<R>['column'];
-  @Input({ required: true }) columns!: readonly ColumnDef[];
+  @Input({ required: true }) columns!: readonly KanbanColumn[];
   @Input() lane?: KanbanOptions<R>['lane'];
-  @Input() lanes?: readonly LaneDef[] | undefined;
+  @Input() lanes?: readonly KanbanLane[] | undefined;
   @Input({ required: true }) rank!: KanbanOptions<R>['rank'];
   @Input() filter?: ((record: R) => boolean) | undefined;
   /** Orders each cell by these keys, then rank. See `KanbanOptions.sort`. A change goes through `setSort`. */
@@ -103,6 +103,8 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Input() editor?: Type<unknown> | undefined;
   /** The picked cards. Given, the board is controlled. See `KanbanOptions.selection`. A change goes through `setSelection`. */
   @Input() selection?: readonly Id[] | undefined;
+  /** The collapsed columns and lanes. See `KanbanOptions.collapsed`. A change goes through `setCollapsed`. */
+  @Input() collapsed?: KanbanOptions<R>['collapsed'];
 
   @Output() readonly selectionChange: EventEmitter<KanbanEvents['selectionChange']> = new EventEmitter();
   @Output() readonly focusChange: EventEmitter<KanbanEvents['focusChange']> = new EventEmitter();
@@ -110,7 +112,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Output() readonly dragCancel: EventEmitter<KanbanEvents['dragCancel']> = new EventEmitter();
   @Output() readonly move: EventEmitter<KanbanEvents['move']> = new EventEmitter();
   @Output() readonly moveRefused: EventEmitter<KanbanEvents['moveRefused']> = new EventEmitter();
-  @Output() readonly collapseChange: EventEmitter<KanbanEvents['collapseChange']> = new EventEmitter();
+  @Output() readonly collapsedChange: EventEmitter<KanbanEvents['collapsedChange']> = new EventEmitter();
   @Output() readonly open: EventEmitter<OpenInfo<R>> = new EventEmitter();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
 
@@ -144,6 +146,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
     if (changes['sort']) board.setSort(this.sort ?? null);
     if (changes['cardHeight']) board.setCardHeight(this.cardHeight);
     if (changes['selection'] && this.selection) board.setSelection(this.selection);
+    if (changes['collapsed'] && this.collapsed) board.setCollapsed(this.collapsed);
   }
 
   ngOnDestroy(): void {
@@ -162,7 +165,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
       onDragCancel: (e) => this.dragCancel.emit(e),
       onMove: (e) => this.move.emit(e),
       onMoveRefused: (e) => this.moveRefused.emit(e),
-      onCollapseChange: (e) => this.collapseChange.emit(e),
+      onCollapsedChange: (e) => this.collapsedChange.emit(e),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),
       card: (el) => {

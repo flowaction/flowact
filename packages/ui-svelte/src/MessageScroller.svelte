@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type MessageScrollerProps, type Mounted } from '@flowact/ui';
+  import type { MessageScrollerProps } from '@flowact/ui';
+  import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted } from '@flowact/ui/internal';
   import { announce } from '@ui-sdk/core';
   import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/svelte/scroll-area';
   import { onMount, type Snippet } from 'svelte';

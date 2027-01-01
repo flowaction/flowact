@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled, type OtpInputProps } from '@flowact/ui';
+  import type { OtpInputProps } from '@flowact/ui';
+  import { adoptWith, inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled } from '@flowact/ui/internal';
   import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/svelte/otp-input';
   import type { HTMLAttributes } from 'svelte/elements';
   import { given } from './given.ts';

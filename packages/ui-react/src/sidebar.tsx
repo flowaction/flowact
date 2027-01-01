@@ -1,34 +1,7 @@
 'use client';
 
-import {
-  entryKey,
-  flyoutEntries,
-  isCurrent,
-  isExpanded,
-  mountMore,
-  mountNext,
-  mountSidebar,
-  mountSvg,
-  pressSidebarItem,
-  railAttrs,
-  shellAttrs,
-  SIDEBAR_CLASS as CLASS,
-  SIDEBAR_ICON,
-  SIDEBAR_MESSAGES,
-  SIDEBAR_WIDTH,
-  sidebarName,
-  sidebarRowAttrs,
-  sidebarState,
-  SKELETON_ROWS,
-  type ButtonProps,
-  type SidebarAction,
-  type SidebarEntry as Entry,
-  type SidebarGroup as Group,
-  type SidebarHost,
-  type SidebarItem as Item,
-  type SidebarProps,
-  type SidebarState,
-} from '@flowact/ui';
+import type { ButtonProps, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarProps, SidebarState } from '@flowact/ui';
+import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS, type SidebarHost } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
 import { type ComponentPropsWithRef, createContext, createElement, type CSSProperties, type ElementType, type ReactNode, use, useEffect, useId, useRef, useState } from 'react';
 import { Button, IconButton } from './button.tsx';

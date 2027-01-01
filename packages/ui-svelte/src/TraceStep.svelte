@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountChevron, mountTraceMark, traceOpen, traceStepClass, traceWord, type TraceStepProps, safeHref } from '@flowact/ui';
+  import { mountChevron, type TraceStepProps } from '@flowact/ui';
+  import { mountTraceMark, traceOpen, traceStepClass, traceWord, safeHref } from '@flowact/ui/internal';
   import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/svelte/collapsible';
   import type { Snippet } from 'svelte';
   import type { HTMLLiAttributes } from 'svelte/elements';

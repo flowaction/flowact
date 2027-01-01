@@ -9,13 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.5: lighter, and ready for 1.0
-
-| Feature | What you can do with it |
-|---|---|
-| Smaller basic UI | Ship less code with `Select`, `Dialog`, and the other parts that open over the page |
-| API review | Settle the names that 1.0 will keep. Each change comes with a note on how to move |
-
 ## 0.6: more building blocks
 
 | Feature | What you can do with it |

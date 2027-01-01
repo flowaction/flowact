@@ -1,4 +1,5 @@
-import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass, type TabItem as Item, type TabNavItem as NavItem } from '@flowact/ui';
+import type { TabItem as Item, TabNavItem as NavItem } from '@flowact/ui';
+import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass } from '@flowact/ui/internal';
 import { Tabs as TabsRoot, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs';
 import { computed, defineComponent, h, inject, type InjectionKey, onBeforeUnmount, onMounted, type PropType, provide, ref as box, type Ref } from 'vue';
 import { type IconSource, itemIcon } from './item-icon.ts';
@@ -13,7 +14,7 @@ const lookOf = (props: { label: string; variant?: 'pill' | 'underline' | undefin
 const content = (item: TabItem) => [itemIcon(item.icon), item.label, item.count === undefined ? null : h('span', { class: 'fs-tab-count' }, String(item.count))];
 
 /** The row of tabs from `items`, and a `TabPanel` for each in the default slot. */
-export const Tabs = defineComponent({
+export const Tabs = /* @__PURE__ */ defineComponent({
   name: 'FsTabs',
   props: {
     items: { type: Array as PropType<readonly TabItem[]>, required: true },
@@ -53,7 +54,7 @@ export const Tabs = defineComponent({
   },
 });
 
-export const TabPanel = defineComponent({
+export const TabPanel = /* @__PURE__ */ defineComponent({
   name: 'FsTabPanel',
   props: { value: { type: String, required: true } },
   setup(props, { slots }) {
@@ -62,7 +63,7 @@ export const TabPanel = defineComponent({
   },
 });
 
-export const TabNav = defineComponent({
+export const TabNav = /* @__PURE__ */ defineComponent({
   name: 'FsTabNav',
   props: { items: { type: Array as PropType<readonly TabNavItem[]>, required: true }, value: { type: String as PropType<string | null>, default: null }, ...look },
   emits: { navigate: (_value: string, _event: MouseEvent) => true },

@@ -1,4 +1,4 @@
-import { announce as sayIn } from '@flowact/dom';
+import { announce as sayIn } from '@flowact/dom/internal';
 import { adoptStyle, onThemeChange } from '../adopt-style.ts';
 import { icon, ICON_STYLE, type IconMap } from '../icons.ts';
 import type { AnimationPlug, Drawing, PlotAnimation } from './animate.ts';

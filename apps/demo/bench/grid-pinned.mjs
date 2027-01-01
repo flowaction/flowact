@@ -32,9 +32,9 @@ if (!dir) {
 }
 
 const ARMS = {
-  pinned: { pins: { name: 'left', id: 'left', m25: 'right', m26: 'right' }, css: null },
+  pinned: { pins: { name: 'start', id: 'start', m25: 'end', m26: 'end' }, css: null },
   none: { pins: { name: null, id: null }, css: null },
-  static: { pins: { name: 'left', id: 'left', m25: 'right', m26: 'right' }, css: '.fs-grid-cell[data-pin]{position:relative!important;left:auto!important;right:auto!important}' },
+  static: { pins: { name: 'start', id: 'start', m25: 'end', m26: 'end' }, css: '.fs-grid-cell[data-pin]{position:relative!important;left:auto!important;right:auto!important}' },
 };
 const arms = armNames.map((n) => {
   if (!ARMS[n]) throw new Error(`unknown arm ${n}`);

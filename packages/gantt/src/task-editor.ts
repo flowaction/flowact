@@ -4,11 +4,11 @@
  * fills the element it is handed and reads its draft. `taskEditor` is the one this package ships; it is a separate
  * export, so a Gantt that does not pass it leaves its code out of the bundle.
  */
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { ColumnDef } from '@flowact/grid';
 import { readField, writeField, type Constraint, type DatedConstraintType, type Minute, type TaskDates, type TaskKind } from '@flowact/scheduling';
 import { readBound, type TimeValue, type WallTime } from '@flowact/time';
-import { changedValue, createDurationEditor, createRangeEditor, createTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
+import { changedValue, createDurationEditor, createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import type { BarInfo } from './gantt.ts';
 import type { GanttMessages } from './messages.ts';
 import type { GanttFields } from './tasks.ts';
@@ -58,7 +58,7 @@ export interface TaskEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' | 's
   /** The work day a work length's `d` and `w` count with, as the grid's duration cells use. */
   readonly workDay: { readonly hoursPerDay: number; readonly daysPerWeek: number };
   readonly messages: Required<GanttMessages>;
-  readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+  readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
   /**
    * The Gantt's predecessor column, when its `columns` hold one that writes. The dialog reads and writes the links
    * through it, so the cell and the dialog name the same tasks; without one the dialog shows no predecessor field.
@@ -167,7 +167,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     ...(io.calendarSystem !== undefined && { calendarSystem: io.calendarSystem }),
     ...(io.weekStart !== undefined && { weekStart: io.weekStart }),
     dateOnly: io.dateOnly,
-    messages: { ...io.timeMessages },
+    messages: { ...io.timeEditorMessages },
   };
   const slot = doc.createElement('div');
   slot.className = 'fs-gantt-time-fields';
@@ -176,8 +176,8 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
   // of a timed value, so reading one back and writing it would move a task nobody touched.
   const wasFrom = shown(io.start, io.dateOnly, false);
   const wasTo = shown(io.end, io.dateOnly, true);
-  const span = hasStart && hasEnd ? createRangeEditor(slot, { ...times, label: msg.datesField, start: wasFrom, end: wasTo }) : null;
-  const one = !span && (hasStart || hasEnd) ? createTimeEditor(slot, { ...times, label: msg.datesField, value: hasStart ? wasFrom : wasTo }) : null;
+  const span = hasStart && hasEnd ? createPlainRangeEditor(slot, { ...times, label: msg.datesField, start: wasFrom, end: wasTo }) : null;
+  const one = !span && (hasStart || hasEnd) ? createPlainTimeEditor(slot, { ...times, label: msg.datesField, value: hasStart ? wasFrom : wasTo }) : null;
 
   // Length, written with the dates through the task's own field. A milestone has none and a summary takes its children's.
   const hasDuration = io.kind === 'task' && fields.duration !== undefined && typeof fields.duration !== 'function';
@@ -187,7 +187,7 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
           label: msg.durationColumn,
           value: io.duration ?? null,
           ...(io.elapsed ? { basis: 'elapsed' as const } : { basis: 'work' as const, ...io.workDay }),
-          messages: { ...io.timeMessages },
+          messages: { ...io.timeEditorMessages },
       });
   duration?.element.classList.add('fs-gantt-field');
 
@@ -215,14 +215,14 @@ export function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskE
     picked.name = id;
     const dateSlot = doc.createElement('div');
     dateSlot.className = 'fs-gantt-field';
-    let when: ReturnType<typeof createTimeEditor> | null = null;
+    let when: ReturnType<typeof createPlainTimeEditor> | null = null;
     /** The minute the date field was given and the value it showed for it, read back the way the dates are. */
     let whenWas: { readonly minute: Minute | undefined; readonly value: TimeValue | null } = { minute: undefined, value: null };
     /** Shows the date input for a dated type and takes it away for the rest, since only a dated type holds a date. */
     const showDate = (type: string, at: Minute | undefined): void => {
       when?.destroy();
       whenWas = { minute: at, value: shown(at, io.dateOnly, isDated(type) && onEnd(type)) };
-      when = !isDated(type) ? null : createTimeEditor(dateSlot, { ...times, label: dateLabel, value: whenWas.value });
+      when = !isDated(type) ? null : createPlainTimeEditor(dateSlot, { ...times, label: dateLabel, value: whenWas.value });
     };
     picked.add(new Option(msg.noConstraint, '', false, was === undefined));
     // A stored type that is not offered is listed too, so opening and saving the task does not drop it.

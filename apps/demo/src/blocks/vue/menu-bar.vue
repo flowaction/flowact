@@ -54,7 +54,7 @@ const menus = computed(() => [
         type: 'checkbox' as const,
         label: 'Wide lines',
         checked: wide.value,
-        onCheckedChange: (next: boolean) => {
+        onChange: (next: boolean) => {
           wide.value = next;
         },
       },
@@ -65,7 +65,7 @@ const menus = computed(() => [
         onChange: (next: string) => {
           size.value = next;
         },
-        options: [
+        items: [
           { value: '14', label: 'Small letters' },
           { value: '18', label: 'Large letters' },
         ],

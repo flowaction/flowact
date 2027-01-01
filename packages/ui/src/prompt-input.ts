@@ -1,16 +1,11 @@
 import { BUTTON_CSS, buttonAttrs } from './button.ts';
-import { ATTACHMENT_STYLE, fileDetail, type AttachmentMessages, type AttachmentProps } from './attachment.ts';
+import { ATTACHMENT_STYLE, fileDetail, fileStateOf, type AttachmentMessages, type AttachmentProps, type FileStatus, type RejectedFile } from './attachment.ts';
 import { ICON_PATHS } from './glyph.ts';
 import { icon } from './icons.ts';
 import { INPUT_GROUP_CSS } from './input.ts';
 import { adoptWith } from './style.ts';
 import type { Attrs, Loose } from './types.ts';
 
-export type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files';
-export interface RejectedFile {
-  readonly file: File;
-  readonly reasons: readonly (FileRejectionReason | (string & {}))[];
-}
 export interface PromptFileChange {
   readonly added: readonly File[];
   readonly removed: readonly File[];
@@ -54,7 +49,7 @@ export interface PromptInputProps {
   /**
    * Gets the text and the files, and the field empties after. Return a promise that settles once the message is taken:
    * the field waits for it, sends nothing else until then, and keeps everything when it is rejected. Never while it is
-   * busy, there is nothing to send, or a file is on its way by `fileState`.
+   * busy, there is nothing to send, or a file is on its way by `fileStatus`.
    */
   onSubmit?: (message: PromptMessage) => void | Promise<unknown>;
   /** An answer is being made: the send button stops it instead. Typing goes on. */
@@ -75,14 +70,15 @@ export interface PromptInputProps {
   files?: readonly File[];
   defaultFiles?: readonly File[];
   onFilesChange?: (files: File[]) => void;
-  /** As the `accept` of a file input. */
-  accept?: string;
+  /** Types and endings, `image/*` or `.pdf`, as a list or with commas between. */
+  accept?: string | readonly string[];
   maxFiles?: number;
   /** In bytes. */
   maxSize?: number;
+  /** The files that were left out, and why. */
   onReject?: (rejected: readonly RejectedFile[]) => void;
-  /** How the upload of a file goes, for an app that starts it before sending. */
-  fileState?: (file: File) => Pick<AttachmentProps, 'state' | 'progress' | 'detail'> | undefined;
+  /** How far the app is with sending a file, for one that starts before the message goes. Sending is the app's. */
+  fileStatus?: (file: File) => FileStatus | undefined;
   messages?: Partial<PromptInputMessages>;
 }
 
@@ -100,8 +96,8 @@ const OWN_CSS =
 export const PROMPT_INPUT_STYLE: readonly string[] = [INPUT_GROUP_CSS, BUTTON_CSS, ...ATTACHMENT_STYLE, OWN_CSS, DRAG_CSS];
 
 /** Whether there is nothing to send now: no text and no file, one still on its way, or the last message not taken yet. */
-export const promptBlocked = (props: Pick<Loose<PromptInputProps>, 'fileState'>, text: string, files: readonly File[], sending: boolean): boolean =>
-  sending || (text.trim() === '' && files.length === 0) || files.some((file) => ['uploading', 'processing'].includes(props.fileState?.(file)?.state ?? ''));
+export const promptBlocked = (props: Pick<Loose<PromptInputProps>, 'fileStatus'>, text: string, files: readonly File[], sending: boolean): boolean =>
+  sending || (text.trim() === '' && files.length === 0) || files.some((file) => ['uploading', 'processing'].includes(fileStateOf(props.fileStatus?.(file)) ?? ''));
 
 /** One button for both, so the focus on it stays when an answer starts. One that cannot send says so and keeps the focus too. */
 export function promptSend(props: Pick<Loose<PromptInputProps>, 'busy' | 'disabled' | 'messages'>, blocked: boolean): { attrs: Attrs; mark: string } {
@@ -138,7 +134,7 @@ export interface PromptFiles {
 /** Which prompts wait for the promise of `onSubmit`. A second key may come before the framework has drawn the first. */
 const waiting = new WeakSet<PromptText>();
 /** Sends what is there and empties the fields, at once or when the promise of `onSubmit` says that it went. `sending` hears of the wait. */
-export function sendPrompt(text: PromptText, files: PromptFiles, props: Pick<Loose<PromptInputProps>, 'busy' | 'disabled' | 'onSubmit' | 'fileState'>, sending: (on: boolean) => void): void {
+export function sendPrompt(text: PromptText, files: PromptFiles, props: Pick<Loose<PromptInputProps>, 'busy' | 'disabled' | 'onSubmit' | 'fileStatus'>, sending: (on: boolean) => void): void {
   const message = { text: text.getValue(), files: [...files.getValue()] };
   if (props.busy || props.disabled || promptBlocked(props, message.text, message.files, waiting.has(text))) return;
   const answer = props.onSubmit?.(message);
@@ -165,7 +161,7 @@ export function sendPrompt(text: PromptText, files: PromptFiles, props: Pick<Loo
 }
 
 /** A press of the button. The second press of a double click must not stop what the first one started. */
-export function pressSend(event: MouseEvent, text: PromptText, files: PromptFiles, props: Pick<Loose<PromptInputProps>, 'busy' | 'disabled' | 'onSubmit' | 'onStop' | 'fileState'>, sending: (on: boolean) => void): void {
+export function pressSend(event: MouseEvent, text: PromptText, files: PromptFiles, props: Pick<Loose<PromptInputProps>, 'busy' | 'disabled' | 'onSubmit' | 'onStop' | 'fileStatus'>, sending: (on: boolean) => void): void {
   if (!props.busy) sendPrompt(text, files, props, sending);
   else if (event.detail < 2) props.onStop?.();
 }
@@ -181,9 +177,9 @@ export function pressBox(event: Pick<Event, 'target' | 'currentTarget'>, text: P
 export const promptChanged = (change: PromptFileChange & { readonly reason: string }, messages: Partial<PromptInputMessages> | undefined): string | null => (change.reason === 'imperative' || change.reason === 'reset' ? null : promptWords(messages).changed(change));
 
 /** A picked file as an attachment. */
-export function promptFile(file: File, props: Pick<Loose<PromptInputProps>, 'fileState' | 'messages'>): Loose<AttachmentProps> & { readonly preview: File | undefined } {
-  const own = props.fileState?.(file);
-  return { name: file.name, size: 'sm', state: own?.state, progress: own?.progress, detail: own?.detail ?? promptWords(props.messages).detail(file), messages: props.messages, preview: file.type.startsWith('image/') ? file : undefined };
+export function promptFile(file: File, props: Pick<Loose<PromptInputProps>, 'fileStatus' | 'messages'>): Loose<AttachmentProps> & { readonly preview: File | undefined } {
+  const own = props.fileStatus?.(file);
+  return { name: file.name, size: 'sm', state: fileStateOf(own), progress: own?.progress ?? undefined, detail: own?.detail ?? promptWords(props.messages).detail(file), messages: props.messages, preview: file.type.startsWith('image/') ? file : undefined };
 }
 
 export const adoptPrompt: (el: Element | null | undefined) => void = adoptWith(...PROMPT_INPUT_STYLE);

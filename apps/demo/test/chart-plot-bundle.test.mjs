@@ -21,7 +21,9 @@ const PLOT_WITH_BAR = 19 * 1024;
 const PER_KIND = 5 * 1024;
 const PER_PLUG = 5 * 1024;
 // +44 B since 26_580 B: the live region goes through the shared `announce` of `@flowact/dom` (WCAG 4.1.3).
-const CHART = 26_624;
+// -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
+// +167 B: a today line that follows the clock, and the check of a time passed as `today`.
+const CHART = 23_886;
 const KINDS = ['bar', 'rangeBar', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */

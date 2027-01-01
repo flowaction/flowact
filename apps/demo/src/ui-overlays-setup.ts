@@ -67,10 +67,10 @@ export const entries = (page: { status: boolean; setStatus: (on: boolean) => voi
     items: [{ label: 'Archive' }, { label: 'Backlog' }, { type: 'submenu', label: 'Team', items: [{ label: 'Design' }, { label: 'Research' }] }],
   },
   { type: 'separator' },
-  { type: 'checkbox', label: 'Status bar', checked: page.status, onCheckedChange: page.setStatus },
-  { type: 'checkbox', label: 'Minimap', defaultChecked: true, onCheckedChange: (on) => change('minimap', String(on)) },
+  { type: 'checkbox', label: 'Status bar', checked: page.status, onChange: page.setStatus },
+  { type: 'checkbox', label: 'Minimap', defaultChecked: true, onChange: (on) => change('minimap', String(on)) },
   { type: 'separator' },
-  { type: 'radio', label: 'Panel position', value: page.position, onChange: page.setPosition, options: [{ value: 'bottom', label: 'Bottom' }, { value: 'right', label: 'Right' }, { value: 'hidden', label: 'Hidden', disabled: true }] },
+  { type: 'radio', label: 'Panel position', value: page.position, onChange: page.setPosition, items: [{ value: 'bottom', label: 'Bottom' }, { value: 'right', label: 'Right' }, { value: 'hidden', label: 'Hidden', disabled: true }] },
   { type: 'separator' },
   { label: 'Delete', icon: TRASH, tone: 'danger', shortcut: 'backspace' },
 ];

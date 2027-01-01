@@ -6,7 +6,7 @@ import { createVirtualList, type VirtualList as Engine } from '@flowact/dom';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType, type VNodeChild } from 'vue';
 import { createTeleports } from './teleports.ts';
 
-export const VirtualList = defineComponent({
+export const VirtualList = /* @__PURE__ */ defineComponent({
   name: 'VirtualList',
   props: {
     count: { type: Number, required: true },

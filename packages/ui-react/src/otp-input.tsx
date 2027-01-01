@@ -1,6 +1,7 @@
 'use client';
 
-import { inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled, type OtpInputProps } from '@flowact/ui';
+import type { OtpInputProps } from '@flowact/ui';
+import { inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled } from '@flowact/ui/internal';
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/react/otp-input';
 import { type ComponentPropsWithRef, Fragment, useCallback } from 'react';
 import { given } from './given.ts';

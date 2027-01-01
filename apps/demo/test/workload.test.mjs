@@ -444,7 +444,7 @@ test('with hideNonWorking, slots, and refuseOverlap on together, capacity 2 take
   const records = [task('a', '2026-03-10', '2026-03-10', ['p2']), task('b', '2026-03-10', '2026-03-10', ['p0']), task('c', '2026-03-10', '2026-03-10', ['p1'])];
   await seed(tab, records);
   await watch(tab);
-  const { width, from } = await tab.evaluate(() => ({ width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.range.from }));
+  const { width, from } = await tab.evaluate(() => ({ width: document.querySelector('.fs-tl-grid').clientWidth, from: window.timeline.getRange().from }));
   const range = presetRange('month', from);
   const month = { start: range.from / 60_000, end: range.to / 60_000 };
   const axis = (hidden) => timeScale({ ...month, zoom: presetZoom('month', range, width - 160, hidden), hideNonWorking: calendar });

@@ -7,7 +7,7 @@
 import { createStore } from '@flowact/data';
 import { toXlsx } from '@flowact/export';
 import { createScheduler, schedulerSheet, type Scheduler, type SchedulerView } from '@flowact/scheduler';
-import { wallTime, type WallTime, type Weekday } from '@flowact/recurrence';
+import { wallTime, type WallTime } from '@flowact/recurrence';
 
 interface Ev {
   readonly id: string;
@@ -22,7 +22,7 @@ interface Ev {
 
 interface Draw {
   readonly view: SchedulerView;
-  readonly hiddenWeekdays?: readonly Weekday[];
+  readonly hiddenWeekdays?: readonly number[];
   /** Shows only Ann's events, as a scheduler of one member does. */
   readonly member?: boolean;
   /** The same events and dates in another year. */

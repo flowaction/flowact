@@ -60,7 +60,7 @@ const VIEWS = {
       columns: [{ id: 'name', header: 'Task', value: (t) => t.name, width: 180 }],
       gridWidth: 180,
       zoom: 'week',
-      today: TODAY,
+      now: () => TODAY,
       label: 'Warehouse fit-out',
       ...COMMON,
     });
@@ -125,7 +125,7 @@ const VIEWS = {
     return { edit: (n) => retitle(s, n), destroy: () => graph.destroy() };
   },
   chart(el) {
-    const chart = createChart(el, { data: { kind: 'records', records: TASKS_ONLY, time: keyField('start', minutes) }, today: null, label: 'Tasks by start', ...COMMON });
+    const chart = createChart(el, { data: { kind: 'records', records: TASKS_ONLY, time: keyField('start', minutes) }, today: false, label: 'Tasks by start', ...COMMON });
     return {
       edit: (n) => chart.setData({ kind: 'records', records: TASKS_ONLY.slice(n % 3), time: keyField('start', minutes) }),
       destroy: () => chart.destroy(),

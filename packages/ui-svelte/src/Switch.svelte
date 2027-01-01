@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CHOICE_STYLE, idList, ownName, mountCheck, mountClose, mountSvg, type SwitchProps } from '@flowact/ui';
+  import { mountCheck, type SwitchProps } from '@flowact/ui';
+  import { adoptWith, CHOICE_STYLE, idList, ownName, mountClose, mountSvg } from '@flowact/ui/internal';
   import { Switch } from '@ui-sdk/svelte/switch';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';

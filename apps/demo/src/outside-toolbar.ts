@@ -1,7 +1,7 @@
 /**
  * Outside toolbar demo, vanilla: the Scheduler and the Timeline view made with `toolbar: false`, driven by the
  * controls at the head of each section. The page draws them with its own classes (`demo-btn`, `demo-select`), as a
- * consumer draws them with its UI kit: the range title comes from `rangeTitle` after every call, Previous, Today,
+ * consumer draws them with its UI kit: the range title comes from `getRangeTitle()` after every call, Previous, Today,
  * Next, the view or preset select and New event call the methods, and `onViewChange`, `onDateChange` and
  * `onPresetChange` bring the controls back in step when the user navigates inside the component. The scheduler shows
  * the scheduler page's events (scheduler-setup.ts) and the view the Timeline view page's tasks
@@ -60,10 +60,10 @@ const schedulerTitle = pick('sched-title');
 const schedulerView = pick<HTMLSelectElement>('sched-view');
 /** What the scheduler shows now: the title after every call, and the select after the user navigated inside. */
 function showScheduler(): void {
-  schedulerTitle.textContent = scheduler.rangeTitle;
-  schedulerView.value = scheduler.view;
+  schedulerTitle.textContent = scheduler.getRangeTitle();
+  schedulerView.value = scheduler.getView();
 }
-fill(schedulerView, SCHEDULER_VIEWS, scheduler.view);
+fill(schedulerView, SCHEDULER_VIEWS, scheduler.getView());
 schedulerView.addEventListener('change', () => {
   scheduler.setView(schedulerView.value as SchedulerView);
   showScheduler();
@@ -82,10 +82,10 @@ showScheduler();
 const timelineTitle = pick('tl-title');
 const timelinePreset = pick<HTMLSelectElement>('tl-preset');
 function showTimeline(): void {
-  timelineTitle.textContent = timeline.rangeTitle;
-  timelinePreset.value = timeline.preset;
+  timelineTitle.textContent = timeline.getRangeTitle();
+  timelinePreset.value = timeline.getPreset();
 }
-fill(timelinePreset, TIMELINE_PRESETS, timeline.preset);
+fill(timelinePreset, TIMELINE_PRESETS, timeline.getPreset());
 timelinePreset.addEventListener('change', () => {
   timeline.setPreset(timelinePreset.value as TimelinePreset);
   showTimeline();

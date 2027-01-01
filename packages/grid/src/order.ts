@@ -3,7 +3,8 @@
  * move writes the moved records alone unless their new neighbors have no usable key.
  */
 import type { FieldOf, Id, RecordField, RowSource } from '@flowact/data';
-import { ORDER_KEYS, ranksBetween, type DropQuery, type RankField, type RankOrder } from '@flowact/dom';
+import type { DropQuery, RankField, RankOrder } from '@flowact/dom';
+import { ORDER_KEYS, ranksBetween } from '@flowact/dom/internal';
 
 export interface RowOrder<R> {
   /**

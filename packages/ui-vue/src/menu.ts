@@ -1,4 +1,5 @@
-import { chooseItem, MENU_CLASS as CLASS, menuKey, mountCheck, mountSvg, mountMenu, mountShortcut, mountNext, type MenuActionEntry, type MenuEntry, type MenuItemContent, safeHref } from '@flowact/ui';
+import { mountCheck, type MenuActionEntry, type MenuEntry, type MenuItemContent } from '@flowact/ui';
+import { chooseItem, MENU_CLASS as CLASS, menuKey, mountSvg, mountMenu, mountShortcut, mountNext, safeHref } from '@flowact/ui/internal';
 import { ariaKeyshortcuts, formatShortcut } from '@ui-sdk/core';
 import {
   Menu,
@@ -60,14 +61,14 @@ function entry(item: MenuEntry, key: number, shared: Shared): VNodeChild {
           checked: item.checked,
           defaultChecked: item.defaultChecked,
           closeOnSelect: item.closeOnSelect,
-          'onUpdate:checked': (next: boolean) => item.onCheckedChange?.(next),
+          'onUpdate:checked': (next: boolean) => item.onChange?.(next),
         },
         () => row(item, shared, checked),
       );
     case 'radio':
       return h(MenuRadioGroup as never, { key, class: CLASS.group, value: item.value, defaultValue: item.defaultValue, 'onUpdate:value': (next: string) => item.onChange?.(next) }, () => [
         heading(item.label),
-        ...item.options.map((option) =>
+        ...item.items.map((option) =>
           h(MenuRadioItem as never, { key: option.value, class: CLASS.item, value: option.value, label: option.label, disabled: option.disabled, closeOnSelect: item.closeOnSelect }, () => row(option, shared, checked)),
         ),
       ]);
@@ -94,7 +95,7 @@ const menuEmits = { 'update:open': (_open: boolean) => true, select: (_value: st
 type MenuSlots = MaybeSlots<{ trigger: TriggerSlot; item: { item: MenuItemContent } }>;
 
 /** Actions and settings from a button. */
-export const DropdownMenu = defineComponent({
+export const DropdownMenu = /* @__PURE__ */ defineComponent({
   name: 'FsDropdownMenu',
   inheritAttrs: false,
   props: { ...menuProps, ...placeProps },
@@ -110,7 +111,7 @@ export const DropdownMenu = defineComponent({
 });
 
 /** The same menu at the pointer, on a right click, a long press, or Shift+F10 on an area that takes focus. */
-export const ContextMenu = defineComponent({
+export const ContextMenu = /* @__PURE__ */ defineComponent({
   name: 'FsContextMenu',
   inheritAttrs: false,
   props: menuProps,

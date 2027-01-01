@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { TOOLBAR_CLASS, toolLinkAttrs, type ToolbarButtonProps } from '@flowact/ui';
+  import type { ToolbarButtonProps } from '@flowact/ui';
+  import { TOOLBAR_CLASS, toolLinkAttrs } from '@flowact/ui/internal';
   import { ToolbarLink } from '@ui-sdk/svelte/toolbar';
   import type { Snippet } from 'svelte';
 

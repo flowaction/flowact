@@ -1,5 +1,4 @@
-import type { Minute, WorkCalendar } from '@flowact/scheduling';
-import type { LinkType } from './links.ts';
+import type { LinkType, Minute, WorkCalendar } from '@flowact/scheduling';
 import { addUnits, minuteAt, roundTo, unitStart, xOf, type TimeScale, type UnitStep } from './scale.ts';
 
 export type ItemDragMode = 'move' | 'resize-start' | 'resize-end';

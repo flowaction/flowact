@@ -1,6 +1,6 @@
 // What a control sends with its form, where that is not what its native input holds: nothing while it is empty, and one
 // entry per value. The library's inputs send an empty text, an empty file, or two numbers in one text.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 
 /** Two of these controls under one name each take out only what their own input put in. */
 export function submitAs(root: HTMLElement, values: (input: HTMLInputElement) => readonly string[] | undefined): () => void {

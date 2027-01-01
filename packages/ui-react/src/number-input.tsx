@@ -1,6 +1,7 @@
 'use client';
 
-import { inputAttrs, keepTyped, mountMinus, mountChevron, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled, type NumberInputProps } from '@flowact/ui';
+import { mountChevron, type NumberInputProps } from '@flowact/ui';
+import { inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { pageLocale } from '@ui-sdk/core';
 import { parseNumber } from '@ui-sdk/core/number';
 import { NumberInput as LibNumber, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input';

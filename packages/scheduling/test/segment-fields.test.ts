@@ -198,7 +198,7 @@ test('a segment edit inside the same span is snapped and written though the task
 
 const refusal = (store: ReturnType<typeof storeOf>, patch: Partial<Sp>) => {
   const before = store.get('P');
-  assert.throws(() => store.transact((d) => d.update('P', patch)), (e: ScheduleRefusal) => e.reason.kind === 'end-before-start' && e.reason.tasks[0] === 'P');
+  assert.throws(() => store.transact((d) => d.update('P', patch)), (e: ScheduleRefusal) => e.refusal.kind === 'end-before-start' && e.refusal.tasks[0] === 'P');
   assert.equal(store.get('P'), before, 'a refused edit leaves the store as it was');
 };
 

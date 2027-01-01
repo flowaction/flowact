@@ -24,7 +24,7 @@ export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barCon
   readonly renderTooltip?: (ctx: GanttTooltipContext<R>) => ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly ref?: Ref<GanttEngine>;
+  readonly ref?: Ref<GanttEngine<R>>;
 }
 
 const CREATE = keysOf(GANTT, 'recreate');
@@ -33,7 +33,7 @@ const UPDATE = keysOf(GANTT, 'update');
 
 export function Gantt<R>(props: GanttProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<GanttEngine | null>(null);
+  const engine = useRef<GanttEngine<R> | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const portals = usePortals();
@@ -78,7 +78,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
     };
   }, recreate);
 
-  useImperativeHandle(props.ref, () => engine.current as GanttEngine, recreate);
+  useImperativeHandle(props.ref, () => engine.current as GanttEngine<R>, recreate);
 
   useLayoutEffect(() => {
     const gantt = engine.current;

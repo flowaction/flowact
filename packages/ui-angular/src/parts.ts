@@ -1,5 +1,5 @@
 // Generated from packages/ui/src/parts.ts. Edit that file, not this one.
-import { ButtonLinkPart, ButtonGroupPart, ButtonGroupTextPart, LinkPart, IconPart, SpinnerPart, SeparatorPart, KbdPart, KbdGroupPart, VisuallyHiddenPart, HeadingPart, TextPart, CodePart, ProsePart, StackPart, ColumnsPart, ColumnPart, ContainerPart, AspectRatioPart, BadgePart, CardPart, CardHeaderPart, CardTitlePart, CardDescriptionPart, CardActionPart, CardContentPart, CardFooterPart, CardMediaPart, CardLinkPart, EmptyPart, EmptyIconPart, EmptyTitlePart, EmptyDescriptionPart, EmptyActionsPart, AlertPart, AlertTitlePart, AlertDescriptionPart, AlertActionsPart, BannerPart, BannerActionsPart, SkeletonPart, TableScrollPart, TablePart, TableCaptionPart, TableHeaderPart, TableBodyPart, TableFooterPart, TableRowPart, TableHeadPart, TableCellPart, BreadcrumbPart, BreadcrumbListPart, BreadcrumbItemPart, FieldGroupPart, InputGroupAddonPart, ItemListPart, ItemPart, ItemMediaPart, ItemContentPart, ItemTitlePart, ItemDescriptionPart, ItemActionsPart, ItemHeaderPart, ItemFooterPart, ItemLinkPart, DataListPart, DataListItemPart, DataListLabelPart, DataListValuePart, StatPart, StatLabelPart, StatValuePart, StatUnitPart, StatChangePart, StatDescriptionPart, EventTimelinePart, EventTimelineItemPart, EventTimelineMarkerPart, EventTimelineContentPart, EventTimelineTitlePart, EventTimelineTimePart, EventTimelineDescriptionPart, EventTimelineAsidePart, MessagePart, MessageAvatarPart, MessageContentPart, MessageHeaderPart, MessageNamePart, MessageTimePart, MessageFooterPart, MessageStatusPart, MessageActionsPart, MessageGroupPart, BubblePart, BubbleGroupPart, BubbleReactionsPart, MarkerPart, ShimmerPart, TypingIndicatorPart, AttachmentGroupPart, TracePart, type PartProps } from '@flowact/ui';
+import { ButtonLinkPart, ButtonGroupPart, ButtonGroupTextPart, LinkPart, IconPart, SpinnerPart, SeparatorPart, KbdPart, KbdGroupPart, VisuallyHiddenPart, HeadingPart, TextPart, CodePart, ProsePart, StackPart, ColumnsPart, ColumnPart, ContainerPart, AspectRatioPart, BadgePart, CardPart, CardHeaderPart, CardTitlePart, CardDescriptionPart, CardActionPart, CardContentPart, CardFooterPart, CardMediaPart, CardLinkPart, EmptyPart, EmptyIconPart, EmptyTitlePart, EmptyDescriptionPart, EmptyActionsPart, AlertPart, AlertTitlePart, AlertDescriptionPart, AlertActionsPart, BannerPart, BannerActionsPart, SkeletonPart, TableScrollPart, TablePart, TableCaptionPart, TableHeaderPart, TableBodyPart, TableFooterPart, TableRowPart, TableHeadPart, TableCellPart, BreadcrumbPart, BreadcrumbListPart, BreadcrumbItemPart, FieldGroupPart, InputGroupAddonPart, ItemListPart, ItemPart, ItemMediaPart, ItemContentPart, ItemTitlePart, ItemDescriptionPart, ItemActionsPart, ItemHeaderPart, ItemFooterPart, ItemLinkPart, DataListPart, DataListItemPart, DataListLabelPart, DataListValuePart, StatPart, StatLabelPart, StatValuePart, StatUnitPart, StatChangePart, StatDescriptionPart, EventTimelinePart, EventTimelineItemPart, EventTimelineMarkerPart, EventTimelineContentPart, EventTimelineTitlePart, EventTimelineTimePart, EventTimelineDescriptionPart, EventTimelineAsidePart, MessagePart, MessageAvatarPart, MessageContentPart, MessageHeaderPart, MessageNamePart, MessageTimePart, MessageFooterPart, MessageStatusPart, MessageActionsPart, MessageGroupPart, BubblePart, BubbleGroupPart, BubbleReactionsPart, MarkerPart, ShimmerPart, TypingIndicatorPart, AttachmentGroupPart, TracePart, type PartProps } from '@flowact/ui/internal';
 import { Directive, input } from '@angular/core';
 import { drawPart, flag, given } from './part.ts';
 
@@ -180,11 +180,11 @@ export class AspectRatio {
 @Directive({ selector: '[fsBadge]' })
 export class Badge {
   readonly tone = input<PartProps<typeof BadgePart>['tone']>();
-  readonly look = input<PartProps<typeof BadgePart>['look']>();
+  readonly variant = input<PartProps<typeof BadgePart>['variant']>();
   readonly size = input<PartProps<typeof BadgePart>['size']>();
 
   constructor() {
-    drawPart<PartProps<typeof BadgePart>>(BadgePart, () => given({ tone: this.tone(), look: this.look(), size: this.size() }));
+    drawPart<PartProps<typeof BadgePart>>(BadgePart, () => given({ tone: this.tone(), variant: this.variant(), size: this.size() }));
   }
 }
 
@@ -455,10 +455,10 @@ export class FieldGroup {
 @Directive({ selector: '[fsInputGroupAddon]' })
 export class InputGroupAddon {
   readonly block = input<boolean | undefined, boolean | '' | undefined>(undefined, { transform: (value) => (value === undefined ? undefined : flag(value)) });
-  readonly look = input<PartProps<typeof InputGroupAddonPart>['look']>();
+  readonly variant = input<PartProps<typeof InputGroupAddonPart>['variant']>();
 
   constructor() {
-    drawPart<PartProps<typeof InputGroupAddonPart>>(InputGroupAddonPart, () => given({ block: this.block(), look: this.look() }));
+    drawPart<PartProps<typeof InputGroupAddonPart>>(InputGroupAddonPart, () => given({ block: this.block(), variant: this.variant() }));
   }
 }
 

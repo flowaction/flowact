@@ -4,7 +4,7 @@
  * tall as its cards need (at least the screen's lane height).
  */
 import type { Id } from '@flowact/data';
-import { sceneColor, screenTextWidth } from '@flowact/dom';
+import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type Font, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText } from '@flowact/export';
 import type { WipState } from './board.ts';
 import { STATE, type KanbanState } from './state.ts';
@@ -98,7 +98,7 @@ export function kanbanScene<R>(kanban: Kanban<R>, options: KanbanSceneOptions<R>
   const [font] = fonts as [Font?];
   if (!font) throw new RangeError('kanbanScene needs at least one font');
   if (options.visible) throw new RangeError('kanbanScene draws the whole board; visible is not supported');
-  const board = kanban.board;
+  const board = kanban.getBoard();
   const hasLanes = opts.lane !== undefined;
   const columnWidth = opts.columnWidth ?? COLUMN_PX;
   const slotH = cardHeight + GAP;

@@ -1,4 +1,5 @@
-import { mountCheck, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { mountCheck, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/vue/toggle';
 import { defineComponent, h, type PropType } from 'vue';
 import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts';
@@ -6,7 +7,7 @@ import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts'
 /** `icon` is SVG path data or trusted markup as text, or an icon component. */
 export type ToggleItem = Item<IconSource>;
 
-export const Toggle = defineComponent({
+export const Toggle = /* @__PURE__ */ defineComponent({
   name: 'FsToggle',
   props: { modelValue: maybe, defaultPressed: maybe, variant: String as PropType<ToggleVariant>, size: String as PropType<ToggleSize>, disabled: Boolean, label: String },
   emits: { 'update:modelValue': (_pressed: boolean) => true },
@@ -28,7 +29,7 @@ export const Toggle = defineComponent({
   },
 });
 
-export const ToggleGroup = defineComponent({
+export const ToggleGroup = /* @__PURE__ */ defineComponent({
   name: 'FsToggleGroup',
   props: {
     items: { type: Array as PropType<readonly ToggleItem[]>, required: true },
@@ -38,7 +39,7 @@ export const ToggleGroup = defineComponent({
     multiple: Boolean,
     emptiable: { type: Boolean, default: true },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
-    spacing: Number as PropType<NonNullable<ToggleGroupProps['spacing']>>,
+    gap: Number as PropType<NonNullable<ToggleGroupProps['gap']>>,
     variant: String as PropType<NonNullable<ToggleGroupProps['variant']>>,
     size: String as PropType<ToggleSize>,
     disabled: Boolean,
@@ -49,7 +50,7 @@ export const ToggleGroup = defineComponent({
   setup(props, { emit }) {
     useStyle(TOGGLE_STYLE);
     return () => {
-      const look = { label: props.label, iconOnly: props.iconOnly, ...(props.variant && { variant: props.variant }), ...(props.size && { size: props.size }), ...(props.spacing && { spacing: props.spacing }) };
+      const look = { label: props.label, iconOnly: props.iconOnly, ...(props.variant && { variant: props.variant }), ...(props.size && { size: props.size }), ...(props.gap && { gap: props.gap }) };
       return h(
         ToggleGroupRoot as never,
         {

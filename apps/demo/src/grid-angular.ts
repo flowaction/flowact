@@ -75,7 +75,7 @@ const selectAll = params.get('select') === 'all' || undefined;
   imports: [Grid, GridCell, RegionCell],
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
-    <fs-grid [source]="store" [columns]="cols()" [query]="query()" label="Items" treeColumn="name" [headerFilters]="true" [editors]="editors" [messages]="messages()" [rowClass]="rowClass()" [rowHeights]="rowHeights()" [search]="search()" [columnState]="state()" [selection]="selection()" [checkboxSelection]="selectAll" [cellSelection]="selectAll"
+    <fs-grid [source]="store" [columns]="cols()" [query]="query()" label="Items" treeColumn="name" [headerFilters]="true" [editors]="editors" [messages]="messages()" [rowClass]="rowClass()" [rowHeights]="rowHeights()" [search]="search()" [columnState]="state()" [selection]="selection()" [rowSelection]="selectAll" [checkboxSelection]="selectAll" [cellSelection]="selectAll"
       (focusChange)="on.focus($event)" (columnStateChange)="on.columnState($event)" (selectionChange)="on.selection($event)" (open)="on.open($event)" (pasted)="on.paste($event)" (rowsChange)="on.rows($event)" (queryChange)="on.query($event)">
       <ng-template fsGridCell="region" let-value><fs-region-cell [value]="value" /></ng-template>
     </fs-grid>

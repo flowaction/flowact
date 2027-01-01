@@ -91,4 +91,6 @@ export declare function workUnits(o: {
 export declare function writeBound(now: TimeValue | undefined, t: number, end: boolean, fieldDateOnly?: boolean): TimeValue | undefined;
 
 export declare function zoneName(name: string): string | undefined;
+
+export declare function zonesDiffer(a: string, b: string): boolean;
 ```

@@ -4,7 +4,7 @@ import { line } from '@flowact/theme/icons/line';
 import { useState } from 'react';
 
 const SITES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = { Lisbon: { 'Greenhouse retrofit': ['Plan', 'Files', 'Costs'], 'West side': ['Plan', 'Files'] }, Porto: { 'Pier 3': ['Plan', 'Costs'], 'Old market': ['Plan'] } };
-const asItems = (list: readonly string[], now: string, onChange: (to: string) => void) => [{ type: 'radio' as const, value: now, onChange, options: list.map((value) => ({ value, label: value })) }];
+const asItems = (list: readonly string[], now: string, onChange: (to: string) => void) => [{ type: 'radio' as const, value: now, onChange, items: list.map((value) => ({ value, label: value })) }];
 
 export default function BreadcrumbMenus() {
   const [path, setPath] = useState(['Lisbon', 'Greenhouse retrofit', 'Plan']);

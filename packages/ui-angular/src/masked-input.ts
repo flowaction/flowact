@@ -1,4 +1,5 @@
-import { maskAttrs, maskText, mountMask } from '@flowact/ui';
+import { maskText } from '@flowact/ui';
+import { maskAttrs, mountMask } from '@flowact/ui/internal';
 import { type AfterViewChecked, Directive, input } from '@angular/core';
 import { mounted } from './form-control.ts';
 import { host } from './item-icon.ts';

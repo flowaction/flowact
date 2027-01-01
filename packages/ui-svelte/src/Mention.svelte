@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { MENTION_CLASS, mountMention, type MentionEvents, type MentionHandle, type MentionProps, type MentionState } from '@flowact/ui';
+  import type { MentionEvents, MentionProps } from '@flowact/ui';
+  import { MENTION_CLASS, mountMention, type MentionHandle, type MentionState } from '@flowact/ui/internal';
   import { onMount, untrack } from 'svelte';
   import Textarea from './Textarea.svelte';
 

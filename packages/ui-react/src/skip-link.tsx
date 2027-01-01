@@ -1,6 +1,7 @@
 'use client';
 
-import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs, type SkipLinkProps } from '@flowact/ui';
+import type { SkipLinkProps } from '@flowact/ui';
+import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs } from '@flowact/ui/internal';
 import type { ComponentPropsWithoutRef } from 'react';
 
 /** The first thing in the page: seen once it has focus, it takes the keyboard to `target`. */

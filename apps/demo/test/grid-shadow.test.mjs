@@ -102,7 +102,7 @@ for (const query of ['?shadow', '']) {
     assert.equal(await focus(tab), 'gridcell 5x2');
 
     // Pinning builds every cell anew, so the element that had focus is gone and the grid focuses the new one.
-    await tab.evaluate(() => window.grid.pinColumn('name', 'left'));
+    await tab.evaluate(() => window.grid.pinColumn('name', 'start'));
     assert.equal(await focus(tab), 'gridcell 5x2', 'focus followed the active cell through the rebuild');
     assert.deepEqual(tab.errors, []);
     await tab.done();

@@ -93,8 +93,8 @@ function Page() {
         </Toggle>
         <ToggleGroup label="View" items={VIEWS} value={view} emptiable={false} variant="segmented" onChange={(next) => (change('view', next.join('+')), setView(next))} />
         <ToggleGroup label="Alignment" items={ALIGN} iconOnly defaultValue={['start']} />
-        <ToggleGroup label="Several" items={ALIGN} multiple spacing={2} size="sm" />
-        <ToggleGroup label="Ghosts" items={VIEWS} variant="ghost" spacing={1} loop={false} />
+        <ToggleGroup label="Several" items={ALIGN} multiple gap={2} size="sm" />
+        <ToggleGroup label="Ghosts" items={VIEWS} variant="ghost" gap={1} loop={false} />
         <ToggleGroup label="Down" items={VIEWS} orientation="vertical" />
         <ToggleGroup label="All off" items={VIEWS} disabled size="lg" />
       </section>

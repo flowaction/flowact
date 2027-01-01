@@ -32,7 +32,7 @@ const chart = createChart(chartEl, {
 const update = (): void => chart.setData(link(grid));
 const grid: Grid<Issue> = createGrid(gridEl, { ...gridOptions, onSelectionChange: update, onRowsChange: update, onColumnStateChange: update });
 if (params.has('selected')) {
-  grid.setSelection({ rows: [], anchor: null, ranges: [{ rows: store.ids(), cols: ['estimate', 'spent', 'remaining'] }] });
+  grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: store.ids(), cols: ['estimate', 'spent', 'remaining'] }] });
   update(); // `setSelection` calls no event.
 }
 performance.mark('fs:first-render');

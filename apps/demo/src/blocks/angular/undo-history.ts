@@ -99,7 +99,7 @@ const TODAY = minute(1, 19, 8);
           treeColumn="name"
           [gridWidth]="180"
           zoom="week"
-          [today]="TODAY"
+          [now]="() => TODAY"
           zone="UTC"
           locale="en-US"
           label="Greenhouse retrofit"

@@ -1,4 +1,5 @@
-import { adoptWith, fromTreeValue, mountCheck, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, type Attrs, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
+import { mountCheck, type Attrs, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
+import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, forwardRef, inject, input, output, viewChild } from '@angular/core';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/angular/tree';
 import { FsAttrs } from './attrs.ts';

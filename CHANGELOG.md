@@ -2,6 +2,23 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.5.0 (2026-12-31)
+
+- **Breaking**, [`flowact/ui`](packages/ui/README.md#api), [`flowact/dom`](packages/dom/README.md#api): Both export only what their READMEs list. What the framework packages and the views share is in `flowact/ui/internal` and `flowact/dom/internal`, which [no version promises anything about](docs/compatibility.md#internal-entries).
+- **Breaking**, [`flowact/ui`](packages/ui/README.md): One name for one thing. `look` of Badge, Tag, and InputGroupAddon is `variant`, `onSizesCommit` of Resizable is `onSizesChangeEnd`, `onEndReached` of VirtualScroller is `onReachEnd`, `spacing` of ToggleGroup is `gap`, `placement` of Indicator is `position`, and `shortcut` of Toaster is turned off with `false`. In a menu, a checkbox row takes `onChange` and a radio group takes `items`. [The list](docs/migration-0.5.md#ui-kit) has an example of each.
+- **Breaking**, [`flowact/ui`](packages/ui/README.md): FileUpload and PromptInput speak alike. Both take `onReject`, `fileStatus` with one `FileStatus`, and a list in `accept`. `hint` of FileUpload is `description`. It now shows a file that is being processed.
+- Renamed and removed names in the Grid, Gantt, Scheduler, Kanban, Timeline view, Chart, `flowact/data` and `flowact/scheduling`: [Migrating to 0.5](docs/migration-0.5.md) lists each one, old and new. Saved column states and selections still read.
+- [`flowact/grid`](packages/grid/README.md), [`flowact/gantt`](packages/gantt/README.md): `scrollToRecord(id)` scrolls a record into view and leaves focus where it is.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/chart`](packages/chart/README.md): The today line follows the clock on a page that stays open.
+- [`flowact/kanban`](packages/kanban/README.md): `collapsed`, `getCollapsed` and `setCollapsed` hold the collapsed columns and lanes as data an app can save.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/grid`](packages/grid/README.md), [`flowact/ui`](packages/ui/README.md): Smaller scripts. A Gantt is 17 kB smaller with gzip and the others 2 to 6 kB. A view of the Vue and Angular packages no longer brings the Grid along. The [sizes](apps/site/src/content/docs/guides/license.mdx) are in the guide.
+- [`flowact/grid`](packages/grid/README.md#a-plain-grid): `createPlainGrid` makes a grid without the code for row order, details, pages, cell ranges, search, a server, and pivots.
+- [`flowact/time-editor`](packages/time-editor/README.md#api): `createPlainTimeEditor` and `createPlainRangeEditor` leave out the time list and the clock of `picker`.
+- [`flowact/time`](packages/time/README.md#original-zone): `zonesDiffer` says whether two zone names are of two places.
+- [`flowact/graph`](packages/graph/README.md#the-view-as-data): The view is data an app can save. `view` and `setView` show a zoom and a place, `getView` reads them, and `onViewChange` reports what changes them. `fit(ids)` fits chosen nodes, and `scrollToNode` and `focusNode` bring one into view.
+- [`flowact/graph`](packages/graph/README.md#selecting-several-nodes): `boxSelection` lets a person select nodes by drawing a box with a mouse or a finger, or with Ctrl/Cmd+A. A move of a selected node now moves every selected node, as one undo step.
+- [`flowact/graph`](packages/graph/README.md#showing-some-of-the-nodes): `filter` and `setFilter` show only the nodes a rule keeps, and the links between them.
+
 ## 0.4.0 (2026-12-31)
 
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/graph`](packages/graph/README.md): `onMenu` tells the app the record and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.

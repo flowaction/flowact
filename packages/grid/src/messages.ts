@@ -30,7 +30,7 @@ export interface GridMessages {
   toggleRow(collapsed: boolean): string;
   /** Tree column cell of the summary row, also in exports. A pivot's total row, total column, and subtotal columns. */
   readonly total: string;
-  /** Sheet name of `getSheet` when the grid has no `label`. */
+  /** Sheet name of `gridSheet` when the grid has no `label`. */
   readonly sheet: string;
   /**
    * Name of an aggregate, before its value in the summary row and group rows, and after the column header in a pivot

@@ -49,7 +49,7 @@ async function open(base, scenario) {
   await tab.goto(`${base}/${scenario === 'range' ? 'grid-selection.html' : 'grid.html'}`);
   await tab.waitForFunction(() => window.grid && performance.getEntriesByName('fs:first-render').length > 0);
   if (scenario === 'range') {
-    await tab.evaluate((ids) => window.grid.setSelection({ rows: ids.slice(0, 500), anchor: null, ranges: [{ rows: ids, cols: ['name', 'region', 'm1', 'm2', 'm3'] }] }), rangeIds);
+    await tab.evaluate((ids) => window.grid.setSelection({ ids: ids.slice(0, 500), anchor: null, ranges: [{ rows: ids, cols: ['name', 'region', 'm1', 'm2', 'm3'] }] }), rangeIds);
   }
   return { context, tab };
 }

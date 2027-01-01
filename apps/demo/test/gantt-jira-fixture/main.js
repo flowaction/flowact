@@ -30,7 +30,7 @@ const gantt = createGantt(document.getElementById('root'), {
   calendar,
   zone: 'UTC',
   project,
-  today: null,
+  today: false,
   label: 'Issues',
   ...(!search.has('fit') && { gridWidth: 300 }),
   columns: [

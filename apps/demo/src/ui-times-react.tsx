@@ -125,7 +125,7 @@ function Page() {
         <Button onPress={() => controller.scrollToIndex(9999)}>Go to the end</Button>
         <Button onPress={() => setLines((now) => now.slice(0, 5))}>Keep five</Button>
         <Button onPress={() => setLines((now) => [...makeOlder(10), ...now])}>Ten above</Button>
-        <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onEndReached={() => change('end', String(lines.length))}>
+        <VirtualScroller label="Lines" items={lines} itemKey={lineKey} estimate={40} gap={4} height={320} controller={controller} onReachEnd={() => change('end', String(lines.length))}>
           {(line, index) => (
             <div className="ui-line">
               <b>{index + 1}</b> {line.text} <button type="button">Open {line.id}</button>

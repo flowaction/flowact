@@ -11,7 +11,7 @@
  */
 import { createPlot, type Plot as PlotEngine, type PlotItem, type PlotLegend, type PlotLegendClick, type PlotOptions, type TooltipContext } from '@flowact/chart';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
-import { createChanged, mountTemplate } from './grid.ts';
+import { createChanged, mountTemplate } from './templates.ts';
 import { PLOT, defined, keysOf, picked } from './options.ts';
 
 /** What an `fsPlotTooltip` template gets: the tooltip's context as the implicit `let-tip`, and its members by name. */

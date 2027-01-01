@@ -1,18 +1,5 @@
-import {
-  adoptWith,
-  hasPanel,
-  holdsPage,
-  mountChevron,
-  navigate,
-  NAVIGATION_CLASS as CLASS,
-  NAVIGATION_MESSAGES,
-  NAVIGATION_STYLE,
-  navigationKey,
-  navigationTop,
-  watchNarrow,
-  type NavigationLink as Link,
-  type NavigationMenuItem as Item,
-  type NavigationMenuMessages, safeHref } from '@flowact/ui';
+import { mountChevron, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuMessages } from '@flowact/ui';
+import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow, safeHref } from '@flowact/ui/internal';
 import {
   NavigationMenu as Root,
   NavigationMenuContent,
@@ -37,7 +24,7 @@ const Around: InjectionKey<{ readonly value: string | null | undefined; readonly
 const adopt = adoptWith(...NAVIGATION_STYLE);
 
 /** A link of a panel the app draws. Following it closes the panel. Its slot stands in for `label` and `description`. */
-export const NavigationMenuLink = defineComponent({
+export const NavigationMenuLink = /* @__PURE__ */ defineComponent({
   name: 'FsNavigationMenuLink',
   props: {
     href: { type: String, required: true },
@@ -74,7 +61,7 @@ export const NavigationMenuLink = defineComponent({
 });
 
 /** The `panel` slot is what the panel of an item with `panel` shows. */
-export const NavigationMenu = defineComponent({
+export const NavigationMenu = /* @__PURE__ */ defineComponent({
   name: 'FsNavigationMenu',
   props: {
     items: { type: Array as PropType<readonly NavigationMenuItem[]>, required: true },

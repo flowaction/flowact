@@ -33,7 +33,7 @@ test('adoptStyle adds one sheet per root node and text, and reaches into a shado
   const page = await browser.newPage();
   await page.goto(base);
   const got = await page.evaluate(async () => {
-    const { adoptStyle } = await import('@flowact/dom');
+    const { adoptStyle } = await import('@flowact/dom/internal');
     const before = document.adoptedStyleSheets.length;
     const a = document.body.appendChild(document.createElement('p'));
     const b = document.body.appendChild(document.createElement('p'));
@@ -76,7 +76,7 @@ test('activeIn answers the focused element of the tree a node is drawn in, the h
   const page = await browser.newPage();
   await page.goto(base);
   const got = await page.evaluate(async () => {
-    const { activeIn } = await import('@flowact/dom');
+    const { activeIn } = await import('@flowact/dom/internal');
     const input = () => document.createElement('input');
     const host = document.body.appendChild(document.createElement('div'));
     const view = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));

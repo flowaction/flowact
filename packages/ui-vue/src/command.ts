@@ -1,21 +1,5 @@
-import {
-  COMMAND_CLASS as CLASS,
-  COMMAND_MESSAGES,
-  buttonAttrs,
-  commandRows,
-  commandStatus,
-  listenShortcut,
-  MENU_CLASS,
-  mountCommand,
-  mountNext,
-  mountPrevious,
-  mountSearch,
-  mountSvg,
-  runCommand,
-  type CommandEntry,
-  type CommandItem as Item,
-  type CommandMessages,
-  type CommandProps, safeHref } from '@flowact/ui';
+import { buttonAttrs, type CommandEntry, type CommandItem as Item, type CommandMessages, type CommandProps } from '@flowact/ui';
+import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand, safeHref } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
 import {
   Command as Root,
@@ -83,7 +67,7 @@ const commandProps = {
 const commandEmits = { 'update:query': (_query: string) => true, 'update:pages': (_pages: string[]) => true };
 
 /** A search field over a list of actions and pages that stays open. In a window of its own it is `CommandDialog`. */
-export const Command = defineComponent({
+export const Command = /* @__PURE__ */ defineComponent({
   name: 'FsCommand',
   props: commandProps,
   emits: commandEmits,
@@ -130,7 +114,7 @@ export const Command = defineComponent({
 });
 
 /** A Command in a window, from a shortcut or the button in its `trigger` slot. */
-export const CommandDialog = defineComponent({
+export const CommandDialog = /* @__PURE__ */ defineComponent({
   name: 'FsCommandDialog',
   inheritAttrs: false,
   props: { ...commandProps, open: maybe, defaultOpen: Boolean, shortcut: { type: [String, Boolean] as PropType<string | false>, default: 'mod+k' }, closeOnSelect: { type: Boolean, default: true } },

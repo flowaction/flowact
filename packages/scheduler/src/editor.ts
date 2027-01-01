@@ -2,11 +2,11 @@
  * Event editors, in the shape of Kanban's card editors. The scheduler owns the dialog, the keys that open and close it,
  * the recurring scope, the write, and delete; an editor fills the element it is given and reads its draft.
  */
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { WallTime } from '@flowact/recurrence';
 import type { WorkCalendar } from '@flowact/scheduling';
 import { isFloating, readBound, type TimeValue } from '@flowact/time';
-import { changedValue, createRangeEditor, createRecurrenceEditor, createTimeEditor, type RecurrenceValue, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
+import { changedValue, createPlainRangeEditor, createRecurrenceEditor, createPlainTimeEditor, type RecurrenceValue, type TimeEditorMessages, type TimeEditorOptions, type TimeRange } from '@flowact/time-editor';
 import type { EventWrite } from './edit.ts';
 import { eventBuffers, type EventFields, type EventTime, type Occurrence } from './events.ts';
 import type { SchedulerMessages } from './messages.ts';
@@ -61,7 +61,7 @@ export interface DefaultEditorIo<R> extends Pick<TimeEditorOptions, 'dateGrid' |
   readonly series: EditedSeries | undefined;
   readonly calendar: WorkCalendar | undefined;
   readonly messages: Pick<SchedulerMessages, 'titleField' | 'startField' | 'endField' | 'dateField' | 'timeField' | 'allDayField' | 'recurrenceField' | 'bufferBeforeField' | 'bufferAfterField'>;
-  readonly timeMessages: Partial<TimeEditorMessages> | undefined;
+  readonly timeEditorMessages: Partial<TimeEditorMessages> | undefined;
   /** Where the event can move to without a drag; none when the scheduler has no resources and no other member. */
   readonly places: readonly EditorPlace<R>[];
   /** The context's record with `fields` written through the scheduler's time fields and writer. */
@@ -169,7 +169,7 @@ export function defaultEditor<R>(el: HTMLElement, { record, occurrence: o }: Eve
     hourCycle: io.hourCycle,
     calendarSystem: io.calendarSystem,
     weekStart: io.weekStart,
-    messages: { start: () => msgs.startField, end: () => msgs.endField, ...io.timeMessages },
+    messages: { start: () => msgs.startField, end: () => msgs.endField, ...io.timeEditorMessages },
   };
 
   let day = o.allDay;
@@ -179,14 +179,14 @@ export function defaultEditor<R>(el: HTMLElement, { record, occurrence: o }: Eve
     times?.destroy();
     const label = day ? msgs.dateField : msgs.timeField;
     if (o.single) {
-      const one = createTimeEditor(slot, { ...options, recordZone: zoneOf(t), floating: floating(t), label, value: range[o.single] });
+      const one = createPlainTimeEditor(slot, { ...options, recordZone: zoneOf(t), floating: floating(t), label, value: range[o.single] });
       const end = o.single === 'end';
       const read = (): TimeRange | undefined => {
         const v = one.read();
         return v === undefined ? undefined : { start: end ? null : v, end: end ? v : null };
       };
       times = { element: one.element, read, destroy: one.destroy };
-    } else times = createRangeEditor(slot, { ...options, recordZone: { start: zoneOf(fields.start), end: zoneOf(fields.end) }, floating: { start: floating(fields.start), end: floating(fields.end) }, label, ...range });
+    } else times = createPlainRangeEditor(slot, { ...options, recordZone: { start: zoneOf(fields.start), end: zoneOf(fields.end) }, floating: { start: floating(fields.start), end: floating(fields.end) }, label, ...range });
     // An event keeps its times: an emptied input stops the save, as the browser's required check does.
     // Not the sections of `segmentedInput`: the input behind them holds the value.
     for (const input of times.element.querySelectorAll<HTMLInputElement>('input:not([role=spinbutton])')) input.required = true;

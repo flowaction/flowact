@@ -6,7 +6,7 @@
  * read after it counts them. Each case imports its component on its own, so a case's heap holds no other case's data.
  *
  * `grid-xlsx`: a client mode Grid of 100,000 rows in 30 columns (grid-scenario.ts, no tree or groups), then
- * `getSheet('xlsx')` and `toXlsx`.
+ * `gridSheet` and `toXlsx`.
  * `grid-pdf`: the same Grid at 10,000 rows, then `gridScene`, `paginate` on landscape A4 and `toPdf`.
  * `gantt-pdf`: the Gantt page's 10,000 tasks (gantt-setup.ts), then `ganttScene`, `paginate` on landscape A4 and `toPdf`.
  * `graph-pdf`: graph-scale-s.html's 10,000 nodes and 20,000 edges placed by `layered`, then `graphScene`, `paginate`
@@ -56,18 +56,18 @@ async function pdfWrite(scene: (fonts: Font[]) => Scene, page: PageOptions): Pro
 
 const CASES: Record<string, Case> = {
   'grid-xlsx': async (root) => {
-    const [{ createStore }, { toXlsx }, { createGrid }, { columns, makeItems }] = await Promise.all([import('@flowact/data'), import('@flowact/export'), import('@flowact/grid'), import('./grid-scenario.ts')]);
+    const [{ createStore }, { toXlsx }, { createGrid, gridSheet }, { columns, makeItems }] = await Promise.all([import('@flowact/data'), import('@flowact/export'), import('@flowact/grid'), import('./grid-scenario.ts')]);
     const store = createStore({ getId: (r) => r.id, records: makeItems(100_000) });
     const grid = createGrid(root, { source: store, columns, label: 'Items' });
     return async () => {
       let t = performance.now();
-      const sheet = grid.getSheet('xlsx');
-      const getSheet = performance.now() - t;
+      const sheet = gridSheet(grid);
+      const gridSheetMs = performance.now() - t;
       t = performance.now();
       const bytes = await toXlsx({ sheets: [sheet] });
       const xlsx = performance.now() - t;
       Object.assign(window, { held: { sheet, bytes } });
-      return { ms: { getSheet, toXlsx: xlsx }, head: head(bytes, 4), size: bytes.length, count: sheet.rows.length };
+      return { ms: { gridSheet: gridSheetMs, toXlsx: xlsx }, head: head(bytes, 4), size: bytes.length, count: sheet.rows.length };
     };
   },
   'grid-pdf': async (root) => {

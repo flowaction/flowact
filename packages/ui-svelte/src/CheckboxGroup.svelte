@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choicesClass, groupAttrs, type Attrs, type CheckboxGroupProps } from '@flowact/ui';
+  import type { Attrs, CheckboxGroupProps } from '@flowact/ui';
+  import { adoptWith, CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choicesClass, groupAttrs } from '@flowact/ui/internal';
   import { CheckboxGroup } from '@ui-sdk/svelte/checkbox';
   import type { HTMLAttributes } from 'svelte/elements';
   import Checkbox from './Checkbox.svelte';

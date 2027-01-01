@@ -1,6 +1,7 @@
 <!-- A Command in a window, from a shortcut or the button in its `trigger` snippet. -->
 <script lang="ts">
-  import { listenShortcut, type CommandDialogProps, type CommandItem } from '@flowact/ui';
+  import type { CommandDialogProps, CommandItem } from '@flowact/ui';
+  import { listenShortcut } from '@flowact/ui/internal';
   import { matchesShortcut } from '@ui-sdk/core';
   import { onMount, type Snippet } from 'svelte';
   import Command from './Command.svelte';

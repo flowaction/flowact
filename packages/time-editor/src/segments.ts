@@ -1,4 +1,4 @@
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { toWall, type Instant } from '@flowact/recurrence';
 import { dateText, type DateTextOptions } from '@flowact/time';
 import { adoptStyle } from '@flowact/ui-css';

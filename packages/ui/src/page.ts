@@ -1,6 +1,6 @@
 // What the shell components need of the page: its width, its keys and whether a press on a link is a plain one.
 
-import { activeIn, rootOf } from '@flowact/dom';
+import { activeIn, rootOf } from '@flowact/dom/internal';
 
 /** Calls `changed` with whether the window is narrower than `below` px, now and when it turns. 0 is never. Gives the way to stop. */
 export function watchNarrow(below: number, changed: (narrow: boolean) => void): () => void {

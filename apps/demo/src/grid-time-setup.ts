@@ -21,7 +21,7 @@ const data = JSON.parse(raw) as { readonly names: Readonly<Record<string, string
 const startField = Object.keys(data.names).find((k) => data.names[k] === 'Start date') as string;
 
 const columns: readonly ColumnDef<Issue>[] = [
-  { id: 'key', header: 'Key', value: (r) => r.key, width: 220, pin: 'left' },
+  { id: 'key', header: 'Key', value: (r) => r.key, width: 220, pin: 'start' },
   { id: 'summary', header: 'Summary', value: (r) => String(r.fields.summary), width: 220 },
   { id: 'start', header: 'Start', time: keyField(['fields', startField], isoDate), width: 290, aggregate: 'min' },
   { id: 'due', header: 'Due', time: keyField(['fields', 'duedate'], isoDate), width: 290, aggregate: 'max' },
@@ -36,13 +36,13 @@ export const options = {
   zone: ZONE,
   label: 'Issues',
   headerFilters: true,
-  ...(customMessages && { calendar: CALENDAR, timeMessages: TIME }),
+  ...(customMessages && { calendar: CALENDAR, timeEditorMessages: TIME }),
   ...LOCALE,
 } satisfies GridOptions<Issue>;
 
 export interface GridTimeDemo {
   /** Shows and writes the times in another zone, through the `zone` prop on the wrapper pages. */
   zone(next: string): void;
-  /** Replaces the time cell editors' texts, through the `timeMessages` prop on the wrapper pages. */
-  timeMessages(next: GridOptions<Issue>['timeMessages']): void;
+  /** Replaces the time cell editors' texts, through the `timeEditorMessages` prop on the wrapper pages. */
+  timeEditorMessages(next: GridOptions<Issue>['timeEditorMessages']): void;
 }

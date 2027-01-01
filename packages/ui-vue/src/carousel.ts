@@ -1,4 +1,5 @@
-import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious, type CarouselMessages, type CarouselProps, type Gap } from '@flowact/ui';
+import type { CarouselMessages, CarouselProps, Gap } from '@flowact/ui';
+import { ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { Carousel as Root, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/vue/carousel';
 import { defineComponent, h, type PropType } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
@@ -6,7 +7,7 @@ import { ref, useStyle } from './item-icon.ts';
 const icon = (mount: (el: Element | null) => void) => h('span', { ref: ref(mount) });
 
 /** The default slot draws one slide from its `item` and `index`. */
-export const Carousel = defineComponent({
+export const Carousel = /* @__PURE__ */ defineComponent({
   name: 'FsCarousel',
   props: {
     // `any`: a runtime component cannot carry the type of its items to the slot.

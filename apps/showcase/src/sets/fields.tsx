@@ -36,7 +36,7 @@ export default function Fields() {
         </FieldGroup>
       </Cell>
       <Cell title="Note for the crew" span={6}><Field label="Note" description="Type @ to name a person."><Mention items={PEOPLE} rows={4} defaultValue="@Kenji Arai brings the long ladder on Monday." /></Field></Cell>
-      <Cell title="Papers" span={6}><FileUpload aria-label="Papers" multiple hint="PDF or a picture, up to 5 MB" maxSize={5_000_000} /></Cell>
+      <Cell title="Papers" span={6}><FileUpload aria-label="Papers" multiple description="PDF or a picture, up to 5 MB" maxSize={5_000_000} /></Cell>
     </>
   );
 }

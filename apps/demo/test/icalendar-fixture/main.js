@@ -16,7 +16,7 @@ const store = createStore({ getId: (r) => r.id, records: files.flatMap((f) => f.
 const exportIcs = () => writeIcs({ calendars: files.flatMap((f) => f.calendars) }, store.ids().map((id) => store.get(id)));
 const zone = new URLSearchParams(location.search).get('zone') ?? 'UTC';
 const q = new URLSearchParams(location.search);
-const host = q.has('dateGrid') ? { dateGrid, ...Object.fromEntries(['locale', 'hourCycle', 'calendarSystem', 'weekStart'].filter((k) => q.has(k)).map((k) => [k, q.get(k)])) } : {};
+const host = q.has('dateGrid') ? { dateGrid, ...Object.fromEntries(['locale', 'hourCycle', 'calendarSystem', 'weekStart'].filter((k) => q.has(k)).map((k) => [k, k === 'weekStart' ? Number(q.get(k)) : q.get(k)])) } : {};
 const title = (r) => icsText(r, 'SUMMARY') ?? '';
 const grid = createGrid(document.getElementById('grid'), {
   source: store,

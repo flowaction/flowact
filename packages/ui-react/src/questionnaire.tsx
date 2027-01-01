@@ -1,6 +1,7 @@
 'use client';
 
-import { CLASS, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Attrs, type QuestionnaireHandle, type QuestionnaireProps } from '@flowact/ui';
+import { CLASS, type Attrs, type QuestionnaireProps } from '@flowact/ui';
+import { mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type QuestionnaireHandle } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAdopt } from './part.tsx';
 

@@ -13,7 +13,7 @@ export default function PlanGantt() {
   return (
     <Gantt<Task>
       ref={toPlan} store={store} fields={fields} calendar={calendar} scheduler={scheduler} summaryDates="rollup" columns={columns} gridWidth={184}
-      rowHeight={27} zoom="week" zoomLevels={zoom} hideNonWorking barColor={color} today={TODAY} zone="UTC" locale="en-US" label="Plan of three projects"
+      rowHeight={27} zoom="week" zoomLevels={zoom} hideNonWorking barColor={color} now={() => TODAY} zone="UTC" locale="en-US" label="Plan of three projects"
     />
   );
 }

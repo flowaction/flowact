@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, INNER_BUTTON, INPUT_CLASS, INPUT_GROUP_CSS, inputAttrs, mountEye, PASSWORD_INPUT_MESSAGES, type PasswordInputProps } from '@flowact/ui';
+  import type { PasswordInputProps } from '@flowact/ui';
+  import { adoptWith, INNER_BUTTON, INPUT_CLASS, INPUT_GROUP_CSS, inputAttrs, mountEye, PASSWORD_INPUT_MESSAGES } from '@flowact/ui/internal';
   import { PasswordInput, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/svelte/password-input';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { given } from './given.ts';

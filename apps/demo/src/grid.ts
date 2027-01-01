@@ -90,7 +90,7 @@ const selecting: Partial<GridOptions<Item>> =
         ...(mode === 'controlled' ? { selection: EMPTY_SELECTION } : {}),
         onSelectionChange: (s) => {
           on(selectionLog, 'selection')(s);
-          if (mode === 'controlled' && (s.rows?.length ?? 0) <= 3) grid.setSelection(s);
+          if (mode === 'controlled' && (s.ids?.length ?? 0) <= 3) grid.setSelection(s);
         },
         onPaste: on(pasteLog, 'paste'),
       };
@@ -132,6 +132,6 @@ const demo: GridDemo = {
   unmount: () => grid.destroy(),
 };
 
-exportControl(grid, 'items');
+exportControl(() => grid, 'items');
 searchBox(demo.search, () => grid);
 Object.assign(window, { grid, store, gridEvents, focusLog, stateLog, selectionLog, pasteLog, rowsLog, queryLog, columns: shown, query, demo, log });

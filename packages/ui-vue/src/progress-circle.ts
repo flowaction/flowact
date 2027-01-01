@@ -1,11 +1,12 @@
-import { PROGRESS_CIRCLE_CSS, progressCircleView, type ProgressCircleProps, type Tone } from '@flowact/ui';
+import type { ProgressCircleProps, Tone } from '@flowact/ui';
+import { PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 
 const CSS = [PROGRESS_CIRCLE_CSS];
 
 /** The default slot stands in the middle instead of the value text. */
-export const ProgressCircle = defineComponent({
+export const ProgressCircle = /* @__PURE__ */ defineComponent({
   name: 'FsProgressCircle',
   props: {
     label: { type: String, required: true },

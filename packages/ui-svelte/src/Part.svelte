@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { adoptWith, partAttrs, partRest, type Part } from '@flowact/ui';
+  import { adoptWith, partAttrs, partRest, type Part } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
 
   const { spec, props }: { spec: Part; props: { as?: string; children?: Snippet; class?: string } } = $props();

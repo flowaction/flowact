@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, INPUT_CLASS, INPUT_CSS, inputAttrs, type InputProps } from '@flowact/ui';
+  import type { InputProps } from '@flowact/ui';
+  import { adoptWith, INPUT_CLASS, INPUT_CSS, inputAttrs } from '@flowact/ui/internal';
   import { Input } from '@ui-sdk/svelte/input';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { given } from './given.ts';

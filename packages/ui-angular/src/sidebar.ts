@@ -1,36 +1,5 @@
-import {
-  entryKey,
-  flyoutEntries,
-  isCurrent,
-  isExpanded,
-  mountMore,
-  mountNext,
-  mountSidebar,
-  mountSvg,
-  pressSidebarItem,
-  railAttrs,
-  shellAttrs,
-  SIDEBAR_CLASS,
-  SIDEBAR_ICON,
-  SIDEBAR_MESSAGES,
-  SIDEBAR_WIDTH,
-  sidebarName,
-  sidebarRowAttrs,
-  sidebarState,
-  SKELETON_ROWS,
-  buttonAttrs,
-  mountButton,
-  pressButton,
-  type Attrs,
-  type ButtonSize,
-  type ButtonVariant,
-  type SidebarAction,
-  type SidebarEntry as Entry,
-  type SidebarGroup as Group,
-  type SidebarItem as Item,
-  type SidebarMessages,
-  type SidebarState,
-} from '@flowact/ui';
+import { buttonAttrs, pressButton, type Attrs, type ButtonSize, type ButtonVariant, type SidebarAction, type SidebarEntry as Entry, type SidebarGroup as Group, type SidebarItem as Item, type SidebarMessages, type SidebarState } from '@flowact/ui';
+import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS, mountButton } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, contentChild, DestroyRef, Directive, inject, input, output, signal, TemplateRef } from '@angular/core';
 import { matchesShortcut } from '@ui-sdk/core';

@@ -47,7 +47,7 @@ export class UserMenu {
       type: 'checkbox',
       label: 'Show me as away',
       checked: this.status() === 'away',
-      onCheckedChange: (away) => {
+      onChange: (away) => {
         this.status.set(away ? 'away' : 'online');
       },
     },

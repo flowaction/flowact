@@ -1,6 +1,7 @@
 'use client';
 
-import { mountSearch, SEARCH_MESSAGES, searcher, type SearchInputProps } from '@flowact/ui';
+import type { SearchInputProps } from '@flowact/ui';
+import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useEffect, useRef, useState } from 'react';
 import { Input, InputClear, InputGroup } from './input.tsx';
 import { InputGroupAddon, Spinner } from './parts.tsx';

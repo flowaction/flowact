@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews, type FileUploadProps, type RefusedFile } from '@flowact/ui';
+  import type { FileUploadProps, RejectedFile } from '@flowact/ui';
+  import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
   import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
   import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/svelte/file-input';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -7,9 +8,9 @@
   import Progress from './Progress.svelte';
 
   // `id` and `aria-*` go to the button, the rest to the element around it. Sending the files is the app's.
-  let { value = $bindable(), defaultValue, onChange, onRefuse, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant = 'dropzone', list = true, preview = true, statusOf, hint, name, form, required, disabled, messages, class: extra, ...rest }: FileUploadProps & { onChange?: (value: File[]) => void; onRefuse?: (refused: RefusedFile[]) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof FileUploadProps | 'children'> = $props();
+  let { value = $bindable(), defaultValue, onChange, onReject, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant = 'dropzone', list = true, preview = true, fileStatus, description, name, form, required, disabled, messages, class: extra, ...rest }: FileUploadProps & { onChange?: (value: File[]) => void; onReject?: (refused: RejectedFile[]) => void } & Omit<HTMLAttributes<HTMLDivElement>, keyof FileUploadProps | 'children'> = $props();
   const controller = createFileInputController();
-  let refused = $state.raw<readonly RefusedFile[]>([]);
+  let refused = $state.raw<readonly RejectedFile[]>([]);
   const words = $derived({ ...FILE_UPLOAD_MESSAGES, ...messages });
   const limits = $derived(given({ accept, maxFiles: multiple || directory ? maxFiles : 1, maxSize, minSize, messages }));
   const parts = $derived(splitControl(rest));
@@ -17,7 +18,7 @@
 
 {#snippet button()}
   <FileInputTrigger {...uploadButton(given(parts.control), words.browse)} class="fs-btn">{words.browse}</FileInputTrigger>
-  {#if hint}<span class="fs-upload-hint">{hint}</span>{/if}
+  {#if description}<span class="fs-upload-hint">{description}</span>{/if}
 {/snippet}
 
 <FileInput
@@ -28,7 +29,7 @@
   bind:value={() => value as File[], () => {}}
   announcement={(change: Parameters<typeof uploadNews>[0]) => uploadNews(change, limits)}
   onValueChange={(next: File[]) => ((refused = []), (value = next), onChange?.(next))}
-  onReject={(next: RefusedFile[]) => ((refused = next), onRefuse?.(next))}
+  onReject={(next: RejectedFile[]) => ((refused = next), onReject?.(next))}
   class={['fs-upload', extra]}
   {@attach adoptWith(FILE_UPLOAD_CSS)}
   {@attach submitFilled}
@@ -45,7 +46,7 @@
     <FileInputList class="fs-upload-list" aria-label={words.files}>
       <FileInputItem class="fs-upload-file">
         {#snippet children({ file })}
-          {@const row = fileRow(file, given({ statusOf, messages }))}
+          {@const row = fileRow(file, given({ fileStatus, messages }))}
           <span class="fs-upload-pic" {@attach mountThumbnail(file, preview)}></span>
           <span class="fs-upload-text">
             <span class="fs-upload-name">{row.name}</span>

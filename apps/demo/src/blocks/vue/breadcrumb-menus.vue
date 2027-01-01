@@ -33,7 +33,7 @@ const asItems = (
     type: 'radio' as const,
     value: now,
     onChange,
-    options: list.map((value) => ({ value, label: value })),
+    items: list.map((value) => ({ value, label: value })),
   },
 ];
 

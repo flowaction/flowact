@@ -1,6 +1,6 @@
 // Free tags in a field. The behaviour library has none, so the whole of it is here: the frameworks render the field with
 // its text input, and this adds the tags before it.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { INNER_BUTTON, INPUT_GROUP_CSS, type FieldSize } from './input.ts';
 import { icon } from './icons.ts';
 import { adoptWith } from './style.ts';

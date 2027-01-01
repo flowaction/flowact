@@ -19,7 +19,7 @@ const LIVE = keysOf(TIMELINE_VIEW, 'live');
 const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 const OPTIONS = keysOf(TIMELINE_VIEW, 'recreate', 'setter', 'update', 'live');
 
-export const TimelineView = defineComponent({
+export const TimelineView = /* @__PURE__ */ defineComponent({
   name: 'FsTimelineView',
   props: {
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
@@ -56,7 +56,7 @@ export const TimelineView = defineComponent({
     label: { type: String },
     /** Replaces some or all of the view's `DEFAULT_MESSAGES`. A change recreates the view. */
     messages: { type: Object as PropType<Options['messages']> },
-    timeMessages: { type: Object as PropType<Options['timeMessages']> },
+    timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
     /** The editor's date grid. See `TimelineViewOptions.dateGrid`. A change recreates the view. */
     dateGrid: { type: Function as PropType<Options['dateGrid']> },
     /** The date and time inputs as the suite's own sections. See `TimelineViewOptions.segmentedInput`. A change recreates the view. */
@@ -67,7 +67,7 @@ export const TimelineView = defineComponent({
   },
   emits: {
     presetChange: (_: TimelinePreset) => true,
-    dateChange: (_: TimelineEngine['date']) => true,
+    dateChange: (_: ReturnType<TimelineEngine['getDate']>) => true,
     selectionChange: (_: SelectionChange) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
@@ -76,7 +76,7 @@ export const TimelineView = defineComponent({
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const contents = createTeleports();
-    const engine = shallowRef<TimelineEngine | null>(null);
+    const engine = shallowRef<TimelineEngine<AnyRecord> | null>(null);
     const itemContent: ItemContentFactory<AnyRecord> = (el, ctx) => {
       const show = (c: ItemContentContext<AnyRecord>): void => contents.set(el, () => slots.item?.(c));
       show(ctx);
@@ -124,8 +124,8 @@ export const TimelineView = defineComponent({
       () => engine.value?.update(picked(props, UPDATE)),
     );
     // A prop that follows the user's navigation through presetChange or dateChange is already shown.
-    watch(() => props.preset, (p) => p !== undefined && p !== engine.value?.preset && engine.value?.setPreset(p));
-    watch(() => props.date, (d) => d !== undefined && d !== engine.value?.date && engine.value?.setDate(d));
+    watch(() => props.preset, (p) => p !== undefined && p !== engine.value?.getPreset() && engine.value?.setPreset(p));
+    watch(() => props.date, (d) => d !== undefined && d !== engine.value?.getDate() && engine.value?.setDate(d));
     // A render that builds the same calendar again passes a new object; the view reads what it holds.
     watch(() => props.calendar, (calendar) => engine.value?.setCalendars({ ...(calendar && { calendar }) }));
     watch(() => props.filter, (filter) => engine.value?.setFilter(filter));

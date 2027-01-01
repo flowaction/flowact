@@ -39,21 +39,9 @@ list.destroy();
 | `VirtualList` | `element`, `mounted`, `setCount`, `refresh`, `setPin`, `scrollToIndex`, `destroy` |
 | `RowFactory<T>` | `(el: HTMLElement) => RowView<T>` |
 | `RowView<T>` | `update(item, index)`, `destroy()`. Kanban `card`, Scheduler `eventContent`, and Grid `mount` follow the same shape |
-| `adoptStyle(el, css)` | Adds `css` as a `CSSStyleSheet` to `adoptedStyleSheets` of `el`'s root node (its shadow root, else its document), once per root and text. It is never removed, so destroying one component keeps the CSS another component with the same rules uses. Used instead of a `<style>` element, which a strict CSP (`style-src 'self'`) blocks. Kanban, Scheduler, and Timeline view use it; grid, gantt, graph, time-editor, and chart use the same function of `flowact/ui-css` |
-| `activeIn(el)` | The focused element of the tree `el` is drawn in, null when focus is outside that tree. Inside a shadow root `document.activeElement` answers the host, so every focus read a view compares against one of its own elements goes through this one function. When focus is inside a web component in that tree it answers the component, so `contains` can be asked about it |
-| `rootOf(el)` | The tree `el` is drawn in: its shadow root, else its document. Used to call a document function that answers the host inside a shadow root, `elementFromPoint` above all, on that tree instead |
-| `placeInOrder(els)` | Puts `els` in the page in that order and leaves the parent's other children where they are. The longest run already in rising order stays, so the fewest elements move: a settled list moves none, and one scroll step moves the one row it recycled. The element holding focus does not move either (moving it blurs it and commits an open editor). A view that reuses elements hands its rows, cards or items over in screen order and so makes the reading order the screen order (WCAG 1.3.2). Used by `createVirtualList`, Grid, the Gantt table, Kanban cells and Graph |
-| `announce(region, text)` | Writes `text` into a live region. Writing the same text again is a new text node in every engine, but a reader that compares it with what it last read says nothing, so a text equal to the one before it carries one zero-width space (U+200B) at its end. The character is neither drawn nor read, and it goes away on the next repeat, so a message said over and over alternates (WCAG 4.1.3). An empty text clears the region without announcing anything. Used by Grid, Gantt, Scheduler, Kanban, Timeline view, Graph, Chart and the Grid filter and pivot panels |
 | `readDensity(el)` | Returns `el`'s computed `--fs-density` as a number. 1 when there is no value or the value is 0 or less. When no row, slot, or card height option is given, a component uses `default height x density` |
 | `onThemeChange(el, fn)`, `THEME_CHANGE` | Calls `fn` when `el` or one of its ancestors dispatches the `fs-themechange` event. Returns a function that stops it. `applyPreset` of `flowact/theme` dispatches this event on the root. |
-| `edgeScroll(el, onScroll, inset?)` | Scrolls `el` at its edges during a drag. Give `move(x, y)` the pointer's viewport coordinates and it scrolls that way by up to 20px per frame within 32px of an edge, calling `onScroll` when it moved so the drag follows. Call `stop()` on release, cancel, Escape, pointer capture loss and `destroy` (safe when nothing is running). `inset` is the height of a head overlapping the top, so the area under it does not count as an edge. Scheduler and Timeline view use it |
-| `holdPan(el, pointer, dragging, also?)` | Keeps a drag on a surface that also scrolls from being taken by the browser pan. It prevents the default of that touch's `touchmove` only while `dragging()` holds, so a finger that pans before the lift still scrolls. The listener lives from the press, or from the completed long press, until that pointer is released, and each pointer gets its own. `also` is the pressed element, so the touch's moves still arrive after a redraw takes it out of `el` |
-| `reportFault(error, view)` | Of the errors a view catches while saving an edit, hands only a fault in code to the page through `view.reportError`. A fault is a `name` of `ReferenceError`, `SyntaxError`, or `TypeError`. The rest is how an app refuses an edit (an `Error` thrown by a `beforeCommit` hook, the suite's refusal classes), which the view answers in the user's words. Refusal or fault, the store is unchanged and the view says the edit was refused. Used by Graph, Scheduler, and Timeline view |
-| `paintedColor(el)` | Returns a function `(color, over) => hex` that gives, as `#rrggbb`, a CSS color painted over an opaque one. It paints and reads one canvas pixel, so `oklch()`, `color-mix()`, `var()`, and an alpha become values a scene takes. Null without a window or a 2D canvas. Used by the scenes of the Gantt's `barColor` and the Timeline view's `itemColor` |
-| `sceneColor(el)` | Returns a function `(value) => value` that turns one theme value into what a scene takes. `oklch()`, `hsl()`, and a color name become `#rrggbb`, or `#rrggbbaa` with an alpha. A hex, an `rgb()`, a length, and anything that is no color stay as written. Each value is read once. The scene of every view reads its theme tokens through it |
-| `screenTextWidth(el)` | Returns a function `(text, size px, weight) => px` that measures the screen width of one line of text in `el`'s computed `font-family` and `letter-spacing` (canvas `measureText`). Null without a window or a 2D canvas. Scene functions use it to tell whether a screen box cuts a text: a `dir="auto"` box starts a cut line at the start of the text's own direction and a whole line at its `text-align` side, and the scene font can be wider or narrower than the screen font. Used by the Kanban, Scheduler, Timeline view, and Grid scenes |
-
-`LONG_PRESS_MS` (500) and `LONG_PRESS_TOLERANCE_PX` (15) are the time and allowed movement for starting a touch drag after a long press on a surface that also scrolls. Kanban card drag uses them, and Scheduler event drag and empty-grid creation, Timeline view item drag, and Gantt bar, handle, and grid row drags use the same values. The reasons for the values are in the touch long-press values section of the [Kanban README](https://github.com/flowaction/flowact/blob/main/packages/kanban/README.md).
+| `keyBetween(a, b)`, `keysBetween(a, b, n)`, `evenKeys(n)`, `isOrderKey(key)` | Order keys, the text a Kanban card and a Grid row keep their place by. `flowact/kanban` exports the same functions |
 
 ## What a view reports about selecting and opening
 
@@ -81,8 +69,6 @@ interface MenuInfo<R> extends OpenInfo<R> { x: number; y: number } // what onMen
 - `event` is a `contextmenu`, a `touchend`, or a `keydown`. `preventDefault()` on it keeps the browser's menu, or the view's own, from opening. Without it, and without `onMenu`, that menu opens as before.
 - A long press also picks a record up for a drag, so it is reported as the finger lifts, and only when the finger did not move. A text field inside a record keeps the browser's menu.
 - The app draws the menu, puts the focus in it, and gives the focus back to the record when it closes.
-
-`watchMenu(root, hit, onMenu)` is the listener the views share: `hit(element)` answers what is under an element, or null, and the call returns what takes the listeners off.
 
 ## Locking edits
 
@@ -121,8 +107,6 @@ createScheduler(el, { store, fields, dropIn: ({ data, to, allDay }) => ({ id: ne
 - A record the view's store already holds, returned as it is, moves instead of being added.
 - `canDrop` and `readOnly` of the view judge the place as they do for its own records. A refused place is drawn dashed with the reason, and a drop there writes nothing.
 - The view's `dropIn(item)` method opens its editor on the same record, and Save writes it. A Gantt without an `editor` writes it at once. Call it from a click, which the Enter key also sends on a button, so nobody has to drag.
-
-A view takes part by calling `dropZone({ root, over, leave, drop })`.
 
 ## PNG and print
 

@@ -53,7 +53,7 @@
           type: 'checkbox' as const,
           label: 'Wide lines',
           checked: wide,
-          onCheckedChange: (next: boolean) => {
+          onChange: (next: boolean) => {
             wide = next;
           },
         },
@@ -64,7 +64,7 @@
           onChange: (next: string) => {
             size = next;
           },
-          options: [
+          items: [
             { value: '14', label: 'Small letters' },
             { value: '18', label: 'Large letters' },
           ],

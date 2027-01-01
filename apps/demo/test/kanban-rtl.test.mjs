@@ -202,7 +202,7 @@ test('in RTL a setter keeps the first cell from the right where it was, and focu
   await frame(page);
   assert.deepEqual(await firstShown(), [label, left], 'removing the column out of view on the right keeps Ready in place');
 
-  const far = await page.evaluate(() => window.kanban.board.cell('done', 'delta').ids[5]);
+  const far = await page.evaluate(() => window.kanban.getBoard().cell('done', 'delta').ids[5]);
   assert.equal(await page.evaluate((id) => window.kanban.focusCard(id), far), true);
   const inView = await page.evaluate((id) => {
     const r = document.querySelector(`.fs-kb-card[data-id="${id}"]`).getBoundingClientRect();

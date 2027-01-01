@@ -76,7 +76,7 @@ test('at most 100 cards in the DOM', { skip }, async () => {
   assert.ok(cards <= 100, `${cards} cards in the DOM`);
   const offscreen = await page.$$eval('[role=list][aria-label^="Done,"] .fs-kb-card, [role=list][aria-label*=", Team delta,"] .fs-kb-card', (e) => e.length);
   assert.equal(offscreen, 0, 'cells outside the board viewport mount no cards');
-  assert.equal(await page.evaluate(() => window.kanban.board.cells.flat().reduce((n, c) => n + c.count, 0)), 10_000);
+  assert.equal(await page.evaluate(() => window.kanban.getBoard().cells.flat().reduce((n, c) => n + c.count, 0)), 10_000);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -322,7 +322,7 @@ test('a write from elsewhere during a keyboard drag makes the plan stale; the dr
   const ok = await page.evaluate(() => {
     const { kanban, store } = window;
     // Another writer takes the exact key this drop would get, in the same task as the drop.
-    const key = kanban.board.planMove([3], { column: 'ready', lane: 'alpha', index: 0 }).patches[0].patch.order;
+    const key = kanban.getBoard().planMove([3], { column: 'ready', lane: 'alpha', index: 0 }).patches[0].patch.order;
     store.transact((d) => d.update(5, { status: 'ready', team: 'alpha', order: key }));
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     return store.get(3).status === 'ready' && store.get(3).order < store.get(5).order;
@@ -352,7 +352,7 @@ test('writes from elsewhere update the board and keep focus and selection on car
 
   await page.evaluate(() => {
     const { kanban, store } = window;
-    const plan = kanban.board.planMove([3], { column: 'ready', lane: 'alpha', index: 0 });
+    const plan = kanban.getBoard().planMove([3], { column: 'ready', lane: 'alpha', index: 0 });
     store.transact((d) => plan.patches.forEach((p) => d.update(p.id, p.patch)));
   });
   await frame(page);
@@ -553,7 +553,7 @@ test('setCardHeight resizes cards and cells in place and keeps the top card of e
   await page.close();
 });
 
-test('collapse state: setCollapsed and isCollapsed are silent, each header click reports one collapseChange', { skip }, async () => {
+test('collapse state: setCollapsed and isCollapsed are silent, each header click reports every collapsed one; a saved state restores them', { skip }, async () => {
   const page = await open();
   await takeEvents(page);
   await page.evaluate(() => window.kanban.setCollapsed('column', 'ready', true));
@@ -564,10 +564,14 @@ test('collapse state: setCollapsed and isCollapsed are silent, each header click
   await page.click('button[aria-label="Expand column Ready"]');
   await page.click('button[aria-label="Collapse lane Team beta"]');
   assert.deepEqual(await takeEvents(page), [
-    ['collapseChange', { kind: 'column', id: 'ready', collapsed: false }],
-    ['collapseChange', { kind: 'lane', id: 'beta', collapsed: true }],
+    ['collapsedChange', { columns: [], lanes: [] }],
+    ['collapsedChange', { columns: [], lanes: ['beta'] }],
   ]);
   assert.deepEqual(await page.evaluate(() => [window.kanban.isCollapsed('column', 'ready'), window.kanban.isCollapsed('lane', 'beta')]), [false, true]);
+  await page.evaluate(() => window.kanban.setCollapsed({ columns: ['ready'] }));
+  assert.deepEqual(await page.evaluate(() => window.kanban.getCollapsed()), { columns: ['ready'], lanes: [] });
+  assert.deepEqual(await page.$$eval('.fs-kb [aria-expanded=false]', (els) => els.map((e) => e.getAttribute('aria-label'))), ['Expand column Ready']);
+  assert.deepEqual(await takeEvents(page), []);
   await page.close();
 });
 
@@ -607,7 +611,7 @@ test('pointer drags report dragStart, then exactly one of move, moveRefused, or 
     ['dragStart', { ids: [1], via: 'pointer' }],
     ['moveRefused', {
       ids: [1], via: 'pointer', to: { column: 'review', lane: 'alpha', index: 1 },
-      refusal: { reason: 'wip', scope: 'column', column: 'review', lane: 'alpha', limit: 1200, count: 1201 },
+      refusal: { kind: 'wip', scope: 'column', column: 'review', lane: 'alpha', limit: 1200, count: 1201 },
     }],
   ]);
 
@@ -648,28 +652,6 @@ test('keyboard drags report dragStart, then move or dragCancel; a structure chan
   await page.close();
 });
 
-test('on() subscribers run after the option callback and stop after unsubscribe', { skip }, async () => {
-  const page = await open();
-  await page.evaluate(() => {
-    window.seen = [];
-    window.off = [
-      window.kanban.on('selectionChange', (e) => window.seen.push(['a', e.ids, window.events.length])),
-      window.kanban.on('selectionChange', (e) => window.seen.push(['b', e.ids])),
-      window.kanban.on('move', (e) => window.seen.push(['move', e.ids])),
-    ];
-  });
-  await takeEvents(page);
-  await (await card(page, 2)).click();
-  await page.evaluate(() => window.off[0]());
-  await (await card(page, 3)).click();
-  await drag(page, 3, ...(await frontOf(page, 4502)));
-  await page.evaluate(() => window.off.forEach((f) => f()));
-  await (await card(page, 5)).click();
-  assert.deepEqual(await page.evaluate(() => window.seen), [['a', [2], 2], ['b', [2]], ['b', [3]], ['move', [3]]]);
-  assert.equal((await takeEvents(page)).filter(([name]) => name === 'selectionChange').length, 3, 'the option callback keeps firing');
-  await page.close();
-});
-
 test('scrollToCard and focusCard bring a card into view in its cell and the board; focusCard reports no event', { skip }, async () => {
   const page = await open();
   const inView = (id) =>
@@ -684,7 +666,7 @@ test('scrollToCard and focusCard bring a card into view in its cell and the boar
     }, id);
   assert.equal(await page.evaluate(() => window.kanban.scrollToCard(990)), true);
   assert.ok(await inView(990), 'deep in a cell');
-  const far = await page.evaluate(() => window.kanban.board.cell('done', 'delta').ids[5]);
+  const far = await page.evaluate(() => window.kanban.getBoard().cell('done', 'delta').ids[5]);
   await takeEvents(page);
   assert.equal(await page.evaluate((id) => window.kanban.focusCard(id), far), true);
   assert.ok(await inView(far), 'in a cell outside the board viewport');
@@ -697,18 +679,16 @@ test('scrollToCard and focusCard bring a card into view in its cell and the boar
   await page.close();
 });
 
-test('a throwing listener is reported and stops neither the other listeners nor the drag events', { skip }, async () => {
+test('a callback that throws is reported and stops neither the next callbacks nor the drag', { skip }, async () => {
   const page = await open();
   await page.evaluate(() => {
-    window.seen = [];
     window.reported = [];
     window.addEventListener('error', (e) => window.reported.push(e.error?.message));
-    for (const name of ['selectionChange', 'dragStart', 'dragCancel']) {
-      window.kanban.on(name, () => {
-        throw new Error(`${name} listener`);
-      });
-      window.kanban.on(name, () => window.seen.push(name));
-    }
+    // Every option callback of the page records here, so a throw in the record is a throw in the callback.
+    window.events.push = (event) => {
+      Array.prototype.push.call(window.events, event);
+      if (['selectionChange', 'dragStart', 'dragCancel'].includes(event[0])) throw new Error(`${event[0]} callback`);
+    };
   });
   await (await card(page, 2)).click();
   await page.keyboard.press('Space');
@@ -716,8 +696,7 @@ test('a throwing listener is reported and stops neither the other listeners nor 
   await page.evaluate(() => window.store.transact((d) => d.remove(2)));
   await frame(page);
   assert.deepEqual(withoutFocus(await takeEvents(page)), [['selectionChange', { ids: [] }], ['dragCancel', { ids: [2], via: 'keyboard' }]], 'the drag that lost its card ends');
-  assert.deepEqual(await page.evaluate(() => window.seen), ['selectionChange', 'dragStart', 'selectionChange', 'dragCancel']);
-  assert.deepEqual(await page.evaluate(() => window.reported), ['selectionChange listener', 'dragStart listener', 'selectionChange listener', 'dragCancel listener']);
+  assert.deepEqual(await page.evaluate(() => window.reported), ['selectionChange callback', 'dragStart callback', 'selectionChange callback', 'dragCancel callback']);
   await page.close();
 });
 
@@ -1078,7 +1057,7 @@ test('relations: a marker names how many cards a card relates to in either direc
   assert.equal(await page.getByRole('listitem', { name: /^Sign-off and freeze .*4 related cards$/ }).count(), 1, 'the count is part of the card name');
   assert.equal(await page.$eval('.fs-kb-card[data-id="1"] > .fs-kb-rel', beforeText), '⇄\u00a04', 'the count shows next to an arrow');
   assert.match(await helpText(page), /R moves to the next related card, Shift R to the previous\.$/);
-  assert.equal(await page.evaluate(() => window.kanban.board.cells.flat().reduce((n, c) => n + c.count, 0)), 10_000, 'a relation to a missing record makes no card');
+  assert.equal(await page.evaluate(() => window.kanban.getBoard().cells.flat().reduce((n, c) => n + c.count, 0)), 10_000, 'a relation to a missing record makes no card');
   assert.deepEqual(page.errors, []);
   await page.close();
 
@@ -1225,7 +1204,7 @@ test('sorted board: a drag to another column writes the column only', { skip }, 
       const ts = window.store.ids().map((id) => window.store.get(id)).filter((t) => t.status === status && t.team === team);
       return ts.sort((a, b) => cmp(key(a), key(b)) || cmp(a.order, b.order)).map((t) => t.id);
     }, [status, team]);
-  const cell = (status, team) => page.evaluate(([s, t]) => window.kanban.board.cell(s, t).ids, [status, team]);
+  const cell = (status, team) => page.evaluate(([s, t]) => window.kanban.getBoard().cell(s, t).ids, [status, team]);
   assert.deepEqual(await cell('backlog', 'alpha'), await expected('backlog', 'alpha'));
   const shown = await cellIds(page, 'Ready', 'alpha');
   assert.deepEqual(shown, (await expected('ready', 'alpha')).slice(0, shown.length), 'the mounted cards follow the sort');

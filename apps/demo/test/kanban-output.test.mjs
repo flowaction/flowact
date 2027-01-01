@@ -196,7 +196,7 @@ async function draw(s) {
           heads: board.items.filter((g) => g.role === 'paragraph').map((g) => g.name),
           cells,
           screen,
-          board: kanban.board.cells.map((row) => row.map((c) => c.ids.map((id) => records.find((r) => r.id === id).title))),
+          board: kanban.getBoard().cells.map((row) => row.map((c) => c.ids.map((id) => records.find((r) => r.id === id).title))),
           svg: toSvg(scene),
           pdf,
           refused,
@@ -462,8 +462,8 @@ test('the demo page writes the board as SVG', { skip }, async () => {
     await page.evaluate((font) => window.useFont(Uint8Array.from(font)), FONT);
     await page.getByRole('button', { name: 'Show SVG' }).click();
     const { cards, cells, figures } = await page.evaluate(() => ({
-      cards: window.kanban.board.cells.flat().reduce((a, c) => a + c.ids.length, 0),
-      cells: window.kanban.board.cells.flat().length,
+      cards: window.kanban.getBoard().cells.flat().reduce((a, c) => a + c.ids.length, 0),
+      cells: window.kanban.getBoard().cells.flat().length,
       figures: document.querySelectorAll('#preview svg g[role="img"]').length,
     }));
     assert.equal(cards, 48);

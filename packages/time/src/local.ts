@@ -1,7 +1,7 @@
 import { toInstant, toWall, wallFields, wallTime, type WallTime } from '@flowact/recurrence';
 import { inRange, instantIn } from './iso.ts';
 import type { TimeFormat, TimeValue } from './value.ts';
-import { AmbiguousTimeError, zoneName, zoneOrThrow } from './zone.ts';
+import { AmbiguousTimeError, givenName, zoneOrThrow } from './zone.ts';
 
 const LOCAL = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?$/;
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
@@ -13,7 +13,7 @@ const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 function shown(wall: WallTime, zone: string, recordZone: string | undefined): WallTime | undefined {
   if (!inRange(wall)) return undefined;
   if (recordZone === undefined) return wall;
-  const rz = zoneName(recordZone);
+  const rz = givenName(recordZone);
   const at = rz === undefined ? undefined : toInstant(wall, rz);
   return at === undefined || !inRange(at) ? undefined : toWall(at, zone);
 }

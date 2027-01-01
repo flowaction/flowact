@@ -1,7 +1,7 @@
 // DatePicker and Calendar over the date editor of @flowact/time-editor, which the Gantt, the grid and the Scheduler
 // open too, so there is one calendar in the product. What is added here is what a form control needs around it: ISO
 // text values, the name in a form, a reset, dates that cannot be picked, and a value the app owns.
-import { createInlineDateGrid, createRangeEditor, createTimeEditor, dateGrid, DEFAULT_MESSAGES, segmentedInput, type DateGrid, type DateGridLimits, type InlineDateGrid, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
+import { createInlineDateGrid, createPlainRangeEditor, createPlainTimeEditor, dateGrid, DEFAULT_MESSAGES, segmentedInput, type DateGrid, type DateGridLimits, type InlineDateGrid, type TimeEditorMessages, type TimeEditor, type TimeEditorOptions, type TimeRangeEditor, type TimeRangeEditorOptions } from '@flowact/time-editor';
 import { FIELD_CLASS } from './field.ts';
 import { FIELD_NAMES, focusInside } from './page.ts';
 import { adoptWith } from './style.ts';
@@ -385,6 +385,9 @@ const textsOf = (state: DateState): string => JSON.stringify(state.messages ?? n
 export interface PickerKind {
   /** The `type` of the editor's native input. */
   readonly type: 'date' | 'time' | 'datetime-local';
+  /** The editors of one value and of a range. Those of a date have no list of times. */
+  readonly one: (root: HTMLElement, options: TimeEditorOptions) => TimeEditor;
+  readonly range: (root: HTMLElement, options: TimeRangeEditorOptions) => TimeRangeEditor;
   readonly messages: { readonly unavailable: string };
   /** The word that names it when nothing else does. */
   word(state: DateState): string;
@@ -403,6 +406,8 @@ export interface PickerKind {
 }
 const DATE: PickerKind = {
   type: 'date',
+  one: createPlainTimeEditor,
+  range: createPlainRangeEditor,
   messages: DATE_MESSAGES,
   word: (state) => state.messages?.date ?? OWN.date,
   check: dayText,
@@ -418,7 +423,7 @@ export const mountDatePicker = (root: HTMLElement, first: DateState): DateHandle
 
 export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKind): DateHandle {
   adoptDateStyle(root);
-  let editor: ReturnType<typeof createTimeEditor> | ReturnType<typeof createRangeEditor>;
+  let editor: TimeEditor | TimeRangeEditor;
   let guard: { mark(): void } | undefined;
   let limitsChanged: (() => void) | undefined;
   const grid: DateGrid = (context) =>
@@ -526,8 +531,8 @@ export function mountPicker(root: HTMLElement, first: DateState, kind: PickerKin
     };
     const shortcuts = <T>(of: (range: DateRange) => T) => state.presets?.map(({ label }, index) => ({ label, value: () => of(preset(index)) }));
     editor = state.range
-      ? createRangeEditor(root, { ...options, start: at(current.start), end: at(current.end), months: state.months ?? 2, shortcuts: shortcuts(({ start, end }) => ({ start: at(start), end: at(end) })) })
-      : createTimeEditor(root, { ...options, value: at(current.start), shortcuts: shortcuts(({ start }) => at(start)) });
+      ? kind.range(root, { ...options, start: at(current.start), end: at(current.end), months: state.months ?? 2, shortcuts: shortcuts(({ start, end }) => ({ start: at(start), end: at(end) })) })
+      : kind.one(root, { ...options, value: at(current.start), shortcuts: shortcuts(({ start }) => at(start)) });
     guardOptions(editor.element.querySelector('[data-slot="shortcuts"] [role=listbox]'), (index) => {
       const { start, end } = preset(index);
       return ([start, end].some((iso) => iso !== null && kind.blocked(kept.state, iso)) || broken(kept.state, start, end)) && 'off';

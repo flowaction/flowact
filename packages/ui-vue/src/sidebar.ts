@@ -1,32 +1,5 @@
-import {
-  entryKey,
-  flyoutEntries,
-  isCurrent,
-  isExpanded,
-  mountMore,
-  mountNext,
-  mountSidebar,
-  mountSvg,
-  pressSidebarItem,
-  railAttrs,
-  shellAttrs,
-  SIDEBAR_CLASS as CLASS,
-  SIDEBAR_ICON,
-  SIDEBAR_MESSAGES,
-  SIDEBAR_WIDTH,
-  sidebarName,
-  sidebarRowAttrs,
-  sidebarState,
-  SKELETON_ROWS,
-  type ButtonSize,
-  type ButtonVariant,
-  type SidebarAction,
-  type SidebarEntry as Entry,
-  type SidebarGroup as Group,
-  type SidebarItem as Item,
-  type SidebarMessages,
-  type SidebarState,
-} from '@flowact/ui';
+import type { ButtonSize, ButtonVariant, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarMessages, SidebarState } from '@flowact/ui';
+import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
 import { type Component, computed, defineComponent, h, inject, type InjectionKey, onBeforeUnmount, onMounted, type PropType, provide, ref as box, useId, type VNodeChild } from 'vue';
 import type { MaybeSlots } from './slots.ts';
@@ -62,7 +35,7 @@ const action = (one: SidebarAction) => {
 };
 
 /** Beside icons alone, the rows under a row stand in a menu. */
-const Flyout = defineComponent({
+const Flyout = /* @__PURE__ */ defineComponent({
   props: { item: { type: Object as PropType<SidebarItem>, required: true }, current: Boolean, away: { type: String as PropType<'start' | 'end'>, required: true }, go: { type: Function as PropType<Go>, required: true }, linkAs: [Object, Function] as PropType<Component> },
   setup(props, { slots }) {
     const open = box(false);
@@ -81,7 +54,7 @@ const Flyout = defineComponent({
 
 const isRowless = (entry: SidebarEntry): boolean => entry.type === 'separator' || entry.type === 'group';
 
-export const Sidebar = defineComponent({
+export const Sidebar = /* @__PURE__ */ defineComponent({
   name: 'FsSidebar',
   props: {
     items: { type: Array as PropType<readonly SidebarEntry[]>, required: true },
@@ -268,7 +241,7 @@ const around = (side?: 'start' | 'end') => {
 };
 
 /** Opens and closes the Sidebar it stands in, from anywhere in its content. With one inside another, `side` says which. */
-export const SidebarTrigger = defineComponent({
+export const SidebarTrigger = /* @__PURE__ */ defineComponent({
   name: 'FsSidebarTrigger',
   props: { side: String as PropType<'start' | 'end'>, label: String, variant: { type: String as PropType<ButtonVariant>, default: 'ghost' }, size: String as PropType<ButtonSize>, disabled: Boolean },
   emits: ['press'],

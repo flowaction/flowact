@@ -64,10 +64,10 @@ const totals = (tab) =>
       .map((c) => Number(c.textContent)),
   );
 
-/** The total line's cells in a getSheet export, as values. */
+/** The total line's cells in a gridSheet export, as values. */
 const sheetTotal = (tab, format) =>
   tab.evaluate((f) => {
-    const row = window.grid.getSheet(f).rows.at(-1);
+    const row = window.gridSheet(window.grid, { format: f }).rows.at(-1);
     return (Array.isArray(row) ? row : row.cells).map((c) => (c && typeof c === 'object' ? c.value : c));
   }, format);
 

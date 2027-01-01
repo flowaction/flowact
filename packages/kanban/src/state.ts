@@ -1,5 +1,5 @@
 import type { Id } from '@flowact/data';
-import type { ColumnDef } from './board.ts';
+import type { KanbanColumn } from './board.ts';
 import type { CardDate } from './date.ts';
 import type { KanbanMessages } from './messages.ts';
 import type { Kanban, KanbanOptions } from './view.ts';
@@ -13,7 +13,7 @@ import type { Kanban, KanbanOptions } from './view.ts';
  */
 export type KanbanState<R> = readonly [
   options: KanbanOptions<R>,
-  defs: ReadonlyMap<unknown, ColumnDef>,
+  defs: ReadonlyMap<unknown, KanbanColumn>,
   cardHeight: number,
   laneHeight: number,
   dateOf: ((record: R) => CardDate) | undefined,

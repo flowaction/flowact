@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, buttonLook, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass, type StepperProps } from '@flowact/ui';
+  import type { StepperProps } from '@flowact/ui';
+  import { adoptWith, buttonLook, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
   import { Stepper, StepperDescription, StepperItem, StepperList, StepperNext, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/svelte/stepper';
   import { setContext, type Component, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

@@ -32,8 +32,12 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
     icons: {
         type: PropType<Options["icons"]>;
     };
+    now: {
+        type: PropType<Options["now"]>;
+    };
     today: {
-        type: PropType<Options["today"]>;
+        type: BooleanConstructor;
+        default: undefined;
     };
     areas: {
         type: PropType<Options["areas"]>;
@@ -82,8 +86,12 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
     icons: {
         type: PropType<Options["icons"]>;
     };
+    now: {
+        type: PropType<Options["now"]>;
+    };
     today: {
-        type: PropType<Options["today"]>;
+        type: BooleanConstructor;
+        default: undefined;
     };
     areas: {
         type: PropType<Options["areas"]>;
@@ -102,6 +110,7 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
     onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
 }>, {
     zoom: boolean;
+    today: boolean;
     brush: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -312,8 +321,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     project: {
         type: PropType<Options["project"]>;
     };
+    now: {
+        type: PropType<Options["now"]>;
+    };
     today: {
-        type: PropType<Options["today"]>;
+        type: BooleanConstructor;
+        default: undefined;
     };
     statusDate: {
         type: PropType<Options["statusDate"]>;
@@ -391,7 +404,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>, {
-    engine: import("vue").ShallowRef<GanttEngine | null, GanttEngine | null>;
+    engine: import("vue").ShallowRef<GanttEngine<any> | null, GanttEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     cells: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
@@ -503,8 +516,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     project: {
         type: PropType<Options["project"]>;
     };
+    now: {
+        type: PropType<Options["now"]>;
+    };
     today: {
-        type: PropType<Options["today"]>;
+        type: BooleanConstructor;
+        default: undefined;
     };
     statusDate: {
         type: PropType<Options["statusDate"]>;
@@ -582,16 +599,17 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
-    onCollapsedChange?: (_: CollapsedRows) => any;
     onLinkSelectionChange?: (_: SelectionChange) => any;
 }>, {
     slack: boolean;
     hideNonWorking: boolean;
+    today: boolean;
     headerFilters: boolean;
     progressLine: boolean;
     constraints: boolean;
@@ -664,12 +682,22 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>, {
     engine: import("vue").ShallowRef<GraphEngine<any> | null, GraphEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     nodes: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
+    viewChange: (_: GraphView) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -735,12 +763,23 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    boxSelection: {
+        type: BooleanConstructor;
+    };
+    filter: {
+        type: PropType<Options["filter"]>;
+    };
+    view: {
+        type: PropType<GraphView>;
+    };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onViewChange?: (_: GraphView) => any;
 }>, {
     fit: boolean;
+    boxSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -802,6 +841,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     rowSelection: {
         type: BooleanConstructor;
+        default: undefined;
     };
     checkboxSelection: {
         type: BooleanConstructor;
@@ -813,7 +853,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
     selection: {
-        type: PropType<GridSelection | GridQuerySelection>;
+        type: PropType<GridOptions<AnyRecord>["selection"]>;
     };
     page: {
         type: PropType<GridOptions<AnyRecord>["page"]>;
@@ -845,8 +885,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     calendarSystem: {
         type: StringConstructor;
     };
-    timeMessages: {
-        type: PropType<GridOptions<AnyRecord>["timeMessages"]>;
+    timeEditorMessages: {
+        type: PropType<GridOptions<AnyRecord>["timeEditorMessages"]>;
     };
     dateGrid: {
         type: PropType<GridOptions<AnyRecord>["dateGrid"]>;
@@ -939,6 +979,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     rowSelection: {
         type: BooleanConstructor;
+        default: undefined;
     };
     checkboxSelection: {
         type: BooleanConstructor;
@@ -950,7 +991,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
     selection: {
-        type: PropType<GridSelection | GridQuerySelection>;
+        type: PropType<GridOptions<AnyRecord>["selection"]>;
     };
     page: {
         type: PropType<GridOptions<AnyRecord>["page"]>;
@@ -982,8 +1023,8 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     calendarSystem: {
         type: StringConstructor;
     };
-    timeMessages: {
-        type: PropType<GridOptions<AnyRecord>["timeMessages"]>;
+    timeEditorMessages: {
+        type: PropType<GridOptions<AnyRecord>["timeEditorMessages"]>;
     };
     dateGrid: {
         type: PropType<GridOptions<AnyRecord>["dateGrid"]>;
@@ -1038,14 +1079,14 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         required: true;
     };
     columns: {
-        type: PropType<readonly ColumnDef[]>;
+        type: PropType<readonly KanbanColumn[]>;
         required: true;
     };
     lane: {
         type: PropType<KanbanOptions<AnyRecord>["lane"]>;
     };
     lanes: {
-        type: PropType<readonly LaneDef[]>;
+        type: PropType<readonly KanbanLane[]>;
     };
     rank: {
         type: PropType<KanbanOptions<AnyRecord>["rank"]>;
@@ -1132,6 +1173,9 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     };
     selection: {
         type: PropType<readonly Id[]>;
+    };
+    collapsed: {
+        type: PropType<KanbanCollapsed>;
     };
 }>, {
     engine: import("vue").ShallowRef<KanbanEngine<any> | null, KanbanEngine<any> | null>;
@@ -1144,7 +1188,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     dragCancel: (_: KanbanEvents["dragCancel"]) => true;
     move: (_: KanbanEvents["move"]) => true;
     moveRefused: (_: KanbanEvents["moveRefused"]) => true;
-    collapseChange: (_: KanbanEvents["collapseChange"]) => true;
+    collapsedChange: (_: KanbanEvents["collapsedChange"]) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -1157,14 +1201,14 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         required: true;
     };
     columns: {
-        type: PropType<readonly ColumnDef[]>;
+        type: PropType<readonly KanbanColumn[]>;
         required: true;
     };
     lane: {
         type: PropType<KanbanOptions<AnyRecord>["lane"]>;
     };
     lanes: {
-        type: PropType<readonly LaneDef[]>;
+        type: PropType<readonly KanbanLane[]>;
     };
     rank: {
         type: PropType<KanbanOptions<AnyRecord>["rank"]>;
@@ -1252,9 +1296,12 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<KanbanCollapsed>;
+    };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onMove?: (_: import("@flowact/kanban").DragInfo & {
         readonly from: readonly import("@flowact/kanban").CardPlace[];
         readonly to: import("@flowact/kanban").CardPlace;
@@ -1269,11 +1316,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     }) => any;
     onDragStart?: (_: import("@flowact/kanban").DragInfo) => any;
     onDragCancel?: (_: import("@flowact/kanban").DragInfo) => any;
-    onCollapseChange?: (_: {
-        readonly kind: import("@flowact/kanban").CollapseKind;
-        readonly id: import("@flowact/data").Scalar;
-        readonly collapsed: boolean;
-    }) => any;
+    onCollapsedChange?: (_: KanbanCollapsed) => any;
 }>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const PivotPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -1645,7 +1688,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<Options["date"]>;
     };
     weekStart: {
-        type: PropType<Options["weekStart"]>;
+        type: NumberConstructor;
     };
     hiddenWeekdays: {
         type: PropType<Options["hiddenWeekdays"]>;
@@ -1763,12 +1806,12 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<readonly Id[]>;
     };
 }>, {
-    engine: import("vue").ShallowRef<SchedulerEngine | null, SchedulerEngine | null>;
+    engine: import("vue").ShallowRef<SchedulerEngine<any> | null, SchedulerEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     contents: Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     viewChange: (_: SchedulerView) => true;
-    dateChange: (_: SchedulerEngine["date"]) => true;
+    dateChange: (_: ReturnType<SchedulerEngine["getDate"]>) => true;
     selectionChange: (_: SelectionChange) => true;
     collapsedChange: (_: CollapsedRows) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
@@ -1803,7 +1846,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<Options["date"]>;
     };
     weekStart: {
-        type: PropType<Options["weekStart"]>;
+        type: NumberConstructor;
     };
     hiddenWeekdays: {
         type: PropType<Options["hiddenWeekdays"]>;
@@ -1921,8 +1964,8 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: SchedulerView) => any;
@@ -2324,8 +2367,8 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     messages: {
         type: PropType<Options["messages"]>;
     };
-    timeMessages: {
-        type: PropType<Options["timeMessages"]>;
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
     };
     dateGrid: {
         type: PropType<Options["dateGrid"]>;
@@ -2340,12 +2383,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
         type: PropType<readonly Id[]>;
     };
 }>, {
-    engine: import("vue").ShallowRef<TimelineEngine | null, TimelineEngine | null>;
+    engine: import("vue").ShallowRef<TimelineEngine<any> | null, TimelineEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     contents: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     presetChange: (_: TimelinePreset) => true;
-    dateChange: (_: TimelineEngine["date"]) => true;
+    dateChange: (_: ReturnType<TimelineEngine["getDate"]>) => true;
     selectionChange: (_: SelectionChange) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
@@ -2440,8 +2483,8 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     messages: {
         type: PropType<Options["messages"]>;
     };
-    timeMessages: {
-        type: PropType<Options["timeMessages"]>;
+    timeEditorMessages: {
+        type: PropType<Options["timeEditorMessages"]>;
     };
     dateGrid: {
         type: PropType<Options["dateGrid"]>;
@@ -2456,8 +2499,8 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
     onPresetChange?: (_: TimelinePreset) => any;

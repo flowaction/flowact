@@ -65,12 +65,12 @@ test('Timeline view: toolbar anatomy, the preset radio group by keys, event item
   await tab.focus('.fs-seg-item[aria-checked=true]');
   await tab.keyboard.press('ArrowRight');
   assert.deepEqual(
-    await tab.evaluate(() => [window.timeline.preset, document.activeElement.dataset.preset, document.activeElement.getAttribute('aria-checked')]),
+    await tab.evaluate(() => [window.timeline.getPreset(), document.activeElement.dataset.preset, document.activeElement.getAttribute('aria-checked')]),
     ['quarter', 'quarter', 'true'],
     'ArrowRight picks and focuses the next preset',
   );
   await tab.keyboard.press('ArrowLeft');
-  assert.equal(await tab.evaluate(() => window.timeline.preset), 'month');
+  assert.equal(await tab.evaluate(() => window.timeline.getPreset()), 'month');
   assert.equal(await tab.evaluate(() => document.querySelector('.fs-tl-today').hidden), true, 'the shown month is before today');
 
   await tab.evaluate(() => window.timeline.today());

@@ -1,4 +1,4 @@
-import { sceneColor } from '@flowact/dom';
+import { sceneColor } from '@flowact/dom/internal';
 import type { SceneOptions } from '@flowact/export';
 
 /** Default series colors in slot order, a categorical palette whose neighbours stay apart under color vision deficiency. */

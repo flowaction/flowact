@@ -12,7 +12,7 @@ const write = (name, content) => {
   const file = new URL(name, out);
   if (!existsSync(file) || readFileSync(file, 'utf8') !== content) writeFileSync(file, content);
 };
-writeFileSync(new URL('ui.css', out), execFileSync(process.execPath, [`${root}tools/ui-sheet.mjs`, `${root}packages/ui/src/index.ts`], { maxBuffer: 1 << 24 }));
+writeFileSync(new URL('ui.css', out), execFileSync(process.execPath, [`${root}tools/ui-sheet.mjs`, `${root}packages/ui/src/internal.ts`], { maxBuffer: 1 << 24 }));
 
 // The first example of every component, from the README of the React package, as a module each: the component pages run them.
 const text = readFileSync(`${root}packages/ui-react/README.md`, 'utf8');

@@ -13,12 +13,12 @@
 
   const props: TimelineViewProps<R, L, P> = $props();
   const context = getAllContexts();
-  let current: TimelineEngine | null = null;
+  let current: TimelineEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
   const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])));
 
-  export function engine(): TimelineEngine | null {
+  export function engine(): TimelineEngine<R> | null {
     return current;
   }
 
@@ -51,8 +51,8 @@
     watch(
       () => ({ preset: props.preset, date: props.date }),
       (next) => {
-        if (next.preset !== applied.preset && next.preset !== undefined && next.preset !== view.preset) view.setPreset(next.preset);
-        if (next.date !== applied.date && next.date !== undefined && next.date !== view.date) view.setDate(next.date);
+        if (next.preset !== applied.preset && next.preset !== undefined && next.preset !== view.getPreset()) view.setPreset(next.preset);
+        if (next.date !== applied.date && next.date !== undefined && next.date !== view.getDate()) view.setDate(next.date);
         applied = next;
       },
     );

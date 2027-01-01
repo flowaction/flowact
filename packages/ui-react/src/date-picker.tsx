@@ -1,6 +1,7 @@
 'use client';
 
-import { DATE_PROPS, mountCalendar, mountDatePicker, splitControl, type CalendarProps, type DateHandle, type DatePickerProps, type DateState } from '@flowact/ui';
+import type { CalendarProps, DatePickerProps } from '@flowact/ui';
+import { DATE_PROPS, mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type Ref, useCallback, useEffect, useReducer, useRef } from 'react';
 
 /** `id` and `aria-*` go to the control, the rest to the element around it. */

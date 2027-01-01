@@ -153,6 +153,7 @@ if (changedCalendar(next, shown)) { hours.destroy(); createWorkCalendarEditor(co
 |---|---|
 | `createTimeEditor(container, options)` | Creates an editor and appends it to the end of `container`. Returns a `TimeEditor` |
 | `createRangeEditor(container, options)` | Creates the start and end inputs as a named group and appends it to the end of `container`. Returns a `TimeRangeEditor` |
+| `createPlainTimeEditor(container, options)`, `createPlainRangeEditor(container, options)` | The same two editors without the `picker` option, so a bundle holds neither the time list nor the clock. Everything else is the same |
 | `createDurationEditor(container, options)` | Creates one duration input and appends it to the end of `container`. Returns a `DurationEditor` |
 | `createRecurrenceEditor(container, options)` | Creates the recurrence rule inputs as a `fieldset` (legend `label`) and appends it to the end of `container`. Returns a `RecurrenceEditor`. Throws `RRuleError` if the given RRULE does not parse |
 | `changedValue(value, was)` | The value to write from a `read()` result. It is a value only when input is complete and differs from `was`, otherwise `undefined`. It compares a `TimeValue` by `wall` or `dateOnly`, a duration (minutes) as a number, a recurrence by RRULE string and exception date set, and a range by both ends |

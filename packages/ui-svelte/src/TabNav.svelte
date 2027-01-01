@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, type TabNavProps } from '@flowact/ui';
+  import type { TabNavProps } from '@flowact/ui';
+  import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs } from '@flowact/ui/internal';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import TabContent from './TabContent.svelte';

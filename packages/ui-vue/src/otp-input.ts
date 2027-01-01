@@ -1,4 +1,5 @@
-import { inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled, type FieldSize, type OtpInputProps } from '@flowact/ui';
+import type { FieldSize, OtpInputProps } from '@flowact/ui';
+import { inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled } from '@flowact/ui/internal';
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/vue/otp-input';
 import { defineComponent, h, type PropType } from 'vue';
 import { flag, formProps, given, useMounted } from './given.ts';
@@ -7,7 +8,7 @@ import { useStyle } from './item-icon.ts';
 const CSS = [OTP_INPUT_CSS];
 
 /** `id` and `aria-*` go to the input over the boxes, the rest to the element around them. */
-export const OtpInput = defineComponent({
+export const OtpInput = /* @__PURE__ */ defineComponent({
   name: 'FsOtpInput',
   inheritAttrs: false,
   props: {

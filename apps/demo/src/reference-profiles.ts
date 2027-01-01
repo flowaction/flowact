@@ -6,7 +6,7 @@
  * expected screen from this module in Node.
  */
 import type { FieldChange, Id, RecordField, RelationField, Scalar } from '@flowact/data';
-import type { ColumnDef, RankField } from '@flowact/kanban';
+import type { KanbanColumn, RankField } from '@flowact/kanban';
 import type { AssignmentField, Predecessor, WorkCalendar } from '@flowact/scheduling';
 import type { DurationField, TimeField, TimeValue } from '@flowact/time';
 import { icsFields, icsRelations, icsText, icsWriter, readIcs, type IcsComponent, type IcsRecord } from '@flowact/icalendar';
@@ -68,7 +68,7 @@ export interface DurationSpec<R> extends Spec<R> {
 }
 /** The Kanban column. Its id is the service's own value; `write` puts the whole service value back. */
 export interface ColumnSpec<R> extends Spec<R> {
-  readonly columns: readonly ColumnDef[];
+  readonly columns: readonly KanbanColumn[];
   read(r: R): Scalar;
   write(r: R, id: Scalar): R;
 }
@@ -148,7 +148,7 @@ function locateBy<R>(p: Pick<Profile<R>, 'times' | 'durations'>, why: readonly (
 
 // Jira: config.json says 8 hours a day, 5 days a week; issues.json names customfield_10300 "Start date".
 const jira = jiraIssueFields({ startField: 'customfield_10300', hoursPerDay: 8, daysPerWeek: 5 });
-const JIRA_STATUS: readonly ColumnDef[] = [
+const JIRA_STATUS: readonly KanbanColumn[] = [
   { id: '1', label: 'To Do' },
   { id: '3', label: 'In Progress' },
   { id: '4', label: 'In Review' },
@@ -348,7 +348,7 @@ const mondayProfile: Profile<MondayRecord> = {
 // Asana: tasks.json is the project's task list and subtasks.json the first task's subtasks, after it in the store. A
 // time is one of two keys (`due_on` or `due_at`), and the board column is the task's section in the project
 // (project.json lists them).
-const ASANA_SECTIONS: readonly ColumnDef[] = [
+const ASANA_SECTIONS: readonly KanbanColumn[] = [
   { id: '1208800000000011', label: 'Sourcing' },
   { id: '1208800000000012', label: 'Install' },
   { id: '1208800000000013', label: 'Done' },
@@ -436,7 +436,7 @@ const STATUS_OF: Readonly<Record<string, readonly string[]>> = {
   VEVENT: ['TENTATIVE', 'CONFIRMED', 'CANCELLED'],
   VTODO: ['NEEDS-ACTION', 'IN-PROCESS', 'COMPLETED', 'CANCELLED'],
 };
-const ICS_STATUS: readonly ColumnDef[] = [
+const ICS_STATUS: readonly KanbanColumn[] = [
   { id: null, label: 'No status' },
   { id: 'TENTATIVE', label: 'Tentative' },
   { id: 'CONFIRMED', label: 'Confirmed' },

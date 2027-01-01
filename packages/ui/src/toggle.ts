@@ -38,7 +38,7 @@ export interface ToggleGroupProps<Icon = string> {
   emptiable?: boolean;
   orientation?: 'horizontal' | 'vertical';
   /** Steps of 4 px between the toggles. 0 attaches them. */
-  spacing?: 0 | 1 | 2 | 3 | 4;
+  gap?: 0 | 1 | 2 | 3 | 4;
   /** `segmented` draws them as one control. */
   variant?: ToggleVariant | 'segmented';
   size?: ToggleSize;
@@ -52,7 +52,7 @@ export interface ToggleGroupProps<Icon = string> {
 const OWN_CSS =
   '.fs-toggle[aria-pressed="true"]{--_shadow:inset 0 0 0 1px color-mix(in oklab,var(--fs-selected-fg) 55%,transparent)}.fs-toggle[aria-disabled="true"]{opacity:.5;cursor:not-allowed}.fs-toggle[aria-disabled="true"]::before{display:none}' +
   '.fs-toggles{display:inline-flex;flex-wrap:wrap;max-width:100%}.fs-toggles[data-orientation="vertical"]{flex-direction:column;align-items:stretch}' +
-  [1, 2, 3, 4].map((n) => `.fs-toggles[data-spacing="${n}"]{gap:${n * 4}px}`).join('') +
+  [1, 2, 3, 4].map((n) => `.fs-toggles[data-gap="${n}"]{gap:${n * 4}px}`).join('') +
   '.fs-group > .fs-toggle[aria-pressed="true"]{z-index:1}.fs-seg.fs-toggles{--_h:var(--fs-control-md);height:auto}.fs-toolbar .fs-seg.fs-toggles{--_h:var(--fs-control-sm)}.fs-seg.fs-toggles[data-size="sm"]{--_h:var(--fs-control-sm)}.fs-seg.fs-toggles[data-size="lg"]{--_h:var(--fs-control-lg)}.fs-seg.fs-toggles > .fs-seg-item{height:calc(var(--_h) - 2 * var(--fs-seg-pad) - 2px)}.fs-seg[data-orientation="vertical"]{height:auto}.fs-seg[data-orientation="vertical"] > .fs-seg-item{height:calc(var(--fs-control-md) - 2 * var(--fs-seg-pad))}' +
   '.fs-seg-item.fs-toggle[aria-pressed="true"]{font-weight:600}';
 
@@ -66,13 +66,13 @@ export const toggleAttrs = (props: Pick<ToggleProps, 'variant' | 'size' | 'label
   ...(props.label !== undefined && { 'aria-label': props.label, 'data-icon': true as const }),
 });
 
-type Group = Pick<ToggleGroupProps, 'variant' | 'size' | 'spacing' | 'iconOnly' | 'label'>;
+type Group = Pick<ToggleGroupProps, 'variant' | 'size' | 'gap' | 'iconOnly' | 'label'>;
 
-export const toggleGroupClass = (props: Group): string => `fs-toggles${props.variant === 'segmented' ? ' fs-seg' : props.spacing ? '' : ' fs-group'}`;
+export const toggleGroupClass = (props: Group): string => `fs-toggles${props.variant === 'segmented' ? ' fs-seg' : props.gap ? '' : ' fs-group'}`;
 export const toggleGroupAttrs = (props: Group): Attrs => ({
   'aria-label': props.label,
   'data-size': props.size === 'md' ? undefined : props.size,
-  'data-spacing': props.spacing && props.variant !== 'segmented' ? String(props.spacing) : undefined,
+  'data-gap': props.gap && props.variant !== 'segmented' ? String(props.gap) : undefined,
 });
 
 export const toggleItemClass = (props: Group): string => (props.variant === 'segmented' ? 'fs-seg-item fs-toggle' : TOGGLE_CLASS);

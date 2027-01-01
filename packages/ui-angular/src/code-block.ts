@@ -1,4 +1,5 @@
-import { adoptWith, CODE_BLOCK_STYLE, codeView, fitCode, type CodeBlockMessages, type CodeLines, type CodeToken } from '@flowact/ui';
+import type { CodeBlockMessages, CodeLines, CodeToken } from '@flowact/ui';
+import { adoptWith, CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, booleanAttribute, Component, computed, Directive, effect, ElementRef, inject, input, numberAttribute, Renderer2, viewChild } from '@angular/core';
 import { FsAttrs } from './attrs.ts';

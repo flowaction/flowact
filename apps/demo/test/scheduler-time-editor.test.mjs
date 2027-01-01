@@ -488,11 +488,11 @@ test('"This and following events" on a VTIMEZONE-only TZID series ends it with a
   await tab.done();
 });
 
-test("the default editor's date grid shows the scheduler's locale, calendarSystem and weekStart, a Weekday or 'MO' by default, and a pick saves the same time in any of them", { skip }, async () => {
+test("the default editor's date grid shows the scheduler's locale, calendarSystem and weekStart, Monday by default, and a pick saves the same time in any of them", { skip }, async () => {
   const at = (day, hour) => Date.UTC(2026, 2, day, hour);
   let saved;
   for (const [i, { search, locale, calendar }] of HOSTS.entries()) {
-    const [weekStart, day] = [['', 1], ['&weekStart=SU', 0], ['&weekStart=WE', 3]][i];
+    const [weekStart, day] = [['', 1], ['&weekStart=0', 0], ['&weekStart=3', 3]][i];
     const name = search + weekStart;
     const tab = await open(epoch + name);
     await edit(tab, `.fs-sched-ev[data-key="ana@${at(16, 13)}"]`);
@@ -523,7 +523,7 @@ test('the grid view shows its date cells and editor date grid in the scheduler l
   const at = (day, hour) => Date.UTC(2026, 2, day, hour);
   let saved;
   for (const [i, { search, locale, calendar }] of HOSTS.entries()) {
-    const [weekStart, day] = [['', 1], ['&weekStart=SU', 0], ['&weekStart=WE', 3]][i];
+    const [weekStart, day] = [['', 1], ['&weekStart=0', 0], ['&weekStart=3', 3]][i];
     const name = `${search}${weekStart}&grid`;
     const tab = await open(epoch + name);
     await tab.click('.fs-sched-bar [data-view=grid]');
@@ -566,7 +566,7 @@ test('the scheduler grid view without locale options shows ISO dates', { skip },
 test('the event editor repeat UNTIL date grid follows the scheduler locale, calendarSystem, and weekStart', { skip }, async () => {
   let saved;
   for (const [i, { search, locale, calendar }] of HOSTS.entries()) {
-    const [weekStart, day] = [['', 1], ['&weekStart=SU', 0], ['&weekStart=WE', 3]][i];
+    const [weekStart, day] = [['', 1], ['&weekStart=0', 0], ['&weekStart=3', 3]][i];
     const name = search + weekStart;
     const tab = await open(ics + name);
     await edit(tab, WEEKLY);

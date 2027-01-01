@@ -1,20 +1,12 @@
-export type { RowFactory, RowView, VirtualList, VirtualListOptions } from './virtual-list.ts';
+// What an app may import: the values and types the README lists. A name is in one entry only. What the views share is in internal.ts.
 export { createVirtualList } from './virtual-list.ts';
-export type { EdgeScroll } from './auto-scroll.ts';
-export { edgeScroll } from './auto-scroll.ts';
-export { announce, placeInOrder } from './a11y.ts';
-export { activeIn, rootOf } from './focus.ts';
-export { holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX } from './long-press.ts';
+export type { RowFactory, RowView, VirtualList, VirtualListOptions } from './virtual-list.ts';
+export { evenKeys, isOrderKey, keyBetween, keysBetween } from './order-key.ts';
 export type { RankField, RankOrder } from './order-key.ts';
-export { evenKeys, isOrderKey, keyBetween, keysBetween, ORDER_KEYS, ranksBetween } from './order-key.ts';
-export { reportFault } from './report.ts';
+export { printPages, toPng, toSvgElement } from './output.ts';
 export type { PngOptions } from './output.ts';
-export { paintedColor, printPages, sceneColor, screenTextWidth, toPng, toSvgElement } from './output.ts';
-export { adoptStyle } from './style.ts';
-export type { Tooltip, TooltipAnchor, TooltipFactory, TooltipHost, TooltipTarget, TooltipView } from './tooltip.ts';
-export { createTooltip, placeTooltip } from './tooltip.ts';
-export { THEME_CHANGE, onThemeChange, readDensity } from './theme.ts';
-export type { DragItem, DropIn, DropZone } from './drag-in.ts';
-export { dragSource, dropZone } from './drag-in.ts';
-export { watchMenu } from './menu.ts';
+export type { TooltipFactory, TooltipView } from './tooltip.ts';
+export { onThemeChange, readDensity, THEME_CHANGE } from './theme.ts';
+export { dragSource } from './drag-in.ts';
+export type { DragItem, DropIn } from './drag-in.ts';
 export type { DropPlace, DropQuery, MenuInfo, OpenInfo, OpenPart, ReadOnly, SelectionChange } from './view.ts';

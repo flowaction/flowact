@@ -55,14 +55,14 @@ import { MONTHS } from './ui-parts-tree.ts';
           <span fsBadge tone="warning">warning</span>
           <span fsBadge tone="danger">danger</span>
           <span fsBadge tone="info">info</span>
-          <span fsBadge tone="success" look="outline">success</span>
-          <span fsBadge tone="warning" look="outline">warning</span>
-          <span fsBadge tone="danger" look="outline">danger</span>
-          <span fsBadge tone="info" look="outline">info</span>
-          <span fsBadge tone="success" look="solid" size="sm">success</span>
-          <span fsBadge tone="warning" look="solid" size="sm">warning</span>
-          <span fsBadge tone="danger" look="solid" size="sm">danger</span>
-          <span fsBadge tone="info" look="solid" size="sm">info</span>
+          <span fsBadge tone="success" variant="outline">success</span>
+          <span fsBadge tone="warning" variant="outline">warning</span>
+          <span fsBadge tone="danger" variant="outline">danger</span>
+          <span fsBadge tone="info" variant="outline">info</span>
+          <span fsBadge tone="success" variant="solid" size="sm">success</span>
+          <span fsBadge tone="warning" variant="solid" size="sm">warning</span>
+          <span fsBadge tone="danger" variant="solid" size="sm">danger</span>
+          <span fsBadge tone="info" variant="solid" size="sm">info</span>
         </div>
         <div fsSeparator>or</div>
         <div fsColumns [columns]="{'base':1,'md':2}" [gap]="4">

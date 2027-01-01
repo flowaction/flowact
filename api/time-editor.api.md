@@ -360,6 +360,10 @@ export declare function createDurationEditor(container: HTMLElement, options: Du
 
 export declare function createInlineDateGrid(container: HTMLElement, options: InlineDateGridOptions): InlineDateGrid;
 
+export declare function createPlainRangeEditor(container: HTMLElement, options: Omit<TimeRangeEditorOptions, 'picker'>): TimeRangeEditor;
+
+export declare function createPlainTimeEditor(container: HTMLElement, options: Omit<TimeEditorOptions, 'picker'>): TimeEditor;
+
 export declare function createRangeEditor(container: HTMLElement, options: TimeRangeEditorOptions): TimeRangeEditor;
 
 export declare function createRecurrenceEditor(container: HTMLElement, options: RecurrenceEditorOptions): RecurrenceEditor;

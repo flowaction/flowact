@@ -1,4 +1,5 @@
-import { adoptWith, mountCheck, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type Attrs, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { mountCheck, type Attrs, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { adoptWith, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/angular/toggle';
 import { FsAttrs } from './attrs.ts';
@@ -53,7 +54,7 @@ export class ToggleGroup extends FormValue {
   readonly multiple = input(false, { transform: booleanAttribute });
   readonly emptiable = input(true, { transform: booleanAttribute });
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
-  readonly spacing = input<ToggleGroupProps['spacing']>();
+  readonly gap = input<ToggleGroupProps['gap']>();
   readonly variant = input<ToggleGroupProps['variant']>();
   readonly size = input<ToggleSize>();
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -62,7 +63,7 @@ export class ToggleGroup extends FormValue {
   readonly aria = input<Attrs>({});
   readonly valueChange = output<string[]>();
   protected readonly now = this.filled(this.value, () => NONE);
-  private readonly look = computed(() => ({ label: this.label(), iconOnly: this.iconOnly(), ...given({ variant: this.variant(), size: this.size(), spacing: this.spacing() }) }));
+  private readonly look = computed(() => ({ label: this.label(), iconOnly: this.iconOnly(), ...given({ variant: this.variant(), size: this.size(), gap: this.gap() }) }));
   protected readonly css = computed(() => toggleGroupClass(this.look()));
   protected readonly attrs = computed<Attrs>(() => ({ ...this.marked(this.aria()), ...toggleGroupAttrs(this.look()) }));
   protected readonly itemCss = computed(() => toggleItemClass(this.look()));

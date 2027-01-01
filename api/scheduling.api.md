@@ -215,7 +215,7 @@ export type LevelRefusal = {
     readonly resources: readonly Id[];
 } | {
     readonly kind: 'schedule';
-    readonly reason: Refusal;
+    readonly refusal: Refusal;
 };
 
 export interface LevelRequest<R> {
@@ -356,8 +356,8 @@ export interface ScheduleLink<Id, LinkId> {
 
 export declare class ScheduleRefusal extends Error {
     readonly code = "refused";
-    readonly reason: Refusal;
-    constructor(reason: Refusal);
+    readonly refusal: Refusal;
+    constructor(refusal: Refusal);
 }
 
 export type ScheduleResult<Id, LinkId> = {

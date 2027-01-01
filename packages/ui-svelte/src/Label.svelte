@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { adoptWith, LABEL_CSS } from '@flowact/ui';
+  import { adoptWith, LABEL_CSS } from '@flowact/ui/internal';
   import { Label } from '@ui-sdk/svelte/label';
   import type { Snippet } from 'svelte';
   import type { HTMLLabelAttributes } from 'svelte/elements';

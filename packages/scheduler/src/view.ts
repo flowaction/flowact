@@ -4,18 +4,19 @@
  * through editOccurrence after a scope dialog; every commit is one store transaction.
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip } from '@flowact/dom/internal';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
 import { AmbiguousTimeError, dateText, type DateFields, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { assignmentLanes, cellsIn, dragStep, IDLE, nonWorkingRuns, timeAt, timeScale, xOf, type DragConfig, type DragState, type ItemPreview, type LaneField, type TickCell, type TimeScale, type UnitStep } from '@flowact/timeline';
-import { applyPatch, deleteOccurrence, editOccurrence, type EditRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
+import { applyPatch, deleteOccurrence, editOccurrence, type SchedulerRefusal, type EditScope, type EventWriter, type PatchOp } from './edit.ts';
 import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, type EventEditorContext, type EventEditorFactory } from './editor.ts';
-import { eventBuffers, heldAround, heldSpan, inWindow, occurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
+import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
 import type { SchedulerGridView } from './grid-view.ts';
-import { agenda, calendarCell, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, weekdayNumber, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
+import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
 import { drawsBuffers, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerView } from './nav.ts';
@@ -284,13 +285,13 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly views?: readonly SchedulerView[];
   /** A wall time inside the range to show. Default: now. */
   readonly date?: WallTime;
-  /** Default 'MO'. */
-  readonly weekStart?: Weekday;
+  /** First day of a week, 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
+  readonly weekStart?: number;
   /**
-   * Weekdays the week, month and period views leave out, as `['SA', 'SU']` for a work week. An event on hidden days is drawn on
-   * the shown days it covers only, and keyboard steps skip hidden days. At least one weekday stays shown.
+   * Weekdays the week, month and period views leave out, 0 Sunday to 6 Saturday, as `[0, 6]` for a work week. An event on hidden days is drawn on
+   * the shown days it covers only, and keyboard steps skip hidden days. At least one weekday stays shown, and another value throws RangeError.
    */
-  readonly hiddenWeekdays?: readonly Weekday[];
+  readonly hiddenWeekdays?: readonly number[];
   /** The days the `period` view shows for a date, drawn as a time grid. Without it, there is no `period` view. */
   readonly period?: SchedulerPeriod;
   /**
@@ -394,7 +395,7 @@ export interface SchedulerOptions<R, U = unknown> {
   /**
    * Draws the built-in toolbar. Default true. False leaves out its navigation, view, group, and New event controls, for
    * an app that draws its own with its UI kit and drives the scheduler through `today`, `previous`, `next`, `setView`,
-   * `setDate`, `createEvent` and `rangeTitle`. The range title stays in the DOM as the grid's accessible name, hidden
+   * `setDate`, `createEvent` and `getRangeTitle()`. The range title stays in the DOM as the grid's accessible name, hidden
    * from the screen, and the loading, error and Retry line still shows: no option replaces it. Read when the scheduler
    * is created.
    */
@@ -483,15 +484,15 @@ export interface EventRange {
   readonly allDay: boolean;
 }
 
-export interface Scheduler {
-  readonly view: SchedulerView;
-  readonly date: WallTime;
-  readonly range: WallRange;
+export interface Scheduler<R = unknown> {
+  getView(): SchedulerView;
+  getDate(): WallTime;
+  getRange(): WallRange;
   /**
    * The toolbar's range title as it reads now, such as `March 2026`: what an app that hides the toolbar draws in its
    * own. Read it again after each call that moves the view or the date, which it follows at once.
    */
-  readonly rangeTitle: string;
+  getRangeTitle(): string;
   /**
    * Draws the scheduler again from the options it has, keeping its scroll, selection, focus and an open editor: what
    * an app whose `title`, `blocked` or `eventContent` now answers differently needs. `blocked` is asked again.
@@ -515,7 +516,7 @@ export interface Scheduler {
    * filter hides ends without a write and says `messages.moveCancelled`. The selection is left alone: a record the
    * filter hides stays selected and comes back marked.
    */
-  setFilter<T>(filter: ((record: T) => boolean) | undefined): void;
+  setFilter(filter: ((record: R) => boolean) | undefined): void;
   /** The selected records, as the scheduler holds them: what the last `onSelectionChange` reported, or what was applied. */
   getSelection(): readonly Id[];
   /**
@@ -1022,7 +1023,7 @@ function clipboardEvents(text: string): readonly Copied[] {
   return out;
 }
 
-export function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler {
+export function createScheduler<R, U = unknown>(container: HTMLElement, options: SchedulerOptions<R, U>): Scheduler<R> {
   const doc = container.ownerDocument;
   const win = doc.defaultView as Window;
   adoptStyle(doc.documentElement, TOKENS_CSS);
@@ -1062,7 +1063,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** One calendar for text and month and year boundaries: the option, else the locale's default; Gregorian ones are undefined. */
   const textCalendar = options.calendarSystem ?? dateText(options, {}).resolvedOptions().calendar;
   const calendarSystem = textCalendar === 'gregory' || textCalendar === 'iso8601' ? undefined : textCalendar;
-  const rangeOptions = { weekStart: options.weekStart ?? 'MO', agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
   const zone = options.zone ?? localZone();
   const source: EventSource<R> = { records: store, fields, zone };
   /** Whether any event can hold time around itself, so the strip views read a wider window. */
@@ -1280,7 +1281,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    * Records the ops add are not put in the overlay: nothing here can read back the id the writer gave one, and no
    * member can be a record this edit is creating.
    */
-  function groupOps(members: readonly Occurrence[], of: (over: EventSource<R>, m: Occurrence) => readonly PatchOp<R>[] | EditRefusal): { readonly ops: PatchOp<R>[]; readonly done: Occurrence[] } | EditRefusal {
+  function groupOps(members: readonly Occurrence[], of: (over: EventSource<R>, m: Occurrence) => readonly PatchOp<R>[] | SchedulerRefusal): { readonly ops: PatchOp<R>[]; readonly done: Occurrence[] } | SchedulerRefusal {
     const changed = new Map<Id, R | undefined>();
     const over: EventSource<R> = {
       ...source,
@@ -1294,7 +1295,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     for (const m of members) {
       if (changed.has(m.id)) continue;
       const got = of(over, m);
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       for (const o of got) {
         ops.push(o);
         if (o.op === 'remove') changed.set(o.id, undefined);
@@ -1330,7 +1331,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   function bookings(w: WallRange, except?: ReadonlySet<string>): Map<Id, LoadItem[]> {
     const out = new Map<Id, LoadItem[]>();
     // An event outside `w` can still hold time inside it through its buffer, so the window takes the held spans.
-    for (const o of occurrences(source, w, { held: true })) {
+    for (const o of eventOccurrences(source, w, { held: true })) {
       if (except?.has(keyOf(o))) continue;
       const r = store.get(o.id);
       if (r === undefined) continue;
@@ -2464,13 +2465,13 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       zone,
       label: titleEl.textContent ?? '',
       columnState: gridState,
-      timeMessages: options.timeEditorMessages,
+      timeEditorMessages: options.timeEditorMessages,
       dateGrid: options.dateGrid,
       segmentedInput: options.segmentedInput,
       locale: options.locale,
       hourCycle: options.hourCycle,
       calendarSystem: options.calendarSystem,
-      weekStart: weekdayNumber(rangeOptions.weekStart),
+      weekStart: rangeOptions.weekStart,
     });
     drawnGrid = { grid, box, from: range.from, changed: () => changed() };
     return box;
@@ -3071,7 +3072,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     // A view that draws strips is also given the events the window holds through a buffer alone. They have no box of
     // their own, so they stay out of `occs`, and with it out of `byKey`, the counts, the lists and the day cells.
     const held = buffered && drawsBuffers(view);
-    const all = occurrences(source, range, { held });
+    const all = eventOccurrences(source, range, { held });
     const list = hiddenGroups.size || member || filter ? all.filter(shows) : all;
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
@@ -4437,8 +4438,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const touched = (o: Occurrence): boolean => next.has(o.id) || (o.instance !== undefined && next.has(o.instance.series));
     const at = (o: Occurrence): string => `${o.start}/${o.end}`;
     const had = new Map<string, number>();
-    for (const o of occurrences(source, range)) if (touched(o)) had.set(at(o), (had.get(at(o)) ?? 0) + 1);
-    for (const o of occurrences({ ...source, records }, range)) {
+    for (const o of eventOccurrences(source, range)) if (touched(o)) had.set(at(o), (had.get(at(o)) ?? 0) + 1);
+    for (const o of eventOccurrences({ ...source, records }, range)) {
       if (!touched(o) || o.allDay) continue;
       const n = had.get(at(o)) ?? 0;
       if (n) had.set(at(o), n - 1);
@@ -4450,8 +4451,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     return undefined;
   }
   /** A scope choice's writes, or why they are refused: an instance in the shown range would land in a blocked span. */
-  const unblocked = (ops: PatchOp<R>[] | EditRefusal): PatchOp<R>[] | EditRefusal | string => {
-    const block = 'refused' in ops ? undefined : blockedAfter(ops);
+  const unblocked = (ops: PatchOp<R>[] | SchedulerRefusal): PatchOp<R>[] | SchedulerRefusal | string => {
+    const block = 'kind' in ops ? undefined : blockedAfter(ops);
     return block ? msgs.blocked(when(block.from, block.to, false)) : ops;
   };
 
@@ -4535,12 +4536,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       announce(refusedText(label));
     };
     /** Every member's move under one scope, which only the ones that repeat read; the first refusal refuses the group. */
-    const under = (scope: EditScope): PatchOp<R>[] | EditRefusal => {
+    const under = (scope: EditScope): PatchOp<R>[] | SchedulerRefusal => {
       const got = groupOps(
         places.map((at) => at.occ),
         (over, m) => editOccurrence(over, writer, m, m.instance ? scope : 'this', changeOf(places.find((at) => at.occ === m)!)),
       );
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       went = got.done;
       return got.ops;
     };
@@ -4555,21 +4556,21 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       return;
     }
     settle();
-    let ops: PatchOp<R>[] | EditRefusal;
+    let ops: PatchOp<R>[] | SchedulerRefusal;
     try {
       ops = under('this');
     } catch (err) {
       return announce(timeRefusal(err));
     }
-    if (!('refused' in ops)) commit(ops);
+    if (!('kind' in ops)) commit(ops);
   }
 
   /**
    * Asks which instances of recurring `o` a change applies to. `ops` gives a choice's writes, or refuses the choice by an
-   * `EditRefusal` or the text to say, which keeps the dialog open with the reason; `commit` gets the writes. `cancel` runs
+   * `SchedulerRefusal` or the text to say, which keeps the dialog open with the reason; `commit` gets the writes. `cancel` runs
    * when it closes without them.
    */
-  function askScope(o: Occurrence, action: 'edit' | 'delete', ops: (scope: EditScope) => readonly PatchOp<R>[] | EditRefusal | string, commit: (ops: readonly PatchOp<R>[]) => void, cancel: () => void, scopes = SCOPES): void {
+  function askScope(o: Occurrence, action: 'edit' | 'delete', ops: (scope: EditScope) => readonly PatchOp<R>[] | SchedulerRefusal | string, commit: (ops: readonly PatchOp<R>[]) => void, cancel: () => void, scopes = SCOPES): void {
     const heading = el('h2', 'fs-card-title', msgs.recurring(action));
     heading.id = `${titleEl.id}-dialog`;
     dialog.setAttribute('aria-labelledby', heading.id);
@@ -4592,8 +4593,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
             alert.textContent = result;
             return;
           }
-          if ('refused' in result) {
-            alert.textContent = (result.refused === 'rdate' ? msgs.rdateRefused : msgs.scopeRefused)(label);
+          if ('kind' in result) {
+            alert.textContent = (result.kind === 'rdate' ? msgs.rdateRefused : msgs.scopeRefused)(label);
             return;
           }
           settled = true;
@@ -4644,9 +4645,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const carried = (m: Occurrence): boolean => m.instance !== undefined && m.instance.series !== m.id && members.some((k) => k.id === m.instance?.series);
     const ordered = [...members.filter((m) => !carried(m)), ...members.filter(carried)];
     /** Every member's delete under one scope, which only the ones that repeat read. */
-    const under = (scope: EditScope): PatchOp<R>[] | EditRefusal => {
+    const under = (scope: EditScope): PatchOp<R>[] | SchedulerRefusal => {
       const got = groupOps(ordered, (over, m) => deleteOccurrence(over, writer, m, m.instance ? scope : 'this'));
-      if ('refused' in got) return got;
+      if ('kind' in got) return got;
       went = got.done;
       return got.ops;
     };
@@ -4752,13 +4753,13 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       series: ruleOf(ctx.occurrence, own),
       calendar: calendarOf(own),
       messages: msgs,
-      timeMessages: options.timeEditorMessages,
+      timeEditorMessages: options.timeEditorMessages,
       dateGrid: options.dateGrid,
       segmentedInput: options.segmentedInput,
       locale: options.locale,
       hourCycle: options.hourCycle,
       calendarSystem: options.calendarSystem,
-      weekStart: weekdayNumber(rangeOptions.weekStart),
+      weekStart: rangeOptions.weekStart,
       places: editorPlaces(ctx.occurrence, ctx.record),
       write: (w) => times.write(ctx.record, w, writer),
     });
@@ -5038,29 +5039,19 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     render();
   }
 
-  const api: Scheduler = {
+  const api: Scheduler<R> = {
     update() {
       blockMemo = null;
       render();
     },
-    get view() {
-      return view;
-    },
-    get date() {
-      return date;
-    },
-    get range() {
-      return range;
-    },
-    get rangeTitle() {
-      return titleEl.textContent ?? '';
-    },
+    getView: () => view,
+    getDate: () => date,
+    getRange: () => range,
+    getRangeTitle: () => titleEl.textContent ?? '',
     setView: (v) => navigate(date, v),
     setDate: (d) => navigate(d),
     setCalendars,
-    setFilter(given) {
-      // The scheduler's type does not name its record type, as its other methods take none.
-      const next = given as typeof filter;
+    setFilter(next) {
       if (next === filter) return;
       filter = next;
       // No cancel here: the filter moves no time and no row, so a drag or keyboard move whose event the new filter

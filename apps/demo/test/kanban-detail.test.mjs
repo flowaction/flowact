@@ -216,7 +216,7 @@ test('a pointer drop outside the open cells, on a header or a collapsed column, 
   await page.click('button[aria-label="Collapse column Ready"]');
   await drag(page, 2, ...(await centre(page, laneCell('Ready', 'alpha'))));
   assert.equal(await live(page), 'Move cancelled.');
-  assert.deepEqual(await takeEvents(page), [['collapseChange', { kind: 'column', id: 'ready', collapsed: true }], ['dragStart', { ids: [2], via: 'pointer' }], ['dragCancel', { ids: [2], via: 'pointer' }]]);
+  assert.deepEqual(await takeEvents(page), [['collapsedChange', { columns: ['ready'], lanes: [] }], ['dragStart', { ids: [2], via: 'pointer' }], ['dragCancel', { ids: [2], via: 'pointer' }]]);
   assert.equal(await version(page), v);
   assert.deepEqual(await place(page, 2), ['backlog', 'alpha']);
   assert.ok((await page.$('.fs-kb-slot')) === null);
@@ -250,7 +250,7 @@ test('holding a pointer drag at the bottom edge of a cell scrolls it, and the dr
   assert.ok(frames <= 1, `a drag held away from the edge asks for no frame each frame (${frames} in 300 ms)`);
   assert.ok(await page.$(`${sel} .fs-kb-slot`), 'the placeholder follows into the scrolled cell');
   await page.mouse.up();
-  const index = await page.evaluate(() => window.kanban.board.cell('backlog', 'alpha').ids.indexOf(1));
+  const index = await page.evaluate(() => window.kanban.getBoard().cell('backlog', 'alpha').ids.indexOf(1));
   assert.deepEqual(await place(page, 1), ['backlog', 'alpha']);
   assert.ok(index > 5, `card 1 dropped deep in the cell, at index ${index}`);
   assert.equal(await page.getAttribute('.fs-kb-card[data-id="1"]', 'aria-posinset'), String(index + 1), 'the dropped card is mounted at its new position');
@@ -300,7 +300,7 @@ test('one cell of 10,000 cards: at most 100 card elements, End and Home reach bo
   assert.equal(await live(page), 'To do, position 1 of 10000.');
   await page.keyboard.press('Space');
   assert.equal(await live(page), 'Dropped Task 10000 in To do, position 1 of 10000.');
-  assert.deepEqual(await page.evaluate(() => window.kanban.board.cell('todo').ids.slice(0, 2)), [10000, 1]);
+  assert.deepEqual(await page.evaluate(() => window.kanban.getBoard().cell('todo').ids.slice(0, 2)), [10000, 1]);
   assert.equal(await page.getAttribute('.fs-kb-card[data-id="10000"]', 'aria-posinset'), '1');
   assert.equal(await active(page), '10000');
   assert.deepEqual(page.errors, []);
@@ -351,7 +351,7 @@ test('a lane made from a value outside the lane definitions is shown, announced 
   assert.equal(await active(page), '2');
   assert.deepEqual(await takeEvents(page), [
     ['dragStart', { ids: [2], via: 'keyboard' }],
-    ['moveRefused', { ids: [2], via: 'keyboard', to: { column: 'backlog', lane: 'omega', index: 0 }, refusal: { reason: 'unknown-lane', lane: 'omega' } }],
+    ['moveRefused', { ids: [2], via: 'keyboard', to: { column: 'backlog', lane: 'omega', index: 0 }, refusal: { kind: 'unknown-lane', lane: 'omega' } }],
   ]);
   assert.deepEqual(page.errors, []);
   await page.close();

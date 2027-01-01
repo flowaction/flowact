@@ -48,7 +48,7 @@
           maxSize={2_000_000}
           variant="button"
           list={false}
-          hint="Up to 2 MB"
+          description="Up to 2 MB"
           onChange={(files) => pick(files.at(-1))}
         />
         <Field label="Name" required>
