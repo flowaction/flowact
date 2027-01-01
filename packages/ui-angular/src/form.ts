@@ -1,4 +1,4 @@
-import type { FormErrors, FormProps, FormValues, StandardSchema } from '@flowact/ui';
+import type { FormErrors, FormLink, FormProps, FormValues, StandardSchema } from '@flowact/ui';
 import { FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, Component, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
 import { given } from './part.ts';
@@ -30,13 +30,15 @@ export class Form<Output = FormValues> {
   readonly errors = input<FormErrors>();
   readonly validateOn = input<FormProps['validateOn']>();
   readonly onSubmit = input<FormProps<Output>['onSubmit']>();
+  /** What `useForm` gave: it then knows which fields were changed and visited, and the rows of a repeated part. */
+  readonly form = input<FormLink>();
   readonly busyChange = output<boolean>();
   protected readonly state = signal(FORM_START);
 
   constructor() {
     const form = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
     const read = (): FormProps<Output> =>
-      given({ schema: this.schema(), errors: this.errors(), validateOn: this.validateOn(), onSubmit: this.onSubmit(), onBusyChange: (busy: boolean) => this.busyChange.emit(busy) }) as FormProps<Output>;
+      given({ schema: this.schema(), errors: this.errors(), validateOn: this.validateOn(), onSubmit: this.onSubmit(), form: this.form(), onBusyChange: (busy: boolean) => this.busyChange.emit(busy) }) as FormProps<Output>;
     let mounted: Mounted | undefined;
     afterNextRender(() => (mounted = mountForm<Output>(form, read, (state) => this.state.set(state))));
     afterRenderEffect(() => {

@@ -1,4 +1,4 @@
-import type { FormErrors, FormProps, FormValues, StandardSchema } from '@flowact/ui';
+import type { FormErrors, FormLink, FormProps, FormValues, StandardSchema } from '@flowact/ui';
 import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, type SlotsType, shallowRef, watch } from 'vue';
 
@@ -26,6 +26,7 @@ export const Form = /* @__PURE__ */ defineComponent(
       errors: { type: Object as PropType<FormErrors> },
       validateOn: { type: String as PropType<'submit' | 'blur' | 'change'> },
       onSubmit: { type: Function as PropType<never> },
+      form: { type: Object as PropType<FormLink> },
       onBusyChange: { type: Function as PropType<(busy: boolean) => void> },
     } as never,
     slots: Object as SlotsType<{ default?: (state: { busy: boolean }) => unknown }>,

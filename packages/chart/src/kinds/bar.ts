@@ -43,10 +43,10 @@ export interface RangeBarOptions<R> extends Omit<BarOptions<R>, 'value' | 'stack
 }
 
 type Row = Record<string, unknown>;
-type Options = BarOptions<Row> | RangeBarOptions<Row>;
+export type Options = BarOptions<Row> | RangeBarOptions<Row>;
 const isRange = (o: Options): o is RangeBarOptions<Row> => 'start' in o;
 
-interface BarSeries {
+export interface BarSeries {
   readonly spec: Spec<Options>;
   readonly band: AxisInfo;
   readonly value: AxisInfo;
@@ -89,7 +89,7 @@ const CORNERS: Readonly<Record<BarEnd | 'all', readonly [boolean, boolean, boole
   left: [true, false, false, true],
   all: [true, true, true, true],
 };
-const OPPOSITE: Readonly<Record<BarEnd, BarEnd>> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+export const OPPOSITE: Readonly<Record<BarEnd, BarEnd>> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 
 /** The half of `box` by its `end` edge. */
 function half(box: Box, end: BarEnd): Box {
@@ -110,7 +110,7 @@ interface Geometry {
 }
 
 /** Where `s` draws: each bar in its slot of its category's band, from its base to its value end on the value axis. */
-function geometry(s: BarSeries, f: Frame): Geometry {
+export function geometry(s: BarSeries, f: Frame): Geometry {
   const bs = s.horizontal ? f.y(s.band.id) : f.x(s.band.id);
   const vs = s.horizontal ? f.x(s.value.id) : f.y(s.value.id);
   if (bs.type !== 'band' || !numericScale(vs)) throw new TypeError('bar axes changed after prepare');
@@ -194,7 +194,7 @@ function readSeries(spec: Spec<Options>, rows: readonly unknown[], ctx: Paramete
   return { spec, band, value, horizontal, range: isRange(o), at, cells, rows: from, bandKey: `${horizontal ? 'y' : 'x'} ${band.id}` };
 }
 
-const BAR: Kind<Options, BarSeries> = {
+export const BAR: Kind<Options, BarSeries> = {
   name: 'bar',
   coords: 'cartesian',
   hit: 'shape',

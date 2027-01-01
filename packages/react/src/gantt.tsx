@@ -9,8 +9,10 @@
  * `renderBar`, and the description box from `renderTooltip`, render through portals, inside the caller's React tree.
  */
 import type { TooltipFactory } from '@flowact/dom';
-import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttOptions, type GanttTooltipContext } from '@flowact/gantt';
+import { ganttFirstView } from '@flowact/first-view';
+import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttOptions, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
 import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { hostContent } from './first-view.ts';
 import { cellColumns, type GridColumn } from './grid.tsx';
 import { GANTT, given, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
@@ -22,6 +24,10 @@ export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barCon
   readonly renderBar?: (ctx: BarContentContext<R>) => ReactNode;
   /** Draws the description box of the bar the pointer rests on or the keyboard focuses. Whether it is set is read when the Gantt is created. */
   readonly renderTooltip?: (ctx: GanttTooltipContext<R>) => ReactNode;
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<GanttEngine<R>>;
@@ -44,7 +50,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
   const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
-    const { renderBar, renderTooltip, className: _c, style: _s, ref: _r, ...options } = latest.current;
+    const { renderBar, renderTooltip, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
     const barContent: BarContentFactory<R> = (el, ctx) => {
       const show = (c: BarContentContext<R>): void => portals.set(el, () => latest.current.renderBar?.(c));
       show(ctx);
@@ -104,8 +110,9 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
   });
 
   return (
-    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+    <>
+      <div ref={host} className={props.className} style={{ height: '100%', ...props.style }} {...hostContent(props.firstView, () => ganttFirstView(props, props.firstView))} />
       {portals.nodes()}
-    </div>
+    </>
   );
 }

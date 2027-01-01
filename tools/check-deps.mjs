@@ -27,8 +27,12 @@ const SRC_EXT = /\.(?:[cm]?[jt]sx?|svelte)$/;
 const SINK = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment|dangerouslySetInnerHTML|srcdoc|importScripts)\b|\{@html|\bnew (?:Worker|SharedWorker|Function)\s*\(|\bDOMParser\b|\bdocument\.write(?:ln)?\s*\(/;
 /** A comment line, where a sink is only named. */
 const COMMENTED = /^\s*(?:\/\/|\/?\*)/;
-/** The files that keep a sink: CodeBlock writes the markup the app passed in its `html` prop, which the app must make trusted. */
-const SINK_KEPT = /\/ui(?:-\w+)?\/src\/[Cc]ode-?[Bb]lock\.\w+$/;
+/**
+ * The files that keep a sink: CodeBlock writes the markup the app passed in its `html` prop, which the app must make
+ * trusted; the wrappers' first view writes a table on a server only, and apps/demo/test/first-view.test.mjs starts the
+ * views on a page that enforces Trusted Types.
+ */
+const SINK_KEPT = /\/(?:ui(?:-\w+)?\/src\/[Cc]ode-?[Bb]lock|(?:react|vue|svelte|angular)\/src\/[Ff]irst-?[Vv]iew)\.\w+$/;
 
 export function loadAllowlist(file) {
 	const runtime = new Set();

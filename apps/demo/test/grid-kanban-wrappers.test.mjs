@@ -397,7 +397,7 @@ describe('grid editor accessibility', { skip }, () => {
   }
 });
 
-const cellSel = (column, lane) => `[role=list][aria-label^="${column}, Team ${lane},"]`;
+const cellSel = (column, lane) => `.fs-kb-cell[aria-label^="${column}, Team ${lane},"]`;
 
 /** Presses on card `id`, moves in steps to (`x`, `y`), and releases unless `release` is false. */
 async function drag(tab, id, x, y, release = true) {
@@ -421,14 +421,14 @@ const kanbanSnapshot = (tab) =>
       .filter((c) => c.isConnected)
       .map((c) => ({
         id: Number(c.dataset.id),
-        list: c.closest('[role=list]').getAttribute('aria-label'),
+        list: c.closest('.fs-kb-cell').getAttribute('aria-label'),
         pos: c.getAttribute('aria-posinset'),
         size: c.getAttribute('aria-setsize'),
         tab: c.tabIndex,
         text: c.innerText.trim().replace(/\s*\n\s*/g, ' | '),
       }))
       .sort((a, b) => a.id - b.id);
-    const lists = [...document.querySelectorAll('.fs-kb [role=list]')].map((l) => l.getAttribute('aria-label'));
+    const lists = [...document.querySelectorAll('.fs-kb .fs-kb-cell')].map((l) => l.getAttribute('aria-label'));
     const headings = [...document.querySelectorAll('.fs-kb [role=heading], .fs-kb [aria-label]')].map((h) => h.getAttribute('aria-label'));
     return { lists, headings, cards };
   });
@@ -439,7 +439,7 @@ describe('kanban', { skip }, () => {
     for (const fw of VANILLA) {
       const tab = await open('kanban', fw);
       const shots = { initial: await kanbanSnapshot(tab) };
-      await tab.$eval('[role=list][aria-label^="Backlog, Team alpha,"]', (e) => (e.scrollTop = 20_000));
+      await tab.$eval('.fs-kb-cell[aria-label^="Backlog, Team alpha,"]', (e) => (e.scrollTop = 20_000));
       await frames(tab);
       shots.scrolled = await kanbanSnapshot(tab);
       await tab.evaluate(() => window.demo.filter('Sign-off and freeze'));

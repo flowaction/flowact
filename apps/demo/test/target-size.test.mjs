@@ -10,7 +10,7 @@ import { demoDist } from './demo-dist.mjs';
 
 const skip = browserSkip();
 const TARGET_PX = 24;
-const PAGES = ['grid.html', 'gantt.html', 'scheduler.html?view=month', 'timeline-view.html'];
+const PAGES = ['grid.html', 'gantt.html', 'scheduler.html?view=month', 'scheduler.html?view=resource-week&resources=12&teams=3', 'timeline-view.html'];
 /** Per page, what each control is called and how to find it. Every one of them is at least 24 px high to a mouse. */
 const CONTROLS = {
   'grid.html': [
@@ -23,6 +23,7 @@ const CONTROLS = {
   ],
   'gantt.html': [['tree toggle', '.fs-grid-toggle']],
   'scheduler.html?view=month': [['"+N more"', '.fs-sched-more']],
+  'scheduler.html?view=resource-week&resources=12&teams=3': [['resource group button', '.fs-sched-fold']],
   'timeline-view.html': [['undated row', '.fs-tl-ud']],
 };
 

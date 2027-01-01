@@ -4,11 +4,11 @@ import type { FormProps, FormValues } from '@flowact/ui';
 import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';
 
-export function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>) {
+export function Form<Output = FormValues>({ schema, errors, validateOn, onSubmit, onBusyChange, form, className, children, ref, ...rest }: FormProps<Output> & Omit<ComponentPropsWithRef<'form'>, keyof FormProps>) {
   const [state, show] = useState(FORM_START);
   const root = useRef<HTMLFormElement | null>(null);
   const mounted = useRef<Mounted>(undefined);
-  const props: FormProps<Output> = { ...(schema && { schema }), ...(errors && { errors }), ...(validateOn && { validateOn }), ...(onSubmit && { onSubmit }), ...(onBusyChange && { onBusyChange }) };
+  const props: FormProps<Output> = { ...(schema && { schema }), ...(errors && { errors }), ...(validateOn && { validateOn }), ...(onSubmit && { onSubmit }), ...(onBusyChange && { onBusyChange }), ...(form && { form }) };
   const latest = useRef(props);
   // Before the form is mounted, so it starts with the props of this render.
   useEffect(() => {

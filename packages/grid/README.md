@@ -864,6 +864,10 @@ Buttons, inputs, and popups are the `flowact/ui-css` primitives and follow the i
 - Pivot panel. Area titles use the label font; an area is a well on a `--fs-muted` background holding chips (grip icon and name, 1px border, card shadow). A chosen chip is `--fs-selected-bg`, and an area with focus has a primary border. The toolbar has xs ghost icon buttons (0.4 opacity when not applicable). The settings popup has action `.fs-item` rows, choices are a label and a `.fs-field` select, and the date filter is the filter group above.
 - Default tokens. `createGrid`, `createPivotPanel`, and `createFilterPanel` attach `TOKENS_CSS` to the document and the primitive sets (`BASE_CSS`, `FIELD_CSS`, `MENU_CSS`, `SURFACE_CSS`) to the container root with `adoptStyle`. The same text goes once per root.
 
+## Rows in the first HTML
+
+`gridFirstView(options)` gives the rows as an HTML table for a page a server sends, and the framework components do it with `firstView`. See [`flowact/first-view`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md).
+
 ## Strict CSP
 
 Strict CSP support: works under `style-src 'self'`. No inline styles. The default CSS is not a `<style>` element but a `CSSStyleSheet` added once per root and text to `adoptedStyleSheets` of the container's root node (the document or a shadow root), and positions and sizes are written through CSSOM (`el.style`). So the rules also reach a container inside a shadow root. Destroying one instance keeps the rules another instance on the same root uses. The Svelte wrapper sets the host height through CSSOM, not a `style` attribute in its markup.

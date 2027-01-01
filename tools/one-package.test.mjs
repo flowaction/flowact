@@ -4,7 +4,7 @@ import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { barrels, description, exportHostDirectives, exportsOf, frameworkOf, frameworkPeers, oneVersion, publicNames, quoted, resolveInner, run, testedMajors } from './one-package.mjs';
+import { barrels, conditionalImports, description, exportHostDirectives, exportsOf, frameworkOf, frameworkPeers, oneVersion, publicNames, quoted, resolveInner, run, testedMajors } from './one-package.mjs';
 import { cssOf, rulesOf } from './ui-sheet.mjs';
 import { exportTargets, markChanged, packageOf, specifiers } from './vendor.mjs';
 
@@ -55,6 +55,13 @@ test('a cross-package specifier becomes a relative path into the other package',
 	assert.equal(resolveInner('@flowact/theme/presets/dim', from, '/out', packages), '../../theme/dist/presets/dim.js');
 	assert.throws(() => resolveInner('@flowact/nope', from, '/out', packages), /not an inner package/);
 	assert.throws(() => resolveInner('@flowact/grid/sub', from, '/out', packages), /no exports key/);
+});
+
+test('a package with another file for a browser keeps its conditions through the imports map', () => {
+	const packages = [{ name: '@flowact/first-view', slot: 'first-view', exports: { '.': { types: './dist/index.d.ts', browser: './dist/browser.js', default: './dist/index.js' } } }];
+	assert.equal(resolveInner('@flowact/first-view', '/out/p/react/dist', '/out', packages), '#first-view');
+	const at = (f) => `./p/first-view/dist/${f}`;
+	assert.deepEqual(conditionalImports(packages, exportsOf(packages, '/out')), { '#first-view': { types: at('index.d.ts'), browser: at('browser.js'), default: at('index.js') } });
 });
 
 test('the subpaths come from each package: neutral by name, a wrapper by the modules it built', () => {

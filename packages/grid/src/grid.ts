@@ -7,7 +7,7 @@
  */
 import { deriveRows, historyKey, refuseWhere, sameValue, type BucketUnit, type ColumnFilter, type ComputeRequest, type ComputeResult, type Connection, type DerivedRows, type FilterNode, type FilterSupport, type Id, type QuerySupport, type Row, type RowBranch, type RowQuery, type RowSource, type RowWindow, type Scalar, type ServerQuery } from '@flowact/data';
 import type { OpenInfo } from '@flowact/dom';
-import { activeIn, announce as sayIn, placeInOrder, rootOf } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, placeInOrder, rootOf, dropFirstView } from '@flowact/dom/internal';
 import type { Sheet } from '@flowact/export';
 import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
@@ -1225,6 +1225,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const liveRegion = doc.createElement('div');
   liveRegion.className = 'fs-grid-live';
   liveRegion.setAttribute('role', 'status');
+  dropFirstView(container);
   container.append(grid, liveRegion);
   const pop = createPopup(container, rtl);
 

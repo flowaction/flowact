@@ -6,8 +6,10 @@
 -->
 <script lang="ts" generics="R, U = unknown">
   import { createGantt, type Gantt as GanttEngine } from '@flowact/gantt';
+  import { ganttFirstView } from '@flowact/first-view';
   import { getAllContexts, untrack } from 'svelte';
   import { CREATE, LIVE, OPTIONS, snippetBar, snippetTooltip, UPDATE, type GanttProps } from './gantt.ts';
+  import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { cellColumns } from './grid.ts';
   import { defined, given, keep, live as liveOf, picked } from './options.ts';
@@ -72,4 +74,4 @@
   }
 </script>
 
-<div {@attach attach}></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => ganttFirstView({ ...defined(props, OPTIONS), columns: props.columns }, props.firstView)} /></div>

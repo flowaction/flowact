@@ -222,6 +222,10 @@ export type ChoiceSize = 'sm' | 'md';
 
 export type ChoiceVariant = 'plain' | 'card';
 
+export interface ClipboardOptions {
+    messages?: Partial<Pick<CopyButtonMessages, 'copied' | 'failed'>>;
+}
+
 export interface CloseMessages {
     close: string;
 }
@@ -425,6 +429,12 @@ export interface CommandSeparator {
     readonly type: 'separator';
 }
 
+export interface ContentsItem {
+    readonly id: string;
+    readonly label: string;
+    readonly depth?: number;
+}
+
 export interface CopyButtonMessages {
     copy: string;
     copied: string;
@@ -439,6 +449,8 @@ export interface CopyButtonProps {
     showLabel?: boolean;
     messages?: Partial<CopyButtonMessages>;
 }
+
+export type CopyState = 'idle' | 'copied' | 'failed';
 
 export type DateBinding = {
     range?: false;
@@ -560,6 +572,11 @@ export interface DrawerProps extends WindowOpenProps {
 
 export type DrawerSnapPoint = number | 'content' | `${number}px` | `${number}rem` | `${number}%`;
 
+export interface ElementSize {
+    readonly width: number;
+    readonly height: number;
+}
+
 export type FieldMessage = string | ((control: Control) => string);
 
 export interface FieldMessages {
@@ -646,9 +663,55 @@ export interface FileUploadProps {
     messages?: Partial<FileUploadMessages>;
 }
 
+export interface FloatingPanelMessages {
+    close: string;
+    move: string;
+    resize: string;
+    hint: string;
+    placed: (place: FloatingPlace) => string;
+}
+
+export interface FloatingPanelProps extends WindowOpenProps {
+    title: string;
+    description?: string;
+    defaultPlace?: Partial<FloatingPlace>;
+    onPlaceChangeEnd?: (place: FloatingPlace) => void;
+    resizable?: boolean;
+    minWidth?: number;
+    minHeight?: number;
+    initialFocus?: FocusTarget;
+    finalFocus?: FocusTarget;
+    messages?: Partial<FloatingPanelMessages>;
+}
+
+export interface FloatingPlace {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
 export type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
 
+export interface FormActions<Rows extends FormRows = FormRows> extends FormLink {
+    add<Name extends keyof Rows & string>(name: Name, value: Rows[Name][number], at?: number): void;
+    remove(name: keyof Rows & string, at: number): void;
+    move(name: keyof Rows & string, from: number, to: number): void;
+    reset(): void;
+    keep(): void;
+}
+
 export type FormErrors = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+export type FormHandle<Rows extends FormRows = FormRows> = FormStatus<Rows> & FormActions<Rows>;
+
+export interface FormLink {
+    attach(form: HTMLFormElement, moved: (name: string) => void): () => void;
+}
+
+export interface FormOptions<Rows extends FormRows = FormRows> {
+    rows?: Rows;
+}
 
 export interface FormProps<Output = FormValues> {
     schema?: StandardSchema<unknown, Output>;
@@ -656,6 +719,23 @@ export interface FormProps<Output = FormValues> {
     validateOn?: 'submit' | 'blur' | 'change';
     onSubmit?: (values: Output, submit: FormSubmit) => FormErrors | void | Promise<FormErrors | void>;
     onBusyChange?: (busy: boolean) => void;
+    form?: FormLink;
+}
+
+export interface FormRow<Value = object> {
+    readonly key: string;
+    readonly value: Value;
+}
+
+export type FormRows = Readonly<Record<string, readonly object[]>>;
+
+export interface FormStatus<Rows extends FormRows = FormRows> {
+    readonly dirty: boolean;
+    readonly changed: readonly string[];
+    readonly visited: readonly string[];
+    readonly rows: {
+        readonly [Name in keyof Rows]: readonly FormRow<Rows[Name][number]>[];
+    };
 }
 
 export interface FormSubmit {
@@ -975,6 +1055,13 @@ export interface OneValue {
     value?: string | null;
     defaultValue?: string | null;
     onChange?: (value: string | null) => void;
+}
+
+export interface OpenActions {
+    setOpen(open: boolean): void;
+    show(): void;
+    hide(): void;
+    toggle(): void;
 }
 
 export interface OpenChangeDetails {
@@ -1594,6 +1681,15 @@ export interface TabNavProps<Icon = string> extends TabsLook {
     onNavigate?: (value: string, event: MouseEvent) => void;
 }
 
+export interface TableOfContentsProps {
+    target?: string | HTMLElement;
+    headings?: string;
+    items?: readonly ContentsItem[];
+    offset?: number;
+    label?: string;
+    onNavigate?: (id: string, event: MouseEvent) => void;
+}
+
 export interface TabsProps<Icon = string> extends TabsLook {
     items: readonly TabItem<Icon>[];
     label: string;
@@ -1803,6 +1899,31 @@ export interface TooltipProps extends OpenProps, PlacementProps {
     closeDelay?: number;
     arrow?: boolean;
     shortcut?: string;
+}
+
+export interface TourMessages {
+    previous: string;
+    next: string;
+    done: string;
+    close: string;
+    progress: (step: number, count: number) => string;
+}
+
+export interface TourProps extends OpenProps {
+    steps: readonly TourStep[];
+    step?: number;
+    defaultStep?: number;
+    onStepChange?: (step: number) => void;
+    onFinish?: () => void;
+    messages?: Partial<TourMessages>;
+}
+
+export interface TourStep {
+    readonly target?: FocusTarget;
+    readonly title: string;
+    readonly description?: string;
+    readonly side?: OverlaySide;
+    readonly align?: OverlayAlign;
 }
 
 export type TraceMessages = Record<TraceState, string>;

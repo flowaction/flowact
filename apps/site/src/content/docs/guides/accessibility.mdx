@@ -88,8 +88,10 @@ a summary of what is drawn, and the data table under them is the other way throu
 
 ## What was not verified
 
-- **No real screen reader has been run against the suite.** The roles, names, and live regions follow the
-  specifications and are checked in the markup, but NVDA, JAWS, VoiceOver, and TalkBack have not been through it.
+- **No person has used the suite with a screen reader.** The roles, names, and live regions follow the specifications
+  and are checked in the markup. A script drove NVDA on Windows through every view but the Chart,
+  and moving an item by keyboard worked in each. NVDA takes the first Escape for itself, so cancelling a move takes
+  a second one. JAWS, VoiceOver, and TalkBack have not been run.
 - **No outside party has audited the suite.** The conformance report below is our own.
 - axe is an automated check. It finds a known set of problems, and it cannot tell whether an announcement makes
   sense to a listener.

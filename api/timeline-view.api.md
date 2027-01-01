@@ -3,6 +3,8 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { type FirstViewOptions } from '@flowact/dom';
+
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
 export declare const DEFAULT_MESSAGES: Required<TimelineViewMessages>;
@@ -204,6 +206,8 @@ export type TimelineViewUpdate = {
 };
 
 export declare function createTimelineView<R, L = unknown, P = unknown>(container: HTMLElement, options: TimelineViewOptions<R, L, P>): TimelineView<R>;
+
+export declare function timelineViewFirstView<R, L = unknown, P = unknown>(options: TimelineViewOptions<R, L, P>, first?: boolean | FirstViewOptions): string;
 
 export declare function timelineViewScene<R>(view: TimelineView<R>, options: TimelineViewSceneOptions<R>): Scene;
 ```

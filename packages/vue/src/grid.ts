@@ -6,6 +6,7 @@
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import type { OpenInfo } from '@flowact/dom';
+import { gridFirstView } from '@flowact/first-view';
 import {
   createFilterPanel,
   createGrid,
@@ -33,8 +34,10 @@ import {
   type PivotPanelMessages,
   type RowDetailFactory,
   type IconMap,
+  type FirstViewOptions,
 } from '@flowact/grid';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
+import { hostNode } from './first-view.ts';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -118,6 +121,8 @@ const OPTIONS = keysOf(GRID, 'recreate', 'setter');
 export const Grid = /* @__PURE__ */ defineComponent({
   name: 'FsGrid',
   props: {
+    /** The rows in the first HTML of a server render. See `firstView` in the README. */
+    firstView: { type: [Boolean, Object] as PropType<boolean | FirstViewOptions> },
     source: { type: Object as PropType<GridSource<AnyRecord>>, required: true },
     /** Range mode when its provider has `loadRows`. See `GridOptions.connection`. */
     connection: { type: Object as PropType<Connection<AnyRecord>> },
@@ -258,7 +263,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
   },
   expose: ['engine'],
   render() {
-    return h('div', { ref: 'host', style: 'height:100%' }, this.teleports.nodes());
+    return hostNode(this.firstView, () => gridFirstView({ ...defined(this.$props, OPTIONS), columns: this.columns, rowDetail: this.$slots.rowDetail }, this.firstView), this.teleports.nodes());
   },
 });
 

@@ -1,5 +1,5 @@
-import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages } from '@flowact/ui';
-import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy, type CopyState } from '@flowact/ui/internal';
+import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
+import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { announce } from '@ui-sdk/core';
 import { FsMount } from './mount.ts';

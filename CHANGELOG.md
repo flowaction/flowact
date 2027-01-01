@@ -2,6 +2,17 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 0.6.0 (2026-12-31)
+
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: `useForm` says which fields of a `Form` were changed and visited, resets it, and adds, removes, and moves the rows of a repeated part, without another form library.
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: three components. `Tour` leads through a screen one part at a time, `TableOfContents` follows the headings of a long page, and `FloatingPanel` is a window to move and size while the page stays usable.
+- `flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`: four helpers the components use themselves: `useShortcut` for keys anywhere on the page, `useClipboard`, `useElementSize`, and `useOpen` for an open and closed state.
+- `flowact/ui`: The `shortcut` of a `CommandDialog` and a `Sidebar` no longer runs while a person types in a field, when it is a single letter or sign.
+- `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
+- [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header. A focus or a press inside the day names or the row headers leaves the view where it is scrolled.
+- **Changed roles**, [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/graph`](packages/graph/README.md): NVDA hands the arrow keys to a focused bar, event, card, item, or node, so a person can move it without switching the reader by hand. The timeline of the Gantt is now a `toolbar` and not a `group`, the graph sits inside one, and a Kanban cell with no card is a `listbox`. `messages.graph` of the graph is new.
+
 ## 0.5.0 (2026-12-31)
 
 - **Breaking**, [`flowact/ui`](packages/ui/README.md#api), [`flowact/dom`](packages/dom/README.md#api): Both export only what their READMEs list. What the framework packages and the views share is in `flowact/ui/internal` and `flowact/dom/internal`, which [no version promises anything about](docs/compatibility.md#internal-entries).

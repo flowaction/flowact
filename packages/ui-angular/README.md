@@ -72,14 +72,14 @@ The controls work with `formControlName`, `[formControl]`, `[(ngModel)]` and the
 Below is every Angular component with an example and its props, generated from the types and their doc comments.
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
-- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
-- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Trigger](#trigger)
-- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
+- Form controls: [Form](#form), [useForm](#useform), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
+- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Tour](#tour), [FloatingPanel](#floatingpanel), [Trigger](#trigger)
+- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [TableOfContents](#tableofcontents), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
 - Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
 
 ## Button
 
@@ -719,6 +719,7 @@ export class FormExample {
 | `schema` | `StandardSchema<unknown, Output>` |  | Checks the values and turns them into what `onSubmit` gets. |
 | `errors` | `FormErrors` |  | Errors from the server by field name. Each goes away once its field is edited. |
 | `validateOn` | `'submit' \| 'blur' \| 'change'` |  | When a field is first checked. After that, and after a refused submit, it is checked on every change. |
+| `form` | `FormLink` |  | What [`useForm`](#useform) gave: it then knows which fields were changed and visited, and the rows of a repeated part. |
 | `onSubmit` | `(values: Output, submit: FormSubmit) => void \| Readonly<Record<string, string \| readonly string[] \| undefined>> \| Promise<void \| Readonly<Record<string, string \| readonly string[] \| undefined>>>` |  | Runs once every check passed. While the promise it returns is open the form is busy and refuses another submit. Errors it returns go to their fields, and one under a name no field has shows at the top of the form. Without it the browser sends the form as usual. When it throws or its promise fails, the form is no longer busy and says nothing: catch the failure and return an error. |
 | `(busyChange)` | `boolean` |  | Runs when `onSubmit` starts and ends. |
 | content | content |  | The content. |
@@ -757,6 +758,72 @@ interface FormSubmit {
 }
 
 type FormValues = Record<string, unknown>;
+```
+
+## useForm
+
+Says which fields of a [Form](#form) were changed and visited, resets it, and holds the rows of a repeated part. No other form library is needed.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Field, FieldGroup, Form, Input, NumberInput, useForm } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-form-example',
+  imports: [Button, Field, FieldGroup, Form, Input, NumberInput],
+  template: `
+    <form fsForm [form]="form" [onSubmit]="save">
+      <div fsFieldGroup>
+        @for (row of form.rows().lines; track row.key; let at = $index) {
+          <div fsFieldGroup>
+            <fs-field label="Title" [name]="'lines.' + at + '.title'" required><input fsInput [defaultValue]="row.value.title" /></fs-field>
+            <fs-field label="Count" [name]="'lines.' + at + '.count'"><fs-number-input [defaultValue]="row.value.count" /></fs-field>
+            <button fsButton [disabled]="at === 0" (press)="form.move('lines', at, at - 1)">Move up</button>
+            <button fsButton (press)="form.remove('lines', at)">Remove</button>
+          </div>
+        }
+        <button fsButton (press)="form.add('lines', { title: '', count: 1 })">Add a line</button>
+        <button fsButton type="submit" variant="primary" [disabled]="!form.dirty()">Save</button>
+        <button fsButton type="reset" [disabled]="!form.dirty()">Undo the changes</button>
+      </div>
+    </form>
+  `,
+})
+export class UseFormExample {
+  protected readonly form = useForm({ rows: { lines: [{ title: 'Oak frames', count: 4 }, { title: 'Glass', count: 8 }] } });
+  protected readonly save = () => this.form.keep();
+}
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `rows` | `Record<string, readonly object[]>` |  | The repeated parts by name, with the rows each starts with. Read once. |
+
+It gives back, with the first four as signals:
+
+| name | type | what it does |
+|---|---|---|
+| `dirty` | `boolean` | Something differs from how the form started. |
+| `changed` | `readonly string[]` | The names whose value differs from the first one. A repeated part is in it once its rows were added, removed or moved. |
+| `visited` | `readonly string[]` | The names of the fields the focus has left. |
+| `rows` | `Record<string, readonly FormRow[]>` | The rows of each repeated part in their order. `key` stays with a row wherever it moves, and `value` is what its fields start with. |
+| `add(name, value, at?)` | `() => void` | Puts a row at the end, or at a place, and focus into its first field. |
+| `remove(name, at)` | `() => void` | Takes a row out. Focus goes to the row in its place. |
+| `move(name, from, to)` | `() => void` | Moves a row to another place. What was typed goes with it. |
+| `reset()` | `() => void` | Every field and every row as they started, as a reset button does. |
+| `keep()` | `() => void` | Takes what the form holds now as its start, for after a save. |
+
+Name the fields of a row by place, `lines.0.title`: `onSubmit` and the `schema` then get a list of objects, and an error under that name shows in that field. A reset puts back the `defaultValue` of each field, so after `keep()` give the fields what was saved. The rows take it by themselves. Read the signals where they are used.
+
+Types in these tables:
+
+```ts
+interface FormRow<Value = object> {
+  /** Stays with the row wherever it moves. The key of the element that draws it. */
+  readonly key: string;
+  /** What its fields start with. What a person typed is in the fields, not here. */
+  readonly value: Value;
+}
 ```
 
 ## Field
@@ -2941,6 +3008,153 @@ Types in these tables:
 type Attrs = Readonly<Record<string, string | true | undefined>>;
 ```
 
+## Tour
+
+Leads through a screen one part at a time, for a first visit or a new feature. Each step stands beside its part, which stays lit while the rest of the page is dimmed. Selector: `fs-tour`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { Button, ButtonGroup, Tour } from 'flowact/angular';
+
+@Component({
+  selector: 'app-tour-example',
+  imports: [Button, ButtonGroup, Tour],
+  template: `
+    <div fsButtonGroup aria-label="Orders">
+      <button fsButton id="tour-new">New order</button>
+      <button fsButton id="tour-export">Export</button>
+    </div>
+    <button fsButton variant="ghost" (press)="open.set(true)">Show me around</button>
+    <fs-tour [steps]="steps" [(open)]="open" />
+  `,
+})
+export class TourExample {
+  protected readonly open = signal(false);
+  protected readonly steps = [
+    { target: '#tour-new', title: 'Start here', description: 'Every order begins with this button.' },
+    { target: '#tour-export', title: 'Take it with you', description: 'A file with the orders you see.' },
+    { title: 'That is all' },
+  ];
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `steps` | `readonly TourStep[]` | required | The parts to show, in order. One without a target, or whose target is not on the page, stands in the middle of the screen. |
+| `[(step)]` | `number` |  | The step on screen, from 0, when the app holds it. |
+| `defaultStep` | `number` | `0` | Where it starts, when the component holds it. Opened again, it starts there again. |
+| `(finish)` | `void` |  | Runs when the last step is done, before it closes. Leaving early only closes it. |
+| `[(open)]` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| `messages` | `Partial<TourMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `aria` | `Attrs` |  | Attributes of the popover itself. |
+
+The page goes to a target that is out of sight. Tab stays in the step, Escape or the button in the corner ends the tour, and a press beside it does nothing. Each next step is read out.
+
+Types in these tables:
+
+```ts
+interface TourStep {
+  /** What the step is about: a selector, an element, or a function that finds one. */
+  readonly target?: FocusTarget;
+  readonly title: string;
+  readonly description?: string;
+  readonly side?: 'top' | 'bottom' | 'start' | 'end';
+  readonly align?: 'start' | 'center' | 'end';
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface TourMessages {
+  previous: string;
+  next: string;
+  /** The button of the last step. */
+  done: string;
+  /** The name of the button that leaves the tour. */
+  close: string;
+  progress: (step: number, count: number) => string;
+}
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
+## FloatingPanel
+
+A window that stays over the page while the page is used, such as notes, a chat, or the details of what is selected. It is moved by its head and sized by its corner. Selector: `fs-floating-panel`.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, FloatingPanel, Textarea, Trigger } from 'flowact/angular';
+
+@Component({
+  selector: 'app-floating-panel-example',
+  imports: [Button, FloatingPanel, Textarea, Trigger],
+  template: `
+    <button fsButton [fsTrigger]="panel">Notes</button>
+    <fs-floating-panel #panel title="Notes">
+      <textarea fsTextarea aria-label="Notes" rows="4" defaultValue="Ask the glazier for a second price."></textarea>
+    </fs-floating-panel>
+  `,
+})
+export class FloatingPanelExample {}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `title` | `string` | required | Names the panel. It is also what the panel is dragged by. |
+| `description` | `string` |  | A line of help under the name, read out with it. |
+| `defaultPlace` | `Partial<FloatingPlace>` |  | Where it opens first. What is left out follows: the bottom corner at the end side, 360 px wide, as high as its content. Opened again, it stands where it was left. |
+| `(placeChangeEnd)` | `FloatingPlace` |  | Runs once a move or a resize ends, for an app that keeps the place. |
+| `resizable` | `boolean` | `true` | The corner that sizes it. On unless `false`. |
+| `minWidth` | `number` | `200` | The narrowest it gets, in px. |
+| `minHeight` | `number` | `120` | The lowest it gets, in px. |
+| `initialFocus` | `FocusTarget` |  | The first focusable element unless said. `'content'` is the panel itself. |
+| `finalFocus` | `FocusTarget` |  | The trigger unless said, or what had focus before. |
+| `messages` | `Partial<FloatingPanelMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `[(open)]` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| content | content |  | The content. |
+| `[fsFooter]` | content |  | The row of buttons, which stays in place while the content scrolls. |
+| `aria` | `Attrs` |  | Attributes of the panel itself. Those on `<fs-floating-panel>` stay on that element, which has no box. |
+| `(openDetails)` | `OpenChangeDetails & { readonly open: boolean; }` |  | Right before `openChange`, with what opened or closed it. |
+| `close()` | method |  | For a button of the app's own. |
+
+The arrow keys on the dots beside its name move it, and those on its corner size it, by 10 px or by 50 px with Shift. Escape during a drag puts it back. It never leaves the window of the browser.
+
+Types in these tables:
+
+```ts
+interface FloatingPlace {
+  /** From the start side: the left, and the right in right-to-left text. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface FloatingPanelMessages {
+  close: string;
+  /** The name of the handle that moves the panel. */
+  move: string;
+  /** The name of the handle that sizes it. */
+  resize: string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** Read out after a key moved or sized it. */
+  placed: (place: FloatingPlace) => string;
+}
+
+interface OpenChangeDetails {
+  readonly reason: OpenChangeReason;
+}
+
+type OpenChangeReason = 'trigger' | 'close' | 'confirm' | 'escape' | 'outside' | 'swipe' | 'focus' | 'code';
+
+type Attrs = Readonly<Record<string, string | true | undefined>>;
+```
+
 ## Trigger
 
 Puts the behaviour of an overlay on the app's own button: `<button fsButton [fsTrigger]="menu">` for a `<fs-dropdown-menu #menu …>` anywhere in the template. For a ContextMenu it goes on the area. One button can open one thing and be explained by another: `[fsTrigger]="[menu, tip]"`. The number of overlays is read once. Selector: `[fsTrigger]`.
@@ -3074,6 +3288,55 @@ interface TabItem<Icon = string> {
   readonly icon?: Icon;
   readonly count?: number | string;
   readonly disabled?: boolean;
+}
+```
+
+## TableOfContents
+
+Links to the headings of a long page, with the one the reader is at marked. It reads the headings by itself. Selector: `fs-table-of-contents`.
+
+```ts
+import { Component } from '@angular/core';
+import { TableOfContents } from 'flowact/angular';
+
+@Component({
+  selector: 'app-table-of-contents-example',
+  imports: [TableOfContents],
+  template: `
+    <fs-table-of-contents target="#how-to" />
+    <article id="how-to">
+      <h2>Measure</h2>
+      <p>Take the height at both sides.</p>
+      <h2>Cut</h2>
+      <p>Leave the width of the saw.</p>
+      <h3>The corners</h3>
+      <p>Forty five degrees, all four.</p>
+    </article>
+  `,
+})
+export class TableOfContentsExample {}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `'main'` | The element whose headings are read: a selector or the element. Without a `main` it is the whole page. |
+| `headings` | `string` | `'h2, h3'` | Which headings, as a selector. |
+| `items` | `readonly ContentsItem[]` |  | The rows, when the app knows them. Then a server can draw them too, and no heading is read. |
+| `offset` | `number` | `0` | How far from the top a heading counts as reached, and stops after a press: the height of a header that stays. |
+| `label` | `string` | `'On this page'` | The accessible name of the navigation. |
+| `(navigate)` | `{ id: string; event: MouseEvent; }` |  | Runs on a plain press. Call `event.preventDefault()` to scroll in the app's own way. |
+
+A heading without an `id` gets one from its words. The list follows headings that come, go, and change. For a smooth way to the heading set `scroll-behavior` on the page, inside `@media (prefers-reduced-motion: no-preference)`. To keep the list in sight give it `position: sticky`.
+
+Types in these tables:
+
+```ts
+interface ContentsItem {
+  /** The `id` of its heading. */
+  readonly id: string;
+  readonly label: string;
+  /** 0 is the outermost, and each step sets it further in. 0 unless said. */
+  readonly depth?: number;
 }
 ```
 
@@ -6463,6 +6726,142 @@ export class DirectionExample {}
 | `dir` | `'ltr' \| 'rtl'` |  | Left out, the part keeps the direction around it. |
 
 It sits on your own element, so `id`, `class`, `data-*`, `aria-*` and the rest are written there.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Kbd, useShortcut } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-shortcut-example',
+  imports: [Button, Kbd],
+  template: `
+    <button fsButton (press)="save()">Save <kbd fsKbd>Ctrl S</kbd></button>
+  `,
+})
+export class UseShortcutExample {
+  protected readonly save = () => console.log('saved');
+
+  constructor() {
+    useShortcut('mod+s', this.save);
+  }
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `string \| false \| undefined \| (() => string \| false \| undefined)` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off, and a signal or a function can say so later. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either. Call it where `inject` works, such as a field of the class.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, DropdownMenu, Trigger, useClipboard } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-clipboard-example',
+  imports: [Button, DropdownMenu, Trigger],
+  template: `
+    <button fsButton [fsTrigger]="menu">{{ clipboard.state() === 'copied' ? 'Copied' : 'Order A-1042' }}</button>
+    <fs-dropdown-menu #menu [items]="items" />
+  `,
+})
+export class UseClipboardExample {
+  protected readonly clipboard = useClipboard();
+  protected readonly items = [{ label: 'Copy the number', onSelect: () => this.clipboard.copy('A-1042') }];
+}
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `Signal<'idle' \| 'copied' \| 'failed'>` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+Call it where `inject` works, such as a field of the class.
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```ts
+import { Component } from '@angular/core';
+import { Card, FsMount, useElementSize } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-element-size-example',
+  imports: [Card, FsMount],
+  template: `
+    <div [fsMount]="box.ref"><div fsCard>{{ (box.size()?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday' }}</div></div>
+  `,
+})
+export class UseElementSizeExample {
+  protected readonly box = useElementSize();
+}
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `Signal<ElementSize \| undefined>` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | What `[fsMount]` puts on the element. |
+
+A container query in CSS needs no script, so use one where only the style changes.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```ts
+import { Component } from '@angular/core';
+import { Button, Dialog, useOpen, useShortcut } from 'flowact/angular';
+
+@Component({
+  selector: 'app-use-open-example',
+  imports: [Button, Dialog],
+  template: `
+    <button fsButton (press)="help.show()">Help</button>
+    <fs-dialog title="Help" [(open)]="help.open">Press ? to open this from anywhere.</fs-dialog>
+  `,
+})
+export class UseOpenExample {
+  protected readonly help = useOpen();
+
+  constructor() {
+    useShortcut('?', this.help.toggle);
+  }
+}
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `WritableSignal<boolean>` | Whether it is open. `[(open)]` can write it. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this.
 
 ## VisuallyHidden
 

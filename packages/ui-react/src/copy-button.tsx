@@ -1,7 +1,7 @@
 'use client';
 
-import { CLASS, type CopyButtonProps } from '@flowact/ui';
-import { COPY_BUTTON_STYLE, copyView, createCopier, mountCopy, type CopyState } from '@flowact/ui/internal';
+import { CLASS, type CopyButtonProps, type CopyState } from '@flowact/ui';
+import { COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { announce } from '@ui-sdk/core';
 import { type ComponentPropsWithRef, useEffect, useRef, useState } from 'react';
 import { useAdopt } from './part.tsx';

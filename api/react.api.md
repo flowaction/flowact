@@ -29,6 +29,7 @@ export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barCon
     readonly columns: readonly GridColumn<R>[];
     readonly renderBar?: (ctx: BarContentContext<R>) => ReactNode;
     readonly renderTooltip?: (ctx: GanttTooltipContext<R>) => ReactNode;
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<GanttEngine<R>>;
@@ -68,6 +69,7 @@ export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors'
     readonly columns: readonly GridColumn<R>[];
     readonly editors?: Readonly<Record<string, GridEditor<R>>>;
     readonly rowDetail?: (record: R, id: Id) => ReactNode;
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<GridEngine<R>>;
@@ -84,6 +86,7 @@ export interface KanbanEditorProps<R> {
 export interface KanbanProps<R> extends Omit<KanbanOptions<R>, 'card' | 'editor'> {
     readonly renderCard: (record: R, index: number) => ReactNode;
     readonly editor?: ComponentType<KanbanEditorProps<R>>;
+    readonly firstView?: KanbanFirstView<R> | undefined;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<KanbanEngine<R>>;
@@ -124,6 +127,7 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
     readonly editorFactory?: EventEditorFactory<R>;
     readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
     readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<SchedulerEngine<R>>;
@@ -145,6 +149,7 @@ export declare function TimelineView<R, L = unknown, P = unknown>(props: Timelin
 export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'> {
     readonly renderItem?: (ctx: ItemContentContext<R>) => ReactNode;
     readonly renderTooltip?: (ctx: TimelineViewTooltipContext<R>) => ReactNode;
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;
     readonly style?: CSSProperties;
     readonly ref?: Ref<TimelineEngine<R>>;

@@ -29,6 +29,44 @@ export interface DropQuery<R> {
     readonly to: DropPlace;
 }
 
+export type FirstViewCell = string | readonly string[];
+
+export interface FirstViewColumn {
+    readonly header: string;
+    readonly width?: number;
+    readonly align?: 'start' | 'center' | 'end' | undefined;
+    readonly sort?: 'asc' | 'desc' | undefined;
+}
+
+export interface FirstViewOptions {
+    readonly rows?: number;
+    readonly nonce?: string;
+}
+
+export interface FirstViewRow {
+    readonly cells: readonly FirstViewCell[];
+    readonly group?: boolean;
+    readonly indent?: number;
+    readonly at?: number;
+}
+
+export interface FirstViewTable {
+    readonly label?: string | undefined;
+    readonly title?: string;
+    readonly columns: readonly FirstViewColumn[];
+    readonly bands?: readonly (readonly {
+        readonly from: number;
+        readonly to: number;
+        readonly label: string;
+    }[])[];
+    readonly filters?: boolean;
+    readonly rows: readonly FirstViewRow[];
+    readonly more?: number;
+    readonly foot?: readonly FirstViewRow[];
+    readonly rowHeight?: number | undefined;
+    readonly itemHeight?: number;
+}
+
 export interface MenuInfo<R> extends OpenInfo<R> {
     readonly x: number;
     readonly y: number;

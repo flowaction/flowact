@@ -9,8 +9,10 @@
  */
 import type { Connection, Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createScheduler, type CollapsedRows, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap } from '@flowact/scheduler';
+import { createScheduler, type CollapsedRows, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap, type FirstViewOptions } from '@flowact/scheduler';
+import { schedulerFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
+import { hostNode } from './first-view.ts';
 import { FOCUSABLE } from './grid.ts';
 import { defined, given, keep, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
@@ -43,6 +45,8 @@ function vueEditor(teleports: Teleports, editor: () => Component | undefined): E
 export const Scheduler = /* @__PURE__ */ defineComponent({
   name: 'FsScheduler',
   props: {
+    /** The rows in the first HTML of a server render. See `firstView` in the README. */
+    firstView: { type: [Boolean, Object] as PropType<boolean | FirstViewOptions> },
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     fields: { type: Object as PropType<EventFields<AnyRecord>>, required: true },
     writer: { type: Object as PropType<EventWriter<AnyRecord>>, required: true },
@@ -185,6 +189,6 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
   },
   expose: ['engine'],
   render() {
-    return h('div', { ref: 'host', style: 'height:100%' }, this.contents.nodes());
+    return hostNode(this.firstView, () => schedulerFirstView(defined(this.$props, OPTIONS), this.firstView), this.contents.nodes());
   },
 });

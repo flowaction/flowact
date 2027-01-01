@@ -6,10 +6,10 @@
  */
 import { historyKey, sameValue, type FieldOf, type Id, type Relation, type RelationField, type Scalar, type SortKey, type Store } from '@flowact/data';
 import { onThemeChange, readDensity, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
-import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu, dropFirstView } from '@flowact/dom/internal';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
-import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
+import { COLLAPSED_WIDTH, access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
 import { cardDates, type CardDate } from './date.ts';
 import { fieldEditor, type CardEditor, type CardEditorFactory, type CardField } from './editor.ts';
 import { icon, ICON_STYLE, type IconMap } from './icons.ts';
@@ -241,7 +241,6 @@ export interface Kanban<R> {
 }
 
 const GAP = 8;
-const COLLAPSED_WIDTH = 48;
 const DRAG_THRESHOLD = 5;
 const EDGE = 48;
 const LTR_KEYS: Readonly<Record<string, StepKey>> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'back', ArrowRight: 'forward', Home: 'home', End: 'end' };
@@ -382,6 +381,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   ph.setAttribute('aria-label', msgs.dropPosition);
   ph.tabIndex = -1;
   ph.style.height = `${cardHeight}px`;
+  dropFirstView(container);
   container.append(root);
 
   let board: Board<R> = deriveBoard(store, config);
@@ -549,9 +549,11 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
         let cv = cellAt.get(lane.id)?.get(col.id);
         if (!cv) {
           const cellEl = el('div', 'fs-kb-cell');
-          cellEl.setAttribute('role', 'list');
           cellEl.tabIndex = -1;
-          cv = { lane: li, column: ci, el: cellEl, canvas: el('div', 'fs-kb-canvas', cellEl), slots: new Map() };
+          const canvas = el('div', 'fs-kb-canvas', cellEl);
+          // So a card is a child of its list: NVDA gives the arrow keys to a focused `listitem` only then.
+          canvas.setAttribute('role', 'none');
+          cv = { lane: li, column: ci, el: cellEl, canvas, slots: new Map() };
           cellOf.set(cellEl, cv);
         }
         cv.lane = li;
@@ -698,6 +700,9 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
       const ids = shown(li, ci);
       cv.el.tabIndex = cv === tabCell ? 0 : -1;
       const gap = target && target.lane === li && target.column === ci ? target.index : -1;
+      // A cell with no card takes focus itself, and NVDA keeps the arrow keys on a focused `list` but not on a `listbox`,
+      // which it says as a list too.
+      cv.el.setAttribute('role', ids.length || gap >= 0 ? 'list' : 'listbox');
       if (blocked && gap >= 0) cv.el.dataset.drop = 'blocked';
       else delete cv.el.dataset.drop;
       cv.canvas.style.height = `${(ids.length + (gap >= 0 ? 1 : 0)) * slotH + GAP}px`;

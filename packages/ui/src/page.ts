@@ -15,11 +15,17 @@ export function watchNarrow(below: number, changed: (narrow: boolean) => void): 
   return () => query.removeEventListener('change', tell);
 }
 
-/** Runs `run` when the keys of a shortcut are pressed anywhere on the page, unless what has focus used them. `keys` is read on every press. */
+/** Whether a press writes a character where the focus is. */
+function writes(event: KeyboardEvent): boolean {
+  if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return false;
+  return (event.composedPath()[0] as Partial<Element>).matches?.(':read-write,select') === true;
+}
+
+/** Runs `run` when the keys of a shortcut are pressed anywhere on the page, unless what has focus used them or a person is typing them. `keys` is read on every press. */
 export function listenShortcut(keys: () => string | false | undefined, matches: (event: KeyboardEvent, shortcut: string) => boolean, run: () => void): () => void {
   const press = (event: KeyboardEvent) => {
     const shortcut = keys();
-    if (!shortcut || event.defaultPrevented || event.repeat || event.isComposing || !matches(event, shortcut)) return;
+    if (!shortcut || event.defaultPrevented || event.repeat || event.isComposing || writes(event) || !matches(event, shortcut)) return;
     event.preventDefault();
     run();
   };

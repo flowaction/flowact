@@ -42,14 +42,14 @@ import { Button, Dialog, Select } from 'flowact/vue';
 Below is every Vue component with an example and its props, generated from the types and their doc comments.
 
 - Actions: [Button](#button), [IconButton](#iconbutton), [ButtonLink](#buttonlink), [ButtonGroup](#buttongroup), [Toggle](#toggle), [ToggleGroup](#togglegroup), [DropdownMenu](#dropdownmenu), [ContextMenu](#contextmenu), [SplitButton](#splitbutton), [CopyButton](#copybutton)
-- Form controls: [Form](#form), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
-- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard)
-- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
+- Form controls: [Form](#form), [useForm](#useform), [Field](#field), [FieldSet](#fieldset), [Label](#label), [Input](#input), [Textarea](#textarea), [InputGroup](#inputgroup), [PasswordInput](#passwordinput), [NativeSelect](#nativeselect), [Select](#select), [Combobox](#combobox), [Checkbox](#checkbox), [CheckboxGroup](#checkboxgroup), [RadioGroup](#radiogroup), [Switch](#switch), [DatePicker](#datepicker), [Calendar](#calendar), [TimePicker](#timepicker), [DateTimePicker](#datetimepicker), [MonthPicker](#monthpicker), [NumberInput](#numberinput), [Slider](#slider), [Rating](#rating), [OtpInput](#otpinput), [TagsInput](#tagsinput), [MaskedInput](#maskedinput), [Mention](#mention), [TreeSelect](#treeselect), [ColorPicker](#colorpicker), [FileUpload](#fileupload), [SearchInput](#searchinput)
+- Overlays: [Dialog](#dialog), [AlertDialog](#alertdialog), [Sheet](#sheet), [Popover](#popover), [Tooltip](#tooltip), [Drawer](#drawer), [HoverCard](#hovercard), [Tour](#tour), [FloatingPanel](#floatingpanel)
+- Navigation: [Tabs](#tabs), [TabNav](#tabnav), [TableOfContents](#tableofcontents), [Breadcrumb](#breadcrumb), [Pagination](#pagination), [Link](#link), [Stepper](#stepper), [TreeView](#treeview), [SkipLink](#skiplink), [Sidebar](#sidebar), [NavigationMenu](#navigationmenu), [Menubar](#menubar), [Command](#command), [CommandDialog](#commanddialog), [Toolbar](#toolbar)
 - Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
 - Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
-- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [VisuallyHidden](#visuallyhidden)
+- Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden)
 
 ## Button
 
@@ -643,6 +643,7 @@ const save = async (values: FormValues) => {
 | `schema` | `StandardSchema<unknown, Output>` |  | Checks the values and turns them into what `onSubmit` gets. |
 | `errors` | `FormErrors` |  | Errors from the server by field name. Each goes away once its field is edited. |
 | `validateOn` | `'submit' \| 'blur' \| 'change'` |  | When a field is first checked. After that, and after a refused submit, it is checked on every change. |
+| `form` | `FormLink` |  | What [`useForm`](#useform) gave: it then knows which fields were changed and visited, and the rows of a repeated part. |
 | `@submit` | `(values: Output, submit: FormSubmit) => void \| Readonly<Record<string, string \| readonly string[] \| undefined>> \| Promise<void \| Readonly<Record<string, string \| readonly string[] \| undefined>>>` |  | Runs once every check passed. While the promise it returns is open the form is busy and refuses another submit. Errors it returns go to their fields, and one under a name no field has shows at the top of the form. Without it the browser sends the form as usual. When it throws or its promise fails, the form is no longer busy and says nothing: catch the failure and return an error. |
 | `@busy-change` | `(busy: boolean) => void` |  | Runs when `onSubmit` starts and ends. |
 | default slot | slot |  | The content. |
@@ -681,6 +682,66 @@ interface FormSubmit {
 }
 
 type FormValues = Record<string, unknown>;
+```
+
+## useForm
+
+Says which fields of a [Form](#form) were changed and visited, resets it, and holds the rows of a repeated part. No other form library is needed.
+
+```vue
+<script setup lang="ts">
+import { Button, Field, FieldGroup, Form, Input, NumberInput, useForm } from 'flowact/vue';
+
+const lines = [{ title: 'Oak frames', count: 4 }, { title: 'Glass', count: 8 }];
+const form = useForm({ rows: { lines } });
+</script>
+
+<template>
+  <Form :form="form" @submit="() => form.keep()">
+    <FieldGroup>
+      <FieldGroup v-for="(row, at) in form.rows.lines" :key="row.key">
+        <Field label="Title" :name="`lines.${at}.title`" required><Input :default-value="row.value.title" /></Field>
+        <Field label="Count" :name="`lines.${at}.count`"><NumberInput :default-value="row.value.count" /></Field>
+        <Button :disabled="at === 0" @press="form.move('lines', at, at - 1)">Move up</Button>
+        <Button @press="form.remove('lines', at)">Remove</Button>
+      </FieldGroup>
+      <Button @press="form.add('lines', { title: '', count: 1 })">Add a line</Button>
+      <Button type="submit" variant="primary" :disabled="!form.dirty">Save</Button>
+      <Button type="reset" :disabled="!form.dirty">Undo the changes</Button>
+    </FieldGroup>
+  </Form>
+</template>
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `rows` | `Record<string, readonly object[]>` |  | The repeated parts by name, with the rows each starts with. Read once. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `dirty` | `boolean` | Something differs from how the form started. |
+| `changed` | `readonly string[]` | The names whose value differs from the first one. A repeated part is in it once its rows were added, removed or moved. |
+| `visited` | `readonly string[]` | The names of the fields the focus has left. |
+| `rows` | `Record<string, readonly FormRow[]>` | The rows of each repeated part in their order. `key` stays with a row wherever it moves, and `value` is what its fields start with. |
+| `add(name, value, at?)` | `() => void` | Puts a row at the end, or at a place, and focus into its first field. |
+| `remove(name, at)` | `() => void` | Takes a row out. Focus goes to the row in its place. |
+| `move(name, from, to)` | `() => void` | Moves a row to another place. What was typed goes with it. |
+| `reset()` | `() => void` | Every field and every row as they started, as a reset button does. |
+| `keep()` | `() => void` | Takes what the form holds now as its start, for after a save. |
+
+Name the fields of a row by place, `lines.0.title`: `onSubmit` and the `schema` then get a list of objects, and an error under that name shows in that field. A reset puts back the `defaultValue` of each field, so after `keep()` give the fields what was saved. The rows take it by themselves. Read `form.dirty` where it is used: a copy in a variable does not change.
+
+Types in these tables:
+
+```ts
+interface FormRow<Value = object> {
+  /** Stays with the row wherever it moves. The key of the element that draws it. */
+  readonly key: string;
+  /** What its fields start with. What a person typed is in the fields, not here. */
+  readonly value: Value;
+}
 ```
 
 ## Field
@@ -2669,6 +2730,139 @@ import { HoverCard, Link, Text } from 'flowact/vue';
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
 
+## Tour
+
+Leads through a screen one part at a time, for a first visit or a new feature. Each step stands beside its part, which stays lit while the rest of the page is dimmed.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Button, ButtonGroup, Tour } from 'flowact/vue';
+
+const steps = [
+  { target: '#tour-new', title: 'Start here', description: 'Every order begins with this button.' },
+  { target: '#tour-export', title: 'Take it with you', description: 'A file with the orders you see.' },
+  { title: 'That is all' },
+];
+const open = ref(false);
+</script>
+
+<template>
+  <ButtonGroup aria-label="Orders">
+    <Button id="tour-new">New order</Button>
+    <Button id="tour-export">Export</Button>
+  </ButtonGroup>
+  <Button variant="ghost" @press="open = true">Show me around</Button>
+  <Tour :steps="steps" v-model:open="open" />
+</template>
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `steps` | `readonly TourStep[]` | required | The parts to show, in order. One without a target, or whose target is not on the page, stands in the middle of the screen. |
+| `v-model:step` | `number` |  | The step on screen, from 0, when the app holds it. |
+| `defaultStep` | `number` | `0` | Where it starts, when the component holds it. Opened again, it starts there again. |
+| `@finish` | `() => void` |  | Runs when the last step is done, before it closes. Leaving early only closes it. |
+| `v-model:open` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| `messages` | `Partial<TourMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+
+The page goes to a target that is out of sight. Tab stays in the step, Escape or the button in the corner ends the tour, and a press beside it does nothing. Each next step is read out.
+
+Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface TourStep {
+  /** What the step is about: a selector, an element, or a function that finds one. */
+  readonly target?: FocusTarget;
+  readonly title: string;
+  readonly description?: string;
+  readonly side?: 'top' | 'bottom' | 'start' | 'end';
+  readonly align?: 'start' | 'center' | 'end';
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface TourMessages {
+  previous: string;
+  next: string;
+  /** The button of the last step. */
+  done: string;
+  /** The name of the button that leaves the tour. */
+  close: string;
+  progress: (step: number, count: number) => string;
+}
+```
+
+## FloatingPanel
+
+A window that stays over the page while the page is used, such as notes, a chat, or the details of what is selected. It is moved by its head and sized by its corner.
+
+```vue
+<script setup lang="ts">
+import { Button, FloatingPanel, Textarea } from 'flowact/vue';
+</script>
+
+<template>
+  <FloatingPanel title="Notes">
+    <template #trigger="props">
+      <Button v-bind="props">Notes</Button>
+    </template>
+    <Textarea aria-label="Notes" :rows="4" default-value="Ask the glazier for a second price." />
+  </FloatingPanel>
+</template>
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `title` | `string` | required | Names the panel. It is also what the panel is dragged by. |
+| `description` | `string` |  | A line of help under the name, read out with it. |
+| `defaultPlace` | `Partial<FloatingPlace>` |  | Where it opens first. What is left out follows: the bottom corner at the end side, 360 px wide, as high as its content. Opened again, it stands where it was left. |
+| `@place-change-end` | `(place: FloatingPlace) => void` |  | Runs once a move or a resize ends, for an app that keeps the place. |
+| `resizable` | `boolean` | `true` | The corner that sizes it. On unless `false`. |
+| `minWidth` | `number` | `200` | The narrowest it gets, in px. |
+| `minHeight` | `number` | `120` | The lowest it gets, in px. |
+| `initialFocus` | `FocusTarget` |  | The first focusable element unless said. `'content'` is the panel itself. |
+| `finalFocus` | `FocusTarget` |  | The trigger unless said, or what had focus before. |
+| `messages` | `Partial<FloatingPanelMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+| `v-model:open` | `boolean` |  | Whether it is open, when the app holds it. |
+| `defaultOpen` | `boolean` |  | Starts open, when the component holds it. |
+| default slot | slot |  | The content. |
+| `#footer` | slot |  | The row of buttons, which stays in place while the content scrolls. |
+| `#trigger` | slot |  | The button that opens it. |
+
+The arrow keys on the dots beside its name move it, and those on its corner size it, by 10 px or by 50 px with Shift. Escape during a drag puts it back. It never leaves the window of the browser.
+
+Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface FloatingPlace {
+  /** From the start side: the left, and the right in right-to-left text. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+type FocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+
+interface FloatingPanelMessages {
+  close: string;
+  /** The name of the handle that moves the panel. */
+  move: string;
+  /** The name of the handle that sizes it. */
+  resize: string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** Read out after a key moved or sized it. */
+  placed: (place: FloatingPlace) => string;
+}
+```
+
 ## Tabs
 
 Shows one part of a page at a time, by its tab.
@@ -2773,6 +2967,53 @@ interface TabItem<Icon = string> {
   readonly icon?: Icon;
   readonly count?: number | string;
   readonly disabled?: boolean;
+}
+```
+
+## TableOfContents
+
+Links to the headings of a long page, with the one the reader is at marked. It reads the headings by itself.
+
+```vue
+<script setup lang="ts">
+import { TableOfContents } from 'flowact/vue';
+</script>
+
+<template>
+  <TableOfContents target="#how-to" />
+  <article id="how-to">
+    <h2>Measure</h2>
+    <p>Take the height at both sides.</p>
+    <h2>Cut</h2>
+    <p>Leave the width of the saw.</p>
+    <h3>The corners</h3>
+    <p>Forty five degrees, all four.</p>
+  </article>
+</template>
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `'main'` | The element whose headings are read: a selector or the element. Without a `main` it is the whole page. |
+| `headings` | `string` | `'h2, h3'` | Which headings, as a selector. |
+| `items` | `readonly ContentsItem[]` |  | The rows, when the app knows them. Then a server can draw them too, and no heading is read. |
+| `offset` | `number` | `0` | How far from the top a heading counts as reached, and stops after a press: the height of a header that stays. |
+| `label` | `string` | `'On this page'` | The accessible name of the navigation. |
+| `@navigate` | `(id: string, event: MouseEvent) => void` |  | Runs on a plain press. Call `event.preventDefault()` to scroll in the app's own way. |
+
+A heading without an `id` gets one from its words. The list follows headings that come, go, and change. For a smooth way to the heading set `scroll-behavior` on the page, inside `@media (prefers-reduced-motion: no-preference)`. To keep the list in sight give it `position: sticky`.
+
+Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+Types in these tables:
+
+```ts
+interface ContentsItem {
+  /** The `id` of its heading. */
+  readonly id: string;
+  readonly label: string;
+  /** 0 is the outermost, and each step sets it further in. 0 unless said. */
+  readonly depth?: number;
 }
 ```
 
@@ -5936,6 +6177,121 @@ import { Button, Direction } from 'flowact/vue';
 | default slot | slot |  | The content. |
 
 Attributes and listeners of the element, such as `id`, `class`, `data-*` and `aria-*`, are passed on.
+
+## useShortcut
+
+Runs an action when its keys are pressed anywhere on the page, such as saving with Ctrl or Command and S.
+
+```vue
+<script setup lang="ts">
+import { Button, Kbd, useShortcut } from 'flowact/vue';
+
+const save = () => console.log('saved');
+useShortcut('mod+s', save);
+</script>
+
+<template>
+  <Button @press="save">Save <Kbd>Ctrl S</Kbd></Button>
+</template>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `keys` | `MaybeRefOrGetter<string \| false \| undefined>` | required | The keys, joined with `+`. `mod` is Command on a Mac and Ctrl elsewhere. `false` turns the shortcut off, and a function can say so later. |
+| `run` | `() => void` | required | What the keys do. The browser does not act on them. |
+
+A single letter or sign does nothing while a person types in a field. Keys that a menu or another control has already used do nothing either. Call it in `setup`.
+
+## useClipboard
+
+Copies text and says how it went, for a copy action that is not a [CopyButton](#copybutton), such as a row of a menu.
+
+```vue
+<script setup lang="ts">
+import { Button, DropdownMenu, useClipboard } from 'flowact/vue';
+
+const clipboard = useClipboard();
+const items = [{ label: 'Copy the number', onSelect: () => clipboard.copy('A-1042') }];
+</script>
+
+<template>
+  <DropdownMenu :items="items">
+    <template #trigger="props"><Button v-bind="props">{{ clipboard.state === 'copied' ? 'Copied' : 'Order A-1042' }}</Button></template>
+  </DropdownMenu>
+</template>
+```
+
+| option | type | default | what it does |
+|---|---|---|---|
+| `messages` | `Partial<Pick<CopyButtonMessages, 'copied' \| 'failed'>>` | `{ copied: 'Copied', failed: 'Copy failed' }` | What a screen reader hears after a copy. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `state` | `'idle' \| 'copied' \| 'failed'` | How the last copy went. It goes back to `idle` after two seconds. |
+| `copy(text)` | `(text: string) => Promise<boolean>` | Copies the text, and gives whether the browser let it. Call it from a press or a key. |
+
+Call it in `setup`. Read `clipboard.state` where it is used: a copy in a variable does not change.
+
+## useElementSize
+
+Follows the width and height of an element, for a part that draws something else in a narrow place.
+
+```vue
+<script setup lang="ts">
+import { Card, useElementSize } from 'flowact/vue';
+
+const box = useElementSize();
+</script>
+
+<template>
+  <div :ref="box.ref"><Card>{{ (box.size?.width ?? 0) < 400 ? 'Mon to Fri' : 'Monday to Friday' }}</Card></div>
+</template>
+```
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `size` | `ElementSize \| undefined` | The border box as `width` and `height` in px. Undefined on the server, and while the element is not on the page. |
+| `ref` | `(el: Element \| null) => void` | The `ref` of the element, or of a component with one root. |
+
+A container query in CSS needs no script, so use one where only the style changes. Read `box.size` where it is used: a copy in a variable does not change.
+
+## useOpen
+
+Holds whether something is open, with the actions to open and close it, for a dialog or a panel that opens from several places.
+
+```vue
+<script setup lang="ts">
+import { Button, Dialog, useOpen, useShortcut } from 'flowact/vue';
+
+const help = useOpen();
+useShortcut('?', help.toggle);
+</script>
+
+<template>
+  <Button @press="help.show">Help</Button>
+  <Dialog title="Help" v-model:open="help.open">Press ? to open this from anywhere.</Dialog>
+</template>
+```
+
+| argument | type | default | what it does |
+|---|---|---|---|
+| `initial` | `boolean` | `false` | Whether it starts open. |
+
+It gives back:
+
+| name | type | what it does |
+|---|---|---|
+| `open` | `boolean` | Whether it is open. `v-model:open` can write it. |
+| `setOpen(open)` | `(open: boolean) => void` | Opens or closes it. |
+| `show()` | `() => void` | Opens it. |
+| `hide()` | `() => void` | Closes it. |
+| `toggle()` | `() => void` | Turns it over. |
+
+A component that opens by its own trigger needs none of this. Read `help.open` where it is used: a copy in a variable does not change.
 
 ## VisuallyHidden
 

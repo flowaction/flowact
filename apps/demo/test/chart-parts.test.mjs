@@ -1,0 +1,62 @@
+// Bullet, waterfall and sunburst plots (chart-parts.html): the keyboard reads each point and the ring stands on it, the
+// table holds what is drawn, a right-to-left page mirrors it, and axe finds nothing.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { serve } from '../../../tools/check-external-urls.mjs';
+import { demoDist } from './demo-dist.mjs';
+import { axe } from './ui-basics-page.mjs';
+
+const skip = browserSkip();
+let server, browser, base;
+before(async () => {
+  if (skip) return;
+  server = await serve(demoDist());
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+const SAID = {
+  bullet: [['ArrowRight', 'Orders, Now: 86, target 80'], ['ArrowRight', 'On time, Now: 71, target 95']],
+  waterfall: [['ArrowRight', 'Last month, Balance: 820, sum 820'], ['ArrowRight', 'Rent, Balance: -300, sum 520'], ['End', 'This month, Balance: total 610']],
+  sunburst: [['ArrowRight', 'Build, Hours: 80'], ['ArrowDown', 'Build / API, Hours: 48'], ['ArrowRight', 'Build / UI, Hours: 32'], ['ArrowUp', 'Build, Hours: 80'], ['ArrowRight', 'Test, Hours: 20']],
+};
+const TABLE = {
+  bullet: [['Orders', '86', '80', '40', '70', '100'], ['On time', '71', '95', '60', '85', '100']],
+  waterfall: [['Last month', '820', '820'], ['Rent', '-300', '520'], ['Refund', '90', '610'], ['This month', 'No value', '610']],
+  sunburst: [['Build', '80'], ['Build / API', '48'], ['Build / UI', '32'], ['Test', '20'], ['Test / Unit', '20']],
+};
+
+test('the keys, the table and the ring agree with what is drawn, both ways round', { skip }, async () => {
+  for (const query of ['', '?dir=rtl']) {
+    const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
+    const wrong = [];
+    page.on('pageerror', (error) => wrong.push(error.message));
+    await page.goto(`${base}/chart-parts.html${query}`);
+    await page.waitForFunction(() => window.plots);
+    for (const [kind, steps] of Object.entries(SAID)) {
+      const plot = page.locator(`#${kind}`);
+      await plot.locator('svg').first().focus();
+      for (const [key, want] of steps) {
+        // The arrows follow the drawing, so right to left goes on with the other one.
+        await page.keyboard.press(query && key === 'ArrowRight' ? 'ArrowLeft' : key);
+        assert.equal((await plot.locator('.fs-chart-live').textContent()).replaceAll('\u200B', ''), want, `${kind}${query}`);
+        const ring = await plot.locator('.fs-chart-cursor').boundingBox();
+        assert.ok(ring.width > 2 && ring.height > 2, `${kind}: a ring around ${want}`);
+      }
+      await plot.locator('summary').click();
+      await plot.locator('tbody tr').first().waitFor();
+      assert.deepEqual(await plot.locator('tbody tr').evaluateAll((rows) => rows.map((row) => [...row.cells].map((cell) => cell.textContent))), TABLE[kind]);
+      await plot.locator('summary').click();
+    }
+    const first = await page.locator('#waterfall svg rect').first().boundingBox();
+    assert.equal(first.x > 450, query !== '', 'the first bar is at the start side');
+    await axe(page, `chart-parts${query}`);
+    assert.deepEqual(wrong, []);
+    await page.close();
+  }
+});

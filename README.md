@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="84" alt="myflowaction"></picture>
 
-**The open source UI kit for apps that run on plans.** 114 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
+**The open source UI kit for apps that run on plans.** 117 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
 
 Free under Apache 2.0. No paid tier, no license key, no telemetry.
 
@@ -20,8 +20,8 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | | |
 | --- | --- |
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
-| **28 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
-| **114 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
+| **31 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
+| **117 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
 | **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy, such as a table with bulk actions, a sign-in, a pricing table, or a week plan, in React, Vue, Svelte, or Angular |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, TypeScript"></picture> | the same names in each framework; the views also run without one, in TypeScript or JavaScript |
@@ -208,7 +208,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 0.5.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
+Version 0.6.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

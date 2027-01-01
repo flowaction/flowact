@@ -7,9 +7,11 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
-import { createTimelineView, type ItemContentContext, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext } from '@flowact/timeline-view';
+import { timelineViewFirstView } from '@flowact/first-view';
+import { createTimelineView, type ItemContentContext, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, TemplateRef, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate, liveChanged } from './templates.ts';
+import { writeFirstView } from './first-view.ts';
 import { defined, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 
 /** What an `fsTimelineViewItem` template gets: the item's record as the implicit `let-record`, and the content context by name. */
@@ -49,6 +51,10 @@ const OPTIONS = keysOf(TIMELINE_VIEW, 'recreate', 'setter', 'update', 'live');
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class TimelineView<R = unknown, L = unknown, P = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: boolean | FirstViewOptions | undefined;
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) fields!: TimelineViewOptions<R, L, P>['fields'];
   @Input({ required: true }) title!: (record: R) => string;
@@ -110,6 +116,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
+    else if (this.firstView) writeFirstView(this.host, timelineViewFirstView(defined(this, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -22,7 +22,7 @@ function workspace(root) {
         const sub = ['.', ...rest].join('/');
         const ex = JSON.parse(readFileSync(`${root}packages/${pkg}/package.json`, 'utf8')).exports ?? { '.': './src/index.ts' };
         const file = ex[sub] ?? ex[sub.replace(/[^/]+$/, '*')]?.replace('*', rest.at(-1));
-        return { path: `${root}packages/${pkg}/${typeof file === 'object' ? (file.svelte ?? file.default) : file}` };
+        return { path: `${root}packages/${pkg}/${typeof file === 'object' ? (file.browser ?? file.svelte ?? file.default) : file}` };
       });
       b.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({ contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'ts' }));
     },

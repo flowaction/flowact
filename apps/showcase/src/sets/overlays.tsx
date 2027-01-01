@@ -1,5 +1,5 @@
-import { AlertDialog, Avatar, Button, CommandDialog, Dialog, Drawer, Field, FieldGroup, HoverCard, Input, Item, ItemActions, ItemContent, ItemDescription, ItemList, ItemTitle, Link, Popover, Sheet, Stack, Switch, Text, toast, Tooltip } from '@flowact/ui-react';
-import type { ReactNode } from 'react';
+import { AlertDialog, Avatar, Button, CommandDialog, Dialog, Drawer, Field, FieldGroup, FloatingPanel, HoverCard, Input, Item, ItemActions, ItemContent, ItemDescription, ItemList, ItemTitle, Link, Popover, Sheet, Stack, Switch, Text, Textarea, toast, Tooltip, Tour } from '@flowact/ui-react';
+import { type ReactNode, useState } from 'react';
 import { Cell } from './cell.tsx';
 
 const Row = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
@@ -7,6 +7,16 @@ const Row = ({ title, text, children }: { title: string; text: string; children:
 );
 const COMMANDS = [{ value: 'plan', label: 'Open the plan' }, { value: 'task', label: 'New task' }, { value: 'export', label: 'Export the plan' }];
 const filters = <Stack gap={3}><Switch label="Late tasks" defaultChecked /><Switch label="Tasks without a person" /><Switch label="Done tasks" /></Stack>;
+
+const STEPS = [
+  { target: '#tour-start', title: 'Look around', description: 'Every window on this page opens from its own row.' },
+  { target: '#tour-panel', title: 'Keep it open', description: 'This one stays while you use the page.' },
+  { title: 'That is all' },
+];
+function Guide() {
+  const [open, setOpen] = useState(false);
+  return <><Button id="tour-start" onPress={() => setOpen(true)}>Show me around</Button><Tour steps={STEPS} open={open} onOpenChange={setOpen} /></>;
+}
 
 export default function Overlays() {
   return (
@@ -34,6 +44,14 @@ export default function Overlays() {
           </Row>
           <Row title="CommandDialog" text="Every command by its name"><CommandDialog label="Commands" items={COMMANDS} shortcut={false} onSelect={(value) => void toast(`You picked ${value}`)} trigger={<Button>Search</Button>} /></Row>
         </ItemList>
+      </Cell>
+      <Cell title="It stays while you work" span={6}>
+        <ItemList divided>
+          <Row title="FloatingPanel" text="Notes to move and size, over a page in use"><FloatingPanel title="Notes" trigger={<Button id="tour-panel">Notes</Button>}><Textarea aria-label="Notes" rows={4} defaultValue="Ask the glazier for a second price." /></FloatingPanel></Row>
+        </ItemList>
+      </Cell>
+      <Cell title="It leads through the screen" span={6}>
+        <ItemList divided><Row title="Tour" text="One part at a time, with the rest dimmed"><Guide /></Row></ItemList>
       </Cell>
     </>
   );

@@ -4,12 +4,16 @@
  * through the Gantt's `update`, and `barColor` and `create` are passed once as a stable function that calls the latest
  * prop, so a new inline function is one redraw at most.
  */
-import type { BarContentContext, BarContentFactory, Gantt as GanttEngine, GanttOptions, GanttTooltipContext } from '@flowact/gantt';
+import type { BarContentContext, BarContentFactory, Gantt as GanttEngine, GanttOptions, GanttTooltipContext, FirstViewOptions } from '@flowact/gantt';
 import type { Snippet } from 'svelte';
 import { mountSnippet, type AnyRecord, type GridProps, type Props } from './grid.ts';
 import { GANTT, keysOf } from './options.ts';
 
 export interface GanttProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<GanttOptions<R, U>, 'barContent' | 'tooltip'>> {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   /** Snippets by column id that render that column's cells of the task grid, as in `Grid`. Read when `columns` is. */
   readonly cells?: GridProps<R>['cells'];
   /** Draws the content of every bar, in place of the empty bar. Read when the Gantt is created. */

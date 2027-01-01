@@ -5,7 +5,7 @@
  */
 import type { Scalar } from '@flowact/data';
 import { activeIn } from '@flowact/dom/internal';
-import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory } from '@flowact/grid';
+import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory, FirstViewOptions } from '@flowact/grid';
 import { flushSync, mount, unmount, type Component, type Snippet } from 'svelte';
 import Cell from './Cell.svelte';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
@@ -36,6 +36,10 @@ export interface GridEditor {
 export type Props<T> = { readonly [K in keyof T]: undefined extends T[K] ? T[K] | undefined : T[K] };
 
 export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors' | 'rowDetail'>> {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   /** Draws the detail area of a record. See `GridOptions.rowDetail`. Read when the grid is created. */
   readonly rowDetail?: Snippet<[RowDetailContext<R>]> | undefined;
   /** Snippets by column id that render that column's cells. Read when `columns` is. */

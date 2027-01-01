@@ -6,6 +6,7 @@
  * named in `editors` render through portals, inside the caller's React tree.
  */
 import type { Id, Scalar } from '@flowact/data';
+import { gridFirstView } from '@flowact/first-view';
 import {
   createFilterPanel,
   createGrid,
@@ -22,8 +23,10 @@ import {
   type PivotPanel as PivotPanelEngine,
   type PivotPanelOptions,
   type RowDetailFactory,
+  type FirstViewOptions,
 } from '@flowact/grid';
 import { createElement, useImperativeHandle, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { hostContent } from './first-view.ts';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
@@ -60,6 +63,10 @@ export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors'
   readonly editors?: Readonly<Record<string, GridEditor<R>>>;
   /** Draws the detail area of a record. See `GridOptions.rowDetail`. Whether the grid has one is read when it is created. */
   readonly rowDetail?: (record: R, id: Id) => ReactNode;
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<GridEngine<R>>;
@@ -139,7 +146,7 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
 
   useLayoutEffect(() => {
     const p = latest.current;
-    const { className: _c, style: _s, ref: _r, editors, rowDetail, ...options } = p;
+    const { className: _c, style: _s, ref: _r, firstView: _f, editors, rowDetail, ...options } = p;
     const detail: RowDetailFactory<R> = (el, at) => {
       const show = (next: typeof at): void => portals.set(el, () => latest.current.rowDetail?.(next.record, next.id));
       show(at);
@@ -192,9 +199,10 @@ export function Grid<R>(props: GridProps<R>): ReactNode {
   });
 
   return (
-    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+    <>
+      <div ref={host} className={props.className} style={{ height: '100%', ...props.style }} {...hostContent(props.firstView, () => gridFirstView(props, props.firstView))} />
       {portals.nodes()}
-    </div>
+    </>
   );
 }
 

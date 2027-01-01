@@ -9,7 +9,8 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
-import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext } from '@flowact/gantt';
+import { ganttFirstView } from '@flowact/first-view';
+import { createGantt, type BarContentContext, type CollapsedRows, type Gantt as GanttEngine, type GanttFields, type GanttOptions, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
 import type { ColumnDef, ColumnState } from '@flowact/grid';
 import {
   ApplicationRef,
@@ -31,6 +32,7 @@ import {
   type SimpleChanges,
 } from '@angular/core';
 import { createChanged, GridCell, mountTemplate, liveChanged, templateColumns } from './templates.ts';
+import { writeFirstView } from './first-view.ts';
 import { defined, GANTT, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsGanttBar` template gets: the task's record as the implicit `let-record`, and the content context by name. */
@@ -70,6 +72,10 @@ const OPTIONS = keysOf(GANTT, 'recreate', 'setter', 'update', 'live').filter((k)
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: boolean | FirstViewOptions | undefined;
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) fields!: GanttFields<R>;
   @Input({ required: true }) calendar!: GanttOptions<R, U>['calendar'];
@@ -160,6 +166,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
+    else if (this.firstView) writeFirstView(this.host, ganttFirstView({ ...defined(this, OPTIONS), columns: this.columns }, this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

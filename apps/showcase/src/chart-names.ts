@@ -18,11 +18,13 @@ export const QUESTIONS = [
   { ask: 'What is it made of?', charts: {
     donut: ['Where does the pay go?', 'Donut', 2],
     treemap: ['What fills the phone?', 'Treemap', 4],
-    shares: ['Who still watches TV?', 'Bars of shares', 3],
-    'nested-donut': ['Is the power cleaner now?', 'Two rings', 3],
+    sunburst: ['What is in the soup?', 'Sunburst', 2],
+    shares: ['Who still watches TV?', 'Bars of shares', 2],
+    'nested-donut': ['Is the power cleaner now?', 'Two rings', 2],
   } },
   { ask: 'Where does it go?', charts: {
     sankey: ['How does money move through a home?', 'Sankey', 6],
+    waterfall: ['Where did the pay of May go?', 'Waterfall', 6],
     funnel: ['Where do buyers drop out?', 'Funnel', 3],
     stages: ['Where do repairs pile up?', 'Cumulative flow', 3],
   } },
@@ -37,8 +39,9 @@ export const QUESTIONS = [
   { ask: 'Are we there yet?', charts: {
     goal: ['Did we reach the goal?', 'Bars with a goal and a range', 2],
     burndown: ['Will the list be done in time?', 'Burndown', 4],
-    rings: ['How was my day?', 'Radial bars', 3],
-    gauge: ['Is the van charged?', 'Gauge', 3],
+    bullet: ['Is the shop on plan?', 'Bullets', 2],
+    rings: ['How was my day?', 'Radial bars', 2],
+    gauge: ['Is the van charged?', 'Gauge', 2],
   } },
 ] as const satisfies readonly { ask: string; charts: Record<string, readonly [question: string, kind: string, columns: number]> }[];
 

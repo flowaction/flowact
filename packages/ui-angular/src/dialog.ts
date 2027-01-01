@@ -8,13 +8,14 @@ import { Button } from './button.ts';
 import { FsMount } from './mount.ts';
 import { FocusOverlay, maybe } from './overlay.ts';
 
-const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultOpen()" [modal]="modal()" [closeOnOutsidePress]="closeOnOutsidePress()" [controller]="$any(controller)" (beforeOpenChange)="why($event)" (openChange)="openChange.emit($event)">
+/** What a Dialog, a Sheet and a FloatingPanel draw. */
+export const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultOpen()" [modal]="modal()" [closeOnOutsidePress]="closeOnOutsidePress()" [controller]="$any(controller)" (beforeOpenChange)="why($event)" (openChange)="openChange.emit($event)">
     <div *uiDialogContent="$any({ initialFocus: initialFocus(), finalFocus: finalFocus() })" [class]="look()" [fsAttrs]="aria()" [attr.data-size]="size() === 'md' ? null : size()" [attr.data-side]="side()">
       <div [class]="css.head">
         <h2 uiDialogTitle [class]="css.title" [class.fs-sr]="hideTitle()">{{ title() }}</h2>
         @if (description() !== undefined) {<p uiDialogDescription [class]="css.description">{{ description() }}</p>}
       </div>
-      <div [class]="css.body" [fsMount]="adopt"><ng-content /></div>
+      <div [class]="css.body" [fsMount]="adopt"><ng-content />@if (tools; as mount) {<div class="fs-float-tools" [fsMount]="mount"></div>}</div>
       <div [class]="css.foot"><ng-content select="[fsFooter]" /></div>
       @if (closeButton()) {
         <button uiDialogClose type="button" [class]="css.close" [fsAttrs]="closing()"><span class="fs-icon-slot" [fsMount]="cross"></span></button>
@@ -23,10 +24,10 @@ const TEMPLATE = `<ng-container uiDialog [open]="open()" [defaultOpen]="defaultO
   </ng-container>`;
 const IMPORTS = [DialogRoot, DialogContent, DialogTitle, DialogDescription, DialogClose, FsMount, FsAttrs];
 // A plain `title="…"` also stays on the element, where the browser shows it as a tooltip over the whole window.
-const HOST = { '[attr.title]': 'null', '[style.display]': `'contents'` };
+export const HOST = { '[attr.title]': 'null', '[style.display]': `'contents'` };
 
 @Directive()
-abstract class Window extends FocusOverlay {
+export abstract class Window extends FocusOverlay {
   readonly title = input.required<string>();
   readonly hideTitle = input(false, { transform: booleanAttribute });
   readonly description = input<string>();
@@ -43,6 +44,8 @@ abstract class Window extends FocusOverlay {
   protected readonly controller: object = createDialogController();
   protected readonly adopt = mountDialog;
   protected readonly cross = mountClose;
+  /** The handles of a FloatingPanel. */
+  protected readonly tools: ((el: HTMLElement) => () => void) | undefined;
 
   /** For a button of the app's own: `<button fsButton fsFooter (press)="dialog.close()">`. */
   close(): void {

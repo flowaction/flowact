@@ -3,7 +3,7 @@
  * `L`, `C`, and `Z`, the output scene's path grammar, so the svg, a canvas, and a scene draw the same outline. An arc is one cubic
  * `C` per quarter turn or less, within 0.03% of the circle's radius.
  */
-import type { PathData } from './draw.ts';
+import type { Box, PathData } from './draw.ts';
 
 /** The point at `angle` degrees, 0 at 12 o'clock, clockwise, `r` px from (cx, cy). */
 export function polar(cx: number, cy: number, r: number, angle: number): [number, number] {
@@ -110,6 +110,16 @@ export function roundedSector(cx: number, cy: number, inner: number, outer: numb
   if (rOut > 0) out.push(...bend(os.center, rOut, os.edge, os.arc));
   out.push('Z');
   return out;
+}
+
+/** The box around a sector before padding and rounding: its corners and the outer arc's leftmost, top, rightmost, and bottom points. */
+export function sectorBox(cx: number, cy: number, inner: number, outer: number, a0: number, a1: number): Box {
+  const [from, to] = a0 <= a1 ? [a0, a1] : [a1, a0];
+  const points = [polar(cx, cy, inner, from), polar(cx, cy, inner, to), polar(cx, cy, outer, from), polar(cx, cy, outer, to)];
+  for (let a = Math.ceil(from / 90) * 90; a < to; a += 90) points.push(polar(cx, cy, outer, a));
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /**

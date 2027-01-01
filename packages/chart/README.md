@@ -518,6 +518,7 @@ The display width and height take the scene px size (when the `scale` of `toPng`
 | `--fs-chart-series-1` to `--fs-chart-series-8` | Slot colors for stacked area series, line, and bar. Histogram uses slot 1 | `#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647` |
 | `--fs-chart-heat-1` to `--fs-chart-heat-4` | Ramp slots of the calendar heatmap color levels, lightest first | `#c8e1fb`, `#85b6e9`, `#3f83cb`, `#135298` |
 | `--fs-chart-surface` | Gaps between bands, number axis label outline, background of heatmap days with no value, zoom slider window, range button background and pressed button text | `#fff` |
+| `--fs-chart-grade` | The lightest grade behind a bullet | `#f1f5f9` |
 | `--fs-chart-brush` | Brush face (opacity 0.2) and outline | `#257de0` |
 
 `--fs-chart-height` includes the range button row and the legend. Range buttons are `--fs-chart-text` text on a `--fs-chart-surface` background, and a pressed button swaps the two colors. So a dark theme that changes only those two variables keeps text readable on both kinds of button.
@@ -531,7 +532,7 @@ Shared theme tokens (the `--fs-*` variables `flowact/theme` sets on the page roo
 | `--fs-chart-text` | `--fs-muted-fg`. Range button and toolbar button text is `--fs-fg` |
 | `--fs-chart-surface` | `--fs-bg`. Button background is `--fs-surface-1`, hover is `--fs-surface-3` |
 | `--fs-chart-rule`, `--fs-chart-axis` | `--fs-border`, `--fs-border-strong` |
-| `--fs-chart-area`, `--fs-chart-brush` | `--fs-muted`, `--fs-primary` |
+| `--fs-chart-area`, `--fs-chart-grade`, `--fs-chart-brush` | `--fs-muted`, `--fs-muted`, `--fs-primary` |
 | `--fs-chart-today` | `--fs-time-today`. The line width is `--fs-time-today-width` |
 | `--fs-chart-rise`, `--fs-chart-fall` | `--fs-success`, `--fs-danger` |
 | Pressed range button | Background `--fs-primary`, text `--fs-on-primary` |
@@ -734,7 +735,7 @@ Every factory takes these. Kind options are in the kind section.
 |---|---|
 | Structure | Root `div.fs-plot` holds the legend (an HTML list), the image box (SVG `role=img`, `tabindex=0`, `aria-label`; the empty and loading text is `aria-hidden`), and a live region (`role=status`). The root's next sibling is the table fallback `details` |
 | Name | `messages.summary(name, parts)`, with `parts` each series' `describe` text in series order. With no value to draw, `messages.empty(name)`; while loading, `messages.loading(name)` |
-| Keyboard | On the focused image, ArrowRight and ArrowLeft go to the next and previous point in the series (reversed in an RTL host), PageDown and PageUp a tenth of the series' points (at least 1) forward and back, Home and End to the series' first and last point, Ctrl+Home to the first series' first point, Ctrl+End to the last series' last point, ArrowDown and ArrowUp to the nearest category's point in the next and previous series (skipping series without points). A series without categories (scatter, a line on a number or time axis) goes to the point nearest in x. The first key goes to the first series' first point when it moves forward, and to the last series' last point when it moves back (ArrowLeft, ArrowUp, PageUp). At an edge the cursor stays. With Alt or Meta the key is ignored, and Ctrl is taken only with Home and End. Heatmap (cells) and treemap (parents and children) have their own arrow keys |
+| Keyboard | On the focused image, ArrowRight and ArrowLeft go to the next and previous point in the series (reversed in an RTL host), PageDown and PageUp a tenth of the series' points (at least 1) forward and back, Home and End to the series' first and last point, Ctrl+Home to the first series' first point, Ctrl+End to the last series' last point, ArrowDown and ArrowUp to the nearest category's point in the next and previous series (skipping series without points). A series without categories (scatter, a line on a number or time axis) goes to the point nearest in x. The first key goes to the first series' first point when it moves forward, and to the last series' last point when it moves back (ArrowLeft, ArrowUp, PageUp). At an edge the cursor stays. With Alt or Meta the key is ignored, and Ctrl is taken only with Home and End. Heatmap (cells), treemap, and sunburst (parents and children) have their own arrow keys |
 | Live value | Each move announces the point, by default `messages.point(series name, point label, value text)`, so a bar says "Week 2, Build: 34" |
 | Cursor | An `fs-chart-cursor` outline on the point. Hidden without focus. After a redraw it stays on the same series id and point: a treemap cursor stays on its node and a heatmap cursor on its cell when new values reorder them |
 | Table fallback | When every series has its points on the same band or point axis, one wide table (caption: the plot's name; first column: the axis `label` or `messages.category`; a column per series, `messages.part(series, head)` for a series of several values). An empty cell is `messages.noValue`. Otherwise one table per series in the same `details` (caption: the series' name). Made only while open; closed, it holds no table. Empty data and loading hold no table either |
@@ -1085,6 +1086,64 @@ createPlot(container, {
 | Points | Category order, with the values `start` and `end`. Announced through `messages.range(start text, end text)`, as "Design, Span: 0 to 12" |
 | Table | Two columns per series in the wide table (`messages.part(series, start)`, by default "Span: Start" and "Span: End") |
 | Name | `messages.describe(series, value count, first start, last end, lowest start, highest end)` |
+
+#### bullet
+
+A value against its target, one bar per category, with grades such as poor, fair, and good behind it. It says in one line what a gauge needs a dial for. The axes, the direction, and the bar's place in its band are those of bar.
+
+```ts
+createPlot(container, {
+  label: 'Goals of the shop',
+  dataset: goals, // [{ goal: 'Orders', now: 71, plan: 80, low: 40, fair: 70, good: 100 }, ...]
+  x: [{ scale: 'linear' }],
+  y: [{ scale: 'band', field: 'goal', reverse: true }],
+  series: [bullet({ value: 'now', target: 'plan', label: 'Now', ranges: [{ to: 'low', label: 'Low' }, { to: 'fair', label: 'Fair' }, { to: 'good', label: 'Good' }] })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The row's value, a bar from 0. A row whose value is not a finite number draws nothing | required |
+| `target` | The row's target, a line across the bar | none |
+| `ranges` | The grades from the lowest up, each a `to` field, a `label`, and a `color`. A grade starts where the one before it ends, the first at 0. Without a color they are greys of the theme, lighter with each grade (`--fs-chart-axis`, `--fs-chart-rule`, `--fs-chart-grade`) | none |
+| `messages` | `BulletMessages` (`describe`, `value`, `target`, `say`) | `DEFAULT_BULLET_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Shapes | The grades take the whole band, the bar 0.4 of it, and the target 0.7. The value axis holds 0, the values, the targets, and the grades |
+| Points and keyboard | One per category with a value, as for bar. Announced as "Orders, Now: 71, target 80" |
+| Table | A column for the value, one for the target, and one per grade |
+| Name | `messages.describe(series, value count, how many reach their target)` |
+
+#### waterfall
+
+How a sum came about: each bar starts where the last one ended. The axes and the direction are those of bar, and the changes add up in the order of the category axis.
+
+```ts
+createPlot(container, {
+  label: 'From last month to this one',
+  dataset: steps, // [{ step: 'Last month', euros: 820 }, { step: 'Rent', euros: -300 }, ..., { step: 'This month', all: true }]
+  x: [{ field: 'step' }],
+  series: [waterfall({ value: 'euros', total: 'all', label: 'Balance', labels: 'value' })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The row's change. A row whose value is not a finite number changes nothing and draws no bar | required |
+| `total` | `true` for a row that shows the sum so far, from 0. Its `value` is not read | none |
+| `riseColor`, `fallColor` | Colors of a change of 0 or more and of one below 0. A total takes `color` | `--fs-chart-rise`, `--fs-chart-fall` |
+| `labels` | Text past each bar's end: `'value'`, or a function `(value, category)` as for bar | none |
+| `connectors` | Lines from the end of each bar to the next one | `true` |
+| `radius`, `minSize` | As for bar. `radius` rounds all four corners | 0 |
+| `messages` | `WaterfallMessages` (`describe`, `change`, `sum`, `say`, `rise`, `fall`, `total`) | `DEFAULT_WATERFALL_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Points and keyboard | One per bar, as for bar. Announced as "Rent, Balance: -300, sum 520", a total as "This month, Balance: total 610" |
+| Table | Two columns, the change and the sum after it. A total has no change (`messages.noValue`) |
+| Legend | The colors in use: increase, decrease, total. None is a toggle |
+| Name | `messages.describe(series, bar count, the sum before the first bar, the sum after the last)` |
 
 #### line
 
@@ -1549,6 +1608,30 @@ createPlot(container, {
 | Renderer | Each node is one rectangle, so a plot given `renderer: plotCanvas()` draws on canvas past 10,000 (Canvas renderer section above). Text stays SVG |
 | RTL | Mirrored with the plot |
 
+#### sunburst
+
+A hierarchy as rings: the top level in the middle, each level a ring further out, each node over the angle of its share. It takes the rows, options, colors, table, keys, and messages of [treemap](#treemap). Choose it to show the levels, and treemap to compare sizes.
+
+```ts
+createPlot(container, {
+  label: 'Hours by phase and task',
+  dataset: tasks, // the rows of the treemap example
+  series: [sunburst({ node: 'id', parent: 'phase', value: 'hours', category: 'name', label: 'Hours', innerRadius: '20%' })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `node`, `parent`, `value`, `category`, `labels`, `colorMap`, `color`, `messages` | As for treemap | |
+| `innerRadius` | The hole in the middle, in px or a share of the radius such as `'20%'` | 0 |
+
+| Rule | Detail |
+|---|---|
+| Layout | Clockwise from 12 o'clock, siblings largest first. Every ring is equally deep |
+| Colors | A node takes the slot color of its top-level node. With `colorMap` the leaves take the map's colors and the parents are a `--fs-chart-surface` fill |
+| Labels | Level text in the middle of each node. Text too long for its place keeps its first letters and an ellipsis, and is left out when not one letter fits |
+| Empty nodes | A node without a value draws nothing. Its table row and keyboard stop remain, and the cursor is a line where it would start |
+
 #### candlestick
 
 One candle per category of a band x axis. Four value fields, `start`, `max`, `min`, `end` (name them for your data, such as open, high, low, close, through `messages`). The wick `line` spans `min` to `max` at the middle of the category band; the body `rect` spans `start` to `end` and is the band width times `width` wide (over 0 and at most 1, default 0.6). With `end >= start` the candle rises: a `--fs-chart-rise` (default `#008a17`) outline and a hollow body (`--fs-chart-surface` fill). With `end < start` it falls: a `--fs-chart-fall` (default `#ec4647`) outline and a filled body. Hollow and filled bodies tell the two apart without color. `start == end` draws a 1 px body centred on the value. A row with any of the four values empty draws no candle. A row without `min <= start, end <= max`, two rows for one category, and a `width` out of range throw `RangeError`. The series `color` is not used, and candlestick series on one x axis do not split the band (they overlap).
@@ -1664,7 +1747,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, waterfall, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).

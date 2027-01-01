@@ -9,4 +9,5 @@ export type { TooltipFactory, TooltipView } from './tooltip.ts';
 export { onThemeChange, readDensity, THEME_CHANGE } from './theme.ts';
 export { dragSource } from './drag-in.ts';
 export type { DragItem, DropIn } from './drag-in.ts';
+export type { FirstViewCell, FirstViewColumn, FirstViewOptions, FirstViewRow, FirstViewTable } from './first-view.ts';
 export type { DropPlace, DropQuery, MenuInfo, OpenInfo, OpenPart, ReadOnly, SelectionChange } from './view.ts';

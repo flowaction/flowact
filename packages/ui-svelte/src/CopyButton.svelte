@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CLASS, type CopyButtonProps } from '@flowact/ui';
-  import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy, type CopyState } from '@flowact/ui/internal';
+  import { CLASS, type CopyButtonProps, type CopyState } from '@flowact/ui';
+  import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
   import { announce } from '@ui-sdk/core';
   import { onDestroy } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';

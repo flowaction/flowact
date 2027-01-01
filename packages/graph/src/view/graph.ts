@@ -10,7 +10,7 @@
  */
 import type { Id, RowSource, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom';
-import { activeIn, announce as sayIn, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
@@ -508,7 +508,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   toggle.append(icon(container, 'chevron-right', options.icons), msgs.table);
   const table = doc.createElement('table');
   details.append(toggle, table);
-  container.append(root, details);
+  // Around the root and not on it: NVDA looks for a toolbar around what has focus, and the root is the Tab stop.
+  const area = doc.createElement('div');
+  area.style.display = 'contents';
+  keyArea(area, msgs.graph);
+  area.append(root);
+  container.append(area, details);
 
   let scene: Scene;
   let zoom = 1;
@@ -2285,7 +2290,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       for (const d of drawn.values()) d.view.destroy();
       drawn.clear();
       details.removeEventListener('toggle', fillTable);
-      root.remove();
+      area.remove();
       details.remove();
     },
   };

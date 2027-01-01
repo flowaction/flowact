@@ -5,7 +5,7 @@
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
 import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
@@ -699,6 +699,8 @@ dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-actions>.fs-sched-delete{margin-inline-end:auto;--_fg:color-mix(in oklab,var(--fs-danger,#b91c1c) 80%,var(--fs-fg,#000))}
 .fs-sched-overflow{position:absolute;box-sizing:border-box;margin:0;padding:0 2px;border:0;border-radius:var(--fs-radius-event,3px);background:color-mix(in srgb,var(--fs-sched-ev-line) var(--fs-event-mix,16%),var(--fs-sched-ev));color:var(--fs-sched-ev-fg);font:inherit;font-size:12px;font-weight:600;line-height:${EVENT_LINE_PX}px;text-align:center;overflow:hidden;cursor:pointer;z-index:1}
 .fs-sched-overflow:focus-visible,.fs-sched-pop button:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-sched-ev-line));outline-offset:var(--fs-focus-offset,1px);z-index:2}
+.fs-sched-col>*,.fs-sched-lane>*{scroll-margin-block-start:var(--fs-sched-headh,0px)}
+.fs-sched-lane>*{scroll-margin-inline-start:${NAME_PX}px}
 .fs-sched-slot{position:absolute;inset-inline:0 2px;box-sizing:border-box;margin:0;padding:0;border:2px solid var(--fs-time-drop,var(--fs-sched-ev-line));border-radius:var(--fs-radius-sm,3px);background:color-mix(in srgb,var(--fs-time-drop,var(--fs-sched-ev-line)) 8%,transparent);opacity:0;pointer-events:none;z-index:2}
 .fs-sched-slot:focus{opacity:1;outline:none}
 .fs-sched-pop button{display:block;width:100%;padding:4px 8px;border:0;border-radius:var(--fs-radius-item,2px);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
@@ -788,7 +790,7 @@ const midnight = (t: number): WallTime => (Math.floor(t / DAY) * DAY) as WallTim
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** The browser's current wall time in `zone`, or in its own zone. */
-function wallNow(zone: string | undefined): WallTime {
+export function wallNow(zone: string | undefined): WallTime {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
   const p: Partial<Record<string, number>> = {};
   for (const part of f.formatToParts(Date.now())) p[part.type] = Number(part.value);
@@ -796,7 +798,7 @@ function wallNow(zone: string | undefined): WallTime {
 }
 
 /** Formatters read wall times on the UTC axis, which is how WallTime is defined. */
-function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
+export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
   const f = (o: DateFields) => dateText(text, o);
   const time = f({ hour: 'numeric', minute: '2-digit' });
   const hour = f({ hour: 'numeric' });
@@ -1503,6 +1505,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   }
   if (toolbar) bar.append(viewGroup);
   const main = el('div', 'fs-sched-main');
+  keyArea(main, msgs.scheduler);
   const live = el('div', 'fs-sched-sr');
   live.setAttribute('role', 'status');
   const pop = el('div', 'fs-sched-pop');
@@ -1515,6 +1518,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   help.id = `fs-sched-help-${instances}`;
   help.hidden = true;
   root.append(bar, main, live, pop, dialog, help);
+  dropFirstView(container);
   container.append(root);
 
   const announce = (message: string): void => {
@@ -2005,6 +2009,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     for (let d = from; d < to; d++) fill(d, layout);
     // The row header stretches the all-day row, so every column has its height whichever is drawn.
     allHead.style.height = `${Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * laneH + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2}px`;
+    // A slot or an event focused under the sticky day names and all-day row scrolls out below them. A margin on those and
+    // not a padding on the grid: an all-day event is in the sticky part, and a padding scrolls the grid to its top.
+    grid.style.setProperty('--fs-sched-headh', `${head.offsetHeight}px`);
     dayRows = [{ first: range.from, cells: allCells, top: 1 }];
     placeTabStop(grid, range.from);
     grid.tabIndex = grid.querySelector('[data-nav][tabindex="0"]') ? -1 : 0;
@@ -2983,8 +2990,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.firstElementChild?.setAttribute('role', 'rowgroup');
     grid.prepend(head);
     grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
-    // A target focused under the sticky row headers scrolls out beside them.
-    grid.style.scrollPaddingInlineStart = `${NAME_PX}px`;
+    // A target focused under the sticky row headers or the sticky scale scrolls out beside them. A margin on the targets
+    // and not a padding on the grid: a fold button is in the sticky part, and a padding scrolls the grid to its start.
+    grid.style.setProperty('--fs-sched-headh', `${TICKS_PX}px`);
     grid.setAttribute('aria-labelledby', titleEl.id);
     grid.setAttribute('aria-describedby', help.id);
     grid.setAttribute('aria-rowcount', String(rows.length + 1));
@@ -3585,7 +3593,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (gesture.kind === 'keys' && !(e.target as Element).closest('.fs-sched-lrow[hidden]')) cancelGesture(true);
   });
 
-  // WebKit's focus() ignores scroll-padding, so a target stepped to under the sticky row headers or time gutter stays
+  // WebKit's focus() ignores the scroll margin and padding, so a target stepped to under the sticky row headers or time gutter stays
   // there; Chrome and Firefox have already scrolled it out, which makes this a no-op for them.
   let keyFrom: Element | null = null;
   main.addEventListener('keydown', () => void (keyFrom = activeIn(main)), true);

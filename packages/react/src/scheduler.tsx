@@ -8,8 +8,10 @@
  * component renders into the event editor dialog the same way.
  */
 import type { TooltipFactory } from '@flowact/dom';
-import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerTooltipContext } from '@flowact/scheduler';
+import { schedulerFirstView } from '@flowact/first-view';
+import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerTooltipContext, type FirstViewOptions } from '@flowact/scheduler';
 import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
 import { given, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { useRecreate } from './recreate.ts';
@@ -31,6 +33,10 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
   readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
   /** Draws the description box of the event the pointer rests on or the keyboard focuses. Whether it is set is read when the scheduler is created. */
   readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: boolean | FirstViewOptions | undefined;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<SchedulerEngine<R>>;
@@ -71,7 +77,7 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   const recreate = useRecreate([...CREATE.flatMap((k) => (k === 'groups' ? groupParts(props.groups) : [props[k]])), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
-    const { renderEvent, renderTooltip, editor, editorFactory, className: _c, style: _s, ref: _r, ...options } = latest.current;
+    const { renderEvent, renderTooltip, editor, editorFactory, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
     const eventContent: EventContentFactory<R> = (el, ctx) => {
       const show = (c: EventContentContext<R>): void => portals.set(el, () => latest.current.renderEvent?.(c));
       show(ctx);
@@ -131,8 +137,9 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   });
 
   return (
-    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+    <>
+      <div ref={host} className={props.className} style={{ height: '100%', ...props.style }} {...hostContent(props.firstView, () => schedulerFirstView(props, props.firstView))} />
       {portals.nodes()}
-    </div>
+    </>
   );
 }

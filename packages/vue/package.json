@@ -1,6 +1,6 @@
 {
   "name": "@flowact/vue",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -28,6 +28,7 @@
     "@flowact/chart": "workspace:*",
     "@flowact/data": "workspace:*",
     "@flowact/dom": "workspace:*",
+    "@flowact/first-view": "workspace:*",
     "@flowact/gantt": "workspace:*",
     "@flowact/graph": "workspace:*",
     "@flowact/grid": "workspace:*",
@@ -47,6 +48,7 @@
       "@flowact/chart",
       "@flowact/data",
       "@flowact/dom",
+      "@flowact/first-view",
       "@flowact/gantt",
       "@flowact/graph",
       "@flowact/grid",

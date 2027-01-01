@@ -140,4 +140,4 @@ In templates: `<Grid ...><template #cell-region="{ value }">...</template></Grid
 
 ## Server rendering
 
-The core is created in `onMounted`. The server render (`vue/server-renderer`) runs only `setup` and calls neither `onMounted` nor watcher callbacks, so it emits the host element alone. Module load and `setup` use no DOM API.
+The core is created in `onMounted`. The server render (`vue/server-renderer`) runs only `setup` and calls neither `onMounted` nor watcher callbacks, so it emits the host element alone. Module load and `setup` use no DOM API. With [`firstView`](https://github.com/flowaction/flowact/blob/main/packages/first-view/README.md) the host of a Grid, Gantt, Scheduler, Timeline view, or Kanban holds the rows as a table until the core is there.
