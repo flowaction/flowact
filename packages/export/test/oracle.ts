@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { constants as zlibConstants, deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 
-const TIMEOUT_MS = 60_000;
+/** A shared CI runner can need more than a minute to read the largest workbook. */
+const TIMEOUT_MS = process.env.CI ? 180_000 : 60_000;
 
 /**
  * spawnSync blocks the event loop, so node:test's own timeout cannot stop a stuck child. Stdin is
