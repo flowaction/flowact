@@ -28,9 +28,9 @@ test('work text takes w d h m in any spacing and case, with decimals', () => {
 });
 
 test('a comma before one or two digits is a decimal one, before three it is refused', () => {
-  const work = { basis: 'work', hoursPerDay: 8 } as const;
+  const work = { basis: 'work', hoursPerDay: 8, daysPerWeek: 5 } as const;
   assert.equal(parseDuration('1,5d', work), 720);
-  assert.equal(parseDuration('1w 0,25h', { ...work, daysPerWeek: 5 }), 2415);
+  assert.equal(parseDuration('1w 0,25h', work), 2415);
   assert.equal(parseDuration('1,500h', work), undefined);
   assert.equal(parseDuration('1,h', work), undefined);
 });
