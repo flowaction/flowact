@@ -93,6 +93,8 @@ const CSS =
   `.fs-nav-link[aria-current="page"]{position:relative}.fs-nav-link[aria-current="page"]::after${START_BAR}` +
   // Items under one another are rows, so the line is at their start edge.
   `.fs-nav:is([data-orientation="vertical"],.is-narrow) .fs-nav-top[aria-current="page"]::after${START_BAR}.fs-nav:is([data-orientation="vertical"],.is-narrow) .fs-nav-top[aria-current="page"]::after{height:auto}` +
+  // With `indicator`, and no panel open, the moving line already stands at the current item.
+  '.fs-nav:has(.fs-nav-line[data-visible]):not(:has([aria-expanded="true"])) .fs-nav-top::after{display:none}' +
   '.fs-nav-text{display:grid;gap:2px;min-width:0;font-weight:500}.fs-nav-desc{color:var(--fs-muted-fg);font-size:12px;font-weight:400;line-height:1.4}' +
   '.fs-nav-line{position:absolute;left:var(--active-item-left);bottom:-4px;width:var(--active-item-width);height:2px;border-radius:1px;background:var(--fs-primary);opacity:0;pointer-events:none;transition:left 200ms var(--fs-ease),width 200ms var(--fs-ease),opacity 200ms}.fs-nav-line[data-visible]{opacity:1}.fs-nav-line[data-orientation="vertical"]{left:-4px;top:var(--active-item-top);bottom:auto;width:2px;height:var(--active-item-height)}' +
   '.fs-nav[data-orientation="vertical"] .fs-nav-list{flex-direction:column;align-items:stretch}.fs-nav[data-orientation="vertical"] .fs-nav-item > .fs-nav-top:first-child{flex:1;justify-content:flex-start}.fs-nav[data-orientation="vertical"]:not(.is-narrow) .fs-nav-chev{margin-inline-start:auto;rotate:-90deg}.fs-nav[data-orientation="vertical"]:not(.is-narrow) .fs-nav-chev:dir(rtl){rotate:90deg}' +
