@@ -5,6 +5,7 @@ import type { LanguagePack } from './en.ts';
 type Minute = BarInfo['start'];
 
 /** A count, or its text in the locale, and its noun. */
+const decimal = new Intl.NumberFormat('es', { maximumFractionDigits: 2 });
 const n = (count: number | string, one: string, many = `${one}s`): string => `${count} ${Number(count) === 1 ? one : many}`;
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -220,7 +221,7 @@ const shared: LanguagePack['timeEditor'] = {
   rangeDays: (days) => n(days, 'día'),
   rangeTime: time,
   nonWorking: 'Día no laborable',
-  workTotal: (hours, minutes, hoursPerDay) => `= ${time(hours, minutes)} de trabajo, a ${hoursPerDay}\u00a0h por día`,
+  workTotal: (hours, minutes, hoursPerDay) => `= ${time(hours, minutes)} de trabajo, a ${decimal.format(hoursPerDay)}\u00a0h por día`,
   elapsed: 'Tiempo transcurrido en horas y minutos',
   elapsedTotal: (hours, minutes) => `= ${time(hours, minutes)} de tiempo transcurrido`,
   units: { w: 'sem', d: 'd', h: 'h', m: 'min' },
@@ -670,9 +671,10 @@ const kanban: LanguagePack['kanban'] = {
 };
 
 const STEPS = { day: 'del día', week: 'de la semana', month: 'del mes', quarter: 'del trimestre' } as const;
-const decimal = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
 const hours = (minutes: number): string => `${decimal.format(minutes / 60)}\u00a0h`;
 
+/** "PDF, 1,2 MB": the only point between digits `fileDetail` writes is the decimal one. */
+const detail: typeof fileDetail = (file) => fileDetail(file).replace(/(\d)\.(\d)/, '$1,$2');
 const timelineView: LanguagePack['timelineView'] = {
   timeline: 'Línea de tiempo',
   lane: 'Carril',
@@ -1085,7 +1087,7 @@ export const es: LanguagePack = {
     processing: 'Procesando',
     done: 'Subido',
     error: 'Error',
-    size: (bytes) => fileDetail({ name: '', size: bytes }),
+    size: (bytes) => detail({ name: '', size: bytes }),
     wrongType: (accept) => `Este tipo de archivo no se admite. Tipos admitidos: ${accept}.`,
     tooLarge: (max) => `Supera ${max}.`,
     tooSmall: (min) => `No llega a ${min}.`,
@@ -1126,7 +1128,7 @@ export const es: LanguagePack = {
     stop: 'Detener',
     attach: 'Adjuntar archivos',
     files: 'Archivos adjuntos',
-    detail: fileDetail,
+    detail,
     changed: ({ added, removed: gone, rejected }) => {
       const names = (files: readonly File[]): string => files.map((file) => file.name).join(', ');
       return [added.length && `Agregado: ${names(added)}.`, gone.length && `Quitado: ${names(gone)}.`, rejected.length && `No admitido: ${names(rejected.map((one) => one.file))}.`].filter(Boolean).join(' ');

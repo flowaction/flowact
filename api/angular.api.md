@@ -393,7 +393,7 @@ export interface KanbanCardContext<R> {
 }
 
 export declare class Language {
-    readonly pack: import("@angular/core").InputSignal<import("@flowact/locales").LanguagePack | undefined>;
+    readonly pack: import("@angular/core").InputSignal<import("@flowact/locales").LanguageTexts | undefined>;
     readonly locale: import("@angular/core").InputSignal<string | undefined>;
     private readonly around;
     readonly current: Signal<LanguageState>;

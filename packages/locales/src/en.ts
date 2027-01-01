@@ -130,3 +130,11 @@ type Pack = typeof en;
 
 /** One language: the message set of every view and of the basic UI, each complete. A missing or unknown text is a type error. */
 export interface LanguagePack extends Pack {}
+
+/**
+ * What `Language` takes: a pack in which any set and any text may be missing, which then stays English. Type a pack of
+ * your own with this one, because a minor release may add a text to `LanguagePack`.
+ */
+export type LanguageTexts = {
+  readonly [K in keyof Pack]?: K extends 'locale' ? string : K extends 'plotParts' ? { readonly [P in keyof Pack['plotParts']]?: Partial<Pack['plotParts'][P]> } : Partial<Pack[K]>;
+};

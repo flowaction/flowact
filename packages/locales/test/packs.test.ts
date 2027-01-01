@@ -1,9 +1,10 @@
 // Walks every pack in src and every text of it, as the types declare them: a new language needs no change here.
 import assert from 'node:assert/strict';
-import { globSync, readdirSync } from 'node:fs';
+import { globSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { en } from '../src/en.ts';
+import { en, type LanguagePack, type LanguageTexts } from '../src/en.ts';
+import { filled, mergeTexts } from '../src/internal.ts';
 import { ko } from '../src/ko.ts';
 
 const src = new URL('../src/', import.meta.url).pathname;
@@ -155,4 +156,23 @@ test('Korean particles follow the word as it is read', () => {
   assert.deepEqual(said, ['x에서 설계로', 'x에서 검토안으로', 'x에서 서울로', 'x에서 (3층)으로', 'x에서 R2로', 'x에서 A1로', 'x에서 PM으로']);
   assert.equal(ko.gantt.cannotDrop('설계'), '설계를 여기에 놓을 수 없음');
   assert.equal(ko.gantt.cannotDrop('검토안'), '검토안을 여기에 놓을 수 없음');
+});
+
+test('a pack of an app may miss a set or a text, and an own text that is undefined leaves the one of the pack', () => {
+  const whole: LanguagePack = ko;
+  const few: LanguageTexts = { locale: 'ko', select: { placeholder: '고르기' } };
+  assert.equal(mergeTexts<object>(whole.select, { placeholder: undefined }), whole.select);
+  assert.deepEqual(filled({ pack: few }, 'plot', 'partMessages', { bar: { series: 'mine' } }), { bar: { series: 'mine' } });
+  assert.equal(filled({ pack: few }, 'gantt', 'messages', undefined), undefined, 'English');
+});
+
+test('the names an app imports and the sets it changes stay', () => {
+  // Public from 1.0.0 on. Add a name here with the language or the set; never rename or remove one.
+  const tags = ['de', 'es', 'fr', 'ja', 'ko', 'zh-CN'];
+  const sets = `locale grid pivotPanel filterPanel gantt scheduler kanban timelineView timeEditor workCalendar graph pert chart plot plotParts labels alertDialog attachment avatar avatarGroup carousel checkboxGroup close codeBlock colorMode colorPicker combobox command copyButton datePicker dateTimePicker drawer field fileUpload floatingPanel inputClear mention messageScroller monthPicker quarterPicker navigationMenu numberInput pagination passwordInput promptInput questionnaire rating search select sidebar skipLink slider sortableList splitButton stepper tag tagsInput timePicker toast tour trace treeSelect treeView`.split(' ');
+  const missing = (names: readonly string[], all: readonly string[]): string[] => names.filter((n) => !all.includes(n));
+  assert.deepEqual(missing(tags.map((t) => `${t}.ts`), [...packs.keys()]), []);
+  assert.deepEqual(missing(sets, Object.keys(en)), []);
+  assert.deepEqual(missing('bar boxPlot bullet candlestick errorBars funnel gauge heatmap line pie radar radial rangeArea sankey scatter toolbar treemap waterfall'.split(' '), Object.keys(en.plotParts)), []);
+  for (const tag of tags) assert.match(readFileSync(`${src}${tag}.ts`, 'utf8'), new RegExp(`^export const ${tag.replace('-', '')}\\b`, 'm'));
 });

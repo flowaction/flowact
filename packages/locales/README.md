@@ -4,7 +4,7 @@ A language pack holds every text the views and the basic UI write by themselves,
 
 | Language | Import | Checked by a native reader |
 |---|---|---|
-| English | nothing to import, the default | the texts the others are made from |
+| English | nothing to import, the default. `import { en } from 'flowact/locales/en'` for an English part of a page in another language | the texts the others are made from |
 | German | `import { de } from 'flowact/locales/de'` | No |
 | Spanish | `import { es } from 'flowact/locales/es'` | No |
 | French | `import { fr } from 'flowact/locales/fr'` | No |
@@ -35,11 +35,19 @@ import { ko } from 'flowact/locales/ko';
 | What it sets | The default of every `messages` option, and of `locale`, which dates and numbers follow. A view in it also gets the texts of its time editors and of its links |
 | What wins | A `messages` or `locale` given to a component itself, key by key. An inner `Language` wins over an outer one |
 | `locale` | The tag of the pack unless given, so `<Language pack={ko} locale="ko-KR-u-hc-h23">` changes the notation alone. Without `pack` it sets the locale alone |
+| A pack of your own | A set or a text it leaves out is in English. Type it as `LanguageTexts`, which a text added by a minor release does not break. `LanguagePack` is the complete one |
 | `lang` | The element `Language` draws carries the tag of the pack. A popup is drawn at the end of the page, outside that element, so set `lang` on `<html>` too |
 | Server rendering | Nothing is global. One server renders two languages at the same time |
 | React Server Components | A pack holds functions, which cannot pass from a server component to a client one. Write `Language` and the import of the pack in a file with `'use client'` |
 
 Without a framework, pass the sets as options. The keys are the same.
+
+| View | Options |
+|---|---|
+| Grid, Scheduler, Kanban, Timeline view | `messages` with the set of its name (`ko.grid`), and `timeEditorMessages: ko.timeEditor` |
+| Gantt | `messages: ko.gantt`, `timeEditorMessages: ko.timeEditor`, and `gridMessages: ko.grid` for its table |
+| Graph, Chart | `messages` with the set of its name |
+| Plot | `messages: ko.plot`, and `partMessages: ko.plotParts` for its series |
 
 ```ts
 import { createGantt } from 'flowact/gantt';
@@ -47,7 +55,7 @@ import { createGrid } from 'flowact/grid';
 import { ko } from 'flowact/locales/ko';
 
 createGrid(el, { source, columns, locale: ko.locale, messages: ko.grid, timeEditorMessages: ko.timeEditor });
-createGantt(el, { store, fields, columns, locale: ko.locale, messages: ko.gantt, timeEditorMessages: ko.timeEditor });
+createGantt(el, { store, fields, columns, locale: ko.locale, messages: ko.gantt, gridMessages: ko.grid, timeEditorMessages: ko.timeEditor });
 ```
 
 A function the app calls itself is outside every component, so it takes its set by option in a framework too: `pert({ messages: ko.pert })`, `sparkline(el, values, { messages: ko.chart })`, and the `header` of `wbsColumn`, `assignmentColumn`, `durationColumn`, `predecessorColumn`, and `baselineColumn`.

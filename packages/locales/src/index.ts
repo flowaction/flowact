@@ -1,1 +1,1 @@
-export type { LanguagePack } from './en.ts';
+export type { LanguagePack, LanguageTexts } from './en.ts';

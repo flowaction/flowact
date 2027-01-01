@@ -338,7 +338,7 @@ const gantt: LanguagePack['gantt'] = {
   affected: (n) => `작업 ${n}개 이동`,
   moveMode: (b) =>
     b.single
-      ? `${b.name} 이동 중, ${b.single === 'end' ? '시작' : '종료'} 없음. 화살표 키로 ${b.single === 'end' ? '종료' : '시작'}를 한 칸 이동, Enter로 저장, Escape로 취소.`
+      ? `${b.name} 이동 중, ${b.single === 'end' ? '시작' : '종료'} 없음. 화살표 키로 ${object(b.single === 'end' ? '종료' : '시작')} 한 칸 이동, Enter로 저장, Escape로 취소.`
       : `${b.name} 이동 중. 화살표 키로 한 칸 이동, Shift+화살표 키로 종료 변경, Alt+화살표 키로 시작 변경, Enter로 저장, Escape로 취소.`,
   editAt: (b, n, mode, write = LENGTHS) =>
     `${mode === 'resize-end' ? `종료 ${endText(b)}, 기간 ${lengthText(b, write)}` : mode === 'resize-start' ? `시작 ${startText(b)}, 기간 ${lengthText(b, write)}` : datesText(b)}${others(n)}`,

@@ -5,6 +5,7 @@ import type { LanguagePack } from './en.ts';
 type Minute = BarInfo['start'];
 
 /** A count, or its text in the locale, and its noun. Zero is singular in French. */
+const decimal = new Intl.NumberFormat('fr', { maximumFractionDigits: 2 });
 const n = (count: number | string, one: string, many = `${one}s`): string => `${count} ${Number(count) < 2 ? one : many}`;
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -220,7 +221,7 @@ const shared: LanguagePack['timeEditor'] = {
   rangeDays: (days) => n(days, 'jour'),
   rangeTime: time,
   nonWorking: 'Jour chômé',
-  workTotal: (hours, minutes, hoursPerDay) => `= ${time(hours, minutes)} de travail, à ${hoursPerDay}\u00a0h par jour`,
+  workTotal: (hours, minutes, hoursPerDay) => `= ${time(hours, minutes)} de travail, à ${decimal.format(hoursPerDay)}\u00a0h par jour`,
   elapsed: 'Temps écoulé en heures et minutes',
   elapsedTotal: (hours, minutes) => `= ${time(hours, minutes)} de temps écoulé`,
   units: { w: 'sem', d: 'j', h: 'h', m: 'min' },
@@ -464,7 +465,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 const step = (view: View, days: number, word: string): string =>
   view === 'agenda' ? `${n(days, 'jour')} ${word}${days < 2 ? '' : 's'}` : view === 'units' || view.endsWith('day') ? `Jour ${word}` : view === 'grid' || view.endsWith('month') ? `Mois ${word}` : view === 'resource-two-weeks' ? `2 semaines ${word}es` : `${view === 'year' ? 'Année' : view.endsWith('period') ? 'Période' : 'Semaine'} ${word}e`;
 const nth = (at: number, day: string): string =>
-  at < -2 ? `${-at}e ${day} en partant de la fin` : `${at === -1 ? 'dernier' : at === -2 ? 'avant-dernier' : (['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][at - 1] ?? `${at}e`)} ${day}`;
+  at < -2 ? `le ${-at}e ${day} en partant de la fin` : at === -2 ? `l’avant-dernier ${day}` : `le ${at === -1 ? 'dernier' : (['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][at - 1] ?? `${at}e`)} ${day}`;
 const SHIFT = ', avec Maj pour changer la fin';
 const SIDEWAYS = 'Flèche gauche et Flèche droite';
 const UPRIGHT = 'Flèche haut et Flèche bas';
@@ -528,7 +529,7 @@ const scheduler: LanguagePack['scheduler'] = {
     if (!r) return 'se répète';
     const [every, unit] = ({ YEARLY: ['tous', 'ans'], MONTHLY: ['tous', 'mois'], WEEKLY: ['toutes', 'semaines'], DAILY: ['tous', 'jours'], HOURLY: ['toutes', 'heures'], MINUTELY: ['toutes', 'minutes'] } as const)[r.freq];
     let out = `se répète ${every} les ${r.interval === 1 ? '' : `${r.interval} `}${unit}`;
-    if (r.days.length) out += `, ${r.days.map((d) => `le ${d.nth === undefined ? d.name : nth(d.nth, d.name)}`).join(', ')}`;
+    if (r.days.length) out += `, ${r.days.map((d) => (d.nth === undefined ? `le ${d.name}` : nth(d.nth, d.name))).join(', ')}`;
     if (r.monthDays.length) out += `, le ${r.monthDays.join(', ')} du mois`;
     if (r.count !== undefined) out += `, ${r.count} fois`;
     else if (r.until !== undefined) out += `, jusqu’au ${r.until}`;
@@ -669,7 +670,6 @@ const kanban: LanguagePack['kanban'] = {
 };
 
 const STEPS = { day: 'du jour', week: 'de la semaine', month: 'du mois', quarter: 'du trimestre' } as const;
-const decimal = new Intl.NumberFormat('fr', { maximumFractionDigits: 1 });
 const hours = (minutes: number): string => `${decimal.format(minutes / 60)}\u00a0h`;
 
 const timelineView: LanguagePack['timelineView'] = {

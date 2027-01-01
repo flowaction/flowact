@@ -12,7 +12,7 @@ the reason an edit was refused. They are in English. A language pack replaces al
 
 | Language | Import | Checked by a native reader |
 | --- | --- | --- |
-| English | Nothing, it is the default | The texts the others are made from |
+| English | Nothing, it is the default. For an English part of a page in another language: `flowact/locales/en` | The texts the others are made from |
 | German | `flowact/locales/de` | No |
 | Spanish | `flowact/locales/es` | No |
 | French | `flowact/locales/fr` | No |
@@ -83,11 +83,20 @@ A `messages` given to a component wins over the pack, key by key, and the rest s
 </Language>
 ```
 
-To change a text everywhere, pass a pack of your own: `{ ...ko, select: { ...ko.select, placeholder: '...' } }`.
+To change a text everywhere, pass a pack of your own: `{ ...ko, select: { ...ko.select, placeholder: '...' } }`. A set or
+a text that a pack leaves out is in English, so a pack of your own can start small. Type it as `LanguageTexts` from
+`flowact/locales`: a minor release may add a text, and that type does not ask for it.
 
 ## Plain JavaScript
 
-Every view takes the set of its name as an option.
+Give each view its texts as options, and `locale: ko.locale` for its dates and numbers.
+
+| View | Options |
+| --- | --- |
+| Grid, Scheduler, Kanban, Timeline view | `messages` with the set of its name (`ko.grid`), and `timeEditorMessages: ko.timeEditor` |
+| Gantt | `messages: ko.gantt`, `timeEditorMessages: ko.timeEditor`, and `gridMessages: ko.grid` for its table |
+| Graph, Chart | `messages` with the set of its name |
+| Plot | `messages: ko.plot`, and `partMessages: ko.plotParts` for its series |
 
 <Code code={languages} lang="ts" title="languages.ts" />
 
@@ -97,6 +106,7 @@ their `messages` or `header`.
 ## What stays yours
 
 Your records, labels, and column headers are shown as you give them. Dates and numbers come from the browser's `Intl`
-in the `locale`, which the pack sets and you can replace.
+in the `locale`, which the pack sets and you can replace. One number does not follow it: a duration with decimals, such as
+`1.5d`, is written with a point in every language. It is read with a point or a comma.
 
 <a href={href('/reference/locales/')}>Every rule, and how to add a language</a>.
