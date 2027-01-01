@@ -389,6 +389,10 @@ const graph = createGraph(host, { store, fields, node, layout });
 - `graphScene` exports the places the graph has at that moment. Wait until `aria-busy` is gone to export the new ones.
 - The texts are `GraphLayoutMessages`, in `messages`.
 
+## A whole flow editor
+
+`apps/demo/src/flow-editor.tsx` puts the parts together in React, on local data: buttons that add a step, the toolbar of a node, a step put into an edge, undo, copy, snapping, groups, the minimap, and Tidy up, which lays the whole flow out again. A check beside the graph names each step that leads to no end and goes to it. Copy that file and `flow-editor.css`, and put in your own records. Every step has a position value, so a drag moves that step alone. With positions on some nodes only, the nodes without one go below the others.
+
 ## The minimap
 
 ```ts

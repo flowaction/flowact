@@ -1,0 +1,18 @@
+#root { height: auto; }
+/* The editor fills the window: the bar, then the graph with the check beside it, or under it when there is no room. */
+.flow-editor { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; height: 100vh; box-sizing: border-box; padding: 16px; }
+.flow-editor-work { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; min-height: 0; }
+.flow-editor-graph { min-height: 0; border: 1px solid var(--fs-border, #d9d9d9); border-radius: var(--fs-radius-card, 12px); overflow: hidden; }
+/* Room around the graph, so a line or a focus ring at its edge is whole. */
+.flow-editor .fs-graph { display: grid; place-content: safe center; }
+.flow-editor .fs-graph-canvas { margin: 24px; overflow: visible; }
+.flow-editor-check { overflow: auto; }
+.flow-editor .fs-graph-node:is([data-kind=start], [data-kind=end]) { border-radius: 24px; }
+.flow-editor .fs-graph-node[data-kind=ask] { border: 1px dashed var(--fs-border-strong, #8590a2); }
+.flow-editor .fs-graph-node[data-stuck] { border: 2px solid var(--fs-danger, #c9372c); }
+.flow-editor .fs-graph-node small { color: var(--fs-muted-fg, #44546f); font-size: calc(12px * var(--fs-text-scale, 1)); }
+.flow-editor .fs-graph-node[data-stuck] small { color: var(--fs-danger, #c9372c); }
+@media (max-width: 800px) {
+  .flow-editor { height: auto; }
+  .flow-editor-work { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60vh auto; }
+}

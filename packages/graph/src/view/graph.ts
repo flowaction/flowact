@@ -758,6 +758,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const later = options.layout && laterLayout(options.layout, {
     root,
     canvas,
+    container: options.container,
     msgs,
     say: (text) => sayIn(live, text),
     arrived(first) {

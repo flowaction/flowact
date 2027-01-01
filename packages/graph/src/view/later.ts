@@ -61,9 +61,10 @@ export function stay(graph: LayoutGraph, base: GraphLayout | null, ends: Readonl
  * (`stay`), and `arrived` draws the graph again with what it gave; `first` tells that there was none before. A result
  * older than the one shown is dropped, and so is the failure of a layout that is not the newest one.
  */
-export function laterLayout(layout: Layout, { root, canvas, msgs, say, arrived, again }: {
+export function laterLayout(layout: Layout, { root, canvas, container, msgs, say, arrived, again }: {
   readonly root: HTMLElement;
   readonly canvas: HTMLElement;
+  readonly container: ((id: Id) => 'group' | 'lane' | undefined) | undefined;
   readonly msgs: GraphLayoutMessages;
   readonly say: (text: string) => void;
   readonly arrived: (first: boolean) => void;
@@ -145,7 +146,7 @@ export function laterLayout(layout: Layout, { root, canvas, msgs, say, arrived, 
         settle();
         told = false;
         // Nothing to stay at: the graph's own layout is better than none.
-        if (!last) draw(layered(graph));
+        if (!last) draw(layered(graph, { ...(container && { container }) }));
         const retry = doc.createElement('button');
         Object.assign(retry, { type: 'button', className: 'fs-btn', textContent: msgs.retry });
         Object.assign(retry.dataset, { variant: 'outline', size: 'xs' });

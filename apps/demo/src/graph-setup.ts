@@ -172,7 +172,7 @@ const answers: { resolve(): void; reject(message: string): void }[] = [];
 if (params.has('later')) Object.assign(window, { answers });
 const signals = {
   ...(params.has('later') && {
-    layout: (g: LayoutGraph, previous: GraphLayout | null) => new Promise<GraphLayout>((done, fail) => void answers.push({ resolve: () => done(layered(g, previous ? { previous } : {})), reject: (message) => fail(new Error(message)) })),
+    layout: (g: LayoutGraph, previous: GraphLayout | null) => new Promise<GraphLayout>((done, fail) => void answers.push({ resolve: () => done(layered(g, { ...(previous && { previous }), ...(groups && params.has('containers') && { container: () => 'group' as const }) })), reject: (message) => fail(new Error(message)) })),
   }),
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
