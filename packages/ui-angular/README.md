@@ -79,7 +79,7 @@ Below is every Angular component with an example and its props, generated from t
 - Feedback: [Alert](#alert), [Banner](#banner), [Toaster](#toaster), [Progress](#progress), [Spinner](#spinner), [Skeleton](#skeleton), [Empty](#empty), [ProgressCircle](#progresscircle), [Indicator](#indicator)
 - Content: [Card](#card), [Accordion](#accordion), [Collapsible](#collapsible), [Table](#table), [Avatar](#avatar), [AvatarGroup](#avatargroup), [Badge](#badge), [Icon](#icon), [Heading](#heading), [Text](#text), [Prose](#prose), [Code](#code), [Kbd](#kbd), [Item](#item), [SortableList](#sortablelist), [DataList](#datalist), [Stat](#stat), [EventTimeline](#eventtimeline), [Tag](#tag), [Image](#image), [Carousel](#carousel), [CodeBlock](#codeblock), [VirtualScroller](#virtualscroller)
 - Chat and agents: [Message](#message), [Bubble](#bubble), [Marker](#marker), [MessageScroller](#messagescroller), [PromptInput](#promptinput), [Attachment](#attachment), [Trace](#trace), [Questionnaire](#questionnaire), [Shimmer](#shimmer), [TypingIndicator](#typingindicator)
-- Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [ScrollArea](#scrollarea)
+- Layout: [Stack](#stack), [Columns](#columns), [Container](#container), [AspectRatio](#aspectratio), [Separator](#separator), [Resizable](#resizable), [TileLayout](#tilelayout), [ScrollArea](#scrollarea)
 - Utilities: [ColorModeSwitch](#colormodeswitch), [Direction](#direction), [useShortcut](#useshortcut), [useClipboard](#useclipboard), [useElementSize](#useelementsize), [useOpen](#useopen), [VisuallyHidden](#visuallyhidden), [FsAttrs](#fsattrs), [FsMount](#fsmount)
 
 ## Button
@@ -6633,6 +6633,119 @@ Types in these tables:
 
 ```ts
 type PanelSize = number | `${number}%` | `${number}px` | `${number}rem`;
+```
+
+## TileLayout
+
+A dashboard: cards on a grid that a person moves and resizes, with a layout the app saves. A card moves by a drag of its head, by the steps in its menu, or by keys on its handle: Enter, the arrows, Shift and the arrows to resize, Enter to drop, Escape to cancel. Selector: `fs-tile-layout`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { TileLayout, type TilePlace } from 'flowact/angular';
+
+@Component({
+  selector: 'app-tile-layout-example',
+  imports: [TileLayout],
+  template: `
+    <fs-tile-layout label="Shop" [items]="cards" [(layout)]="layout">
+      <ng-template let-card><p>{{ card.text }}</p></ng-template>
+    </fs-tile-layout>
+  `,
+})
+export class TileLayoutExample {
+  protected readonly cards = [
+    { id: 'sales', label: 'Sales', text: '48,200 this month' },
+    { id: 'orders', label: 'Orders', text: '312 open' },
+    { id: 'stock', label: 'Stock', text: '9 items run low', minWidth: 3 },
+  ];
+  protected readonly layout = signal<readonly TilePlace[]>([
+    { id: 'sales', x: 0, y: 0, width: 8, height: 3 },
+    { id: 'orders', x: 8, y: 0, width: 4, height: 3 },
+    { id: 'stock', x: 0, y: 3, width: 12, height: 2 },
+  ]);
+}
+```
+
+| prop | type | default | what it does |
+|---|---|---|---|
+| `items` | `readonly T[]` | required | The cards. Their order does not matter: the layout has the order. `T` is a `TileItem` with whatever else the app keeps in it. |
+| `label` | `string` | required | The accessible name. |
+| `[(layout)]` | `readonly TilePlace[]` |  | Where each card stands. A card without a place goes where there is room. It changes once a card is dropped, and after each step of its menu, and then has every card in reading order. |
+| `defaultLayout` | `readonly TilePlace[]` |  | The layout it starts with, when the component holds it. |
+| `columns` | `number` | `12` | How many columns the grid has. |
+| `rowHeight` | `number` | `80` | The height of a row in px. The rows are 16 px apart. |
+| `readOnly` | `boolean` | `false` | The cards stay, without handles and menus. |
+| `messages` | `Partial<TileLayoutMessages>` |  | The words it shows or reads out by itself. English unless replaced. |
+
+The layout has no gaps to fill by hand: a card moves up until it meets another one in its columns, and a card that another one is moved into goes below it. A step up or down takes a card past its neighbor.
+
+Save what `layoutChange` hands over, and give it back as `layout`. It can be stored as JSON. A card that is new gets a place, the place of a card that is not in `items` is left out, and overlaps are put right. A layout the app does not take goes back.
+
+Under 640 px of its own width the cards stand in one column in reading order, and the menu moves and resizes them. The saved layout is for the full width and does not change with the screen.
+
+Each card has its title, and its content scrolls when it is larger than the card. A view that fills its box, such as a `Grid` or a `Gantt` with a height of 100%, draws itself anew when its card gets another size. A `Plot` has a height of its own: set `--fs-chart-height`. The demo page `dashboard.html` shows the three in one layout.
+
+An `<ng-template let-item>` inside it draws the content of a card.
+
+Types in these tables:
+
+```ts
+interface TileItem {
+  /** Unique in the layout. */
+  readonly id: string;
+  /** The title of the card, and its name in what is read out. */
+  readonly label: string;
+  /** Stays where it is, and the others go around it. */
+  readonly fixed?: boolean;
+  /** In columns. 1 unless said. */
+  readonly minWidth?: number;
+  /** In rows. 1 unless said. */
+  readonly minHeight?: number;
+}
+
+/** Where a card stands: `x` and `width` in columns, `y` and `height` in rows, `x` and `y` from 0. `x` counts from the right in right-to-left text. */
+interface TilePlace {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface TileLayoutMessages {
+  /** The name of the handle of a card. */
+  move: (label: string) => string;
+  /** Tells how to use a handle. */
+  hint: string;
+  /** The name of the button that opens the menu of a card. */
+  arrange: (label: string) => string;
+  moveLeft: string;
+  moveRight: string;
+  moveUp: string;
+  moveDown: string;
+  wider: string;
+  narrower: string;
+  taller: string;
+  shorter: string;
+  /** Read out while a card moves. */
+  lifted: (label: string, at: TileSpot) => string;
+  moved: (label: string, at: TileSpot) => string;
+  resized: (label: string, at: TileSpot) => string;
+  dropped: (label: string, at: TileSpot) => string;
+  canceled: (label: string) => string;
+  /** A step that leads nowhere, such as left in the first column. */
+  blocked: (label: string) => string;
+}
+
+/** A place as a person counts it: `column` and `row` from 1. */
+interface TileSpot {
+  readonly column: number;
+  readonly row: number;
+  readonly width: number;
+  readonly height: number;
+  /** How many columns the layout has. */
+  readonly columns: number;
+}
 ```
 
 ## ScrollArea

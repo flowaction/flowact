@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`TileLayout`](packages/ui-react/README.md#tilelayout) in `flowact/react`, `flowact/vue`, `flowact/svelte`, and `flowact/angular`: a dashboard whose cards a person moves and resizes by drag, from a menu, or by key, with a layout the app saves. Under 640 px the cards stand in one column. The language packs have its words.
+
 ## 1.2.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#header-filters): the list of a set filter has a search and a checkbox over what the search shows, and draws only the values in sight, so a column of 10,000 values opens about ten times as fast.
