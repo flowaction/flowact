@@ -57,17 +57,24 @@ export type GridPivotLevel =
 
 export interface GridPivotValue {
   readonly column: string;
-  readonly fn: AggregateFn | 'countUnique';
+  /** `'own'` is the column's own `aggregate` function over a cell's records. The grid computes it: a server is not asked for a pivot that has one. */
+  readonly fn: AggregateFn | 'countUnique' | 'own';
   /**
    * Shows the aggregate as a share of the pivot's total, of its row's total, or of its column's total, in place of
-   * itself: a cell of 0.25 reads `25%`. Empty where that total is empty or 0. Not for a date column's `min` and `max`.
+   * itself: a cell of 0.25 reads `25%`. Empty where that total is empty or 0. Or as a running total, for `sum` and
+   * `count`: the cell with those above it (`down`) or before it (`across`) under the same parent, in the order of the
+   * members. Neither for a date column's `min` and `max`.
    */
   readonly show?: PivotShow;
 }
 
-/** What a pivot value is a share of. */
-export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
-export const PIVOT_SHOWS: readonly PivotShow[] = ['percent-of-total', 'percent-of-row', 'percent-of-column'];
+/** What a pivot value is a share of, or the way its running total goes. */
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column' | 'running-total-down' | 'running-total-across';
+/** What an aggregate can show as: a date is no share of anything, and only sums and counts add up. */
+export const showsOf = (date: boolean, fn: GridPivotValue['fn']): readonly PivotShow[] =>
+  date && fn !== 'count' && fn !== 'countUnique'
+    ? []
+    : ['percent-of-total', 'percent-of-row', 'percent-of-column', ...(fn === 'sum' || fn === 'count' ? (['running-total-down', 'running-total-across'] as const) : [])];
 
 declare const engineBrand: unique symbol;
 /** The `pivotEngine` option's type, a function whose shape is internal: `gridPivot` is its one value. */
@@ -121,6 +128,8 @@ export interface PivotLine {
   readonly label: string;
   /** By column line of the result. */
   readonly cells: readonly PivotCell[];
+  /** Value `k` in column line `j`. On the line, since the grid keeps the columns of one view over the lines of the next. */
+  readonly read: (j: number, k: number) => number | null;
 }
 
 /** A header cell over grid columns [from, to). */
@@ -144,7 +153,7 @@ export interface PivotView {
   /**
    * The column state for these columns: `next`'s sort and settings of the columns shown, pinned ones in its order and
    * unpinned ones in view order, none hidden; its filters for the grid's columns. The pins and sort `next` gives columns
-   * this view lacks stay in it, in their places, for the view that shows them again.
+   * this view lacks stay in it, in their places, and so do the widths a user gave them, for the view that shows them again.
    */
   settle(next: ColumnState | undefined): ColumnState;
   /**
@@ -187,6 +196,8 @@ export interface PivotPlan<R> {
   readonly part: typeof pivotRows<R>;
   /** Header band rows: one per column level. */
   readonly bands: number;
+  /** Has an aggregate of the app's own, which no server can compute. */
+  readonly local: boolean;
   /** The view of `records`, those past the filters, or 'too-large' when it has more than `MAX_CELLS` cells. */
   view(records: readonly R[], filters: Readonly<Record<string, ColumnFilter>>): PivotView | 'too-large';
   /**
@@ -231,7 +242,8 @@ interface Axis<R> {
 
 interface Value<R> {
   readonly aggregate: BucketAggregate<R>;
-  readonly field: FieldAggregate;
+  /** Absent for the app's own aggregate. */
+  readonly field?: FieldAggregate;
   readonly header: string;
   readonly show: (n: number) => string;
   /** The aggregate as a sheet cell, when not the number itself. */
@@ -251,7 +263,7 @@ const ANY_DAY: ColumnFilter = { kind: 'date', from: '0000-01-01', to: '9999-12-3
 const VALUE_WIDTH = 120;
 const INDENT_PX = 16;
 /** The aggregates a column's type takes, the default first. */
-export const FNS: Readonly<Record<'number' | 'date' | 'other', readonly GridPivotValue['fn'][]>> = {
+export const FNS: Readonly<Record<'number' | 'date' | 'other', readonly Exclude<GridPivotValue['fn'], 'own'>[]>> = {
   number: ['sum', 'avg', 'min', 'max', 'count', 'countUnique'],
   date: ['count', 'min', 'max', 'countUnique'],
   other: ['count', 'countUnique'],
@@ -313,7 +325,7 @@ function checkAxis(lines: readonly (readonly PivotMember[])[], dates: readonly b
 /**
  * Checks `pivot` against the columns and the text options. Throws RangeError for a column it does not name, a date
  * level on a column without dates, a level with both `unit` and `ranges`, a value the column's type does not take or
- * named twice, a date shown as a share, a quarter in a calendar without quarters, a range outside the bucket range, and the other settings
+ * named twice, a date shown as a share, a running total of anything but a sum or a count, a function of its own that the column does not have, a quarter in a calendar without quarters, a range outside the bucket range, and the other settings
  * `derivePivot` refuses, all before any record is read.
  */
 export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { zone, msgs, text: textOptions, loc, units, header: fit }: PlanContext): PivotPlan<R> {
@@ -400,12 +412,23 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
   /** The value as a share, when it is one. The number stays the aggregate the share is made of. */
   const shareOf = (v: GridPivotValue, whole: Value<R>): Value<R> => {
     if (v.show === undefined) return whole;
-    if (whole.cell || !PIVOT_SHOWS.includes(v.show)) throw new RangeError(`pivot value ${v.fn} of column "${v.column}" does not show as "${v.show}"`);
+    if (!showsOf(columnOf(v.column).date, v.fn).includes(v.show)) throw new RangeError(`pivot value ${v.fn} of column "${v.column}" does not show as "${v.show}"`);
+    if (v.show.startsWith('running')) return { ...whole, of: v.show, header: `${whole.header} ${msgs.pivotShare(v.show)}` };
     const f = (percent ??= new Intl.NumberFormat(loc ? textOptions.locale : 'en-US', { style: 'percent', maximumFractionDigits: 1 }));
     return { ...whole, of: v.show, header: `${whole.header} ${msgs.pivotShare(v.show)}`, show: (n) => f.format(n), cell: (n, format) => (format === 'xlsx' ? { value: n, style: { format: 'percent-decimal' } } : n) };
   };
   const valueOf = (v: GridPivotValue, k: number): Value<R> => {
     const { def, col, date } = columnOf(v.column);
+    if (v.fn === 'own') {
+      const { aggregate } = def;
+      if (typeof aggregate !== 'function') throw new RangeError(`pivot column "${v.column}" has no aggregate function of its own`);
+      const { show, screen } = col.agg!;
+      const own = (records: readonly R[]): number | null => {
+        const n = aggregate(records);
+        return Number.isFinite(n) ? n : null;
+      };
+      return { header: col.header, show: screen ?? show, ...(date && { cell: show }), aggregate: { key: String(k), fn: own } };
+    }
     if (!FNS[date ? 'date' : col.type === 'number' ? 'number' : 'other'].includes(v.fn)) throw new RangeError(`pivot value ${v.fn} does not apply to column "${v.column}"`);
     const key = String(k);
     const field = { key, field: v.column, fn: v.fn };
@@ -485,10 +508,36 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
   const at = (cell: PivotCell, k: number): number | null => (values.length ? (cell.aggregates[String(k)] ?? null) : cell.count);
 
   const layout = (result: PivotResult): PivotView => {
-    /** Value `k` in column line `j` of a row line: the aggregate, or its share of a total, whose lines are the first. */
+    /** By line of an axis: the one before it under the same parent, or -1. */
+    const before = (paths: PivotResult['rows']): readonly number[] => {
+      const last: number[] = [];
+      return paths.map((p, i) => {
+        last.length = Math.min(last.length, p.length + 1);
+        const was = last[p.length] ?? -1;
+        last[p.length] = i;
+        return was;
+      });
+    };
+    const runs: Map<readonly PivotCell[], readonly (number | null)[]>[] = [];
+    /** Value `k` of every cell with those before it, made when the first is read. */
+    const runOf = (k: number, across: boolean): (typeof runs)[number] => {
+      const [up, back] = [before(result.rows), before(result.columns)];
+      const made: (number | null)[][] = [];
+      result.cells.forEach((cells, i) => {
+        const line: (number | null)[] = (made[i] = []);
+        cells.forEach((cell, j) => {
+          const n = at(cell, k);
+          const was = (across ? line[back[j]!] : made[up[i]!]?.[j]) ?? null;
+          line.push(n === null || was === null ? (n ?? was) : Number((n + was).toPrecision(15)));
+        });
+      });
+      return new Map(result.cells.map((cells, i) => [cells, made[i]!]));
+    };
+    /** Value `k` in column line `j` of a row line: the aggregate, its share of a total, whose lines are the first, or its running total. */
     const read = (cells: readonly PivotCell[], j: number, k: number): number | null => {
       const n = at(cells[j]!, k);
       const of = values[k]?.of;
+      if (of?.startsWith('running')) return (runs[k] ??= runOf(k, of === 'running-total-across')).get(cells)![j]!;
       if (!of || n === null) return n;
       const whole = at((of === 'percent-of-row' ? cells : result.cells[0]!)[of === 'percent-of-column' ? j : 0]!, k);
       return whole ? n / whole : null;
@@ -522,7 +571,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         columns.push({
           id: `${key}${k}`,
           header: headers[k]!,
-          value: (l) => read(l.cells, j, k),
+          value: (l) => l.read(j, k),
           format: (v) => (typeof v === 'number' ? show(v) : ''),
           align: 'end',
           type: 'number',
@@ -531,7 +580,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         });
         const cell = sheetCells[k];
         cellsOf.push((l, f) => {
-          const n = read(l.cells, j, k);
+          const n = l.read(j, k);
           return n === null ? null : cell ? cell(n, f) : n;
         });
       }
@@ -544,6 +593,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         order: m?.kind === 'bucket' || (m?.kind === 'value' && m.value !== null) ? i : null,
         label: m ? rows[path.length - 1]!.label(m) : msgs.total,
         cells: result.cells[i]!,
+        read: (j, k) => read(result.cells[i]!, j, k),
       };
     });
     const index = new Map(columns.map((c, j) => [c.id, j]));
@@ -569,7 +619,10 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
           .filter((c) => index.has(c.id))
           .sort((a, b) => index.get(a.id)! - index.get(b.id)!);
         const own = normalizeState(defs, next);
-        return { columns: [...side('start'), ...middle, ...side('end')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
+        // A column the view lacks for now keeps the width the user gave it: an id ends in the index of its value.
+        const given = (c: ColumnSetting): number => valueWidths[Number(c.id.slice(c.id.lastIndexOf(']') + 1))] ?? c.width;
+        const wide = side(null).filter((c) => !index.has(c.id) && c.width !== given(c));
+        return { columns: [...side('start'), ...middle, ...wide, ...side('end')], sort: s.sort, filters: own.filters, ...(own.where && { where: own.where }), ...(own.group && { group: own.group }) };
       },
       place(at, left, right) {
         const sideOf = (d: number): number => (d < left ? 0 : d < right ? 1 : 2);
@@ -644,6 +697,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
 
   return {
     part: pivotRows,
+    local: values.some((v) => !v.field),
     bands: cols.length,
     view(records, filters) {
       let result: PivotResult;
@@ -658,7 +712,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
     request(filters, where) {
       const q = ranged(filters);
       if (pivotFixedCells(q) > MAX_CELLS) return 'too-large';
-      return { kind: 'pivot', rows: q.rows.map(fieldsOf(rows)), columns: q.columns.map(fieldsOf(cols)), zone, query: { sort: [], filters, zone, ...(where && { where }) }, aggregates: values.map((v) => v.field) };
+      return { kind: 'pivot', rows: q.rows.map(fieldsOf(rows)), columns: q.columns.map(fieldsOf(cols)), zone, query: { sort: [], filters, zone, ...(where && { where }) }, aggregates: values.flatMap((v) => v.field ?? []) };
     },
     show(sent) {
       if (sent?.kind !== 'pivot') fail(1, "kind is 'pivot'");

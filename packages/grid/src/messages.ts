@@ -1,5 +1,6 @@
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
+import type { SelectionSummary } from './parts/summary.ts';
 import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
@@ -64,12 +65,26 @@ export interface GridMessages {
   editDiscarded(header: string): string;
   /** `value` is the cell's text, '' when empty. */
   changedElsewhere(header: string, value: string): string;
+  /** The focused cell got another value from outside, with `flashChanges`. */
+  cellChanged?(header: string, value: string): string;
   /** Paste and fill error of a cell whose value changed, or whose record went, while the column's asynchronous `validate` ran. `value` is the cell's text now, '' when empty or gone. */
   changedWhileChecking(header: string, value: string): string;
+  /** Announced when a whole row opens for editing: the text of its tree column and how many cells take an edit. */
+  rowEditing?(name: string, cells: number): string;
+  /** Announced when a row is not written because of values in it: the header and the reason of each refused cell. */
+  rowInvalid?(cells: readonly { readonly header: string; readonly message: string }[]): string;
+  /** Announced when a row's edit ends: `cells` were written. */
+  rowSaved?(cells: number): string;
+  readonly rowCancelled?: string;
+  /** The buttons that end a row's edit, for a user with no Enter or Escape key. */
+  readonly saveRow?: string;
+  readonly cancelRow?: string;
   readonly noneSelected: string;
   rangeSelected(rows: number, cols: number): string;
   rangesSelected(ranges: number, cells: number): string;
   rowsSelected(rows: number): string;
+  /** The line of `selectionSummary`. `show` writes a number as the cells it comes from do. */
+  selectionSummary?(summary: SelectionSummary, show: (n: number) => string): string;
   /** A query selection (`selectAll: 'query'`) while the grid does not know how many rows the query answers: `except` were taken out. */
   allSelected(except: number): string;
   /** `rejected` cells failed to parse or were refused by the column's `validate`, the first one's `message` naming why. */
@@ -89,6 +104,8 @@ export interface GridMessages {
   pasted(written: number, rejected: readonly { readonly message: string }[], cutRows: number, cutCols: number): string;
   readonly copyNeedsShape: string;
   copied(rows: number, cols: number): string;
+  /** After a cut: `cells` were copied and cleared. Cells that take no edit are in neither number. */
+  cut?(cells: number, rejected?: readonly { readonly message: string }[]): string;
   /** Ctrl/Cmd+Z or redo outside an editor. */
   history(kind: 'undo' | 'redo'): string;
   /** Range mode: header title and announcement of a column the server cannot sort by. */
@@ -111,6 +128,8 @@ export interface GridMessages {
   found?(found: GridFound | null, header: string, text: string): string;
   /** Announced when `setSearch` refuses: a pivot, or a range-mode server that does not take `ServerQuery.search`. */
   readonly cannotSearch?: string;
+  /** Header of the column that `rowNumbers` adds. */
+  readonly numberColumn?: string;
   /** Header of the column of handles that `rowOrder` adds. */
   readonly moveColumn?: string;
   /** Name of a row's handle and of the menu it opens. `name` is the text of the record's tree column. */
@@ -194,7 +213,7 @@ export interface GridMessages {
   pivotRowHeader(headers: readonly string[]): string;
   /** Name of the countUnique aggregate in a pivot value header, after the column header. */
   readonly pivotCountUnique: string;
-  /** What a value header adds when the value shows as a share (`GridPivotValue.show`). */
+  /** What a value header adds when the value shows as a share or a running total (`GridPivotValue.show`). */
   pivotShare?(show: PivotShow): string;
   /** Shown in place of a pivot with more than `maxCells` cells, the number in the grid's locale. */
   pivotTooLarge(maxCells: string): string;
@@ -211,7 +230,7 @@ const counted = (count: number, noun: string): string => `${count} ${noun}${coun
 /** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
 const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
 
-const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column' };
+const SHARES: Readonly<Record<PivotShow, string>> = { 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column', 'running-total-down': 'running total down', 'running-total-across': 'running total across' };
 
 export const DEFAULT_MESSAGES: Required<GridMessages> = {
   selectColumn: 'Select',
@@ -236,12 +255,21 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   writeFailed: (error) => (error instanceof Error ? error.message : String(error)),
   incomplete: 'Enter a complete value',
   editDiscarded: (header) => `Edit of ${header} discarded: the cell is no longer shown`,
+  cellChanged: (header, value) => `${header} changed to ${value || 'empty'}`,
   changedElsewhere: (header, value) => `${header} changed elsewhere to ${value || 'empty'}; your edit replaces it when you commit`,
   changedWhileChecking: (header, value) => `${header} changed elsewhere to ${value || 'empty'} while it was checked; it was left as it is`,
+  rowEditing: (name, cells) => `Editing ${name}, ${counted(cells, 'cell')}. Tab goes through them, Enter saves, Escape cancels.`,
+  rowInvalid: (cells) => `Row not saved. ${cells.map((c) => `${c.header}: ${c.message}`).join('. ')}`,
+  rowSaved: (cells) => (cells ? `Saved ${counted(cells, 'cell')}` : 'Nothing changed'),
+  rowCancelled: 'Row edit cancelled',
+  saveRow: 'Save row',
+  cancelRow: 'Cancel row edit',
   noneSelected: 'No cells selected',
   rangeSelected: (rows, cols) => `${counted(rows, 'row')} by ${counted(cols, 'column')} selected`,
   rangesSelected: (ranges, cells) => `${counted(ranges, 'range')}, ${counted(cells, 'cell')} selected`,
   rowsSelected: (rows) => `${counted(rows, 'row')} selected`,
+  selectionSummary: ({ cells, numbers, sum, average, min, max }, show) =>
+    numbers ? `Count ${numbers}${numbers < cells ? ` of ${counted(cells, 'cell')}` : ''} · Sum ${show(sum)} · Average ${show(average!)} · Min ${show(min!)} · Max ${show(max!)}` : `${counted(cells, 'cell')}, no numbers`,
   allSelected: (except) => (except ? `All rows selected except ${counted(except, 'row')}` : 'All rows selected'),
   filled: (cells, rejected = []) => `Filled ${counted(cells, 'cell')}${refused(rejected)}`,
   cleared: (cells, rejected = []) => `Cleared ${counted(cells, 'cell')}${refused(rejected)}`,
@@ -256,6 +284,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   },
   copyNeedsShape: 'Cannot copy these ranges together: they must share their rows or their columns',
   copied: (rows, cols) => `Copied ${counted(rows, 'row')} by ${counted(cols, 'column')}`,
+  cut: (cells, rejected = []) => `Cut ${counted(cells, 'cell')}${refused(rejected)}`,
   history: (kind) => (kind === 'undo' ? 'Undone' : 'Redone'),
   cannotSort: (header) => `The server cannot sort by ${header}`,
   maxSort: (max) => `The server sorts by at most ${counted(max, 'column')}`,
@@ -265,6 +294,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   rowsFound: (rows) => `${counted(rows, 'row')} found`,
   found: (found, header, text) => (found ? `Match ${found.at} of ${found.count}, ${header}, ${text || 'empty'}` : 'No matches'),
   cannotSearch: 'This grid cannot search',
+  numberColumn: 'Row',
   moveColumn: 'Move',
   moveRow: (name) => `Move ${name}`,
   moveUp: 'Move up',
@@ -356,7 +386,9 @@ export interface PivotPanelMessages {
   /** Label of a value's aggregate choice. */
   readonly summarizeBy: string;
   aggregate(fn: AggregateFn | 'countUnique'): string;
-  /** Label of the choice of what a value is a share of, and its options: the aggregate itself, or a share. */
+  /** The choice of the column's own `aggregate` function. */
+  readonly ownAggregate?: string;
+  /** Label of the choice of what a value shows as, and its options: the aggregate itself, a share, or a running total. */
   readonly showAs?: string;
   share?(show: PivotShow | 'value'): string;
   shownAs?(item: string, share: string): string;
@@ -395,6 +427,7 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
   unit: (unit) => UNITS[unit],
   summarizeBy: 'Summarize by',
   aggregate: (fn) => AGGREGATES[fn],
+  ownAggregate: 'Own formula',
   showAs: 'Show as',
   share: (show) => (show === 'value' ? 'Value' : SHARES[show]),
   shownAs: (item, share) => `${item} shown as ${share}.`,

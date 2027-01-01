@@ -143,6 +143,13 @@ export interface ColumnDef<R> {
    */
   readonly merge?: boolean;
   /**
+   * How many of the shown columns a record's cell covers, itself first: 1, the default, covers no other. The covered
+   * cells of the record are not there: nothing focuses, edits, pastes into, or reads them, and a copy and an export
+   * write them empty. A cell covers columns of its own side only (pinned at the start, unpinned, pinned at the end) and
+   * none the grid adds, nor the branch column of a tree. Not in a pivot and not in `createPlainGrid`.
+   */
+  readonly colSpan?: (record: R) => number;
+  /**
    * Converts pasted or typed text to a value; return an Error to reject the cell. Default: one of the column's
    * `options` by label or value, else by `type` a number, a YYYY-MM-DD date, or the text itself, a number and a date
    * also in the form the grid's `locale` writes.

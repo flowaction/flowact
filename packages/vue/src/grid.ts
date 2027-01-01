@@ -26,6 +26,7 @@ import {
   type GridPivot,
   type GridSearch,
   type GridPageInfo,
+  type SelectionSummary,
   type GridQuerySelection,
   type GridSelection,
   type GridSource,
@@ -130,6 +131,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     support: { type: Object as PropType<QuerySupport> },
     /** Shows the records as a pivot. See `GridOptions.pivot`. A change recreates the grid. */
     pivot: { type: Object as PropType<GridOptions<AnyRecord>['pivot']> },
+    /** Lets the user set the widths of a pivot's columns. See `GridOptions.pivotResize`. A change recreates the grid. */
+    pivotResize: { type: Boolean },
     /** `gridPivot` from `@flowact/grid`, which `pivot` needs. See `GridOptions.pivotEngine`. A change recreates the grid. */
     pivotEngine: { type: Function as PropType<GridOptions<AnyRecord>['pivotEngine']> },
     /** The provider's `loadComputed`, for a pivot the server computes. See `GridOptions.loadComputed`. A change recreates the grid. */
@@ -155,6 +158,10 @@ export const Grid = /* @__PURE__ */ defineComponent({
     rowSelection: { type: Boolean, default: undefined },
     checkboxSelection: { type: Boolean },
     cellSelection: { type: Boolean },
+    /** The headers in a copy, and cutting cells. See `GridOptions.clipboard`. A change recreates the grid. */
+    clipboard: { type: Object as PropType<GridOptions<AnyRecord>['clipboard']> },
+    /** Shows the count, sum, average, minimum and maximum of the selected cells under the rows. See `GridOptions.selectionSummary`. A change recreates the grid. */
+    selectionSummary: { type: Boolean },
     /** What select all means in range mode. See `GridOptions.selectAll`. A change recreates the grid. */
     selectAll: { type: String as PropType<NonNullable<GridOptions<AnyRecord>['selectAll']>> },
     selection: { type: [Array, Object] as PropType<GridOptions<AnyRecord>['selection']> },
@@ -164,6 +171,12 @@ export const Grid = /* @__PURE__ */ defineComponent({
     openDetails: { type: Array as PropType<GridOptions<AnyRecord>['openDetails']> },
     /** Keeps the headers of the groups scrolled through at the top of the rows. See `GridOptions.stickyGroups`. A change recreates the grid. */
     stickyGroups: { type: Boolean },
+    /** Edits every cell of a row at once. See `GridOptions.rowEditing`. A change recreates the grid. */
+    rowEditing: { type: Boolean },
+    /** Adds a column that numbers the rows as shown. See `GridOptions.rowNumbers`. A change recreates the grid. */
+    rowNumbers: { type: Boolean },
+    /** Marks a cell for a moment when its value changes from outside. See `GridOptions.flashChanges`. A change recreates the grid. */
+    flashChanges: { type: Boolean },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
     groupTotals: { type: String as PropType<GridOptions<AnyRecord>['groupTotals']> },
     /** Makes the grid as tall as its rows, scrolled by the page. See `GridOptions.autoHeight`. A change recreates the grid. */
@@ -198,6 +211,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
     paste: (_: PasteResult) => true,
+    selectionSummaryChange: (_: SelectionSummary | null) => true,
     pageChange: (_: GridPageInfo) => true,
     openDetailsChange: (_: readonly Id[]) => true,
     rowsChange: (_: DerivedRows) => true,
@@ -232,6 +246,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         onPaste: (r) => emit('paste', r),
+        onSelectionSummaryChange: (v) => emit('selectionSummaryChange', v),
         onPageChange: (v) => emit('pageChange', v),
         onOpenDetailsChange: (v) => emit('openDetailsChange', v),
         onRowsChange: (r) => emit('rowsChange', r),

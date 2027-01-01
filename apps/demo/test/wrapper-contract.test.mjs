@@ -834,8 +834,8 @@ const COMPONENTS = {
 
 const EDITOR_TABLES = ['TIME_EDITOR', 'TIME_RANGE_EDITOR', 'DURATION_EDITOR', 'RECURRENCE_EDITOR', 'WORK_CALENDAR_EDITOR'];
 
-/** Grid keys whose checks through the four wrappers stand beside the feature: grid-row-pins, grid-row-pages, and grid-row-detail. */
-const GRID_ROWS = { setter: ['openDetails', 'page', 'pinnedRows'], callback: ['onOpenDetailsChange', 'onPageChange'] };
+/** Grid keys whose checks through the four wrappers stand beside the feature: grid-row-pins, grid-row-pages, grid-row-detail, and grid-selection-summary. */
+const GRID_ROWS = { setter: ['openDetails', 'page', 'pinnedRows'], callback: ['onOpenDetailsChange', 'onPageChange', 'onSelectionSummaryChange'] };
 
 test('every setter and callback key of each wrapper options.ts table has a contract check', () => {
   for (const fw of WRAPPERS) {

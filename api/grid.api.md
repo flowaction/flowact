@@ -75,6 +75,7 @@ export interface ColumnDef<R> {
     readonly set?: (record: R, value: Scalar) => R;
     readonly editable?: (record: R) => boolean;
     readonly merge?: boolean;
+    readonly colSpan?: (record: R) => number;
     readonly parse?: (text: string, record: R) => Scalar | Error;
     readonly editor?: string;
     readonly options?: readonly Scalar[];
@@ -170,6 +171,8 @@ export interface Grid<R> {
     getSelection(): GridSelection | GridQuerySelection;
     setSelection(selection: GridSelectionInput): void;
     selectAll(): void;
+    getSelectionSummary(): SelectionSummary | null;
+    copy(options?: GridClipboard): Promise<boolean>;
     setColumns(columns: readonly ColumnDef<R>[]): void;
     setRowClass(rowClass: GridOptions<R>['rowClass']): void;
     setRowHeights(heights: RowHeights<R> | undefined): void;
@@ -182,6 +185,7 @@ export interface Grid<R> {
     findNext(step?: 1 | -1): boolean;
     getFound(): GridFound | null;
     setQuery(query: RowQuery<R>): void;
+    editRow(id: Id, col?: string): boolean;
     focusCell(row: number, col: number): void;
     scrollToRecord(id: Id): boolean;
     getColumnState(): ColumnState;
@@ -192,6 +196,11 @@ export interface Grid<R> {
     getPivotSeries(): PivotSeries;
     getPivotFilter(row: number, col: number): FilterNode | null;
     destroy(): void;
+}
+
+export interface GridClipboard {
+    readonly headers?: boolean;
+    readonly cut?: boolean;
 }
 
 export interface GridDraft<R> {
@@ -235,11 +244,22 @@ export interface GridMessages {
     readonly incomplete: string;
     editDiscarded(header: string): string;
     changedElsewhere(header: string, value: string): string;
+    cellChanged?(header: string, value: string): string;
     changedWhileChecking(header: string, value: string): string;
+    rowEditing?(name: string, cells: number): string;
+    rowInvalid?(cells: readonly {
+        readonly header: string;
+        readonly message: string;
+    }[]): string;
+    rowSaved?(cells: number): string;
+    readonly rowCancelled?: string;
+    readonly saveRow?: string;
+    readonly cancelRow?: string;
     readonly noneSelected: string;
     rangeSelected(rows: number, cols: number): string;
     rangesSelected(ranges: number, cells: number): string;
     rowsSelected(rows: number): string;
+    selectionSummary?(summary: SelectionSummary, show: (n: number) => string): string;
     allSelected(except: number): string;
     filled(cells: number, rejected?: readonly {
         readonly message: string;
@@ -256,6 +276,9 @@ export interface GridMessages {
     }[], cutRows: number, cutCols: number): string;
     readonly copyNeedsShape: string;
     copied(rows: number, cols: number): string;
+    cut?(cells: number, rejected?: readonly {
+        readonly message: string;
+    }[]): string;
     history(kind: 'undo' | 'redo'): string;
     cannotSort(header: string): string;
     maxSort(max: number): string;
@@ -265,6 +288,7 @@ export interface GridMessages {
     rowsFound?(rows: number): string;
     found?(found: GridFound | null, header: string, text: string): string;
     readonly cannotSearch?: string;
+    readonly numberColumn?: string;
     readonly moveColumn?: string;
     moveRow?(name: string): string;
     readonly moveUp?: string;
@@ -352,6 +376,8 @@ export interface GridOptions<R> {
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
     readonly groupTotals?: GroupTotals;
+    readonly rowNumbers?: boolean;
+    readonly flashChanges?: boolean;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -360,10 +386,14 @@ export interface GridOptions<R> {
     readonly onOpenDetailsChange?: (ids: readonly Id[]) => void;
     readonly cellSelection?: boolean;
     readonly selectAll?: 'received' | 'query';
+    readonly rowEditing?: boolean;
     readonly selection?: GridSelectionInput;
     readonly onSelectionChange?: (selection: GridSelection | GridQuerySelection) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
+    readonly clipboard?: GridClipboard;
+    readonly selectionSummary?: boolean;
+    readonly onSelectionSummaryChange?: (summary: SelectionSummary | null) => void;
     readonly onPaste?: (result: PasteResult) => void;
     readonly editors?: Readonly<Record<string, EditorFactory<R>>>;
     readonly onRowsChange?: (rows: DerivedRows) => void;
@@ -380,6 +410,7 @@ export interface GridOptions<R> {
     readonly connection?: Connection<R>;
     readonly support?: QuerySupport;
     readonly pivot?: GridPivot;
+    readonly pivotResize?: boolean;
     readonly loadComputed?: (request: ComputeRequest) => Promise<ComputeResult | null>;
     readonly pivotEngine?: GridPivotEngine;
 }
@@ -415,7 +446,7 @@ export type GridPivotLevel = string | {
 
 export interface GridPivotValue {
     readonly column: string;
-    readonly fn: AggregateFn | 'countUnique';
+    readonly fn: AggregateFn | 'countUnique' | 'own';
     readonly show?: PivotShow;
 }
 
@@ -484,6 +515,8 @@ export type GroupTotals = 'header' | 'footer' | 'both';
 
 export declare const MOVE_COLUMN = "fs-move";
 
+export declare const NUMBER_COLUMN = "fs-number";
+
 export interface PasteResult {
     readonly written: number;
     readonly errors: readonly CellError[];
@@ -519,6 +552,7 @@ export interface PivotPanelMessages {
     unit(unit: BucketUnit): string;
     readonly summarizeBy: string;
     aggregate(fn: AggregateFn | 'countUnique'): string;
+    readonly ownAggregate?: string;
     readonly showAs?: string;
     share?(show: PivotShow | 'value'): string;
     shownAs?(item: string, share: string): string;
@@ -563,11 +597,11 @@ export interface PivotSeries {
     }[];
 }
 
-export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column';
+export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column' | 'running-total-down' | 'running-total-across';
 
-export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
+export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotResize' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;
@@ -598,6 +632,15 @@ export interface SelectedSeries<R> {
     readonly records: readonly R[];
     readonly time: Pick<TimeField<R>, 'read'>;
     readonly series: readonly SelectedLine<R>[];
+}
+
+export interface SelectionSummary {
+    readonly cells: number;
+    readonly numbers: number;
+    readonly sum: number;
+    readonly average: number | null;
+    readonly min: number | null;
+    readonly max: number | null;
 }
 
 export interface SheetCellContext<R> {

@@ -865,6 +865,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
     };
+    pivotResize: {
+        type: BooleanConstructor;
+    };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
     };
@@ -918,6 +921,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     cellSelection: {
         type: BooleanConstructor;
     };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
+    };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -931,6 +940,15 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
     stickyGroups: {
+        type: BooleanConstructor;
+    };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
+    rowNumbers: {
+        type: BooleanConstructor;
+    };
+    flashChanges: {
         type: BooleanConstructor;
     };
     groupTotals: {
@@ -992,6 +1010,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
+    selectionSummaryChange: (_: SelectionSummary | null) => true;
     pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
     rowsChange: (_: DerivedRows) => true;
@@ -1012,6 +1031,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     pivot: {
         type: PropType<GridOptions<AnyRecord>["pivot"]>;
+    };
+    pivotResize: {
+        type: BooleanConstructor;
     };
     pivotEngine: {
         type: PropType<GridOptions<AnyRecord>["pivotEngine"]>;
@@ -1066,6 +1088,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     cellSelection: {
         type: BooleanConstructor;
     };
+    clipboard: {
+        type: PropType<GridOptions<AnyRecord>["clipboard"]>;
+    };
+    selectionSummary: {
+        type: BooleanConstructor;
+    };
     selectAll: {
         type: PropType<NonNullable<GridOptions<AnyRecord>["selectAll"]>>;
     };
@@ -1079,6 +1107,15 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<GridOptions<AnyRecord>["openDetails"]>;
     };
     stickyGroups: {
+        type: BooleanConstructor;
+    };
+    rowEditing: {
+        type: BooleanConstructor;
+    };
+    rowNumbers: {
+        type: BooleanConstructor;
+    };
+    flashChanges: {
         type: BooleanConstructor;
     };
     groupTotals: {
@@ -1136,18 +1173,24 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
+    onSelectionSummaryChange?: (_: SelectionSummary | null) => any;
     onPageChange?: (_: GridPageInfo) => any;
     onOpenDetailsChange?: (_: readonly Id[]) => any;
     onRowsChange?: (_: DerivedRows) => any;
     onQueryChange?: (_: RowQuery<any>) => any;
 }>, {
+    rowEditing: boolean;
+    selectionSummary: boolean;
     headerWrap: boolean;
     headerFilters: boolean;
     rowSelection: boolean;
     checkboxSelection: boolean;
     stickyGroups: boolean;
+    rowNumbers: boolean;
+    flashChanges: boolean;
     autoHeight: boolean;
     cellSelection: boolean;
+    pivotResize: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export interface GridEditor {

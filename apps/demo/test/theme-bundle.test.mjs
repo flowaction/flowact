@@ -67,11 +67,14 @@ const COMPONENTS = [
   // key field or `zoneName`. The four views below lose the same.
   // -1,004 B: the sheet comes with `gridSheet`, less the checks of a pin side and of an old option name, and `scrollToRecord`.
   // +641 B: `onMenu`, the watcher of a right click, a long press and Shift+F10 the other views hold. A grid without it still carries it.
-  ['createGrid', 'grid', 41_265, 77_379],
+  // +5,967 B: editing a whole row, the headers and the cut of a copy, the sums of the selected cells, row numbers, cells
+  // over several columns and the mark of a change. Each is a part that only this grid holds, and 1,370 B of it is below.
+  ['createGrid', 'grid', 41_265, 83_346],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
-  ['createPlainGrid', 'grid', 41_265, 61_082],
+  // +1,370 B: the places those parts are called from, and their texts.
+  ['createPlainGrid', 'grid', 41_265, 62_452],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -144,7 +147,8 @@ const COMPONENTS = [
   // +382 B: the same, and a today line that follows the clock.
   // -67 B: the grid reads the record of a gesture in one place, less the place a menu gesture can also be.
   // +131 B: the rules of a link and its choosing come from the package the Scheduler shares them in.
-  ['createGantt', 'gantt', 84_308, 133_431],
+  // +1,411 B: the plain grid's places and texts above.
+  ['createGantt', 'gantt', 84_308, 134_693],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or

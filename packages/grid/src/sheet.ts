@@ -10,6 +10,7 @@ import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
 import type { PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GroupTotals } from './rows.ts';
+import { endOf, headsOf } from './span.ts';
 import { STATE } from './state.ts';
 
 /**
@@ -74,7 +75,7 @@ export const showsTotals = (row: GroupRow, mode: GroupTotals): boolean => mode !
 
 /** The display columns [from, to) that the name of a group row with totals covers: the columns before the next one with an aggregate, on the side its first data column is on. */
 export function nameSpan<R>(cols: readonly Column<R>[], left: number, right: number): readonly [number, number] {
-  const first = Math.max(0, cols.findIndex((c) => !/^fs-(?:select|move|detail)$/.test(c.id)));
+  const first = Math.max(0, cols.findIndex((c) => !/^fs-(?:number|select|move|detail)$/.test(c.id)));
   const side = first < left ? left : first < right ? right : cols.length;
   let to = first + 1;
   while (to < side && !cols[to]!.agg) to++;
@@ -179,6 +180,9 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
   // Header bands, outermost first: the name in the band's first column, merged over the rest. None on a pinned side
   // here, where every column sits in line.
   const merges: MergeRange[] = [];
+  /** The first column after those pinned at the start on screen. */
+  const left = out.findIndex((o) => o.setting.pin !== 'start' || o.setting.hidden);
+  const pinned = left === -1 ? out.length : left;
   const bands = options.bands === false ? [] : bandsOf(cols, 0, cols.length);
   const rows: SheetRow[] = bands.map((band, r) => {
     const cells: Cell[] = cols.map(() => null);
@@ -205,15 +209,18 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     }
     const record = view.get(row.id);
     const level = flat ? 0 : (row.group === null ? 0 : (view.groupBy?.length ?? 0)) + row.level;
-    rows.push({ cells: out.map((o, d) => recordCell(o, d, record)), level: Math.min(level, MAX_LEVEL) });
+    const heads = headsOf(cols, record, pinned, out.length, tree);
+    heads?.forEach((h, d) => {
+      if (h === d && heads[d + 1] === d) merges.push({ row: rows.length, col: d, rows: 1, cols: endOf(heads, d) - d + 1 });
+    });
+    rows.push({ cells: out.map((o, d) => (heads && heads[d] !== d ? null : recordCell(o, d, record))), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
-  const left = out.findIndex((o) => o.setting.pin !== 'start' || o.setting.hidden);
   return {
     name: view.name,
     rows,
     columns: out.map((o) => ({ width: Math.round(o.setting.width / PX_PER_CHAR) })),
-    freeze: { rows: bands.length + 1 + (view.totalsOnTop ? totals.length : 0), cols: left === -1 ? out.length : left },
+    freeze: { rows: bands.length + 1 + (view.totalsOnTop ? totals.length : 0), cols: pinned },
     ...(merges.length && { merges }),
   };
 }

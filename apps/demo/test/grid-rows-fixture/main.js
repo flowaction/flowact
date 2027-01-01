@@ -1,13 +1,16 @@
 // The row features of the Grid, for the grid-row-*.test.mjs files: `?case=<name>` picks the records and options of
 // cases.js, and `?wrapper=<framework>` (react, vue, angular, svelte) mounts it through that wrapper. `window.set(options)`
-// passes changed options, through the engine's setters without a wrapper. `?rows=<n>` is how many records a case makes.
+// passes changed options, through the engine's setters without a wrapper. `?numbers` adds the row numbers, `?flash` marks what changes, and `?rtl` turns the page right to left. `?rows=<n>` is how many records a case makes.
 import { connect, createStore } from '@flowact/data';
 import { createGrid, gridSheet } from '@flowact/grid';
 import { cases } from './cases.js';
 
 const params = new URLSearchParams(location.search);
 const { store, options, detail, ...extra } = cases[params.get('case')](params);
+if (params.has('numbers')) options.rowNumbers = true;
+if (params.has('flash')) options.flashChanges = true;
 const root = document.getElementById('root');
+if (params.has('rtl')) document.documentElement.dir = 'rtl';
 let set;
 let engine;
 
@@ -46,10 +49,10 @@ if (params.get('wrapper') === 'react') {
       <ng-template fsGridDetail let-record><div class="detail"><h3>{{ record.name }}</h3><input aria-label="Note" /><div class="tall"><div></div></div></div></ng-template>
     </fs-grid>`,
   })(DetailPage);
-  const { onPageChange, ...inputs } = options;
+  const inputs = Object.fromEntries(Object.entries(options).filter(([k]) => !/^on[A-Z]/.test(k)));
   // An input `set` changes later has to be bound from the start.
   const app = await mountAngular(detail ? DetailPage : Grid, root, detail ? { given: options, openDetails: undefined } : { pinnedRows: undefined, page: undefined, ...inputs });
-  if (onPageChange) app.instance.pageChange.subscribe(onPageChange);
+  if (!detail) for (const [k, on] of Object.entries(options)) if (/^on[A-Z]/.test(k)) app.instance[k[2].toLowerCase() + k.slice(3)].subscribe(on);
   set = (next) => app.set(next);
   engine = () => (detail ? app.instance.grid : app.instance)?.engine;
 } else if (params.get('wrapper') === 'svelte') {

@@ -15,6 +15,14 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/graph`](packages/graph/README.md#ports): `ports: graphPorts(...)` gives nodes named points where links start and end, chosen by drag, by drop, or with `O` while a link is made. Layouts and lines follow them, and `attachPorts` does so for a layout without a view.
 - [`flowact/graph`](packages/graph/README.md#resizing-a-node): `resizeHandles: graphResizeHandles` resizes a node by its edges and corners. `minNodeSize` sets the least size and `canResize` refuses one, for the pointer and for `R`.
 - [`flowact/mspdi`](packages/mspdi/README.md#primavera-xer): `readXer` reads a Primavera XER file into the same plan as a project XML file, with its WBS, activities, links, calendars, resources, constraints, and progress. It names the line of a broken row and lists what it did not read.
+- [`flowact/grid`](packages/grid/README.md#edit-a-whole-row): `rowEditing` and `editRow(id)` open the editors of every cell of a row at once. Tab goes through them, Enter saves them as one undo step, and Escape gives them all back.
+- [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill): `clipboard` puts the column headers in a copy and turns on cut, which clears the copied cells as one undo step. `copy()` does both from a button of the app's own.
+- [`flowact/grid`](packages/grid/README.md#the-sum-of-the-selected-cells): `selectionSummary` shows the count, sum, average, minimum, and maximum of the selected cells under the rows, and `onSelectionSummaryChange` gives them to the app.
+- [`flowact/grid`](packages/grid/README.md#row-numbers): `rowNumbers` adds a column that numbers the rows as they are shown, over groups, filters, and pages, on screen and in the PDF and the picture.
+- [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
+- [`flowact/grid`](packages/grid/README.md#flash-on-change): `flashChanges` marks a cell for a moment when its value changes from outside, with a ring and an arrow, and not for a person who asked for less motion.
+- [`flowact/grid`](packages/grid/README.md#pivot): in a pivot, `pivotResize` lets the user set the widths of the columns, which the column state keeps and restores; a value can show as a running total down the rows or across the columns; and `fn: 'own'` takes the column's own `aggregate` function. The settings panel offers the last two.
+- [`flowact/grid`](packages/grid/README.md#pivot): Fixed: after a change of the data, a pivot value shown as a share (`percent-of-total`, `percent-of-row`, `percent-of-column`) could be worked out from the totals of before the change.
 
 ## 0.7.0 (2027-01-01)
 

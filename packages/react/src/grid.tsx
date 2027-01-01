@@ -166,6 +166,7 @@ export const Grid = /* @__PURE__ */ takesRef(function Grid<R>(props: GridProps<R
       onOpen: (o) => latest.current.onOpen?.(o),
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       onPaste: (r) => latest.current.onPaste?.(r),
+      onSelectionSummaryChange: (v) => latest.current.onSelectionSummaryChange?.(v),
       onPageChange: (v) => latest.current.onPageChange?.(v),
       onOpenDetailsChange: (v) => latest.current.onOpenDetailsChange?.(v),
       onRowsChange: (r) => latest.current.onRowsChange?.(r),

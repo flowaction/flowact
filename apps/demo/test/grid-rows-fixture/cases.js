@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
-import { gridScene } from '@flowact/grid';
+import { createPivotPanel, gridPivot, gridScene } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -151,6 +151,110 @@ export const cases = {
         columns: [id, { ...text('name', 'Name'), flex: 2 }, { ...text('note', 'Note'), flex: 1, editable }, { ...text('done', 'Done'), editor: 'checkbox', editable }],
         label: 'Rows',
         cellSelection: true,
+      },
+    };
+  },
+  /**
+   * 30 tasks that open a row at a time, in a grid `?width` px wide (900) whose note leaves it first. The end is pinned and
+   * cannot come before the start, a count over 1000 is refused after a while, t2 takes no edit, and the id never does.
+   * `?cells` opens one cell at a time.
+   */
+  edit(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 900}px`;
+    const store = make(Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, n: i, start: '2026-03-02', end: '2026-03-06', done: false, note: `note ${i}` })));
+    const source = Object.assign(Object.create(store), { editable: (id) => id !== 't2' });
+    return {
+      store,
+      options: {
+        source,
+        columns: [
+          { ...id, width: 80 },
+          { ...text('name', 'Name'), validate: (v) => (v ? null : 'Needs a name') },
+          { ...text('n', 'Count'), type: 'number', width: 100, validate: async (v) => (await new Promise((r) => setTimeout(r, 50)), v > 1000 ? 'Too many' : null) },
+          { ...text('start', 'Start'), type: 'date' },
+          { ...text('done', 'Done'), editor: 'checkbox', width: 80 },
+          { ...text('note', 'Note'), priority: 1 },
+          { ...text('end', 'End'), type: 'date', pin: 'end', validate: (v, r) => (v >= r.start ? null : 'Ends before it starts') },
+        ],
+        label: 'Tasks',
+        rowEditing: !params.has('cells'),
+      },
+    };
+  },
+  /** Four parts whose stock cannot be empty, and the third of them closed. A copy has the headers and cells can be cut; `?plain` leaves that out. */
+  clip(params) {
+    const store = make(['a', 'b', 'c', 'd'].map((id, i) => ({ id, name: `Part ${id}`, n: i + 1, closed: id === 'c' })));
+    const editable = (r) => !r.closed;
+    return {
+      store,
+      options: {
+        source: store,
+        columns: [id, { ...text('name', 'Name'), editable }, { ...text('n', 'In stock'), type: 'number', editable, validate: (v) => (v === null ? 'Needs a number' : null) }],
+        label: 'Parts',
+        cellSelection: true,
+        ...(!params.has('plain') && { clipboard: { headers: true, cut: true } }),
+      },
+    };
+  },
+  /**
+   * Three months of six parts: the plan of c and d is one text over the months, and the state of f covers its owner,
+   * both pinned at the end. Equal plans stand as one cell.
+   */
+  spans(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 900}px`;
+    const store = make(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, jan: 'cd'.includes(id) ? 'On hold' : i + 1, feb: i + 2, mar: i + 3, state: `State ${id}`, owner: `Owner ${id}` })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: {
+        source: store,
+        columns: [
+          id,
+          { ...text('jan', 'January'), colSpan: (r) => (r.jan === 'On hold' ? 3 : 1), merge: true },
+          { ...text('feb', 'February'), type: 'number' },
+          { ...text('mar', 'March'), type: 'number' },
+          { ...text('state', 'State'), width: 100, pin: 'end', colSpan: (r) => (r.id === 'f' ? 2 : 1) },
+          { ...text('owner', 'Owner'), width: 100, pin: 'end' },
+        ],
+        label: 'Plan',
+        cellSelection: true,
+        selectionSummary: true,
+      },
+    };
+  },
+  /**
+   * Costs by owner and month with widths the user sets, a running total, and the app's own aggregate. `?panel` adds the
+   * settings panel over it, whose pivot is `window.pivot`.
+   */
+  pivot(params) {
+    const store = make(['Ann', 'Bob', 'Cat'].flatMap((owner, i) => [1, 2, 3].map((m) => ({ id: `${owner}${m}`, owner, due: `2026-0${m}-10`, cost: (i + 1) * m }))));
+    const columns = [
+      { ...text('owner', 'Owner'), filterable: true },
+      { ...text('due', 'Due'), type: 'date' },
+      { ...text('cost', 'Cost'), type: 'number', aggregate: (rows) => (rows.length ? Math.max(...rows.map((r) => r.cost)) - Math.min(...rows.map((r) => r.cost)) : null) },
+    ];
+    const pivot = { rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum', show: 'running-total-down' }, { column: 'cost', fn: 'own' }] };
+    if (params.has('panel')) {
+      const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
+      createPivotPanel(el, { columns, pivot, onPivotChange: (p) => (window.pivot = p) });
+    }
+    return { store, options: { source: store, columns, label: 'Costs', pivot, pivotEngine: gridPivot, pivotResize: !params.has('fixed') } };
+  },
+  /** Prices and counts beside a name, with a line that adds up the selected cells. `window.sums` holds what the page is told. */
+  sums(params) {
+    const store = make(Array.from({ length: 50 }, (_, i) => ({ id: `r${i}`, name: `Part ${i}`, n: i % 5 === 4 ? null : i, price: i + 0.1 })));
+    const sums = [];
+    return {
+      store,
+      sums,
+      options: {
+        source: store,
+        columns: [id, text('name', 'Name'), { ...text('n', 'Count'), type: 'number', filterable: true }, { ...text('price', 'Price'), type: 'number', format: (v) => (v === null ? '' : `$${v}`) }],
+        label: 'Parts',
+        cellSelection: true,
+        ...(!params.has('plain') && { selectionSummary: true }),
+        onSelectionSummaryChange: (s) => sums.push(s),
       },
     };
   },
