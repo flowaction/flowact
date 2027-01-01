@@ -12,6 +12,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
 - [`flowact/scheduler`](packages/scheduler/README.md#longer-resource-timelines): The resource timeline goes over two weeks (`resource-two-weeks`), a month (`resource-month`), and a range and cells of the app (`resource-period` with `resourcePeriod`). A short bar of a timeline can be moved by its middle: its two resize edges no longer cover it.
+- [`flowact/scheduler`](packages/scheduler/README.md#resource-headers): A resource can show more than its name. `resourceContent` draws it in its row or column header (`renderResource` in React, the `resource` slot in Vue, the `resource` snippet in Svelte, `fsSchedulerResource` in Angular), `resources.columns` puts text columns beside the names, and `minRowHeight` makes room. The PDF and the picture have the columns, and the `resource` option of `schedulerScene` draws the header there.
 
 ## 0.5.0 (2026-12-31)
 

@@ -106,7 +106,8 @@ async function draw(s) {
         ...(s.cells && { resourcePeriod: { range: (d) => ({ from: d - 2 * 86_400_000, to: d + (s.cells.days - 2) * 86_400_000 }), step: s.cells.step } }),
         ...(s.view === 'period' && { period: (d) => ({ from: d - 86_400_000, to: d + 2 * 86_400_000 }) }),
         groups: { field: { read: (r) => [r.group] }, list: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B', color: '#15803d' }], hidden: ['b'] },
-        resources: { records: createStore({ getId: (p) => p.id, records: ['Ann', 'Bo', ...Array.from({ length: s.people ?? 0 }, (_, i) => `P${i}`)].map((name, i) => ({ id: `p${i + 1}`, name })) }), assignments: 'assignees', name: (p) => p.name, ...(s.fillDays && { fillDays: true }), ...(s.nest && { parent: (p) => (p.id === 'p2' ? 'p1' : null) }), ...(s.shade && { calendars: new Map([['office', new WorkCalendar({ week: [[], ...Array(5).fill([[540, 1020]]), []] })]]), calendar: (p) => (p.id === 'p1' ? 'office' : undefined) }) },
+        resources: { records: createStore({ getId: (p) => p.id, records: ['Ann', 'Bo', ...Array.from({ length: s.people ?? 0 }, (_, i) => `P${i}`)].map((name, i) => ({ id: `p${i + 1}`, name })) }), assignments: 'assignees', name: (p) => p.name, ...(s.fillDays && { fillDays: true }), ...(s.header && { minRowHeight: 50, columns: [{ header: 'Role', width: 90, text: (p) => `Role ${p.name}` }] }), ...(s.nest && { parent: (p) => (p.id === 'p2' ? 'p1' : null) }), ...(s.shade && { calendars: new Map([['office', new WorkCalendar({ week: [[], ...Array(5).fill([[540, 1020]]), []] })]]), calendar: (p) => (p.id === 'p1' ? 'office' : undefined) }) },
+        ...(s.header && { resourceContent: (el, { resource }) => { const box = el.appendChild(document.createElement('i')); box.style.cssText = 'display:block;height:30px'; box.textContent = resource.name; return { update() {}, destroy() {} }; } }),
         ...(s.grid && { gridView: schedulerGridView() }),
         ...(s.filter && { filter: (r) => r.id !== 'review' }),
       });
@@ -128,7 +129,7 @@ async function draw(s) {
       }
       if (s.scroll || s.visible) await frame();
       const bad = [];
-      const scene = schedulerScene(scheduler, { fonts, ...(s.theme && { theme: s.theme }), ...(s.visible && { visible: true }), ...(s.template && { event: ({ box, record }) => {
+      const scene = schedulerScene(scheduler, { fonts, ...(s.theme && { theme: s.theme }), ...(s.visible && { visible: true }), ...(s.header && { resource: ({ resource, box }) => [{ kind: 'rect', x: box.x, y: box.y, width: 4, height: box.height, fill: resource.id === 'p1' ? '#123456' : '#654321' }] }), ...(s.template && { event: ({ box, record }) => {
         if (![box.x, box.y, box.width, box.height].every(Number.isFinite)) bad.push(record.id);
         return [{ kind: 'rect', x: box.x, y: box.y, width: 4, height: 4, fill: record.group === 'a' ? '#000000' : '#ffffff' }];
       } }) });
@@ -370,6 +371,18 @@ test('the longer resource timelines: events, shading, rows of their own heights 
       if (out.pdf) matchPdf(out, name);
       assert.equal(out.shades.scene.length, out.shades.screen.length, `${name}: one scene shade per screen shade`);
     }
+  }
+});
+
+test('resource headers: the scene has the columns, the heights of the screen, and what the app draws for a resource', { skip }, async () => {
+  for (const s of [{ view: 'resource-week' }, { view: 'resource-week', nest: true }, { view: 'resource-month', dir: 'rtl' }, { view: 'units' }]) {
+    const out = await draw({ ...s, header: true });
+    matchScene(out, `${s.view} header`);
+    assert.match(out.svg, /#123456/, 'Ann');
+    assert.match(out.svg, /#654321/, 'Bo');
+    if (s.view === 'units') continue;
+    assert.equal(out.scene.repeat.start, 250);
+    for (const text of ['Role Ann', 'Role Bo']) assert.ok(out.svg.includes(text), text);
   }
 });
 

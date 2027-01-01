@@ -286,6 +286,7 @@ export const SCHEDULER = {
   dateGrid: 'recreate',
   segmentedInput: 'recreate',
   eventContent: 'initial',
+  resourceContent: 'initial',
   tooltip: 'initial',
   create: 'live',
   view: 'setter',

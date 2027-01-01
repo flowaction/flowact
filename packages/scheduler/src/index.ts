@@ -7,12 +7,12 @@ export type { AgendaDay, DaySegment, LaneBuffer, LaneItem, LaneMore, MonthGridOp
 export { agenda, monthGrid, resourceRows, startOfWeek, timeGrid } from './layout.ts';
 export type { RangeOptions, SchedulerPeriod, SchedulerResourcePeriod, SchedulerView } from './nav.ts';
 export { stepDate, viewRange } from './nav.ts';
-export type { CollapsedRows, EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResources, SchedulerTooltipContext } from './view.ts';
+export type { CollapsedRows, EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResourceColumn, SchedulerResourceContent, SchedulerResourceContentFactory, SchedulerResourceContext, SchedulerResources, SchedulerTooltipContext } from './view.ts';
 export { createScheduler } from './view.ts';
 export { schedulerFirstView } from './first-view.ts';
 export type { FirstViewOptions } from '@flowact/dom';
 export { schedulerSheet } from './sheet.ts';
-export type { SchedulerSceneBox, SchedulerSceneEventContext, SchedulerSceneOptions } from './output.ts';
+export type { SchedulerSceneBox, SchedulerSceneEventContext, SchedulerSceneOptions, SchedulerSceneResourceContext } from './output.ts';
 export { schedulerScene } from './output.ts';
 export type { MoveKeys, RepeatInfo, SchedulerMessages } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';

@@ -74,6 +74,7 @@ function TitleEditor({ record, fields, onChange }: KanbanEditorProps<Task>) {
   view={view} date={date}          // view, date use setView, setDate on change
   onViewChange={setView} onDateChange={setDate}             // props follow when the user navigates with the header
   renderEvent={({ record }) => <EventChip ev={record} />}  // event content in every view
+  renderResource={({ resource }) => <PersonChip person={resource} />}  // a resource's row or column header
   editor={EventEditor}             // replaces the event editor with a React component. the core factory is editorFactory. optional
   ref={schedulerRef} />            // engine instance (Scheduler)
 

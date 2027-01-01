@@ -340,6 +340,66 @@ createScheduler(document.querySelector<HTMLElement>('#app')!, {
 - Without `views`, a button for two weeks or a month shows only if `view` or `narrow` names that view, and one for your own range shows if `resourcePeriod` is given.
 - A new `range` function in `resourcePeriod` makes a new scheduler in React, Vue, Svelte and Angular. Keep the function outside the render.
 
+## Resource headers
+
+A resource is shown by its name. `resourceContent` draws more in its place, such as a picture and a role, and `resources.columns` puts text columns beside the names. The page holds `<div id="app" style="height: 360px"></div>`.
+
+```ts
+import { createStore } from 'flowact/data';
+import { wallTime } from 'flowact/recurrence';
+import { assignmentField, type Assignment } from 'flowact/scheduling';
+import { createScheduler } from 'flowact/scheduler';
+import { isoLocalDateTime, keyField } from 'flowact/time';
+
+interface Shift { id: string; title: string; start: string; end: string; who: Assignment[] }
+interface Person { id: string; name: string; role: string; rate: number }
+
+createScheduler<Shift, Person>(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<Shift>({
+    getId: (shift) => shift.id,
+    records: [{ id: '1', title: 'Front desk', start: '2027-03-02T09:00', end: '2027-03-02T17:00', who: [{ resource: 'ann' }] }],
+  }),
+  fields: { start: keyField<Shift>('start', isoLocalDateTime), end: keyField<Shift>('end', isoLocalDateTime) },
+  title: (shift) => shift.title,
+  writer: { write: (shift, { title = shift.title }) => ({ ...shift, title }), newId: () => crypto.randomUUID() },
+  date: wallTime(2027, 3, 2),
+  view: 'resource-week',
+  resources: {
+    records: createStore<Person>({ getId: (person) => person.id, records: [{ id: 'ann', name: 'Ann Lee', role: 'Nurse', rate: 52 }, { id: 'bo', name: 'Bo Park', role: 'Doctor', rate: 95 }] }),
+    assignments: assignmentField<Shift>('who'),
+    name: (person) => person.name,
+    columns: [{ header: 'Rate', width: 64, text: (person) => `$${person.rate}` }],
+    minRowHeight: 44,
+  },
+  resourceContent: (el, first) => {
+    const name = el.appendChild(document.createElement('strong'));
+    const role = el.appendChild(document.createElement('div'));
+    const update = ({ resource }: typeof first) => {
+      name.textContent = resource.name;
+      role.textContent = resource.role;
+    };
+    update(first);
+    return { update, destroy() {} };
+  },
+});
+```
+
+`resourceContent` gets the element and `{ resource, id, surface }`, and returns `update` and `destroy`, as `eventContent` does. `surface` is `'timeline'` for a row header and `'units'` for a column header. In the framework packages it is a template:
+
+| Package | Template |
+|---|---|
+| React | `renderResource={({ resource }) => <Person person={resource} />}` |
+| Vue | `<template #resource="{ resource }">` |
+| Svelte | `{#snippet resource({ resource })}` |
+| Angular | `<ng-template fsSchedulerResource let-resource>` |
+
+- What is drawn is hidden from a screen reader, which hears `resources.name`. Put no button or link in it. In a group it sits in the button that folds the group.
+- Columns are in the resource timelines only: the units view has one head per resource and no place beside it. Each cell is a `gridcell` after the name, and `aria-colcount` counts them. `width` is 80 by default.
+- The name cell is 160px wide, and it and the columns stay in place while the time axis scrolls. On a narrow screen they cover that much of the axis, so use fewer columns there.
+- `minRowHeight` is the least height of a resource timeline row. Without it a row is as high as its events need, and taller content is cut. A head of the units view grows with its content.
+- "Unassigned" keeps its text and has empty column cells.
+- In the output, the columns are drawn as on screen. A scene holds no HTML, so a resource is its name there, or what the `resource` option of `schedulerScene` draws: it gets `{ resource, id, surface, box }` and returns scene items, as `event` does.
+
 ## Recurring event exceptions
 
 Follows the RFC 5545 RECURRENCE-ID method (https://www.rfc-editor.org/rfc/rfc5545#section-3.8.4.4).

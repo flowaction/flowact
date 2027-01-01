@@ -8,11 +8,11 @@ import { toSvgElement } from '@flowact/dom';
 import { paginate, readFont, toPdf, type Font } from '@flowact/export';
 import { createScheduler, schedulerScene } from '@flowact/scheduler';
 import { WorkCalendar } from '@flowact/scheduling';
-import { options, store } from './scheduler-setup.ts';
+import { options, richHeader, store, vanillaResource } from './scheduler-setup.ts';
 
 const root = document.getElementById('root') as HTMLElement;
 if (new URLSearchParams(location.search).get('dir') === 'rtl') root.dir = 'rtl';
-const scheduler = createScheduler(root, options);
+const scheduler = createScheduler(root, { ...options, ...(richHeader && { resourceContent: vanillaResource }) });
 const status = document.getElementById('status') as HTMLElement;
 const preview = document.getElementById('preview') as HTMLElement;
 const svgButton = document.getElementById('svg') as HTMLButtonElement;
