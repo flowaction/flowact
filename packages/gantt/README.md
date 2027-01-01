@@ -112,6 +112,7 @@ const gantt = createGantt(container, {
 gantt.setZoom('week', clientX);           // keeps the time at clientX in place. If omitted, the timeline center
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
 gantt.getZoom();                          // current zoom level name
+gantt.fit(); gantt.fit(ids);              // the whole plan, or these tasks, across the whole timeline (Zoom to fit section)
 gantt.setCollapsed(id, true); gantt.isCollapsed(id);
 gantt.getCollapsed(); gantt.setCollapsed(rows); // every collapsed row as plain data, and back
 gantt.collapseAll(); gantt.expandAll();
@@ -143,6 +144,20 @@ ganttSheet(gantt, options);              // task grid as a Sheet from flowact/ex
 - The type of `scheduler` is `GanttPreviewer` (`preview(write)` returns a `Preview` or a Promise of one). The result of `autoSchedule` fits as is.
 - The reason for refusing an edit is `GanttRefusal`. It adds `{ kind: 'duplicate' }` (a link of the same type already exists), `{ kind: 'self' }` (a link to itself), and `{ kind: 'subtree' }` (moving a row under itself) to the scheduling `Refusal`. `messages.refused(refusal, name)` turns it into text. The `kind` of `GanttRefusal` may gain members in a minor release. Give a `switch` over one a `default` branch that refuses or skips what it does not know ([Compatibility and versioning](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md), growing unions).
 - The shapes message functions receive are `BarInfo` (one bar), `SegmentInfo` (one split task segment), `LinkInfo` (one link's name, type, and lag, `lagUnit` where it is not work, and `unscheduled` if the task at the other end has no dates), `LoadInfo` (one load cell), and `RowPlace` (`'before'`, `'after'`, `'into'`, a row move position).
+
+## Zoom to fit
+
+`fit()` shows every dated task across the whole timeline, and `fit(ids)` shows the tasks you name.
+
+```ts
+document.querySelector('#fit').onclick = () => gantt.fit();
+document.querySelector('#fit-selected').onclick = () => gantt.fit(gantt.getSelection());
+```
+
+- It takes the finest level of `zoomLevels` the tasks fit at and widens its cells until they fill the pane, with 24px free at each side. A span too long for the last level narrows that level's cells. Nothing is wider than at the first level, so one short task stands in the middle.
+- `getZoom()` then names that level. `zoomIn`, `zoomOut`, `+`, `-` and Ctrl+wheel go to the next level out of the fitted width, and `setZoom` with the same name gives the level its own width back. An output without a `zoom` of its own draws the width on screen.
+- With `ids`, the first of those tasks in the rows comes into view. A fixed `timeRange` cuts what lies outside it.
+- It returns false and moves nothing when none of the tasks has dates. It does not call `onZoomChange`, and it does not follow a later resize or edit: call it again.
 
 ## Date and time text
 

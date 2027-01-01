@@ -49,7 +49,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView } from '@flowact/dom/internal';
@@ -627,6 +627,14 @@ export interface Gantt<R = unknown> {
   zoomIn(clientX?: number): void;
   zoomOut(clientX?: number): void;
   getZoom(): string;
+  /**
+   * Shows these tasks, or without `ids` every dated one, across the whole timeline: takes the finest zoom level they fit
+   * at and widens its cells to fill the pane, or narrows the last level's where even that is too wide. `getZoom` then
+   * names that level, and the next zoom leaves the fitted width. With `ids` the first of them in the rows comes into
+   * view. A fixed `timeRange` cuts what lies outside it. False, and nothing moves, when none of them has dates there.
+   * It does not follow a later resize or edit: call it again.
+   */
+  fit(ids?: readonly Id[]): boolean;
   setCollapsed(id: Id, collapsed: boolean): void;
   /** Shows exactly these rows collapsed, from `getCollapsed` or saved data. Ids the Gantt does not hold are kept. */
   setCollapsed(rows: CollapsedRows): void;
@@ -748,6 +756,8 @@ const X_CHUNK_PX = 200;
 const OFF_BODY_PX = 64;
 /** Minimum height of one scale header row. */
 const SCALE_ROW_PX = 24;
+/** What `fit` leaves free at each side: room for a milestone's half diamond and a link's stub. */
+const FIT_PAD_PX = 24;
 const SPLITTER_PX = 6;
 const SPLITTER_STEP_PX = 16;
 const MIN_PANE_PX = 80;
@@ -1196,6 +1206,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   // The task table's header rows, which the chart head covers: a row per `headerBands` level, the column headers, the
   // filter row. The Gantt never calls the grid's `setColumns`, so the count holds for its life.
   const gridHead = options.columns.reduce((n, c) => Math.max(n, c.headerBands?.length ?? 0), 0) + (options.headerFilters ? 2 : 1);
+  /** The density `fit` gave the level, in place of its own, until the next zoom. */
+  let fitted: number | undefined;
+  /** The level on screen. */
+  const zoomNow = (): ZoomLevel => (fitted === undefined ? levels[zoomAt]! : { ...levels[zoomAt]!, pxPerDay: fitted });
   let zoomAt = Math.max(0, levels.findIndex((z) => z.name === (options.zoom ?? 'day')));
   if (options.zoom !== undefined && levels[zoomAt]!.name !== options.zoom) throw new RangeError(`unknown zoom level ${options.zoom}`);
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -1927,7 +1941,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    */
   const buildScale = (): void => {
     routes = null;
-    const zoom = levels[zoomAt]!;
+    const zoom = zoomNow();
     const bottom = zoom.rows.at(-1) ?? { unit: 'day' as const };
     let lo = Infinity;
     let hi = -Infinity;
@@ -3092,20 +3106,28 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   /** Zooms to level `i`, clamped; `byUser` reports the level it lands on through `onZoomChange`, as the Scheduler's `navigate` does. */
   const setZoomAt = (i: number, clientX?: number, byUser = false): void => {
     const next = Math.min(Math.max(i, 0), levels.length - 1);
-    if (next === zoomAt) return;
+    if (next === zoomAt && fitted === undefined) return;
     const vx = clientX === undefined ? right.clientWidth / 2 : clientX - right.getBoundingClientRect().left - right.clientLeft;
     const t = minuteAt(scale, viewX() + vx);
     zoomAt = next;
+    fitted = undefined;
     buildScale();
     scrollToX(xOf(scale, t) - vx);
     readView();
     paint();
     if (byUser) options.onZoomChange?.(levels[zoomAt]!.name);
   };
+  /** One step finer (-1) or coarser (1). From a fitted width that is the level's own where it lies that way. */
+  const zoomStep = (step: 1 | -1, clientX?: number, byUser = false): void => {
+    const own = levels[zoomAt]!.pxPerDay;
+    const to = fitted !== undefined && (step < 0 ? own > fitted : own < fitted) ? zoomAt : zoomAt + step;
+    // Past the ends nothing moves, a fitted width included.
+    if (levels[to]) setZoomAt(to, clientX, byUser);
+  };
   right.addEventListener('wheel', (e) => {
     if (!e.ctrlKey || e.deltaY === 0) return;
     e.preventDefault();
-    setZoomAt(zoomAt + (e.deltaY < 0 ? -1 : 1), e.clientX, true);
+    zoomStep(e.deltaY < 0 ? -1 : 1, e.clientX, true);
   });
 
   const setLeft = (px: number): void => {
@@ -3153,14 +3175,18 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = grid.getRows().indexOf(id);
     if (row?.kind === 'record' && row.id === newRow && at >= 0) grid.focusCell(at, Number(cell!.getAttribute('aria-colindex')) - 1);
   };
+  /** Scrolls row `i` into view; the caller draws. */
+  const bringRow = (i: number): void => {
+    const viewH = right.clientHeight - headH;
+    const at = rowCap.position;
+    if (i * rh < at) scrollToY(i * rh);
+    else if ((i + 1) * rh > at + viewH) scrollToY((i + 1) * rh - viewH);
+  };
   const scrollToTask = (id: Id): boolean => {
     if (frame) flushNow();
     const row = rowOf(id);
     if (row < 0) return false;
-    const viewH = right.clientHeight - headH;
-    const at = rowCap.position;
-    if (row * rh < at) scrollToY(row * rh);
-    else if ((row + 1) * rh > at + viewH) scrollToY((row + 1) * rh - viewH);
+    bringRow(row);
     const s = spans.get(id);
     if (s) {
       const { x, width } = spanX(scale, s.start, s.end);
@@ -3273,7 +3299,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       e.preventDefault();
       const span = focusId === undefined ? undefined : spans.get(focusId);
       const start = span?.segments?.[segmentIndex(e.target as Element)]?.start ?? span?.start;
-      setZoomAt(zoomAt + zoom, start === undefined ? undefined : right.getBoundingClientRect().left + right.clientLeft + xOf(scale, start) - viewX(), true);
+      zoomStep(zoom, start === undefined ? undefined : right.getBoundingClientRect().left + right.clientLeft + xOf(scale, start) - viewX(), true);
       announce(msg.zoom(levels[zoomAt]!.name));
       return;
     }
@@ -5085,9 +5111,29 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (i < 0) throw new RangeError(`unknown zoom level ${name}`);
       setZoomAt(i, clientX);
     },
-    zoomIn: (clientX) => setZoomAt(zoomAt - 1, clientX),
-    zoomOut: (clientX) => setZoomAt(zoomAt + 1, clientX),
+    zoomIn: (clientX) => zoomStep(-1, clientX),
+    zoomOut: (clientX) => zoomStep(1, clientX),
     getZoom: () => levels[zoomAt]!.name,
+    fit(ids) {
+      if (frame) flushNow();
+      const given = (ids ?? [...spans.keys()]).flatMap((id) => spans.get(id) ?? []);
+      const { from = -Infinity, to = Infinity } = options.timeRange ?? {};
+      const start = Math.max(from, given.reduce((t, s) => Math.min(t, s.start), Infinity)) as Minute;
+      const end = Math.min(to, given.reduce((t, s) => Math.max(t, s.end), -Infinity)) as Minute;
+      if (!given.length || end < start) return false;
+      const room = right.clientWidth - 2 * FIT_PAD_PX;
+      if (room <= 0) return false;
+      const at = fitZoom(levels, { start, end, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }) }, room);
+      zoomAt = at.level;
+      fitted = at.pxPerDay;
+      buildScale();
+      scrollToX((xOf(scale, start) + xOf(scale, end) - right.clientWidth) / 2);
+      const first = ids?.reduce<number>((n, id) => (rowOf(id) < 0 ? n : Math.min(n, rowOf(id))), Infinity) ?? Infinity;
+      if (first < Infinity) bringRow(first);
+      readView();
+      paint();
+      return true;
+    },
     setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
     getCollapsed: collapsedRows,
@@ -5265,7 +5311,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

@@ -28,7 +28,7 @@ export type GanttState<R> = readonly [
   scale: TimeScale,
   headHeight: number,
   levels: readonly ZoomLevel[],
-  zoomAt: number,
+  zoom: ZoomLevel,
   zone: string,
   headText: (unit: TimeUnit, start: Minute) => string,
   dates: Omit<DateTextOptions, 'timeZone'> | undefined,

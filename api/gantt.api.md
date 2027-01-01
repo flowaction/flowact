@@ -103,6 +103,7 @@ export interface Gantt<R = unknown> {
     zoomIn(clientX?: number): void;
     zoomOut(clientX?: number): void;
     getZoom(): string;
+    fit(ids?: readonly Id[]): boolean;
     setCollapsed(id: Id, collapsed: boolean): void;
     setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;

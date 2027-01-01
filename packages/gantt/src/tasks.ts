@@ -35,7 +35,7 @@ import {
 import type { TaskBaseline } from './baseline.ts';
 import { dateText, type DateFields, type DateTextOptions, type TimeField } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, formatSignedDuration, type DurationUnits } from '@flowact/time-editor';
-import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, scaleWidth, spanX, timeScale, unitStart, xOf, ZOOM_LEVELS, type ScaleOptions, type TimeScale, type TimeUnit, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 import { shiftWork } from './edit.ts';
 
 /**
@@ -772,6 +772,21 @@ export function zoomLevelsOn(given: readonly ZoomLevel[] | undefined, calendarSy
   const levels = given ?? ZOOM_LEVELS.filter((z) => z.name !== 'quarter' || drawn(z));
   levels.forEach(draw);
   return levels;
+}
+
+/**
+ * The zoom that shows `span` across `room` px: the finest of `levels` (finest first) the span fits at, its density raised
+ * until the span fills the room, but never past the finest level's. A span too wide for the last level squeezes that one.
+ */
+export function fitZoom(levels: readonly ZoomLevel[], span: Omit<ScaleOptions, 'zoom'>, room: number): { readonly level: number; readonly pxPerDay: number } {
+  const finest = levels[0]!.pxPerDay;
+  for (let level = 0; ; level++) {
+    const zoom = levels[level]!;
+    // Measured on the level's own cells: which time `hideNonWorking` folds away depends on them.
+    const width = span.end > span.start ? scaleWidth(timeScale({ ...span, zoom })) : 0;
+    const pxPerDay = Math.min(finest, width > 0 ? (zoom.pxPerDay * room) / width : Infinity);
+    if (pxPerDay >= zoom.pxPerDay || level === levels.length - 1) return { level, pxPerDay };
+  }
 }
 
 /**

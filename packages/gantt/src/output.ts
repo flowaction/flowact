@@ -744,11 +744,11 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   const read = STATE.get(gantt);
   if (!read) throw new TypeError('ganttScene takes a Gantt that createGantt made');
   const state = read();
-  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomAt, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view] = state;
+  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomShown, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view] = state;
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
   if (!font) throw new RangeError('ganttScene needs at least one font');
-  const zoom = options.zoom === undefined ? levels[zoomAt]! : levels.find((z) => z.name === options.zoom);
+  const zoom = options.zoom === undefined ? zoomShown : levels.find((z) => z.name === options.zoom);
   if (!zoom) throw new RangeError(`unknown zoom level ${options.zoom}`);
   const css = theme === 'screen' ? root.ownerDocument.defaultView?.getComputedStyle(root) : undefined;
   const plain = sceneColor(root);
