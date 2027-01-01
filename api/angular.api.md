@@ -74,6 +74,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     treeColumn?: string | undefined;
     headerFilters?: boolean | undefined;
     columnState?: ColumnState | undefined;
+    calculatedColumns?: GanttOptions<R, U>['calculatedColumns'];
     selection?: readonly Id[] | undefined;
     collapsed?: GanttOptions<R, U>['collapsed'];
     label?: string | undefined;
@@ -266,6 +267,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     rowNumbers?: GridOptions<R>['rowNumbers'];
     flashChanges?: GridOptions<R>['flashChanges'];
     notes?: GridOptions<R>['notes'];
+    calculatedColumns?: GridOptions<R>['calculatedColumns'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
@@ -420,6 +422,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     locale?: string | undefined;
     calendarSystem?: string | undefined;
     moreValues?: boolean | undefined;
+    calculatedColumns?: GridOptions<R>['calculatedColumns'];
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];
     readonly pivotChange: EventEmitter<GridPivot>;

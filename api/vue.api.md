@@ -262,6 +262,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     columnState: {
         type: PropType<ColumnState>;
     };
+    calculatedColumns: {
+        type: PropType<Options["calculatedColumns"]>;
+    };
     selection: {
         type: PropType<readonly Id[]>;
     };
@@ -482,6 +485,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     columnState: {
         type: PropType<ColumnState>;
+    };
+    calculatedColumns: {
+        type: PropType<Options["calculatedColumns"]>;
     };
     selection: {
         type: PropType<readonly Id[]>;
@@ -1025,6 +1031,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     notes: {
         type: PropType<GridOptions<AnyRecord>["notes"]>;
     };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1195,6 +1204,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     notes: {
         type: PropType<GridOptions<AnyRecord>["notes"]>;
+    };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
@@ -1587,6 +1599,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     moreValues: {
         type: BooleanConstructor;
     };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;
     };
@@ -1619,6 +1634,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     };
     moreValues: {
         type: BooleanConstructor;
+    };
+    calculatedColumns: {
+        type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
     messages: {
         type: PropType<Partial<PivotPanelMessages>>;

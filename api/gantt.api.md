@@ -301,6 +301,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
     readonly columnState?: ColumnState;
+    readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly selection?: readonly Id[];
     readonly onSelectionChange?: (change: SelectionChange) => void;
@@ -359,7 +360,7 @@ export interface GanttOptions<R, U = unknown> {
     readonly decimalDuration?: 'd' | 'h';
     readonly workDay?: WorkDay;
     readonly messages?: Partial<GanttMessages>;
-    readonly gridMessages?: Partial<GridMessages>;
+    readonly gridMessages?: GridOptions<R>['messages'];
     readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
     readonly readOnly?: ReadOnly<R>;
     readonly canDrop?: (drop: DropQuery<R>) => boolean;

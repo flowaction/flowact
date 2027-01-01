@@ -62,6 +62,17 @@ export interface BucketResult {
 
 export type BucketUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
+export interface CalculatedField {
+    readonly id: string;
+    readonly expression: Expression;
+}
+
+export interface CalculatedSupport {
+    readonly functions: readonly ExpressionFunction[];
+    readonly filter: readonly FilterSupport[];
+    readonly group?: readonly ('value' | BucketUnit)[];
+}
+
 export interface Change<R> {
     readonly id: Id;
     readonly before?: R;
@@ -156,6 +167,24 @@ export interface Draft<R> {
     update(id: Id, patch: Partial<R> | ((record: R) => R)): void;
     remove(id: Id): void;
 }
+
+export type Expression = {
+    readonly kind: 'value';
+    readonly value: Scalar;
+} | {
+    readonly kind: 'column';
+    readonly id: string;
+} | {
+    readonly kind: 'call';
+    readonly fn: ExpressionFunction;
+    readonly args: readonly Expression[];
+} | {
+    readonly kind: 'total';
+    readonly fn: AggregateFn | 'countUnique';
+    readonly of: Expression;
+};
+
+export type ExpressionFunction = 'add' | 'subtract' | 'multiply' | 'divide' | 'negate' | 'join' | 'equals' | 'notEquals' | 'greaterThan' | 'lessThan' | 'atLeast' | 'atMost' | 'if' | 'and' | 'or' | 'not' | 'round' | 'abs' | 'min' | 'max' | 'ifEmpty' | 'isEmpty' | 'days' | 'addDays';
 
 export interface FieldAggregate {
     readonly key: string;
@@ -297,6 +326,10 @@ export interface PivotRequest {
     readonly zone: string;
     readonly query?: ServerQuery;
     readonly aggregates: readonly FieldAggregate[];
+    readonly formulas?: readonly {
+        readonly key: string;
+        readonly expression: Expression;
+    }[];
     readonly signal: AbortSignal;
 }
 
@@ -321,6 +354,7 @@ export interface QuerySupport {
     readonly search?: boolean;
     readonly group?: GroupSupport;
     readonly tree?: boolean;
+    readonly calculated?: CalculatedSupport;
 }
 
 export interface RangeProvider<R> extends Saving<R> {
@@ -478,6 +512,7 @@ export interface ServerQuery {
     readonly search?: string;
     readonly group?: readonly GroupItem[];
     readonly tree?: true;
+    readonly calculated?: readonly CalculatedField[];
 }
 
 export interface SortItem {
