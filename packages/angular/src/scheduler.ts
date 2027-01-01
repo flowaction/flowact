@@ -183,8 +183,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   /** Read when the scheduler is created. */
   @ContentChild(SchedulerEvent) event?: SchedulerEvent<R>;
   /** Read when the scheduler is created. */
-  /** Read when the scheduler is created. */
   @ContentChild(SchedulerResource) resource?: SchedulerResource<U>;
+  /** Read when the scheduler is created. */
   @ContentChild(SchedulerTooltip) tooltip?: SchedulerTooltip<R>;
 
   /** The scheduler instance, from view init until destroy. */
