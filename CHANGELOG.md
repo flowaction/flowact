@@ -22,6 +22,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#columns-on-a-narrow-screen): a column with a `priority` leaves a grid that is too narrow, and its value is shown and edited in the row's detail.
 - [`flowact/kanban`](packages/kanban/README.md#cards-as-tall-as-their-content): `cardHeight: 'auto'` makes each card as tall as what it holds, on screen and in the PDF and the picture. Only the cards near the screen are drawn, and the place being read stays still while cards are measured.
 - `flowact/react`: React 18.2 and later works too, with every component and block and the same props and types as on React 19. [What differs on React 18](docs/compatibility.md#supported-environments) is a short list.
+- Blocks: Fixed: three blocks put a box inside a paragraph, which HTML does not allow. "Milestones" failed to hydrate in a server-rendered React app, and "Answer with sources" and "Profile card" made React warn when their popup opened. If you copied one, copy it again, or put `as="div"` on the `EventTimelineDescription` or `Text` around the box (in Angular, a `div` in place of the `p`).
 
 ## 0.6.0 (2026-12-31)
 
