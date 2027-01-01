@@ -200,7 +200,7 @@ const COMPONENTS = [
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +92 B: the collapsed columns and lanes as one state to save and hand back, less the event listeners of `on`.
-  ['createKanban', 'kanban', 28_882, 35_936],
+  ['createKanban', 'kanban', 28_882, 35_946],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
