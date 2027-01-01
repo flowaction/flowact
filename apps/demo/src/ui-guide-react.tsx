@@ -21,9 +21,9 @@ function Order() {
         </fieldset>
       ))}
       <Button onPress={() => form.add('lines', { title: '', size: 's', count: null })}>Add a line</Button>
-      <output data-of="dirty">{form.dirty ? 'Not saved' : 'Saved'}</output>
-      <output data-of="changed">{form.changed.join(' ')}</output>
-      <output data-of="visited">{form.visited.join(' ')}</output>
+      <span data-of="dirty">{form.dirty ? 'Not saved' : 'Saved'}</span>
+      <span data-of="changed">{form.changed.join(' ')}</span>
+      <span data-of="visited">{form.visited.join(' ')}</span>
       <Button type="submit" variant="primary">Save</Button>
       <Button type="reset">Reset</Button>
     </Form>

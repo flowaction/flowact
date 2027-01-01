@@ -24,9 +24,9 @@ import { CHAPTERS, LINES, ORDER, PLACE, placed, saved, SIZES, STEPS } from './ui
           </fieldset>
         }
         <button fsButton (press)="form.add('lines', { title: '', size: 's', count: null })">Add a line</button>
-        <output data-of="dirty">{{ form.dirty() ? 'Not saved' : 'Saved' }}</output>
-        <output data-of="changed">{{ form.changed().join(' ') }}</output>
-        <output data-of="visited">{{ form.visited().join(' ') }}</output>
+        <span data-of="dirty">{{ form.dirty() ? 'Not saved' : 'Saved' }}</span>
+        <span data-of="changed">{{ form.changed().join(' ') }}</span>
+        <span data-of="visited">{{ form.visited().join(' ') }}</span>
         <button fsButton type="submit" variant="primary">Save</button>
         <button fsButton type="reset">Reset</button>
       </form>
