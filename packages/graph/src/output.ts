@@ -2,7 +2,7 @@ import type { Id } from '@flowact/data';
 import { sceneColor } from '@flowact/dom/internal';
 import { layoutText, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText, type TextLine } from '@flowact/export';
 import type { GraphEdge, Point } from './contract.ts';
-import type { NodeBox } from './layout.ts';
+import { beforePort, portOf, portPoint, type NodeBox } from './layout.ts';
 import { STATE } from './state.ts';
 import type { Graph } from './view/graph.ts';
 
@@ -50,6 +50,8 @@ const ARROW = 8;
 const STACK = 3;
 /** A table row: 2 px padding above and below, a line box, the 1 px rule; 8 px padding at each side. */
 const ROW_PX = 20;
+/** A port's circle and its border. */
+const PORT = { size: 10, border: 2 };
 const CELL_PAD = 8;
 const GAP_PX = 8;
 const CRITICAL = 'critical';
@@ -177,13 +179,20 @@ export function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): S
     return items;
   }
 
+  // The ports over the nodes, as the screen stacks them.
+  for (const [id, list] of scene.ports) for (const p of list) {
+    const [x, y] = point(portPoint(layout.nodes.get(id)!, p)), size = PORT.size - PORT.border;
+    nodes.push({ kind: 'rect', x: x - size / 2, y: y - size / 2, width: size, height: size, radius: size / 2, fill: color('--fs-graph-node'), stroke: color('--fs-graph-edge'), strokeWidth: PORT.border });
+  }
+
   const edges: SceneItem[] = [];
   /** One head for ends merged into one point, as on screen: by point and marks. */
   const heads = new Set<string>();
   for (const [id, path] of layout.edges) {
     const critical = marks?.edge?.(id).includes(CRITICAL);
     const width = critical ? CRITICAL_EDGE : EDGE_WIDTH;
-    const xy = path.points.map(point);
+    const e = scene.edges.get(id);
+    const xy = (e && portOf(scene.ports.get(e.target), e.targetPort) ? beforePort(path.points) : path.points).map(point);
     edges.push({ kind: 'path', d: xy.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' '), stroke: color(critical ? '--fs-graph-critical' : '--fs-graph-edge'), strokeWidth: width });
     // The head as the screen's marker draws it, filled in the edge's color. A hierarchy line has none, as on screen.
     const [tx, ty] = xy.at(-1)!;

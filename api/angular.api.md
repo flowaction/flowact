@@ -182,6 +182,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     edgeLabel?: GraphOptions<R>['edgeLabel'];
     minimap?: GraphOptions<R>['minimap'];
     resizeHandles?: GraphOptions<R>['resizeHandles'];
+    ports?: GraphOptions<R>['ports'];
     minNodeSize?: GraphOptions<R>['minNodeSize'];
     canResize?: GraphOptions<R>['canResize'];
     selection?: readonly Id[] | undefined;

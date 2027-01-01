@@ -328,3 +328,73 @@ test('a finger drags the handle of the node it tapped, and a graph without the o
   assert.equal(await plain.$('.fs-graph-resize'), null);
   await plain.close();
 });
+
+for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-svelte.html', 'graph-angular.html', 'graph.html?dir=rtl']) {
+  test(`${page}: a link starts and ends at ports, by pointer and by keys, and is named with them`, { skip }, async () => {
+    const tab = await open(`${page}${page.includes('?') ? '&' : '?'}ports`);
+    const after = (id) => tab.evaluate((i) => window.store.get(i).after, id);
+    const port = (id, name) => tab.evaluate(([i, n]) => {
+      const dot = [...document.querySelectorAll('.fs-graph-port')].filter((e) => e.dataset.port === n)
+        .map((e) => e.getBoundingClientRect()).map((r) => [r.x + r.width / 2, r.y + r.height / 2]);
+      const b = document.querySelector(`.fs-graph-node[data-id="${i}"]`).getBoundingClientRect();
+      return dot.find(([x, y]) => x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1);
+    }, [id, name]);
+    const ends = (edge) => tab.evaluate((e) => {
+      const p = document.querySelector(`.fs-graph-edges path[data-id="${e}"]`), m = p.getScreenCTM(), n = p.getTotalLength();
+      return [p.getPointAtLength(0), p.getPointAtLength(n)].map((q) => [q.x * m.a + q.y * m.c + m.e, q.x * m.b + q.y * m.d + m.f]);
+    }, edge);
+    // An arrow head stops at the port's circle.
+    const near = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6, `${why}: ${a} and ${b}`);
+
+    // A drag from a port to a node's body takes the port nearest the drop.
+    const body = await tab.$eval('.fs-graph-node[data-id="201"]', (e) => (({ x, y, width, height }) => [x + width * 0.7, y + height * 0.8])(e.getBoundingClientRect()));
+    await drag(tab, await port(2, 'else'), page.includes('rtl') ? [2 * (await tab.$eval('.fs-graph-node[data-id="201"]', (e) => (({ x, width }) => x + width / 2)(e.getBoundingClientRect()))) - body[0], body[1]] : body);
+    assert.deepEqual((await after(201)).at(-1), { source: 2, kind: 'up', sourcePort: 'else', targetPort: 'else' });
+    const made = `201:${(await after(201)).length - 1}`;
+    const [from, to] = await ends(made);
+    near(from, await port(2, 'else'), 'the line starts at its port');
+    near(to, await port(201, 'else'), 'and ends at its port');
+    assert.match(await status(tab), /Saved Node 2, Else to Node 201, Else/);
+    await tab.evaluate(() => window.store.undo());
+    await frames(tab);
+    assert.equal((await after(201)).length, 2, 'one undo step');
+
+    // Onto a port.
+    await drag(tab, await port(2, 'out'), await port(103, 'in'));
+    assert.deepEqual((await after(103)).at(-1), { source: 2, kind: 'up', sourcePort: 'out', targetPort: 'in' });
+
+    // By keys: O cycles the port of the source, then of the target.
+    await tab.evaluate(() => window.graph.focusNode(3));
+    await tab.keyboard.press('l');
+    assert.match(await status(tab), /Connecting from Node 3$/);
+    await tab.keyboard.press('o');
+    await tab.keyboard.press('o');
+    assert.match(await status(tab), /Connecting from Node 3, Out/);
+    await tab.keyboard.press('ArrowDown');
+    const first = await status(tab);
+    assert.match(first, /Node 3, Out to Node 103, (In|Out|Else)/);
+    await tab.keyboard.press('o');
+    const said = await status(tab);
+    assert.notEqual(said, first);
+    assert.equal(await tab.evaluate(() => document.querySelectorAll('.fs-graph-port[data-target]').length), 2);
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    const last = (await after(103)).at(-1);
+    assert.equal(said, `Node 3, Out to Node 103, ${{ in: 'In', out: 'Out', else: 'Else' }[last.targetPort]}, up`);
+    assert.equal(last.sourcePort, 'out');
+
+    // A moved node keeps its links at its ports, while it moves too.
+    const at = await tab.$eval('.fs-graph-node[data-id="102"]', (e) => (({ x, y, width, height }) => [x + width / 2, y + height / 2])(e.getBoundingClientRect()));
+    await tab.mouse.move(...at);
+    await tab.mouse.down();
+    await tab.mouse.move(at[0] + 30, at[1] + 20, { steps: 3 });
+    await frames(tab);
+    near((await ends('102:0'))[1], await port(102, 'in'), 'during the move');
+    await tab.mouse.up();
+    await frames(tab);
+    near((await ends('102:0'))[1], await port(102, 'in'), 'after it');
+    assert.equal(await tab.$('.fs-graph-handle'), null, 'the ports take the place of the connect handle');
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+  });
+}

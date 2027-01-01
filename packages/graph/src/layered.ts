@@ -3,7 +3,7 @@
 // Koepf 2001 (coordinates).
 import type { Id } from '@flowact/data';
 import type { EdgeId, Point } from './contract.ts';
-import { apart, bundle, CLEAR, END_GAP, parentsOf, spread, straight, STUB, type EdgePath, type GraphLayout, type LayoutEdge, type LayoutGraph, type LayoutNode, type NodeBox } from './layout.ts';
+import { apart, bundle, CLEAR, END_GAP, parentsOf, portOf, shareOf, sideOf, spread, straight, STUB, type EdgePath, type GraphLayout, type LayoutEdge, type LayoutGraph, type LayoutNode, type NodeBox } from './layout.ts';
 
 export interface LayeredOptions {
   /** `'down'` stacks layers top to bottom, `'right'` left to right. Default `'down'`. */
@@ -234,8 +234,40 @@ function bilayerCrossings(north: readonly number[], down: readonly number[][], p
   return crossings;
 }
 
-function countCrossings(layers: readonly number[][], down: readonly number[][], pos: Int32Array): number {
+/**
+ * How far off its node's middle each edge end at a port is, across the layers, between -0.5 and 0.5 places: keyed by the
+ * node and the vertex the edge goes to next. Undefined in a graph without ports.
+ */
+function leansOf(graph: LayoutGraph, ends: readonly (readonly [number, number])[], g: Layering, right: boolean): ReadonlyMap<number, number> | undefined {
+  const out = new Map<number, number>();
+  graph.edges.forEach((e, i) => {
+    const [a, b] = ends[i]!, span = Math.abs(g.layer[b]! - g.layer[a]!), d = g.first[i]!;
+    if (a === b) return;
+    for (const [v, w, id] of [[a, b, e.sourcePort], [b, a, e.targetPort]] as const) {
+      const p = portOf(graph.nodes[v]!.ports, id);
+      if (!p) continue;
+      const s = sideOf(p), off = s % 2 === (right ? 0 : 1) ? shareOf(p) - 0.5 : s === (right ? 1 : 0) ? 0.5 : -0.5;
+      out.set(v * g.size + (d < 0 ? w : g.layer[v]! < g.layer[w]! ? d : d + span - 2), 0.9 * off);
+    }
+  });
+  return out.size ? out : undefined;
+}
+
+/** `bilayerCrossings` over ends at ports: two edges of one node that leave from ports in the other order cross too. */
+function leanCrossings(north: readonly number[], down: readonly number[][], pos: Int32Array, lean: ReadonlyMap<number, number>, size: number): number {
+  const at = (v: number, w: number) => pos[v]! + (lean.get(v * size + w) ?? 0);
+  const list = north.flatMap((u) => down[u]!.map((v) => [at(u, v), at(v, u)] as const)).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const rank = new Map([...new Set(list.map((p) => p[1]))].sort((p, q) => p - q).map((v, i) => [v, i]));
+  // One pair per node, so its crossings are those of a layer of one edge each.
+  return bilayerCrossings(list.map((_, i) => i), list.map((_, i) => [i]), Int32Array.from(list, (p) => rank.get(p[1])!), rank.size);
+}
+
+function countCrossings(layers: readonly number[][], down: readonly number[][], pos: Int32Array, lean?: ReadonlyMap<number, number>, size = 0): number {
   let total = 0;
+  if (lean) {
+    for (let i = 0; i + 1 < layers.length; i++) total += leanCrossings(layers[i]!, down, pos, lean, size);
+    return total;
+  }
   for (let i = 0; i + 1 < layers.length; i++) total += bilayerCrossings(layers[i]!, down, pos, layers[i + 1]!.length);
   return total;
 }
@@ -244,10 +276,10 @@ function countCrossings(layers: readonly number[][], down: readonly number[][], 
  * Places the movable nodes of `layer` by barycenter of their fixed-side neighbors; `pinned` nodes and nodes without
  * neighbors keep their slot. `bary` is scratch by node index, NaN for a node that keeps its slot.
  */
-function sortByBarycenter(layer: readonly number[], fixedSide: readonly number[][], pos: Int32Array, bary: Float64Array, pinned?: Uint8Array): number[] {
+function sortByBarycenter(layer: readonly number[], fixedSide: readonly number[][], pos: Int32Array, bary: Float64Array, pinned?: Uint8Array, lean?: ReadonlyMap<number, number>): number[] {
   for (const v of layer) {
     const ns = fixedSide[v]!;
-    bary[v] = ns.length && !pinned?.[v] ? ns.reduce((s, u) => s + pos[u]!, 0) / ns.length : NaN;
+    bary[v] = ns.length && !pinned?.[v] ? ns.reduce((s, u) => s + pos[u]! + (lean?.get(u * pos.length + v) ?? 0), 0) / ns.length : NaN;
   }
   const movable = layer.filter((v) => !Number.isNaN(bary[v]!)).sort((a, b) => bary[a]! - bary[b]! || pos[a]! - pos[b]!);
   let m = 0;
@@ -262,8 +294,9 @@ function sortByBarycenter(layer: readonly number[], fixedSide: readonly number[]
  * without it taking the mean of its upper neighbors, and the sweeps replace that order only when they cross less.
  * `pinned` nodes keep their slots in every sweep, so their order within a layer stays the first order. With `band`
  * (per node and dummy) every order is stable sorted by band, so the crossings counted are those of the drawn order.
+ * `lean` places the ends of edges at ports off their node's middle (`leansOf`).
  */
-function reduceCrossings(g: Layering, height: number, seed?: Float64Array, band?: Int32Array, pinned?: Uint8Array, maxSweeps = 24): number[][] {
+function reduceCrossings(g: Layering, height: number, seed?: Float64Array, band?: Int32Array, pinned?: Uint8Array, lean?: ReadonlyMap<number, number>, maxSweeps = 24): number[][] {
   const layers: number[][] = Array.from({ length: height }, () => []);
   for (let v = 0; v < g.size; v++) layers[g.layer[v]!]!.push(v);
   const pos = new Int32Array(g.size), bary = new Float64Array(g.size);
@@ -286,14 +319,14 @@ function reduceCrossings(g: Layering, height: number, seed?: Float64Array, band?
     place();
   } else {
     place();
-    for (let i = 1; i < height; i++) layers[i] = banded(sortByBarycenter(layers[i]!, g.up, pos, bary));
+    for (let i = 1; i < height; i++) layers[i] = banded(sortByBarycenter(layers[i]!, g.up, pos, bary, undefined, lean));
   }
-  let best = layers.map((l) => l.slice()), bestCrossings = countCrossings(layers, g.down, pos), stale = 0, sweeps = 0;
+  let best = layers.map((l) => l.slice()), bestCrossings = countCrossings(layers, g.down, pos, lean, g.size), stale = 0, sweeps = 0;
   while (sweeps < maxSweeps && stale < 4 && bestCrossings > 0) {
-    if (sweeps % 2 === 0) for (let i = height - 2; i >= 0; i--) layers[i] = banded(sortByBarycenter(layers[i]!, g.down, pos, bary, pinned));
-    else for (let i = 1; i < height; i++) layers[i] = banded(sortByBarycenter(layers[i]!, g.up, pos, bary, pinned));
+    if (sweeps % 2 === 0) for (let i = height - 2; i >= 0; i--) layers[i] = banded(sortByBarycenter(layers[i]!, g.down, pos, bary, pinned, lean));
+    else for (let i = 1; i < height; i++) layers[i] = banded(sortByBarycenter(layers[i]!, g.up, pos, bary, pinned, lean));
     sweeps++;
-    const c = countCrossings(layers, g.down, pos);
+    const c = countCrossings(layers, g.down, pos, lean, g.size);
     if (c < bestCrossings) { bestCrossings = c; best = layers.map((l) => l.slice()); stale = 0; } else stale++;
   }
   return best;
@@ -481,7 +514,15 @@ export function layered(graph: LayoutGraph, options: LayeredOptions = {}): Graph
 
 /** Each edge's `look` when a `layered` result was laid out, which `previous` keeps only for edges that kept it. */
 const looks = new WeakMap<GraphLayout, ReadonlyMap<EdgeId, string | undefined>>();
-const keep = <L extends GraphLayout>(graph: LayoutGraph, layout: L): L => { looks.set(layout, new Map(graph.edges.map((e) => [e.id, e.look]))); return layout; };
+const keep = <L extends GraphLayout>(graph: LayoutGraph, layout: L): L => {
+  const at = graph.edges.some(ported) ? new Map(graph.nodes.map((v) => [v.id, v])) : undefined;
+  looks.set(layout, new Map(graph.edges.map((e) => [e.id, lookOf(e, at?.get(e.source), at?.get(e.target))])));
+  return layout;
+};
+const ported = (e: LayoutEdge) => e.sourcePort !== undefined || e.targetPort !== undefined;
+/** An edge's `look`, with where its ports are: an edge that leaves from elsewhere is drawn anew. */
+const lookOf = (e: LayoutEdge, source: LayoutNode | undefined, target: LayoutNode | undefined) =>
+  (ported(e) ? JSON.stringify([e.look, portOf(source?.ports, e.sourcePort), portOf(target?.ports, e.targetPort)]) : e.look);
 
 const GROUP = 1, LANE = 2;
 
@@ -752,7 +793,7 @@ function flat(graph: LayoutGraph, ends: readonly (readonly [number, number])[], 
     for (const l of g.layer) height = Math.max(height, l + 1);
     const before = previous && earlierOrder(graph, ends, g, previous, right);
     const rank = new Float64Array(g.size);
-    for (const l of reduceCrossings(g, height, before?.seed, undefined, before?.pinned)) l.forEach((v, i) => { rank[v] = i; });
+    for (const l of reduceCrossings(g, height, before?.seed, undefined, before?.pinned, leansOf(graph, ends, g, right))) l.forEach((v, i) => { rank[v] = i; });
     return (order = { g, rank, pinned: before?.pinned });
   };
   const whole = () => ordered().g, rank = () => ordered().rank;
@@ -881,7 +922,7 @@ function earlierOrder(graph: LayoutGraph, ends: readonly (readonly [number, numb
 function joined(graph: LayoutGraph, ends: readonly (readonly [number, number])[], part: Part, was: (v: number) => NodeBox | undefined, previous: GraphLayout): boolean {
   return part.nodes.every((v) => was(v) !== undefined) && part.edges.every((e) => {
     const edge = graph.edges[e]!, p = previous.edges.get(edge.id), [a, b] = ends[e]!;
-    return p !== undefined && looks.get(previous)?.get(edge.id) === edge.look && onBorder(was(a)!, p.points[0]) && onBorder(was(b)!, p.points.at(-1));
+    return p !== undefined && looks.get(previous)?.get(edge.id) === lookOf(edge, graph.nodes[a], graph.nodes[b]) && onBorder(was(a)!, p.points[0]) && onBorder(was(b)!, p.points.at(-1));
   });
 }
 
@@ -1115,7 +1156,7 @@ function connected(graph: LayoutGraph, ends: readonly (readonly [number, number]
     key.set(band);
     ends.forEach(([a, b], i) => { for (let k = 0, d = g.first[i]!; d >= 0 && k < Math.abs(g.layer[b]! - g.layer[a]!) - 1; k++) key![d + k] = key![reversed[i] ? b : a]!; });
   }
-  const layers = reduceCrossings(g, height, share?.seed(g), key, share?.pinned);
+  const layers = reduceCrossings(g, height, share?.seed(g), key, share?.pinned, leansOf(graph, ends, g, right));
   const half = (v: number) => (v < n ? across[v]! / 2 : 0);
   const x = assignCoordinates(layers, g, n, (u, v) => half(u) + half(v) + nodeGap);
   // With `lead` each layer moves across to start at 0, keeping its own spacing.
@@ -1157,10 +1198,17 @@ function connected(graph: LayoutGraph, ends: readonly (readonly [number, number]
   });
   // A node's ends on its far and near side: one point per kind there (`apart`: into the node or out of it, and the
   // edge's look), side by side in the order of where their edges go next.
-  const kinds = runs.map((_, i) => [true, false].map((upper) => `${upper === !reversed[i] ? 'o' : 'i'}${graph.edges[i]!.look ?? ''}`) as [string, string]);
+  /** The port of edge i's upper or lower end, given one on a side of that node. */
+  const portAt = (i: number, upper: boolean) => {
+    const e = graph.edges[i]!, source = upper === !reversed[i];
+    return portOf(graph.nodes[ends[i]![source ? 0 : 1]]!.ports, source ? e.sourcePort : e.targetPort);
+  };
+  const kinds = runs.map((_, i) => [true, false].map((upper) => `${upper === !reversed[i] ? 'o' : 'i'}${graph.edges[i]!.look ?? ''}${portAt(i, upper)?.id ?? ''}`) as [string, string]);
   const sides = new Map<number, Map<string, { sum: number; n: number; at: number }>>();
   const port = runs.map((run, i) => (run.length ? [true, false].map((upper) => {
-    const s = 2 * run[upper ? 0 : run.length - 1]! + (upper ? 1 : 0), k = kinds[i]![upper ? 0 : 1];
+    const v = run[upper ? 0 : run.length - 1]!, s = 2 * v + (upper ? 1 : 0), k = kinds[i]![upper ? 0 : 1], p = portAt(i, upper);
+    // A port on the side the run meets is the end's point; `attachPorts` leads the run around to one on another side.
+    if (p && sideOf(p) === (right ? 0 : 1) + (upper ? 0 : 2)) return { sum: 0, n: 0, at: center(v) + (shareOf(p) - 0.5) * across[v]! };
     let m = sides.get(s);
     if (!m) sides.set(s, (m = new Map()));
     let e = m.get(k);

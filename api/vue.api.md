@@ -721,6 +721,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     resizeHandles: {
         type: PropType<Options["resizeHandles"]>;
     };
+    ports: {
+        type: PropType<Options["ports"]>;
+    };
     minNodeSize: {
         type: PropType<Options["minNodeSize"]>;
     };
@@ -813,6 +816,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     resizeHandles: {
         type: PropType<Options["resizeHandles"]>;
+    };
+    ports: {
+        type: PropType<Options["ports"]>;
     };
     minNodeSize: {
         type: PropType<Options["minNodeSize"]>;

@@ -515,6 +515,7 @@ export const GRAPH = {
   edgeLabel: 'recreate',
   minimap: 'recreate',
   resizeHandles: 'recreate',
+  ports: 'recreate',
   minNodeSize: 'recreate',
   canResize: 'recreate',
   selection: 'setter',

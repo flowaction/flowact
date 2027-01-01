@@ -40,6 +40,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     edgeLabel: { type: Function as PropType<Options['edgeLabel']> },
     minimap: { type: Function as PropType<Options['minimap']> },
     resizeHandles: { type: Function as PropType<Options['resizeHandles']> },
+    ports: { type: Object as PropType<Options['ports']> },
     minNodeSize: { type: Object as PropType<Options['minNodeSize']> },
     canResize: { type: Function as PropType<Options['canResize']> },
     /** Controlled selection. See `GraphOptions.selection`. */

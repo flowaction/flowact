@@ -1,6 +1,6 @@
 export { listEdges, readGraph, storeEdges } from './contract.ts';
-export type { EdgeAccessor, EdgeId, EdgeStoreFields, EdgeWrite, GraphEdge, GraphFields, GraphRead, GraphRefusal, ListEdgeOptions, Point, PointField, Size, SizeField } from './contract.ts';
-export type { EdgePath, GraphLayout, LayoutEdge, LayoutGraph, LayoutNode, NodeBox } from './layout.ts';
+export type { EdgeAccessor, EdgeId, EdgePorts, EdgeStoreFields, EdgeWrite, GraphEdge, GraphFields, GraphRead, GraphRefusal, ListEdgeOptions, Point, PointField, PortRelation, Size, SizeField } from './contract.ts';
+export type { EdgePath, GraphLayout, LayoutEdge, LayoutGraph, LayoutNode, NodeBox, NodePort, PortSide } from './layout.ts';
 export { layered } from './layered.ts';
 export type { LayeredOptions } from './layered.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
@@ -9,6 +9,9 @@ export { createGraph } from './view/graph.ts';
 export type { EdgeEditor, EdgeEditorFactory, Graph, GraphMarks, GraphOptions, GraphView, NodeEditor, NodeEditorFactory, NodeFactory, NodeResize, NodeText, NodeView, PaletteEntry } from './view/graph.ts';
 export { graphMinimap } from './view/minimap.ts';
 export type { GraphMinimap, MinimapView } from './view/minimap.ts';
+export { graphPorts } from './view/ports.ts';
+export type { GraphPorts, PortView } from './view/ports.ts';
+export { attachPorts } from './ports.ts';
 export { graphResizeHandles } from './view/resize.ts';
 export type { GraphResizeHandles, ResizeEdge, ResizeView } from './view/resize.ts';
 export { tree } from './tree.ts';

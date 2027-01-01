@@ -22,7 +22,7 @@
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphMinimap, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphMinimap, graphPorts, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -45,6 +45,9 @@ if (params.get('dir') === 'rtl') document.documentElement.dir = 'rtl';
 const layeredPage = params.has('layered');
 const lanes = layeredPage && params.has('lanes');
 const groups = layeredPage && !lanes && params.has('groups');
+/** `?ports` gives every node three ports, and the links along a row (or down a layered chain) start and end at them. */
+const ports = params.has('ports');
+const joint = ports ? { sourcePort: layeredPage ? 'else' : 'out', targetPort: 'in' } : {};
 const LANES = 3;
 const SIDE = 100;
 /** `?late` starts with no records; `window.arrive()` adds them, as an app whose data loads after the view does. */
@@ -56,7 +59,7 @@ function records(): GridNode[] {
     for (let i = 0; i < 300; i++) {
       const inGroup = groups && i % 10 >= 3 && i % 10 <= 6;
       const lane = 300 + ((Math.floor(i / 10) + (i % 10 >= 5 ? 1 : 0)) % LANES);
-      out.push({ id: i, title: `Node ${i}`, after: i % 10 ? [{ source: i - 1 }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
+      out.push({ id: i, title: `Node ${i}`, after: i % 10 ? [{ source: i - 1, ...joint }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
     }
     if (lanes) for (let k = 0; k < LANES; k++) out.push({ id: 300 + k, title: `Lane ${String.fromCharCode(65 + k)}`, after: [] });
     return out;
@@ -64,7 +67,7 @@ function records(): GridNode[] {
   for (let i = 0; i < SIDE * SIDE; i++) {
     const col = i % SIDE;
     const after: Relation[] = [];
-    if (col > 0) after.push({ source: i - 1 });
+    if (col > 0) after.push({ source: i - 1, ...joint });
     if (i >= SIDE) after.push({ source: i - SIDE, kind: 'up' });
     out.push({ id: i, title: `Node ${i}`, x: col * 240, y: Math.floor(i / SIDE) * 120, after });
   }
@@ -126,6 +129,7 @@ const signals = {
   onSelectionChange,
   onViewChange: (view: GraphView) => void views.push(view),
   ...(params.has('box') && { boxSelection: true }),
+  ...(ports && { ports: graphPorts<Node>(() => [{ id: 'in', side: 'left', label: 'In' }, { id: 'out', side: 'right', label: 'Out' }, { id: 'else', side: 'bottom', at: 0.75, label: 'Else' }]) }),
   ...(params.has('minimap') && { minimap: graphMinimap }),
   ...(params.has('resize') && { resizeHandles: graphResizeHandles, minNodeSize: { width: 80, height: 32 }, canResize: ({ size }: { size: { width: number } }) => size.width <= 400 }),
   ...(params.has('open') && { onOpen }),

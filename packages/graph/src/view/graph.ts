@@ -13,12 +13,13 @@ import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom
 import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
-import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
+import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
 import type { GraphMinimap } from './minimap.ts';
+import type { GraphPorts } from './ports.ts';
 import type { GraphResizeHandles, ResizeEdge } from './resize.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
-import { END_GAP, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
+import { beforePort, center, END_GAP, portOf, portPoint, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
 import { adoptStyle, onThemeChange, readDensity } from '../adopt-style.ts';
 import { BASE_CSS, SURFACE_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -156,6 +157,11 @@ export interface GraphOptions<R> {
    * there is none, and its code stays out of the bundle.
    */
   readonly minimap?: GraphMinimap;
+  /**
+   * Named points on the nodes' borders where edges start and end: `graphPorts((record) => ports)`, made once like
+   * `fields`. Without it there are none, and their code stays out of the bundle.
+   */
+  readonly ports?: GraphPorts<R>;
   /**
    * Handles to resize a node by its edges and corners: pass `graphResizeHandles`. They show on a node whose size the
    * view may write (`fields.size`), as `R` resizes it by keys. Without it there are none, and their code stays out of the
@@ -400,6 +406,11 @@ interface Connect {
   readonly pointer: number | undefined;
   /** `P` started it: the target becomes `from`'s parent instead of an edge's other end. */
   readonly parent?: boolean;
+  /** The ports the edge would join, on nodes that have some. */
+  fromPort?: string | undefined;
+  toPort?: string | undefined;
+  /** The user chose `fromPort`; else it is the one nearest the target. */
+  readonly chosen?: boolean;
   /** A drag's last pointer point, client px, once it moved: the preview ends at the layout point under it. */
   client?: Point;
 }
@@ -489,7 +500,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const help = doc.createElement('div');
   help.id = `${uid}-help`;
   help.hidden = true;
-  help.textContent = msgs.help;
+  help.textContent = options.ports ? `${msgs.help} ${msgs.portHelp}` : msgs.help;
   root.setAttribute('aria-describedby', help.id);
   /** The focused node's description, its edge lists. */
   const about = doc.createElement('div');
@@ -595,6 +606,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** Whether an edit may run: with no `id`, only whether the whole graph is editable. */
   const editable = (id?: Id): boolean => options.readOnly !== true && (id === undefined || !locked(id));
+  /** Whether a drag from node `id` can make an edge, or choose its parent. */
+  const linkable = (id: Id): boolean => Boolean(edges?.writable || lanes) && editable(id);
   const position = fields.position;
   const coord = new Intl.NumberFormat(options.locale, { maximumFractionDigits: 0 });
   const count = new Intl.NumberFormat(options.locale);
@@ -605,6 +618,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   handle.className = 'fs-graph-handle';
   handle.setAttribute('aria-hidden', 'true');
   let handleOf: Id | undefined;
+  const doors = options.ports?.view(root);
   const grips = options.resizeHandles?.(root);
   /** The node whose resize handles show. */
   let gripOf: Id | undefined;
@@ -626,27 +640,37 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   /** A drawn group's name from its content, for the label the view itself gives it and its button. */
   const labelOf = (id: Id): string =>
     options.nodeText?.(id)?.name ?? ((drawn.get(id)?.el.textContent ?? '').replace(/\s+/g, ' ').trim() || String(id));
-  /** The `edge` text from the end nodes' names (`nameOf`), with the marks of the existing edge `id` (none for a new one). */
-  const named = (source: Id, target: Id, kind: string | undefined, id?: EdgeId): string =>
-    msgs.edge(nameOf(source), nameOf(target), kind, id === undefined ? [] : valid(marks?.edge?.(id)));
+  /** The label of port `port` of node `id`; undefined when the node does not draw it. */
+  const portLabel = (id: Id, port: string | undefined): string | undefined => {
+    const p = portOf(scene.ports.get(id), port);
+    return p && (p.label ?? p.id);
+  };
+  /** Node `id`'s name as an edge's end, with the port the edge has there. */
+  const endName = (id: Id, port: string | undefined): string => {
+    const label = portLabel(id, port);
+    return label === undefined ? nameOf(id) : msgs.port(nameOf(id), label);
+  };
+  /** The `edge` text from the end nodes' names (`endName`), with the marks of the existing edge `id` (none for a new one). */
+  const named = (source: Id, target: Id, kind: string | undefined, id?: EdgeId, ports?: EdgePorts): string =>
+    msgs.edge(endName(source, ports?.sourcePort), endName(target, ports?.targetPort), kind, id === undefined ? [] : valid(marks?.edge?.(id)));
   /**
    * The `edge` text of drawn edge `id` as stored, with `kind` in place of its kind when given: a collapse draws an edge
    * with a hidden end at the group, but an edit acts on the stored edge, so its announcement names the stored ends.
    */
   const storedName = (id: EdgeId, kind?: string): string => {
     const e = edges?.read().find((x) => x.id === id) ?? scene.edges.get(id)!;
-    return named(e.source, e.target, kind ?? e.kind, id);
+    return named(e.source, e.target, kind ?? e.kind, id, e);
   };
   /** What deleting drawn edge `id`, whose stored edge is named `name`, announces: with the merged edges it still draws. */
   const deletedText = (id: EdgeId, name: string) => (): string => {
     const more = (scene.merged.get(id) ?? 1) - 1;
     const e = scene.edges.get(id)!;
-    return more ? msgs.deletedMerged(name, count.format(more), named(e.source, e.target, e.kind)) : msgs.deleted(name);
+    return more ? msgs.deletedMerged(name, count.format(more), named(e.source, e.target, e.kind, undefined, e)) : msgs.deleted(name);
   };
   /** Names the focused edge from its end nodes' elements. */
   const nameEdge = (): void => {
     const e = focus && 'edge' in focus ? scene.edges.get(focus.edge) : undefined;
-    if (e) edgeEl.setAttribute('aria-label', named(e.source, e.target, e.kind, e.id));
+    if (e) edgeEl.setAttribute('aria-label', named(e.source, e.target, e.kind, e.id, e));
   };
   const marked = new WeakMap<Element, readonly string[]>();
   /** Sets `names` as the `data-` marks of `el`, removing the marks it had. */
@@ -685,7 +709,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const endOf = (e: GraphEdge, from: Id): EdgeEnd => {
     const other = e.source === from ? e.target : e.source;
     const values = scene.order.has(other) ? undefined : options.nodeText?.(other)?.values;
-    return { name: nameOf(other), kind: e.kind, marks: valid(marks?.edge?.(e.id)), ...(values !== undefined && { values }) };
+    const port = portLabel(from, e.source === from ? e.sourcePort : e.targetPort);
+    return { name: endName(other, e.source === from ? e.targetPort : e.sourcePort), ...(port !== undefined && { port }), kind: e.kind, marks: valid(marks?.edge?.(e.id)), ...(values !== undefined && { values }) };
   };
   /** The node whose edge lists `about` holds: the focused one, while it has any. */
   let described: Id | undefined;
@@ -886,6 +911,15 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       t.setAttribute('aria-expanded', String(!collapsed.has(id)));
       t.firstElementChild!.toggleAttribute('data-open', !collapsed.has(id));
     }
+    if (doors) {
+      doors.prune({ has: (id) => keep.has(id) && scene.ports.has(id) });
+      for (const id of ids) {
+        const list = scene.ports.get(id);
+        const el = list && doors.draw(id, list, !linkable(id), (at) => place(at, id));
+        if (el && !el.parentNode) stage.append(el);
+      }
+      markPorts();
+    }
     placeGrips();
     const edges = new Set(edgesIn(scene, area));
     // A node drawn away from its box has its edges drawn wherever it goes, as a positioned node's edges are (sceneOf).
@@ -895,7 +929,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       const goes = (id: Id): boolean => id === lead || others.has(id);
       for (const e of scene.edges.values()) {
         if (!goes(e.source) && !goes(e.target)) continue;
-        const { points } = segment(boxOf(e.source), boxOf(e.target), e.source === e.target);
+        const [pa, pb] = [portOf(scene.ports.get(e.source), e.sourcePort), portOf(scene.ports.get(e.target), e.targetPort)];
+        const points = pa || pb ? options.ports!.path(boxOf(e.source), pa, boxOf(e.target), pb) : segment(boxOf(e.source), boxOf(e.target), e.source === e.target).points;
         moving.set(e.id, points);
         // Of many nodes moved at once, only the edges in view, as of nodes at rest.
         const [xs, ys] = [points.map((q) => q.x), points.map((q) => q.y)];
@@ -925,7 +960,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       }
       const { x, y } = scene.origin;
       const e = scene.edges.get(id)!;
-      const points = moving.get(id) ?? scene.layout.edges.get(id)!.points;
+      let points = moving.get(id) ?? scene.layout.edges.get(id)!.points;
+      if (portOf(scene.ports.get(e.target), e.targetPort)) points = beforePort(points);
       p.setAttribute('d', points.map((q, i) => `${i ? 'L' : 'M'}${q.x + x} ${q.y + y}`).join(''));
       const k = e.kind;
       const head = `${points.at(-1)!.x} ${points.at(-1)!.y} ${look(e)}`;
@@ -976,7 +1012,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     return names?.length ? names.join(' ') : undefined;
   };
   const build = (): void => {
-    scene = sceneOf(shownRecords, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look);
+    scene = sceneOf(shownRecords, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look, options.ports);
     adjacency = null;
     handle.remove();
     if (connect && !(scene.order.has(connect.from) && (connect.to === undefined || scene.order.has(connect.to)))) {
@@ -1168,8 +1204,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     for (const id of ids) if (best === undefined || before(id, best) !== last) best = id;
     return best;
   };
-  /** The node element that is or holds `el`, or that the resize handle `el` is of. */
-  const nodeAt = (el: Element): Element | null => (gripOf !== undefined && grips!.edge(el) ? drawn.get(gripOf)!.el : el.closest('.fs-graph-node'));
+  /** The node element that is or holds `el`, or that the resize handle or the port `el` is of. */
+  const nodeAt = (el: Element): Element | null => {
+    const id = gripOf !== undefined && grips!.edge(el) ? gripOf : doors?.at(el)?.id;
+    return id === undefined ? el.closest('.fs-graph-node') : drawn.get(id)!.el;
+  };
   /** The node whose element is or holds `el`. */
   const idOf = (el: Element): Id | undefined => {
     const node = nodeAt(el);
@@ -1334,7 +1373,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     /** The `edge` text of the edge as saved, read from the accessor since the scene redraws after the write. */
     const saved = (): string => {
       const now = edges!.read().find((x) => x.id === e.id) ?? e;
-      return named(now.source, now.target, now.kind, e.id);
+      return named(now.source, now.target, now.kind, e.id, now);
     };
     let editor: EdgeEditor;
     const { dialog, body } = openDialog(
@@ -1448,14 +1487,22 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
 
   /** The connect preview from the source's center to the target's, or to the layout point under a drag's pointer. */
   const drawPreview = (): void => {
-    const { from, to, client } = connect!;
-    const [x1, y1] = centerOf(from);
+    const { from, to, client, fromPort, toPort } = connect!;
+    const end = (id: Id, port: string | undefined): readonly [number, number] => {
+      const p = portOf(scene.ports.get(id), port);
+      if (!p) return centerOf(id);
+      const { x, y } = portPoint(scene.layout.nodes.get(id)!, p);
+      return [x, y];
+    };
+    const [x1, y1] = end(from, fromPort);
     const at = to === undefined && client ? under(client) : undefined;
-    const [x2, y2] = to !== undefined ? centerOf(to) : at ? [at.x, at.y] : [x1, y1];
+    const [x2, y2] = to !== undefined ? end(to, toPort) : at ? [at.x, at.y] : [x1, y1];
     const { x, y } = scene.origin;
     for (const [k, v] of Object.entries({ x1: x1 + x, y1: y1 + y, x2: x2 + x, y2: y2 + y })) preview.setAttribute(k, String(v));
     if (preview.parentNode !== svg) svg.append(preview);
   };
+  /** Marks the ports the running connect would join. */
+  const markPorts = (): void => doors?.mark(connect ? [[connect.from, connect.fromPort], [connect.to, connect.toPort]] : []);
   const mark = (attr: 'target' | 'refused', id: Id | undefined): void => {
     for (const d of drawn.values()) delete d.el.dataset[attr];
     if (id !== undefined) drawn.get(id)?.el.setAttribute(`data-${attr}`, '');
@@ -1467,24 +1514,53 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const endConnect = (): void => {
     release(connect?.pointer);
     connect = null;
+    markPorts();
     preview.remove();
     mark('target', undefined);
   };
-  const startConnect = (from: Id, pointer: number | undefined, parent = false): void => {
-    connect = { from, to: undefined, kind: 0, pointer, parent };
+  const startConnect = (from: Id, pointer: number | undefined, parent = false, port?: string): void => {
+    connect = { from, to: undefined, kind: 0, pointer, parent, ...(!parent && port !== undefined && { fromPort: port, chosen: true }) };
     mark('refused', undefined);
+    markPorts();
     drawPreview();
     if (pointer === undefined) announceConnect();
   };
   const cancelled = (): string => (connect?.parent ? msgs.groupCancelled : msgs.connectCancelled);
-  const steerConnect = (to: Id | undefined): void => {
+  const steerConnect = (to: Id | undefined, port?: string): void => {
     const g = connect!;
     g.to = to === g.from ? undefined : to;
     mark('target', g.to);
+    if (!doors || g.parent) return;
+    // Of two nodes with ports the nearest pair; a drag takes the target's port nearest the pointer, and the user's own
+    // choice stays.
+    const ends = (id: Id | undefined, only: string | undefined) => {
+      const b = id === undefined ? undefined : scene.layout.nodes.get(id), list = b ? (scene.ports.get(id!) ?? []) : [];
+      return b ? (list.length ? list.filter((p) => only === undefined || p.id === only).map((p) => ({ id: p.id as string | undefined, at: portPoint(b, p) })) : [{ id: undefined, at: center(b) }]) : [];
+    };
+    let least = Infinity;
+    if (!g.chosen) g.fromPort = undefined;
+    g.toPort = undefined;
+    const aimed = g.client && under(g.client);
+    for (const a of ends(g.from, g.chosen ? g.fromPort : undefined)) for (const b of ends(g.to, port)) {
+      const q = aimed ?? a.at, d = Math.hypot(b.at.x - q.x, b.at.y - q.y) * (aimed ? 1e4 : 1) + Math.hypot(b.at.x - a.at.x, b.at.y - a.at.y);
+      if (d < least) { least = d; g.fromPort = a.id; g.toPort = b.id; }
+    }
+    markPorts();
+  };
+  /** `O` while connecting: the next port of the target, or of the source before there is one. Returns whether it has any. */
+  const nextPort = (): boolean => {
+    const g = connect!, list = scene.ports.get(g.to ?? g.from);
+    if (!list) return false;
+    const now = g.to === undefined ? g.fromPort : g.toPort, next = list[(list.findIndex((p) => p.id === now) + 1) % list.length]!.id;
+    connect = g.to === undefined ? { ...g, fromPort: next, chosen: true } : { ...g, toPort: next };
+    markPorts();
+    drawPreview();
+    announceConnect();
+    return true;
   };
   /** Ends the gesture: saves a connect to a target, else cancels. Keyboard focus goes back to the source either way. */
   const finishConnect = (): void => {
-    const { from, to, kind, pointer, parent } = connect!;
+    const { from, to, kind, pointer, parent, fromPort, toPort } = connect!;
     const none = cancelled();
     endConnect();
     if (pointer === undefined) focusNode(from);
@@ -1499,13 +1575,14 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       sayLocked(to);
       return mark('refused', to);
     }
-    const name = named(from, to, kinds[kind]);
-    if (!edit((a) => a.connect(from, to, kinds[kind]), name, () => msgs.saved(name))) mark('refused', to);
+    const ports: EdgePorts | undefined = fromPort === undefined && toPort === undefined ? undefined : { ...(fromPort !== undefined && { sourcePort: fromPort }), ...(toPort !== undefined && { targetPort: toPort }) };
+    const name = named(from, to, kinds[kind], undefined, ports);
+    if (!edit((a) => a.connect(from, to, kinds[kind], ports), name, () => msgs.saved(name))) mark('refused', to);
   };
   const announceConnect = (): void => {
-    const { from, to, kind, parent } = connect!;
+    const { from, to, kind, parent, fromPort, toPort } = connect!;
     if (parent) sayIn(live, to === undefined ? msgs.grouping(nameOf(from)) : msgs.inGroup(nameOf(from), nameOf(to)));
-    else sayIn(live, to === undefined ? msgs.connectFrom(nameOf(from)) : named(from, to, kinds[kind]));
+    else sayIn(live, to === undefined ? msgs.connectFrom(endName(from, fromPort)) : named(from, to, kinds[kind], undefined, { ...(fromPort !== undefined && { sourcePort: fromPort }), ...(toPort !== undefined && { targetPort: toPort }) }));
   };
   /**
    * Writes `to` as node `id`'s parent, or no parent for undefined, as one transaction of the parent field alone.
@@ -1552,6 +1629,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     } else if (e.key.toLowerCase() === 'k' && kinds.length && !g.parent) {
       g.kind = (g.kind + 1) % kinds.length;
       announceConnect();
+    } else if (e.key.toLowerCase() === 'o' && !g.parent && nextPort()) {
+      return true;
     } else if (arrow && g.pointer === undefined) {
       const next = nearest(g.to ?? g.from, arrow[0], arrow[1]);
       if (next !== undefined) focusNode(next);
@@ -1878,7 +1957,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   /** Shows the connect handle on the node under the pointer, on its trailing side, and its text where the box cuts it. */
   const over = (e: PointerEvent): void => {
-    const el = (e.target as Element).closest('.fs-graph-node,.fs-graph-handle');
+    const el = (e.target as Element).closest('.fs-graph-handle') ?? nodeAt(e.target as Element);
     if (el === handle || connect || steering() || grips?.edge(e.target as Element)) return;
     // The fixed node size cuts a long text at the end of a line: the whole of it, which the node is named by, is also
     // the tooltip. Read on hover, where it costs one layout and is what the tooltip needs, not on every draw.
@@ -1894,8 +1973,9 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (gripOf === undefined) dropGrips();
       else placeGrips();
     }
-    handleOf = el && (edges?.writable || lanes) ? idOf(el) : undefined;
-    if (handleOf !== undefined && !editable(handleOf)) handleOf = undefined;
+    handleOf = el ? idOf(el) : undefined;
+    // A node with ports starts an edge at one of them.
+    if (handleOf !== undefined && (!linkable(handleOf) || scene.ports.has(handleOf))) handleOf = undefined;
     if (handleOf === undefined) return void handle.remove();
     const b = scene.layout.nodes.get(handleOf)!;
     // At mid height on the trailing side, or as near it as that side leaves clear of the arrow heads ending there.
@@ -1966,8 +2046,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   /** Steers a connect drag to the node under its pointer and draws the preview there. */
   const aim = (): void => {
     const { x, y } = connect!.client!;
-    const node = rootOf(root).elementFromPoint(x, y)?.closest('.fs-graph-node');
-    steerConnect(node && root.contains(node) ? idOf(node) : undefined);
+    const hit = rootOf(root).elementFromPoint(x, y), node = hit && nodeAt(hit);
+    steerConnect(node && root.contains(node) ? idOf(node) : undefined, hit ? doors?.at(hit)?.port : undefined);
     drawPreview();
   };
   /** Draws a dragging node under its pointer. */
@@ -2059,7 +2139,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     else if (connect.parent && connect.to === undefined) {
       // A parent drag dropped on the canvas off the nodes removes the parent, as Delete does in the keyboard gesture.
       const at = rootOf(root).elementFromPoint(u.clientX, u.clientY);
-      if (at && canvas.contains(at) && !at.closest('.fs-graph-node,.fs-graph-handle,.fs-graph-toggle')) {
+      if (at && canvas.contains(at) && !nodeAt(at) && !at.closest('.fs-graph-handle,.fs-graph-toggle')) {
         const { from } = connect;
         endConnect();
         return regroup(from, undefined);
@@ -2114,6 +2194,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         startConnect(handleOf!, e.pointerId, lanes !== undefined && (e.shiftKey || !edges?.writable));
         root.setPointerCapture(e.pointerId);
       }
+      return;
+    }
+    const door = doors?.at(e.target as Element);
+    if (door && !connect) {
+      // As the handle does, which a node with ports does not draw.
+      startConnect(door.id, e.pointerId, lanes !== undefined && (e.shiftKey || !edges?.writable), door.port);
+      root.setPointerCapture(e.pointerId);
       return;
     }
     // A press on an edge's path focuses that edge, as reached from its source; the press would focus the root after it.

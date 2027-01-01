@@ -61,6 +61,8 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() minimap?: GraphOptions<R>['minimap'];
   /** Handles to resize a node by pointer: pass `graphResizeHandles`. See `GraphOptions.resizeHandles`. */
   @Input() resizeHandles?: GraphOptions<R>['resizeHandles'];
+  /** The points of a node where edges start and end, from `graphPorts`. See `GraphOptions.ports`. */
+  @Input() ports?: GraphOptions<R>['ports'];
   /** The least size a resize leaves. See `GraphOptions.minNodeSize`. */
   @Input() minNodeSize?: GraphOptions<R>['minNodeSize'];
   /** Whether a node may take a new size. See `GraphOptions.canResize`. */

@@ -11,7 +11,7 @@ export interface EdgeAccessor {
     read(): readonly GraphEdge[];
     subscribe(listener: () => void): () => void;
     readonly writable: boolean;
-    connect(source: Id, target: Id, kind?: string): EdgeWrite;
+    connect(source: Id, target: Id, kind?: string, ports?: EdgePorts): EdgeWrite;
     disconnect(id: EdgeId): EdgeWrite;
     setKind(id: EdgeId, kind: string | undefined): EdgeWrite;
 }
@@ -25,6 +25,7 @@ export type EdgeEditorFactory = (el: HTMLElement, edge: GraphEdge) => EdgeEditor
 
 export interface EdgeEnd {
     readonly name: string;
+    readonly port?: string;
     readonly kind: string | undefined;
     readonly marks: readonly string[];
     readonly values?: string;
@@ -37,16 +38,20 @@ export interface EdgePath {
     readonly reversed: boolean;
 }
 
+export type EdgePorts = Pick<GraphEdge, 'sourcePort' | 'targetPort'>;
+
 export interface EdgeStoreFields<E> {
     readonly id: (edge: E) => Id;
     readonly source: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
     readonly target: FieldOf<E, Id | undefined> | RecordField<E, Id | undefined>;
     readonly kind?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
+    readonly sourcePort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
+    readonly targetPort?: FieldOf<E, string | undefined> | RecordField<E, string | undefined>;
     readonly create?: (edge: {
         readonly source: Id;
         readonly target: Id;
         readonly kind?: string;
-    }) => E;
+    } & EdgePorts) => E;
 }
 
 export type EdgeWrite = GraphRefusal | null;
@@ -68,6 +73,8 @@ export interface GraphEdge {
     readonly source: Id;
     readonly target: Id;
     readonly kind?: string;
+    readonly sourcePort?: string;
+    readonly targetPort?: string;
 }
 
 export interface GraphFields<R> {
@@ -97,6 +104,8 @@ export interface GraphMessages {
     readonly help: string;
     zoom(percent: string): string;
     edge(source: string, target: string, kind: string | undefined, marks?: readonly string[]): string;
+    readonly portHelp: string;
+    port(node: string, port: string): string;
     connectFrom(source: string): string;
     readonly connectCancelled: string;
     saved(edge: string): string;
@@ -161,6 +170,7 @@ export interface GraphOptions<R> {
     readonly boxSelection?: boolean;
     readonly filter?: (record: R) => boolean;
     readonly minimap?: GraphMinimap;
+    readonly ports?: GraphPorts<R>;
     readonly resizeHandles?: GraphResizeHandles;
     readonly minNodeSize?: Size;
     readonly canResize?: (resize: NodeResize<R>) => boolean;
@@ -169,6 +179,13 @@ export interface GraphOptions<R> {
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly onOpen?: (open: OpenInfo<R>) => void;
     readonly onMenu?: (menu: MenuInfo<R>) => void;
+}
+
+export interface GraphPorts<R> {
+    readonly of: (record: R) => readonly NodePort[];
+    readonly route: (boxes: ReadonlyMap<Id, NodeBox>, portsOf: (id: Id) => readonly NodePort[] | undefined, edges: readonly LayoutEdge[], paths: Map<EdgeId, EdgePath>, solid: readonly NodeBox[], tidy: boolean) => void;
+    readonly path: typeof portPath;
+    readonly view: (root: HTMLElement) => PortView;
 }
 
 export interface GraphRead {
@@ -214,6 +231,8 @@ export interface LayoutEdge {
     readonly source: Id;
     readonly target: Id;
     readonly look?: string;
+    readonly sourcePort?: string;
+    readonly targetPort?: string;
 }
 
 export interface LayoutGraph {
@@ -227,6 +246,7 @@ export interface LayoutNode {
     readonly height: number;
     readonly fixed?: Point;
     readonly parent?: Id;
+    readonly ports?: readonly NodePort[];
 }
 
 export interface ListEdgeOptions {
@@ -257,6 +277,13 @@ export interface NodeEditor {
 export type NodeEditorFactory<R> = (el: HTMLElement, record: R) => NodeEditor;
 
 export type NodeFactory<R> = (el: HTMLElement) => NodeView<R>;
+
+export interface NodePort {
+    readonly id: string;
+    readonly side: PortSide;
+    readonly at?: number;
+    readonly label?: string;
+}
 
 export interface NodeResize<R> {
     readonly id: Id;
@@ -364,6 +391,26 @@ export type PointField<R> = RecordField<R, Point | undefined> | {
     readonly y: FieldOf<R, number | undefined>;
 };
 
+export interface PortRelation extends Relation, EdgePorts {
+}
+
+export type PortSide = 'top' | 'right' | 'bottom' | 'left';
+
+export interface PortView {
+    draw(id: Id, ports: readonly NodePort[], fixed: boolean, place: (el: HTMLElement) => void): HTMLElement;
+    prune(keep: {
+        has(id: Id): boolean;
+    }): void;
+    at(el: Element): {
+        readonly id: Id;
+        readonly port: string;
+    } | undefined;
+    mark(ends: readonly (readonly [
+        Id | undefined,
+        string | undefined
+    ])[]): void;
+}
+
 export interface ResizeEdge {
     readonly x: -1 | 0 | 1;
     readonly y: -1 | 0 | 1;
@@ -392,9 +439,13 @@ export interface TreeOptions {
     readonly beside?: (id: Id) => 'before' | 'after' | undefined;
 }
 
+export declare function attachPorts(graph: LayoutGraph, layout: GraphLayout): GraphLayout;
+
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
 
 export declare const graphMinimap: GraphMinimap;
+
+export declare function graphPorts<R>(of: (record: R) => readonly NodePort[]): GraphPorts<R>;
 
 export declare const graphResizeHandles: GraphResizeHandles;
 
