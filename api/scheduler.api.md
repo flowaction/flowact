@@ -138,6 +138,7 @@ export type MonthGridOptions = {
 } | {
     readonly date: WallTime;
     readonly calendarSystem?: string;
+    readonly weeks?: number;
 });
 
 export interface MonthWeek {
@@ -183,6 +184,7 @@ export type PatchOp<R> = {
 export interface RangeOptions {
     readonly weekStart?: number;
     readonly agendaDays?: number;
+    readonly monthWeeks?: number;
     readonly period?: SchedulerPeriod;
     readonly resourcePeriod?: SchedulerResourcePeriod;
     readonly unitsPeriod?: SchedulerUnitsPeriod;
@@ -332,6 +334,8 @@ export interface SchedulerMessages {
     view(view: SchedulerView): string;
     previous(view: SchedulerView, agendaDays: number): string;
     next(view: SchedulerView, agendaDays: number): string;
+    weeks?(count: number, part: 'view' | 'previous' | 'next'): string;
+    weeksEdge?(side: 'start' | 'end', count: number, title: string, when: string): string;
     viewShown(view: SchedulerView, title: string): string;
     help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'units-period' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
     readonly time: string;
@@ -348,6 +352,8 @@ export interface SchedulerMessages {
     moreEvents(count: number, when: string): string;
     moreOnDay(count: number, day: string): string;
     yearDay(day: string, count: number): string;
+    monthListKeys?: string;
+    noEvents?: string;
     until(time: string): string;
     continues(day: string, before: boolean, after: boolean): string;
     ends(day: string): string;
@@ -401,6 +407,40 @@ export interface SchedulerMessages {
     readonly zoneField: string;
 }
 
+export type SchedulerMonthList = (context: SchedulerMonthListContext) => HTMLElement;
+
+export interface SchedulerMonthListContext {
+    readonly root: HTMLElement;
+    readonly rtl: boolean;
+    readonly labelledBy: string;
+    readonly help: string;
+    readonly start: number;
+    readonly weekdays: readonly {
+        readonly text: string;
+        readonly name: string;
+        readonly hidden: boolean;
+    }[];
+    readonly days: readonly SchedulerMonthListDay[];
+    readonly chosen: number;
+    readonly today: number;
+    month(day: number, dir: 1 | -1): number;
+    choose(day: number): void;
+    enter(): void;
+}
+
+export interface SchedulerMonthListDay {
+    readonly day: number;
+    readonly text: string;
+    readonly name: string;
+    readonly count: number;
+    readonly colors: readonly (string | null)[];
+}
+
+export interface SchedulerMonthListOptions {
+    readonly marks?: 'dots' | 'count' | 'shade';
+    readonly steps?: readonly number[];
+}
+
 export interface SchedulerOptions<R, U = unknown> {
     readonly store: Store<R>;
     readonly fields: EventFields<R>;
@@ -442,7 +482,12 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly maxLanes?: number;
     readonly maxAllDayLanes?: number;
     readonly agendaDays?: number;
+    readonly monthWeeks?: number;
+    readonly turnAtEdge?: boolean | {
+        readonly delay?: number;
+    };
     readonly gridView?: SchedulerGridView<R>;
+    readonly monthList?: SchedulerMonthList;
     readonly links?: SchedulerLinks<R>;
     readonly canLink?: (link: SchedulerLinkQuery<R>) => boolean;
     readonly onLinkSelectionChange?: (change: {
@@ -552,7 +597,7 @@ export interface SchedulerUnitsPeriod {
     readonly minColumnWidth?: number;
 }
 
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'month-list' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
 
 export interface TimeGrid {
     readonly allDay: readonly DaySegment[];
@@ -628,6 +673,8 @@ export declare function schedulerFirstView<R, U = unknown>(options: Omit<Schedul
 export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]): SchedulerGridView<R>;
 
 export declare function schedulerLinks<R>(core: SchedulerLinksContext<R>): SchedulerLinkPart;
+
+export declare function schedulerMonthList(options?: SchedulerMonthListOptions): SchedulerMonthList;
 
 export declare function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene;
 

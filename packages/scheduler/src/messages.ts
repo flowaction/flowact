@@ -55,6 +55,13 @@ export interface SchedulerMessages {
   view(view: SchedulerView): string;
   previous(view: SchedulerView, agendaDays: number): string;
   next(view: SchedulerView, agendaDays: number): string;
+  /**
+   * With `SchedulerOptions.monthWeeks`, in place of `view`, `previous` and `next` for the month view: the name of the
+   * view, its button's, or the name of the button that goes `count` weeks back or on.
+   */
+  weeks?(count: number, part: 'view' | 'previous' | 'next'): string;
+  /** With `monthWeeks`, in place of `edge` for the month view. */
+  weeksEdge?(side: 'start' | 'end', count: number, title: string, when: string): string;
   /** Announced after navigation; `title` is the shown range. */
   viewShown(view: SchedulerView, title: string): string;
   /** Keyboard help of the grid or the agenda list, by layout; `create` when Enter on a slot starts a new event. */
@@ -79,6 +86,9 @@ export interface SchedulerMessages {
   moreOnDay(count: number, day: string): string;
   /** A year view day: its date and how many events overlap it. */
   yearDay(day: string, count: number): string;
+  /** With `SchedulerOptions.monthList`: the keys of the days of its month, and the text under a day without events. */
+  monthListKeys?: string;
+  noEvents?: string;
   until(time: string): string;
   /** A day timeline row's part of an event that starts before the row's `day` or ends after it. */
   continues(day: string, before: boolean, after: boolean): string;
@@ -157,8 +167,8 @@ export interface SchedulerMessages {
   readonly zoneField: string;
 }
 
-const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', 'resource-two-weeks': 'Resource 2 weeks', 'resource-month': 'Resource month', 'resource-period': 'Resource period', units: 'Units', 'units-period': 'Resource columns', period: 'Period' };
-const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view === 'resource-two-weeks' ? '2 weeks' : view.replace(/resource-|units-|-agenda/, ''));
+const VIEWS: Record<SchedulerView, string> = { day: 'Day', week: 'Week', 'week-agenda': 'Week agenda', 'day-timeline': 'Day timeline', month: 'Month', 'month-list': 'Month list', year: 'Year', agenda: 'Agenda', grid: 'Grid', 'resource-day': 'Resource day', 'resource-week': 'Resource week', 'resource-two-weeks': 'Resource 2 weeks', 'resource-month': 'Resource month', 'resource-period': 'Resource period', units: 'Units', 'units-period': 'Resource columns', period: 'Period' };
+const unit = (view: SchedulerView, agendaDays: number): string => (view === 'agenda' ? `${agendaDays} days` : view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : view === 'resource-two-weeks' ? '2 weeks' : view.replace(/resource-|units-|-agenda|-list/, ''));
 const FREQ: Record<Rule['freq'], readonly [string, string]> = {
   YEARLY: ['yearly', 'years'],
   MONTHLY: ['monthly', 'months'],
@@ -170,6 +180,7 @@ const FREQ: Record<Rule['freq'], readonly [string, string]> = {
 const ordinal = (n: number): string => (n === -1 ? 'last' : n < 0 ? `${-n}th last` : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`);
 const SCOPES: Record<EditScope, string> = { this: 'Only this event', following: 'This and following events', all: 'All events' };
 const SHIFT = ', with Shift they change the end';
+const weeks = (count: number): string => (count === 1 ? 'week' : `${count} weeks`);
 const events = (count: number): string => (count === 1 ? 'event' : 'events');
 const minutes = (count: number): string => (count === 1 ? 'minute' : 'minutes');
 
@@ -185,6 +196,8 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   view: (view) => VIEWS[view],
   previous: (view, agendaDays) => `Previous ${unit(view, agendaDays)}`,
   next: (view, agendaDays) => `Next ${unit(view, agendaDays)}`,
+  weeks: (count, part) => (part === 'previous' ? `Previous ${weeks(count)}` : part === 'next' ? `Next ${weeks(count)}` : count === 1 ? '1 week' : weeks(count)),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Start' : 'End'} of the ${weeks(count)}. ${title}, ${when}`,
   viewShown: (view, title) => `${VIEWS[view]} view, ${title}`,
   help(layout, snap, create) {
     switch (layout) {
@@ -220,6 +233,8 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   moreEvents: (count, when) => `+${count} more ${events(count)}, ${when}`,
   moreOnDay: (count, day) => `${count} more ${events(count)} on ${day}`,
   yearDay: (day, count) => `${day}, ${count} ${events(count)}`,
+  monthListKeys: 'Arrow keys choose a day, Home and End the first and last day of its week, Page Up and Page Down the same day of another month. Enter goes to the events of the day, and Escape goes back.',
+  noEvents: 'No events',
   until: (time) => `Until ${time}`,
   continues: (day, before, after) => `${day} part, continues ${before && after ? 'from the previous day and to the next day' : before ? 'from the previous day' : 'to the next day'}`,
   ends: (day) => `Ends ${day}`,

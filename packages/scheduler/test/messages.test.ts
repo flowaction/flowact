@@ -54,3 +54,9 @@ test('the English overflow texts take the singular for one event and the plural 
   assert.equal(DEFAULT_MESSAGES.moreOnDay(2, 'Monday, March 9'), '2 more events on Monday, March 9');
   assert.equal(DEFAULT_MESSAGES.yearDay('Monday, March 9', 0), 'Monday, March 9, 0 events');
 });
+
+test('the month view of weeks has the number of weeks in its texts', () => {
+  assert.deepEqual((['view', 'previous', 'next'] as const).map((p) => DEFAULT_MESSAGES.weeks(2, p)), ['2 weeks', 'Previous 2 weeks', 'Next 2 weeks']);
+  assert.deepEqual((['view', 'previous', 'next'] as const).map((p) => DEFAULT_MESSAGES.weeks(1, p)), ['1 week', 'Previous week', 'Next week']);
+  assert.equal(DEFAULT_MESSAGES.weeksEdge('end', 6, 'Trip', 'Monday'), 'End of the 6 weeks. Trip, Monday');
+});

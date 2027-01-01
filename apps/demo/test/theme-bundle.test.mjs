@@ -223,7 +223,10 @@ const COMPONENTS = [
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
   // +1,861 B: `unitsPeriod`, the time grid with a column for each resource on each day, its header rows, and the keys
   // that go through them. Every Scheduler carries it.
-  ['createScheduler', 'scheduler', 57_511, 87_395],
+  // +2,247 B: `monthWeeks`, its title and texts, and a gesture that goes over the edge of the month (`turnAtEdge`), which
+  // is in the pointer and key paths; and the places the small month is called from, over the agenda's list. The small
+  // month comes with `schedulerMonthList`, about 1,800 B. Every Scheduler carries these.
+  ['createScheduler', 'scheduler', 57_511, 89_642],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

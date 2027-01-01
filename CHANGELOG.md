@@ -14,6 +14,9 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/gantt`](packages/gantt/README.md#overview-strip): `overview: ganttOverview()` puts the whole plan small over the chart, with a box around the part on the screen that a drag, a press, keys, and two buttons move and resize. It marks the tasks the app picks and draws bars from a function. In all four wrappers and the language packs.
 - [`flowact/gantt`](packages/gantt/README.md#bars-out-of-view): `barJumps: ganttBarJumps` gives a row whose bar is out of view a button that goes to it, with Alt+G for the row with the focus. `stickyContent` keeps the content of a long bar in view. In all four wrappers and the language packs.
 - [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-number-of-weeks): `monthWeeks` makes the month view any number of weeks, such as two or six. Previous and next go as many weeks, and the title, the exports, and the loaded range are those weeks.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-drag-over-the-edge): with `turnAtEdge`, an event held at the edge of the month view goes on to the next or previous range while the drag goes on, by mouse, finger, or keys. Escape brings everything back.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-month-for-a-phone): `monthList: schedulerMonthList()` adds a month for a phone, whose days show dots, a count, or a shade, over the events of the chosen day. With `narrow` it shows only where there is little room. In all four wrappers, and the language packs have the words.
 
 ## 1.3.0 (2027-01-01)
 

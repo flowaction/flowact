@@ -73,7 +73,8 @@ export class SchedulerResource<U = unknown> {
 
 const resourceContextOf = <U>(ctx: SchedulerResourceContext<U>): SchedulerResourceTemplateContext<U> => ({ ...ctx, $implicit: ctx.resource });
 
-const contextOf = <R>(ctx: EventContentContext<R>): SchedulerEventContext<R> => ({ ...ctx, $implicit: ctx.record });
+/** What the event and the tooltip template get. */
+const contextOf = <C extends { readonly record: unknown }>(ctx: C): C & { readonly $implicit: C['record'] } => ({ ...ctx, $implicit: ctx.record });
 
 /** What an `fsSchedulerTooltip` template gets: the event's record as the implicit `let-record`, and the tooltip context by name. */
 export interface SchedulerTooltipTemplateContext<R> extends SchedulerTooltipContext<R> {
@@ -85,8 +86,6 @@ export interface SchedulerTooltipTemplateContext<R> extends SchedulerTooltipCont
 export class SchedulerTooltip<R = unknown> {
   readonly template: TemplateRef<SchedulerTooltipTemplateContext<R>> = inject(TemplateRef);
 }
-
-const tooltipContextOf = <R>(ctx: SchedulerTooltipContext<R>): SchedulerTooltipTemplateContext<R> => ({ ...ctx, $implicit: ctx.record });
 
 const CREATE = keysOf(SCHEDULER, 'recreate');
 const LIVE = keysOf(SCHEDULER, 'live');
@@ -142,7 +141,10 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;
+  @Input() monthWeeks?: number | undefined;
+  @Input() turnAtEdge?: SchedulerOptions<R, U>['turnAtEdge'];
   @Input() gridView?: SchedulerOptions<R, U>['gridView'];
+  @Input() monthList?: SchedulerOptions<R, U>['monthList'];
   /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
   @Input() links?: SchedulerOptions<R, U>['links'];
   @Input() locale?: string | undefined;
@@ -262,8 +264,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
       }),
       ...(tip && {
         tooltip: (box, ctx) => {
-          const view = mountTemplate(appRef, tip, box, tooltipContextOf(ctx));
-          return { update: (next) => view.update(tooltipContextOf(next)), destroy: view.destroy };
+          const view = mountTemplate(appRef, tip, box, contextOf(ctx));
+          return { update: (next) => view.update(contextOf(next)), destroy: view.destroy };
         },
       }),
       ...(groups && { groups: { ...groups, onHiddenChange: (hidden) => this.groups?.onHiddenChange?.(hidden) } }),

@@ -588,6 +588,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '日',
   week: '週',
   'week-agenda': '週間リスト',
+  'month-list': '月間リスト',
   'day-timeline': '日別タイムライン',
   month: '月',
   year: '年',
@@ -604,7 +605,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** The length a step of a view goes by. */
 const step = (view: View, days: number): string =>
-  view === 'agenda' ? `${days}日間` : view === 'units' || view.endsWith('day') ? '日' : view === 'grid' || view.endsWith('month') ? '月' : view === 'resource-two-weeks' ? '2週間' : view === 'year' ? '年' : view.endsWith('period') ? '期間' : '週';
+  view === 'agenda' ? `${days}日間` : view === 'units' || view.endsWith('day') ? '日' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '月' : view === 'resource-two-weeks' ? '2週間' : view === 'year' ? '年' : view.endsWith('period') ? '期間' : '週';
 const nth = (n: number): string => (n === -1 ? '最終' : n < 0 ? `最後から${-n}番目の` : `第${n}`);
 const SHIFT = '、Shift+同じ矢印キーで終了を変更';
 const EVENT_KEYS = 'F2キーで編集、Deleteキーで削除。';
@@ -622,6 +623,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `前の${step(view, days)}`,
   next: (view, days) => `次の${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `前の${count}週間` : part === 'next' ? `次の${count}週間` : `${count}週間`),
+  weeksEdge: (side, count, title, when) => `${count}週間ビューの${side === 'start' ? '先頭' : '末尾'}です。${title}、${when}`,
   viewShown: (view, title) => `${VIEWS[view]}ビュー、${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `予定でEscapeキーを押すとその時間枠へ移動し、時間枠では${arrows}${create ? '、Enterキーで新しい予定を作成' : ''}、EキーまたはShift+Eキーで次または前の予定へ移動。`;
@@ -659,6 +662,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `ほか${count}件の予定、${when}`,
   moreOnDay: (count, day) => `${day}のほか${count}件の予定`,
   yearDay: (day, count) => `${day}、予定${count}件`,
+  monthListKeys: '矢印キーで日を選択し、HomeとEndでその週の最初と最後の日、Page UpとPage Downで別の月の同じ日を選択します。Enterでその日の予定に移動し、Escで戻ります。',
+  noEvents: '予定はありません',
   until: (when) => `${when}まで`,
   continues: (day, before, after) => `${day}の部分、${before && after ? '前日から翌日へ' : before ? '前日から' : '翌日へ'}継続`,
   ends: (day) => `${day}に終了`,

@@ -558,7 +558,10 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
+    monthWeeks?: number | undefined;
+    turnAtEdge?: SchedulerOptions<R, U>['turnAtEdge'];
     gridView?: SchedulerOptions<R, U>['gridView'];
+    monthList?: SchedulerOptions<R, U>['monthList'];
     links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];
