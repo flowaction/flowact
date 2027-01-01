@@ -42,7 +42,7 @@ const STEPS = [
 	},
 	{
 		id: 'B7', page: 'scheduler.html', focus: '.fs-sched-slot',
-		keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], said: [/^Time slot, /, /^Time slot, /, /^Time slot, /], kept: '.fs-sched-slot',
+		keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], said: [/Time slot, .*7:15/, /Time slot, .*7:30/], kept: '.fs-sched-slot',
 	},
 	{
 		id: 'B8', page: 'scheduler.html?view=month', focus: '.fs-sched-month .fs-sched-ev',
@@ -100,6 +100,8 @@ try {
 		const reader = await (real ? nvdaReader() : pageReader(page));
 		const faults = [];
 		try {
+			// A long page takes NVDA a moment to read in, and it misses a focus that comes before.
+			await page.waitForTimeout(real ? 2500 : 0);
 			await from.focus();
 			await page.waitForTimeout(real ? 1500 : 200);
 			await reader.clear();
