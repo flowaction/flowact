@@ -7,13 +7,16 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.
 - [`flowact/graph`](packages/graph/README.md#a-layout-that-moves): `animation: graphAnimation()` slides nodes and edges to their new places after a layout. It follows the user's wish for reduced motion, and an export is never half way.
 - [`flowact/graph`](packages/graph/README.md#a-layout-that-answers-later): `layout` may return a Promise, such as of a layout engine in a worker. The graph stays in use at the old places meanwhile, says that it is busy, and shows a failure with a Retry button.
-- [`flowact/graph`](packages/graph/README.md#a-whole-flow-editor): an example of a whole flow editor in React, in one file to copy, with a check that names the steps with no way out.
+- [`flowact/graph`](packages/graph/README.md#a-whole-flow-editor): an example of a whole flow editor in React, to copy, with a check that names the steps with no way out.
 - [`TileLayout`](packages/ui-react/README.md#tilelayout) in `flowact/react`, `flowact/vue`, `flowact/svelte`, and `flowact/angular`: a dashboard whose cards a person moves and resizes by drag, from a menu, or by key, with a layout the app saves. Under 640 px the cards stand in one column. The language packs have its words.
 - [`flowact/chart`](packages/chart/README.md#trendline): `trendLine` draws the straight trend or the moving average of a series in the general chart, with its own legend entry, keys, and table column.
 - [`flowact/chart`](packages/chart/README.md#histogram): `histogram` counts numbers in bins, by how many there are or by their width, as bars of the general chart. The language packs have its words.
 - [`flowact/chart`](packages/chart/README.md#drill-down-plotdrill): `plotDrill` opens the level under a pressed mark of the general chart, from rows at hand or a Promise, with a path that goes back, and a path the app can save and set (`drilled`, `onDrillChange`, `setDrill`). A level that fails to load can be retried. In all four wrappers and the language packs.
 - [`flowact/chart`](packages/chart/README.md#overview-strip-plotoverview): `zoom: { slider: plotOverview() }` draws the whole plot small in the zoom slider of an x axis. Its window moves and resizes by drag, touch, keys, a press on the strip, and two buttons. The outputs have it, and the language packs have its words.
 - Fixed: on a right-to-left page the zoom slider of the general chart did not stand under the plot area.
+- [`flowact/graph`](packages/graph/README.md#nodes-as-large-as-their-content): a side of `nodeSize` can be `'auto'`, so a node is as large as its text or its template, up to `maxNodeSize`. Links, neighbors, pictures and PDFs follow, and no frame shows the wrong size.
+- [`flowact/graph`](packages/graph/README.md#lining-nodes-up): `snap: graphSnap()` lines a moved node up with the others, by pointer and by key, with a line on the screen and a text in the live region, or to a grid. `A` or `graph.align` and `graph.distribute` line up the selected nodes in one undo step.
+- [`flowact/graph`](packages/graph/README.md#changing-a-graph-with-single-presses): `nodeToolbar: graphToolbar()` puts a toolbar on the selected node, with Connect, Move, Duplicate, Delete, and the buttons of the app. Everything a drag does in a graph can be done with single presses, which WCAG 2.5.7 asks for.
 
 ## 1.2.0 (2027-01-01)
 
@@ -34,9 +37,6 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#calculated-columns-as-formulas): `formulas: sheetFormulas()` of `gridSheet` and `ganttSheet` writes calculated columns as spreadsheet formulas over the cells of their row. A cell whose formula could give another value than the grid stays a value.
 - Fixed: `ganttSheet` left out a wrong row in place of the input row when the table has header bands.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
-- [`flowact/graph`](packages/graph/README.md#nodes-as-large-as-their-content): a side of `nodeSize` can be `'auto'`, so a node is as large as its text or its template, up to `maxNodeSize`. Links, neighbors, pictures and PDFs follow, and no frame shows the wrong size.
-- [`flowact/graph`](packages/graph/README.md#lining-nodes-up): `snap: graphSnap()` lines a moved node up with the others, by pointer and by key, with a line on the screen and a text in the live region, or to a grid. `A` or `graph.align` and `graph.distribute` line up the selected nodes in one undo step.
-- [`flowact/graph`](packages/graph/README.md#changing-a-graph-with-single-presses): `nodeToolbar: graphToolbar()` puts a toolbar on the selected node, with Connect, Move, Duplicate, Delete, and the buttons of the app. Everything a drag does in a graph can be done with single presses, which WCAG 2.5.7 asks for.
 
 ## 1.1.0 (2027-01-01)
 
