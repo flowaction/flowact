@@ -16,6 +16,7 @@ import type { ColumnDef, ColumnState } from '@flowact/grid';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
 import { slotColumns } from './grid.ts';
+import { useInLanguage } from './language.ts';
 import { defined, GANTT, given, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -112,7 +113,8 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('gantt', asked);
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const cells = createTeleports();
@@ -182,10 +184,10 @@ export const Gantt = /* @__PURE__ */ defineComponent({
       () => [props.calendar, props.calendars],
       () => engine.value?.setCalendars({ calendar: props.calendar, ...(props.calendars && { calendars: props.calendars }) }),
     );
-    return { engine, host, cells };
+    return { filled: props, engine, host, cells };
   },
   expose: ['engine'],
   render() {
-    return hostNode(this.firstView, () => ganttFirstView({ ...defined(this.$props, OPTIONS), columns: this.columns }, this.firstView), this.cells.nodes());
+    return hostNode(this.firstView, () => ganttFirstView({ ...defined(this.filled, OPTIONS), columns: this.columns }, this.firstView), this.cells.nodes());
   },
 });

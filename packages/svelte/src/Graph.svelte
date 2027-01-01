@@ -8,15 +8,17 @@
   import { getAllContexts, untrack } from 'svelte';
   import { CREATE, OPTIONS, snippetNodes, type GraphProps } from './graph.ts';
   import { watch } from './Grid.svelte';
+  import { useInLanguage } from './language.ts';
   import { defined, keep, same } from './options.ts';
 
   const props: GraphProps<R> = $props();
+  const filled = useInLanguage('graph', () => props);
   const context = getAllContexts();
   let current: GraphEngine<R> | null = null;
 
   // A prop built again with the content it had is no change: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => props[k]))));
+  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => filled[k]))));
 
   export function engine(): GraphEngine<R> | null {
     return current;
@@ -29,7 +31,7 @@
     void remake;
     const graph = untrack(() =>
       createGraph<R>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         onSelectionChange: (c) => props.onSelectionChange?.(c),
         onViewChange: (v) => props.onViewChange?.(v),
         onOpen: (o) => props.onOpen?.(o),

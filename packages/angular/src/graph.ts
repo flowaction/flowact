@@ -9,6 +9,7 @@ import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGraph, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate } from './templates.ts';
+import { useInLanguage } from './language.ts';
 import { defined, GRAPH, keysOf, same } from './options.ts';
 
 /** What an `fsGraphNode` template gets: the node's record as the implicit `let-record`, and by name. */
@@ -89,6 +90,11 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('graph', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
   private readonly appRef = inject(ApplicationRef);
 
   ngAfterViewInit(): void {
@@ -115,7 +121,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private create(): void {
     this.engine = createGraph<R>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       onSelectionChange: (c) => this.selectionChange.emit(c),
       onViewChange: (v) => this.viewChange.emit(v),
       onOpen: (o) => this.open.emit(o),

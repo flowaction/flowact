@@ -480,6 +480,7 @@ export const PLOT = {
   label: 'recreate',
   locale: 'recreate',
   messages: 'recreate',
+  partMessages: 'recreate',
   icons: 'recreate',
   loading: 'setter',
   legend: 'recreate',

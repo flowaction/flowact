@@ -12,16 +12,18 @@
   import { getAllContexts, untrack } from 'svelte';
   import { watch } from './Grid.svelte';
   import { mountSnippet } from './grid.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, keep, picked } from './options.ts';
   import { CREATE, OPTIONS, SET, type PlotProps } from './plot.ts';
 
   const props: PlotProps<R> = $props();
+  const filled = useInLanguage('plot', () => props);
   const context = getAllContexts();
   let current: PlotEngine<R> | null = null;
 
   // A prop built again with the content it had is no change: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => props[k]))));
+  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => filled[k]))));
 
   export function engine(): PlotEngine<R> | null {
     return current;
@@ -35,7 +37,7 @@
     const snippet = untrack(() => props.tooltipContent);
     const plot = untrack(() =>
       createPlot<R>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         overlay: (layout) => props.overlay?.(layout) ?? [],
         onHiddenChange: (hidden) => props.onHiddenChange?.(hidden),
         ...(props.onLegendClick && { onLegendClick: (item) => props.onLegendClick?.(item) }),

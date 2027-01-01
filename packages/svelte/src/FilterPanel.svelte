@@ -8,14 +8,16 @@
   import { untrack } from 'svelte';
   import { watch } from './Grid.svelte';
   import { FILTER_CREATE, FILTER_OPTIONS, type FilterPanelProps } from './grid.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, keep } from './options.ts';
 
   const props: FilterPanelProps<R> = $props();
+  const filled = useInLanguage('filterPanel', () => props);
   let current: PanelEngine<R> | null = null;
 
   // A prop built again with the content it had is no change: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, FILTER_CREATE.map((k) => props[k]))));
+  const remake = $derived.by(() => (kept = keep(kept, FILTER_CREATE.map((k) => filled[k]))));
 
   export function engine(): PanelEngine<R> | null {
     return current;
@@ -26,7 +28,7 @@
     void remake;
     const panel = untrack(() =>
       createFilterPanel(host, {
-        ...defined(props, FILTER_OPTIONS),
+        ...defined(filled, FILTER_OPTIONS),
         onWhereChange: (w) => props.onWhereChange?.(w),
       }),
     );

@@ -11,6 +11,7 @@
  */
 import { createPlot, type Plot as PlotEngine, type PlotOptions, type TooltipContext } from '@flowact/chart';
 import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useInLanguage } from './language.tsx';
 import { PLOT, keysOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
@@ -27,7 +28,8 @@ export interface PlotProps<R> extends Omit<PlotOptions<R>, 'tooltipContent'> {
 const CREATE = keysOf(PLOT, 'recreate');
 const SET = keysOf(PLOT, 'setter');
 
-export const Plot = /* @__PURE__ */ takesRef(function Plot<R>(props: PlotProps<R>): ReactNode {
+export const Plot = /* @__PURE__ */ takesRef(function Plot<R>(asked: PlotProps<R>): ReactNode {
+  const props = useInLanguage('plot', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<PlotEngine<R> | null>(null);
   const latest = useRef(props);

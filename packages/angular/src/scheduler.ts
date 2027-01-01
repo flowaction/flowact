@@ -46,6 +46,7 @@ import {
 } from '@angular/core';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
+import { useInLanguage } from './language.ts';
 import { defined, keysOf, live as liveOf, same, SCHEDULER } from './options.ts';
 
 /** What an `fsSchedulerEvent` template gets: the event's record as the implicit `let-record`, and the content context by name. */
@@ -196,12 +197,17 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('scheduler', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.make();
+  });
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
-    else if (this.firstView) writeFirstView(this.host, schedulerFirstView(defined(this, OPTIONS), this.firstView));
+    else if (this.firstView) writeFirstView(this.host, schedulerFirstView(defined(this.filled, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -237,7 +243,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
     const resource = this.resource?.template;
     const tip = this.tooltip?.template;
     this.engine = createScheduler<R, U>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       ...liveOf(() => this, LIVE),
       ...(editor ? { editor: dialogEditor<R, EventEditorContext<R>>(appRef, this.injector, editor) } : editorFactory && { editor: editorFactory }),
       ...(template && {

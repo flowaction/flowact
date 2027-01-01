@@ -24,6 +24,7 @@ import {
   type WorkCalendarMessages,
 } from '@flowact/time-editor';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { useInLanguage } from './language.ts';
 import { defined, DURATION_EDITOR, keep, keysOf, RECURRENCE_EDITOR, TIME_EDITOR, TIME_RANGE_EDITOR, WORK_CALENDAR_EDITOR } from './options.ts';
 
 type Value = TimeEditorOptions['value'] | TimeRange | DurationEditorOptions['value'] | RecurrenceValue;
@@ -124,7 +125,8 @@ export const TimeEditor = /* @__PURE__ */ defineComponent({
     icons,
   },
   emits: { 'update:modelValue': (_: TimeEditorOptions['value']) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('timeEditor', asked);
     return setupEditor(props, keysOf(TIME_EDITOR, 'recreate'), (v) => emit('update:modelValue', v), (host, options, value, onChange) =>
       createTimeEditor(host, { ...options, value, onChange }), byValue,
     );
@@ -163,7 +165,8 @@ export const TimeRangeEditor = /* @__PURE__ */ defineComponent({
     icons,
   },
   emits: { 'update:modelValue': (_: TimeRange) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('timeEditor', asked);
     return setupEditor(props, keysOf(TIME_RANGE_EDITOR, 'recreate'), (v) => emit('update:modelValue', v), (host, options, value, onChange) =>
       createRangeEditor(host, { ...options, ...value, onChange }), byValue,
     );
@@ -186,7 +189,8 @@ export const DurationEditor = /* @__PURE__ */ defineComponent({
     messages,
   },
   emits: { 'update:modelValue': (_: DurationEditorOptions['value']) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('timeEditor', asked);
     return setupEditor(props, keysOf(DURATION_EDITOR, 'recreate'), (v) => emit('update:modelValue', v), (host, options, value, onChange) =>
       createDurationEditor(host, { ...options, value, onChange }), byValue,
     );
@@ -216,7 +220,8 @@ export const RecurrenceEditor = /* @__PURE__ */ defineComponent({
     icons,
   },
   emits: { 'update:modelValue': (_: RecurrenceValue) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('timeEditor', asked);
     return setupEditor(props, keysOf(RECURRENCE_EDITOR, 'recreate'), (v) => emit('update:modelValue', v), (host, options, value, onChange) =>
       createRecurrenceEditor(host, { ...options, value, onChange }), byValue,
     );
@@ -244,7 +249,8 @@ export const WorkCalendarEditor = /* @__PURE__ */ defineComponent({
     messages: { type: Object as PropType<WorkCalendarMessages> },
   },
   emits: { 'update:modelValue': (_: CalendarSpec) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('workCalendar', asked);
     return setupEditor(props, keysOf(WORK_CALENDAR_EDITOR, 'recreate'), (v) => emit('update:modelValue', v), (host, options, value, onChange) =>
       createWorkCalendarEditor(host, { ...options, value, onChange }), byCalendar,
     );

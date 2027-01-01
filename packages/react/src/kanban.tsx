@@ -13,6 +13,7 @@ import { createKanban, type CardEditorFactory, type CardField, type Kanban as Ka
 import { createElement, useImperativeHandle, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
+import { useInLanguage } from './language.tsx';
 import { given, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
@@ -60,7 +61,8 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<KanbanEdit
   };
 }
 
-export const Kanban = /* @__PURE__ */ takesRef(function Kanban<R>(props: KanbanProps<R>): ReactNode {
+export const Kanban = /* @__PURE__ */ takesRef(function Kanban<R>(asked: KanbanProps<R>): ReactNode {
+  const props = useInLanguage('kanban', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<KanbanEngine<R> | null>(null);
   const latest = useRef(props);

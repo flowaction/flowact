@@ -9,6 +9,7 @@
   import { changedCalendar, changedValue, type DurationEditorOptions, type RecurrenceValue, type TimeEditorOptions, type TimeRange, type WorkCalendarEditorOptions } from '@flowact/time-editor';
   import { untrack } from 'svelte';
   import { watch } from './Grid.svelte';
+  import { useInLanguage } from './language.ts';
   import { keep } from './options.ts';
 
   type Value = TimeEditorOptions['value'] | TimeRange | DurationEditorOptions['value'] | RecurrenceValue;
@@ -77,14 +78,15 @@
   import { CREATE, type TimeEditorProps } from './time-editor.ts';
 
   let { value = $bindable(), ...props }: TimeEditorProps = $props();
+  const filled = useInLanguage('timeEditor', () => props);
   const editor = editorHost<TimeEditorOptions['value'], TimeEngine>(
     () => value,
     (v) => {
       value = v;
       props.onChange?.(v);
     },
-    () => CREATE.time.map((k) => props[k]),
-    (host, v, onChange) => createTimeEditor(host, { ...defined(props, CREATE.time), value: v, onChange }),
+    () => CREATE.time.map((k) => filled[k]),
+    (host, v, onChange) => createTimeEditor(host, { ...defined(filled, CREATE.time), value: v, onChange }),
     byValue,
   );
 

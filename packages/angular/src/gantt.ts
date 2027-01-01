@@ -33,6 +33,7 @@ import {
 } from '@angular/core';
 import { createChanged, GridCell, mountTemplate, liveChanged, templateColumns } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
+import { useInLanguage } from './language.ts';
 import { defined, GANTT, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsGanttBar` template gets: the task's record as the implicit `let-record`, and the content context by name. */
@@ -167,11 +168,16 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('gantt', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.make();
+  });
   private readonly appRef = inject(ApplicationRef);
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
-    else if (this.firstView) writeFirstView(this.host, ganttFirstView({ ...defined(this, OPTIONS), columns: this.columns }, this.firstView));
+    else if (this.firstView) writeFirstView(this.host, ganttFirstView({ ...defined(this.filled, OPTIONS), columns: this.columns }, this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -208,7 +214,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
     const template = this.bar?.template;
     const tip = this.tooltip?.template;
     this.engine = createGantt<R, U>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       ...liveOf(() => this, LIVE),
       ...(template && {
         barContent: (el: HTMLElement, ctx: BarContentContext<R>) => {

@@ -538,6 +538,9 @@ importers:
       '@flowact/kanban':
         specifier: workspace:*
         version: link:../kanban
+      '@flowact/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@flowact/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -757,6 +760,36 @@ importers:
         specifier: workspace:*
         version: link:../virtual
 
+  packages/locales:
+    dependencies:
+      '@flowact/chart':
+        specifier: workspace:*
+        version: link:../chart
+      '@flowact/gantt':
+        specifier: workspace:*
+        version: link:../gantt
+      '@flowact/graph':
+        specifier: workspace:*
+        version: link:../graph
+      '@flowact/grid':
+        specifier: workspace:*
+        version: link:../grid
+      '@flowact/kanban':
+        specifier: workspace:*
+        version: link:../kanban
+      '@flowact/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
+      '@flowact/time-editor':
+        specifier: workspace:*
+        version: link:../time-editor
+      '@flowact/timeline-view':
+        specifier: workspace:*
+        version: link:../timeline-view
+      '@flowact/ui':
+        specifier: workspace:*
+        version: link:../ui
+
   packages/mspdi:
     dependencies:
       '@flowact/export':
@@ -799,6 +832,9 @@ importers:
       '@flowact/kanban':
         specifier: workspace:*
         version: link:../kanban
+      '@flowact/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@flowact/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -895,6 +931,9 @@ importers:
       '@flowact/kanban':
         specifier: workspace:*
         version: link:../kanban
+      '@flowact/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@flowact/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -1006,6 +1045,9 @@ importers:
 
   packages/ui-angular:
     dependencies:
+      '@flowact/angular':
+        specifier: workspace:*
+        version: link:../angular
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
@@ -1043,6 +1085,9 @@ importers:
 
   packages/ui-react:
     dependencies:
+      '@flowact/react':
+        specifier: workspace:*
+        version: link:../react
       '@flowact/ui':
         specifier: workspace:*
         version: link:../ui
@@ -1062,6 +1107,9 @@ importers:
 
   packages/ui-svelte:
     dependencies:
+      '@flowact/svelte':
+        specifier: workspace:*
+        version: link:../svelte
       '@flowact/ui':
         specifier: workspace:*
         version: link:../ui
@@ -1084,6 +1132,9 @@ importers:
       '@flowact/ui':
         specifier: workspace:*
         version: link:../ui
+      '@flowact/vue':
+        specifier: workspace:*
+        version: link:../vue
       '@ui-sdk/core':
         specifier: 0.1.0-beta.26
         version: 0.1.0-beta.26
@@ -1123,6 +1174,9 @@ importers:
       '@flowact/kanban':
         specifier: workspace:*
         version: link:../kanban
+      '@flowact/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@flowact/scheduler':
         specifier: workspace:*
         version: link:../scheduler

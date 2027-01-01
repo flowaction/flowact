@@ -11,6 +11,7 @@ import { timelineViewFirstView } from '@flowact/first-view';
 import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelinePreset, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
+import { useInLanguage } from './language.ts';
 import { defined, given, keep, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -78,7 +79,8 @@ export const TimelineView = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('timelineView', asked);
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const contents = createTeleports();
@@ -136,10 +138,10 @@ export const TimelineView = /* @__PURE__ */ defineComponent({
     watch(() => props.calendar, (calendar) => engine.value?.setCalendars({ ...(calendar && { calendar }) }));
     watch(() => props.filter, (filter) => engine.value?.setFilter(filter));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
-    return { engine, host, contents };
+    return { filled: props, engine, host, contents };
   },
   expose: ['engine'],
   render() {
-    return hostNode(this.firstView, () => timelineViewFirstView(defined(this.$props, OPTIONS), this.firstView), this.contents.nodes());
+    return hostNode(this.firstView, () => timelineViewFirstView(defined(this.filled, OPTIONS), this.firstView), this.contents.nodes());
   },
 });

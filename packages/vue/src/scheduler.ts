@@ -14,6 +14,7 @@ import { schedulerFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
 import { FOCUSABLE } from './grid.ts';
+import { useInLanguage } from './language.ts';
 import { defined, given, keep, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -120,7 +121,8 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('scheduler', asked);
     const instance = getCurrentInstance()!;
     // A core factory and a functional component without declarations look alike, so this warns and does not reroute.
     if (typeof props.editor === 'function' && !('props' in props.editor) && !('emits' in props.editor)) {
@@ -198,10 +200,10 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
     watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     watch(() => props.filter, (f) => engine.value?.setFilter(f));
-    return { engine, host, contents };
+    return { filled: props, engine, host, contents };
   },
   expose: ['engine'],
   render() {
-    return hostNode(this.firstView, () => schedulerFirstView(defined(this.$props, OPTIONS), this.firstView), this.contents.nodes());
+    return hostNode(this.firstView, () => schedulerFirstView(defined(this.filled, OPTIONS), this.firstView), this.contents.nodes());
   },
 });

@@ -12,6 +12,7 @@ import { createTimelineView, type ItemContentContext, type TimelinePreset, type 
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, TemplateRef, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate, liveChanged } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
+import { useInLanguage } from './language.ts';
 import { defined, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 
 /** What an `fsTimelineViewItem` template gets: the item's record as the implicit `let-record`, and the content context by name. */
@@ -114,11 +115,16 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('timelineView', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.make();
+  });
   private readonly appRef = inject(ApplicationRef);
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
-    else if (this.firstView) writeFirstView(this.host, timelineViewFirstView(defined(this, OPTIONS), this.firstView));
+    else if (this.firstView) writeFirstView(this.host, timelineViewFirstView(defined(this.filled, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -149,7 +155,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
     const template = this.item?.template;
     const tip = this.tooltip?.template;
     this.engine = createTimelineView<R, L, P>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       ...liveOf(() => this, LIVE),
       ...(template && {
         itemContent: (el: HTMLElement, ctx: ItemContentContext<R>) => {

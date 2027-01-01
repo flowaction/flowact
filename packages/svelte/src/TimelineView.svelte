@@ -10,15 +10,17 @@
   import { getAllContexts, untrack } from 'svelte';
   import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
+  import { useInLanguage } from './language.ts';
   import { defined, given, keep, live as liveOf, picked } from './options.ts';
   import { CREATE, LIVE, OPTIONS, snippetContent, snippetTooltip, UPDATE, type TimelineViewProps } from './timeline-view.ts';
 
   const props: TimelineViewProps<R, L, P> = $props();
+  const filled = useInLanguage('timelineView', () => props);
   const context = getAllContexts();
   let current: TimelineEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])));
+  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => filled[k]), ...given(props, LIVE)])));
 
   export function engine(): TimelineEngine<R> | null {
     return current;
@@ -31,7 +33,7 @@
     void remake;
     const view = untrack(() => {
       return createTimelineView<R, L, P>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(props.item && { itemContent: snippetContent(props.item, context) }),
         ...(props.tooltip && { tooltip: snippetTooltip(props.tooltip, context) }),
@@ -78,4 +80,4 @@
   }
 </script>
 
-<div {@attach attach}><FirstView first={props.firstView} html={() => timelineViewFirstView(defined(props, OPTIONS), props.firstView)} /></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => timelineViewFirstView(defined(filled, OPTIONS), props.firstView)} /></div>

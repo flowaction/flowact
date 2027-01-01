@@ -9,13 +9,18 @@
     "src"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./language": "./src/language.ts"
   },
   "publishConfig": {
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./language": {
+        "types": "./dist/language.d.ts",
+        "default": "./dist/language.js"
       }
     }
   },
@@ -32,6 +37,7 @@
     "@flowact/graph": "workspace:*",
     "@flowact/grid": "workspace:*",
     "@flowact/kanban": "workspace:*",
+    "@flowact/locales": "workspace:*",
     "@flowact/scheduler": "workspace:*",
     "@flowact/time-editor": "workspace:*",
     "@flowact/timeline-view": "workspace:*"
@@ -55,6 +61,7 @@
       "@flowact/graph",
       "@flowact/grid",
       "@flowact/kanban",
+      "@flowact/locales",
       "@flowact/scheduler",
       "@flowact/time-editor",
       "@flowact/timeline-view"
