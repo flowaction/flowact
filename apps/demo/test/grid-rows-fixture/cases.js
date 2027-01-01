@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore, deriveTopPivot } from '@flowact/data';
-import { readFont } from '@flowact/export';
-import { calculatedColumns, createPivotPanel, gridBands, gridCalculated, gridNotes, gridPivot, gridPivotFolds, gridPivotTop, gridPivotWith, gridScene, gridSheet, loadAllRows, pivotTopSettings, sheetFormulas } from '@flowact/grid';
+import { readFont, toXlsx, unzip } from '@flowact/export';
+import { calculatedColumns, createPivotPanel, formatRulesDialog, gridBands, gridCalculated, gridFormatRules, gridNotes, gridPivot, gridPivotFolds, gridPivotTop, gridPivotWith, gridScene, gridSheet, loadAllRows, pivotTopSettings, sheetFormatRules, sheetFormulas } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -461,6 +461,37 @@ export const cases = {
       Object.assign(options, { source: own, connection, loadComputed, support: { sort: [], maxSort: 0, filter: {}, ...(!params.has('old') && { pivot: { keep: true, collapsedColumns: true } }) } });
     }
     return { store, options, states, asked, gridScene, readFont, ...(params.has('panel') && { panel: { columns, pivot, topMembers: pivotTopSettings } }) };
+  },
+  /**
+   * 40 records with a rule of each kind, over a cost, a load below and above zero, a state and a day. `?none` has no rule,
+   * `?locked` no dialog, `?pivot` rules on the values of a pivot, `?server` shows rows a server sends, and `?plain` has no option.
+   */
+  formatRules(params) {
+    const states = ['Open', 'Late', 'Done', ''];
+    const own = Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, name: `Task ${i}`, cost: i === 7 ? null : i * 10, load: (i % 9) - 3, share: i * 2.5, state: states[i % 4], due: `2026-0${1 + (i % 3)}-10` }));
+    const server = params.has('server');
+    const store = make(server ? [] : own);
+    const columns = [text('name', 'Name'), { ...text('cost', 'Cost'), type: 'number' }, { ...text('load', 'Load'), type: 'number' }, { ...text('share', 'Share'), type: 'number' }, { ...text('state', 'State'), options: states.slice(0, 3) }, { ...text('due', 'Due'), type: 'date' }];
+    const pivot = params.has('pivot');
+    const rules = pivot
+      ? [{ col: 'value:0', kind: 'rank', count: 2, color: 'danger' }, { col: 'value:1', kind: 'bar', color: 'info' }]
+      : [
+          { col: 'cost', kind: 'rank', count: 3, color: 'danger', name: 'Over budget' },
+          { col: 'cost', kind: 'match', filter: { kind: 'compare', op: 'lessThan', value: 50 }, color: 'success' },
+          { col: 'cost', kind: 'bar', color: 'neutral' },
+          { col: 'load', kind: 'bar', color: 'info' },
+          { col: 'share', kind: 'scale', colors: ['success', 'warning', 'danger'] },
+          { col: 'state', kind: 'match', filter: { kind: 'set', values: ['Late'] }, color: 'warning' },
+          { col: 'name', kind: 'match', filter: { kind: 'text', op: 'endsWith', value: '5' }, color: '#7c3aed' },
+          { col: 'due', kind: 'match', filter: { kind: 'date', from: '2026-03-01' }, color: 'info' },
+        ];
+    const states2 = [];
+    const options = { source: store, columns, label: 'Tasks', zone: 'UTC', locale: 'en-US', cellSelection: !pivot, rowSelection: pivot ? undefined : 'multiple', onColumnStateChange: (s) => states2.push(s) };
+    if (!params.has('plain')) options.formatRules = gridFormatRules(params.has('locked') ? {} : { dialog: formatRulesDialog });
+    if (!params.has('none')) options.columnState = { columns: [], sort: [], filters: {}, formatRules: rules };
+    if (pivot) Object.assign(options, { pivot: { rows: ['state', { column: 'due', unit: 'month' }], columns: [{ column: 'due', unit: 'year' }], values: [{ column: 'cost', fn: 'sum' }, { column: 'load', fn: 'sum' }] }, pivotEngine: gridPivot });
+    if (server) options.connection = connect(store, { loadRows: async ({ start, count }) => ({ records: own.slice(start, start + count), end: start + count >= own.length }), save: async () => ({}) }, { getId: (r) => r.id });
+    return { store, options, states: states2, rules, gridScene, readFont, toXlsx, unzip, sheetFormatRules };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {

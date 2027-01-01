@@ -82,7 +82,7 @@ const group = (role: SceneRole, items: SceneItem[], name?: string): SceneGroup =
 export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene {
   const read = STATE.get(grid);
   if (!read) throw new TypeError('gridScene takes a grid that createGrid or createPlainGrid made');
-  const [root, lay, source, rh, placed, pview, refusal, footNow, query, , msgs, range, locale, heights, overNow, seen, whole, sheet, number] = read();
+  const [root, lay, source, rh, placed, pview, refusal, footNow, query, , msgs, range, locale, heights, overNow, seen, whole, sheet, number, , formats] = read();
   if (range) throw new Error('gridScene is not available in range mode: the grid holds only the loaded rows');
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
@@ -156,12 +156,12 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
     return laid.lines.filter((l) => l.text);
   };
   /** A wrapping cell as one text item per line, from the top of the row down. */
-  const sayWrapped = (s: string, u0: number, u1: number, y: number, align: SceneText['anchor']): SceneItem[] =>
+  const sayWrapped = (s: string, u0: number, u1: number, y: number, align: SceneText['anchor'], weight: SceneText['weight'] = 400): SceneItem[] =>
     wrapLines(s, u0, u1).map((l, k): SceneText => {
       const [x0, x1] = mirror(u0, u1);
       const x = align === 'middle' ? (x0 + x1) / 2 : (align === 'end') !== rtl ? x1 : x0;
       const line = y + wrapPad + k * WRAP_LEADING * size;
-      return { kind: 'text', x, y: line + (WRAP_LEADING * size - em * size) / 2 + ascent * size, text: l.text, size, weight: 400, fill: fg, anchor: align, width: l.width, runs: l.runs };
+      return { kind: 'text', x, y: line + (WRAP_LEADING * size - em * size) / 2 + ascent * size, text: l.text, size, weight, fill: fg, anchor: align, width: l.width, runs: l.runs };
     });
 
   if (refusal && root.hidden) {
@@ -336,6 +336,9 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       const col = lay.cols[d]!;
       const role = pview && d === lay.tree ? 'header' : 'cell';
       const [x] = mirror(u, u + w);
+      const look = formats?.paint(col, row.id, record, { x, y, width: w, height: h - 1 }, bg, typeof theme === 'function' ? theme : token);
+      if (look) backs.push(...look.items);
+      const weight = look?.strong ? 600 : 400;
       const made = options.cells?.[col.id]?.(row, record as R, { x, y, width: w, height: h });
       if (made) return group(role, [{ kind: 'clip', x, y, width: w, height: h, items: [...made] }]);
       let u0 = u + PAD;
@@ -349,8 +352,8 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       }
       const v = col.value(record);
       const s = col.id === NUMBER ? number!(row.id) : col.screen ? col.screen(v) : col.format ? col.format(v, record) : text(v);
-      if (col.wrap) return group(role, [...texts(toggle), ...sayWrapped(s, u0, u + w - PAD, y, anchor(col.align))]);
-      return group(role, texts(toggle, say(s, u0, u + w - PAD, y, anchor(col.align), 400, size, true)));
+      if (col.wrap) return group(role, [...texts(toggle), ...sayWrapped(s, u0, u + w - PAD, y, anchor(col.align), weight)]);
+      return group(role, texts(toggle, say(s, u0, u + w - PAD, y, anchor(col.align), weight, size, true)));
     });
     const cells = drawn.map((g, k): SceneGroup => {
       const { d, u, w } = at[k]!;

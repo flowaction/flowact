@@ -1,3 +1,4 @@
+import type { FormatTone } from './format-rules.ts';
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
 import type { SelectionSummary } from './parts/summary.ts';
@@ -718,4 +719,88 @@ export const DEFAULT_PIVOT_TOP_PANEL_MESSAGES: PivotTopPanelMessages = {
   topRest: (others) => REST[others],
   topLevel: (level, count, pick) => `${level}, ${count} ${pick}`,
   topSet: (field, count, pick, by, others) => (count === null ? `${field} shows all members.` : `${field} shows the ${count} ${pick} by ${by}. Other members: ${REST[others].toLowerCase()}.`),
+};
+
+/** The texts of formatting rules (`gridFormatRules`), English by default. They go in the grid's `messages`. A cell says them to a screen reader. */
+export interface FormatMessages {
+  /** What a rule of two bounds looks for, null for one that is open. */
+  formatRange(from: string | null, to: string | null): string;
+  formatRank(count: number, pick: 'largest' | 'smallest'): string;
+  formatAverage(side: 'over' | 'under'): string;
+  /** A rule that places every number between the smallest and the largest, and one that draws a bar for it, in the list of rules. */
+  readonly formatScale: string;
+  readonly formatBar: string;
+  /** What a marked cell means. */
+  formatTone(tone: FormatTone): string;
+  /** A marked cell: what it means, null for a color of the app's own, and what the rule looks for. */
+  formatCell(tone: string | null, rule: string): string;
+  /** A cell on a scale: how far from the smallest number, 0, to the largest, 100. */
+  formatPlace(percent: number): string;
+  /** A cell with a bar: its number as a share of the largest. */
+  formatShare(percent: number): string;
+}
+
+const TONES: Record<FormatTone, string> = { danger: 'Critical', warning: 'Warning', success: 'Good', info: 'Notable', neutral: 'Neutral' };
+
+export const DEFAULT_FORMAT_MESSAGES: FormatMessages = {
+  formatRange: (from, to) => (from === null ? `up to ${to}` : to === null ? `from ${from}` : `from ${from} to ${to}`),
+  formatRank: (count, pick) => (count === 1 ? `the ${pick}` : `one of the ${count} ${pick}`),
+  formatAverage: (side) => `${side} the average`,
+  formatScale: 'Shade by value',
+  formatBar: 'Length by value',
+  formatTone: (tone) => TONES[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}: ${rule}`),
+  formatPlace: (percent) => `${percent}% of the way from the smallest to the largest`,
+  formatShare: (percent) => `${percent}% of the largest`,
+};
+
+/** The texts of the dialog for a column's formatting rules (`formatRulesDialog`), English by default. They go in the grid's `messages`. */
+export interface FormatDialogMessages {
+  /** The item of a column's menu, and the dialog's name. */
+  readonly formatRules: string;
+  formatRulesOf(header: string): string;
+  readonly formatNoRules: string;
+  /** The form for a new rule, and its fields. */
+  readonly formatNewRule: string;
+  readonly formatKind: string;
+  formatKindName(kind: 'match' | 'largest' | 'smallest' | 'over' | 'under' | 'scale' | 'bar'): string;
+  readonly formatCount: string;
+  readonly formatMeaning: string;
+  /** The choices of a scale: what its numbers mean at an end and halfway. */
+  formatMeaningAt(place: 'smallest' | 'middle' | 'largest'): string;
+  /** No color at that place of a scale: the table's background. */
+  readonly formatNoTone: string;
+  /** The choice of a scale without a color halfway. */
+  readonly formatNoMiddle: string;
+  readonly formatName: string;
+  readonly formatAdd: string;
+  readonly formatDone: string;
+  /** The buttons of a rule in the list. */
+  formatAct(act: 'earlier' | 'later' | 'delete', rule: string): string;
+  /** Announced after a change: where the rule stands now, from 1, and how many there are. */
+  formatSaid(act: 'added' | 'moved' | 'deleted', rule: string, position: number, count: number): string;
+  /** Why a new rule is not added: no value to look for, a count out of range, or `max` rules already. */
+  formatRefused(why: 'value' | 'count' | 'many', max: number): string;
+}
+
+const KINDS = { match: 'Condition', largest: 'Largest numbers', smallest: 'Smallest numbers', over: 'Over the average', under: 'Under the average', scale: 'Shade by value', bar: 'Length by value' } as const;
+
+export const DEFAULT_FORMAT_DIALOG_MESSAGES: FormatDialogMessages = {
+  formatRules: 'Formatting rules',
+  formatRulesOf: (header) => `Formatting rules of ${header}`,
+  formatNoRules: 'No rules',
+  formatNewRule: 'New rule',
+  formatKind: 'Cells',
+  formatKindName: (kind) => KINDS[kind],
+  formatCount: 'How many',
+  formatMeaning: 'Meaning',
+  formatMeaningAt: (place) => `Meaning of the ${place}`,
+  formatNoTone: 'None',
+  formatNoMiddle: 'No middle',
+  formatName: 'Name (optional)',
+  formatAdd: 'Add rule',
+  formatDone: 'Done',
+  formatAct: (act, rule) => (act === 'delete' ? `Delete rule: ${rule}` : `Apply ${act}: ${rule}`),
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Rule deleted: ${rule}. ${counted(count, 'rule')}.` : `Rule ${act}: ${rule}. Rule ${position} of ${count}.`),
+  formatRefused: (why, max) => (why === 'value' ? 'Enter a value to look for.' : why === 'count' ? `Enter a number from 1 to ${max}.` : `A table takes at most ${max} rules.`),
 };

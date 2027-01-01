@@ -183,6 +183,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     notes: { type: Function as PropType<GridOptions<AnyRecord>['notes']> },
     /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
     calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
+    /** Looks cells get by rules in the column state: pass `gridFormatRules()`, made once. See `GridOptions.formatRules`. A change recreates the grid. */
+    formatRules: { type: Function as PropType<GridOptions<AnyRecord>['formatRules']> },
     /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
     bands: { type: Object as PropType<GridOptions<AnyRecord>['bands']> },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */

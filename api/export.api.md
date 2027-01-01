@@ -40,6 +40,53 @@ export interface Column {
 
 export type Compression = 'deflate' | 'store';
 
+export type ConditionalFormat = {
+    readonly ranges: readonly SheetRange[];
+} & ({
+    readonly kind: 'compare';
+    readonly op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan' | 'atLeast' | 'atMost' | 'between';
+    readonly value: number | string;
+    readonly to?: number | string;
+    readonly style: ConditionalStyle;
+} | {
+    readonly kind: 'text';
+    readonly op: 'contains' | 'notContains' | 'startsWith' | 'endsWith';
+    readonly text: string;
+    readonly style: ConditionalStyle;
+} | {
+    readonly kind: 'formula';
+    readonly formula: string;
+    readonly style: ConditionalStyle;
+} | {
+    readonly kind: 'rank';
+    readonly count: number;
+    readonly pick?: 'largest' | 'smallest';
+    readonly style: ConditionalStyle;
+} | {
+    readonly kind: 'average';
+    readonly side: 'over' | 'under';
+    readonly style: ConditionalStyle;
+} | {
+    readonly kind: 'scale';
+    readonly colors: readonly [
+        HexColor,
+        HexColor
+    ] | readonly [
+        HexColor,
+        HexColor,
+        HexColor
+    ];
+} | {
+    readonly kind: 'bar';
+    readonly color: HexColor;
+});
+
+export type ConditionalFormats = ((internal: never) => unknown) & {
+    readonly [conditionalBrand]: true;
+};
+
+export type ConditionalStyle = Pick<CellStyle, 'bold' | 'italic' | 'fill' | 'color'>;
+
 export interface CsvOptions {
     readonly delimiter?: string;
     readonly bom?: boolean;
@@ -321,6 +368,7 @@ export interface Sheet {
     readonly images?: readonly SheetImage[];
     readonly autoFilter?: SheetRange;
     readonly validations?: readonly ListValidation[];
+    readonly conditionalFormats?: ConditionalFormats;
     readonly print?: SheetPrint;
 }
 
@@ -438,6 +486,8 @@ export interface ZipEntry {
 }
 
 export declare function columnLetter(index: number): string;
+
+export declare function conditionalFormats(formats: readonly ConditionalFormat[]): ConditionalFormats;
 
 export declare function crc32(data: Uint8Array): number;
 

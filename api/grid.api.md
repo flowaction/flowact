@@ -162,6 +162,7 @@ export interface ColumnState {
     readonly calculated?: readonly CalculatedColumn[];
     readonly collapsedBands?: readonly (readonly string[])[];
     readonly collapsedColumns?: readonly string[];
+    readonly formatRules?: readonly FormatRule[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -171,6 +172,10 @@ export declare const DEFAULT_BAND_MESSAGES: BandMessages;
 export declare const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages;
 
 export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>>;
+
+export declare const DEFAULT_FORMAT_DIALOG_MESSAGES: FormatDialogMessages;
+
+export declare const DEFAULT_FORMAT_MESSAGES: FormatMessages;
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
@@ -238,6 +243,70 @@ export interface FilterPanelOptions<R> {
     readonly icons?: IconMap;
 }
 
+export type FormatColor = FormatTone | `#${string}`;
+
+export interface FormatDialogMessages {
+    readonly formatRules: string;
+    formatRulesOf(header: string): string;
+    readonly formatNoRules: string;
+    readonly formatNewRule: string;
+    readonly formatKind: string;
+    formatKindName(kind: 'match' | 'largest' | 'smallest' | 'over' | 'under' | 'scale' | 'bar'): string;
+    readonly formatCount: string;
+    readonly formatMeaning: string;
+    formatMeaningAt(place: 'smallest' | 'middle' | 'largest'): string;
+    readonly formatNoTone: string;
+    readonly formatNoMiddle: string;
+    readonly formatName: string;
+    readonly formatAdd: string;
+    readonly formatDone: string;
+    formatAct(act: 'earlier' | 'later' | 'delete', rule: string): string;
+    formatSaid(act: 'added' | 'moved' | 'deleted', rule: string, position: number, count: number): string;
+    formatRefused(why: 'value' | 'count' | 'many', max: number): string;
+}
+
+export interface FormatMessages {
+    formatRange(from: string | null, to: string | null): string;
+    formatRank(count: number, pick: 'largest' | 'smallest'): string;
+    formatAverage(side: 'over' | 'under'): string;
+    readonly formatScale: string;
+    readonly formatBar: string;
+    formatTone(tone: FormatTone): string;
+    formatCell(tone: string | null, rule: string): string;
+    formatPlace(percent: number): string;
+    formatShare(percent: number): string;
+}
+
+export type FormatRule = {
+    readonly col: string;
+    readonly name?: string;
+} & ({
+    readonly kind: 'match';
+    readonly filter: ColumnFilter;
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'rank';
+    readonly count: number;
+    readonly pick?: 'largest' | 'smallest';
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'average';
+    readonly side: 'over' | 'under';
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'scale';
+    readonly colors: readonly (FormatColor | 'none')[];
+} | {
+    readonly kind: 'bar';
+    readonly color: FormatColor;
+});
+
+export type FormatRulesDialog = ((internal: never) => unknown) & {
+    readonly [dialogBrand]: true;
+};
+
+export type FormatTone = 'danger' | 'warning' | 'success' | 'info' | 'neutral';
+
 export interface FormulaError {
     readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'cycle' | 'total' | 'single' | 'size';
     readonly from: number;
@@ -303,6 +372,14 @@ export interface GridFocus {
     readonly row: number;
     readonly col: number;
     readonly data: Row | null;
+}
+
+export type GridFormatRules = ((internal: never) => unknown) & {
+    readonly [formatsBrand]: true;
+};
+
+export interface GridFormatRulesOptions {
+    readonly dialog?: FormatRulesDialog;
 }
 
 export interface GridFound {
@@ -479,7 +556,7 @@ export interface GridOptions<R> {
     readonly headerWrap?: boolean;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
-    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages>;
+    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages & FormatMessages & FormatDialogMessages>;
     readonly icons?: IconMap;
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
@@ -499,6 +576,7 @@ export interface GridOptions<R> {
     readonly flashChanges?: boolean;
     readonly notes?: GridNotes<R>;
     readonly calculatedColumns?: GridCalculated;
+    readonly formatRules?: GridFormatRules;
     readonly bands?: GridBands;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
@@ -838,6 +916,10 @@ export interface SheetColumn {
 
 export type SheetFormat = 'csv' | 'xlsx';
 
+export type SheetFormatRules = ((internal: never) => unknown) & {
+    readonly [sheetFormatsBrand]: true;
+};
+
 export type SheetFormulas = {
     readonly [formulasBrand]: true;
 };
@@ -852,6 +934,7 @@ export interface SheetOptions<R> {
     readonly lists?: boolean;
     readonly currency?: Readonly<Record<string, string>>;
     readonly formulas?: SheetFormulas;
+    readonly formatRules?: SheetFormatRules;
 }
 
 export interface TimeEditing {
@@ -882,6 +965,8 @@ export declare function createPivotPanel<R>(container: HTMLElement, options: Piv
 
 export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
 
+export declare const formatRulesDialog: FormatRulesDialog;
+
 export declare const formulaText: (expression: Expression, columns: readonly Pick<ColumnDef<never>, "id" | "header">[]) => string;
 
 export declare const gridBands: () => GridBands;
@@ -891,6 +976,8 @@ export declare const gridCalculated: ({ locked }?: GridCalculatedOptions) => Gri
 export declare function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & {
     readonly rowDetail?: unknown;
 }, first?: boolean | FirstViewOptions): string;
+
+export declare function gridFormatRules({ dialog }?: GridFormatRulesOptions): GridFormatRules;
 
 export declare const gridNotes: <R>(options: GridNotesOptions<R>) => GridNotes<R>;
 
@@ -924,6 +1011,8 @@ export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSe
     readonly source: RowSource<R>;
     readonly columns: readonly ColumnDef<R>[];
 }, time: string): SelectedSeries<R>;
+
+export declare const sheetFormatRules: SheetFormatRules;
 
 export declare const sheetFormulas: () => SheetFormulas;
 ```

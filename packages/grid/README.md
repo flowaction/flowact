@@ -653,6 +653,22 @@ One cell stays a value, beside formulas in the other rows, when
 
 These are checked with the values at the time of export. After a change in the spreadsheet, it is the spreadsheet that calculates: it takes a number typed as text for a number, and digits after the 15th can differ. Totals of groups and the summary row are values.
 
+### Looks by value in a sheet
+
+`formatRules: sheetFormatRules` takes the looks of [formatting rules](#formatting-rules) along, of a pivot too.
+
+```ts
+import { gridSheet, sheetFormatRules } from 'flowact/grid';
+import { toXlsx } from 'flowact/export';
+
+const bytes = await toXlsx({ sheets: [gridSheet(grid, { formatRules: sheetFormatRules })] });
+```
+
+- A rule becomes a conditional format of the spreadsheet where that has the same rule, so the look follows a changed cell: a comparison, a text, a date range, the largest and smallest, the average, a scale, and a bar.
+- A column takes the fills its cells have now where one of its rules has no such format: a set of values, an empty cell, or a moving date range. So does a comparison over a column with empty cells, which the spreadsheet counts as 0, and a column whose cells hold text from `format`.
+- The largest, the average, a scale, and a bar are conditional formats only while the sheet has every record they are taken from. With folded groups or `rows: 'selected'` the cells have the fills of now, and no bars.
+- The fills are the colors of the theme over white.
+
 ### Every row of a server
 
 ```ts
@@ -777,6 +793,52 @@ createGrid(el, {
 - Color alone carries no meaning (WCAG 1.4.1), so say it in the cell text or a mark as well. A screen reader does not read class names.
 - Classes reach neither an export nor an output scene; `style` of `gridSheet` and `cells` of `gridScene` do that.
 - `setRowClass(fn)` replaces the hook. It is a setter in the wrappers, so pass the same function between renders to avoid a redraw.
+
+## Formatting rules
+
+`formatRules: gridFormatRules()` gives cells a look by their value: a fill, a fill on a scale, or a bar. The rules are data in the column state, and with a dialog the user makes them from the column menu.
+
+```ts
+import { createGrid, formatRulesDialog, gridFormatRules } from 'flowact/grid';
+
+const grid = createGrid(el, {
+  source, columns,
+  formatRules: gridFormatRules({ dialog: formatRulesDialog }),   // Without `dialog` the rules are the app's alone.
+  columnState: { columns: [], sort: [], filters: {}, formatRules: [
+    { col: 'cost', kind: 'rank', count: 10, color: 'danger', name: 'Over budget' },
+    { col: 'cost', kind: 'bar', color: 'neutral' },
+    { col: 'progress', kind: 'scale', colors: ['danger', 'warning', 'success'] },
+    { col: 'state', kind: 'match', filter: { kind: 'set', values: ['Late'] }, color: 'warning' },
+  ] },
+});
+```
+
+| `kind` | Which cells | Fields |
+|---|---|---|
+| `match` | Those a column filter would find | `filter`, a [`ColumnFilter`](#column-state), and `color` |
+| `rank` | The `count` largest numbers, up to 1,000, or with `pick: 'smallest'` the smallest. Those equal to the last one count too | `count`, `pick`, `color` |
+| `average` | The numbers over or under the average | `side: 'over'` or `'under'`, `color` |
+| `scale` | Every number, filled by its place between the smallest and the largest | `colors`, two or three. The second of three is halfway, and `'none'` is the background of the table |
+| `bar` | Every number, with a bar from zero. One under zero has its bar on the other side | `color` |
+
+- A color is `danger`, `warning`, `success`, `info`, or `neutral`, which follow the theme, or a `#rrggbb` of your own. A fill is the color at 32% over the background of the table, which keeps the contrast of the text over 4.5 to 1 with any color, in a light and in a dark theme.
+- The first rule of a column that fills a cell fills it, and the first that draws a bar draws it over the fill. A selected cell, a flash, and a class from `cellClass` go over both.
+- A look is never the only sign. A marked cell is bold, and every cell with a look says in words what it stands for, as its description to a screen reader: `Critical: one of the 10 largest`, `40% of the largest`. A rule with a `name` says the name, and a color of your own has no word, so give its rule a name.
+- The largest, the average, and the ends of a scale come from every record the filters leave, on all pages and in folded groups. With rows from a server the grid does not hold them all, so there only `match` rules show.
+- The dialog lists the rules of its column with buttons that order and delete them, and a form for a new one. Each change is in `onColumnStateChange` and `getView`, and announced. A table takes at most 50 rules.
+- A saved rule that is malformed is dropped alone. Without `formatRules` the grid leaves the rules out of its state, and a bundle without `gridFormatRules` has none of its code. `formatRulesDialog` is a separate export too.
+
+In a pivot `col` names a value, not a column: `value:0` for the first of `pivot.values`, `value:1` for the next, the calculated ones after them. A rule is for all cells of that value on the innermost levels, across the columns. Subtotals, totals, and `Others` have no look and are not counted, as they would be the largest every time.
+
+```ts
+createGrid(el, {
+  source, columns, pivotEngine: gridPivot, pivot: { rows: ['team'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum' }] },
+  formatRules: gridFormatRules(),
+  columnState: { columns: [], sort: [], filters: {}, formatRules: [{ col: 'value:0', kind: 'rank', count: 3, color: 'danger' }] },
+});
+```
+
+[PNG, SVG, PDF, and print](#output-png-svg-pdf-print) show the looks. An XLSX file has them with [`sheetFormatRules`](#looks-by-value-in-a-sheet). The first rows of `gridFirstView` have none.
 
 ## Row heights
 
@@ -1177,6 +1239,8 @@ interface ColumnState {
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
   group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
   calculated?: CalculatedColumn[];                                                           // columns the user made. Kept with calculatedColumns. No key at all when there is none
+  collapsedColumns?: string[];                                                               // folded column groups of a pivot. Kept with gridPivotFolds. No key at all when there is none
+  formatRules?: FormatRule[];                                                                // looks of cells by their value. Kept with formatRules. No key at all when there is none
   collapsedBands?: string[][];                                                               // collapsed header bands by their names. Kept with bands. No key at all when there is none
 }
 type FilterNode =

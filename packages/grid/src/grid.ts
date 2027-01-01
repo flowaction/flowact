@@ -20,8 +20,9 @@ import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
 import { SET_FILTER_STYLE, setFilterList } from './set-filter.ts';
 import { datesOf, groupLevels } from './group.ts';
-import { DEFAULT_MESSAGES, type BandMessages, type CalculatedMessages, type GridFound, type GridMessages, type PivotTopMessages } from './messages.ts';
+import { DEFAULT_MESSAGES, type BandMessages, type CalculatedMessages, type FormatDialogMessages, type FormatMessages, type GridFound, type GridMessages, type PivotTopMessages } from './messages.ts';
 import { NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine, type PivotBand, type PivotLine, type PivotPlan, type PivotSeries, type PivotView, type pivotPlan } from './pivot.ts';
+import type { FormatEngine, GridFormatRules } from './format-rules.ts';
 import { createPopup, type Popup } from './popup.ts';
 import { aggText, groupLabel, sheetOf, text, type SheetFormat, type SheetOptions, type SheetView } from './sheet.ts';
 import { foldsOf, pivotOf, STATE, viewOf, type GridState, type GridView } from './state.ts';
@@ -157,7 +158,7 @@ export interface GridOptions<R> {
   /** Accessible name of the grid. */
   readonly label?: string;
   /** Replaces some or all of `DEFAULT_MESSAGES`. Read when the grid is created. */
-  readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages>;
+  readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages & FormatMessages & FormatDialogMessages>;
   /**
    * Replaces some of the icons (tree and group toggle `chevron-right`, header `more-vertical`, sort `arrow-up` and
    * `arrow-down`) with SVG path data or markup. Read when the grid is created; other icons follow the preset's icon set.
@@ -243,6 +244,12 @@ export interface GridOptions<R> {
    * `ColumnState.calculated`; without this option the grid leaves those of a saved state out.
    */
   readonly calculatedColumns?: GridCalculated;
+  /**
+   * `gridFormatRules()`: gives cells a look by the rules of `ColumnState.formatRules`, in a pivot too; without this
+   * option the grid leaves those of a saved state out. With `dialog: formatRulesDialog` the user makes them from the
+   * column menu. Read when the grid is created.
+   */
+  readonly formatRules?: GridFormatRules;
   /**
    * `gridBands()`: lets the user collapse a header band (`ColumnDef.headerBands`) to the columns that stand for it
    * (`ColumnDef.bandShow`), and move a band with its columns. What is collapsed is kept in
@@ -1176,6 +1183,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   const msgs: Required<GridMessages> = { ...DEFAULT_MESSAGES, ...options.messages };
   const calculate = options.calculatedColumns as unknown as Calculate | undefined;
+  const formats = (options.formatRules as unknown as FormatEngine | undefined)?.<R>();
   let given = options.columns;
   let calc: Calculation<R> | undefined;
   /** The server's support, with the calculated columns it can compute. */
@@ -1273,8 +1281,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
    * a filter tree only when the server declares the whole of it. A pivot's sort and settings name its view's columns:
    * `next` waits in `wanted` for the view its filters make.
    */
-  const normalize = (next?: ColumnState): ColumnState => ({ ...keep(settled(next)), ...folds?.settle(defs, next?.collapsedBands) });
-  const keep = (s: ColumnState): ColumnState => (calc?.columns.length ? { ...s, calculated: calc.columns } : s);
+  const normalize = (next?: ColumnState): ColumnState => {
+    formats?.take(next?.formatRules);
+    return { ...keep(settled(next)), ...folds?.settle(defs, next?.collapsedBands) };
+  };
+  const keep = (s: ColumnState): ColumnState => (calc?.columns.length || formats ? { ...s, ...(calc?.columns.length && { calculated: calc.columns }), ...formats?.saved() } : s);
   /** The columns' settings as laid out: those a collapsed band hides count as hidden. */
   const settingsNow = (): readonly ColumnSetting[] => folds?.shown(defs, state) ?? state.columns;
   const settled = (next?: ColumnState): ColumnState => {
@@ -2218,6 +2229,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       }
       drawValue(c, target, col, row.id, record);
       notes?.draw(c, row.id, col.id, record);
+      formats?.draw(c, col, row.id, record);
       if (!cellSel) continue;
       ranges?.draw(c, i, d, fill);
     }
@@ -2816,12 +2828,13 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const prev = state;
     const made = next.calculated !== prev.calculated;
     if (made) recalculate(next);
+    formats?.take(next.formatRules);
     state = made ? normalize(next) : pview ? keep(pview.settle(next)) : next;
     const folded = next.collapsedColumns !== prev.collapsedColumns;
     const columns = made || folded || next.columns !== prev.columns || next.collapsedBands !== prev.collapsedBands;
     if (columns) relayout();
     // Hiding or showing a column changes which records the search matches, so a filtering search derives again.
-    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || next.group !== prev.group || made || folded || (columns && finding?.filters())) refresh();
+    if (next.sort !== prev.sort || next.filters !== prev.filters || next.where !== prev.where || next.group !== prev.group || next.formatRules !== prev.formatRules || made || folded || (columns && finding?.filters())) refresh();
     else drawHeaders();
     options.onColumnStateChange?.(state);
   };
@@ -3811,7 +3824,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     }
     if (mine && !pivot) groups.push([msgs.ungroup, regroup(held.filter((g) => g !== mine))]);
     const formulas: Item[] = pivot ? [] : (calc?.items(core, calc, id, anchor) ?? []);
-    const rows = [sorts, blanks, groups, formulas, places, hide].filter((g) => g.length).flatMap((g, i) => [...(i ? [separator()] : []), ...g.map(([label, run, name]) => menuItem(label, run, name))]);
+    const marks: Item[] = formats?.items(id, anchor) ?? [];
+    const rows = [sorts, blanks, groups, formulas, marks, places, hide].filter((g) => g.length).flatMap((g, i) => [...(i ? [separator()] : []), ...g.map(([label, run, name]) => menuItem(label, run, name))]);
     pop.open(anchor, 'menu', msgs.columnMenu(def.header), rows, backToCell);
   };
 
@@ -4516,6 +4530,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     rows = parts.rowEdit?.(core);
     notes = (options.notes as unknown as ((core: Core<R>) => NotesPart<R>) | undefined)?.(core);
   }
+  formats?.start(core);
   finding = parts.search?.(core);
   clip = parts.clipboard?.(core);
   stats = parts.summary?.(core);
@@ -4684,6 +4699,6 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const [y0, y1] = [at + pinnedTop() + kept.size * rh, at + rowViewport() - pinnedBottom()];
     return derived.rows.flatMap((_, i) => (isPinned(i) || kept.has(i) || (rowTop(i) < y1 && rowTop(i + 1) > y0) ? [i] : []));
   };
-  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow, numbers?.of, range && { connection: connection!, query: range.query }] satisfies GridState<R> as unknown as GridState<unknown>);
+  STATE.set(api, () => [grid, wideLay(), source, rh, placed, pview, pivoting?.refusal ?? null, foot, { ...query, ...(groupBy && { groupBy }) }, staleShown, msgs, open, options.locale, heights, over, seenRows, whole, sheetNow, numbers?.of, range && { connection: connection!, query: range.query }, formats] satisfies GridState<R> as unknown as GridState<unknown>);
   return api;
 }

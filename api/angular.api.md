@@ -278,6 +278,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     flashChanges?: GridOptions<R>['flashChanges'];
     notes?: GridOptions<R>['notes'];
     calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    formatRules?: GridOptions<R>['formatRules'];
     bands?: GridOptions<R>['bands'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];

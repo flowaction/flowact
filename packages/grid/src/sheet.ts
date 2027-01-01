@@ -8,9 +8,11 @@ import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flo
 import { currencyFormat, dateSerial, type Cell, type CellStyle, type CellValue, type ListValidation, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet, type SheetNote } from '@flowact/export';
 import type { AllRows } from './all-rows.ts';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
+import type { FormatPart } from './format-rules.ts';
 import type { Layout, PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GroupTotals } from './rows.ts';
+import type { FormattedLine, SheetFormatRules, WriteFormatRules } from './sheet-format-rules.ts';
 import type { SheetFormulas, SheetLine, WriteFormulas } from './sheet-formulas.ts';
 import { headsOf } from './span.ts';
 import { STATE } from './state.ts';
@@ -79,6 +81,11 @@ export interface SheetOptions<R> {
    * grid's stays a value, and so do totals. Values alone when absent.
    */
   readonly formulas?: SheetFormulas;
+  /**
+   * XLSX: `sheetFormatRules` takes the looks of `GridOptions.formatRules` along, of a pivot too: as conditional formats
+   * where the spreadsheet has the same rule, else as the fill the cells have now. No looks when absent.
+   */
+  readonly formatRules?: SheetFormatRules;
 }
 
 export const text = (v: Scalar): string => (v === null ? '' : String(v));
@@ -170,6 +177,8 @@ export interface SheetView<R> {
   /** The query's group levels, above every grouped record. */
   readonly groupBy: readonly GroupLevel<R>[] | undefined;
   readonly groupTotals?: GroupTotals | undefined;
+  /** Dresses the sheet by the grid's formatting rules. */
+  readonly dress?: (sheet: Sheet, lines: readonly FormattedLine<R>[], cols: readonly Column<R>[]) => Sheet;
   readonly messages: Pick<GridMessages, 'total' | 'aggregate' | 'groupRow' | 'groupTotal'>;
 }
 
@@ -269,7 +278,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     });
     const cells = out.map((o, d) => (covered[d] ? null : format === 'csv' ? recordCell(o, d, record) : noted(recordCell(o, d, record), view.note?.(record, o.id))));
     rows.push({ cells, level: Math.min(level, MAX_LEVEL) });
-    if (write) lines.push({ at: rows.length, id: row.id, record, cells });
+    if (write || view.dress) lines.push({ at: rows.length, id: row.id, record, cells });
   }
   write?.(lines, cols);
   const last = rows.length;
@@ -282,7 +291,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     const list = choices.map((v) => (looks[col] || !o.col.format ? v : o.col.format(v, undefined as R))).flatMap((v) => (v === null || v === '' ? [] : [typeof v === 'boolean' ? String(v).toUpperCase() : v]));
     return list.length ? [{ row: first, col, rows: last - first, cols: 1, list }] : [];
   });
-  return {
+  const sheet: Sheet = {
     name: view.name,
     rows,
     columns: out.map((o) => ({ width: Math.round(o.setting.width / PX_PER_CHAR) })),
@@ -291,6 +300,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
     ...(options.autoFilter && format !== 'csv' && { autoFilter: { row: head, col: 0, rows: last - head, cols: out.length } }),
     ...(validations.length && { validations }),
   };
+  return view.dress?.(sheet, lines.map(({ at, id, record }) => ({ row: at - 1, id, record })), cols) ?? sheet;
 }
 
 /** The rows of a server in place of those the grid holds. */
@@ -319,7 +329,7 @@ const viewOfAll = <R>({ rows, records, totals, groupBy }: AllRows<R>): Pick<Shee
  * A pivot's sheet is its view: a row per header band, each band of two or more columns merged, the header row, the body
  * lines in display order with their tree level, and the total line. Row header cells hold the labels on screen; value
  * cells hold each aggregate as the summary row does. A pivot refused as too large gives one cell, the refusal. A
- * pivot's sheet takes no options.
+ * pivot's sheet takes no options but `formatRules`.
  *
  * `options.format` is 'xlsx' unless given. A separate export, so a grid alone does not carry it.
  */
@@ -331,6 +341,12 @@ export function gridSheet<R>(grid: PlainGrid<R>, options: SheetOptions<R> = {}):
   const state = read();
   const all = typeof rows === 'object' ? rows : undefined;
   const sheet = state[17](format, all !== undefined) as Sheet | SheetView<R>;
-  if ('rows' in sheet) return sheet;
-  return sheetOf({ ...sheet, locale: state[12], ...(all && viewOfAll(all)) }, format, options);
+  const [root, layout, source, , bands, pview] = state;
+  const formats = state[20];
+  const dress = format === 'xlsx' && formats && (options.formatRules as unknown as WriteFormatRules | undefined);
+  if ('rows' in sheet) {
+    const top = bands.length + 1;
+    return dress && pview && !root.hidden ? dress(sheet, root, formats, state[16].rows.flatMap((row, i) => (row.kind === 'record' ? [{ row: top + i, id: row.id, record: source.get(row.id) }] : [])), layout.cols) : sheet;
+  }
+  return sheetOf({ ...sheet, locale: state[12], ...(all && viewOfAll(all)), ...(dress && { dress: (made: Sheet, lines: readonly FormattedLine<R>[], cols: readonly Column<R>[]) => dress(made, root, formats as unknown as FormatPart<R>, lines, cols) }) }, format, options);
 }

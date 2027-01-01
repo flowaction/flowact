@@ -163,6 +163,7 @@ export const GRID = {
   flashChanges: 'recreate',
   notes: 'recreate',
   calculatedColumns: 'recreate',
+  formatRules: 'recreate',
   bands: 'recreate',
   groupTotals: 'recreate',
   autoHeight: 'recreate',

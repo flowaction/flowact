@@ -1,6 +1,7 @@
 import type { Connection, DerivedRows, Id, RowQuery, ServerQuery } from '@flowact/data';
 import type { Calculate } from './calculated.ts';
 import type { ColumnState } from './columns.ts';
+import type { FormatPart } from './format-rules.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import type { GridPage } from './rows.ts';
@@ -87,6 +88,7 @@ export type GridState<R> = readonly [
   number: ((id: Id) => string) | undefined,
   /** In range mode, the server and the query whose rows show. */
   server: { readonly connection: Connection<R>; readonly query: ServerQuery } | null | undefined,
+  formats: FormatPart<R> | undefined,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */
