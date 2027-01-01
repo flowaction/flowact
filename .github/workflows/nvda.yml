@@ -25,6 +25,6 @@ jobs:
       - run: npx @guidepup/setup install nvda
         working-directory: tools
       - run: pnpm --filter @flowact/demo exec vite build
-      - run: node tools/nvda.mjs apps/demo/dist
+      - run: node tools/nvda.mjs apps/demo/dist; node tools/nvda-trial.mjs apps/demo/dist
         env:
           CHROME_PATH: C:\Program Files\Google\Chrome\Application\chrome.exe
