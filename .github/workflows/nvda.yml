@@ -1,7 +1,7 @@
 name: NVDA
 
 # What NVDA says over the views (tools/nvda.mjs). Run by hand before a release: Windows minutes count twice on a
-# private repository, and a reader run is slow.
+# private repository, and a reader run is slow. It has not been run yet.
 on:
   workflow_dispatch:
 
@@ -25,6 +25,7 @@ jobs:
       - run: npx @guidepup/setup install nvda
         working-directory: tools
       - run: pnpm --filter @flowact/demo exec vite build
-      - run: node tools/nvda.mjs apps/demo/dist
+      - run: Get-ChildItem -Path $env:USERPROFILE,$env:TEMP,tools/node_modules -Recurse -Filter nvda.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; $_.VersionInfo.ProductVersion }
+      - run: node tools/nvda-trial.mjs apps/demo/dist
         env:
           CHROME_PATH: C:\Program Files\Google\Chrome\Application\chrome.exe
