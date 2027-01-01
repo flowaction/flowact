@@ -1543,6 +1543,27 @@ test('focus on an all-day event leaves the time grid where it is scrolled, and a
   await tab.close();
 });
 
+test('a scheduler made or drawn again in a closed tab shows its hour, or where it was, when the tab opens', { skip }, async () => {
+  const tab = await open('?events=0&view=week');
+  const top = (display) =>
+    tab.evaluate(async (d) => {
+      const box = document.querySelector('#hidden') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hidden' }));
+      box.style.cssText = `position:fixed;inset:0;display:${d}`;
+      window.tabbed ??= window.createScheduler(box, { ...window.options, view: 'week', scrollHour: 9 });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return box.querySelector('.fs-sched-tg').scrollTop;
+    }, display);
+  await top('none');
+  const first = await top('block');
+  assert.ok(first > 300, `${first}`);
+  await tab.evaluate(() => void (document.querySelector('#hidden .fs-sched-tg').scrollTop = 100));
+  await tab.evaluate(() => window.tabbed.next());
+  await top('none');
+  await tab.evaluate(() => window.tabbed.previous());
+  assert.equal(await top('block'), 100);
+  await close(tab);
+});
+
 test('a press on a fold button leaves a resource timeline where it is scrolled', { skip }, async () => {
   const tab = await open('?events=40&resources=12&teams=2&view=resource-day');
   const settle = () => tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

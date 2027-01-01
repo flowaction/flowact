@@ -1260,6 +1260,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   let gridIds: Id[] = [];
   /** Time-grid scroll position kept across navigation in the same kind of view; null scrolls to scrollHour. */
   let keepScroll: number | null = null;
+  /** The time grid was drawn without a height, as in a closed tab, so it takes its scroll when it gets one. */
+  let scrollDue = false;
   /** After a commit redraws the view, focus goes to the first drawn event this accepts. */
   let refocus: ((o: Occurrence) => boolean) | null = null;
   /** Time-grid targets per day, for arrow keys. */
@@ -3259,7 +3261,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const active = activeIn(main) as HTMLElement | null;
     const was = active && main.contains(active) ? { nav: active.dataset.nav, key: active.dataset.key, grid: active === listEl() } : null;
     const old = main.querySelector<HTMLElement>('.fs-sched-tg');
-    if (old && keepScroll !== null) keepScroll = old.scrollTop;
+    if (old?.clientHeight && keepScroll !== null) keepScroll = old.scrollTop;
     keepLeft = old?.scrollLeft ?? 0;
     agendaKeep = agendaList && { from: agendaStop.from, top: agendaList.element.scrollTop };
     agendaList?.destroy();
@@ -3301,8 +3303,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
     if (content.classList.contains('fs-sched-tg')) {
-      content.scrollTop = keepScroll ?? yAt(clamp((options.scrollHour ?? 7) * HOUR, dayFrom, dayTo));
-      keepScroll = content.scrollTop;
+      scrollGrid(content);
     } else {
       keepScroll = null;
     }
@@ -5136,8 +5137,17 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     navigate(date, narrow.view);
     roomy = was;
   }
+  /** Puts a time grid where it was, at first at the `scrollHour`. */
+  function scrollGrid(grid: HTMLElement): void {
+    scrollDue = grid.clientHeight === 0;
+    if (scrollDue) return;
+    grid.scrollTop = keepScroll ?? yAt(clamp((options.scrollHour ?? 7) * HOUR, dayFrom, dayTo));
+    keepScroll = grid.scrollTop;
+  }
   const resized = new ResizeObserver(() => {
     fitView();
+    const grid = scrollDue && main.querySelector<HTMLElement>('.fs-sched-tg');
+    if (grid) scrollGrid(grid);
     unitCols?.resize();
     const width = firstShown(timeCols)?.clientWidth;
     if ((width !== undefined && fitIn(width) !== fit) || (timeline && laneZoom(timeline.days ? DAY : range.to - range.from).width !== timeline.width) || (view === 'month' && monthFit() !== monthLanes)) render();
