@@ -56,7 +56,7 @@ function build(type: ts.Type, path: string, choose: Choose, depth = 0): unknown 
 
 /** What is a name in every language: keys, and codes the kit reads and writes. */
 const KEYS = new Set('Enter Escape Esc Space Tab Shift Alt Control Ctrl Home End Delete Page Up Down PageUp PageDown'.split(' '));
-const CODES = new Set('WBS UTC YYYY MM DD FS SS FF SF KB MB GB PDF pdf https example com true false null undefined Infinity'.split(' '));
+const CODES = new Set('WBS UTC YYYY MM DD FS SS FF SF KB MB GB PDF pdf https example com true false null undefined Infinity sum'.split(' '));
 const words = (text: string, known: readonly ReadonlySet<string>[]): string[] => (text.replace(/⟦[^⟦⟧]*(?:⟦[^⟦⟧]*⟧[^⟦⟧]*)*⟧/g, ' ').match(/[A-Za-z]{2,}/g) ?? []).filter((word) => !known.some((set) => set.has(word)));
 
 /** What is wrong with `text` where English says `english`, or nothing. */

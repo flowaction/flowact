@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -38,7 +39,43 @@ const relativeDates = relativeText({
   span: (from, to) => `Entre ${from} et ${to}`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => 'Écrivez une formule, par exemple [Prix] * 2',
+  syntax: (text) => text ? `«\u00a0${text}\u00a0» n’a pas sa place ici` : 'La formule n’est pas terminée',
+  column: (text) => `Il n’y a pas de colonne ${text}`,
+  function: (text) => `Il n’y a pas de fonction «\u00a0${text}\u00a0»`,
+  arguments: (text) => `${text} a trop peu ou trop de valeurs`,
+  circle: (text) => `${text} est calculée à partir de cette colonne`,
+  total: (text) => `«\u00a0${text}\u00a0» ne fonctionne que dans un tableau croisé`,
+  single: (text) => `${text} demande une synthèse, comme dans sum(${text})`,
+  size: () => 'La formule est trop longue',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: 'Ajouter une colonne calculée',
+  editCalculated: 'Modifier la formule',
+  removeCalculated: 'Supprimer la colonne calculée',
+  addCalculatedValue: 'Ajouter une valeur calculée',
+  calculatedValues: 'Valeurs calculées',
+  calculatedColumn: (formula) => `Calculée\u00a0: ${formula}`,
+  formulaName: 'Nom',
+  formula: 'Formule',
+  formulaTotal: 'Total',
+  noTotal: 'Aucun',
+  fromTotals: 'Formule des totaux',
+  suggestions: 'Colonnes et fonctions',
+  saveFormula: 'Enregistrer',
+  cancelFormula: 'Annuler',
+  deleteFormula: 'Supprimer',
+  firstRow: (value) => `Première ligne\u00a0: ${value}`,
+  formulaComplete: 'La formule est complète',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (caractère ${from + 1})`,
+  formulaFault: (fault, column) => (fault === 'column' ? `Pas de colonne «\u00a0${column}\u00a0»` : fault === 'circle' ? 'Calculée à partir d’elle-même' : 'Type de valeur incorrect'),
+  calculatedSaved: (name) => `${name}\u00a0: enregistrement effectué.`,
+  calculatedRemoved: (name) => `${name}\u00a0: suppression effectuée.`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: 'Sélectionner',
   selectAll: 'Sélectionner toutes les lignes',
   selectRow: 'Sélectionner la ligne',
@@ -182,6 +219,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: 'Paramètres du tableau croisé dynamique',
   zone: (zone) => ({ fields: 'Champs', rows: 'Lignes', columns: 'Colonnes', values: 'Valeurs' })[zone],
   toolbar: (zone) => `Actions\u00a0: ${zone}`,

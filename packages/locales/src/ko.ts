@@ -1,5 +1,6 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
+import type { CalculatedMessages, FormulaError } from '@flowact/grid';
 import type { LanguagePack } from './en.ts';
 import { relativeText } from './internal.ts';
 
@@ -45,7 +46,43 @@ const relativeDates = relativeText({
   span: (from, to) => `${from}부터 ${to}까지`,
 });
 
+const FORMULA_ERRORS: Readonly<Record<FormulaError['kind'], (text: string) => string>> = {
+  empty: () => '수식을 입력하세요. 예: [가격] * 2',
+  syntax: (text) => text ? `여기에 쓸 수 없음: ${text}` : '수식이 끝나지 않았습니다',
+  column: (text) => `없는 열: ${text}`,
+  function: (text) => `없는 함수: ${text}`,
+  arguments: (text) => `값의 개수가 맞지 않음: ${text}`,
+  circle: (text) => `이 열로 계산하는 열: ${text}`,
+  total: (text) => `피벗에서만 쓸 수 있음: ${text}`,
+  single: (text) => `집계가 필요함: ${text}. 예: sum(${text})`,
+  size: () => '수식이 너무 깁니다',
+};
+const calculated: CalculatedMessages = {
+  addCalculated: '계산 열 추가',
+  editCalculated: '수식 편집',
+  removeCalculated: '계산 열 삭제',
+  addCalculatedValue: '계산 값 추가',
+  calculatedValues: '계산 값',
+  calculatedColumn: (formula) => `계산식: ${formula}`,
+  formulaName: '이름',
+  formula: '수식',
+  formulaTotal: '합계 행의 값',
+  noTotal: '없음',
+  fromTotals: '합계로 수식 계산',
+  suggestions: '열과 함수',
+  saveFormula: '저장',
+  cancelFormula: '취소',
+  deleteFormula: '삭제',
+  firstRow: (value) => `첫 행: ${value}`,
+  formulaComplete: '수식이 완성되었습니다',
+  formulaError: ({ kind, from, text }) => `${FORMULA_ERRORS[kind](text)} (${from + 1}번째 글자)`,
+  formulaFault: (fault, column) => (fault === 'column' ? `없는 열: ${column}` : fault === 'circle' ? '자기 자신으로 계산하는 열' : '값의 종류가 맞지 않음'),
+  calculatedSaved: (name) => `저장됨: ${name}`,
+  calculatedRemoved: (name) => `삭제됨: ${name}`,
+};
+
 const grid: LanguagePack['grid'] = {
+  ...calculated,
   selectColumn: '선택',
   selectAll: '모든 행 선택',
   selectRow: '행 선택',
@@ -189,6 +226,7 @@ const grid: LanguagePack['grid'] = {
 };
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
+  ...calculated,
   panel: '피벗 설정',
   zone: (zone) => ({ fields: '필드', rows: '행', columns: '열', values: '값' })[zone],
   toolbar: (zone) => `${zone} 작업`,
