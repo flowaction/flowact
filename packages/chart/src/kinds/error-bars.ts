@@ -63,7 +63,7 @@ function ends(o: ErrorBarOptions<Row>, value: number, row: Row, i: number): read
 function on(this: ErrorPlug, kind: AnyKind, spec: Spec<AxisIds>, rows: readonly unknown[], ctx: PrepareContext): AnyKind {
   const o = spec.options as AxisIds & { value?: Field<Row, number>; xValue?: Field<Row, number>; yValue?: Field<Row, number>; stack?: string; colorMap?: unknown };
   if (o.stack !== undefined) throw new RangeError(`${kind.name} ${spec.id} is stacked, and error bars need a value that starts at 0`);
-  const messages = { ...DEFAULT_ERROR_BAR_MESSAGES, ...this.messages };
+  const messages = { ...DEFAULT_ERROR_BAR_MESSAGES, ...ctx.parts?.errorBars, ...this.messages };
   const [x, y] = [ctx.axis('x', o.x), ctx.axis('y', o.y)];
   const across = y.scale === 'band';
   const [dir, axis, by]: [Dir, AxisInfo, AxisInfo] = across ? ['x', x, y] : ['y', y, x];

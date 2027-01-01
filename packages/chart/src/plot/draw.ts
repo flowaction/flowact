@@ -6,6 +6,7 @@ import type { Box } from '../parts/cursor.ts';
 import type { LegendEntry } from '../parts/legend.ts';
 import type { Table, TableValue } from '../parts/tables.ts';
 import type { PlotMessages } from './messages.ts';
+import type { PlotPartMessages } from './part-messages.ts';
 import type { PolarSystem } from './polar.ts';
 import type { WallTime } from '@flowact/time';
 import type { BandScale, NumberScale, PointScale, TimeScale } from './scale.ts';
@@ -227,6 +228,8 @@ export interface Spec<O> {
 
 export interface PrepareContext {
   readonly messages: PlotMessages;
+  /** `PlotOptions.partMessages`. */
+  readonly parts?: PlotPartMessages | undefined;
   /** The plot's resolved BCP 47 locale, for text a kind writes beyond `Spec.format`, such as a pie slice's share. */
   readonly locale: string;
   /** The axis `id` names in direction `dir`, or the first one without `id`. Throws RangeError for an id not there. */

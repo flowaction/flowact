@@ -68,7 +68,7 @@ const BULLET: Kind<BulletOptions<Row>, BulletSeries> = {
       const grades = of.map((i) => ranges.map((range) => at(range.to, i)));
       let [min, max] = [0, 0];
       for (const v of [values, targets, ...grades].flat()) if (v !== null) [min, max] = [Math.min(min, v), Math.max(max, v)];
-      return { spec, bars: bars[k]!, values, targets, grades, extent: values.length ? { min, max } : null, messages: { ...DEFAULT_BULLET_MESSAGES, ...messages }, plot: ctx.messages };
+      return { spec, bars: bars[k]!, values, targets, grades, extent: values.length ? { min, max } : null, messages: { ...DEFAULT_BULLET_MESSAGES, ...ctx.parts?.bullet, ...messages }, plot: ctx.messages };
     });
   },
   extent: (s, dir) => (dir === (s.bars.horizontal ? 'x' : 'y') ? s.extent : null),

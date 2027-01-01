@@ -288,7 +288,7 @@ export const LINE: Kind<LineOptions<Row>, LineSeries> = {
         min,
         max,
         shape: s.spec.options.shape ?? SHAPES[s.spec.slot % SHAPES.length]!,
-        messages: { ...DEFAULT_LINE_MESSAGES, ...s.spec.options.messages },
+        messages: { ...DEFAULT_LINE_MESSAGES, ...ctx.parts?.line, ...s.spec.options.messages },
         plot: ctx.messages,
         all,
       });

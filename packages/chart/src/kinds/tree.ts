@@ -138,7 +138,7 @@ export function readTrees<O extends TreeOptions, G>(kind: string, specs: readonl
       fills[i] = (color && color(sum[k]!)) ?? o.color ?? seriesColor(top);
       for (let c = kids[k]!.length - 1; c >= 0; c--) stack.push([kids[k]![c]!, d + 1, i, top]);
     }
-    const messages = { ...DEFAULT_TREEMAP_MESSAGES, ...o.messages };
+    const messages = { ...DEFAULT_TREEMAP_MESSAGES, ...ctx.parts?.treemap, ...o.messages };
     const legend = o.colorMap ? colorLegend(o.colorMap, color!, spec.format, messages) : [...slot].map(([k, r]): PlotLegendEntry => ({ text: names[k]!, fill: o.color ?? seriesColor(r), fixed: true }));
     return {
       spec,

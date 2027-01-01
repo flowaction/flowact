@@ -101,7 +101,7 @@ const HEATMAP: Kind<HeatmapOptions<Row>, HeatSeries> = {
       });
       let [count, min, max] = [0, Infinity, -Infinity];
       for (const v of values) if (!Number.isNaN(v)) [count, min, max] = [count + 1, Math.min(min, v), Math.max(max, v)];
-      const messages = { ...DEFAULT_HEATMAP_MESSAGES, ...spec.options.messages };
+      const messages = { ...DEFAULT_HEATMAP_MESSAGES, ...ctx.parts?.heatmap, ...spec.options.messages };
       const map = spec.options.colorMap ?? defaultMap(count, min, max);
       const color = colorScale(map);
       const fills = Array.from(values, (v) => (Number.isNaN(v) ? undefined : (color(v) ?? spec.color)));

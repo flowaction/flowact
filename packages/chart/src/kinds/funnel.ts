@@ -242,7 +242,7 @@ const FUNNEL: Kind<FunnelOptions<Row>, FunnelSeries> = {
         max: Math.max(0, ...valued),
         apexAtStart: direction === 'auto' ? first <= (valued.at(-1) ?? 0) : direction === 'increasing',
         percent: (share: number) => percent.format(share),
-        messages: { ...DEFAULT_FUNNEL_MESSAGES, ...o.messages },
+        messages: { ...DEFAULT_FUNNEL_MESSAGES, ...ctx.parts?.funnel, ...o.messages },
         plot: ctx.messages,
         drawn: new WeakMap(),
         legend,

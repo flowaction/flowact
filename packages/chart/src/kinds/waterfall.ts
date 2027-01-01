@@ -84,7 +84,7 @@ const WATERFALL: Kind<WaterfallOptions<Row>, WaterfallSeries> = {
     );
     return read1.map(({ spec, steps: all }, k): WaterfallSeries => {
       const o = spec.options;
-      const messages = { ...DEFAULT_WATERFALL_MESSAGES, ...o.messages };
+      const messages = { ...DEFAULT_WATERFALL_MESSAGES, ...ctx.parts?.waterfall, ...o.messages };
       const steps = bars[k]!.rows.map((i) => all.get(i)!);
       const [rise, fall] = [o.riseColor ?? RISE, o.fallColor ?? FALL];
       const entries = [

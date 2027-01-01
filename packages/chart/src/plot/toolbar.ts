@@ -36,8 +36,8 @@ export interface PlotToolbar<R> {
 
 /** What the container reads of a toolbar. */
 export interface ToolbarPlug {
-  /** Called once, before the first draw: the toolbar element for the root. `plot` gives the plot once it is made. */
-  mount(container: HTMLElement, name: string, plot: () => unknown): HTMLElement;
+  /** Called once, before the first draw: the toolbar element for the root. `plot` gives the plot once it is made, and `messages` are the plot's for it. */
+  mount(container: HTMLElement, name: string, plot: () => unknown, messages?: Partial<ToolbarMessages>): HTMLElement;
 }
 
 // A toolbar surface of ghost `.fs-btn` buttons from @flowact/ui-css, with its default tokens on the
@@ -59,8 +59,8 @@ const STEP: Readonly<Record<string, (i: number, n: number) => number>> = {
  */
 export function plotToolbar<R>(tools: readonly PlotTool<R>[], options: PlotToolbarOptions = {}): PlotToolbar<R> {
   if (tools.length === 0) throw new RangeError('a toolbar needs a tool');
-  const msgs = { ...DEFAULT_TOOLBAR_MESSAGES, ...options.messages };
-  const mount: ToolbarPlug['mount'] = (container, name, plot) => {
+  const mount: ToolbarPlug['mount'] = (container, name, plot, messages) => {
+    const msgs = { ...DEFAULT_TOOLBAR_MESSAGES, ...messages, ...options.messages };
     const doc = container.ownerDocument;
     adoptStyle(doc.documentElement, TOKENS_CSS);
     adoptStyle(container, BASE_CSS);

@@ -15,6 +15,7 @@ import type { HighlightPlug, PlotHighlight } from './highlight.ts';
 import { drawPlot, prepare, type Drawn, type PlotAxes, type PlotLayout, type Prepared } from './layout.ts';
 import type { LegendPlug, PlotLegend } from './legend.ts';
 import { DEFAULT_PLOT_MESSAGES, type PlotMessages } from './messages.ts';
+import type { PlotPartMessages } from './part-messages.ts';
 import type { MarkMenuInfo, PressInfo } from '../parts/press.ts';
 import { itemOf, keepAt, moveAt, tablesOf, type At, type PlotItem } from './points.ts';
 import type { RadiusAxis, RotationAxis } from './polar.ts';
@@ -44,6 +45,8 @@ export interface PlotOptions<R> {
   /** BCP 47 tag for number text. Default the runtime's. */
   readonly locale?: string;
   readonly messages?: Partial<PlotMessages>;
+  /** Texts of the series kinds and the toolbar, under the `messages` each of them has itself. */
+  readonly partMessages?: PlotPartMessages;
   /** Replaces the data table toggle's `chevron-right` (turned down when open) with SVG path data or markup. */
   readonly icons?: IconMap;
   /** Shows `messages.loadingText` instead of the plot. Default false. */
@@ -194,7 +197,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   const zoomPlug = options.zoom as unknown as ZoomPlug | undefined;
   /** Throws for options or rows it cannot draw, before anything changes. */
   const read = (s: PlotUpdate<R>): Prepared => {
-    const p = prepare((s.series ?? []) as readonly Series<never>[], s.dataset ?? [], s as unknown as PlotAxes<never>, number, msgs, s.hidden);
+    const p = prepare((s.series ?? []) as readonly Series<never>[], s.dataset ?? [], s as unknown as PlotAxes<never>, number, msgs, s.hidden, options.partMessages);
     if (!zoomPlug && p.axes.some((a) => a.option.zoom || a.option.brush)) throw new RangeError('an axis with zoom or brush needs the plot option zoom: plotZoom()');
     for (const ref of refsOf(s)) ref.check(p.axes);
     return p;
@@ -231,7 +234,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
       options.onHiddenChange?.(next);
     },
   });
-  if (options.toolbar) root.prepend((options.toolbar as unknown as ToolbarPlug).mount(container, name, () => plot));
+  if (options.toolbar) root.prepend((options.toolbar as unknown as ToolbarPlug).mount(container, name, () => plot, options.partMessages?.toolbar));
   const layer = (options.renderer as Renderer | undefined)?.mount(svg);
   /** The pointer plugs' shared search, so the highlight and the tooltip name the same point. */
   const pointer = {};

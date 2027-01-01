@@ -180,7 +180,7 @@ const PIE: Kind<PieOptions<Row>, PieSeries> = {
         rings: specs.length,
         legend,
         percent: (share: number) => percent.format(share),
-        messages: { ...DEFAULT_PIE_MESSAGES, ...o.messages },
+        messages: { ...DEFAULT_PIE_MESSAGES, ...ctx.parts?.pie, ...o.messages },
         plot: ctx.messages,
         drawn: new WeakMap(),
       };

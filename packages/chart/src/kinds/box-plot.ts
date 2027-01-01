@@ -148,7 +148,7 @@ const BOX: Kind<BoxPlotOptions<Row>, BoxSeries> = {
     const whole = new Intl.NumberFormat(ctx.locale);
     return specs.map((spec, k): BoxSeries => {
       const mine = bars[k]!.rows.map((c) => found[k]!.get(c)!);
-      return { spec, bars: bars[k]!, boxes: mine.map((m) => m.box), rows: mine.map((m) => m.row), count: (n) => whole.format(n), messages: { ...DEFAULT_BOX_PLOT_MESSAGES, ...spec.options.messages }, plot: ctx.messages };
+      return { spec, bars: bars[k]!, boxes: mine.map((m) => m.box), rows: mine.map((m) => m.row), count: (n) => whole.format(n), messages: { ...DEFAULT_BOX_PLOT_MESSAGES, ...ctx.parts?.boxPlot, ...spec.options.messages }, plot: ctx.messages };
     });
   },
   extent: (s, dir): Extent | null => BAR.extent(s.bars, dir),

@@ -92,7 +92,7 @@ const GAUGE: Kind<GaugeOptions, GaugeState> = {
       const value = numberOf(spec.options.value);
       const place = value === null || (value >= min && value <= max) ? 0 : value < min ? -1 : 1;
       const shown = value === null ? min : Math.min(max, Math.max(min, value));
-      return { spec, value, shown, place, min, max, start, end, messages: { ...DEFAULT_GAUGE_MESSAGES, ...spec.options.messages }, plot: ctx.messages };
+      return { spec, value, shown, place, min, max, start, end, messages: { ...DEFAULT_GAUGE_MESSAGES, ...ctx.parts?.gauge, ...spec.options.messages }, plot: ctx.messages };
     });
   },
   extent: () => null,
