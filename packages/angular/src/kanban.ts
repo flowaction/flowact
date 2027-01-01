@@ -71,7 +71,8 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
   @Input() filter?: ((record: R) => boolean) | undefined;
   /** Orders each cell by these keys, then rank. See `KanbanOptions.sort`. A change goes through `setSort`. */
   @Input() sort?: KanbanOptions<R>['sort'];
-  @Input({ required: true }) cardHeight!: number;
+  /** px, or `'auto'` for cards as tall as their content. See `KanbanOptions.cardHeight`. A change goes through `setCardHeight`. */
+  @Input({ required: true }) cardHeight!: KanbanOptions<R>['cardHeight'];
   @Input() laneHeight?: number | undefined;
   @Input() columnWidth?: number | undefined;
   @Input() label?: string | undefined;
