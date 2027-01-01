@@ -551,7 +551,10 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
           const cellEl = el('div', 'fs-kb-cell');
           cellEl.setAttribute('role', 'list');
           cellEl.tabIndex = -1;
-          cv = { lane: li, column: ci, el: cellEl, canvas: el('div', 'fs-kb-canvas', cellEl), slots: new Map() };
+          const canvas = el('div', 'fs-kb-canvas', cellEl);
+          // So a card is a child of its list: NVDA gives the arrow keys to a focused `listitem` only then.
+          canvas.setAttribute('role', 'none');
+          cv = { lane: li, column: ci, el: cellEl, canvas, slots: new Map() };
           cellOf.set(cellEl, cv);
         }
         cv.lane = li;

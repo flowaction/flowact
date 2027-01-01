@@ -10,7 +10,7 @@
  */
 import type { Id, RowSource, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom';
-import { activeIn, announce as sayIn, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
@@ -451,7 +451,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
 
   const root = doc.createElement('div');
   root.className = 'fs-graph';
-  root.setAttribute('role', 'group');
+  keyArea(root, msgs.graph);
   if (options.label !== undefined) root.setAttribute('aria-label', options.label);
   // The scrollport is the graph's one Tab stop; a key from it focuses a node. Nodes and the edge element take focus by
   // script only, so Tab does not walk 10,000 nodes.
