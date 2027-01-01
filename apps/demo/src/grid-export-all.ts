@@ -75,8 +75,8 @@ async function run(): Promise<void> {
   }
   stop = null;
   start.disabled = false;
-  // The button under the focus goes, so the focus goes back to where it came from.
-  if (document.activeElement === cancel) start.focus();
+  // The button under the focus goes, so the focus goes back to where it came from. Safari takes the focus off a button the mouse presses.
+  if (document.activeElement === cancel || document.activeElement === document.body) start.focus();
   cancel.hidden = progress.hidden = true;
   say(said);
 }
