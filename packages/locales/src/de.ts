@@ -868,6 +868,10 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'kritisch' : name);
 
+/** The sides nodes line up at. */
+const SIDE = { left: 'Linke Kante', center: 'Horizontale Mitte', right: 'Rechte Kante', top: 'Obere Kante', middle: 'Vertikale Mitte', bottom: 'Untere Kante' } as const;
+const ALIGN = { left: 'Links', center: 'Horizontal mittig', right: 'Rechts', top: 'Oben', middle: 'Vertikal mittig', bottom: 'Unten' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, ${edges} ${edges === 1 ? 'Verbindung' : 'Verbindungen'}` : '');
 const graph: LanguagePack['graph'] = {
@@ -927,6 +931,14 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'Auf einer Verbindung verschiebt S ihren Anfang und T ihr Ende: Pfeiltasten wählen den Knoten, Eingabetaste speichert, Esc bricht ab.',
   reconnecting: (edge, end) => `${end === 'source' ? 'Anfang' : 'Ende'} wird verschoben: ${edge}`,
   cannotConnect: (edge) => `Verbindung nicht möglich: ${edge}`,
+  snapHelp: 'Während ein Knoten verschoben wird, verschiebt Alt mit einer Pfeiltaste ihn um ein Pixel. A richtet die ausgewählten Knoten aus oder verteilt sie.',
+  lined: (side, node) => `${SIDE[side]} auf einer Linie mit ${node}`,
+  align: 'Knoten ausrichten',
+  alignTo: (side) => `${ALIGN[side]} ausrichten`,
+  distribute: (axis) => `${axis === 'x' ? 'Horizontal' : 'Vertikal'} verteilen`,
+  aligned: (nodes, side) => `Ausgerichtet: ${nodes}, ${ALIGN[side].toLowerCase()}`,
+  distributed: (nodes, axis) => `Verteilt: ${nodes}, ${axis === 'x' ? 'horizontal' : 'vertikal'}`,
+  alignFew: 'Wählen Sie mindestens zwei verschiebbare Knoten aus',
 };
 
 const pert: LanguagePack['pert'] = {

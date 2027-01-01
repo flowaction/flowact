@@ -847,6 +847,10 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'critique' : name);
 const node = (count: number | string): string => n(count, 'nœud');
 
+/** The sides nodes line up at. */
+const SIDE = { left: 'Bord gauche', center: 'Centre horizontal', right: 'Bord droit', top: 'Bord supérieur', middle: 'Centre vertical', bottom: 'Bord inférieur' } as const;
+const ALIGN = { left: 'à gauche', center: 'au centre horizontalement', right: 'à droite', top: 'en haut', middle: 'au centre verticalement', bottom: 'en bas' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, ${n(edges, 'lien')}` : '');
 const graph: LanguagePack['graph'] = {
@@ -906,6 +910,14 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'Sur un lien, S pour déplacer son début et T pour déplacer sa fin\u00a0: touches fléchées pour choisir le nœud, Entrée pour enregistrer, Échap pour annuler.',
   reconnecting: (edge, end) => `Déplacement ${end === 'source' ? 'du début' : 'de la fin'}\u00a0: ${edge}`,
   cannotConnect: (edge) => `Liaison impossible\u00a0: ${edge}`,
+  snapHelp: 'Pendant le déplacement d’un nœud, Alt avec une touche fléchée le déplace d’un pixel. A aligne ou répartit les nœuds sélectionnés.',
+  lined: (side, name) => `${SIDE[side]} aligné avec ${name}`,
+  align: 'Aligner les nœuds',
+  alignTo: (side) => `Aligner ${ALIGN[side]}`,
+  distribute: (axis) => `Répartir ${axis === 'x' ? 'horizontalement' : 'verticalement'}`,
+  aligned: (nodes, side) => `Alignement ${ALIGN[side]} effectué\u00a0: ${nodes}`,
+  distributed: (nodes, axis) => `Répartition ${axis === 'x' ? 'horizontale' : 'verticale'} effectuée\u00a0: ${nodes}`,
+  alignFew: 'Sélectionnez au moins deux nœuds déplaçables',
 };
 
 const pert: LanguagePack['pert'] = {

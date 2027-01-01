@@ -850,6 +850,10 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'crítico' : name);
 const node = (count: number | string): string => n(count, 'nodo');
 
+/** The sides nodes line up at. */
+const SIDE = { left: 'Borde izquierdo', center: 'Centro horizontal', right: 'Borde derecho', top: 'Borde superior', middle: 'Centro vertical', bottom: 'Borde inferior' } as const;
+const ALIGN = { left: 'a la izquierda', center: 'al centro en horizontal', right: 'a la derecha', top: 'arriba', middle: 'al centro en vertical', bottom: 'abajo' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, ${n(edges, 'vínculo')}` : '');
 const graph: LanguagePack['graph'] = {
@@ -909,6 +913,14 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'En un vínculo, S para mover su inicio y T para mover su final: teclas de flecha para elegir el nodo, Enter para guardar, Esc para cancelar.',
   reconnecting: (edge, end) => `Moviendo el ${end === 'source' ? 'inicio' : 'final'}: ${edge}`,
   cannotConnect: (edge) => `No se puede vincular: ${edge}`,
+  snapHelp: 'Mientras se mueve un nodo, Alt con una tecla de flecha lo mueve un píxel. A alinea o distribuye los nodos seleccionados.',
+  lined: (side, name) => `${SIDE[side]} en línea con ${name}`,
+  align: 'Alinear nodos',
+  alignTo: (side) => `Alinear ${ALIGN[side]}`,
+  distribute: (axis) => `Distribuir en ${axis === 'x' ? 'horizontal' : 'vertical'}`,
+  aligned: (nodes, side) => `Alineado ${ALIGN[side]}: ${nodes}`,
+  distributed: (nodes, axis) => `Distribuido en ${axis === 'x' ? 'horizontal' : 'vertical'}: ${nodes}`,
+  alignFew: 'Seleccione dos o más nodos que se puedan mover',
 };
 
 const pert: LanguagePack['pert'] = {

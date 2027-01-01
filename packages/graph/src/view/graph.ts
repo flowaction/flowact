@@ -26,6 +26,8 @@ import type { GraphRemoval, NodeRemoval } from './removal.ts';
 import type { GraphResizeHandles, ResizeEdge } from './resize.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
 import { nodeSizes, type NodeSize } from './sizes.ts';
+import type { GraphAlign, GraphSnap } from './snap.ts';
+import type { GraphSnapMessages } from '../snap-messages.ts';
 import { beforePort, center, END_GAP, portOf, portPoint, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
 import { adoptStyle, onThemeChange, readDensity } from '../adopt-style.ts';
@@ -101,7 +103,7 @@ export interface GraphOptions<R> {
   /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
   readonly locale?: string;
   /** Texts replacing some of the defaults. */
-  readonly messages?: Partial<GraphMessages & GraphEditMessages>;
+  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages>;
   /**
    * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
    * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
@@ -221,6 +223,12 @@ export interface GraphOptions<R> {
    */
   readonly reconnect?: GraphReconnect<R>;
   /**
+   * Nodes line up: pass `graphSnap()`. A moved node snaps to the edges and centers of the others, with a line that shows
+   * it, or to a grid, and `A` aligns or distributes the selected nodes. Made once, like `fields`. Without it there is
+   * none, and its code stays out of the bundle.
+   */
+  readonly snap?: GraphSnap<R>;
+  /**
    * Whether an edge may join these two nodes: asked while a connect or a moved end is drawn, and again before it is
    * saved. False marks the node `data-refused` and writes nothing, and nodes no edge can go to are drawn faint
    * (`data-blocked`). Default: any. It guards what the user does here; the store's `beforeCommit` guards every write.
@@ -332,6 +340,13 @@ export interface Graph<R> {
    * the anchor a Shift gesture extends from. Does not fire `onSelectionChange`, and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
+  /**
+   * Lines the nodes `ids` up at a side or the center of the box around them, in one undo step, and announces it. Nodes
+   * that cannot be moved are left out. Needs the `snap` option.
+   */
+  align(ids: readonly Id[], to: GraphAlign): void;
+  /** Gives three nodes or more equal gaps on an axis, the first and the last staying where they are. Otherwise as `align`. */
+  distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
   /** Collapses or expands group `id`, as Space does. A node with none inside it looks the same either way. */
   setCollapsed(id: Id, collapsed: boolean): void;
   /** Shows exactly these groups collapsed, from `getCollapsed` or saved data. Ids the graph does not hold are kept. */
@@ -525,6 +540,8 @@ interface Move {
   /** A drag's last pointer point, client px. */
   client: Point;
   dragging: boolean;
+  /** A drag with Alt held, which snaps to nothing. */
+  free?: boolean;
   /** The other selected nodes that move along, each with the box it had; empty for a resize. */
   others: ReadonlyMap<Id, NodeBox>;
 }
@@ -1904,6 +1921,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const endMove = (): void => {
     release(move!.pointer);
     move = null;
+    snap?.clear();
     draw();
   };
   /** The other nodes a move of `id` takes along: the rest of the selection it is in, less those not shown or locked. */
@@ -1925,10 +1943,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const height = edge.y ? Math.max(minSize.height, b.height + edge.y * dy) : b.height;
     return { x: edge.x < 0 ? b.x + b.width - width : b.x, y: edge.y < 0 ? b.y + b.height - height : b.y, width, height };
   };
+  /** `text`, and what the moved node is in line with. */
+  const withLines = (text: string, lines = snap?.lined()): string => (lines ? `${text}. ${lines}` : text);
   const announceMove = (): void => {
     const { id, at, resize, others } = move!;
     const f = (n: number): string => coord.format(Math.round(n));
-    sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : msgs.moving(movedName(id, others.size), f(at.x), f(at.y)));
+    sayIn(live, resize ? msgs.resizing(nameOf(id), f(at.width), f(at.height)) : withLines(msgs.moving(movedName(id, others.size), f(at.x), f(at.y))));
   };
   /**
    * Ends the move: writes the position field alone, or for a resize the size field, with the position when a start or
@@ -1937,6 +1957,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    */
   const finishMove = (): void => {
     const { id, from, at, pointer, dragging, resize, others } = move!;
+    const lines = snap?.lined();
     endMove();
     const [a, b] = resize ? (['width', 'height'] as const) : (['x', 'y'] as const);
     const v = { [a]: Math.round(at[a]), [b]: Math.round(at[b]) } as unknown as Point & Size;
@@ -1958,7 +1979,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         },
         { origin: 'user' },
       );
-      sayIn(live, (resize ? msgs.resized : msgs.moved)(name, coord.format(v[a]), coord.format(v[b])));
+      sayIn(live, withLines((resize ? msgs.resized : msgs.moved)(name, coord.format(v[a]), coord.format(v[b])), lines));
     } catch {
       sayIn(live, msgs.refused(undefined, name));
       mark('refused', id);
@@ -2009,8 +2030,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       finishMove();
     } else if (e.key === 'Enter' && g.pointer === undefined) finishMove();
     else if (arrow && g.pointer === undefined) {
-      const [dx, dy] = [arrow[0] * MOVE_STEP, arrow[1] * MOVE_STEP];
-      g.at = g.resize ? grow(g.at, g.resize, dx, dy) : { ...g.at, x: g.at.x + dx, y: g.at.y + dy };
+      // Alt moves by a px, past what the node would snap to.
+      const step = e.altKey ? 1 : MOVE_STEP;
+      const [dx, dy] = [arrow[0] * step, arrow[1] * step];
+      if (e.altKey) snap?.clear();
+      g.at = g.resize ? grow(g.at, g.resize, dx, dy) : snap && !e.altKey ? snap.step(g.id, g.others, g.at, arrow[0], arrow[1], step) : { ...g.at, x: g.at.x + dx, y: g.at.y + dy };
       draw();
       drawn.get(g.id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       announceMove();
@@ -2183,7 +2207,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         return sayPicked(take([...scene.order.keys()].sort(byReading), anchor));
       }
     }
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey || (e.altKey && !(snap && move?.pointer === undefined && move && !move.resize && e.key in ARROWS))) return;
     const factor = e.key === '+' || e.key === '=' ? ZOOM_STEP : e.key === '-' ? 1 / ZOOM_STEP : 0;
     if (!factor) {
       // A pending press (`move` not steering) takes navigation keys only: a gesture or dialog a key started would run
@@ -2280,6 +2304,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const g = move;
     if (g && g.pointer === m.pointerId) {
       g.client = { x: m.clientX, y: m.clientY };
+      g.free = m.altKey;
       if (!g.dragging) {
         // The pointer's own travel on screen: a scroll under a pending press, by wheel or by a key focusing a node, is no
         // drag, which would save a move the release did not mean.
@@ -2331,7 +2356,9 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const g = move!;
     const p = under(g.client);
     const [x, y] = [p.x - g.grip.x, p.y - g.grip.y];
-    g.at = g.resize ? grow(g.from, g.resize, x - g.from.x, y - g.from.y) : { ...g.from, x, y };
+    if (g.free) snap?.clear();
+    const at = { ...g.from, x, y };
+    g.at = g.resize ? grow(g.from, g.resize, x - g.from.x, y - g.from.y) : snap && !g.free ? snap.drag(g.id, g.others, at) : at;
     draw();
   };
   /** A scroll or a zoom moves the canvas under a drag's pointer: a dragging node and a connect preview stay under it. */
@@ -2647,6 +2674,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   };
   let past: ReturnType<GraphHistory<R>> | undefined;
   let removal: ReturnType<GraphRemoval<R>> | undefined;
+  let snap: ReturnType<GraphSnap<R>> | undefined;
   const core: GraphPartContext<R> = {
     root,
     options,
@@ -2676,12 +2704,31 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     },
     focusEdge,
     focusNode: (id) => backTo(id)(),
+    movable,
+    view,
+    zoom: () => zoom,
+    stage,
+    side,
+    choose(title, choices, back) {
+      const picks: HTMLElement[] = [];
+      const { dialog, body } = openDialog(title, (button) => {
+        picks.push(...choices.map(([text, run]) => button(text, 'button', () => {
+          closeEditor();
+          run();
+        })));
+        return [button(msgs.cancel, 'button', () => closeEditor())];
+      });
+      body.append(...picks);
+      // A long list scrolls in a low window, with room for the focus ring.
+      Object.assign(body.style, { maxHeight: 'max(88px,calc(100vh - 220px))', overflow: 'auto', padding: '4px', margin: '-4px' });
+      showDialog(dialog, title, () => true, back === undefined ? () => root.focus() : backTo(back));
+    },
     step: (write) => (past ? past.step(write) : write()),
     get remove() {
       return removal?.remove;
     },
   };
-  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), options.clipboard?.(core), options.reconnect?.(core)].filter((p) => p !== undefined);
+  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), options.clipboard?.(core), options.reconnect?.(core), (snap = options.snap?.(core))].filter((p) => p !== undefined);
   help.textContent = [msgs.help, ...(options.ports ? [msgs.portHelp] : []), ...parts.map((p) => p.help)].join(' ');
   const stops = [store.subscribe(changed), ...(fields.edges ? [fields.edges.subscribe(changed)] : [])];
   // A density change lays out again: the default node height follows it, and so may the gaps a `layout` passes.
@@ -2740,6 +2787,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   told = viewNow();
   resize.observe(root);
 
+  const needSnap = (name: string): ReturnType<GraphSnap<R>> => {
+    if (!snap) throw new Error(`${name} needs the graph option snap: graphSnap()`);
+    return snap;
+  };
   const graph: Graph<R> = {
     fit(ids) {
       let again = false;
@@ -2767,6 +2818,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (sameSelection(next)) return;
       show(next, next.at(-1) ?? null);
     },
+    align: (ids, to) => needSnap('align').align(ids, to),
+    distribute: (ids, axis) => needSnap('distribute').distribute(ids, axis),
     setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
     getCollapsed: collapsedRows,

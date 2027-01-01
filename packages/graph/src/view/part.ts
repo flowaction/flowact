@@ -5,7 +5,7 @@ import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId
 import { DEFAULT_EDIT_MESSAGES, type GraphEditMessages } from '../edit-messages.ts';
 import type { GraphMessages } from '../messages.ts';
 import type { GraphOptions } from './graph.ts';
-import type { Scene } from './scene.ts';
+import type { Rect, Scene } from './scene.ts';
 
 /** What the graph hands an editing part. Called by the graph, not by apps: it may gain and lose members in any release. */
 export interface GraphPartContext<R> {
@@ -41,6 +41,17 @@ export interface GraphPartContext<R> {
   /** Gives focus to a drawn edge, as reached from the node `from`. */
   focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
   focusNode(id: Id): void;
+  /** Whether node `id` can be moved. */
+  movable(id: Id): boolean;
+  /** What of the layout the scrollport shows. */
+  view(): Rect;
+  zoom(): number;
+  /** Holds the drawn nodes, in layout coordinates from the scene's `origin` on. */
+  readonly stage: HTMLElement;
+  /** The side a start is at. */
+  readonly side: 'left' | 'right';
+  /** Asks in a dialog which of `choices` to do. Focus goes back to node `back`, or to the graph. */
+  choose(title: string, choices: readonly (readonly [text: string, run: () => void])[], back: Id | undefined): void;
   /** Deletes `ids`, with `removal`. */
   readonly remove: ((ids: readonly Id[]) => void) | undefined;
 }

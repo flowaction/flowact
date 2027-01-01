@@ -843,6 +843,9 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '关键' : name);
 
+/** The sides nodes line up at. */
+const SIDE = { left: '左边缘', center: '水平中心', right: '右边缘', top: '上边缘', middle: '垂直中心', bottom: '下边缘' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `，${edges} 个链接` : '');
 const graph: LanguagePack['graph'] = {
@@ -902,6 +905,14 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: '在链接上，按 S 键移动起点，按 T 键移动终点：按方向键选择节点，按 Enter 键保存，按 Escape 键取消。',
   reconnecting: (edge, end) => `正在移动${end === 'source' ? '起点' : '终点'}：${edge}`,
   cannotConnect: (edge) => `无法连接：${edge}`,
+  snapHelp: '移动节点时，按 Alt 键加方向键每次移动一个像素。按 A 键对齐或均匀分布所选节点。',
+  lined: (side, node) => `${SIDE[side]}与 ${node} 对齐`,
+  align: '对齐节点',
+  alignTo: (side) => `按${SIDE[side]}对齐`,
+  distribute: (axis) => `${axis === 'x' ? '水平' : '垂直'}均匀分布`,
+  aligned: (nodes, side) => `已按${SIDE[side]}对齐：${nodes}`,
+  distributed: (nodes, axis) => `已${axis === 'x' ? '水平' : '垂直'}均匀分布：${nodes}`,
+  alignFew: '请选择两个或更多可移动的节点',
 };
 
 const pert: LanguagePack['pert'] = {

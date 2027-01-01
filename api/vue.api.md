@@ -781,6 +781,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     reconnect: {
         type: PropType<Options["reconnect"]>;
     };
+    snap: {
+        type: PropType<Options["snap"]>;
+    };
     canConnect: {
         type: PropType<Options["canConnect"]>;
     };
@@ -901,6 +904,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     reconnect: {
         type: PropType<Options["reconnect"]>;
+    };
+    snap: {
+        type: PropType<Options["snap"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;

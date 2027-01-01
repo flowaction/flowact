@@ -50,6 +50,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     canRemove: { type: Function as PropType<Options['canRemove']> },
     clipboard: { type: Function as PropType<Options['clipboard']> },
     reconnect: { type: Function as PropType<Options['reconnect']> },
+    snap: { type: Function as PropType<Options['snap']> },
     canConnect: { type: Function as PropType<Options['canConnect']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },

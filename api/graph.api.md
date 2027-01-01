@@ -13,6 +13,8 @@ export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
+export declare const DEFAULT_SNAP_MESSAGES: GraphSnapMessages;
+
 export interface EdgeAccessor {
     read(): readonly GraphEdge[];
     subscribe(listener: () => void): () => void;
@@ -72,6 +74,8 @@ export interface Graph<R> {
     focusNode(id: Id): boolean;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    align(ids: readonly Id[], to: GraphAlign): void;
+    distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
     setCollapsed(id: Id, collapsed: boolean): void;
     setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
@@ -80,6 +84,8 @@ export interface Graph<R> {
     expandAll(): void;
     destroy(): void;
 }
+
+export type GraphAlign = 'start' | 'center' | 'end' | 'top' | 'middle' | 'bottom';
 
 export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart;
 
@@ -201,7 +207,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -228,6 +234,7 @@ export interface GraphOptions<R> {
     readonly canRemove?: (removal: NodeRemoval<R>) => boolean;
     readonly clipboard?: GraphClipboard<R>;
     readonly reconnect?: GraphReconnect<R>;
+    readonly snap?: GraphSnap<R>;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -276,6 +283,15 @@ export interface GraphPartContext<R> {
     }, pointer?: number): void;
     focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
     focusNode(id: Id): void;
+    movable(id: Id): boolean;
+    view(): Rect;
+    zoom(): number;
+    readonly stage: HTMLElement;
+    readonly side: 'left' | 'right';
+    choose(title: string, choices: readonly (readonly [
+        text: string,
+        run: () => void
+    ])[], back: Id | undefined): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
 }
 
@@ -314,6 +330,36 @@ export type GraphResizeHandles = (root: HTMLElement) => ResizeView;
 
 export interface GraphSceneOptions<R = unknown> extends SceneOptions {
     readonly node?: (id: Id, record: R, box: NodeBox) => readonly SceneItem[];
+}
+
+export type GraphSideName = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+
+export type GraphSnap<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    drag(id: Id, moving: ReadonlyMap<Id, NodeBox>, b: NodeBox): NodeBox;
+    step(id: Id, moving: ReadonlyMap<Id, NodeBox>, b: NodeBox, dx: number, dy: number, step: number): NodeBox;
+    lined(): string;
+    clear(): void;
+    align(ids: readonly Id[], to: GraphAlign): void;
+    distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
+    ask(ids: readonly Id[], back: Id | undefined): void;
+    able(ids: readonly Id[]): readonly Id[];
+};
+
+export interface GraphSnapMessages {
+    readonly snapHelp: string;
+    lined(side: GraphSideName, node: string): string;
+    readonly align: string;
+    alignTo(side: GraphSideName): string;
+    distribute(axis: 'x' | 'y'): string;
+    aligned(nodes: string, side: GraphSideName): string;
+    distributed(nodes: string, axis: 'x' | 'y'): string;
+    readonly alignFew: string;
+}
+
+export interface GraphSnapOptions {
+    readonly guides?: boolean;
+    readonly grid?: number;
+    readonly distance?: number;
 }
 
 export interface GraphView {
@@ -576,6 +622,8 @@ export declare const graphRemoval: <R>(graph: GraphPartContext<R>) => ReturnType
 export declare const graphResizeHandles: GraphResizeHandles;
 
 export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
+
+export declare const graphSnap: ({ guides, grid, distance }?: GraphSnapOptions) => <R>(graph: GraphPartContext<R>) => ReturnType<GraphSnap<R>>;
 
 export declare function layered(graph: LayoutGraph, options?: LayeredOptions): GraphLayout;
 

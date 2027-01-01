@@ -836,6 +836,9 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'クリティカル' : name);
 
+/** The sides nodes line up at. */
+const SIDE = { left: '左端', center: '左右中央', right: '右端', top: '上端', middle: '上下中央', bottom: '下端' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `、リンク${edges}件` : '');
 const graph: LanguagePack['graph'] = {
@@ -895,6 +898,14 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'リンクではSキーで始点、Tキーで終点を移動：矢印キーでノードを選択、Enterキーで保存、Escapeキーでキャンセル。',
   reconnecting: (edge, end) => `${end === 'source' ? '始点' : '終点'}を移動中：${edge}`,
   cannotConnect: (edge) => `接続できません：${edge}`,
+  snapHelp: 'ノードの移動中は、Altキーと矢印キーで1ピクセルずつ移動。Aキーで選択したノードを整列または等間隔に配置。',
+  lined: (side, node) => `${SIDE[side]}が${node}と揃っています`,
+  align: 'ノードの整列',
+  alignTo: (side) => `${SIDE[side]}で揃える`,
+  distribute: (axis) => `${axis === 'x' ? '左右' : '上下'}に等間隔で配置`,
+  aligned: (nodes, side) => `${SIDE[side]}で揃えました：${nodes}`,
+  distributed: (nodes, axis) => `${axis === 'x' ? '左右' : '上下'}に等間隔で配置しました：${nodes}`,
+  alignFew: '移動できるノードを2つ以上選択してください',
 };
 
 const pert: LanguagePack['pert'] = {
