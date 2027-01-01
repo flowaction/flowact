@@ -777,6 +777,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'critique' : name);
 const node = (count: number | string): string => n(count, 'nœud');
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${n(edges, 'lien')}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'graphe',
   help: 'Touches fléchées pour aller au nœud le plus proche dans cette direction, Début et Fin pour aller au premier et au dernier nœud. ] et [ pour aller aux liens sortants et entrants. Sur un lien, Entrée pour aller à l’autre extrémité, Échap pour revenir. Plus et Moins pour zoomer. L sur un nœud pour créer un lien\u00a0: touches fléchées pour choisir la cible, K pour choisir le type, Entrée pour lier, Échap pour annuler. Sur un lien, K pour changer le type, Suppr pour le supprimer, F2 pour ouvrir son éditeur s’il en a un. Entrée sur un nœud déplaçable pour le déplacer\u00a0: touches fléchées pour le déplacer, Entrée pour enregistrer, Échap pour annuler. R sur un nœud redimensionnable pour le redimensionner de la même façon. F2 sur un nœud pour ouvrir son éditeur s’il en a un, N pour ajouter un nœud là où c’est possible. Espace pour ajouter un nœud à la sélection ou l’en retirer, Maj+Espace pour sélectionner la suite depuis le dernier. Sur un nœud groupe, Espace pour le réduire ou le développer, Ctrl+Espace pour le sélectionner. Là où un cadre peut sélectionner des nœuds, Ctrl+A pour tous les sélectionner, Échap pour effacer la sélection. Déplacer un nœud sélectionné déplace tous les nœuds sélectionnés. Ctrl+Entrée sur un nœud pour demander à l’application de l’ouvrir. P sur un nœud pour choisir son parent\u00a0: touches fléchées pour choisir, Entrée pour enregistrer, Suppr pour retirer le parent, Échap pour annuler.',
@@ -823,6 +825,17 @@ const graph: LanguagePack['graph'] = {
   readOnly: (name) => `${name} est en lecture seule`,
   selected: 'sélectionné',
   selection: (selected, count) => `${selected ? 'Sélectionné' : 'Non sélectionné'}, ${count} dans la sélection.`,
+  historyHelp: 'Ctrl+Z pour annuler, avec Maj en plus pour rétablir.',
+  removalHelp: 'Suppr sur un nœud pour le supprimer avec ses liens. S’il est sélectionné, tous les nœuds sélectionnés sont supprimés.',
+  clipboardHelp: 'Ctrl+C pour copier un nœud ou les nœuds sélectionnés, Ctrl+V pour les coller, Ctrl+D pour les dupliquer. Ctrl+X pour les couper là où des nœuds peuvent être supprimés.',
+  history,
+  removed: (name, edges) => `Supprimé\u00a0: ${name}${links(edges)}`,
+  copied: (name) => `Copié\u00a0: ${name}`,
+  pasted: (name, edges) => `Collé\u00a0: ${name}${links(edges)}`,
+  pasteNothing: 'Rien à coller',
+  reconnectHelp: 'Sur un lien, S pour déplacer son début et T pour déplacer sa fin\u00a0: touches fléchées pour choisir le nœud, Entrée pour enregistrer, Échap pour annuler.',
+  reconnecting: (edge, end) => `Déplacement ${end === 'source' ? 'du début' : 'de la fin'}\u00a0: ${edge}`,
+  cannotConnect: (edge) => `Liaison impossible\u00a0: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

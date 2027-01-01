@@ -6,7 +6,7 @@ import { Component, InjectionToken, Input, ViewChild, inject, signal, type OnDes
 import { createApplication } from '@angular/platform-browser';
 import { Graph, GraphNode } from '@flowact/angular';
 import type { Graph as GraphEngine } from '@flowact/graph';
-import { log, nodeText, onOpen, onSelectionChange, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
+import { collapses, log, nodeText, onOpen, onSelectionChange, opens, options, pertView, selections, store, views, type GraphDemo, type Node } from './graph-setup.ts';
 import { menuHandler } from './menu-demo.ts';
 
 const PARENT = new InjectionToken<string>('parent-value');
@@ -32,7 +32,7 @@ performance.mark('fs:render-start');
   imports: [Graph, GraphNode, NodeView],
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
-    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" [boxSelection]="o.boxSelection" [minimap]="o.minimap" [ports]="o.ports" [resizeHandles]="o.resizeHandles" [minNodeSize]="o.minNodeSize" [canResize]="o.canResize" [filter]="filter()" [view]="shown()" (viewChange)="o.onViewChange?.($event)" (selectionChange)="report($event)" (open)="opened($event)" (menu)="onMenu($event)">
+    <fs-graph [store]="o.store" [fields]="o.fields" [label]="label()" [locale]="locale()" [messages]="messages()" [nodeSize]="o.nodeSize" [kinds]="o.kinds" [marks]="o.marks" [nodeEditor]="o.nodeEditor" [palette]="o.palette" [nodeText]="o.nodeText" [undrawn]="o.undrawn" [edgeEditor]="o.edgeEditor" [selection]="selection()" [collapsed]="collapsed()" (collapsedChange)="o.onCollapsedChange?.($event)" [boxSelection]="o.boxSelection" [minimap]="o.minimap" [ports]="o.ports" [resizeHandles]="o.resizeHandles" [minNodeSize]="o.minNodeSize" [canResize]="o.canResize" [history]="o.history" [removal]="o.removal" [canRemove]="o.canRemove" [clipboard]="o.clipboard" [reconnect]="o.reconnect" [canConnect]="o.canConnect" [filter]="filter()" [view]="shown()" (viewChange)="o.onViewChange?.($event)" (selectionChange)="report($event)" (open)="opened($event)" (menu)="onMenu($event)">
       <ng-template fsGraphNode let-record><fs-node [text]="text(record)" /></ng-template>
     </fs-graph>
   `,
@@ -42,6 +42,7 @@ class App {
   readonly text = nodeText;
   readonly label = signal(options.label);
   readonly selection = signal(options.selection);
+  readonly collapsed = signal(options.collapsed);
   readonly filter = signal(options.filter);
   readonly shown = signal(options.view);
   readonly report = onSelectionChange;
@@ -66,6 +67,7 @@ void createApplication().then((appRef) => {
     selection: (ids) => set(() => app.selection.set(ids)),
     set: (p) =>
       set(() => {
+        if (p.collapsed) app.collapsed.set(p.collapsed);
         if ('filter' in p) app.filter.set(p.filter);
         if (p.view) app.shown.set(p.view);
       }),
@@ -73,5 +75,5 @@ void createApplication().then((appRef) => {
   };
   const engine = (): GraphEngine<Node> | null | undefined => app.view?.engine;
   Object.defineProperty(window, 'graph', { get: engine, configurable: true });
-  Object.assign(window, { store, log, demo, selections, views, opens, pert: pertView });
+  Object.assign(window, { store, log, demo, selections, collapses, views, opens, pert: pertView });
 });

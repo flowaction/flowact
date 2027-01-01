@@ -798,6 +798,8 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'kritisch' : name);
 
+/** The edges that went along with the nodes of an edit. */
+const links = (edges: number): string => (edges ? `, ${edges} ${edges === 1 ? 'Verbindung' : 'Verbindungen'}` : '');
 const graph: LanguagePack['graph'] = {
   graph: 'Diagramm',
   help: 'Pfeiltasten wechseln zum nächstgelegenen Knoten in dieser Richtung, Pos1 und Ende zum ersten und letzten Knoten. ] und [ wechseln zu den ausgehenden und eingehenden Verbindungen; auf einer Verbindung wechselt Eingabetaste zum anderen Ende und Esc zurück. Plus und Minus ändern den Zoom. L auf einem Knoten beginnt eine Verbindung: Pfeiltasten wählen das Ziel, K die Art, Eingabetaste verbindet, Esc bricht ab. Auf einer Verbindung ändert K die Art, Entf löscht sie, und F2 öffnet ihren Editor, sofern vorhanden. Eingabetaste auf einem verschiebbaren Knoten beginnt das Verschieben: Pfeiltasten verschieben ihn, Eingabetaste speichert, Esc bricht ab. R auf einem Knoten mit änderbarer Größe beginnt ebenso die Größenänderung. F2 auf einem Knoten öffnet seinen Editor, sofern vorhanden, und N fügt einen Knoten hinzu, wo das möglich ist. Leertaste nimmt einen Knoten in die Auswahl auf oder entfernt ihn daraus, Umschalt+Leertaste wählt alle ab dem letzten aus; auf einem Gruppenknoten reduziert oder erweitert Leertaste ihn, und Strg+Leertaste wählt ihn aus. Wo ein Auswahlrahmen Knoten auswählen kann, wählt Strg+A alle Knoten aus, und Esc hebt die Auswahl auf. Beim Verschieben eines ausgewählten Knotens werden alle ausgewählten Knoten verschoben. Strg+Eingabetaste auf einem Knoten öffnet ihn in der App. P auf einem Knoten wählt den übergeordneten Knoten: Pfeiltasten wählen, Eingabetaste speichert, Entf entfernt den übergeordneten Knoten, Esc bricht ab.',
@@ -844,6 +846,17 @@ const graph: LanguagePack['graph'] = {
   readOnly,
   selected: 'ausgewählt',
   selection: kanban.selection,
+  historyHelp: 'Strg+Z macht rückgängig, mit Umschalt wird wiederholt.',
+  removalHelp: 'Entf auf einem Knoten löscht ihn samt seinen Verbindungen; ist er ausgewählt, werden alle ausgewählten Knoten gelöscht.',
+  clipboardHelp: 'Strg+C kopiert einen Knoten oder die ausgewählten Knoten, Strg+V fügt sie ein, und Strg+D dupliziert sie. Strg+X schneidet sie aus, wo Knoten gelöscht werden können.',
+  history,
+  removed: (node, edges) => `Gelöscht: ${node}${links(edges)}`,
+  copied: (node) => `Kopiert: ${node}`,
+  pasted: (node, edges) => `Eingefügt: ${node}${links(edges)}`,
+  pasteNothing: 'Nichts zum Einfügen vorhanden',
+  reconnectHelp: 'Auf einer Verbindung verschiebt S ihren Anfang und T ihr Ende: Pfeiltasten wählen den Knoten, Eingabetaste speichert, Esc bricht ab.',
+  reconnecting: (edge, end) => `${end === 'source' ? 'Anfang' : 'Ende'} wird verschoben: ${edge}`,
+  cannotConnect: (edge) => `Verbindung nicht möglich: ${edge}`,
 };
 
 const pert: LanguagePack['pert'] = {

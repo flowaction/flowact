@@ -14,6 +14,11 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/gantt`](packages/gantt/README.md#copying-and-moving-tasks): `clipboard: taskClipboard` with `createCopy` copies, cuts, and pastes whole tasks by key on the bars and in the table, with everything under them and the links between them. `copyTasks`, `pasteTasks`, and `duplicateTasks` do it from a menu. A Gantt without it does not bundle it.
 - Fixed: `editor` of the Gantt, which fills the task detail dialog, now works in `flowact/vue`, `flowact/svelte`, and `flowact/angular`. Only React and plain JavaScript had it.
 - `flowact/data`: `add` of a transaction's draft returns the id of the record.
+- [`flowact/graph`](packages/graph/README.md#collapsed-groups): the collapsed groups are data. `collapsed` starts with some closed, `onCollapsedChange` reports what the user closes and opens, and `getCollapsed`, `setCollapsed`, `isCollapsed`, `collapseAll`, and `expandAll` read and set them, as in the Gantt.
+- [`flowact/graph`](packages/graph/README.md#undo-delete-and-copy-by-key): `history: graphHistory`, `removal: graphRemoval`, and `clipboard: graphClipboard({ copy })` let the user undo and redo, delete nodes with their edges, and copy, cut, paste, and duplicate them by key. Each is one undo step, and `canRemove` refuses a delete. Without them the graph leaves those keys to the app, as before.
+- [`flowact/graph`](packages/graph/README.md#contract): `create` of `storeEdges` gets the record of the edge it copies as its second argument.
+- [`flowact/graph`](packages/graph/README.md#moving-an-end-of-an-edge): `reconnect: graphReconnect` moves an end of an edge to another node or port, by a handle at each end or with `S` and `T`. The edge keeps its other values, and its id with `storeEdges`.
+- [`flowact/graph`](packages/graph/README.md#which-edges-may-be-made): `canConnect` refuses an edge while it is drawn and when it is saved, as `canLink` does in the Scheduler. Nodes it cannot go to are drawn faint.
 
 ## 1.0.0 (2027-01-01)
 
