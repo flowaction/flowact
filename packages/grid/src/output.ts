@@ -9,6 +9,7 @@ import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import type { PlainGrid } from './grid.ts';
 import { aggText, footLabel, groupLabel, nameSpan, showsTotals, text, type SheetView } from './sheet.ts';
+import { headsOf } from './span.ts';
 import { STATE } from './state.ts';
 
 /** A cell's box in scene px. */
@@ -203,6 +204,20 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
   /** The rows above the body: the headers, and a summary row at the top. */
   const above = head + over;
 
+  /** The cells of a record over `shown`: each one's own column, its start, and its width, the covered ones left out. */
+  const cellsOf = (record: unknown): { readonly d: number; readonly u: number; readonly w: number }[] => {
+    const heads = headsOf(lay.cols, record, lay.left, lay.right, lay.tree);
+    const out: { d: number; u: number; w: number }[] = [];
+    shown.forEach((d, k) => {
+      const own = heads?.[d] ?? d;
+      const last = out.at(-1);
+      // With `visible` the covering column may itself be scrolled out: its cell starts at the first shown one.
+      if (last && last.d === own) last.w += lay.widths[d]!;
+      else out.push({ d: own, u: starts[k]!, w: lay.widths[d]! });
+    });
+    return out;
+  };
+
   /**
    * A record row's height. With `rowHeights` it is what the app asked for, or what the wrapping columns need with
    * their text laid out again here; the screen may have broken the lines elsewhere, so a row can differ by a line.
@@ -213,13 +228,12 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
     if (want !== 'auto') return Number.isFinite(want) ? Math.min(Math.max(want, rh), MAX_ROW) : rh;
     const record = source.get(row.id);
     let tall = rh;
-    for (const d of shown) {
+    for (const { d, u, w } of cellsOf(record)) {
       const col = lay.cols[d]!;
       if (!col.wrap) continue;
       const v = col.value(record);
       const s = col.screen ? col.screen(v) : col.format ? col.format(v, record) : text(v);
-      const u = starts[at.get(d)!]!;
-      const lines = wrapLines(s, u + PAD, u + lay.widths[d]! - PAD).length;
+      const lines = wrapLines(s, u + PAD, u + w - PAD).length;
       if (lines) tall = Math.max(tall, Math.ceil(2 * wrapPad + lines * WRAP_LEADING * size) + 1);
     }
     return Math.min(tall, MAX_ROW);
@@ -311,10 +325,8 @@ export function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): 
       continue;
     }
     const record = source.get(row.id);
-    const cells = shown.map((d, k) => {
+    const cells = cellsOf(record).map(({ d, u, w }) => {
       const col = lay.cols[d]!;
-      const u = starts[k]!;
-      const w = lay.widths[d]!;
       const role = pview && d === lay.tree ? 'header' : 'cell';
       const [x] = mirror(u, u + w);
       const made = options.cells?.[col.id]?.(row, record as R, { x, y, width: w, height: h });

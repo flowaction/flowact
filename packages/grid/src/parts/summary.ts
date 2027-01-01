@@ -71,6 +71,7 @@ export function selectionSummary<R>(core: Core<R>) {
       const record = source.get(id);
       if (record === undefined) continue;
       for (const c of defs) {
+        if (core.spans?.covered(id, c.id)) continue;
         const v = c.value(record);
         if (typeof v === 'number') cols.add(c);
         values.push(v);

@@ -32,6 +32,7 @@ import { rowEditing, type ManyEditors } from './parts/row-edit.ts';
 import { foldColumns } from './parts/folded.ts';
 import { rowMoves } from './parts/moves.ts';
 import { rowNumbers } from './parts/numbers.ts';
+import { cellSpans } from './parts/spans.ts';
 import { gridPages, pageOf } from './parts/pages.ts';
 import type { pivotRows } from './parts/pivot.ts';
 import { cellRanges } from './parts/ranges.ts';
@@ -852,6 +853,7 @@ interface Parts {
   readonly clipboard?: typeof gridClipboard;
   readonly summary?: typeof selectionSummary;
   readonly numbers?: typeof rowNumbers;
+  readonly spans?: typeof cellSpans;
   readonly pageOf?: typeof pageOf;
   readonly ranges?: typeof cellRanges;
   readonly search?: typeof gridSearch;
@@ -1013,6 +1015,7 @@ export interface Core<R> {
   stamp: number;
   state: ColumnState;
   wanted: ColumnState | undefined;
+  readonly spans: ReturnType<typeof cellSpans<R>> | undefined;
   readonly whole: DerivedRows;
 }
 
@@ -1037,7 +1040,7 @@ interface StickyRows {
 }
 
 export function createGrid<R>(container: HTMLElement, options: GridOptions<R>): Grid<R> {
-  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, numbers: rowNumbers, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
+  return buildGrid(container, options, { details: rowDetails, rowEdit: rowEditing, clipboard: gridClipboard, summary: selectionSummary, numbers: rowNumbers, spans: cellSpans, moves: rowMoves, sticky: stickyGroups, totals: groupTotals, tall: pageScroll, fold: foldColumns, pages: gridPages, pageOf, ranges: cellRanges, search: gridSearch, server: serverRows });
 }
 
 /** The options of `createPlainGrid`: those of `createGrid` but for the parts it has no code for. */
@@ -1094,6 +1097,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let moves: ReturnType<typeof rowMoves<R>> | undefined;
   let rows: ReturnType<typeof rowEditing<R>> | undefined;
   let numbers: ReturnType<typeof rowNumbers<R>> | undefined;
+  let spans: ReturnType<typeof cellSpans<R>> | undefined;
   let stats: ReturnType<typeof selectionSummary<R>> | undefined;
   let clip: ReturnType<typeof gridClipboard<R>> | undefined;
   let sticky: StickyRows | undefined;
@@ -1621,7 +1625,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const writable = (id: Id): boolean => source.editable?.(id) !== false;
   const editable = (def: Column<R> | undefined): def is Column<R> => def !== undefined && def.set !== undefined && source.transact !== undefined && !TOOLS.has(def.id);
   /** Whether this one cell takes an edit: its column, its record and the column's own word on the record. */
-  const opens = (def: Column<R> | undefined, id: Id): def is Column<R> => editable(def) && writable(id) && (!def.editable || def.editable(source.get(id) as R));
+  const opens = (def: Column<R> | undefined, id: Id): def is Column<R> => editable(def) && !spans?.covered(id, def.id) && writable(id) && (!def.editable || def.editable(source.get(id) as R));
   const editingId = (): Id | undefined => (edit.kind === 'idle' ? undefined : edit.cell.row);
   /** Display cell of the edit session, -1 parts when not shown. */
   const editAt = (): CellFocus => (edit.kind === 'idle' ? { row: -1, col: -1 } : { row: derived.indexOf(edit.cell.row), col: lay.index.get(edit.cell.col) ?? -1 });
@@ -2046,10 +2050,12 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       added?.add(c);
       return c;
     };
-    syncCells(el, slot.cells, columnsFor([...(active ? [focus.col] : []), editCol, ...(many?.cols() ?? [])]), make, release);
+    const want = columnsFor([...(active ? [focus.col] : []), editCol, ...(many?.cols() ?? [])]);
+    syncCells(el, slot.cells, spans ? spans.want(want, record) : want, make, release);
     for (const [d, c] of slot.cells) {
       if (added && !added.has(c)) continue;
       c.tabIndex = active && d === focus.col ? 0 : -1;
+      spans?.draw(c, d, record);
       const col = lay.cols[d] as Column<R>;
       // A cell no editor opens on says so, as long as a cell beside it does take one: in a grid where nothing is
       // edited the state is the whole table's and saying it cell by cell tells a reader nothing. Written before the
@@ -2095,7 +2101,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       // A wrapping cell writes into a text box of its own, and that box is what a measured row is measured by.
       if (col.wrap) watch(target, auto ? row.id : undefined);
       // Written every draw, so a recycled cell carries no mark of the row it showed before.
-      const mark = marks?.hit.includes(d) ? (d === marks.now ? 'current' : '') : null;
+      const at = (k: number): boolean => (spans ? spans.head(i, k) : k) === d;
+      const mark = marks?.hit.some(at) ? (at(marks.now) ? 'current' : '') : null;
       if (mark === null) c.removeAttribute('data-found');
       else if (c.getAttribute('data-found') !== mark) c.setAttribute('data-found', mark);
       // Only a column with the hook writes the class, so one without it never carries a stale one.
@@ -2139,7 +2146,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Whether the cell of row `i` is one with the cell over it: the same value in the next row, with nothing drawn between. */
   const joins = (i: number, d: number): boolean => {
     const [a, b] = [derived.rows[i - 1], derived.rows[i]];
-    if (a?.kind !== 'record' || b?.kind !== 'record' || isPinned(i) || isPinned(i - 1) || detailSize(i - 1) > 0) return false;
+    if (a?.kind !== 'record' || b?.kind !== 'record' || (spans && !spans.alike(i - 1, i, d)) || isPinned(i) || isPinned(i - 1) || detailSize(i - 1) > 0) return false;
     const value = (lay.cols[d] as Column<R>).value;
     const v = value(source.get(b.id) as R);
     return v !== null && v !== '' && sameValue(value(source.get(a.id) as R), v);
@@ -2274,7 +2281,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** The one place focus changes. Clamps to the grid and fires onFocusChange when the cell, its row, or its column changed. */
   const commitFocus = (next: CellFocus): void => {
     const row = Math.min(Math.max(next.row, HEAD), derived.rows.length - 1 + foot);
-    const col = Math.min(Math.max(next.col, 0), Math.max(0, lay.cols.length - 1));
+    const asked = Math.min(Math.max(next.col, 0), Math.max(0, lay.cols.length - 1));
+    const col = spans ? spans.take(row, asked) : asked;
     const data = derived.rows[row];
     const id = lay.cols[col]?.id;
     const changed = row !== focus.row || col !== focus.col || !sameRow(data, focusRow) || id !== focusId;
@@ -2330,10 +2338,12 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     revealRow(f.row);
     if (isCenter(f.col) && (totals || derived.rows[f.row]?.kind !== 'group')) {
       const x = itemStart(lay.center, f.col - lay.left);
-      const w = lay.widths[f.col] as number;
       const vw = colAxis.viewport;
+      const last = (spans ? spans.end(f.row, f.col) : f.col) - lay.left;
+      // No further than the cell's start: one over several columns may be wider than the view.
+      const end = Math.min(itemStart(lay.center, last) + (lay.widths[last + lay.left] as number), x + Math.max(vw, lay.widths[f.col] as number));
       if (x < scrollX()) scrollToX(x);
-      else if (x + w > scrollX() + vw) scrollToX(x + w - vw);
+      else if (end > scrollX() + vw) scrollToX(end - vw);
     }
     sync();
     tall?.bring(f.row);
@@ -2857,14 +2867,14 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const flipRow = (id: Id): GridSelection | GridQuerySelection =>
     all ? (selectable(id) ? flipExcept({ all, anchor: sel.anchor, ranges: sel.ranges }, id) : value) : toggleRow(sel, id);
 
-  const span = (from: CellFocus, to: CellFocus): CellRange | null =>
-    rangeBetween(
-      derived.rows,
-      lay.cols.map((c) => c.id),
-      from,
-      to,
-      TOOLS,
-    );
+  /** The cells between two corners, with every column the corners' own cells cover. */
+  const span = (from: CellFocus, to: CellFocus): CellRange | null => {
+    const ends = [from, to].flatMap((f) => (spans ? [spans.head(f.row, f.col), spans.end(f.row, f.col)] : [f.col]));
+    const [low, high] = [Math.min(...ends), Math.max(...ends)];
+    // The corner the gesture started at stays the first column, which is what the next Shift+arrow measures from.
+    const back = to.col < from.col;
+    return rangeBetween(derived.rows, lay.cols.map((c) => c.id), { row: from.row, col: back ? high : low }, { row: to.row, col: back ? low : high }, TOOLS);
+  };
 
   /** The body cell under a viewport point, clamped to the grid, so a point past an edge maps to the edge cell. */
   const cellAtPoint = (x: number, y: number): CellFocus => {
@@ -3122,7 +3132,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const taken = cols.map((c) => byId.get(c) as Column<R>);
     const cells = rows.map((id) => {
       const record = source.get(id) as R;
-      return taken.map((c) => display(c, record));
+      return taken.map((c) => (spans?.covered(id, c.id) ? '' : display(c, record)));
     });
     return { rows, cols: taken, cells: headers ? [taken.map((c) => c.header), ...cells] : cells };
   };
@@ -3158,7 +3168,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       const record = source.get(id) as R;
       cols.forEach((def, j) => {
         const t = block[i % h]?.[j % w];
-        if (t === undefined || !def.set) return;
+        if (t === undefined || !def.set || spans?.covered(id, def.id)) return;
         const value = valueOf(def, t, record, true);
         if (value instanceof Error) errors.push({ row: id, col: def.id, text: t, message: value.message });
         else cells.push({ id, def, value, record, text: t });
@@ -3271,7 +3281,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       session.wrap.remove();
       return;
     }
-    if (!def || record === undefined || away || (many ? many.lost() : session.spot ? !session.spot.box.isConnected : !lay.index.has(edit.cell.col))) {
+    if (!def || record === undefined || away || (many ? many.lost() : session.spot ? !session.spot.box.isConnected : !lay.index.has(edit.cell.col) || spans?.covered(edit.cell.row, edit.cell.col))) {
       dispatch({ type: 'cancel' });
       announce(msgs.editDiscarded(header));
       return;
@@ -3413,7 +3423,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (session?.spot) return null;
     const at = editAt();
     const row = derived.rows[Math.min(Math.max(at.row + dr, 0), derived.rows.length - 1)];
-    const col = lay.cols[Math.min(Math.max(at.col + dc, 0), lay.cols.length - 1)];
+    const col = lay.cols[Math.min(Math.max((dc > 0 && spans ? spans.end(at.row, at.col) : at.col) + dc, 0), lay.cols.length - 1)];
     return at.row >= 0 && row && col ? { row, col: col.id } : null;
   };
 
@@ -3517,7 +3527,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (!def) return;
     let w = 0;
     for (const el of [headCells.get(d), ...[...mounted.values()].map((s) => s.cells.get(d))]) {
-      if (!el) continue;
+      // A cell over several columns says nothing about the width of its first.
+      if (!el || el.hasAttribute('aria-colspan')) continue;
       const old = el.style.width;
       el.style.width = 'max-content';
       w = Math.max(w, Math.ceil(el.getBoundingClientRect().width));
@@ -3786,7 +3797,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       e.preventDefault();
       if (row?.kind === 'group' && ACROSS.has(key) && !totals) return;
       const from = focus.row;
-      const at = moveFocus({ row: from + top, col: row?.kind === 'group' && totals ? totals.from(key, focus.col) : focus.col }, key, { rows: derived.rows.length + top + foot, cols: lay.cols.length, pageRows: pageRows(key) });
+      const at = moveFocus({ row: from + top, col: row?.kind === 'group' && totals ? totals.from(key, focus.col) : spans ? spans.from(key, focus.row, focus.col) : focus.col }, key, { rows: derived.rows.length + top + foot, cols: lay.cols.length, pageRows: pageRows(key) });
       const to = { row: at.row - top, col: at.col };
       const page = key === 'PageUp' || key === 'PageDown';
       if (e.shiftKey && cellSel && from >= 0) {
@@ -4303,6 +4314,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     set wanted(next) {
       wanted = next;
     },
+    get spans() {
+      return spans;
+    },
     get whole() {
       return whole;
     },
@@ -4320,6 +4334,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (open) server = parts.server?.(core);
     pages = parts.pages?.(core, page);
     ranges = parts.ranges?.(core);
+    spans = parts.spans?.(core);
     if (options.rowNumbers) numbers = parts.numbers?.(core);
     rows = parts.rowEdit?.(core);
   }

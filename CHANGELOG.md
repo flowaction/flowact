@@ -8,6 +8,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#selection-clipboard-fill): `clipboard` puts the column headers in a copy and turns on cut, which clears the copied cells as one undo step. `copy()` does both from a button of the app's own.
 - [`flowact/grid`](packages/grid/README.md#the-sum-of-the-selected-cells): `selectionSummary` shows the count, sum, average, minimum, and maximum of the selected cells under the rows, and `onSelectionSummaryChange` gives them to the app.
 - [`flowact/grid`](packages/grid/README.md#row-numbers): `rowNumbers` adds a column that numbers the rows as they are shown, over groups, filters, and pages, on screen and in the PDF and the picture.
+- [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
 
 ## 0.7.0 (2027-01-01)
 

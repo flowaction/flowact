@@ -75,6 +75,7 @@ export interface ColumnDef<R> {
     readonly set?: (record: R, value: Scalar) => R;
     readonly editable?: (record: R) => boolean;
     readonly merge?: boolean;
+    readonly colSpan?: (record: R) => number;
     readonly parse?: (text: string, record: R) => Scalar | Error;
     readonly editor?: string;
     readonly options?: readonly Scalar[];

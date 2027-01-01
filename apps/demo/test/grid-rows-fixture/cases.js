@@ -196,6 +196,33 @@ export const cases = {
       },
     };
   },
+  /**
+   * Three months of six parts: the plan of c and d is one text over the months, and the state of f covers its owner,
+   * both pinned at the end. Equal plans stand as one cell.
+   */
+  spans(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 900}px`;
+    const store = make(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, jan: 'cd'.includes(id) ? 'On hold' : i + 1, feb: i + 2, mar: i + 3, state: `State ${id}`, owner: `Owner ${id}` })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: {
+        source: store,
+        columns: [
+          id,
+          { ...text('jan', 'January'), colSpan: (r) => (r.jan === 'On hold' ? 3 : 1), merge: true },
+          { ...text('feb', 'February'), type: 'number' },
+          { ...text('mar', 'March'), type: 'number' },
+          { ...text('state', 'State'), width: 100, pin: 'end', colSpan: (r) => (r.id === 'f' ? 2 : 1) },
+          { ...text('owner', 'Owner'), width: 100, pin: 'end' },
+        ],
+        label: 'Plan',
+        cellSelection: true,
+        selectionSummary: true,
+      },
+    };
+  },
   /** Prices and counts beside a name, with a line that adds up the selected cells. `window.sums` holds what the page is told. */
   sums(params) {
     const store = make(Array.from({ length: 50 }, (_, i) => ({ id: `r${i}`, name: `Part ${i}`, n: i % 5 === 4 ? null : i, price: i + 0.1 })));

@@ -801,6 +801,23 @@ A page counts the outermost rows: records, the groups of the first level, or the
 - Copy, `gridSheet`, and `gridScene` write the value in every row.
 - The branch column of a tree does not merge, nor does a pivot.
 
+## A cell over several columns
+
+`colSpan` of a column says how many of the shown columns a record's cell covers, itself first. 1 is a cell like any other.
+
+```ts
+{ id: 'jan', header: 'January', value: (r) => r.jan, colSpan: (r) => (r.onHold ? 3 : 1) }
+```
+
+- The cells it covers are not there for that record: the focus, an editor, a paste, a fill, and Delete pass them by, and their values stay as they are. They still sort, filter, and count in the summary row, which read the record.
+- A cell covers the columns shown after it on its own side (pinned at the start, unpinned, pinned at the end), in the order the user has put them. It stops before a column the grid adds and before the branch column of a tree.
+- The arrow keys cross it in one step. Up and down come out of it in the column they came from.
+- A cell is selected when its own column is. A range that starts or ends on a wide cell takes in every column under it. A copy writes its text once and leaves the cells it covers empty.
+- A screen reader hears how many columns the cell covers (`aria-colspan`).
+- `gridSheet` merges the cells of the sheet, and `gridScene` and the first HTML draw one cell.
+- With `merge` on the same column, equal values in rows next to each other join only when their cells cover the same columns. They stand as one block with the text once.
+- An open editor whose cell another one comes to cover is closed and its draft given up, as when its column is hidden. `createPlainGrid` and a pivot read no `colSpan`.
+
 ## Column state
 
 A column whose values have an order of their own, such as Low, Medium, High, gives it in `compare`. Sorting and grouping by the column follow it, and empty values stay last in both directions.

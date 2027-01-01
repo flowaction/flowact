@@ -9,6 +9,7 @@ import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import { rankedIds, rankingOf } from './order.ts';
 import type { PivotLine, PivotView, pivotPlan } from './pivot.ts';
 import { placeRows, topRows, withFooters } from './rows.ts';
+import { endOf, headsOf } from './span.ts';
 import { aggText, footLabel, groupLabel, nameSpan, showsTotals } from './sheet.ts';
 import { foldsOf, pivotOf } from './state.ts';
 
@@ -127,7 +128,8 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
     if (row.kind === 'group') return { cells: [msgs.groupRow(groupLabel(row, groupBy, cols, msgs.aggregate), row)], group: true, indent: 8 + row.depth * INDENT_PX };
     const r = read(row.id) as R;
     const level = (row.group === null ? 0 : (groupBy?.length ?? 0)) + row.level;
-    return { cells: cols.map((c) => (c.id === NUMBER ? numbers.get(row)! : r === undefined ? '' : text(c, r))), ...(level > 0 && { indent: 8 + level * INDENT_PX, at: Math.max(0, tree) }) };
+    const heads = r === undefined || pivot ? null : headsOf(cols, r, left, right, tree);
+    return { ...(heads && { covers: cols.map((_, d) => (heads[d] === d ? endOf(heads, d) - d + 1 : 0)) }), cells: cols.map((c) => (c.id === NUMBER ? numbers.get(row)! : r === undefined ? '' : text(c, r))), ...(level > 0 && { indent: 8 + level * INDENT_PX, at: Math.max(0, tree) }) };
   });
   const at = new Map(cols.map((c, d) => [c.id, d]));
   return firstViewHtml(

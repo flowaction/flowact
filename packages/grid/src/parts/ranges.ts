@@ -60,7 +60,8 @@ export function cellRanges<R>(core: Core<R>) {
 
   const inRange = (i: number, d: number): boolean => {
     const r = core.derived.rows[i];
-    const id = core.lay.cols[d]?.id;
+    // A cell is in a range when its own column is, whatever it covers.
+    const id = core.lay.cols[core.spans ? core.spans.head(i, d) : d]?.id;
     return r?.kind === 'record' && id !== undefined && selSets.some((s) => s.rows.has(r.id) && s.cols.has(id));
   };
 
@@ -73,9 +74,10 @@ export function cellRanges<R>(core: Core<R>) {
       c.style.boxShadow = '';
       return;
     }
+    const last = core.spans ? core.spans.end(i, d) : d;
     const edges = [
       inRange(i - 1, d) ? '' : `inset 0 2px 0 0 ${RANGE_LINE}`,
-      inRange(i, d + 1) ? '' : `inset ${-2 * sx}px 0 0 0 ${RANGE_LINE}`,
+      inRange(i, last + 1) ? '' : `inset ${-2 * sx}px 0 0 0 ${RANGE_LINE}`,
       inRange(i + 1, d) ? '' : `inset 0 -2px 0 0 ${RANGE_LINE}`,
       inRange(i, d - 1) ? '' : `inset ${2 * sx}px 0 0 0 ${RANGE_LINE}`,
     ];
@@ -273,7 +275,7 @@ export function cellRanges<R>(core: Core<R>) {
     /** Draws a cell's part of the selection, and the fill handle at the corner of `on`. */
     draw(c: HTMLElement, i: number, d: number, on: Rect | null): void {
       drawRangeCell(c, i, d);
-      if (on?.bottom === i && on.right === d) c.append(fillHandle);
+      if (on?.bottom === i && (core.spans ? core.spans.head(i, on.right) : on.right) === d) c.append(fillHandle);
       else if (fillHandle.parentElement === c) fillHandle.remove();
     },
     adopt(ranges: GridSelection['ranges']): void {
