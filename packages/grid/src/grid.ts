@@ -3075,18 +3075,23 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const rows = recordsBetween(derived.rows, from.top, from.bottom);
     const cols = dataCols(from.left, from.right);
     const get = (id: Id): R => source.get(id) as R;
+    /** The values to go on from: what a wider cell covers is not there to be copied. */
+    const seen = (ids: readonly Id[], from: readonly Column<R>[]): Scalar[] => ids.flatMap((id) => from.flatMap((def) => (spans?.covered(id, def.id) ? [] : def.value(get(id)))));
     const cells: Pasted<R>[] = [];
     if (t.down) {
       const targets = recordsBetween(derived.rows, from.bottom + 1, t.at);
       for (const def of cols) {
-        if (!def.set) continue;
-        const values = fillValues(rows.map((id) => def.value(get(id))), targets.length);
+        const own = seen(rows, [def]);
+        if (!def.set || !own.length) continue;
+        const values = fillValues(own, targets.length);
         targets.forEach((id, k) => cells.push({ id, def, value: values[k] ?? null, record: get(id) }));
       }
     } else {
       const targets = dataCols(from.right + 1, t.at);
       for (const id of rows) {
-        const values = fillValues(cols.map((def) => def.value(get(id))), targets.length);
+        const own = seen([id], cols);
+        if (!own.length) continue;
+        const values = fillValues(own, targets.length);
         targets.forEach((def, k) => {
           if (def.set) cells.push({ id, def, value: values[k] ?? null, record: get(id) });
         });

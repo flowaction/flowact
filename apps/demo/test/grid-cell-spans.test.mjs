@@ -109,3 +109,19 @@ test('a wide cell that starts left of the view stays, and an edit under one that
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
+
+test('a fill takes no value from under a wide cell', { skip }, async () => {
+  const tab = await open('spans');
+  const row = (id) => tab.evaluate((id) => { const { jan, feb, mar, state, owner } = window.store.get(id); return [jan, feb, mar, state, owner]; }, id);
+  await tab.locator('[aria-colspan="3"]').first().click();
+  await tab.evaluate(() => window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: ['c', 'd', 'e'], cols: ['jan', 'feb', 'mar'] }] }));
+  await press(tab, 'ControlOrMeta+d');
+  await frames(tab);
+  assert.deepEqual((await row('e')).slice(0, 3), ['On hold', 6, 7]);
+  await tab.evaluate(() => window.grid.setSelection({ ids: [], anchor: null, ranges: [{ rows: ['c'], cols: ['jan', 'feb', 'mar'] }] }));
+  await press(tab, 'Alt+Enter', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Enter');
+  await frames(tab);
+  assert.deepEqual((await row('c')).slice(3), ['On hold', 'On hold']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
