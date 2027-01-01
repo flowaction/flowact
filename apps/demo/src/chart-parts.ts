@@ -1,5 +1,5 @@
-/** Bullet, waterfall and sunburst plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
-import { bullet, createPlot, sunburst, waterfall } from '@flowact/chart';
+/** Bullet, waterfall, sunburst and box plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
+import { boxPlot, bullet, createPlot, sunburst, waterfall } from '@flowact/chart';
 
 const root = document.getElementById('root') as HTMLElement;
 if (new URLSearchParams(location.search).get('dir') === 'rtl') root.dir = 'rtl';
@@ -25,6 +25,12 @@ const plots = {
     label: 'Hours by phase and task',
     dataset: [{ id: 'Build' }, { id: 'API', in: 'Build', hours: 48 }, { id: 'UI', in: 'Build', hours: 32 }, { id: 'Test' }, { id: 'Unit', in: 'Test', hours: 20 }],
     series: [sunburst({ node: 'id', parent: 'in', value: 'hours', label: 'Hours', innerRadius: '20%' })],
+  }),
+  boxPlot: createPlot(section('boxPlot'), {
+    label: 'Days to close a request',
+    dataset: [1, 2, 3, 4, 5, 20].map((days) => ({ team: 'North', days })).concat([2, 4, 6].map((days) => ({ team: 'South', days }))),
+    x: [{ field: 'team' }],
+    series: [boxPlot({ values: 'days', label: 'Days' })],
   }),
 };
 performance.mark('fs:first-render');

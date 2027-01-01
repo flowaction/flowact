@@ -30,6 +30,47 @@ export interface BarOptions<R> extends CartesianOptions {
     readonly minSize?: number;
 }
 
+export interface BoxPlotMessages {
+    describe(series: string, count: number, lowest: string, highest: string): string;
+    readonly low: string;
+    readonly q1: string;
+    readonly median: string;
+    readonly q3: string;
+    readonly high: string;
+    readonly outliers: string;
+    outliersOf(series: string): string;
+    say(box: {
+        readonly low: string;
+        readonly q1: string;
+        readonly median: string;
+        readonly q3: string;
+        readonly high: string;
+        readonly outliers: readonly string[];
+    }): string;
+}
+
+export type BoxPlotOptions<R> = BoxPlotBase & (BoxPlotSummary<R> | BoxPlotValues<R>);
+
+export interface BoxPlotSummary<R> {
+    readonly low: Field<R, number>;
+    readonly high: Field<R, number>;
+    readonly q1: Field<R, number>;
+    readonly q3: Field<R, number>;
+    readonly median: Field<R, number>;
+    readonly outliers?: Field<R, readonly number[]>;
+    readonly values?: undefined;
+}
+
+export interface BoxPlotValues<R> {
+    readonly values: Field<R, number | readonly number[]>;
+    readonly low?: undefined;
+    readonly high?: undefined;
+    readonly q1?: undefined;
+    readonly q3?: undefined;
+    readonly median?: undefined;
+    readonly outliers?: undefined;
+}
+
 export interface BucketData extends BucketResult {
     readonly aggregate?: string;
 }
@@ -187,6 +228,8 @@ export interface ContinuousColorMap {
 }
 
 export declare const DEFAULT_BAR_MESSAGES: BarMessages;
+
+export declare const DEFAULT_BOX_PLOT_MESSAGES: BoxPlotMessages;
 
 export declare const DEFAULT_BULLET_MESSAGES: BulletMessages;
 
@@ -988,6 +1031,8 @@ export interface WaterfallOptions<R> extends CartesianOptions {
 }
 
 export declare const bar: <R>(options: BarOptions<R>) => Series<R>;
+
+export declare const boxPlot: <R>(options: BoxPlotOptions<R>) => Series<R>;
 
 export declare const bullet: <R>(options: BulletOptions<R>) => Series<R>;
 

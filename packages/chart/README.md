@@ -1115,6 +1115,49 @@ createPlot(container, {
 | Table | A column for the value, one for the target, and one per grade |
 | Name | `messages.describe(series, value count, how many reach their target)` |
 
+#### boxPlot
+
+How values are spread, one box per category: the box holds the middle half, the line in it is the median, the whiskers reach the ends, and a value far from the rest is a point of its own. The axes, the direction, and the box's place in its band are those of bar, so several series stand side by side.
+
+Give the numbers you have, one row per category:
+
+```ts
+createPlot(container, {
+  label: 'Days to close a request',
+  dataset: teams, // [{ team: 'North', low: 1, q1: 3, mid: 4, q3: 6, high: 9, far: [14] }, ...]
+  x: [{ field: 'team' }],
+  series: [boxPlot({ low: 'low', q1: 'q1', median: 'mid', q3: 'q3', high: 'high', outliers: 'far', label: 'Days' })],
+});
+```
+
+Or give the raw values, and it works the numbers out from every row of a category:
+
+```ts
+createPlot(container, {
+  label: 'Days to close a request',
+  dataset: requests, // [{ team: 'North', days: 3 }, { team: 'North', days: 5 }, { team: 'South', days: 2 }, ...]
+  x: [{ field: 'team' }],
+  series: [boxPlot({ values: 'days', label: 'Days' })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `low`, `q1`, `median`, `q3`, `high` | The row's five numbers. Numbers out of order are put in order. A row without all five draws nothing, and two rows of one category throw | required without `values` |
+| `outliers` | The row's list of values past the whiskers, each a point | none |
+| `values` | The row's value, or a list of them. What is not a finite number is left out | required without the five numbers |
+| `messages` | `BoxPlotMessages` (`describe`, `low`, `q1`, `median`, `q3`, `high`, `outliers`, `outliersOf`, `say`) | `DEFAULT_BOX_PLOT_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Quartiles from `values` | The `n` values are sorted and counted from 0. A quartile is the value at place `(n - 1) * p`, with `p` 0.25, 0.5, and 0.75. Between two places it lies on a straight line between their values. This is what `QUARTILE.INC` gives in a spreadsheet: 7, 15, 36, 39, 40, 41 have the quartiles 20.25, 37.5, and 39.75. For another rule, give the five numbers |
+| Whiskers from `values` | To the lowest and the highest value within 1.5 times the height of the box from it. Values past that are outliers |
+| Value axis | Holds the boxes, the whiskers, and the outliers. It does not start at 0 |
+| Many categories | Boxes under 1 px wide are drawn as px columns from the lowest to the highest value |
+| Points and keyboard | One per box, as for bar. Announced as "North, Days: median 4, box 3 to 6, whiskers 1 to 9, outlier 14". Past five outliers it says how many |
+| Table | The five numbers and the count of outliers, and a second table with each outlier |
+| Name | `messages.describe(series, box count, lowest median, highest median)` |
+
 #### waterfall
 
 How a sum came about: each bar starts where the last one ended. The axes and the direction are those of bar, and the changes add up in the order of the category axis.
@@ -1753,7 +1796,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, waterfall, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
