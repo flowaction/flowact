@@ -500,6 +500,54 @@ const columns = [...taskColumns, assignmentColumn(fields, resources)];
 const columns = [...taskColumns, assignmentListColumn(fields, resources, { messages })];
 ```
 
+## Planned hours over time
+
+`workGrid` shows the hours each person is planned for on each task, by day, week, or month, and takes typed ones. It gives a [`flowact/grid`](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md) its rows and columns, so keys, paste, fill, undo, and the wrappers are the grid's.
+
+```ts
+import { workGrid } from 'flowact/gantt';
+import { createGrid } from 'flowact/grid';
+
+const plan = workGrid({ store, fields, calendar, calendars, resources, scheduler });
+const grid = createGrid(container, {
+  source: plan.source,
+  query: plan.query,
+  columns: plan.columns({ unit: 'week', from, to }),
+  cellSelection: true,
+});
+grid.setColumns(plan.columns({ unit: 'day', from, to })); // another unit, or other dates
+```
+
+Give it the `store`, `fields`, `calendar`, `calendars`, `inheritCalendar`, `resources`, `readOnly`, and `scheduler` of the Gantt. It writes the assignments of the task and nothing of its own, so a Gantt with its load, a Scheduler by person, and this grid on one store agree after every edit.
+
+- A row for each task, with a row under it for each person. The task's cell is the sum of its people, and a summary's the sum of its tasks.
+- A cell is empty where the task does not work, and `0` where it works with no hours planned. Hours are typed as `4`, `4.5`, `4,5`, `4h 30m`, or `1d`. Anything else is refused in the cell.
+- An exclamation mark and its text name a period in which the person is booked past the capacity, over all tasks.
+- One edit, paste, or fill is one transaction and one undo step, and runs the schedule once. When the paste holds a task's row and the rows of its people, the later ones in the paste stand.
+
+### Typed hours and the automatic schedule
+
+**Typed hours win over the spread, and the schedule wins over the dates.** The schedule never changes hours someone typed in a cell. It decides when the task starts, and the hours follow the task when it moves.
+
+| Typed | What happens |
+|---|---|
+| A cell of a person | That period holds those hours. The other periods stay. Inside a week or month the hours keep the shape they had, or are even where there were none. |
+| A cell of a task | Its people share the hours in the proportion they have there, or by their units where they have none. |
+| A total | Its days share the hours in the proportion they have, or evenly where they have none. |
+| A cell after the end | The task gets longer, up to the end of that period's work. Everyone has `0` in between, and the successors move. |
+| A cell before the start | Takes nothing. The start belongs to the schedule: move the task, or change its links or constraint. |
+| `0`, or a cleared cell | No hours in that period. |
+
+What `fields.fixed` says of the task still holds:
+
+- **No value, or `'duration'`:** the length stands when hours are taken away. With `'duration'` no cell after the end takes hours.
+- **`'units'` or `'work'`:** the task ends where its last hours do, so a `0` in its last days makes it shorter.
+- `fields.work`, where mapped, is the sum of the cells after every edit. On a `'work'` task too: typed hours are a new amount of work.
+
+A split task, a finished task, and an assignment with a length of its own take hours inside their time only. An edit that the schedule refuses, or that would move a task locked by a `readOnly` function, writes none of its cells, and the grid says why.
+
+Saving the store saves the hours: they are in `phases` and `units` of each [`Assignment`](https://github.com/flowaction/flowact/blob/main/packages/scheduling/README.md), as plain data.
+
 ## WBS numbers
 
 `wbsColumn(store, fields, { header }?)` returns one grid column of WBS numbers (`1`, `1.2`, `2.1.1`). A number joins with `.` the position (from 1) among siblings at each level from the root. Sibling order is store order, and the hierarchy is the tree the task grid shows without filters (a record whose parent is not in the store, or that is in a parent cycle, is a root). It is read only and does not write to records. It is derived again once per store version, so after an insert, move, or delete, later siblings and descendants are renumbered without gaps in the next draw. Header sort, filter, collapse, and grouping do not change the numbers. The slot of a task hidden by a filter shows as a missing number, and group rows show only the group name, with no number cell. Sorting by this column uses store order (`1.10` after `1.9`). `wbsCodes(source, fields)` returns the same numbers as a `Map<Id, string>`. To find a task by number, invert this map. One derivation costs about as much as one `deriveRows`.

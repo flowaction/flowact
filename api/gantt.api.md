@@ -601,6 +601,44 @@ export interface WorkDay {
     readonly daysPerWeek: number;
 }
 
+export interface WorkGrid {
+    readonly source: GridSource<WorkRow>;
+    readonly query: RowQuery<WorkRow>;
+    columns(periods: WorkPeriods): ColumnDef<WorkRow>[];
+    setCalendars(next: ScheduleCalendars): void;
+}
+
+export interface WorkGridOptions<R, U> {
+    readonly store: Store<R>;
+    readonly fields: GanttFields<R>;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly inheritCalendar?: boolean;
+    readonly resources: GanttResources<U>;
+    readonly zone?: string;
+    readonly locale?: string;
+    readonly calendarSystem?: string;
+    readonly weekStart?: number;
+    readonly workDay?: WorkDay;
+    readonly readOnly?: boolean | ((record: R) => boolean);
+    readonly scheduler?: GanttPreviewer<R>;
+    readonly messages?: Partial<GanttMessages>;
+}
+
+export interface WorkPeriods {
+    readonly unit: 'day' | 'week' | 'month';
+    readonly from: Minute;
+    readonly to: Minute;
+}
+
+export interface WorkRow {
+    readonly id: Id;
+    readonly task: Id;
+    readonly resource?: Id;
+    readonly name: string;
+    readonly parent?: Id;
+}
+
 export declare function assignmentColumn<R, U>(fields: GanttFields<R>, resources: GanttResources<U>, options?: {
     readonly header?: string;
 }): ColumnDef<R>;
@@ -646,4 +684,6 @@ export declare function wbsCodes<R>(source: RowSource<R>, fields: Pick<GanttFiel
 export declare function wbsColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'parent'>, options?: {
     readonly header?: string;
 }): ColumnDef<R>;
+
+export declare function workGrid<R, U>(options: WorkGridOptions<R, U>): WorkGrid;
 ```

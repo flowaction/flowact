@@ -25,3 +25,5 @@ export type { GanttSceneBarContext, GanttSceneBox, GanttSceneOptions } from './o
 export { ganttScene } from './output.ts';
 export type { TaskClipboard, TaskCopy, TaskPlace } from './clipboard.ts';
 export { taskClipboard } from './clipboard.ts';
+export type { WorkGrid, WorkGridOptions, WorkPeriods, WorkRow } from './work-grid.ts';
+export { workGrid } from './work-grid.ts';
