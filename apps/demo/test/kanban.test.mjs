@@ -40,7 +40,7 @@ async function open(query = '') {
   return page;
 }
 
-const cellSel = (column, lane) => `[role=list][aria-label^="${column}, Team ${lane},"]`;
+const cellSel = (column, lane) => `.fs-kb-cell[aria-label^="${column}, Team ${lane},"]`;
 /** Card ids mounted in a cell, in list order. */
 const cellIds = (page, column, lane) =>
   page.$$eval(`${cellSel(column, lane)} .fs-kb-card`, (els) =>
@@ -74,7 +74,7 @@ test('at most 100 cards in the DOM', { skip }, async () => {
   const page = await open();
   const cards = await page.$$eval('.fs-kb-card', (e) => e.length);
   assert.ok(cards <= 100, `${cards} cards in the DOM`);
-  const offscreen = await page.$$eval('[role=list][aria-label^="Done,"] .fs-kb-card, [role=list][aria-label*=", Team delta,"] .fs-kb-card', (e) => e.length);
+  const offscreen = await page.$$eval('.fs-kb-cell[aria-label^="Done,"] .fs-kb-card, .fs-kb-cell[aria-label*=", Team delta,"] .fs-kb-card', (e) => e.length);
   assert.equal(offscreen, 0, 'cells outside the board viewport mount no cards');
   assert.equal(await page.evaluate(() => window.kanban.getBoard().cells.flat().reduce((n, c) => n + c.count, 0)), 10_000);
   assert.deepEqual(page.errors, []);
@@ -367,7 +367,7 @@ test('columns and lanes collapse and expand; headers expose counts and WIP state
   const headings = await page.$$eval('.fs-kb-colhead [role=heading]', (els) => els.map((e) => e.getAttribute('aria-label')));
   assert.deepEqual(headings.slice(0, 4), ['Backlog, 4000 cards', 'Ready, 2000 of 2000 cards, at limit', 'In progress, 1600 cards, blocked in a lane', 'Review, 1200 of 1200 cards, blocked']);
   await page.click('button[aria-label="Collapse column Ready"]');
-  assert.equal(await page.$$eval('[role=list][aria-label^="Ready,"] .fs-kb-card', (e) => e.length), 0);
+  assert.equal(await page.$$eval('.fs-kb-cell[aria-label^="Ready,"] .fs-kb-card', (e) => e.length), 0);
   assert.equal(await page.getAttribute('button[aria-label="Expand column Ready"]', 'aria-expanded'), 'false');
   // WebKit on macOS does not focus a clicked button; a keyboard user's focus is there.
   await page.focus('button[aria-label="Expand column Ready"]');
@@ -455,7 +455,7 @@ const takeEvents = (page) => page.evaluate(() => window.events.splice(0));
 /** Marks the board root, the first column header, and the first column's Team alpha cell, to check later that they were kept. */
 const markKept = (page) =>
   page.evaluate(() => {
-    window.__kept = [document.querySelector('.fs-kb'), document.querySelector('.fs-kb-colhead'), document.querySelector('[role=list][aria-label*=", Team alpha,"]')];
+    window.__kept = [document.querySelector('.fs-kb'), document.querySelector('.fs-kb-colhead'), document.querySelector('.fs-kb-cell[aria-label*=", Team alpha,"]')];
   });
 const keptCount = (page) =>
   page.evaluate(() => ({ roots: document.querySelectorAll('.fs-kb').length, kept: window.__kept.filter((e) => e.isConnected).length }));
@@ -559,7 +559,7 @@ test('collapse state: setCollapsed and isCollapsed are silent, each header click
   await page.evaluate(() => window.kanban.setCollapsed('column', 'ready', true));
   assert.equal(await page.evaluate(() => window.kanban.isCollapsed('column', 'ready')), true);
   assert.equal(await page.getAttribute('button[aria-label="Expand column Ready"]', 'aria-expanded'), 'false');
-  assert.equal(await page.$$eval('[role=list][aria-label^="Ready,"] .fs-kb-card', (e) => e.length), 0);
+  assert.equal(await page.$$eval('.fs-kb-cell[aria-label^="Ready,"] .fs-kb-card', (e) => e.length), 0);
   assert.deepEqual(await takeEvents(page), []);
   await page.click('button[aria-label="Expand column Ready"]');
   await page.click('button[aria-label="Collapse lane Team beta"]');
@@ -740,14 +740,15 @@ const activeName = (page) => page.evaluate(() => document.activeElement.dataset.
 test('a board that shows no card keeps its first open cell in the tab order, and Tab reaches it; axe stays clean', { skip }, async () => {
   const page = await open();
   await page.evaluate(() => window.kanban.setFilter(() => false));
-  const tabStops = await page.$$eval('.fs-kb [role=list][tabindex="0"], .fs-kb .fs-kb-card[tabindex="0"]', (els) => els.map((e) => e.getAttribute('aria-label')));
+  assert.deepEqual(await page.$$eval('.fs-kb-cell', (els) => [...new Set(els.map((e) => e.getAttribute('role')))]), ['listbox'], 'a cell with no card takes the keys of a reader');
+  const tabStops = await page.$$eval('.fs-kb .fs-kb-cell[tabindex="0"], .fs-kb .fs-kb-card[tabindex="0"]', (els) => els.map((e) => e.getAttribute('aria-label')));
   assert.equal(tabStops.length, 1, 'one tab stop in the card area');
   assert.match(tabStops[0], /^Backlog, Team alpha,/);
   await page.focus('button[aria-label="Collapse lane Team alpha"]');
   await page.keyboard.press('Tab');
   assert.match(await activeName(page), /^Backlog, Team alpha,/, 'Tab moves from the lane header into its first cell');
   await page.evaluate(() => window.kanban.setCollapsed('column', 'backlog', true));
-  assert.match(await page.$eval('.fs-kb [role=list][tabindex="0"]', (e) => e.getAttribute('aria-label')), /^Ready, Team alpha,/, 'a collapsed column passes the tab stop on');
+  assert.match(await page.$eval('.fs-kb .fs-kb-cell[tabindex="0"]', (e) => e.getAttribute('aria-label')), /^Ready, Team alpha,/, 'a collapsed column passes the tab stop on');
   await page.addScriptTag({ path: new URL('../../../tools/node_modules/axe-core/axe.min.js', import.meta.url).pathname });
   const violations = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id}: ${x.nodes.length}`));
   assert.deepEqual(violations, []);
@@ -769,7 +770,7 @@ test('arrow keys in an empty cell move focus to the nearest card or open cell in
   assert.equal(await activeName(page), '4501', 'the first card of the column to the right');
   assert.deepEqual(await takeEvents(page), [['focusChange', { id: 4501 }]]);
   await page.evaluate(() => window.kanban.setFilter(() => false));
-  await page.focus('.fs-kb [role=list][tabindex="0"]');
+  await page.focus('.fs-kb .fs-kb-cell[tabindex="0"]');
   await page.keyboard.press('ArrowRight');
   assert.match(await activeName(page), /^Ready, Team alpha,/, 'on an empty board, the cell to the right');
   await page.keyboard.press('ArrowDown');
@@ -1011,7 +1012,7 @@ test('a save that changes the column field is refused like a drop when a blockin
 
 test('when the edited card is hidden while the editor is open, Save and Escape put focus on the board tab stop', { skip }, async () => {
   const page = await open();
-  const onTabStop = () => page.evaluate(() => document.activeElement === document.querySelector('.fs-kb [role=list][tabindex="0"], .fs-kb .fs-kb-card[tabindex="0"]'));
+  const onTabStop = () => page.evaluate(() => document.activeElement === document.querySelector('.fs-kb .fs-kb-cell[tabindex="0"], .fs-kb .fs-kb-card[tabindex="0"]'));
   for (const close of ['Enter', 'Escape']) {
     await page.evaluate(() => window.kanban.setFilter(undefined));
     await page.focus('.fs-kb-card[data-id="2"]');

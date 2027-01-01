@@ -42,8 +42,8 @@ async function open(url) {
 const demo = (query = '') => open(demoBase + query);
 const board = (query = '') => open(fixtureBase + query);
 
-const laneCell = (column, lane) => `[role=list][aria-label^="${column}, Team ${lane},"]`;
-const columnCell = (column) => `[role=list][aria-label^="${column},"]`;
+const laneCell = (column, lane) => `.fs-kb-cell[aria-label^="${column}, Team ${lane},"]`;
+const columnCell = (column) => `.fs-kb-cell[aria-label^="${column},"]`;
 /** Card ids mounted in the cell `sel`, in list order. */
 const idsIn = (page, sel) =>
   page.$$eval(`${sel} .fs-kb-card`, (els) =>
@@ -84,7 +84,7 @@ async function frontOf(page, id) {
 test('keyboard drag on a board without lanes: Enter drops into an empty column instead of opening the editor', { skip }, async () => {
   const page = await board();
   assert.ok((await page.$('.fs-kb-lanehead')) === null, 'no lane headers');
-  assert.deepEqual(await page.$$eval('.fs-kb [role=list]', (els) => els.map((e) => e.getAttribute('aria-label'))), ['To do, 2 cards', 'Open, 0 cards', 'Full, 2 cards']);
+  assert.deepEqual(await page.$$eval('.fs-kb .fs-kb-cell', (els) => els.map((e) => e.getAttribute('aria-label'))), ['To do, 2 cards', 'Open, 0 cards', 'Full, 2 cards']);
   await page.focus('.fs-kb-card[data-id="2"]');
   await page.keyboard.press('Space');
   assert.equal(await live(page), 'Picked up Task 2. To do, position 2 of 2. Arrow keys move, Space drops, Escape cancels.');
@@ -342,7 +342,7 @@ test('a lane made from a value outside the lane definitions is shown, announced 
     await page.keyboard.press('ArrowDown');
   }
   assert.equal(await live(page), 'Backlog, omega, position 1 of 2. Drop blocked here. omega is not a lane cards can move to.');
-  assert.equal(await page.$eval('[role=list][aria-label^="Backlog, omega,"]', (e) => e.dataset.drop ?? null), 'blocked');
+  assert.equal(await page.$eval('.fs-kb-cell[aria-label^="Backlog, omega,"]', (e) => e.dataset.drop ?? null), 'blocked');
   await page.keyboard.press('Space');
   assert.equal(await live(page), 'Cannot move Pick vent supplier, #2 · 1 pts. omega is not a lane cards can move to.');
   assert.equal(await notice(page), 'Cannot move Pick vent supplier, #2 · 1 pts. omega is not a lane cards can move to.');
