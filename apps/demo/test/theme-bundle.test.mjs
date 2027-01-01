@@ -367,14 +367,15 @@ test('each component alone stays at its recorded gzip and holds no theme module'
   }
 });
 
-test('a view of a framework adds at most 4 KiB to its createX and brings no other view', { skip }, async (t) => {
+// 4 KiB until 1.4. A wrapper holds the name of every option, and that list grows with the view: nothing else of it did.
+test('a view of a framework adds at most 4.5 KiB to its createX and brings no other view', { skip }, async (t) => {
   const external = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', 'svelte/*', '@angular/*', 'rxjs', 'rxjs/*'];
   for (const [view, pkg] of [['Gantt', 'gantt'], ['Scheduler', 'scheduler'], ['Kanban', 'kanban'], ['TimelineView', 'timeline-view'], ['Graph', 'graph']]) {
     const alone = (await bundle(`export { create${view} } from '@flowact/${pkg}';`)).gzip;
     for (const framework of ['react', 'vue', 'svelte', 'angular']) {
       const { gzip, modules } = await bundle(`export { ${view} } from '@flowact/${framework}';`, undefined, { external });
       t.diagnostic(`${framework} ${view} ${gzip} B gzip, +${gzip - alone} B`);
-      assert.ok(gzip - alone <= 4096, `${framework} ${view} adds ${gzip - alone} B`);
+      assert.ok(gzip - alone <= 4608, `${framework} ${view} adds ${gzip - alone} B`);
       assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], `${framework} ${view}`);
     }
   }
