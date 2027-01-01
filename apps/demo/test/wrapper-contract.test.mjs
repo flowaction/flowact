@@ -447,7 +447,7 @@ const COMPONENTS = {
     },
     recreate: { keys: 'columns', change: (tab) => tab.evaluate(() => window.demo.columns(3)), shows: ganttColumns, expect: ['Task 240px descending', 'Start 102px none'], why: 'the new Gantt keeps the columnState prop' },
     events: {
-      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&menu=pass`,
+      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&resources=3&menu=pass`,
       act: async (tab) => {
         await tab.focus('.fs-gantt [role=columnheader][aria-colindex="2"]');
         await tab.keyboard.press('Enter');
@@ -466,10 +466,13 @@ const COMPONENTS = {
         await tab.evaluate(() => window.gantt.focusBar(window.store.ids().find((id) => window.store.get(id).preds?.length)));
         await tab.keyboard.press('k');
         await tab.click('.fs-gantt .fs-grid-toggle');
+        await tab.focus('.fs-gantt-load');
+        await tab.keyboard.press('ArrowRight');
+        await tab.keyboard.press('Enter');
         await frames(tab);
       },
       log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x: _x, y: _y, ...m }) => ["menu", m]), window.signals)',
-      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
+      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onLoadSelectionChange: 'load', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
     },
     template: {
       log: templates.gantt,
