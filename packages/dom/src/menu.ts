@@ -57,6 +57,11 @@ export function watchMenu<R, Hit extends object = Omit<OpenInfo<R>, 'event'>>(
     // At the pressed element too: a redraw may take it out of the page, and its touch still ends there.
     if (press) e.composedPath()[0]?.addEventListener('touchend', lifted as EventListener, { once: true });
   });
+  // A mouse press may come without a `pointerdown`: Firefox with touch input on sends `mousedown` alone.
+  listen(doc, 'mousedown', () => {
+    byKey = false;
+    keyed = null;
+  });
   listen(doc, 'pointermove', (e: PointerEvent) => {
     if (press?.pointer === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > LONG_PRESS_TOLERANCE_PX) press.moved = true;
   });
