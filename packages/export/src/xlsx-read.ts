@@ -3,21 +3,31 @@
  * worksheets, shared strings, and styles, and returns the `Workbook` shape `toXlsx` takes.
  */
 import {
+  ALIGNS,
+  BORDER_STYLES,
   dateFromSerial,
   EMU_PER_PX,
   ImportError,
   isPng,
   isStyled,
+  LISTS_SHEET,
+  PAPER,
+  VERTICAL_ALIGNS,
+  type BorderLine,
   type Cell,
+  type CellBorder,
   type CellStyle,
   type CellValue,
   type Column,
   type HexColor,
+  type ListValidation,
   type MergeRange,
   type NumberFormat,
   type Row,
   type Sheet,
   type SheetImage,
+  type SheetPrint,
+  type SheetRange,
   type Workbook,
 } from './sheet.ts';
 import { XmlScanner } from './xml.ts';
@@ -28,6 +38,12 @@ export interface ReadXlsxOptions {
   readonly maxUncompressedBytes?: number;
   /** Most cells across all sheets, counting the empty ones that fill gaps in a row. Default 2,097,152 (2^21). */
   readonly maxCells?: number;
+  /**
+   * Default false: a cell has its value, `bold`, `fill`, `color`, a `format` the writer knows, and its note. True adds
+   * its `formula` and the rest of its style: `italic`, `border`, `align`, `verticalAlign`, `wrap`, and a `formatCode`
+   * where `format` has no name for the code. More cells are then a `StyledCell` and not the bare value.
+   */
+  readonly full?: boolean;
 }
 
 const MAX_ROWS = 1_048_576;
@@ -86,10 +102,18 @@ function customFormat(code: string): NumberFormat {
 }
 
 interface Xf {
-  readonly bold: boolean;
   readonly format: NumberFormat;
-  readonly fill?: HexColor | undefined;
-  readonly color?: HexColor | undefined;
+  /** What the style has besides its `format`; null for nothing. */
+  readonly look: Omit<CellStyle, 'format'> | null;
+}
+
+/** `word` when the list has it. */
+const known = <T extends string>(list: readonly T[], word: string | undefined): T | undefined => list.find((w) => w === word);
+
+/** `o` without its undefined values and the false ones, or null when that leaves nothing. */
+function kept<T extends object>(o: { readonly [K in keyof T]: T[K] | false | undefined }): T | null {
+  const entries = Object.entries(o).filter(([, v]) => v !== undefined && v !== false);
+  return entries.length ? (Object.fromEntries(entries) as T) : null;
 }
 
 /**
@@ -101,7 +125,7 @@ const hexColor = (rgb: string | undefined, tint: string | undefined): HexColor |
   return m && !Number(tint ?? 0) ? `#${m[1]!.toLowerCase()}` : undefined;
 };
 
-const PLAIN: Xf = { bold: false, format: 'general' };
+const PLAIN: Xf = { format: 'general', look: null };
 
 const bad = (why: string) => new ImportError('bad-xml', `xlsx: ${why}`);
 const notXlsx = (why: string) => new ImportError('not-xlsx', `xlsx: ${why}`);
@@ -130,8 +154,9 @@ function includes(bytes: Uint8Array, needle: readonly number[]): boolean {
 
 /**
  * The workbook in a .xlsx file, in the shape `toXlsx` writes, so writing and reading back gives the
- * same values, formats, merges, outline levels, column widths, frozen panes, PNG images, and notes. Text from cells
- * comes back as text, never as a formula; a formula cell gives its cached value.
+ * same values, formats, merges, outline levels, column widths, frozen panes, filters, lists, print settings, PNG images,
+ * and notes, and with `full` the formulas and every style. Text from cells comes back as text, never as a formula; a
+ * formula cell gives its cached value.
  */
 export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {}): Promise<Workbook> {
   if (CFB_SIGNATURE.every((b, i) => bytes[i] === b)) {
@@ -139,6 +164,7 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
     if (includes(bytes, ENCRYPTED_PACKAGE)) throw new ImportError('encrypted', 'xlsx: the workbook is password protected');
     throw notXlsx('an OLE compound file, such as a legacy .xls workbook');
   }
+  const { full = false } = options;
   const archive = openZip(bytes, options);
   const part = async (path: string): Promise<string | undefined> => {
     const data = await archive.read(path);
@@ -154,16 +180,17 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
   const workbookRels = await relationships(part, workbookPath);
   const target = (type: string) => [...workbookRels.values()].find((r) => r.type.endsWith(type))?.target;
 
-  const { sheets: sheetList, date1904 } = parseWorkbook(workbookXml);
+  const { sheets: sheetList, date1904, titles } = parseWorkbook(workbookXml);
   const stringsPath = target('/sharedStrings');
   const strings = stringsPath ? parseSharedStrings((await part(stringsPath)) ?? '') : [];
   const stylesPath = target('/styles');
-  const xfs = stylesPath ? parseStyles((await part(stylesPath)) ?? '') : [];
+  const xfs = stylesPath ? parseStyles((await part(stylesPath)) ?? '', full) : [];
 
   const maxCells = options.maxCells ?? 2 ** 21;
   const budget = { cells: maxCells, max: maxCells };
   const sheets: Sheet[] = [];
-  for (const { name, id } of sheetList) {
+  const sources: (readonly ListSource[])[] = [];
+  for (const [i, { name, id }] of sheetList.entries()) {
     const rel = workbookRels.get(id);
     if (!rel?.type.endsWith('/worksheet')) continue;
     const head = await archive.head(rel.target, HEAD_BYTES);
@@ -171,15 +198,77 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
     if (range && range.rows * range.width > budget.cells) throw overCells(maxCells, name, range.top + Math.floor(budget.cells / range.width) + 1);
     const xml = await part(rel.target);
     if (xml === undefined) throw notXlsx(`sheet "${name}" has no part ${rel.target}`);
-    const sheet = parseWorksheet(name, xml, { strings, xfs, date1904, budget });
+    const { sheet, lists } = parseWorksheet(name, xml, { strings, xfs, date1904, full, budget });
     const parts = [...(await relationships(part, rel.target)).values()];
     const drawing = parts.find((r) => r.type.endsWith('/drawing'))?.target;
     const comments = parts.find((r) => r.type.endsWith('/comments'))?.target;
     const images = drawing ? await readImages(drawing, part, (path) => archive.read(path)) : [];
     const rows = comments ? withNotes(sheet, (await part(comments)) ?? '', budget) : sheet.rows;
-    sheets.push({ ...sheet, rows, ...(images.length && { images }) });
+    const print = kept<SheetPrint>({ ...sheet.print, titles: titles.get(i) });
+    sheets.push({ ...sheet, rows, ...(images.length && { images }), ...(print && { print }) });
+    sources.push(lists);
   }
-  return { sheets };
+  // A list may be the cells of a sheet further on, so the lists are read last.
+  const byName = new Map(sheets.map((s) => [s.name.toLowerCase(), s]));
+  const own = sheetList.find((s) => s.hidden && s.name === LISTS_SHEET);
+  const read = new Map<string, readonly (string | number)[]>();
+  return {
+    sheets: sheets.flatMap((sheet, i) => {
+      if (own && sheet.name === LISTS_SHEET) return [];
+      const validations = sources[i]!.flatMap(({ formula, ranges }): ListValidation[] => {
+        // Many validations may name one long list. Each list read counts like the cells it repeats.
+        const key = `${formula[0] === '"' || formula.includes('!') ? '' : i}|${formula}`;
+        let list = read.get(key);
+        if (!list) {
+          read.set(key, (list = listOf(formula, sheet, byName)));
+          budget.cells -= list.length;
+          if (budget.cells < 0) throw new ImportError('max-cells', `xlsx: the lists of sheet "${sheet.name}" pass maxCells (${maxCells}); pass a larger maxCells to read it`);
+        }
+        const values = list;
+        return values.length ? ranges.map((range) => ({ ...range, list: values })) : [];
+      });
+      return [validations.length ? { ...sheet, validations } : sheet];
+    }),
+  };
+}
+
+/** `rangeRef`, or null for text that is no range: a filter or a list this does not read is no reason to refuse the file. */
+function rangeOf(text: string): SheetRange | null {
+  try {
+    return rangeRef(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Excel shows no more values of a list than this. */
+const MAX_LIST = 32_767;
+
+interface ListSource {
+  readonly formula: string;
+  readonly ranges: readonly SheetRange[];
+}
+
+/** The values a list validation of `sheet` offers: those in its quotes, or of the cells it names. None for a name or a function. */
+function listOf(formula: string, sheet: Sheet, sheets: ReadonlyMap<string, Sheet>): (string | number)[] {
+  const quoted = /^"(.*)"$/s.exec(formula.trim());
+  if (quoted) {
+    // Excel takes a number in the quotes for the number.
+    return quoted[1]!.replaceAll('""', '"').split(',').flatMap((v) => { const t = v.trim(); return t === '' ? [] : [String(Number(t)) === t ? Number(t) : t]; });
+  }
+  const m = /^(?:(?:'((?:[^']|'')+)'|([^'!:]+))!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)$/.exec(formula.trim());
+  const name = m?.[1]?.replaceAll("''", "'") ?? m?.[2];
+  const from = m && (name === undefined ? sheet : sheets.get(name.toLowerCase()));
+  if (!from) return [];
+  const range = rangeOf(m[3]!.replaceAll('$', ''));
+  if (!range || range.rows * range.cols > MAX_LIST) return [];
+  const { row, col, rows, cols } = range;
+  return from.rows.slice(row, row + rows).flatMap((r) =>
+    ('cells' in r ? r.cells : r).slice(col, col + cols).flatMap((cell) => {
+      const v = isStyled(cell) ? cell.value : cell;
+      return typeof v === 'number' || (typeof v === 'string' && v !== '') ? [v] : [];
+    }),
+  );
 }
 
 /**
@@ -348,16 +437,41 @@ function resolve(dir: string, target: string): string | null {
   return segments.join('/');
 }
 
-function parseWorkbook(xml: string): { sheets: { name: string; id: string }[]; date1904: boolean } {
-  const sheets: { name: string; id: string }[] = [];
+interface SheetEntry {
+  readonly name: string;
+  readonly id: string;
+  readonly hidden: boolean;
+}
+
+function parseWorkbook(xml: string): { sheets: SheetEntry[]; date1904: boolean; titles: Map<number, { rows?: number; cols?: number }> } {
+  const sheets: SheetEntry[] = [];
+  /** By the sheet's place in the workbook. */
+  const titles = new Map<number, { rows?: number; cols?: number }>();
+  let titled = -1;
+  let text = '';
   let date1904 = false;
   const scanner = new XmlScanner(xml);
   for (let token = scanner.next(); token !== 'end'; token = scanner.next()) {
+    if (token === 'text') {
+      if (titled >= 0) text += scanner.text;
+      continue;
+    }
+    if (scanner.name === 'definedName') {
+      if (token === 'open') [titled, text] = [scanner.attr('name') === '_xlnm.Print_Titles' ? Number(scanner.attr('localSheetId') ?? -1) : -1, ''];
+      else if (titled >= 0) {
+        // Titles that start further in have no place in `SheetPrint`.
+        const rows = /!\$1:\$(\d+)(?:,|$)/.exec(text);
+        const cols = /!\$A:\$([A-Z]{1,3})(?:,|$)/.exec(text);
+        if (rows || cols) titles.set(titled, { ...(rows && { rows: Number(rows[1]) }), ...(cols && { cols: rangeOf(`A1:${cols[1]}1`)?.cols ?? 0 }) });
+        titled = -1;
+      }
+      continue;
+    }
     if (token !== 'open') continue;
     if (scanner.name === 'workbookPr') date1904 = flag(scanner.attr('date1904'));
-    else if (scanner.name === 'sheet') sheets.push({ name: unescapeOoxml(scanner.attr('name') ?? ''), id: scanner.attr('id') ?? '' });
+    else if (scanner.name === 'sheet') sheets.push({ name: unescapeOoxml(scanner.attr('name') ?? ''), id: scanner.attr('id') ?? '', hidden: scanner.attr('state') === 'hidden' });
   }
-  return { sheets, date1904 };
+  return { sheets, date1904, titles };
 }
 
 /**
@@ -387,41 +501,79 @@ function parseSharedStrings(xml: string): string[] {
   return strings;
 }
 
-function parseStyles(xml: string): Xf[] {
+function parseStyles(xml: string, full: boolean): Xf[] {
   const codes = new Map<number, string>();
-  const fonts: { bold: boolean; color?: HexColor | undefined }[] = [];
+  const fonts: { bold: boolean; italic?: boolean; color?: HexColor | undefined }[] = [];
   const fills: (HexColor | undefined)[] = [];
   let solid = false;
-  const xfs: Xf[] = [];
-  const raw: { numFmtId: number; fontId: number; fillId: number }[] = [];
+  const borders: { -readonly [K in keyof CellBorder]: CellBorder[K] }[] = [];
+  let side: keyof CellBorder | undefined;
+  const raw: { numFmtId: number; fontId: number; fillId: number; borderId: number; align?: CellStyle['align']; verticalAlign?: CellStyle['verticalAlign']; wrap?: boolean }[] = [];
   let section = '';
   const scanner = new XmlScanner(xml);
   for (let token = scanner.next(); token !== 'end'; token = scanner.next()) {
     if (token === 'close' && scanner.name === section) section = '';
     if (token !== 'open') continue;
     const name = scanner.name;
-    if (name === 'numFmts' || name === 'fonts' || name === 'fills' || name === 'cellXfs') section = name;
+    if (name === 'numFmts' || name === 'fonts' || name === 'fills' || name === 'borders' || name === 'cellXfs') section = name;
     else if (section === 'numFmts' && name === 'numFmt') codes.set(nonNegative(scanner.attr('numFmtId'), 'numFmtId'), scanner.attr('formatCode') ?? '');
     else if (section === 'fonts' && name === 'font') fonts.push({ bold: false });
     else if (section === 'fonts' && name === 'b' && fonts.length) fonts.at(-1)!.bold = scanner.attr('val') === undefined || flag(scanner.attr('val'));
+    else if (section === 'fonts' && name === 'i' && fonts.length) fonts.at(-1)!.italic = scanner.attr('val') === undefined || flag(scanner.attr('val'));
     else if (section === 'fonts' && name === 'color' && fonts.length) fonts.at(-1)!.color = hexColor(scanner.attr('rgb'), scanner.attr('tint'));
     else if (section === 'fills' && name === 'fill') fills.push(undefined);
     else if (section === 'fills' && name === 'patternFill') solid = scanner.attr('patternType') === 'solid';
     else if (section === 'fills' && name === 'fgColor' && solid && fills.length) fills[fills.length - 1] = hexColor(scanner.attr('rgb'), scanner.attr('tint'));
-    else if (section === 'cellXfs' && name === 'xf') {
+    else if (section === 'borders' && name === 'border') borders.push({});
+    else if (section === 'borders' && scanner.parent === 'border' && borders.length) {
+      // `start` and `end` are the names of the strict form of the format.
+      side = known(['left', 'right', 'top', 'bottom'], name === 'start' ? 'left' : name === 'end' ? 'right' : name);
+      const style = known(BORDER_STYLES, scanner.attr('style'));
+      if (side && style) borders.at(-1)![side] = { style };
+      else side = undefined;
+    } else if (section === 'borders' && name === 'color' && side) {
+      const color = hexColor(scanner.attr('rgb'), scanner.attr('tint'));
+      if (color) borders.at(-1)![side] = { ...(borders.at(-1)![side] as BorderLine), color };
+    } else if (section === 'cellXfs' && name === 'alignment' && raw.length) {
+      Object.assign(raw.at(-1)!, { align: known(ALIGNS, scanner.attr('horizontal')), verticalAlign: known(VERTICAL_ALIGNS, scanner.attr('vertical')), wrap: flag(scanner.attr('wrapText')) });
+    } else if (section === 'cellXfs' && name === 'xf') {
       raw.push({
         numFmtId: nonNegative(scanner.attr('numFmtId') ?? '0', 'numFmtId'),
         fontId: nonNegative(scanner.attr('fontId') ?? '0', 'fontId'),
         fillId: nonNegative(scanner.attr('fillId') ?? '0', 'fillId'),
+        borderId: nonNegative(scanner.attr('borderId') ?? '0', 'borderId'),
       });
     }
   }
-  for (const { numFmtId, fontId, fillId } of raw) {
+  return raw.map(({ numFmtId, fontId, fillId, borderId, align, verticalAlign, wrap }) => {
     const code = codes.get(numFmtId);
     const font = fonts[fontId];
-    xfs.push({ bold: font?.bold ?? false, format: code === undefined ? builtinFormat(numFmtId) : customFormat(code), fill: fills[fillId], color: font?.color });
-  }
-  return xfs;
+    return {
+      format: code === undefined ? builtinFormat(numFmtId) : customFormat(code),
+      look: kept<Omit<CellStyle, 'format'>>({
+        bold: font?.bold,
+        fill: fills[fillId],
+        color: font?.color,
+        ...(full && {
+          italic: font?.italic,
+          // A code `format` has a name for is that name.
+          formatCode: code === undefined || code === '' || CODES.has(code.toLowerCase()) ? undefined : code,
+          border: (borders[borderId] && kept<CellBorder>(borders[borderId])) ?? undefined,
+          align,
+          verticalAlign,
+          wrap,
+        }),
+      }),
+    };
+  });
+}
+
+/** An A1 range, whichever pair of opposite corners it names first. */
+function rangeRef(text: string): SheetRange {
+  const [from, to = from] = text.split(':') as [string, string?];
+  const [ra, ca] = cellRef(from);
+  const [rb, cb] = cellRef(to);
+  return { row: Math.min(ra, rb), col: Math.min(ca, cb), rows: Math.abs(rb - ra) + 1, cols: Math.abs(cb - ca) + 1 };
 }
 
 /** Zero-based row and column of an A1 reference. */
@@ -439,6 +591,7 @@ interface SheetContext {
   readonly strings: readonly string[];
   readonly xfs: readonly Xf[];
   readonly date1904: boolean;
+  readonly full: boolean;
   readonly budget: { cells: number; readonly max: number };
 }
 
@@ -450,7 +603,7 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(T00:00(:00(\.0+)?)?Z?)?$/;
  * flag or an error may carry XML whitespace around it, and an empty one carries no value at all; only the text of a
  * string cell keeps its spaces.
  */
-function cellOf(type: string, text: string | null, xf: Xf, ctx: SheetContext): Cell {
+function cellOf(type: string, text: string | null, formula: string | null, xf: Xf, ctx: SheetContext): Cell {
   const raw = text === null || type === 'str' || type === 'inlineStr' ? text : text.trim() || null;
   let value: CellValue = null;
   let format = xf.format;
@@ -474,18 +627,22 @@ function cellOf(type: string, text: string | null, xf: Xf, ctx: SheetContext): C
     } else throw bad(`unknown cell type ${JSON.stringify(type)}`);
   }
   if (format === 'date' && typeof value === 'object' && value !== null) format = 'general';
-  const style: { bold?: boolean; format?: NumberFormat; fill?: HexColor; color?: HexColor } = {};
-  if (xf.bold) style.bold = true;
-  if (format !== 'general') style.format = format;
-  if (xf.fill) style.fill = xf.fill;
-  if (xf.color) style.color = xf.color;
-  return style.bold || style.format || style.fill || style.color ? { value, style: style as CellStyle } : value;
+  let { look } = xf;
+  // A text with a line break always wraps, so its style does not say so.
+  if (look?.wrap && typeof value === 'string' && value.includes('\n')) look = kept<CellStyle>({ ...look, wrap: undefined });
+  if (!look && format === 'general' && !formula) return value;
+  return { value, ...((look || format !== 'general') && { style: { ...look, ...(format !== 'general' && { format }) } }), ...(formula && { formula }) };
 }
 
-function parseWorksheet(name: string, xml: string, ctx: SheetContext): Sheet {
+function parseWorksheet(name: string, xml: string, ctx: SheetContext): { readonly sheet: Sheet; readonly lists: readonly ListSource[] } {
   const rows: Row[] = [];
   const merges: MergeRange[] = [];
   const columns: Column[] = [];
+  const lists: ListSource[] = [];
+  let autoFilter: SheetRange | undefined;
+  let fitted = false;
+  let margins: SheetPrint['margins'];
+  let setup: SheetPrint = {};
   let freeze: { rows?: number; cols?: number } | undefined;
   let summaryAbove = false;
   let row = -1;
@@ -505,6 +662,37 @@ function parseWorksheet(name: string, xml: string, ctx: SheetContext): Sheet {
       case 'outlinePr':
         summaryAbove = scanner.attr('summaryBelow') === '0' || scanner.attr('summaryBelow') === 'false';
         break;
+      case 'pageSetUpPr':
+        fitted = flag(scanner.attr('fitToPage'));
+        break;
+      // The filter of a saved view of the sheet is not the sheet's.
+      case 'autoFilter':
+        if (scanner.parent === 'worksheet') autoFilter = rangeOf(scanner.attr('ref') ?? '') ?? undefined;
+        break;
+      case 'dataValidation': {
+        const ranges = scanner.attr('type') === 'list' ? (scanner.attr('sqref') ?? '').trim().split(/\s+/).flatMap((ref) => rangeOf(ref) ?? []) : [];
+        const formula = readText(scanner, 'dataValidation', 'formula1');
+        if (ranges.length) lists.push({ formula: unescapeOoxml(formula), ranges });
+        break;
+      }
+      case 'pageMargins': {
+        if (scanner.parent !== 'worksheet') break;
+        const [left, right, top, bottom] = (['left', 'right', 'top', 'bottom'] as const).map((side) => Number(scanner.attr(side) ?? NaN)) as [number, number, number, number];
+        if ([left, right, top, bottom].every((m) => m >= 0)) margins = { left, right, top, bottom };
+        break;
+      }
+      case 'pageSetup': {
+        if (scanner.parent !== 'worksheet') break;
+        const paper = Number(scanner.attr('paperSize'));
+        const pages = (name: string): number => { const n = Number(scanner.attr(name) ?? 1); return Number.isInteger(n) && n > 0 ? n : 0; };
+        const [width, height] = [pages('fitToWidth'), pages('fitToHeight')];
+        setup = kept<SheetPrint>({
+          size: (Object.keys(PAPER) as NonNullable<SheetPrint['size']>[]).find((k) => PAPER[k] === paper),
+          orientation: known(['portrait', 'landscape'] as const, scanner.attr('orientation')),
+          fit: fitted && { ...(width && { width }), ...(height && { height }) },
+        }) ?? {};
+        break;
+      }
       case 'pane': {
         const state = scanner.attr('state');
         if (freeze === undefined && (state === 'frozen' || state === 'frozenSplit')) {
@@ -557,8 +745,8 @@ function parseWorksheet(name: string, xml: string, ctx: SheetContext): Sheet {
         const s = scanner.attr('s');
         const xf = s === undefined ? PLAIN : ctx.xfs[nonNegative(s, 'style index')];
         if (xf === undefined) throw bad(`style ${s} does not exist`);
-        const raw = readCellContent(scanner);
-        const cell = cellOf(type, raw, xf, ctx);
+        const { raw, formula } = readCellContent(scanner);
+        const cell = cellOf(type, raw, ctx.full ? formula : null, xf, ctx);
         if (cell === null) break;
         ctx.budget.cells -= col + 1 - cells.length;
         if (ctx.budget.cells < 0) throw overCells(ctx.budget.max, name, row + 1);
@@ -567,37 +755,60 @@ function parseWorksheet(name: string, xml: string, ctx: SheetContext): Sheet {
         break;
       }
       case 'mergeCell': {
-        const [from, to = from] = (scanner.attr('ref') ?? '').split(':') as [string, string?];
-        const [ra, ca] = cellRef(from);
-        const [rb, cb] = cellRef(to);
-        const [r0, r1, c0, c1] = [Math.min(ra, rb), Math.max(ra, rb), Math.min(ca, cb), Math.max(ca, cb)];
-        if (r1 > r0 || c1 > c0) merges.push({ row: r0, col: c0, rows: r1 - r0 + 1, cols: c1 - c0 + 1 });
+        const merge = rangeRef(scanner.attr('ref') ?? '');
+        if (merge.rows > 1 || merge.cols > 1) merges.push(merge);
         break;
       }
     }
   }
   while (Array.isArray(rows.at(-1)) && (rows.at(-1) as Cell[]).length === 0) rows.pop();
-  return {
+  // Margins every file has say nothing about how this one was set up.
+  const usual = margins && margins.left === 0.7 && margins.right === 0.7 && margins.top === 0.75 && margins.bottom === 0.75;
+  const print = kept<SheetPrint>({ ...setup, margins: usual ? undefined : margins });
+  const sheet = {
     name,
     rows,
     ...(columns.length ? { columns } : {}),
     ...(freeze && (freeze.rows || freeze.cols) ? { freeze } : {}),
     ...(merges.length ? { merges } : {}),
+    ...(autoFilter && { autoFilter }),
+    ...(print && { print }),
   };
+  return { sheet, lists };
 }
 
-/** The `<v>` text or inline string of the `<c>` just opened, consuming through its `</c>`; null when it has neither. */
-function readCellContent(scanner: XmlScanner): string | null {
+/** The text of the child `tag` of the `parent` just opened, consuming through the end of `parent`. */
+function readText(scanner: XmlScanner, parent: string, tag: string): string {
+  let text = '';
+  let inside = false;
+  for (let token = scanner.next(); ; token = scanner.next()) {
+    if (token === 'end') throw bad(`<${parent}> is never closed`);
+    if (token === 'text') {
+      if (inside) text += scanner.text;
+    } else if (scanner.name === tag) inside = token === 'open';
+    else if (token === 'close' && scanner.name === parent) return text;
+  }
+}
+
+/**
+ * The `<v>` text or inline string of the `<c>` just opened, null when it has neither, and its formula, consuming through
+ * its `</c>`. An array formula, a data table, and a cell that only points at a formula it shares have no formula here.
+ */
+function readCellContent(scanner: XmlScanner): { readonly raw: string | null; readonly formula: string | null } {
   let raw: string | null = null;
+  let formula = '';
   let inV = false;
+  let inF = false;
   for (let token = scanner.next(); ; token = scanner.next()) {
     if (token === 'end') throw bad('<c> is never closed');
     if (token === 'text') {
       if (inV) raw = (raw ?? '') + scanner.text;
+      else if (inF) formula += scanner.text;
     } else if (scanner.name === 'v') {
       inV = token === 'open';
       if (inV) raw ??= '';
-    } else if (token === 'open' && scanner.name === 'is') raw = readStringItem(scanner, 'is');
-    else if (token === 'close' && scanner.name === 'c') return raw;
+    } else if (scanner.name === 'f') inF = token === 'open' && ['normal', 'shared', undefined].includes(scanner.attr('t'));
+    else if (token === 'open' && scanner.name === 'is') raw = readStringItem(scanner, 'is');
+    else if (token === 'close' && scanner.name === 'c') return { raw, formula: unescapeOoxml(formula) || null };
   }
 }
