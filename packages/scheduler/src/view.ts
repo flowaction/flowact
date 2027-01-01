@@ -2005,6 +2005,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     for (let d = from; d < to; d++) fill(d, layout);
     // The row header stretches the all-day row, so every column has its height whichever is drawn.
     allHead.style.height = `${Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * laneH + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2}px`;
+    // A slot or an event focused under the sticky day names and all-day row scrolls out below them.
+    grid.style.scrollPaddingBlockStart = `${head.offsetHeight}px`;
     dayRows = [{ first: range.from, cells: allCells, top: 1 }];
     placeTabStop(grid, range.from);
     grid.tabIndex = grid.querySelector('[data-nav][tabindex="0"]') ? -1 : 0;
@@ -2983,8 +2985,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.firstElementChild?.setAttribute('role', 'rowgroup');
     grid.prepend(head);
     grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
-    // A target focused under the sticky row headers scrolls out beside them.
+    // A target focused under the sticky row headers or the sticky scale scrolls out beside them.
     grid.style.scrollPaddingInlineStart = `${NAME_PX}px`;
+    grid.style.scrollPaddingBlockStart = `${TICKS_PX}px`;
     grid.setAttribute('aria-labelledby', titleEl.id);
     grid.setAttribute('aria-describedby', help.id);
     grid.setAttribute('aria-rowcount', String(rows.length + 1));

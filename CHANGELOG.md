@@ -14,6 +14,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/graph`](packages/graph/README.md#the-view-as-data): The view is data an app can save. `view` and `setView` show a zoom and a place, `getView` reads them, and `onViewChange` reports what changes them. `fit(ids)` fits chosen nodes, and `scrollToNode` and `focusNode` bring one into view.
 - [`flowact/graph`](packages/graph/README.md#selecting-several-nodes): `boxSelection` lets a person select nodes by drawing a box with a mouse or a finger, or with Ctrl/Cmd+A. A move of a selected node now moves every selected node, as one undo step.
 - [`flowact/graph`](packages/graph/README.md#showing-some-of-the-nodes): `filter` and `setFilter` show only the nodes a rule keeps, and the links between them.
+- [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
 
 ## 0.4.0 (2026-12-31)
 
