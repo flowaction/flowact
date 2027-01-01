@@ -748,7 +748,8 @@ dialog.fs-sched-dialog:not([open]){display:none}
 .fs-sched-actions>.fs-sched-delete{margin-inline-end:auto;--_fg:color-mix(in oklab,var(--fs-danger,#b91c1c) 80%,var(--fs-fg,#000))}
 .fs-sched-overflow{position:absolute;box-sizing:border-box;margin:0;padding:0 2px;border:0;border-radius:var(--fs-radius-event,3px);background:color-mix(in srgb,var(--fs-sched-ev-line) var(--fs-event-mix,16%),var(--fs-sched-ev));color:var(--fs-sched-ev-fg);font:inherit;font-size:12px;font-weight:600;line-height:${EVENT_LINE_PX}px;text-align:center;overflow:hidden;cursor:pointer;z-index:1}
 .fs-sched-overflow:focus-visible,.fs-sched-pop button:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-sched-ev-line));outline-offset:var(--fs-focus-offset,1px);z-index:2}
-.fs-sched-col>*{scroll-margin-block-start:var(--fs-sched-headh,0px)}
+.fs-sched-col>*,.fs-sched-lane>*{scroll-margin-block-start:var(--fs-sched-headh,0px)}
+.fs-sched-lane>*{scroll-margin-inline-start:var(--fs-sched-lead,0px)}
 .fs-sched-slot{position:absolute;inset-inline:0 2px;box-sizing:border-box;margin:0;padding:0;border:2px solid var(--fs-time-drop,var(--fs-sched-ev-line));border-radius:var(--fs-radius-sm,3px);background:color-mix(in srgb,var(--fs-time-drop,var(--fs-sched-ev-line)) 8%,transparent);opacity:0;pointer-events:none;z-index:2}
 .fs-sched-slot:focus{opacity:1;outline:none}
 .fs-sched-pop button{display:block;width:100%;padding:4px 8px;border:0;border-radius:var(--fs-radius-item,2px);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
@@ -3201,9 +3202,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.firstElementChild?.setAttribute('role', 'rowgroup');
     grid.prepend(head);
     grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
-    // A target focused under the sticky row headers or the sticky scale scrolls out beside them.
-    grid.style.scrollPaddingInlineStart = `${tl.lead}px`;
-    grid.style.scrollPaddingBlockStart = `${headPx}px`;
+    // A target focused under the sticky row headers or the sticky scale scrolls out beside them. A margin on the targets
+    // and not a padding on the grid: a fold button is in the sticky part, and a padding scrolls the grid to its start.
+    grid.style.setProperty('--fs-sched-headh', `${headPx}px`);
     grid.setAttribute('aria-labelledby', titleEl.id);
     grid.setAttribute('aria-describedby', help.id);
     grid.setAttribute('aria-rowcount', String(rows.length + 1));
