@@ -120,6 +120,19 @@ test('a month draws every occurrence, shades time off, folds a group into totals
   await tab.close();
 });
 
+test('a press on a fold button leaves a month where it is scrolled', { skip }, async () => {
+  const tab = await open('scheduler.html?events=40&resources=12&teams=2&view=resource-month');
+  const left = () => tab.evaluate(() => document.querySelector('.fs-sched-main [role=treegrid]').scrollLeft);
+  await tab.evaluate(() => void (document.querySelector('.fs-sched-main [role=treegrid]').scrollLeft = 300));
+  await frames(tab);
+  const from = await left();
+  assert.ok(from > 0);
+  await tab.click('.fs-sched-fold');
+  await frames(tab);
+  assert.equal(await left(), from);
+  await tab.close();
+});
+
 test('cells of six hours: a short bar moves, not resizes, by a touch drag in its middle', { skip }, async (t) => {
   if (!cdpGate(t)) return;
   const tab = await open('scheduler.html?events=40&resources=6&view=resource-period&cells=10,hour,6');

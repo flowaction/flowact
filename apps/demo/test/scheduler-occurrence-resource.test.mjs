@@ -79,7 +79,7 @@ test('keys: Down goes to the next resource, and "all events" gives the series th
   const tab = await open('resource-week');
   await tab.focus(sel(second, 1));
   await tab.keyboard.press('Enter');
-  const live = () => tab.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((e) => e.textContent).join(' '));
+  const live = () => tab.evaluate(() => document.querySelector('.fs-sched [role=status]').textContent);
   await frames(tab);
   assert.match(await live(), /up and down arrows move to another resource/);
   await tab.keyboard.press('ArrowDown');
