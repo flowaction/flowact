@@ -8,9 +8,7 @@ When a vulnerability is fixed, a GitHub security advisory is published on the sa
 
 ## Supported versions
 
-While flowact is at 0.x, only the latest published minor version receives security fixes.
-
-From 1.0.0 on, the latest major version receives them, and the major version before it does too for 12 months from the day the new one is published.
+The latest major version receives security fixes, and the major version before it does too for 12 months from the day the new one is published. The 0.x versions receive none: 1.0 takes their place without a breaking change from 0.5 on.
 
 ## What the packages do not do
 

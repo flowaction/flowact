@@ -14,10 +14,9 @@
 ## Versioning
 
 - The library installs as one package with one version, `flowact`. The `@flowact/*` packages in this repository are its parts and share that version.
-- While the version is 0.x, a minor release (0.1 to 0.2) may break something and a patch release (0.1.0 to 0.1.1) only fixes. `^0.1.0` and `~0.1.0` both stay within 0.1.x.
-- `1.0.0` comes when the public API is declared stable. From then on, only a major release breaks.
+- The public API is stable from `1.0.0` on. A major release (1 to 2) may break something, a minor release (1.0 to 1.1) only adds, and a patch release (1.0.0 to 1.0.1) only fixes. `^1.0.0` takes the last two.
 - The public API is every entry of the package except the [internal ones](#internal-entries). It is recorded in `api/*.api.md` and checked by `node tools/check-api.mjs`. The [changelog](../CHANGELOG.md) lists what each version changes. [Migrating to 0.5](migration-0.5.md) lists the names 0.5.0 replaced.
-- The lowest framework version rises only in a minor release while the version is 0.x. The highest rises only in a release that was built and run against that major, and a published range is never narrowed: that breaks installs it already allowed.
+- The lowest framework version rises only in a major release. The highest rises only in a release that was built and run against that major, and a published range is never narrowed: that breaks installs it already allowed.
 
 ## Internal entries
 
