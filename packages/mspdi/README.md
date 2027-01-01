@@ -296,7 +296,7 @@ try {
     const { calendar, calendars } = mspdiCalendars(file);
     createGantt(el, { store: tasks, fields, calendar, calendars, summaryDates: 'stored', columns: [{ id: 'start', header: 'Start', time: fields.start }] });
   }
-  for (const { line, message } of xer.problems) console.warn(line, message); // rows read in part or left out
+  for (const { line, message } of xer.problems) console.warn(line, message); // rows and cells read in part or left out
   for (const { table, rows, fields } of xer.unread) console.warn(table, rows, fields); // tables and columns not read
 } catch (error) {
   if (error instanceof XerError) console.error(error.line, error.message); // the line that is broken
@@ -325,13 +325,32 @@ The dates are those the file holds, and nothing is scheduled while it is read. A
 
 Bytes are read as UTF-8 or UTF-16, and as Windows-1252 where they are neither. The file does not name its encoding, so pass `{ encoding: 'windows-1251' }` or another [encoding name](https://encoding.spec.whatwg.org/#names-and-labels) where names come out wrong. `encoding` in the result says which one was used. Numbers can have a point or a comma as their decimal sign, and dates are `YYYY-MM-DD` with or without a time.
 
+One fault does not cost the plan. What the plan can do without is left out and reported in `problems`, with its line, and the rest is read:
+
+| In the file | What is read |
+|---|---|
+| A `clndr_id` of a project or an activity that the file does not hold | The default calendar. A resource gets no calendar, and a calendar whose base is missing, or leads back to it, has no base |
+| A `parent_wbs_id` or a `wbs_id` outside the project | The row or the activity at the top level. The parent of the project's own WBS row is always outside, and is not reported |
+| A link, an assignment, a rate, a WBS row, or a schedule option that names a project, an activity, or a resource that the file does not hold | Nothing of that row |
+| A baseline project that the file does not hold | The plan without that baseline |
+| A quantity, a rate, a percentage, a lag, hours per day or week, or a date beside those of the activity, that cannot be read or is out of range, such as a percentage over 100 or a quantity below 0 | The row as if the cell were empty |
+| A code that is not known, such as a new activity type | The row as if the cell were empty. A link with such a type is left out |
+| A broken calendar that nothing uses | Nothing of that calendar |
+| A row with fewer cells than columns | The row, with the rest empty. Empty cells past the last column are dropped without a report |
+| A name over 512 characters, or with a character XML cannot hold | The name cut, or without the character |
+| Lines after `%E` | Nothing of them |
+
+`readXer` throws only where the plan would be wrong without what is broken:
+
 | Case | Error |
 |---|---|
 | The text does not start with `ERMHDR` | `XerError('not-xer')` |
-| The bytes are not in the encoding given | `XerError('bad-encoding')` |
-| A row with more cells than columns, a line with an unknown mark, a number, date, or calendar that cannot be read, a record number used twice, an activity without its project, a WBS row above itself, or no `%E` line at the end | `XerError('bad-line')` |
+| The bytes are not in the encoding given, or `encoding` is no encoding name | `XerError('bad-encoding')` |
+| A row with a value past the last column, a line with an unknown mark, a start, a finish, or a length of an activity that cannot be read, a broken calendar that is in use, the number of a project, calendar, WBS row, activity, or resource missing or used twice, an activity without its project, a WBS row above itself, or no `%E` line at the end | `XerError('bad-line')` |
 
 Each has `line`, from 1, and the message names the line, the table, and the column. Broken lines in tables that are not read do not stop the reader.
+
+Names come out as the file has them, also one that begins with `=`, `+`, `-`, or `@`, which a spreadsheet can take for a formula. The sheet of a Grid carries them on unchanged, and the writers of `flowact/export` make them safe: `toCsv` puts a `'` before such a text unless `escapeFormulas` is `false`, and `toXlsx` writes every text as text. An app that writes its own CSV has to do the same.
 
 ## P6 path
 
