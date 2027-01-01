@@ -2,11 +2,13 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities through GitHub private vulnerability reporting: open the repository's Security tab and choose "Report a vulnerability". Do not open a public issue or pull request for a vulnerability. There is no separate security email address, and no response time is promised yet.
+Report vulnerabilities through GitHub private vulnerability reporting: open the repository's Security tab and choose "Report a vulnerability". Do not open a public issue or pull request for a vulnerability. There is no separate security email address. You get a first answer within 5 business days.
 
 ## Supported versions
 
 While flowact is at 0.x, only the latest published minor version receives security fixes.
+
+From 1.0.0 on, the latest major version receives them, and the major version before it does too for 12 months from the day the new one is published.
 
 ## What the packages do not do
 
