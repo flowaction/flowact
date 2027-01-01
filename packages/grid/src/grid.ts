@@ -4508,6 +4508,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const wideLay = (): Layout<R> => (lay.folded.length ? layoutOf(defs, state.columns, treeId()) : lay);
   const sheetView = (): SheetView<R> => ({
     name: options.label ?? msgs.sheet,
+    layout: wideLay(),
     shown: wideLay().cols.flatMap((c) => (TOOLS.has(c.id) ? [] : [c.id])),
     column(id) {
       const col = TOOLS.has(id) ? undefined : defs.find((c) => c.id === id);

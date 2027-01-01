@@ -817,7 +817,7 @@ A page counts the outermost rows: records, the groups of the first level, or the
 - The arrow keys cross it in one step. Up and down come out of it in the column they came from.
 - A cell is selected when its own column is. A range that starts or ends on a wide cell takes in every column under it. A copy writes its text once and leaves the cells it covers empty.
 - A screen reader hears how many columns the cell covers (`aria-colspan`).
-- `gridSheet` merges the cells of the sheet, and `gridScene` and the first HTML draw one cell.
+- `gridSheet` merges the cells of the sheet, and `gridScene` and the first HTML draw one cell. With `columns` of its own a sheet still covers only what is covered on screen, and writes the value of a covered column when the column over it is not in the sheet.
 - With `merge` on the same column, equal values in rows next to each other join only when their cells cover the same columns. They stand as one block with the text once.
 - An open editor whose cell another one comes to cover is closed and its draft given up, as when its column is hidden. `createPlainGrid` and a pivot read no `colSpan`.
 
