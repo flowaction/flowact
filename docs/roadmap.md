@@ -9,18 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.6: more building blocks
-
-| Feature | What you can do with it |
-|---|---|
-| Form state | Know what was changed and visited, reset a form, and add, remove, and reorder repeated fields, with no separate form library |
-| More charts | Draw bullet, waterfall, and sunburst charts |
-| Guided tour | Walk a user through a screen step by step |
-| Table of contents | Follow the headings of a long page |
-| Floating panel | Keep a movable, resizable panel over the page |
-| Shared helpers | Use the helpers behind the components in your own: shortcuts, clipboard, element size, open and closed state. Each framework gets them in its own form |
-| First view from the server | Send the rows of a Grid or a schedule in the first HTML, before any script runs |
-
 ## 0.7: what large screens ask for
 
 | Feature | What you can do with it |
@@ -35,6 +23,7 @@ Every feature below arrives the same way as the ones you have:
 | Grid as tall as its rows | Let the page scroll, with the header staying in view |
 | Zoom to fit and your own time header | Show a whole plan at once, with fiscal years or project weeks above it |
 | Parent tasks that stay in view | Keep the parents of a long Gantt at the top while you scroll |
+| A mark on what is chosen | Tell the selected row, the open tab, and the pressed switch without color. This is the one change to the default look, and a theme token takes it back |
 | Fuller project XML | Write assignments, calendars, split parts, and baselines from your own records |
 
 ## 0.8: more ways to work

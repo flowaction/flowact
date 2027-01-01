@@ -2584,9 +2584,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
     onPresetChange?: (_: TimelinePreset) => any;
 }>, {
+    toolbar: boolean | undefined;
     undated: boolean | undefined;
     hideNonWorking: boolean;
-    toolbar: boolean | undefined;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const VirtualList: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
