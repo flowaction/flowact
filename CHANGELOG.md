@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.5.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#the-largest-members-of-a-level): a level of a pivot shows its largest or smallest members (`keep`), with the others in one line, hidden, or left out of the totals, and the header and the totals say so. It comes with `pivotEngine: gridPivotWith(gridPivotTop)`, the panel sets it with `topMembers: pivotTopSettings`, and a server gets it as data. In all four wrappers and the language packs.
 - [`flowact/grid`](packages/grid/README.md#column-groups-that-fold): with `gridPivotWith(gridPivotFolds)` the column groups of a pivot fold by a press or by keys, and the saved state has which.
