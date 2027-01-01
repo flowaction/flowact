@@ -71,12 +71,14 @@ const COMPONENTS = [
   // over several columns and the mark of a change. Each is a part that only this grid holds, and 1,370 B of it is below.
   // +270 B: what a wide cell covers is left out of a fill and of the search, and the editor of a cell that takes no
   // edit any more leaves an edited row alone. 83 B of it is below.
-  ['createGrid', 'grid', 41_265, 83_714],
+  // +109 B: the places notes on cells are called from, and their texts. The notes come with `gridNotes`.
+  ['createGrid', 'grid', 41_265, 83_823],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
   // +1,370 B: the places those parts are called from, and their texts.
-  ['createPlainGrid', 'grid', 41_265, 62_645],
+  // +93 B: the same places for notes.
+  ['createPlainGrid', 'grid', 41_265, 62_738],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -151,7 +153,8 @@ const COMPONENTS = [
   // +131 B: the rules of a link and its choosing come from the package the Scheduler shares them in.
   // +1,411 B: the plain grid's places and texts above.
   // +130 B: half of it the plain grid's part above, half from before it.
-  ['createGantt', 'gantt', 84_308, 135_035],
+  // +166 B: the plain grid's places for notes.
+  ['createGantt', 'gantt', 84_308, 135_201],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or

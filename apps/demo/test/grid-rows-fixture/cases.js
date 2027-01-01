@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
-import { createPivotPanel, gridPivot, gridScene } from '@flowact/grid';
+import { createPivotPanel, gridNotes, gridPivot, gridScene } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -293,6 +293,56 @@ export const cases = {
         ...((params.has('totals') || params.has('sticky')) && { stickyGroups: true }),
         ...(params.has('tall') && { autoHeight: true }),
         query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] },
+      },
+    };
+  },
+  /**
+   * 300 records with a note on some cells, kept in `notes` by column. Record n3 and the total of n0 are not editable.
+   * `?readonly` has no `write`, `?refuse` throws from it, `?merge` merges equal regions, and `?group` groups by region.
+   */
+  notes(params) {
+    const store = make(
+      Array.from({ length: 300 }, (_, i) => ({
+        id: `n${i}`,
+        name: `Order ${i}`,
+        region: `Region ${Math.floor(i / 5)}`,
+        qty: i,
+        notes: {
+          ...(i === 1 && { name: { text: 'Ask about\nthe delivery', author: 'Ana', at: '2026-03-02T09:30:00Z' } }),
+          ...(i === 3 && { name: { text: 'Closed order' } }),
+          ...(i % 5 === 0 && { region: { text: `Visit ${i}` } }),
+          ...(i === 0 && { total: { text: 'Checked' } }),
+        },
+      })),
+    );
+    const source = Object.assign(Object.create(store), { editable: (id) => id !== 'n3' });
+    const notes = gridNotes({
+      read: (r, column) => r.notes[column],
+      ...(!params.has('readonly') && {
+        write(r, column, note) {
+          if (params.has('refuse') && !window.allowed) throw new Error('Not today');
+          return { ...r, notes: { ...r.notes, [column]: note && { ...note, author: 'Me' } } };
+        },
+      }),
+    });
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: {
+        source,
+        zone: 'UTC',
+        label: 'Orders',
+        cellSelection: true,
+        columns: [
+          { ...id, pin: 'start' },
+          text('name', 'Name'),
+          { ...text('region', 'Region'), merge: params.has('merge'), groupable: true },
+          { ...text('qty', 'Qty'), type: 'number' },
+          { id: 'total', header: 'Total', value: (r) => r.qty * 2, type: 'number', width: 120, editable: (r) => r.id !== 'n0' },
+        ],
+        ...(params.has('group') && { query: { groupBy: [{ value: (r) => r.region }] } }),
+        notes,
       },
     };
   },
