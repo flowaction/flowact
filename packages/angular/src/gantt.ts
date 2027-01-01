@@ -87,6 +87,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() treeColumn?: string | undefined;
   @Input() headerFilters?: boolean | undefined;
   @Input() columnState?: ColumnState | undefined;
+  /** `gridCalculated()`, made once. See `GanttOptions.calculatedColumns`. A change recreates the Gantt. */
+  @Input() calculatedColumns?: GanttOptions<R, U>['calculatedColumns'];
   /** Controlled selection. See `GanttOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
   @Input() collapsed?: GanttOptions<R, U>['collapsed'];
