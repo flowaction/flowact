@@ -53,7 +53,7 @@ const helped = shallowRef<readonly string[]>([]);
             <Bubble variant="primary">Can we start with the glass earlier?</Bubble>
           </MessageContent>
         </Message>
-        <Text style="line-height: 1.8">
+        <Text as="div" style="line-height: 1.8">
           <span v-for="[text, i] in ANSWER" :key="i">
             {{ text }}{{ ' ' }}
             <Popover :title="SOURCES[i]!.title" arrow>

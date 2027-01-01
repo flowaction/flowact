@@ -100,12 +100,12 @@ export class Person {
   template: `
     <div fsStack [gap]="3" style="max-inline-size: 560px; margin-inline: auto">
       <h3 fsHeading [size]="4">Minutes of Monday</h3>
-      <p fsText>
+      <div fsText>
         <app-person id="hana" />
         opens the site at eight. The glass goes in from the west side, and
         <app-person id="kenji" />
         checks each bay before the next one starts.
-      </p>
+      </div>
       <p fsText size="sm" tone="muted">
         Rest on a name, or move to it with the Tab key.
       </p>

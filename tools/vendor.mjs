@@ -29,12 +29,12 @@ export function exportTargets(exports, sub) {
 	return [...new Set([run, ...Object.values(entry)])].map(fill);
 }
 
-const CHANGED = 'Changed by flowact: import paths.';
+const CHANGED = 'Changed by flowact: ';
 
 /** `text` with the line Apache-2.0 section 4(b) asks for at the head of a changed file. A second call adds no second line. */
-export function markChanged(text, file) {
+export function markChanged(text, file, what = 'import paths') {
 	if (text.includes(CHANGED)) return text;
-	return `${file.endsWith('.svelte') ? `<!-- ${CHANGED} -->` : `// ${CHANGED}`}\n${text}`;
+	return `${file.endsWith('.svelte') ? `<!-- ${CHANGED}${what}. -->` : `// ${CHANGED}${what}.`}\n${text}`;
 }
 
 /**

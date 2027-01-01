@@ -51,7 +51,8 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     filter: { type: Function as PropType<(record: AnyRecord) => boolean> },
     /** Orders each cell by these keys, then rank. See `KanbanOptions.sort`. A change goes through `setSort`. */
     sort: { type: Array as PropType<KanbanOptions<AnyRecord>['sort']> },
-    cardHeight: { type: Number, required: true },
+    /** px, or `'auto'` for cards as tall as their content. See `KanbanOptions.cardHeight`. A change goes through `setCardHeight`. */
+    cardHeight: { type: [Number, String] as PropType<KanbanOptions<AnyRecord>['cardHeight']>, required: true },
     laneHeight: { type: Number },
     columnWidth: { type: Number },
     label: { type: String },
@@ -153,7 +154,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     watch(() => props.lanes, (l) => engine.value?.setLanes(l ?? []));
     watch(() => props.filter, (f) => engine.value?.setFilter(f));
     watch(() => props.sort, (k) => engine.value?.setSort(k ?? null));
-    watch(() => props.cardHeight, (px) => engine.value?.setCardHeight(px));
+    watch(() => props.cardHeight, (height) => engine.value?.setCardHeight(height));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
     watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     return { engine, host, cards };

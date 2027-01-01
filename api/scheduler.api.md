@@ -180,6 +180,7 @@ export interface RangeOptions {
     readonly weekStart?: number;
     readonly agendaDays?: number;
     readonly period?: SchedulerPeriod;
+    readonly resourcePeriod?: SchedulerResourcePeriod;
     readonly calendarSystem?: string;
 }
 
@@ -378,6 +379,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly editor?: EventEditorFactory<R>;
     readonly timeEditorMessages?: Partial<TimeEditorMessages>;
     readonly eventContent?: EventContentFactory<R>;
+    readonly resourceContent?: SchedulerResourceContentFactory<U>;
     readonly tooltip?: TooltipFactory<SchedulerTooltipContext<R>>;
     readonly create?: (range: EventRange, copied?: R) => R | null;
     readonly dropIn?: (drop: DropIn) => R | null;
@@ -391,6 +393,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly weekStart?: number;
     readonly hiddenWeekdays?: readonly number[];
     readonly period?: SchedulerPeriod;
+    readonly resourcePeriod?: SchedulerResourcePeriod;
     readonly zone?: string;
     readonly now?: () => WallTime;
     readonly snapMinutes?: number;
@@ -439,12 +442,39 @@ export interface SchedulerRefusal {
     readonly kind: 'unshiftable-rule' | 'rdate';
 }
 
+export interface SchedulerResourceColumn<U> {
+    readonly header: string;
+    readonly width?: number;
+    text(resource: U): string;
+}
+
+export interface SchedulerResourceContent<U> {
+    update(ctx: SchedulerResourceContext<U>): void;
+    destroy(): void;
+}
+
+export type SchedulerResourceContentFactory<U> = (el: HTMLElement, ctx: SchedulerResourceContext<U>) => SchedulerResourceContent<U>;
+
+export interface SchedulerResourceContext<U> {
+    readonly resource: U;
+    readonly id: Id;
+    readonly surface: 'timeline' | 'units';
+}
+
+export interface SchedulerResourcePeriod {
+    readonly range: SchedulerPeriod;
+    readonly step: UnitStep;
+    readonly minCellWidth?: number;
+}
+
 export interface SchedulerResources<R, U> extends ResourceSource<U> {
     readonly records: RowSource<U> & {
         subscribe?(listener: () => void): () => void;
     };
     readonly assignments: FieldOf<R, readonly Assignment[] | undefined> | AssignmentField<R>;
     name(resource: U): string;
+    readonly columns?: readonly SchedulerResourceColumn<U>[];
+    readonly minRowHeight?: number;
     readonly calendars?: ReadonlyMap<string, WorkCalendar>;
     readonly slots?: boolean;
     readonly refuseOverlap?: boolean;
@@ -467,13 +497,18 @@ export interface SchedulerSceneEventContext<R = unknown> extends EventContentCon
 
 export interface SchedulerSceneOptions<R = unknown> extends SceneOptions {
     readonly event?: (ctx: SchedulerSceneEventContext<R>) => readonly SceneItem[];
+    readonly resource?: (ctx: SchedulerSceneResourceContext) => readonly SceneItem[];
+}
+
+export interface SchedulerSceneResourceContext<U = unknown> extends SchedulerResourceContext<U> {
+    readonly box: SchedulerSceneBox;
 }
 
 export interface SchedulerTooltipContext<R> extends EventContentContext<R> {
     readonly anchor: HTMLElement;
 }
 
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'units' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'period';
 
 export interface TimeGrid {
     readonly allDay: readonly DaySegment[];

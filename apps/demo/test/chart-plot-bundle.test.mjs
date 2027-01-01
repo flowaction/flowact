@@ -1,8 +1,8 @@
 // The plot bundle budgets: esbuild (vite's) minified ESM bundles of named exports
 // of packages/chart/src/index.ts, workspace packages resolved to their src/index.ts, gzipped with node zlib. Fails when
-// `createPlot` with `bar` passes 19 KiB (17 KiB before the icons, +855 B; 18 KiB before the scene colors, +378 B;
+// `createPlot` with `bar` passes 20 KiB (17 KiB before the icons, +855 B; 18 KiB before the scene colors, +378 B;
 // 18.5 KiB before `onPress`, +351 B of the press on a mark: the element under the pointer read back to its point, the
-// row its kind read it from, and Enter on the keyboard cursor) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet` or
+// row its kind read it from, and Enter on the keyboard cursor; 19 KiB before `onMenu`, the menu gestures the views hold) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet` or
 // `waterfall`, which draw on `bar`, adds more than 2 KiB to `createPlot` with `bar`, a
 // plug (a factory value for a plot option, such as `plotZoom`) adds more than 5 KiB to `createPlot` with `bar`, a kind's
 // or a plug's bundle holds a time module (time, timeline, data, recurrence, scheduling), or `createChart` alone moves
@@ -18,14 +18,15 @@ import { browserName } from '../../../tools/browser-gate.mjs';
 import { bundle as gzipBundle, slack } from './bundle-gzip.mjs';
 
 const skip = browserName() === 'chromium' ? false : 'node only: runs in the Chrome pass';
-const PLOT_WITH_BAR = 19 * 1024;
+const PLOT_WITH_BAR = 20 * 1024;
 const PER_KIND = 5 * 1024;
 const PER_BAR_KIND = 2 * 1024;
 const PER_PLUG = 5 * 1024;
 // +44 B since 26_580 B: the live region goes through the shared `announce` of `@flowact/dom` (WCAG 4.1.3).
 // -2,887 B: the alias table of time zones comes only with a key field or `zoneName`.
 // +167 B: a today line that follows the clock, and the check of a time passed as `today`.
-const CHART = 23_885;
+// +850 B: `onMenu`, the menu gestures the views hold, on a point.
+const CHART = 24_921;
 const BAR_KINDS = ['bullet', 'waterfall'];
 const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
 const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'referenceLine', 'referenceArea', 'referencePoint'];
@@ -36,7 +37,7 @@ const TIME = /packages\/(time|timeline|data|recurrence|scheduling)\//;
 /** gzip bytes of a bundle of `names`, and the modules that put bytes in it. */
 const bundle = (names) => gzipBundle(`export { ${names.join(', ')} } from './packages/chart/src/index.ts';`);
 
-test('createPlot with bar stays within 18.5 KiB gzip and has no time or plug module', { skip }, async (t) => {
+test('createPlot with bar stays within 20 KiB gzip and has no time or plug module', { skip }, async (t) => {
   const { gzip, modules } = await bundle(['createPlot', 'bar']);
   t.diagnostic(`createPlot + bar ${gzip} B gzip, budget ${PLOT_WITH_BAR} B`);
   assert.ok(gzip <= PLOT_WITH_BAR, `createPlot + bar ${gzip} B over ${PLOT_WITH_BAR} B`);

@@ -1,6 +1,6 @@
 import { dateText, isoDateTime, type DateFields, type DateTextOptions, type TimeField, type TimeValue, type WallTime } from '@flowact/time';
 import type { WallRange } from '@flowact/recurrence';
-import { announce as sayIn } from '@flowact/dom/internal';
+import { announce as sayIn, watchMenu } from '@flowact/dom/internal';
 import { axisOf, chartCalendar, countScale, type Axis, type Tick } from './axis.ts';
 import { barsOf, type Bars, type BucketData } from './bucket.ts';
 import { calendarOf, HEAT, heatScale, readDays, type DayValue } from './calendar.ts';
@@ -10,7 +10,7 @@ import { bandColumns, linePoints, type BandColumn } from './sample.ts';
 import { cellsOf, checkUnit, stackOf, type ChangeData, type Stack } from './stack.ts';
 import { readValues, type ValueData, type ValueRow } from './values.ts';
 import { brushRange, bucketCell, edgeView, panView, tickCell, zoomView } from './zoom.ts';
-import type { PressInfo } from './parts/press.ts';
+import type { MarkMenuInfo, PressInfo } from './parts/press.ts';
 import { STATE, type Layer, type Placed, type Plot, type Points } from './state.ts';
 import { seriesColor } from './parts/color.ts';
 import { keepCursor, liveRegion, moveCursor, placeBox, visibleKey, type Box } from './parts/cursor.ts';
@@ -113,6 +113,11 @@ export interface ChartOptions<R> {
    * day each add several records up, and report none.
    */
   readonly onPress?: (press: PressInfo<R>) => void;
+  /**
+   * The reader asks for a menu on a point: a right click, a long press lifted in place, or Shift+F10 or the menu key at the
+   * keyboard cursor, once per gesture. It is found as `onPress` finds it. The app draws the menu at `x` and `y`.
+   */
+  readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
 }
 
 export interface Chart<R> {
@@ -982,9 +987,21 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     if (!same) options.onBrush?.(brushed);
   };
   /** Reports a press on point `i`, with its record where one point is one record. */
-  const reportPress = (i: number, e: Event): void => {
+  const reportPress = (i: number, e: Event): void => options.onPress!({ ...pointOf(i), event: e });
+  const pointOf = (i: number): Omit<PressInfo<R>, 'event'> => {
     const record = current.points().record?.(i);
-    options.onPress!({ index: i, ...(record !== undefined && { row: record as R }), event: e });
+    return { index: i, ...(record !== undefined && { row: record as R }) };
+  };
+  /** The point at a place in client pixels, by the boxes the keyboard cursor outlines, so both read the same point. */
+  const pointAt = (clientX: number, clientY: number): number | null => {
+    const box = svg.getBoundingClientRect();
+    const [x, y] = [clientX - box.left, clientY - box.top];
+    const { length } = current.points();
+    for (let i = 0; i < length; i++) {
+      const b = current.plot?.box(i, current.base);
+      if (b && x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height) return i;
+    }
+    return null;
   };
   if (options.onPress) {
     /** Where a press started, so a drag that brushes or pans is not a press on a mark. */
@@ -992,16 +1009,14 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     svg.addEventListener('pointerdown', (e) => void (from = (e as PointerEvent).button === 0 ? { x: e.clientX, y: e.clientY } : null));
     svg.addEventListener('click', (e) => {
       if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) >= DRAG_PX) return;
-      // The boxes the keyboard cursor outlines, so a press and the cursor read the same point.
-      const box = svg.getBoundingClientRect();
-      const [x, y] = [e.clientX - box.left, e.clientY - box.top];
-      const points = current.points();
-      for (let i = 0; i < points.length; i++) {
-        const b = current.plot?.box(i, current.base);
-        if (b && x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height) return reportPress(i, e);
-      }
+      const i = pointAt(e.clientX, e.clientY);
+      if (i !== null) reportPress(i, e);
     });
   }
+  const offMenu = options.onMenu && watchMenu<R, Omit<PressInfo<R>, 'event'>>(root, (target, at) => {
+    const i = !svg.contains(target) ? null : at ? pointAt(at.x, at.y) : cursor;
+    return i === null ? null : pointOf(i);
+  }, options.onMenu, () => cursorEl);
   if (options.brush) draggable(svg, (e) => (frame && prepared.cell ? { kind: 'brush', x: plotX(e), before: brushed, moved: false } : null));
   if (options.zoom) {
     draggable(thumb, (e) => (zoom ? { kind: 'pan', x: e.clientX, view: zoom } : null));
@@ -1059,6 +1074,7 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
       if (tick) clearInterval(tick);
       resize.disconnect();
       unTheme();
+      offMenu?.();
       root.remove();
       table.details.remove();
     },

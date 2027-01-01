@@ -6,7 +6,7 @@
 
 <Stack gap={3} style="max-inline-size: 560px; margin-inline: auto">
   <Heading as="h3" size={4}>Minutes of Monday</Heading>
-  <Text>
+  <Text as="div">
     <Person id="hana" /> opens the site at eight. The glass goes in from the west side, and
     <Person id="kenji" /> checks each bay before the next one starts.
   </Text>

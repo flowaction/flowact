@@ -35,7 +35,9 @@ import {
   type DragState,
   type ItemDragMode,
   type LinkHandle,
+  type ScaleTextCell,
   type TimeScale,
+  type TimeSpan,
   type UnitStep,
   type ZoomLevel,
 } from '@flowact/timeline';
@@ -47,9 +49,10 @@ import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.
 import { clampSpan, dragSegments, dropIndex, fillX, findPath, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
-import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from './load.ts';
+import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
 import { messagesWith, type GanttMessages } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { stickyParents, type StuckRow } from './sticky.ts';
 import { adoptStyle } from '@flowact/ui-css';
 import { readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory } from '@flowact/dom';
 import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, watchMenu, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
@@ -315,6 +318,19 @@ export interface GanttOptions<R, U = unknown> {
    */
   readonly onLinkSelectionChange?: (change: SelectionChange) => void;
   /**
+   * Lets the user choose a cell of the load panel (`resources`), which marks the bars of the tasks that book the
+   * resource in its period: a click or a tap, or the arrow keys and Enter in the panel. The same cell again or Escape
+   * lets it go. Default false.
+   */
+  readonly loadSelection?: boolean;
+  /** After the user chose a load cell or let it go (null), or an edit changed the load or the tasks of the chosen one. */
+  readonly onLoadSelectionChange?: (change: LoadSelection | null) => void;
+  /**
+   * Keeps an open parent, and the parents and groups it is in, at the top of both panes while its rows scroll under it.
+   * The end of its branch pushes it away. Default false.
+   */
+  readonly stickyParents?: boolean;
+  /**
    * The rows collapsed at creation, as `getCollapsed` gave them. Every other branch is open, and one whose children
    * the store does not hold yet (`connection`) loads them. Changed with `setCollapsed`.
    */
@@ -359,6 +375,17 @@ export interface GanttOptions<R, U = unknown> {
    * `zoomLevels`, where the zoom does not move.
    */
   readonly onZoomChange?: (zoom: string) => void;
+  /**
+   * The text of a header cell in place of the Gantt's own, for a project week or a sprint: called with the cell's unit,
+   * its start and end, and the text it would show. Undefined keeps that text. The output writes the same.
+   */
+  readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+  /**
+   * The month the fiscal year starts with, 1 January to 12 December. Quarter and year cells follow it, in the header, in
+   * what a drag snaps to, and in the output, and name the two years they span: `2026/27 Q1`. Default 1. Past 1 it takes the
+   * Gregorian calendar only and throws RangeError with another.
+   */
+  readonly fiscalYearStart?: number;
   /** First day of a week cell, and of a row in the task grid's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Default 1, Monday. */
   readonly weekStart?: number;
   /**
@@ -612,7 +639,7 @@ export interface GanttPreviewer<R> {
  * whole set may pass it on every change, and one that holds a single option may pass that key alone.
  */
 export type GanttUpdate<R = unknown> = {
-  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
+  readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'loadSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
 export interface Gantt<R = unknown> {
@@ -627,6 +654,14 @@ export interface Gantt<R = unknown> {
   zoomIn(clientX?: number): void;
   zoomOut(clientX?: number): void;
   getZoom(): string;
+  /**
+   * Shows these tasks, or without `ids` every dated one, across the whole timeline: takes the finest zoom level they fit
+   * at and widens its cells to fill the pane, or narrows the last level's where even that is too wide. `getZoom` then
+   * names that level, and the next zoom leaves the fitted width. With `ids` the first of them in the rows comes into
+   * view. A fixed `timeRange` cuts what lies outside it. False, and nothing moves, when none of them has dates there.
+   * It does not follow a later resize or edit: call it again.
+   */
+  fit(ids?: readonly Id[]): boolean;
   setCollapsed(id: Id, collapsed: boolean): void;
   /** Shows exactly these rows collapsed, from `getCollapsed` or saved data. Ids the Gantt does not hold are kept. */
   setCollapsed(rows: CollapsedRows): void;
@@ -674,6 +709,13 @@ export interface Gantt<R = unknown> {
   getLinkSelection(): readonly string[];
   /** Chooses these links; an id no link has is left out. Does not fire `onLinkSelectionChange`. */
   setLinkSelection(ids: readonly string[]): void;
+  /** The chosen load cell (`loadSelection`) with its tasks as they are now, or null. */
+  getLoadSelection(): LoadSelection | null;
+  /**
+   * Chooses a period of a resource, a cell of the panel or any other, or null for none. A resource not in `resources`
+   * chooses none. Does not fire `onLoadSelectionChange`.
+   */
+  setLoadSelection(period: Pick<LoadSelection, 'resource' | 'start' | 'end'> | null): void;
   /**
    * Replaces the status date line (`statusDate`), or with `projectKey` the one of that project (`statusDates`), or
    * clears it with null; the next frame draws it. Writes nothing.
@@ -748,6 +790,8 @@ const X_CHUNK_PX = 200;
 const OFF_BODY_PX = 64;
 /** Minimum height of one scale header row. */
 const SCALE_ROW_PX = 24;
+/** What `fit` leaves free at each side: room for a milestone's half diamond and a link's stub. */
+const FIT_PAD_PX = 24;
 const SPLITTER_PX = 6;
 const SPLITTER_STEP_PX = 16;
 const MIN_PANE_PX = 80;
@@ -787,6 +831,9 @@ const STYLE = `
 .fs-gantt-layer>*{position:absolute;box-sizing:border-box}
 .fs-gantt-rows{left:0;width:100%}
 .fs-gantt-rows>*{position:absolute;box-sizing:border-box}
+.fs-gantt-stuck{position:sticky;top:var(--fs-gantt-head);height:0}
+.fs-gantt-stuck>div{position:absolute;left:0;width:100%;box-sizing:border-box;overflow:clip;background:var(--fs-grid-bg,var(--fs-bg,#fff));border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
+.fs-gantt-stuck>div>*{position:absolute;box-sizing:border-box}
 .fs-gantt-off{text-decoration:line-through}
 .fs-gantt-new,.fs-gantt-more{color:var(--fs-gantt-new,var(--fs-muted-fg,#475569));font-style:italic}
 .fs-gantt-fixed .fs-gantt-body{overflow:clip}
@@ -851,6 +898,7 @@ const STYLE = `
 .fs-gantt-rollup[data-selected]{box-shadow:0 0 0 2px var(--fs-grid-focus,var(--fs-selection-line,#2563eb))}
 .fs-gantt-rollup[data-kind=milestone]{border-radius:var(--fs-radius-check,4px);transform:rotate(45deg);background:var(--fs-gantt-milestone,var(--fs-time-milestone,#7c3aed));border-color:var(--fs-gantt-milestone,var(--fs-time-milestone,#7c3aed))}
 .fs-gantt-bar[data-conflict]{border:2px solid var(--fs-grid-bg,var(--fs-bg,#fff));outline:2px dashed var(--fs-gantt-critical,var(--fs-time-critical,#dc2626));outline-offset:-2px}
+.fs-gantt-bar[data-load],.fs-gantt-rollup[data-load]{outline:2px solid var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626));outline-offset:2px}
 .fs-gantt-bar:focus{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:var(--fs-focus-offset,1px)}
 .fs-gantt-progress{position:absolute;pointer-events:none;inset-inline-start:0;top:0;bottom:0;border-start-start-radius:calc(var(--fs-radius-event,4px) - 1px);border-end-start-radius:calc(var(--fs-radius-event,4px) - 1px);background:var(--fs-gantt-progress,var(--fs-time-progress,#1d4ed8));background-image:var(--fs-time-progress-pattern,none);opacity:.45}
 .fs-gantt-group{left:0;top:0}
@@ -936,6 +984,9 @@ dialog.fs-gantt-editor:not([open]){display:none}
 .fs-gantt[dir=rtl] .fs-gantt-name{text-align:right}
 .fs-gantt-bucket{position:absolute;box-sizing:border-box;border-inline-start:1px solid var(--fs-grid-bg,var(--fs-bg,#fff));background:linear-gradient(to top,var(--fs-gantt-load,var(--fs-primary,#60a5fa)) var(--fs-load),var(--fs-gantt-capacity,var(--fs-muted,#e2e8f0)) var(--fs-load))}
 .fs-gantt-bucket[data-over]{background:var(--fs-status-pattern,none),var(--fs-gantt-critical,var(--fs-time-overallocated,#dc2626))}
+.fs-gantt-bucket[role=button]{cursor:pointer}
+.fs-gantt-bucket[data-selected]{border:2px solid var(--fs-grid-fg,var(--fs-fg,#1f2328))}
+.fs-gantt-load:focus .fs-gantt-bucket[data-active]{outline:var(--fs-focus-width,2px) solid var(--fs-grid-focus,var(--fs-ring,#2563eb));outline-offset:1px;z-index:1}
 @media (forced-colors:active){.fs-gantt-bar[data-kind=summary],.fs-gantt-bar[data-critical][data-kind=summary]{forced-color-adjust:none;--_s:CanvasText}.fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{forced-color-adjust:none;--_x:CanvasText;--_s:CanvasText;background-color:Canvas;border-color:CanvasText;filter:none}.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h)}.fs-gantt-bar[data-inactive]>*{forced-color-adjust:auto}.fs-gantt-bar[data-selected],.fs-gantt-rollup[data-selected]{border:2px solid Highlight}.fs-gantt-constraint{forced-color-adjust:none;--_c:CanvasText}.fs-gantt-bar[data-conflict]{border-color:Canvas;outline-color:CanvasText}.fs-gantt-bar>.fs-gantt-progress,.fs-gantt-segment>.fs-gantt-progress,.fs-gantt-bar[data-critical]>.fs-gantt-progress,.fs-gantt-bar[data-critical]~.fs-gantt-segment>.fs-gantt-progress,.fs-gantt [data-color]>.fs-gantt-progress{forced-color-adjust:none;background:CanvasText;opacity:.45}}
 `;
 /** The middle of the longest straight run of a route, where the button that deletes the link covers no bend. */
@@ -995,6 +1046,7 @@ function pool<E extends Element>(parent: Element, make: () => E, lost?: (el: Ele
 type Box = 'left' | 'top' | 'width' | 'height';
 /** Last written px per element; the CSSOM rounds what it reads back, so it cannot tell an unchanged value. */
 const written = new WeakMap<Element, Partial<Record<Box, number>>>();
+const topOf = (el: Element): number | undefined => written.get(el)?.top;
 /** Writes a style only when it changed, so an unchanged bar costs no DOM write. */
 function setStyle(el: HTMLElement | SVGElement, prop: Box, px: number): void {
   let w = written.get(el);
@@ -1176,8 +1228,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     : undefined;
   /** That calendar as timeline takes it: none for Gregorian dates, whose cells start and step as without one. */
   const calendarSystem = dates?.calendarSystem === 'gregory' || dates?.calendarSystem === 'iso8601' ? undefined : dates?.calendarSystem;
-  const levels = zoomLevelsOn(options.zoomLevels, calendarSystem);
-  const headText = dates ? scaleText(dates) : scaleLabel;
+  const levels = zoomLevelsOn(options.zoomLevels, calendarSystem, options.fiscalYearStart);
+  const cellText = dates ? scaleText(dates) : scaleLabel;
+  const headText = ({ unit, step, fiscalYearStart }: UnitStep, { start, end }: TimeSpan): string => {
+    const text = cellText(unit, start, fiscalYearStart);
+    return options.scaleText?.({ unit, ...(step && { step }), ...(fiscalYearStart && { fiscalYearStart }), start, end, text }) ?? text;
+  };
   const doc = container.ownerDocument;
   adoptStyle(container, STYLE);
   const uid = `fs-gantt-${++instances}`;
@@ -1196,6 +1252,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   // The task table's header rows, which the chart head covers: a row per `headerBands` level, the column headers, the
   // filter row. The Gantt never calls the grid's `setColumns`, so the count holds for its life.
   const gridHead = options.columns.reduce((n, c) => Math.max(n, c.headerBands?.length ?? 0), 0) + (options.headerFilters ? 2 : 1);
+  /** The density `fit` gave the level, in place of its own, until the next zoom. */
+  let fitted: number | undefined;
+  /** The level on screen. */
+  const zoomNow = (): ZoomLevel => (fitted === undefined ? levels[zoomAt]! : { ...levels[zoomAt]!, pxPerDay: fitted });
   let zoomAt = Math.max(0, levels.findIndex((z) => z.name === (options.zoom ?? 'day')));
   if (options.zoom !== undefined && levels[zoomAt]!.name !== options.zoom) throw new RangeError(`unknown zoom level ${options.zoom}`);
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -1399,7 +1459,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     loadPane.className = 'fs-gantt-load';
     loadPane.setAttribute('role', 'group');
     loadPane.setAttribute('aria-label', msg.loadPanel);
-    // Its buckets take no focus, so the panel itself does, for keyboard scrolling.
+    // Its buckets take no focus, so the panel itself does, for keyboard scrolling and to name the cell the keys are on.
     loadPane.tabIndex = 0;
     loadBody.className = 'fs-gantt-loadbody';
     loadPane.append(loadBody);
@@ -1650,6 +1710,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       },
     };
   }
+  let stuck: ReturnType<typeof stickyParents> | undefined;
   const grid: PlainGrid<R> = createPlainGrid(gridBox, {
     source: gridSource,
     // `groupBy` alone groups a Gantt, since its group rows draw spans: a state that groups, or a menu item that would, is off.
@@ -1659,6 +1720,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // The timeline pane draws the same rows beside the grid's, so the two slide them by the one cap's offset and
     // show the same rows at every scroll position.
     [Symbol.for('flowact.grid.rowCap')]: rowCap,
+    ...(options.stickyParents && { [Symbol.for('flowact.grid.sticky')]: (core: Parameters<typeof stickyParents>[0]) => (stuck = stickyParents(core)) }),
     zone,
     ...dates,
     weekStart,
@@ -1750,6 +1812,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let links: GanttLink[] = readLinks(store, reader);
   /** The chosen links by id (`linkSelection`). */
   let chosen = new Map<string, GanttLink>();
+  /** The chosen load cell (`loadSelection`) and its tasks, whose bars are marked. */
+  let loadChosen: LoadSelection | null = null;
+  let loadTasks: ReadonlySet<Id> = new Set();
+  const setLoad = (next: LoadSelection | null): void => {
+    loadChosen = next;
+    loadTasks = new Set(next?.ids);
+  };
+  /** The load cell the keys are on. */
+  let loadAt: { readonly row: number; readonly start: Minute } | undefined;
   /** Predecessors with no record, read with the links. The app is asked afresh each time, so a later answer shows. */
   let waiting = unloadedPredecessors(store, reader);
   const waitsFor = (id: Id): readonly UnloadedInfo[] | undefined =>
@@ -1927,7 +1998,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    */
   const buildScale = (): void => {
     routes = null;
-    const zoom = levels[zoomAt]!;
+    const zoom = zoomNow();
     const bottom = zoom.rows.at(-1) ?? { unit: 'day' as const };
     let lo = Infinity;
     let hi = -Infinity;
@@ -2203,16 +2274,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     el.style.height = el.style.lineHeight = `${rh}px`;
     return el;
   });
-  const buckets = pool(loadBody, () => {
-    const el = div('fs-gantt-bucket')();
-    el.setAttribute('role', 'img');
-    return el;
-  });
+  const buckets = pool(loadBody, div('fs-gantt-bucket'));
+  /** The load cell a bucket draws. */
+  const cellOf = new WeakMap<Element, { readonly row: number; readonly start: Minute; readonly end: Minute }>();
   /** The load rows in view, one bucket per bottom-row cell in the timeline's horizontal window. */
   const paintLoad = (): void => {
     if (!loads.length) return;
     const range = loadAxis.range();
     const cells = ticks(scale, xWin.left, xWin.right).at(-1)?.cells ?? [];
+    const choose = !!options.loadSelection;
+    let activeCell: string | null = null;
     for (let i = range.start; i < range.end; i++) {
       const row = loads[i]!;
       const nameEl = names.take(String(i));
@@ -2235,10 +2306,86 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         const fill = `${Math.round((available > 0 ? Math.min(1, load / available) : 1) * 1000) / 10}%`;
         if (el.style.getPropertyValue('--fs-load') !== fill) el.style.setProperty('--fs-load', fill);
         setAttr(el, 'aria-label', msg.load({ resource: row.name, start: c.start, end: c.end, load, available, over }));
+        cellOf.set(el, { row: i, start: c.start, end: c.end });
+        // Chosen by time, so after a zoom the cells of the same days stay marked.
+        const on = loadChosen?.resource === row.id && c.start < loadChosen.end && c.end > loadChosen.start;
+        const active = choose && loadAt?.row === i && c.start <= loadAt.start && c.end > loadAt.start;
+        if (active) activeCell = `${uid}-load-${i}-${c.start}`;
+        setAttr(el, 'role', choose ? 'button' : 'img');
+        setAttr(el, 'aria-pressed', choose ? String(on) : null);
+        setAttr(el, 'data-selected', on ? '' : null);
+        setAttr(el, 'data-active', active ? '' : null);
+        setAttr(el, 'id', active ? activeCell : null);
       });
     }
     names.end();
     buckets.end();
+    setAttr(loadPane, 'aria-activedescendant', activeCell);
+  };
+  /** The content y of the rows drawn off the window because they stay at the top. */
+  let keptY: ReadonlySet<number> = new Set();
+  // The parents that stay, over the bars and the links and under the today line: copies of what their rows draw.
+  const stuckBox = div('fs-gantt-stuck')();
+  stuckBox.setAttribute('aria-hidden', 'true');
+  let copied: readonly StuckRow[] = [];
+  const copyStuck = (): void => {
+    if (!stuck) return;
+    copied = stuck.stuckNow();
+    stuckBox.replaceChildren(
+      ...copied.map(({ row }) => {
+        const el = div('')();
+        el.dataset.row = String(row);
+        el.style.height = `${rh}px`;
+        /** Copies those of `from` that were drawn in the row whose top is `top` there, less that top. */
+        const copyRow = (from: Iterable<Element>, top: number): void => {
+          for (const e of from) {
+            // An element carries its own place, or is a split task's group, whose bars do.
+            const placed = topOf(e) === undefined ? [...e.children] : [e];
+            const at = topOf(placed[0] ?? e);
+            if (at === undefined || at < top || at >= top + rh) continue;
+            const to = e.cloneNode(true) as HTMLElement;
+            placed.forEach((p, k) => ((p === e ? to : (to.children[k] as HTMLElement)).style.top = `${topOf(p)! - top}px`));
+            for (const c of [to, ...to.querySelectorAll('[id],[data-id]')]) for (const name of ['id', 'data-id']) c.removeAttribute(name);
+            to.inert = true;
+            el.append(to);
+          }
+        };
+        const y = bodyY(row * rh);
+        el.append(...[...shadeBox.children].map((c) => c.cloneNode()));
+        copyRow([...rowBox.children].filter((c) => c !== todayBand), y - topOf(shadeBox)!);
+        if (todayBand.parentElement) el.append(todayBand.cloneNode());
+        el.append(...[...lineBox.children].map((c) => c.cloneNode()));
+        for (const name of ['baselines', 'slacks', 'bars', 'deadlines'] as const) copyRow(layer[name].children, y);
+        return el;
+      }),
+    );
+    placeStuck();
+  };
+  /** Moves the copies with the scroll, and draws again once other rows stay. */
+  const placeStuck = (): void => {
+    if (!stuck) return;
+    const now = stuck.stuckNow();
+    if (now.length !== copied.length || now.some((s, d) => s.row !== copied[d]!.row)) return paint();
+    now.forEach(({ push }, d) => {
+      const el = stuckBox.children[d] as HTMLElement;
+      el.style.top = `${d * rh + push}px`;
+      el.style.zIndex = String(now.length - d);
+    });
+  };
+  if (stuck) layer.links.after(stuckBox);
+  stuckBox.addEventListener('click', (e) => {
+    const row = Number((e.target as Element).closest<HTMLElement>('[data-row]')?.dataset.row);
+    const id = idAt(row);
+    if (session || Number.isNaN(row) || (id !== undefined && focusBar(id))) return;
+    bringRow(row);
+    readView();
+    paint();
+  });
+  /** Content y `y`, or under a parent that stays the same place in that parent's row. */
+  const underStuck = (y: number): number => {
+    const at = y - rowCap.position;
+    const d = copied.findIndex(({ push }, k) => at >= k * rh + push && at < (k + 1) * rh + push);
+    return at < 0 || d < 0 ? y : copied[d]!.row * rh + at - d * rh - copied[d]!.push;
   };
   const ghosts = pool(layer.edit, div('fs-gantt-ghost'));
   const badge = div('fs-gantt-badge')();
@@ -2399,7 +2546,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     // A bar kept mounted outside the window, to hold focus or a drag, goes above the body: its own place is one the
     // browser does not lay out, and a place past the body would lengthen the scrollbar. Above the body it stays
     // behind the sticky scale, whatever the reader has scrolled to. Under the caps the body holds every bar.
-    const off = (longX() && cut.width <= 0) || !holdsY(b.top);
+    const off = (longX() && cut.width <= 0) || !(holdsY(b.top) || keptY.has(y));
     setStyle(el, 'left', off ? 0 : cut.left);
     setStyle(el, 'top', off ? -b.height - 1 : bodyY(b.top));
     setStyle(el, 'width', off ? 0 : cut.width);
@@ -2451,6 +2598,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setAttr(el, 'data-late', info.late ? '' : null);
     setAttr(el, 'data-conflict', info.conflict ? '' : null);
     setAttr(el, 'data-selected', info.selected ? '' : null);
+    setAttr(el, 'data-load', loadTasks.has(id) ? '' : null);
     setAttr(el, 'data-editing', session?.id === id ? '' : null);
     setAttr(el, 'data-locked', locked(id) ? '' : null);
     setAttr(el, 'data-refused', session?.kind === 'item' && session.id === id && (session.shown?.result.ok === false || refusesDrop(id, session.at) || pushesLock(session) !== undefined) ? '' : null);
@@ -2494,6 +2642,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const { left: L, right: Rx } = xWin;
     const top = range.start * rh;
     const height = (range.end - range.start) * rh;
+    // The rows that stay are drawn in their places too, wherever those are, for `copyStuck` to copy.
+    const kept = (stuck?.stuckNow() ?? []).map((s) => s.row).filter((i) => i < range.start || i >= range.end);
+    keptY = new Set(kept.map((i) => i * rh));
+    const drawnRows = [...kept, ...Array.from({ length: range.end - range.start }, (_, k) => range.start + k)];
 
     const tickRows = ticks(scale, L, Rx);
     const rowH = headH / tickRows.length;
@@ -2517,7 +2669,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         setStyle(el, 'top', ri * rowH);
         setStyle(el, 'height', rowH);
         if (el.style.lineHeight !== `${rowH}px`) el.style.lineHeight = `${rowH}px`;
-        const t = headText(row.unit, c.start);
+        const t = headText(row, c);
         if (el.textContent !== t) el.firstChild!.textContent = t;
       }
     });
@@ -2541,7 +2693,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     shades.end();
     if (options.rowShading) {
       const runs = new Map<WorkCalendar, ReturnType<typeof nonWorkingRuns>>();
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const r = idAt(i) === undefined ? undefined : store.get(idAt(i)!);
         const own = r === undefined ? calendar : reader.calendarOf(r as R);
         if (own === calendar) continue;
@@ -2611,7 +2763,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (baselines.length > 0 || alternative) {
       // One bar of the alternative, or one per drawn baseline, stacked under the task bar in list order.
       const drawn: readonly (GanttBaseline | null)[] = alternative ? [null] : baselines;
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const r = id === undefined ? undefined : store.get(id);
         if (r === undefined) continue;
@@ -2640,7 +2792,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     baseEls.end();
 
     if (fields.deadline !== undefined) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const r = id === undefined ? undefined : store.get(id);
         const t = r === undefined ? undefined : reader.times.minute(fields.deadline, r, true);
@@ -2657,7 +2809,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     deadlineEls.end();
 
     if (options.constraints) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         if (id === undefined || inactive.has(id)) continue;
         constraintFields.forEach((f, k) => {
@@ -2677,7 +2829,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     constraintEls.end();
 
     if (waiting.size) {
-      for (let i = range.start; i < range.end; i++) {
+      for (const i of drawnRows) {
         const id = idAt(i);
         const list = id === undefined ? undefined : waitsFor(id);
         if (!list?.length) continue;
@@ -2700,8 +2852,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     }
     unloadedEls.end();
 
-    const shown = barsInView(items, scale, rowAxis.axis, { rows: range, left: L, right: Rx });
-    if (activeId === undefined || rowOf(activeId) < 0) activeId = shown[0]?.id;
+    const inView = barsInView(items, scale, rowAxis.axis, { rows: range, left: L, right: Rx });
+    const shown = [...inView, ...kept.flatMap((i) => (idAt(i) !== undefined && spans.has(idAt(i)!) ? [{ id: idAt(i)!, y: i * rh }] : []))];
+    if (activeId === undefined || rowOf(activeId) < 0) activeId = inView[0]?.id;
     // The summaries this paint draws, the two kept bars below included, so `rolledOf` counts the tasks under those alone.
     const summaries = new Set<Id>();
     for (const b of shown) if (spanOf(b.id)?.kind === 'summary') summaries.add(b.id);
@@ -2717,7 +2870,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     painting = undefined;
     bars.end();
     groups.end();
-    for (let i = range.start; i < range.end; i++) {
+    for (const i of drawnRows) {
       const sum = idAt(i);
       for (const id of (sum !== undefined && rollups.get(sum)) || []) {
         const s = spanOf(id);
@@ -2731,6 +2884,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         setAttr(el, 'data-summary', String(sum));
         setAttr(el, 'data-kind', s.kind);
         setAttr(el, 'data-selected', selected.has(id) ? '' : null);
+        setAttr(el, 'data-load', loadTasks.has(id) ? '' : null);
         if (options.barColor) {
           const r = store.get(id) as R | undefined;
           if (r !== undefined) colorEl(el, r);
@@ -2739,7 +2893,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
     }
     rollupEls.end();
-    for (let i = range.start; groupBy && i < range.end; i++) {
+    for (const i of groupBy ? drawnRows : []) {
       const row = rows.rows[i];
       if (row?.kind !== 'group') continue;
       const g = groupSpanOf(row.key);
@@ -2756,7 +2910,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     groupEls.end();
     // Without a bar to tab to, the scrolling pane itself is the tab stop.
     // The attribute, not the property, which reads -1 on a div without one: WebKit focuses no element without it.
-    const tab = shown.length ? '-1' : '0';
+    const tab = inView.length ? '-1' : '0';
     if (right.getAttribute('tabindex') !== tab) right.setAttribute('tabindex', tab);
 
     // What each bar has done: a band under it from the actual start to where the work reaches. A finished task
@@ -2855,7 +3009,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (!progressPath.parentElement) svg.append(progressPath);
     } else progressPath.remove();
     if (layers.length) {
-      const tasks = shown.map(({ id, y }): GanttLayerTask => {
+      const tasks = inView.map(({ id, y }): GanttLayerTask => {
         const s = spans.get(id)!;
         const b = barBox(s.kind, s.start, s.end, y, s.single);
         return { id, x: b.x, width: b.width, barTop: b.top, barHeight: b.height, rowTop: y };
@@ -2864,6 +3018,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       const ctx = { tasks, range: { from: Math.min(a, b) as Minute, to: Math.max(a, b) as Minute }, xOf: (t: Minute) => xOf(scale, t) };
       layers.forEach((l, k) => l.render({ ...ctx, el: userLayers[k]! }));
     }
+    copyStuck();
     paintLoad();
     paintEdit();
     tip?.sync();
@@ -2892,6 +3047,15 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const l = [...next.values()].at(-1);
     if (l) announce(msg.linkSelected(nameOf(l.source), nameOf(l.target), l.type));
   };
+  const reportLoad = (): void => options.onLoadSelectionChange?.(loadChosen);
+  /** Reads the chosen load cell again after the store or the calendars changed. */
+  function followLoad(): void {
+    const row = loadChosen && loads.find((l) => l.id === loadChosen!.resource);
+    if (!row) return;
+    const was = JSON.stringify(loadChosen);
+    setLoad(loadOf(row, loadChosen!));
+    if (JSON.stringify(loadChosen) !== was) reportLoad();
+  }
   /** Deletes the chosen links in one undo step, or says which successor is read only and deletes none. */
   const removeChosen = (): void => {
     // Ids of links are places in a list, so a store change since the last frame is read first.
@@ -2924,6 +3088,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       rolled = new Map();
       rolledFor = new Set();
       fillLoad(loads, store, reader, spans, inactive);
+      followLoad();
     }
     if (s || m) {
       readMarks();
@@ -3052,6 +3217,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     if (Math.abs(gridEl.scrollTop - rowCap.element) >= 1) gridEl.scrollTop = rowCap.element;
     if (loads.length && loadPane.scrollLeft !== right.scrollLeft) loadPane.scrollLeft = right.scrollLeft;
     if (readView()) paint();
+    else placeStuck();
   };
   // The grid read its own scroll into the cap before this ran, so the pane follows the cap and not the element.
   const onGridScroll = (): void => {
@@ -3087,25 +3253,49 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     loadPane.addEventListener('wheel', (e) => {
       if (e.deltaX && !e.ctrlKey) right.scrollLeft += e.deltaX;
     }, { passive: true });
+    loadPane.addEventListener('click', (e) => {
+      const cell = cellOf.get(e.target as Element);
+      if (options.loadSelection && cell) chooseLoad(cell);
+    });
+    loadPane.addEventListener('keydown', (e) => {
+      if (!options.loadSelection || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'Escape') {
+        if (!loadChosen) return;
+        chooseLoad(null);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const cell = loadAt && loadCellAt(loadAt.row, loadAt.start);
+        if (!cell) return;
+        chooseLoad(cell);
+      } else if (!e.key.startsWith('Arrow') || !stepLoad(e.key)) return;
+      e.preventDefault();
+    });
   }
 
   /** Zooms to level `i`, clamped; `byUser` reports the level it lands on through `onZoomChange`, as the Scheduler's `navigate` does. */
   const setZoomAt = (i: number, clientX?: number, byUser = false): void => {
     const next = Math.min(Math.max(i, 0), levels.length - 1);
-    if (next === zoomAt) return;
+    if (next === zoomAt && fitted === undefined) return;
     const vx = clientX === undefined ? right.clientWidth / 2 : clientX - right.getBoundingClientRect().left - right.clientLeft;
     const t = minuteAt(scale, viewX() + vx);
     zoomAt = next;
+    fitted = undefined;
     buildScale();
     scrollToX(xOf(scale, t) - vx);
     readView();
     paint();
     if (byUser) options.onZoomChange?.(levels[zoomAt]!.name);
   };
+  /** One step finer (-1) or coarser (1). From a fitted width that is the level's own where it lies that way. */
+  const zoomStep = (step: 1 | -1, clientX?: number, byUser = false): void => {
+    const own = levels[zoomAt]!.pxPerDay;
+    const to = fitted !== undefined && (step < 0 ? own > fitted : own < fitted) ? zoomAt : zoomAt + step;
+    // Past the ends nothing moves, a fitted width included.
+    if (levels[to]) setZoomAt(to, clientX, byUser);
+  };
   right.addEventListener('wheel', (e) => {
     if (!e.ctrlKey || e.deltaY === 0) return;
     e.preventDefault();
-    setZoomAt(zoomAt + (e.deltaY < 0 ? -1 : 1), e.clientX, true);
+    zoomStep(e.deltaY < 0 ? -1 : 1, e.clientX, true);
   });
 
   const setLeft = (px: number): void => {
@@ -3153,14 +3343,80 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = grid.getRows().indexOf(id);
     if (row?.kind === 'record' && row.id === newRow && at >= 0) grid.focusCell(at, Number(cell!.getAttribute('aria-colindex')) - 1);
   };
+  /** Scrolls row `i` into view; the caller draws. */
+  const bringRow = (i: number): void => {
+    const viewH = right.clientHeight - headH;
+    const at = rowCap.position;
+    const over = stuck?.stuckOver(i) ?? 0;
+    if (i * rh - over < at) scrollToY(i * rh - over);
+    else if ((i + 1) * rh > at + viewH) scrollToY((i + 1) * rh - viewH);
+  };
+  /** The cells of load row `i` with a bucket that touch content x `a` to `b`, in time order. */
+  const loadCells = (i: number, a: number, b: number) => {
+    const cells = ticks(scale, Math.max(0, a), Math.min(scaleWidth(scale), b)).at(-1)?.cells ?? [];
+    const values = loadIn(loads[i]!, cells);
+    return cells.flatMap((c, k) => (values[k]!.load > 0 || values[k]!.available > 0 ? [{ ...c, row: i }] : []));
+  };
+  /** The cell of load row `i` at the time the keys are on. */
+  const loadCellAt = (i: number, t: Minute) => loadCells(i, xOf(scale, t) - 1, xOf(scale, t) + 1).find((c) => c.start <= t && c.end > t);
+  /** Moves the keys' load cell to the next one with a bucket, or, before any, onto the first in view, an overloaded one before others. False where there is none. */
+  const stepLoad = (key: string): boolean => {
+    const at = loadAt;
+    let next: { row: number; x: number; width: number; start: Minute } | undefined;
+    const W = scaleWidth(scale);
+    if (!at) {
+      const view = { x: viewX(), y: loadPane.scrollTop };
+      const shown = [...loadBody.children].flatMap((el) => {
+        const cell = cellOf.get(el)!;
+        const { x, width } = spanX(scale, cell.start, cell.end);
+        const y = cell.row * rh;
+        return x + width > view.x + 1 && x < view.x + right.clientWidth - 1 && y >= view.y - 1 && y + rh <= view.y + loadPane.clientHeight + 1 ? [{ ...cell, x, width, over: el.hasAttribute('data-over') }] : [];
+      });
+      next = shown.sort((a, b) => Number(b.over) - Number(a.over) || a.row - b.row || a.start - b.start)[0];
+    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const by = key === 'ArrowUp' ? -1 : 1;
+      for (let i = at.row + by; !next && i >= 0 && i < loads.length; i += by) next = loadCellAt(i, at.start);
+    } else {
+      // Screen sides, so the keys need no mirroring in `rtl`.
+      const by = key === 'ArrowLeft' ? -X_CHUNK_PX : X_CHUNK_PX;
+      const later = by > 0 !== rtl;
+      for (let x = xOf(scale, at.start); !next && x >= 0 && x <= W; x += by) {
+        const cells = loadCells(at.row, Math.min(x, x + by), Math.max(x, x + by)).filter((c) => (later ? c.start > at.start : c.end <= at.start));
+        next = later ? cells[0] : cells.at(-1);
+      }
+    }
+    if (!next) return false;
+    loadAt = { row: next.row, start: next.start };
+    const y = next.row * rh;
+    if (y < loadPane.scrollTop) loadPane.scrollTop = y;
+    else if (y + rh > loadPane.scrollTop + loadPane.clientHeight) loadPane.scrollTop = y + rh - loadPane.clientHeight;
+    const [x, w] = [next.x, right.clientWidth];
+    if (x < viewX() || next.width > w) scrollToX(x);
+    else if (x + next.width > viewX() + w) scrollToX(x + next.width - w);
+    readView();
+    paint();
+    return true;
+  };
+  /** Chooses the load cell for a gesture, or lets it go when it is the chosen one, and brings its first task into view where none is. */
+  const chooseLoad = (cell: { readonly row: number; readonly start: Minute; readonly end: Minute } | null): void => {
+    if (frame) flushNow();
+    const row = cell && loads[cell.row]!;
+    const again = loadChosen && row && cell && loadChosen.resource === row.id && loadChosen.start === cell.start && loadChosen.end === cell.end;
+    if (cell) loadAt = { row: cell.row, start: cell.start };
+    setLoad(row && cell && !again ? loadOf(row, cell) : null);
+    const at = (loadChosen?.ids ?? []).map(rowOf).filter((i) => i >= 0);
+    const seen = (i: number): boolean => i * rh >= rowCap.position && (i + 1) * rh <= rowCap.position + right.clientHeight - headH;
+    if (at.length && !at.some(seen)) bringRow(Math.min(...at));
+    readView();
+    paint();
+    reportLoad();
+    if (loadChosen) announce(msg.loadSelected(loadChosen.ids.map(nameOf), { ...loadChosen, resource: row!.name }));
+  };
   const scrollToTask = (id: Id): boolean => {
     if (frame) flushNow();
     const row = rowOf(id);
     if (row < 0) return false;
-    const viewH = right.clientHeight - headH;
-    const at = rowCap.position;
-    if (row * rh < at) scrollToY(row * rh);
-    else if ((row + 1) * rh > at + viewH) scrollToY((row + 1) * rh - viewH);
+    bringRow(row);
     const s = spans.get(id);
     if (s) {
       const { x, width } = spanX(scale, s.start, s.end);
@@ -3273,7 +3529,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       e.preventDefault();
       const span = focusId === undefined ? undefined : spans.get(focusId);
       const start = span?.segments?.[segmentIndex(e.target as Element)]?.start ?? span?.start;
-      setZoomAt(zoomAt + zoom, start === undefined ? undefined : right.getBoundingClientRect().left + right.clientLeft + xOf(scale, start) - viewX(), true);
+      zoomStep(zoom, start === undefined ? undefined : right.getBoundingClientRect().left + right.clientLeft + xOf(scale, start) - viewX(), true);
       announce(msg.zoom(levels[zoomAt]!.name));
       return;
     }
@@ -3333,7 +3589,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   /** The link end under content point (x, y): the near half of the bar in that row, handles included. */
   const handleAt = (x: number, y: number): LinkHandle<Id> | null => {
-    const id = idAt(Math.floor(y / rh));
+    const id = idAt(Math.floor(underStuck(y) / rh));
     const e = id === undefined ? null : extent(id);
     if (id === undefined || !e || x < e.x0 - handlePx() || x > e.x1 + handlePx()) return null;
     return { id, side: x < (e.x0 + e.x1) / 2 !== rtl ? 'start' : 'end' };
@@ -4164,7 +4420,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * upper quarter as before and the rest as into, so a row can enter a collapsed or empty summary. Below the last
    * row is after the last top-level row.
    */
-  const rowSpotAt = (y: number): RowSpot | null => {
+  const rowSpotAt = (at: number): RowSpot | null => {
+    const y = underStuck(at);
     // A drop on the input row goes after the last top-level row, as one below it does.
     const n = rows.rows.length - (rows.indexOf(newRow) >= 0 ? 1 : 0);
     const i = Math.min(Math.max(Math.floor(y / rh), 0), n - 1);
@@ -4182,7 +4439,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       place = summary ? (frac < 0.25 ? 'before' : 'into') : frac < 0.5 ? 'before' : 'after';
       markY = (place === 'after' ? i + 1 : i) * rh;
     }
-    return { target, place, y: markY };
+    return { target, place, y: markY + at - y };
   };
   const rowDropAt = (id: Id, y: number): RowDrop | null => {
     const spot = rowSpotAt(y);
@@ -5062,6 +5319,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
       if (options.hideNonWorking !== hideNonWorking || options.constraints !== constraints) dirty.marks = true;
       if (!options.linkSelection) chosen = new Map();
+      if (!options.loadSelection) {
+        setLoad(null);
+        loadAt = undefined;
+      }
       // A whole-view lock coming on ends the edit under way, so no gesture, long press or conflict choice writes
       // after it, as making the Gantt again used to stop them. A rule that now locks the edited task ends that edit
       // alone. Both by what the rule answers, not by its identity, so a new inline function every render ends nothing.
@@ -5085,9 +5346,29 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (i < 0) throw new RangeError(`unknown zoom level ${name}`);
       setZoomAt(i, clientX);
     },
-    zoomIn: (clientX) => setZoomAt(zoomAt - 1, clientX),
-    zoomOut: (clientX) => setZoomAt(zoomAt + 1, clientX),
+    zoomIn: (clientX) => zoomStep(-1, clientX),
+    zoomOut: (clientX) => zoomStep(1, clientX),
     getZoom: () => levels[zoomAt]!.name,
+    fit(ids) {
+      if (frame) flushNow();
+      const given = (ids ?? [...spans.keys()]).flatMap((id) => spans.get(id) ?? []);
+      const { from = -Infinity, to = Infinity } = options.timeRange ?? {};
+      const start = Math.max(from, given.reduce((t, s) => Math.min(t, s.start), Infinity)) as Minute;
+      const end = Math.min(to, given.reduce((t, s) => Math.max(t, s.end), -Infinity)) as Minute;
+      if (!given.length || end < start) return false;
+      const room = right.clientWidth - 2 * FIT_PAD_PX;
+      if (room <= 0) return false;
+      const at = fitZoom(levels, { start, end, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }) }, room);
+      zoomAt = at.level;
+      fitted = at.pxPerDay;
+      buildScale();
+      scrollToX((xOf(scale, start) + xOf(scale, end) - right.clientWidth) / 2);
+      const first = ids?.reduce<number>((n, id) => (rowOf(id) < 0 ? n : Math.min(n, rowOf(id))), Infinity) ?? Infinity;
+      if (first < Infinity) bringRow(first);
+      readView();
+      paint();
+      return true;
+    },
     setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
     getCollapsed: collapsedRows,
@@ -5146,6 +5427,16 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setLinkSelection(ids) {
       if (frame) flushNow();
       chosen = new Map(links.filter((l) => options.linkSelection && ids.includes(l.id)).map((l) => [l.id, l]));
+      paint();
+    },
+    getLoadSelection: () => {
+      if (frame) flushNow();
+      return loadChosen;
+    },
+    setLoadSelection(period) {
+      if (frame) flushNow();
+      const row = period && options.loadSelection ? loads.find((l) => l.id === period.resource) : undefined;
+      setLoad(row && period!.end > period!.start ? loadOf(row, period!) : null);
       paint();
     },
     setStatusDate(at, projectKey) {
@@ -5265,7 +5556,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomAt, zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

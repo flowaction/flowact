@@ -6,6 +6,7 @@ import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDi
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog';
 import { type ComponentPropsWithRef, type ReactElement, type ReactNode, useState } from 'react';
 import { Button } from './button.tsx';
+import { takesRef } from './compat.ts';
 
 /** What an overlay shows. A function is handed `close`, for a button of the app's own. */
 export type OverlayContent = ReactNode | ((close: () => void) => ReactNode);
@@ -75,13 +76,17 @@ function Window({
 }
 
 /** A window over the page. `trigger` opens it without any state in the app. */
-export const Dialog = (props: DialogProps & Slots) => <Window {...props} sheet={false} />;
+export const Dialog = /* @__PURE__ */ takesRef(function Dialog(props: DialogProps & Slots) {
+  return <Window {...props} sheet={false} />;
+});
 
 /** A window held against one side of the screen. */
-export const Sheet = (props: SheetProps & Slots) => <Window {...props} side={props.side ?? 'end'} sheet />;
+export const Sheet = /* @__PURE__ */ takesRef(function Sheet(props: SheetProps & Slots) {
+  return <Window {...props} side={props.side ?? 'end'} sheet />;
+});
 
 /** A question that has to be answered. A press outside does not close it, and Escape is the same as cancel. */
-export function AlertDialog({
+export const AlertDialog = /* @__PURE__ */ takesRef(function AlertDialog({
   trigger,
   children,
   media,
@@ -127,4 +132,4 @@ export function AlertDialog({
       </AlertDialogContent>
     </AlertRoot>
   );
-}
+});

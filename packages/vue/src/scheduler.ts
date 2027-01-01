@@ -9,7 +9,7 @@
  */
 import type { Connection, Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createScheduler, type CollapsedRows, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap, type FirstViewOptions } from '@flowact/scheduler';
+import { createScheduler, type CollapsedRows, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourceContext, type SchedulerTooltipContext, type SchedulerView, type IconMap, type FirstViewOptions } from '@flowact/scheduler';
 import { schedulerFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
@@ -58,6 +58,8 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     weekStart: { type: Number },
     hiddenWeekdays: { type: Array as PropType<Options['hiddenWeekdays']> },
     period: { type: Function as PropType<Options['period']> },
+    /** The range and the cells of the `resource-period` view. See `SchedulerOptions.resourcePeriod`. */
+    resourcePeriod: { type: Object as PropType<Options['resourcePeriod']> },
     zone: { type: String },
     now: { type: Function as PropType<Options['now']> },
     snapMinutes: { type: Number },
@@ -128,6 +130,11 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
       show(ctx);
       return { update: show, destroy: () => contents.delete(el) };
     };
+    const resourceContent: SchedulerResourceContentFactory<AnyRecord> = (el, ctx) => {
+      const show = (c: SchedulerResourceContext<AnyRecord>): void => contents.set(el, () => slots.resource?.(c));
+      show(ctx);
+      return { update: show, destroy: () => contents.delete(el) };
+    };
     const tooltip: TooltipFactory<SchedulerTooltipContext<AnyRecord>> = (box, ctx) => {
       const show = (c: SchedulerTooltipContext<AnyRecord>): void => contents.set(box, () => slots.tooltip?.(c));
       show(ctx);
@@ -141,6 +148,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
         ...liveOf(() => props, LIVE),
         ...(editor ? { editor: vueEditor(contents, () => props.editor) } : editorFactory && { editor: editorFactory }),
         ...(slots.event && { eventContent }),
+        ...(slots.resource && { resourceContent }),
         ...(slots.tooltip && { tooltip }),
         ...(props.groups && { groups: { ...props.groups, onHiddenChange: (hidden: readonly Id[]) => props.groups?.onHiddenChange?.(hidden) } }),
         onViewChange: (v) => emit('viewChange', v),

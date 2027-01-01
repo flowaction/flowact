@@ -21,6 +21,7 @@ export declare class Chart<R = unknown> implements AfterViewInit, OnChanges, OnD
     brush?: boolean | undefined;
     readonly brushed: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onBrush']>>[0]>;
     readonly press: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]>;
+    readonly menu: EventEmitter<Parameters<NonNullable<ChartOptions<R>['onMenu']>>[0]>;
     engine: ChartEngine<R> | null;
     private readonly host;
     private readonly browser;
@@ -75,13 +76,17 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     rowHeight?: number | undefined;
     zoom?: string | undefined;
     zoomLevels?: GanttOptions<R, U>['zoomLevels'];
+    scaleText?: GanttOptions<R>['scaleText'];
+    fiscalYearStart?: number | undefined;
     weekStart?: number | undefined;
     dateGrid?: GanttOptions<R, U>['dateGrid'];
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
     hideNonWorking?: boolean | undefined;
     progressLine?: boolean | undefined;
     statusDates?: GanttOptions<R>['statusDates'] | undefined;
+    stickyParents?: boolean | undefined;
     linkSelection?: boolean | undefined;
+    loadSelection?: boolean | undefined;
     rowShading?: boolean | undefined;
     timeRange?: GanttOptions<R>['timeRange'] | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
@@ -122,6 +127,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly linkSelectionChange: EventEmitter<SelectionChange>;
+    readonly loadSelectionChange: EventEmitter<LoadSelection | null>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
@@ -231,6 +237,8 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     page?: GridOptions<R>['page'];
     openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
+    groupTotals?: GridOptions<R>['groupTotals'];
+    autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
     rowOrder?: GridOptions<R>['rowOrder'];
     zone?: string | undefined;
@@ -249,6 +257,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly selectionChange: EventEmitter<GridSelection | GridQuerySelection>;
     readonly open: EventEmitter<OpenInfo<R>>;
+    readonly menu: EventEmitter<MenuInfo<R>>;
     readonly pasted: EventEmitter<PasteResult>;
     readonly openDetailsChange: EventEmitter<readonly Id[]>;
     readonly pageChange: EventEmitter<GridPageInfo>;
@@ -304,7 +313,7 @@ export declare class Kanban<R = unknown> implements AfterViewInit, OnChanges, On
     rank: KanbanOptions<R>['rank'];
     filter?: ((record: R) => boolean) | undefined;
     sort?: KanbanOptions<R>['sort'];
-    cardHeight: number;
+    cardHeight: KanbanOptions<R>['cardHeight'];
     laneHeight?: number | undefined;
     columnWidth?: number | undefined;
     label?: string | undefined;
@@ -412,6 +421,7 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     tooltipItem?: PlotItem | null | undefined;
     readonly tooltipItemChange: EventEmitter<PlotItem | null>;
     readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]>;
+    readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]>;
     tooltipTemplate?: PlotTooltip;
     engine: PlotEngine<R> | null;
     private readonly host;
@@ -463,6 +473,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     weekStart?: SchedulerOptions<R, U>['weekStart'];
     hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
     period?: SchedulerOptions<R, U>['period'];
+    resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
     zone?: string | undefined;
     now?: SchedulerOptions<R, U>['now'];
     snapMinutes?: number | undefined;
@@ -506,6 +517,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;
+    resource?: SchedulerResource<U>;
     tooltip?: SchedulerTooltip<R>;
     engine: SchedulerEngine<R> | null;
     private readonly host;
@@ -524,6 +536,14 @@ export declare class SchedulerEvent<R = unknown> {
 
 export interface SchedulerEventContext<R> extends EventContentContext<R> {
     readonly $implicit: R;
+}
+
+export declare class SchedulerResource<U = unknown> {
+    readonly template: TemplateRef<SchedulerResourceTemplateContext<U>>;
+}
+
+export interface SchedulerResourceTemplateContext<U> extends SchedulerResourceContext<U> {
+    readonly $implicit: U;
 }
 
 export declare class SchedulerTooltip<R = unknown> {
@@ -594,6 +614,8 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     periods?: TimelineViewOptions<R, L, P>['periods'];
     preset?: TimelinePreset | undefined;
     date?: TimelineViewOptions<R, L, P>['date'];
+    scaleText?: TimelineViewOptions<R, L, P>['scaleText'];
+    fiscalYearStart?: number | undefined;
     weekStart?: number | undefined;
     zone?: string | undefined;
     now?: TimelineViewOptions<R, L, P>['now'];

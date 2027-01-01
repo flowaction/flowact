@@ -10,12 +10,13 @@
  */
 import { kanbanFirstView } from '@flowact/first-view';
 import { createKanban, type CardEditorFactory, type CardField, type Kanban as KanbanEngine, type KanbanOptions, type KanbanFirstView } from '@flowact/kanban';
-import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { createElement, useImperativeHandle, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
 import { given, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface KanbanEditorProps<R> {
   readonly record: R;
@@ -59,7 +60,7 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<KanbanEdit
   };
 }
 
-export function Kanban<R>(props: KanbanProps<R>): ReactNode {
+export const Kanban = /* @__PURE__ */ takesRef(function Kanban<R>(props: KanbanProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<KanbanEngine<R> | null>(null);
   const latest = useRef(props);
@@ -127,4 +128,4 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
       {portals.nodes()}
     </>
   );
-}
+});

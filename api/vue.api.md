@@ -57,6 +57,7 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     brush: (_: Parameters<NonNullable<Options["onBrush"]>>[0]) => true;
     press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+    menu: (_: Parameters<NonNullable<Options["onMenu"]>>[0]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     data: {
         type: PropType<Options["data"]>;
@@ -106,6 +107,7 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
         type: BooleanConstructor;
     };
 }>> & Readonly<{
+    onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
     onBrush?: (_: import("@flowact/recurrence").WallRange | null) => any;
     onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
 }>, {
@@ -270,6 +272,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -291,7 +299,13 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: {
         type: BooleanConstructor;
     };
+    stickyParents: {
+        type: BooleanConstructor;
+    };
     linkSelection: {
+        type: BooleanConstructor;
+    };
+    loadSelection: {
         type: BooleanConstructor;
     };
     timeRange: {
@@ -416,6 +430,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selectionChange: (_: SelectionChange) => true;
     collapsedChange: (_: CollapsedRows) => true;
     linkSelectionChange: (_: SelectionChange) => true;
+    loadSelectionChange: (_: LoadSelection | null) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -468,6 +483,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -489,7 +510,13 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     rowShading: {
         type: BooleanConstructor;
     };
+    stickyParents: {
+        type: BooleanConstructor;
+    };
     linkSelection: {
+        type: BooleanConstructor;
+    };
+    loadSelection: {
         type: BooleanConstructor;
     };
     timeRange: {
@@ -612,6 +639,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
     onLinkSelectionChange?: (_: SelectionChange) => any;
+    onLoadSelectionChange?: (_: LoadSelection | null) => any;
 }>, {
     slack: boolean;
     hideNonWorking: boolean;
@@ -622,7 +650,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     conflictChoices: boolean;
     rowShading: boolean;
     linkSelection: boolean;
+    loadSelection: boolean;
     inheritCalendar: boolean;
+    stickyParents: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -873,6 +903,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
+    };
+    autoHeight: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -924,6 +960,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     columnStateChange: (_: ColumnState) => true;
     selectionChange: (_: GridSelection | GridQuerySelection) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
+    menu: (_: MenuInfo<AnyRecord>) => true;
     paste: (_: PasteResult) => true;
     pageChange: (_: GridPageInfo) => true;
     openDetailsChange: (_: readonly Id[]) => true;
@@ -1014,6 +1051,12 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     stickyGroups: {
         type: BooleanConstructor;
     };
+    groupTotals: {
+        type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
+    };
+    autoHeight: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -1059,6 +1102,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
 }>> & Readonly<{
     onPaste?: (_: PasteResult) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: GridSelection | GridQuerySelection) => any;
     onFocusChange?: (_: GridFocus) => any;
     onColumnStateChange?: (_: ColumnState) => any;
@@ -1072,6 +1116,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     rowSelection: boolean;
     checkboxSelection: boolean;
     stickyGroups: boolean;
+    autoHeight: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1114,7 +1159,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<KanbanOptions<AnyRecord>["sort"]>;
     };
     cardHeight: {
-        type: NumberConstructor;
+        type: PropType<KanbanOptions<AnyRecord>["cardHeight"]>;
         required: true;
     };
     laneHeight: {
@@ -1239,7 +1284,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<KanbanOptions<AnyRecord>["sort"]>;
     };
     cardHeight: {
-        type: NumberConstructor;
+        type: PropType<KanbanOptions<AnyRecord>["cardHeight"]>;
         required: true;
     };
     laneHeight: {
@@ -1483,6 +1528,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     highlightChange: (_: PlotItem | null) => true;
     tooltipItemChange: (_: PlotItem | null) => true;
     press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
+    menu: (_: Parameters<NonNullable<Options["onMenu"]>>[0]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     series: {
         type: PropType<Options["series"]>;
@@ -1559,6 +1605,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<Options["tooltipItem"]>;
     };
 }>> & Readonly<{
+    onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
     onBrush?: (_: import("@flowact/chart").PlotRange | null) => any;
     onPress?: (_: import("@flowact/chart").PressInfo<any>) => any;
     onZoomChange?: (_: readonly import("@flowact/chart").PlotRange[]) => any;
@@ -1716,6 +1763,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     period: {
         type: PropType<Options["period"]>;
+    };
+    resourcePeriod: {
+        type: PropType<Options["resourcePeriod"]>;
     };
     zone: {
         type: StringConstructor;
@@ -1877,6 +1927,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     period: {
         type: PropType<Options["period"]>;
+    };
+    resourcePeriod: {
+        type: PropType<Options["resourcePeriod"]>;
     };
     zone: {
         type: StringConstructor;
@@ -2329,6 +2382,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     date: {
         type: PropType<Options["date"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -2447,6 +2506,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     };
     date: {
         type: PropType<Options["date"]>;
+    };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
     };
     weekStart: {
         type: NumberConstructor;

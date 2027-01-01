@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { LUNCH } from './scheduler-scenario.ts';
-import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, filterText, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, opens, options, otherOptions, regrouped, selections, shoutedResources, titleHas, unhidden, store, tooltipText, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
+import { APP_VALUE, appContent, contentLog, customEditor, domEditor, editorLog, factoryEditor, filterText, inlineHours, inlinePage, inlineViews, lunchAgain, navLog, opens, options, otherOptions, regrouped, resourceText, richHeader, selections, shoutedResources, titleHas, unhidden, store, tooltipText, txLog, type Row, type SchedulerDemo } from './scheduler-setup.ts';
 
 const App = createContext('missing');
 
@@ -30,6 +30,11 @@ function EventContent({ record }: { record: Row }) {
 // `?tooltip` draws the description box through the wrapper's own prop, not the core option, so the portal is what runs.
 function TipText({ ctx }: { ctx: SchedulerTooltipContext<Row> }) {
   return <span data-parent={useContext(App)}>{tooltipText(ctx)}</span>;
+}
+
+/** `?header=1`: a resource, which reads the context from above as an event's content does. */
+function ResourceHeader({ resource }: { resource: unknown }) {
+  return <span data-parent={useContext(App)}>{resourceText(resource)}</span>;
 }
 
 const { editor: _editor, tooltip: coreTip, filter: _first, ...rest } = options;
@@ -75,7 +80,7 @@ function Page() {
       setDate(d);
     });
   return (
-    <App value={APP_VALUE}>
+    <App.Provider value={APP_VALUE}>
       <Scheduler<Row>
         {...rest}
         {...(customEditor && (factoryEditor ? { editorFactory: domEditor } : { editor: TitleEditor }))}
@@ -100,11 +105,12 @@ function Page() {
           setDate(d);
         }}
         {...(appContent && { renderEvent: ({ record }) => <EventContent record={record} /> })}
+        {...(richHeader && { renderResource: ({ resource }) => <ResourceHeader resource={resource} /> })}
         {...(coreTip && { renderTooltip: (ctx: SchedulerTooltipContext<Row>) => <TipText ctx={ctx} /> })}
         ref={(s: SchedulerEngine | null) => void (s && Object.assign(window, { scheduler: s }))}
       />
       {otherOptions && <Scheduler<Row> {...otherOptions} />}
-    </App>
+    </App.Provider>
   );
 }
 

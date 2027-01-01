@@ -2,13 +2,14 @@
 
 import type { VirtualScrollerProps } from '@flowact/ui';
 import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, VIRTUAL_PROPS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
+import { takesRef } from './compat.ts';
 import { reactAttrs } from './part.tsx';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const useBeforePaint = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Thousands of rows of any height, with only those in view in the page. `children` draws one row. */
-export function VirtualScroller<T>({
+export const VirtualScroller = /* @__PURE__ */ takesRef(function VirtualScroller<T>({
   className,
   ref,
   children,
@@ -52,4 +53,4 @@ export function VirtualScroller<T>({
       </div>
     </div>
   );
-}
+});

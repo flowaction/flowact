@@ -4,6 +4,7 @@ import { mountCheck, type TreeViewItem as Item, type TreeViewProps } from '@flow
 import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, safeHref } from '@flowact/ui/internal';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/react/tree';
 import { type ComponentPropsWithRef, type ReactNode, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { ItemIcon } from './item-icon.tsx';
 import { useMount } from './use-mount.ts';
 
@@ -37,7 +38,7 @@ const rows = (items: readonly TreeViewItem[], checkable: boolean, failed: string
     </TreeItem>
   ));
 
-export function TreeView({
+export const TreeView = /* @__PURE__ */ takesRef(function TreeView({
   items,
   label,
   selection,
@@ -114,4 +115,4 @@ export function TreeView({
       {rows(items, checkable === true, messages?.failed ?? TREE_VIEW_MESSAGES.failed, disabled === true)}
     </Tree>
   );
-}
+});

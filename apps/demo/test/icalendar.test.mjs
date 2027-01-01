@@ -13,6 +13,7 @@ import { createStore } from '@flowact/data';
 import { icsFields, icsWriter, readIcs, writeIcs } from '@flowact/icalendar';
 import { toInstant } from '@flowact/recurrence';
 import { applyPatch, deleteOccurrence, editOccurrence, eventOccurrences } from '@flowact/scheduler';
+import { assignmentLanes } from '@flowact/timeline';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
@@ -213,6 +214,26 @@ test('Scheduler series edits on the imported store export RRULE, EXDATE and RECU
   const back = createStore({ getId: (r) => r.id, records: readIcs(text).records });
   const shown = (src) => eventOccurrences(src, win).map((o) => `${o.id} ${new Date(o.start).toISOString()} ${new Date(o.end).toISOString()}`).sort();
   assert.deepEqual(shown({ records: back, fields: icsFields, zone: 'UTC' }), shown(source));
+});
+
+test('one occurrence on another resource: the override keeps its RESOURCES line through the export, and the series keeps its own', () => {
+  // The field the README gives an app that keeps the resources of an event in RFC 5545 3.8.1.10 RESOURCES lines.
+  const IS = /^RESOURCES[;:]/i;
+  const assignments = {
+    read: (r) => r.properties.filter((l) => IS.test(l)).map((l) => ({ resource: l.slice(l.indexOf(':') + 1) })),
+    write: (r, list) => ({ ...r, properties: [...r.properties.filter((l) => !IS.test(l)), ...list.map((a) => `RESOURCES:${a.resource}`)] }),
+  };
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//example//EN', 'BEGIN:VEVENT', 'UID:standup', 'DTSTAMP:20260301T000000Z', 'DTSTART:20260316T090000Z', 'DTEND:20260316T093000Z', 'RRULE:FREQ=DAILY;COUNT=3', 'SUMMARY:Standup', 'RESOURCES:room-a', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const file = readIcs(text);
+  const store = createStore({ getId: (r) => r.id, records: file.records });
+  const source = { records: store, fields: icsFields, zone: 'UTC' };
+  const range = { from: Date.UTC(2026, 2, 16), to: Date.UTC(2026, 2, 20) };
+  const second = eventOccurrences(source, range)[1];
+  store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, second, 'this', (r) => assignmentLanes(assignments).move(r, 'room-a', 'room-b'))));
+  const back = readIcs(writeIcs(file, store.ids().map((i) => store.get(i))));
+  assert.deepEqual(back.records.map((r) => [r.id, assignments.read(r)]), [['standup', [{ resource: 'room-a' }]], ['standup 20260317T090000Z', [{ resource: 'room-b' }]]]);
+  const again = { ...source, records: createStore({ getId: (r) => r.id, records: back.records }) };
+  assert.deepEqual(eventOccurrences(again, range).map((o) => assignments.read(again.records.get(o.id))[0].resource), ['room-a', 'room-b', 'room-a']);
 });
 
 test('documented limits in the Scheduler: a THISANDFUTURE override moves one instance, and Z and TZID overrides of one instance both draw', () => {

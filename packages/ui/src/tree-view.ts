@@ -2,6 +2,7 @@
 // checkboxes belong to the behaviour library.
 import { CHOICE_CSS } from '@flowact/ui-css';
 import { IconPart, SPINNER_CSS } from './parts.ts';
+import { START_BAR } from './style.ts';
 
 /** `Icon` is SVG path data or trusted SVG markup as text, and in each framework package also what it draws with. */
 export interface TreeViewItem<Icon = string> {
@@ -118,6 +119,7 @@ const OWN_CSS =
   // The library says that a branch did not load only through `data-failed`.
   '.fs-tree-item[data-failed] > .fs-tree-row > .fs-tree-failed{display:inline;color:color-mix(in oklab,var(--fs-danger) 72%,var(--fs-fg));font-size:12px}' +
   '.fs-tree-item:focus-visible > .fs-tree-row{box-shadow:var(--fs-focus-ring);z-index:1}.fs-tree-item:is([aria-selected="true"],[aria-current="page"]) > .fs-tree-row{background:var(--fs-selected-bg);color:var(--fs-selected-fg);font-weight:500}.fs-tree-item[aria-disabled="true"] > .fs-tree-row{opacity:.5;cursor:not-allowed;background:none}' +
+  `.fs-tree-item:is([aria-selected="true"],[aria-current="page"]) > .fs-tree-row::after${START_BAR}` +
   '.fs-tree-row > .fs-check > span{display:none}.fs-tree-item:is([aria-checked="true"],[aria-checked="mixed"]) > .fs-tree-row > .fs-check{background:var(--fs-primary);border-color:var(--fs-primary);--_shadow:0 0 #0000}.fs-tree-item[aria-checked="true"] > .fs-tree-row > .fs-check > .is-on,.fs-tree-item[aria-checked="mixed"] > .fs-tree-row > .fs-check > .is-mixed{display:inline-flex}' +
   '.fs-tree.has-lines .fs-tree-group{margin-inline-start:15px;padding-inline-start:4px;border-inline-start:1px solid var(--fs-border)}' +
   '@media (prefers-reduced-motion:reduce){.fs-tree-arrow{transition:none}}' +

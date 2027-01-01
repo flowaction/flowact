@@ -52,6 +52,8 @@ export interface GanttMessages {
   linked(source: string, target: string, type: GanttLink['type']): string;
   /** The link just chosen (`GanttOptions.linkSelection`). Optional like `moved`. */
   linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+  /** The tasks of the load cell just chosen (`GanttOptions.loadSelection`). Optional like `moved`. */
+  loadSelected?(tasks: readonly string[], info: LoadInfo): string;
   /** `count` links deleted, the first from `source` to `target`. Optional like `moved`. */
   unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
   /** The button on a chosen link that deletes it. Optional like `moved`. */
@@ -294,6 +296,7 @@ export const messagesWith = (duration: (work: number) => string, clock: (minutes
   notUnits: (text) => `${text} is not units such as 50%`,
   groupDates: (start, end) => `${formatMinute(start)} to ${formatMinute(end)}`,
   load: (l) => `${l.resource}, ${formatMinute(l.start)}, ${duration(l.load)} of ${duration(l.available)}${l.over ? ', over-allocated' : ''}`,
+  loadSelected: (tasks) => `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${tasks.length ? ': ' : ''}${tasks.slice(0, 5).join(', ')}${tasks.length > 5 ? `, and ${tasks.length - 5} more` : ''}`,
   units: TIME_MESSAGES.units,
   elapsed: 'e',
   conflictTitle: 'Schedule conflict',

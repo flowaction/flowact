@@ -51,7 +51,7 @@
           <Bubble variant="primary">Can we start with the glass earlier?</Bubble>
         </MessageContent>
       </Message>
-      <Text style="line-height: 1.8">
+      <Text as="div" style="line-height: 1.8">
         {#each ANSWER as [text, i] (i)}
           <span>
             {text}{' '}<Popover title={SOURCES[i]!.title} arrow>

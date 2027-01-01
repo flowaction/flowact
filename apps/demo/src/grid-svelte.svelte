@@ -4,7 +4,7 @@
   import type { ColumnDef, ColumnState, Grid as GridEngine, GridMessages, GridOptions, GridSelection } from '@flowact/grid';
   import { Grid, type GridExports } from '@flowact/svelte';
   import { setContext } from 'svelte';
-  import { bandLevels, columns, highRowClass, logEvent, logOpen, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item } from './grid-scenario.ts';
+  import { bandLevels, columns, highRowClass, logEvent, logMenu, logOpen, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item } from './grid-scenario.ts';
   import { customMessages, GRID } from './messages.ts';
   import NameEditor from './name-editor.svelte';
   import RegionCell from './region-cell.svelte';
@@ -61,6 +61,7 @@
   onColumnStateChange={logEvent('columnState')}
   onSelectionChange={logEvent('selection')}
   onOpen={logOpen}
+  onMenu={logMenu}
   onPaste={logEvent('paste')}
   onRowsChange={logEvent('rows')}
   onQueryChange={logEvent('query')}

@@ -1,7 +1,7 @@
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import type { Minute } from '@flowact/scheduling';
 import { dateText, type DateTextOptions } from '@flowact/time';
-import { addUnits, unitStart, type UnitStep, type ZoomLevel } from '@flowact/timeline';
+import { addUnits, fitZoom, unitStart, type UnitStep, type ZoomLevel } from '@flowact/timeline';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -35,12 +35,15 @@ const minute = (t: number) => Math.floor(t / MINUTE) as Minute;
 /**
  * The one calendar of the dates shown and the month and quarter presets: `calendarSystem`, else the default calendar of
  * `locale` (the runtime's when undefined), as Intl names it. Undefined for Gregorian (`gregory`, `iso8601`), which the
- * timeline functions take as no calendar. Throws RangeError for a `calendarSystem` Intl does not know.
+ * timeline functions take as no calendar. Throws RangeError for a `calendarSystem` Intl does not know, and for a
+ * `fiscalYearStart` outside 1..12 or past 1 with another calendar.
  */
-export function presetCalendar(text: Pick<DateTextOptions, 'locale' | 'calendarSystem'>): string | undefined {
+export function presetCalendar(text: Pick<DateTextOptions, 'locale' | 'calendarSystem'> & { readonly fiscalYearStart?: number }): string | undefined {
   if (text.calendarSystem !== undefined) unitStart({ unit: 'month' }, 0 as Minute, 1, text.calendarSystem);
   const id = dateText(text, {}).resolvedOptions().calendar;
-  return id === 'gregory' || id === 'iso8601' ? undefined : id;
+  const calendar = id === 'gregory' || id === 'iso8601' ? undefined : id;
+  if ((text.fiscalYearStart ?? 1) !== 1) unitStart({ unit: 'quarter', fiscalYearStart: text.fiscalYearStart! }, 0 as Minute, 1, calendar);
+  return calendar;
 }
 
 /** The presets of `calendar` (`presetCalendar`): every one, but the quarter for a calendar with no quarters (`@flowact/data` `bucketStart`). */
@@ -56,10 +59,10 @@ export function presetsOf(calendar: string | undefined): readonly TimelinePreset
 }
 
 /**
- * The range of `preset` around `date`: the day, the week from its `weekStart` day, the month, or the quarter. With `calendarSystem` (`presetCalendar`), the month and the quarter of that calendar.
+ * The range of `preset` around `date`: the day, the week from its `weekStart` day, the month, or the quarter. With `calendarSystem` (`presetCalendar`), the month and the quarter of that calendar; with `fiscalYearStart`, the quarter of a year that starts that month.
  */
-export function presetRange(preset: TimelinePreset, date: WallTime, weekStart = 1, calendarSystem?: string): WallRange {
-  const { range } = PRESETS[preset];
+export function presetRange(preset: TimelinePreset, date: WallTime, weekStart = 1, calendarSystem?: string, fiscalYearStart = 1): WallRange {
+  const range = { ...PRESETS[preset].range, fiscalYearStart };
   const from = unitStart(range, minute(date), weekStart, calendarSystem);
   return { from: (from * MINUTE) as WallTime, to: (addUnits(range, from, 1, calendarSystem) * MINUTE) as WallTime };
 }
@@ -75,10 +78,7 @@ export function shiftDate(preset: TimelinePreset, date: WallTime, n: number, cal
 /** The zoom of `preset` for `range` in a pane `paneWidth` px wide, `hidden` minutes of the range drawn zero wide. */
 export function presetZoom(preset: TimelinePreset, range: WallRange, paneWidth: number, hidden = 0): ZoomLevel {
   const { rows, minCellPx } = PRESETS[preset];
-  const cellDays = addUnits(rows.at(-1)!, 0 as Minute, 1) / 1440;
-  const days = (range.to - range.from) / DAY;
-  const shown = days - hidden / 1440;
-  return { name: preset, rows, pxPerDay: Math.max(minCellPx / cellDays, paneWidth / (shown > 0 ? shown : days)) };
+  return fitZoom(preset, rows, minCellPx, (range.to - range.from) / DAY, paneWidth, hidden / 1440);
 }
 
 /** What a drag snaps to under `preset`. */

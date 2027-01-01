@@ -6,6 +6,7 @@ import { pageLocale } from '@ui-sdk/core';
 import { parseNumber } from '@ui-sdk/core/number';
 import { NumberInput as LibNumber, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input';
 import { type ComponentPropsWithRef, useEffect, useRef } from 'react';
+import { takesRef } from './compat.ts';
 import { given } from './given.ts';
 import { useAdopt } from './part.tsx';
 
@@ -19,7 +20,7 @@ type Native = Omit<ComponentPropsWithRef<'input'>, keyof NumberInputProps | keyo
 const CSS = [NUMBER_INPUT_CSS];
 
 /** `className` goes to the box, every other native attribute to the text input. */
-export function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: NumberInputProps & Changes & Native) {
+export const NumberInput = /* @__PURE__ */ takesRef(function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: NumberInputProps & Changes & Native) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => submitFilled(root.current as HTMLElement), []);
   const sides = stepper === 'sides';
@@ -52,4 +53,4 @@ export function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, m
       </NumberInputGroup>
     </LibNumber>
   );
-}
+});

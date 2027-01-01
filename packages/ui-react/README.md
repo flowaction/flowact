@@ -2,7 +2,7 @@
 
 The React components of the basic UI kit. The list further down has an example and the props of each. The rules they all follow, on values, forms, sizes, `messages`, icons and CSP, are in [`flowact/ui`](https://github.com/flowaction/flowact/blob/main/packages/ui/README.md). They take the same preset and the same classes as `flowact/grid` and `flowact/gantt`.
 
-Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`.
+Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`. It works with React 18.2 or later and React 19 ([what differs on 18](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md#supported-environments)).
 
 `npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
 

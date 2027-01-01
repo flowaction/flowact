@@ -4,6 +4,7 @@ import { mountChevron, type Item, type NativeSelectProps } from '@flowact/ui';
 import { firstValue, inputAttrs, isGroup, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS } from '@flowact/ui/internal';
 import { FieldControl } from '@ui-sdk/react/field';
 import { type ComponentPropsWithRef, useEffect, useRef } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 const CSS = [NATIVE_SELECT_CSS];
@@ -14,7 +15,7 @@ const options = (items: readonly Item[]) =>
     </option>
   ));
 
-export function NativeSelect({ items, value, defaultValue, placeholder, size, invalid, onChange, className, ref, ...rest }: NativeSelectProps & { onChange?: (value: string) => void } & Omit<ComponentPropsWithRef<'select'>, keyof NativeSelectProps | 'onChange' | 'children' | 'multiple'>) {
+export const NativeSelect = /* @__PURE__ */ takesRef(function NativeSelect({ items, value, defaultValue, placeholder, size, invalid, onChange, className, ref, ...rest }: NativeSelectProps & { onChange?: (value: string) => void } & Omit<ComponentPropsWithRef<'select'>, keyof NativeSelectProps | 'onChange' | 'children' | 'multiple'>) {
   const box = useRef<HTMLSpanElement>(null);
   const props = { ...(value !== undefined && { value }), ...(defaultValue !== undefined && { defaultValue }), ...(placeholder !== undefined && { placeholder }) };
   const latest = useRef({ props, onChange });
@@ -54,4 +55,4 @@ export function NativeSelect({ items, value, defaultValue, placeholder, size, in
       <span ref={mountChevron} />
     </span>
   );
-}
+});

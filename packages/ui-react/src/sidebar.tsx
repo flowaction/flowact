@@ -3,8 +3,9 @@
 import type { ButtonProps, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarProps, SidebarState } from '@flowact/ui';
 import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS, type SidebarHost } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
-import { type ComponentPropsWithRef, createContext, createElement, type CSSProperties, type ElementType, type ReactNode, use, useEffect, useId, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, createContext, type CSSProperties, type ElementType, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Button, IconButton } from './button.tsx';
+import { createElement, takesRef } from './compat.ts';
 import { classes, Sheet } from './dialog.tsx';
 import { ItemIcon } from './item-icon.tsx';
 import { DropdownMenu } from './menu.tsx';
@@ -50,7 +51,7 @@ const Action = ({ action }: { action: SidebarAction }) => {
   return <span className={action.quiet ? CLASS.quiet : CLASS.action}>{action.items ? <DropdownMenu items={action.items} trigger={button} /> : button}</span>;
 };
 
-export function Sidebar({
+export const Sidebar = /* @__PURE__ */ takesRef(function Sidebar({
   items,
   label,
   value,
@@ -126,7 +127,7 @@ export function Sidebar({
     [sheetBelow],
   );
 
-  const outer = use(AroundContext);
+  const outer = useContext(AroundContext);
   const around: Around = { side, narrow, open: narrow ? sheet : isOpen, toggle, controls: id, label: words.toggle, outer };
   const icons = !narrow && sidebarState({ open: isOpen, collapse }) === 'icon';
   const slot = (content: Slot) => (typeof content === 'function' ? content({ open: !icons, narrow }) : content);
@@ -255,7 +256,7 @@ export function Sidebar({
       </AroundContext>
     </div>
   );
-}
+});
 const isRowless = (entry: SidebarEntry): boolean => entry.type === 'separator' || entry.type === 'group';
 
 function Flyout({ item, current, side, go, linkAs, inside }: { item: SidebarItem; current: boolean; side: 'start' | 'end'; go: (item: Item<unknown>, event: Event) => void; linkAs: ElementType | undefined; inside: ReactNode }) {
@@ -281,8 +282,8 @@ function Flyout({ item, current, side, go, linkAs, inside }: { item: SidebarItem
 }
 
 /** Opens and closes the Sidebar it stands in, from anywhere in its content. With one inside another, `side` says which. */
-export function SidebarTrigger({ side, label, onPress, children, ...rest }: Omit<ButtonProps, 'type'> & { side?: 'start' | 'end'; label?: string; onPress?: () => void } & Omit<ComponentPropsWithRef<'button'>, 'onClick' | 'type'>) {
-  let around = use(AroundContext);
+export const SidebarTrigger = /* @__PURE__ */ takesRef(function SidebarTrigger({ side, label, onPress, children, ...rest }: Omit<ButtonProps, 'type'> & { side?: 'start' | 'end'; label?: string; onPress?: () => void } & Omit<ComponentPropsWithRef<'button'>, 'onClick' | 'type'>) {
+  let around = useContext(AroundContext);
   while (side && around && around.side !== side) around = around.outer;
   if (!around) return null;
   const { toggle, open, controls } = around;
@@ -291,7 +292,7 @@ export function SidebarTrigger({ side, label, onPress, children, ...rest }: Omit
       {children ?? <span className="fs-icon fs-icon-slot" ref={mountSvg(SIDEBAR_ICON)} />}
     </Button>
   );
-}
+});
 
 /** Whether the Sidebar around this shows whole, and whether it opens over the page. */
-export const useSidebar = (): SidebarState & { toggle: () => void } => use(AroundContext) ?? { open: true, narrow: false, toggle: () => {} };
+export const useSidebar = (): SidebarState & { toggle: () => void } => useContext(AroundContext) ?? { open: true, narrow: false, toggle: () => {} };

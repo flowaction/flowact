@@ -286,10 +286,12 @@ const COMPONENTS = {
         await frames(tab);
         // The focus is still on that record's cell: Ctrl/Cmd+Enter there asks the app to open the record.
         await tab.keyboard.press('ControlOrMeta+Enter');
+        await tab.keyboard.press('Shift+F10');
         await frames(tab);
       },
-      log: 'window.gridEvents',
-      fired: { onFocusChange: 'focus', onSelectionChange: 'selection', onColumnStateChange: 'columnState', onRowsChange: 'rows', onQueryChange: 'query', onPaste: 'paste', onOpen: 'open' },
+      // The vanilla page has a toolbar above its grid, so a menu's place differs in y.
+      log: 'window.gridEvents.map(([n, v]) => [n, n === "menu" ? { ...v, y: 0 } : v])',
+      fired: { onFocusChange: 'focus', onSelectionChange: 'selection', onColumnStateChange: 'columnState', onRowsChange: 'rows', onQueryChange: 'query', onPaste: 'paste', onOpen: 'open', onMenu: 'menu' },
     },
     template: {
       log: templates.grid,
@@ -445,7 +447,7 @@ const COMPONENTS = {
     },
     recreate: { keys: 'columns', change: (tab) => tab.evaluate(() => window.demo.columns(3)), shows: ganttColumns, expect: ['Task 240px descending', 'Start 102px none'], why: 'the new Gantt keeps the columnState prop' },
     events: {
-      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&menu=pass`,
+      page: (fw) => `gantt${fw === 'vanilla' ? '' : `-${fw}`}.html?links&resources=3&menu=pass`,
       act: async (tab) => {
         await tab.focus('.fs-gantt [role=columnheader][aria-colindex="2"]');
         await tab.keyboard.press('Enter');
@@ -464,10 +466,13 @@ const COMPONENTS = {
         await tab.evaluate(() => window.gantt.focusBar(window.store.ids().find((id) => window.store.get(id).preds?.length)));
         await tab.keyboard.press('k');
         await tab.click('.fs-gantt .fs-grid-toggle');
+        await tab.focus('.fs-gantt-load');
+        await tab.keyboard.press('ArrowRight');
+        await tab.keyboard.press('Enter');
         await frames(tab);
       },
       log: 'window.columnStates.map((s) => ["columnState", s]).concat(window.zooms.map((z) => ["zoom", z]), window.selections.map((s) => ["selection", s]), window.opens.map((o) => ["open", o]), window.menus.map(({ x: _x, y: _y, ...m }) => ["menu", m]), window.signals)',
-      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
+      fired: { onCollapsedChange: 'collapsed', onLinkSelectionChange: 'links', onLoadSelectionChange: 'load', onMenu: 'menu', onColumnStateChange: 'columnState', onZoomChange: 'zoom', onSelectionChange: 'selection', onOpen: 'open' },
     },
     template: {
       log: templates.gantt,
@@ -656,6 +661,7 @@ const COMPONENTS = {
         const point = await tab.$eval('.fs-chart .fs-chart-cursor', (r) => r.getBoundingClientRect().toJSON());
         await tab.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
         await tab.keyboard.press('Enter');
+        await tab.keyboard.press('Shift+F10');
         await frames(tab);
         await tab.mouse.move(box.x + box.width * 0.3, y);
         await tab.mouse.down();
@@ -666,8 +672,8 @@ const COMPONENTS = {
         await tab.keyboard.press('Escape');
         await frames(tab);
       },
-      log: '[...window.brushes.map((r) => ["brush", r]), ...window.presses.map((p) => ["press", p])]',
-      fired: { onBrush: 'brush', onPress: 'press' },
+      log: '[...window.brushes.map((r) => ["brush", r]), ...window.presses.map((p) => ["press", p]), ...window.chartMenus.map((m) => ["menu", m])]',
+      fired: { onBrush: 'brush', onPress: 'press', onMenu: 'menu' },
     },
   },
   // Series come from kind factories, so the wrappers hold no kind code. The one template is the tooltip's
@@ -738,6 +744,7 @@ const COMPONENTS = {
         await tab.keyboard.press('ArrowRight');
         await tab.keyboard.press('ArrowRight');
         await tab.keyboard.press('Enter');
+        await tab.keyboard.press('Shift+F10');
         await frames(tab);
         await tab.mouse.move(1, 700);
         await frames(tab);
@@ -760,7 +767,7 @@ const COMPONENTS = {
         await tab.keyboard.press('Enter');
       },
       log: '[...window.overlays.map((a) => ["overlay", a]), ...window.zooms.map((z) => ["zoom", z]), ...window.brushes.map((r) => ["brush", r]), ...window.highlights.map((h) => ["highlight", h]), ...window.plotEvents, ...window.tooltipItems.map((i) => ["tooltip", i])]',
-      fired: { overlay: 'overlay', onZoomChange: 'zoom', onBrush: 'brush', onHighlightChange: 'highlight', onHiddenChange: 'hidden', onLegendClick: 'legendClick', onTooltipItemChange: 'tooltip', onPress: 'press' },
+      fired: { overlay: 'overlay', onZoomChange: 'zoom', onBrush: 'brush', onHighlightChange: 'highlight', onHiddenChange: 'hidden', onLegendClick: 'legendClick', onTooltipItemChange: 'tooltip', onPress: 'press', onMenu: 'menu' },
     },
   },
   Graph: {

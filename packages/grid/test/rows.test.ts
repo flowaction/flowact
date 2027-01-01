@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveRows } from '@flowact/data';
-import { groupSpans, placeRows, topRows } from '../src/rows.ts';
+import { groupSpans, placeRows, topRows, withFooters } from '../src/rows.ts';
 
 const records = new Map(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, n: i }]));
 const source = { ids: () => [...records.keys()], get: (id: string | number) => records.get(String(id)) };
@@ -41,4 +41,18 @@ test('a page counts outermost rows, wherever their children stand', () => {
   const tops = topRows(d.rows, 0, d.rows.length);
   assert.deepEqual([tops.total, tops.at(0), tops.at(1), tops.at(9)], [3, 0, 2, 4]);
   assert.deepEqual([0, 1, 2, 3].map(tops.of), [0, 0, 1, 2]);
+});
+
+test('a footer row stands after the last row of each open group that has records', () => {
+  const groupBy = [{ value: (r: { n: number }) => r.n < 3, order: [true, false, null] }, { value: (r: { n: number }) => r.n % 2 }];
+  const closed = '[false,1]';
+  const d = withFooters(deriveRows(source, { groupBy, collapsedGroups: new Set([closed]) }));
+  const name = (r: (typeof d.rows)[number]) => (r.kind === 'record' ? r.id : `${r.footer ? '/' : ''}${r.key}`);
+  assert.deepEqual(d.rows.map(name), ['[true]', '[true,0]', 'a', 'c', '/[true,0]', '[true,1]', 'b', '/[true,1]', '/[true]', '[false]', closed, '/[false]', '[null]']);
+  assert.deepEqual([d.indexOf('c'), d.rows[d.indexOf('b')]], [3, { kind: 'record', id: 'b', group: '[true,1]', level: 0, hasChildren: false, expanded: true, context: false }]);
+  const { own, end } = groupSpans(d.rows);
+  assert.deepEqual([...own], [0, 1, 1, 1, 1, 5, 5, 5, 0, 9, 10, 9, 12]);
+  assert.deepEqual([0, 1, 5, 9, 10, 12].map((i) => end[i]), [9, 5, 8, 12, 11, 13], 'a group ends after its footer');
+  const tops = topRows(d.rows, 0, d.rows.length);
+  assert.deepEqual([tops.total, tops.at(1), tops.of(8)], [3, 9, 0]);
 });

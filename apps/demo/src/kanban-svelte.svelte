@@ -45,7 +45,7 @@
   export const setColumns = (c: readonly KanbanColumn[]): void => void (columns = c);
   export const setText = (t: string | null): void => void (text = t);
   export const setLanes = (l: readonly KanbanLane[]): void => void (lanes = l);
-  export const setCardHeight = (px: number): void => void (cardHeight = px);
+  export const setCardHeight = (height: number | 'auto'): void => void (cardHeight = height);
   export const setMessages = (m: Partial<KanbanMessages>): void => void (messages = m);
   export const setSort = (k: TaskSort): void => void (sort = k);
   export const setCollapsed = (next: KanbanCollapsed): void => void (collapsed = next);

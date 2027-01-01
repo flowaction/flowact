@@ -10,6 +10,7 @@ import { isoDate, keyField } from '@flowact/time';
 import { localText, resolveColumn, type ColumnDef, type ColumnSetting } from '../src/columns.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from '../src/messages.ts';
 import { pivotPlan, type PivotView } from '../src/pivot.ts';
+import { withFooters } from '../src/rows.ts';
 import { sheetOf, type SheetFormat } from '../src/sheet.ts';
 
 interface Rec {
@@ -195,6 +196,9 @@ test('a style callback writes colors that read back', async () => {
   const [dig, pour] = expected.slice(1, 3) as unknown[][];
   assert.deepEqual(cellsOf(back.rows).slice(1, 3), [dig, [...pour!.slice(0, 2), { y: 2026, m: 3, d: 9 }]], 'fill, text colour, and format read back; a date cell reads back plain');
   assert.throws(() => sheetOf(view, 'xlsx', { columns: [{ id: 'nope' }] }), /no column "nope"/);
+  const grouped = { ...view, derived: deriveRows(src, { groupBy: [{ value: (r: Task) => r.id % 2 }], aggregates: [{ key: 'cost', fn: 'sum', value: (r: Task) => r.cost }] }), picked: (id: string | number) => id === 1 };
+  const chosen = sheetOf(grouped, 'csv', { columns: [{ id: 'name' }, { id: 'cost' }], rows: 'selected' });
+  assert.deepEqual([sheetValues(chosen.rows), 'level' in chosen.rows[1]! && chosen.rows[1].level], [[['Name', 'Cost'], ['Pour', '$80']], 0], 'the selected record alone: no group row, no level, no summary row');
   const plain = sheetOf(view, 'xlsx');
   assert.deepEqual([sheetValues(plain.rows)[0], plain.freeze], [['Name', 'Due'], { rows: 1, cols: 1 }], 'no options: the visible columns, Name frozen');
 });
@@ -227,6 +231,8 @@ test('a group row holds its name and each total in its own column, as the summar
     groupBy,
     messages: DEFAULT_MESSAGES,
   };
+  const feet = { ...view, derived: withFooters(view.derived), groupTotals: 'footer' as const };
+  assert.deepEqual(sheetValues(sheetOf(feet, 'csv').rows).slice(1, 5), [['2026-03 (2)', null, null, null], ['Dig', 1200, '2026-03-02', 0], ['Pour', 80, '2026-03-09', 1], ['2026-03 total · Name count 2', 1280, '2026-03-09', null]]);
   const groups = (rows: readonly unknown[]) => sheetValues(rows).filter((r) => String(r[0]).startsWith('2026'));
   assert.deepEqual(groups(sheetOf(view, 'csv').rows), [
     ['2026-03 (2) · Name count 2', 1280, '2026-03-09', null],

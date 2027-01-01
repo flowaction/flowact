@@ -113,7 +113,7 @@ test('1,000 resources fold and take a drag to another row', { skip }, async () =
   await frames(tab);
   await frames(tab);
   const seen = (await rows(tab)).filter((r) => r.top > 200 && r.bottom < 750);
-  // One event that does not repeat, as an occurrence of a series keeps its resources.
+  // One event that does not repeat, as an occurrence of a series first asks which ones to move.
   const ev = await tab.evaluate((shown) => {
     for (const e of document.querySelectorAll('.fs-sched-ev')) {
       const id = e.dataset.key.split('@')[0];

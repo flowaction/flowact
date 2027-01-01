@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { searchBox } from './grid-search-box.ts';
-import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
+import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logMenu, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
 import { customMessages, GRID } from './messages.ts';
 
 const Parent = createContext('missing');
@@ -80,7 +80,7 @@ function App() {
   };
   Object.assign(window, { demo });
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Grid<Item>
         source={store}
         columns={cols}
@@ -101,12 +101,13 @@ function App() {
         onColumnStateChange={logEvent('columnState')}
         onSelectionChange={logEvent('selection')}
         onOpen={logOpen}
+        onMenu={logMenu}
         onPaste={logEvent('paste')}
         onRowsChange={logEvent('rows')}
         onQueryChange={logEvent('query')}
         ref={(g: GridEngine<Item> | null) => void (g && Object.assign(window, { grid: g }))}
       />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

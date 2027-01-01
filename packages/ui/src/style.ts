@@ -23,6 +23,9 @@ export const CLASS = {
  */
 const LIST_CSS = '.fs-select-list{box-sizing:border-box;max-height:var(--available-height,none);overflow-y:auto}';
 
+/** The line at the start edge of the chosen one of several rows, for the `::after` of the row. It stays clear of round corners. */
+export const START_BAR = '{content:"";position:absolute;inset-block:clamp(6px,var(--fs-radius-item),30%);inset-inline-start:clamp(0px,calc(var(--fs-radius-item) - 10px),3px);width:var(--fs-selected-bar);border-radius:1px;background:var(--fs-selection-line,var(--fs-primary));pointer-events:none}';
+
 /** The box of an icon. Most components draw one, so it is not left to Icon alone. */
 export const ICON_SLOT_CSS = '.fs-icon-slot{display:inline-flex}.fs-icon.fs-icon-slot > svg{width:100%;height:100%}.fs-icon-slot[data-size="sm"]{--fs-icon-size:14px}.fs-icon-slot[data-size="lg"]{--fs-icon-size:20px}.fs-icon-slot[data-size="xl"]{--fs-icon-size:24px}.fs-icon-slot[data-flip]:dir(rtl){scale:-1 1}';
 /** An error of more than one line keeps its mark at the first, in a Field and under a control that shows its own. */

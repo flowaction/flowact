@@ -121,6 +121,8 @@ export interface PivotLine {
   readonly label: string;
   /** By column line of the result. */
   readonly cells: readonly PivotCell[];
+  /** Value `k` in column line `j`. On the line, since the grid keeps the columns of one view over the lines of the next. */
+  readonly read: (j: number, k: number) => number | null;
 }
 
 /** A header cell over grid columns [from, to). */
@@ -522,7 +524,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         columns.push({
           id: `${key}${k}`,
           header: headers[k]!,
-          value: (l) => read(l.cells, j, k),
+          value: (l) => l.read(j, k),
           format: (v) => (typeof v === 'number' ? show(v) : ''),
           align: 'end',
           type: 'number',
@@ -531,7 +533,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         });
         const cell = sheetCells[k];
         cellsOf.push((l, f) => {
-          const n = read(l.cells, j, k);
+          const n = l.read(j, k);
           return n === null ? null : cell ? cell(n, f) : n;
         });
       }
@@ -544,6 +546,7 @@ export function pivotPlan<R>(pivot: GridPivot, defs: readonly ColumnDef<R>[], { 
         order: m?.kind === 'bucket' || (m?.kind === 'value' && m.value !== null) ? i : null,
         label: m ? rows[path.length - 1]!.label(m) : msgs.total,
         cells: result.cells[i]!,
+        read: (j, k) => read(result.cells[i]!, j, k),
       };
     });
     const index = new Map(columns.map((c, j) => [c.id, j]));

@@ -10,10 +10,11 @@
  * options draws nothing new.
  */
 import { createPlot, type Plot as PlotEngine, type PlotOptions, type TooltipContext } from '@flowact/chart';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { PLOT, keysOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface PlotProps<R> extends Omit<PlotOptions<R>, 'tooltipContent'> {
   /** Renders the tooltip's content in place of its label and values. Whether it is set is read when the plot is created. */
@@ -26,7 +27,7 @@ export interface PlotProps<R> extends Omit<PlotOptions<R>, 'tooltipContent'> {
 const CREATE = keysOf(PLOT, 'recreate');
 const SET = keysOf(PLOT, 'setter');
 
-export function Plot<R>(props: PlotProps<R>): ReactNode {
+export const Plot = /* @__PURE__ */ takesRef(function Plot<R>(props: PlotProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<PlotEngine<R> | null>(null);
   const latest = useRef(props);
@@ -49,6 +50,7 @@ export function Plot<R>(props: PlotProps<R>): ReactNode {
       onHighlightChange: (item) => latest.current.onHighlightChange?.(item),
       onTooltipItemChange: (item) => latest.current.onTooltipItemChange?.(item),
       ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }),
+      ...(options.onMenu && { onMenu: (menu) => latest.current.onMenu?.(menu) }),
       ...(renderTooltip && {
         tooltipContent: (ctx: TooltipContext) => {
           portals.set(el, () => latest.current.renderTooltip?.(ctx));
@@ -81,4 +83,4 @@ export function Plot<R>(props: PlotProps<R>): ReactNode {
       {portals.nodes()}
     </div>
   );
-}
+});

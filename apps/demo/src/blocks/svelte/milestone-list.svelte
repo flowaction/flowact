@@ -56,7 +56,7 @@
             {text.format(Date.parse(day))}
           </EventTimelineTime>
           {#if done < 100}
-            <EventTimelineDescription>
+            <EventTimelineDescription as="div">
               <Progress
                 label={`Work before ${name}`}
                 hideLabel

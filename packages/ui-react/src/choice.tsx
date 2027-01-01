@@ -6,6 +6,7 @@ import { Checkbox as CheckboxRoot, CheckboxGroup as CheckboxGroupRoot } from '@u
 import { Radio, RadioGroup as RadioGroupRoot } from '@ui-sdk/react/radio';
 import { Switch as SwitchRoot } from '@ui-sdk/react/switch';
 import { type ComponentPropsWithRef, type ReactNode, useId, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native<Tag extends 'button' | 'div', P> = Omit<ComponentPropsWithRef<Tag>, keyof P | 'type' | 'children' | 'defaultValue' | 'defaultChecked'> & { [data: `data-${string}`]: unknown };
@@ -80,11 +81,11 @@ function Box({ checked, defaultChecked, indeterminate, onChange, label, descript
   );
 }
 
-export const Checkbox = Box as (props: CheckboxAll) => React.JSX.Element;
+export const Checkbox = /* @__PURE__ */ takesRef(Box) as (props: CheckboxAll) => React.JSX.Element;
 
 type SwitchAll = SwitchProps & { children?: ReactNode } & Native<'button', SwitchProps>;
 
-export function Switch({ checked, defaultChecked, onChange, icons, loading, readOnly, label, description, size, variant, children, className, id, ref, ...rest }: SwitchAll) {
+export const Switch = /* @__PURE__ */ takesRef(function Switch({ checked, defaultChecked, onChange, icons, loading, readOnly, label, description, size, variant, children, className, id, ref, ...rest }: SwitchAll) {
   const text = children ?? label;
   const row = useRow({ id, className, description, label: text }, 'fs-switch', rest as Attrs);
   const drawn = typeof icons === 'object' ? { on: mountSvg(icons.on), off: mountSvg(icons.off) } : { on: mountCheck, off: mountClose };
@@ -119,7 +120,7 @@ export function Switch({ checked, defaultChecked, onChange, icons, loading, read
       {control}
     </Row>
   );
-}
+});
 
 /** The name and the help text a group shows above its items. */
 function GroupText({ id, label, description }: Pick<ChoiceGroupProps, 'label' | 'description'> & { id: string }) {
@@ -141,7 +142,7 @@ function GroupText({ id, label, description }: Pick<ChoiceGroupProps, 'label' | 
 
 const join = (cls: string, extra: string | undefined) => (extra ? `${cls} ${extra}` : cls);
 
-export function RadioGroup({ items, value, defaultValue, onChange, label, description, orientation, size, variant, className, ref, ...rest }: RadioGroupProps & Native<'div', RadioGroupProps>) {
+export const RadioGroup = /* @__PURE__ */ takesRef(function RadioGroup({ items, value, defaultValue, onChange, label, description, orientation, size, variant, className, ref, ...rest }: RadioGroupProps & Native<'div', RadioGroupProps>) {
   const id = useId();
   return (
     <RadioGroupRoot
@@ -160,9 +161,9 @@ export function RadioGroup({ items, value, defaultValue, onChange, label, descri
       ))}
     </RadioGroupRoot>
   );
-}
+});
 
-export function CheckboxGroup({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages, className, ref, ...rest }: CheckboxGroupProps & Native<'div', CheckboxGroupProps>) {
+export const CheckboxGroup = /* @__PURE__ */ takesRef(function CheckboxGroup({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages, className, ref, ...rest }: CheckboxGroupProps & Native<'div', CheckboxGroupProps>) {
   const id = useId();
   const look = { ...(size && { size }), ...(variant && { variant }) };
   return (
@@ -182,4 +183,4 @@ export function CheckboxGroup({ items, value, defaultValue, onChange, label, des
       ))}
     </CheckboxGroupRoot>
   );
-}
+});

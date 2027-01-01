@@ -3,6 +3,7 @@
 import type { Attrs, ProgressCircleProps } from '@flowact/ui';
 import { PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof ProgressCircleProps> & { [data: `data-${string}`]: unknown };
@@ -14,7 +15,7 @@ const ring = (attrs: Attrs) => {
 };
 
 /** Children stand in the middle instead of the value text. */
-export function ProgressCircle({ label, value, max, tone, size, thickness, showValue, formatValue, className, ref, children, ...rest }: ProgressCircleProps & Native) {
+export const ProgressCircle = /* @__PURE__ */ takesRef(function ProgressCircle({ label, value, max, tone, size, thickness, showValue, formatValue, className, ref, children, ...rest }: ProgressCircleProps & Native) {
   const view = progressCircleView({ label, value, ...(max !== undefined && { max }), ...(tone && { tone }), ...(size !== undefined && { size }), ...(thickness !== undefined && { thickness }), ...(formatValue && { formatValue }) });
   const middle = children ?? (showValue ? view.text : null);
   return (
@@ -26,4 +27,4 @@ export function ProgressCircle({ label, value, max, tone, size, thickness, showV
       {middle !== null && <span className="fs-ring-in">{middle}</span>}
     </div>
   );
-}
+});

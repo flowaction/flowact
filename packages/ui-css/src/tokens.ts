@@ -3,7 +3,7 @@
  * Default tokens for pages without a theme preset: the values `@flowact/theme` resolves for the `default` preset in
  * light mode with interface style `clean`, for every token the primitive rules read. `:where()` keeps the specificity
  * at 0, so a preset set on any element by `applyPreset` wins. Font and letter spacing tokens are left out on purpose:
- * unset, the primitive rules inherit the page font, and native controls keep the browser's letter spacing. A test compares every value here with the theme package (drift test).
+ * unset, the primitive rules inherit the page font, and native controls keep the browser's letter spacing. So is `--fs-selection-line`: unset, a line follows `--fs-primary`. A test compares every value here with the theme package (drift test).
  */
 export const TOKENS_CSS: string = `:where(:root){
 --fs-bg:#fdfdfd;
@@ -80,6 +80,8 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-outline-shadow:0 1px 2px #0000000f;
 --fs-selected-bg:var(--fs-surface-3);
 --fs-selected-fg:var(--fs-fg);
+--fs-selected-bar:2px;
+--fs-selection-bar:var(--fs-selected-bar);
 --fs-field-bg:var(--fs-input);
 --fs-field-border:var(--fs-border-strong);
 --fs-field-border-bottom:var(--fs-border-strong);
@@ -93,6 +95,7 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-check-size:16px;
 --fs-check-border-width:1px;
 --fs-check-shadow:0 1px 2px #0000000d;
+--fs-check-invalid-width:1px;
 --fs-switch-w:32px;
 --fs-switch-h:18px;
 --fs-switch-thumb-off:14px;
@@ -110,7 +113,7 @@ export const TOKENS_CSS: string = `:where(:root){
 --fs-tab-active-bg:var(--fs-bg);
 --fs-tab-active-fg:var(--fs-fg);
 --fs-tab-active-shadow:0 1px 2px #0000001a;
---fs-tab-indicator:0px;
+--fs-tab-indicator:var(--fs-selected-bar);
 --fs-seg-bg:var(--fs-muted);
 --fs-seg-pad:3px;
 --fs-seg-border:transparent;

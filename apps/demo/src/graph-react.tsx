@@ -23,9 +23,9 @@ function App() {
   const [props, set] = useState<Partial<typeof options>>({});
   change = (p) => flushSync(() => set((was) => ({ ...was, ...p })));
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Graph<Node> {...options} {...props} renderNode={(n) => <NodeView node={n} />} ref={(g: GraphEngine<Node> | null) => void (g && Object.assign(window, { graph: g }))} />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

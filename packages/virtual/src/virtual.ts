@@ -23,10 +23,11 @@ export const ROW_OVERSCAN_PX = 400;
 /**
  * The longest an element may be along one axis and still lay out. Measured 2026-12-25 on macOS 15 by growing a
  * canvas until the last row stopped landing where it belongs: Chromium 159 and WebKit 26 stop at 33,554,428 px,
- * Firefox 146 at 17,895,688 px. One value under all three, so a view scrolls the same in every browser and a check
- * in one browser covers the others. At a 32 px row that is 524,288 rows.
+ * Firefox 146 at 17,895,688 px. Firefox also stops keeping a sticky element in place at half of that, 8,947,848 px,
+ * where a header or a grid the page scrolls would leave the screen (measured 2027-01-01). One value under them all, so
+ * a view scrolls the same in every browser. At a 32 px row that is 262,144 rows.
  */
-export const MAX_EXTENT_PX = 16_777_216;
+export const MAX_EXTENT_PX = 8_388_608;
 /** Horizontal scroll is rarer and cells are wider; keep the DOM cell count down. */
 export const COLUMN_OVERSCAN_PX = 150;
 
@@ -208,7 +209,7 @@ export function createScrollAxis(axis: Axis, overscanPx: number): ScrollAxis {
  * four never move the element by more than a viewport or two. Under the cap the two readings agree, so the number
  * never decides anything there.
  */
-const DRAG_PX = MAX_EXTENT_PX / 1024;
+const DRAG_PX = MAX_EXTENT_PX / 512;
 
 /**
  * Places a content length a browser will not lay out inside an element it will. The canvas gets `extent`, items go
@@ -265,18 +266,20 @@ export function createScrollCap(maxExtent: number = MAX_EXTENT_PX): ScrollCap {
     position = element = y;
     offset = 0;
   };
-  const place = (y: number): void => {
+  const place = (y: number, stepped = false): void => {
     if (content <= maxExtent) return keep(Math.min(Math.max(y, 0), maxContent()));
     const c = Math.min(Math.max(y, 0), maxContent());
     const me = maxElement();
     const mc = maxContent();
     /** Where the bar belongs for `c`: the short travel laid over the long one. */
     const bar = mc <= 0 ? 0 : (c * me) / mc;
+    // Near an end a wheel gets the whole way that is left, or each turn would take it a smaller part of the way.
+    const to = stepped ? Math.max(Math.min(bar, me - Math.min(mc - c, me / 200)), Math.min(c, me / 200)) : bar;
     const e = c - offset;
-    // The window slides at the two ends, where the bar must stand exactly, when the bar would leave its travel, and
+    // The window slides at the two ends, where the bar must stand exactly, when the bar has no travel left, and
     // when it would otherwise stand more than a hundredth of that travel from the content. Between those the
     // content and the bar move by the same amount and no item moves on the canvas.
-    if (e < 0 || e > me || c === 0 || c === mc || Math.abs(bar - e) > me / 100) offset = c - Math.min(Math.max(Math.round(bar), 0), me);
+    if (e <= 0 || e >= me || c === 0 || c === mc || Math.abs(bar - e) > me / 100) offset = c - Math.min(Math.max(Math.round(to), 0), me);
     position = c;
     element = c - offset;
   };
@@ -310,7 +313,8 @@ export function createScrollCap(maxExtent: number = MAX_EXTENT_PX): ScrollCap {
       if (content <= maxExtent) return keep(scrollTop);
       const step = scrollTop - element;
       const me = maxElement();
-      place(Math.abs(step) <= DRAG_PX ? position + step : me <= 0 ? 0 : (scrollTop * maxContent()) / me);
+      const stepped = Math.abs(step) <= DRAG_PX;
+      place(stepped ? position + step : me <= 0 ? 0 : (scrollTop * maxContent()) / me, stepped);
     },
     go(y) {
       if (Number.isNaN(y)) throw new RangeError('position must be a number, got NaN');

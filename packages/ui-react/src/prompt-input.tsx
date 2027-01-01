@@ -4,15 +4,16 @@ import type { PromptInputProps } from '@flowact/ui';
 import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, PROMPT_INPUT_STYLE, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from '@flowact/ui/internal';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/react/file-input';
 import { createInputController, Textarea } from '@ui-sdk/react/textarea';
-import { type ComponentPropsWithRef, type ReactNode, type Ref, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, type ReactNode, type Ref, useCallback, useRef, useState } from 'react';
 import { AttachmentBody } from './attachment.tsx';
+import { takesRef, useLayoutEffect } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'textarea'>, keyof PromptInputProps | 'children' | 'rows'>;
 const given = (props: object): object => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field. */
-export function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
+export const PromptInput = /* @__PURE__ */ takesRef(function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
   const [text] = useState(createInputController);
   const [picked] = useState(createFileInputController);
   const [typed, setTyped] = useState(defaultValue ?? '');
@@ -81,7 +82,7 @@ export function PromptInput({ label, value, defaultValue, onChange, onSubmit, bu
       </FileInputDropzone>
     </FileInput>
   );
-}
+});
 
 function PromptFile({ item, file, fileStatus, messages }: { item: object; file: File } & Pick<{ [K in keyof PromptInputProps]: PromptInputProps[K] | undefined }, 'fileStatus' | 'messages'>) {
   const { preview, ...props } = promptFile(file, { fileStatus, messages });

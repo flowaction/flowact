@@ -4,11 +4,12 @@ import { mountChevron, type SplitButtonProps } from '@flowact/ui';
 import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { Button, IconButton } from './button.tsx';
+import { takesRef } from './compat.ts';
 import { classes } from './dialog.tsx';
 import { DropdownMenu } from './menu.tsx';
 
 /** One action, and a menu of its other ways beside it. Attributes go to the action, `className` to the group. */
-export function SplitButton({
+export const SplitButton = /* @__PURE__ */ takesRef(function SplitButton({
   items,
   onSelect,
   menuDisabled,
@@ -38,4 +39,4 @@ export function SplitButton({
       />
     </div>
   );
-}
+});

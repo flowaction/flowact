@@ -25,6 +25,7 @@
 --fs-chart-8
 --fs-chart-9
 --fs-check-border-width
+--fs-check-invalid-width
 --fs-check-shadow
 --fs-check-size
 --fs-control-border-width
@@ -193,6 +194,7 @@
 --fs-seg-check
 --fs-seg-divider
 --fs-seg-pad
+--fs-selected-bar
 --fs-selected-bg
 --fs-selected-fg
 --fs-selection

@@ -6,7 +6,7 @@ import { BUTTON_CSS } from './button.ts';
 import type { MenuEntry } from './menu.ts';
 import { listenShortcut, plainPress, watchNarrow } from './page.ts';
 import { IconPart, SkeletonPart, VisuallyHiddenPart } from './parts.ts';
-import { adoptWith } from './style.ts';
+import { adoptWith, START_BAR } from './style.ts';
 import type { Attrs } from './types.ts';
 
 /** A button at the end of a row or of a group label. With `items` it opens a menu. */
@@ -162,6 +162,7 @@ const CSS =
   '.fs-side-body{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;min-height:0;padding:8px;overflow:hidden auto;scrollbar-width:thin}' +
   '.fs-side-group{min-width:0}.fs-side-group-head{display:flex;align-items:center;min-height:28px;color:var(--fs-muted-fg)}.fs-side-label{flex:1;display:flex;align-items:center;gap:4px;box-sizing:border-box;min-width:0;min-height:24px;margin:0;padding:0 8px;border:0;border-radius:var(--fs-radius-item);background:none;color:inherit;font:inherit;font-size:12px;font-weight:500;text-align:start;outline:none}button.fs-side-label{cursor:pointer}button.fs-side-label:hover{color:var(--fs-fg)}' +
   '.fs-side-list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none;min-width:0}.fs-side-list .fs-side-list{margin-inline-start:15px;padding-inline-start:8px;border-inline-start:1px solid var(--fs-border)}.fs-side-item{position:relative;min-width:0}.fs-side-line{position:relative;display:flex;align-items:center;min-width:0;border-radius:var(--fs-radius-item)}.fs-side-line:hover{background:var(--fs-item-active-bg)}.fs-side-line:has(> [aria-current="page"]){background:var(--fs-selected-bg);color:var(--fs-selected-fg)}.fs-side-line:has(> [aria-disabled="true"]){background:none}' +
+  `.fs-side-line:has(> [aria-current="page"])::after${START_BAR}` +
   '.fs-side-row{flex:1 1 auto;display:flex;align-items:center;gap:8px;box-sizing:border-box;min-width:0;height:var(--fs-control-md);margin:0;padding:0 8px;border:0;border-radius:var(--fs-radius-item);background:none;color:inherit;font:inherit;text-align:start;text-decoration:none;cursor:pointer;outline:none}.fs-side-list .fs-side-list .fs-side-row{height:var(--fs-control-sm)}.fs-side-row[aria-current="page"]{font-weight:500}.fs-side-row[aria-disabled="true"]{opacity:.5;cursor:not-allowed}.fs-side-row > .fs-icon{color:var(--fs-muted-fg)}.fs-side-row[aria-current="page"] > .fs-icon{color:inherit}' +
   ':is(.fs-side-row,.fs-side-label):focus-visible{box-shadow:inset 0 0 0 2px var(--fs-ring)}.fs-side-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fs-side-letter{display:flex;align-items:center;justify-content:center;flex:none;width:var(--fs-icon-size);font-weight:600}' +
   '.fs-side-badge{flex:none;min-width:18px;box-sizing:border-box;padding:0 5px;border-radius:var(--fs-radius-badge);background:color-mix(in oklab,var(--fs-fg) 10%,transparent);font-size:11px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}' +

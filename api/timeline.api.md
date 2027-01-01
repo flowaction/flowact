@@ -201,6 +201,10 @@ export interface ScaleOptions {
     readonly direction?: Direction;
 }
 
+export interface ScaleTextCell extends UnitStep, TimeSpan {
+    readonly text: string;
+}
+
 export interface TickCell extends TimeSpan {
     readonly x: number;
     readonly width: number;
@@ -231,6 +235,7 @@ export type TimeUnit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' 
 export interface UnitStep {
     readonly unit: TimeUnit;
     readonly step?: number;
+    readonly fiscalYearStart?: number;
 }
 
 export interface Viewport {
@@ -258,6 +263,8 @@ export declare function barsInView<T, Id>(index: ItemIndex<T, Id>, scale: TimeSc
 export declare function cellsIn(scale: TimeScale, u: UnitStep, left: number, right: number): readonly TickCell[];
 
 export declare function dragStep<Id>(state: DragState<Id>, event: DragEvent<Id>, config: DragConfig): DragState<Id>;
+
+export declare function fitZoom(name: string, rows: readonly UnitStep[], minCellPx: number, days: number, paneWidth: number, hidden?: number): ZoomLevel;
 
 export declare function indexItems<T, Id>(items: Iterable<T>, access: ItemAccess<T, Id>): ItemIndex<T, Id>;
 

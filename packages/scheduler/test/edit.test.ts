@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { occurrences as expand, parseRule, type WallRange, type WallTime } from '@flowact/recurrence';
 import { applyPatch, deleteOccurrence, editOccurrence, eventOccurrences, type SchedulerRefusal, type EditScope, type Occurrence, type PatchOp } from '@flowact/scheduler';
+import { assignmentField, type Assignment } from '@flowact/scheduling';
+import { assignmentLanes } from '@flowact/timeline';
 import { DAY, HOUR, MINUTE, at, fields, fmt, int, pick, prng, source, store, writer, type Ev } from './helpers.ts';
 
 function applied<R>(result: PatchOp<R>[] | SchedulerRefusal): PatchOp<R>[] {
@@ -24,6 +26,22 @@ test('this: an exception record replaces the instance; editing it again updates 
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, w, moved, 'this', retime(at('2026-03-03 12:00'), at('2026-03-03 13:00'))))));
   assert.deepEqual(eventOccurrences(src, win).map((o) => `${String(o.id)} ${fmt(o.start)}`), ['s 2026-03-02 09:00', 'n0 2026-03-03 12:00', 's 2026-03-04 09:00']);
   assert.equal(s.size, 2);
+});
+
+test('this, with another resource: the exception holds its own assignments, the series keeps its own, and "all" gives every instance the new one', () => {
+  type Booked = Ev & { readonly who: readonly Assignment[] };
+  const lanes = assignmentLanes(assignmentField<Booked>('who'));
+  const move = (r: Ev): Ev => lanes.move!(r as Booked, 'ann', 'bo') as Ev;
+  const series = { id: 's', start: at('2026-03-02 09:00'), end: at('2026-03-02 10:00'), rrule: 'FREQ=DAILY;COUNT=3', who: [{ resource: 'ann' }] } as Booked;
+  const win = { from: at('2026-03-01'), to: at('2026-04-01') };
+  for (const scope of ['this', 'all'] as const) {
+    const s = store([series]);
+    const src = source(s);
+    const before = s.get('s');
+    s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win)[1] as Occurrence, scope, move))));
+    assert.deepEqual(eventOccurrences(src, win).map((o) => (s.get(o.id) as Booked).who[0]?.resource), scope === 'this' ? ['ann', 'bo', 'ann'] : ['bo', 'bo', 'bo']);
+    if (scope === 'this') assert.deepEqual([s.get('s'), s.get('n0')?.rid], [before, { series: 's', start: at('2026-03-03 09:00') }]);
+  }
 });
 
 test('following with COUNT: the cut series ends by UNTIL, the new series keeps the remaining count', () => {

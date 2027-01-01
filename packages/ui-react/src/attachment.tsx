@@ -3,6 +3,7 @@
 import type { AttachmentProps } from '@flowact/ui';
 import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose, safeHref } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof AttachmentProps> & { [data: `data-${string}`]: unknown };
@@ -36,7 +37,7 @@ export function AttachmentBody({ preview, onOpen, ...props }: Loose<AttachmentPr
 }
 
 /** Children are buttons of the app, before the one that removes it. */
-export function Attachment({ name, detail, src, icon, state, progress, size, orientation, href, messages, onOpen, onRemove, className, children, ref, ...rest }: AttachmentProps & { /** Makes the whole card a button. */ onOpen?: () => void; /** Shows the button that takes it away. */ onRemove?: () => void; children?: ReactNode } & Native) {
+export const Attachment = /* @__PURE__ */ takesRef(function Attachment({ name, detail, src, icon, state, progress, size, orientation, href, messages, onOpen, onRemove, className, children, ref, ...rest }: AttachmentProps & { /** Makes the whole card a button. */ onOpen?: () => void; /** Shows the button that takes it away. */ onRemove?: () => void; children?: ReactNode } & Native) {
   const props = { name, detail, src, icon, state, progress, size, orientation, href, messages };
   const view = attachmentView(props);
   return (
@@ -54,4 +55,4 @@ export function Attachment({ name, detail, src, icon, state, progress, size, ori
       )}
     </div>
   );
-}
+});

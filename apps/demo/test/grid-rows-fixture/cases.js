@@ -37,14 +37,14 @@ export const cases = {
       options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }, { ...text('n', 'Odd'), id: 'odd', type: 'number', aggregate: (rows) => rows.filter((r) => r.n % 2).length }], label: 'Rows', cellSelection: true },
     };
   },
-  /** Two regions of 300 records that a server groups and pages. */
-  server() {
+  /** Two regions of 300 records that a server groups and pages. `?totals` is `groupTotals`. */
+  server(params) {
     const store = make([]);
     const connection = connect(
       store,
       {
         async loadRows({ parent, start, count }) {
-          if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300, aggregates: {} })) };
+          if (!parent.length) return { records: [], end: true, groups: ['East', 'West'].map((value) => ({ value, count: 300, aggregates: { n: 44850 } })) };
           return { end: start + count >= 300, records: Array.from({ length: Math.max(0, Math.min(300 - start, count)) }, (_, i) => ({ id: `${parent[0]}${start + i}`, region: parent[0] })) };
         },
         save: async () => ({}),
@@ -52,7 +52,53 @@ export const cases = {
       { getId: (r) => r.id },
     );
     const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'] }, depth: 1 } };
-    return { store, options: { source: store, connection, support, stickyGroups: true, label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
+    return { store, options: { source: store, connection, support, stickyGroups: true, ...(params.has('totals') && { groupTotals: params.get('totals') }), label: 'Rows', columns: [id, { ...text('region', 'Region'), groupable: true }, ...(params.has('totals') ? [{ ...text('n', 'N'), type: 'number', aggregate: 'sum' }] : [])], columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } } };
+  },
+  /**
+   * `?rows` records (500) in a grid as tall as they are, 300 px down the page and 400 px over its end. `?box` puts all
+   * that in an element of 400 px that scrolls, `?bar` leaves 40 px for a bar at the top, and `?high` is the row height.
+   */
+  tall(params) {
+    const root = document.getElementById('root');
+    // A wrapper puts its own element in this one, and only that one is the grid's to size.
+    if ((params.get('wrapper') ?? 'vanilla') !== 'vanilla') root.style.setProperty('height', 'auto', 'important');
+    const space = (px) => Object.assign(document.createElement('div'), { textContent: 'Text', style: `height:${px}px` });
+    root.before(space(300));
+    root.after(space(400));
+    if (params.has('bar')) root.style.setProperty('--fs-grid-page-top', '40px');
+    if (params.has('box')) {
+      const box = Object.assign(document.createElement('div'), { id: 'box', style: 'height:400px;overflow:auto' });
+      root.parentNode.prepend(box);
+      box.append(...[...document.body.children].filter((e) => e !== box && e.tagName === 'DIV'));
+    }
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 500) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, n: i })));
+    return { store, options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', autoHeight: true, ...(params.has('high') && { rowHeight: Number(params.get('high')) }) } };
+  },
+  /**
+   * 40 tasks in a grid `?width` px wide (360), whose columns but the first leave it by priority. `?own` adds a detail of
+   * the page's own, and the grid searches what `?search` holds.
+   */
+  narrow(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 360}px`;
+    const store = make(Array.from({ length: 40 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, owner: ['Ann', 'Bob'][i % 2], cost: i * 10, done: i % 3 === 0 })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      detail: params.has('own'),
+      options: {
+        source: store,
+        columns: [
+          { ...id, width: 100 },
+          { ...text('name', 'Name'), width: 160 },
+          { ...text('owner', 'Owner'), priority: 1 },
+          { ...text('cost', 'Cost'), type: 'number', format: (v) => `$${v}`, validate: (v) => (v > 1000 ? 'Too much' : null), priority: 2 },
+          { id: 'done', header: 'Done', value: (r) => r.done, render: (el, v) => void (el.textContent = v ? 'Yes' : 'No'), priority: 3 },
+        ],
+        label: 'Tasks',
+        ...(params.has('search') && { search: { text: params.get('search'), filter: false } }),
+      },
+    };
   },
   /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
   pages() {
@@ -113,6 +159,35 @@ export const cases = {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 200) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` })));
     const opened = [];
     return { store, detail: true, opened, options: { source: store, columns: [id, text('name', 'Name')], label: 'Rows', onOpenDetailsChange: (ids) => opened.push(ids) } };
+  },
+  /**
+   * `?rows` orders (12) in 3 regions of 2 teams, each with a quantity and a cost. `?totals` is `groupTotals`, `?pin` pins
+   * the name at the start and the cost at the end, and `?wide` puts 20 more columns between them.
+   * `?sticky` keeps the group headers in view, as `?totals` does too, and `?tall` is `autoHeight`.
+   */
+  report(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 12) }, (_, i) => ({ id: `r${i}`, name: `Order ${i}`, region: ['East', 'North', 'West'][i % 3], team: `Team ${i % 2}`, qty: i, cost: 10 * i })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      options: {
+        source: store,
+        columns: [
+          { ...id, ...(params.has('pin') && { pin: 'start' }) },
+          { ...text('name', 'Name'), ...(params.has('pin') && { pin: 'start' }) },
+          { ...text('qty', 'Qty'), type: 'number', align: 'end', aggregate: 'sum' },
+          ...Array.from({ length: params.has('wide') ? 20 : 0 }, (_, i) => ({ id: `c${i}`, header: `C${i}`, value: (r) => r.qty * i, type: 'number', width: 90, aggregate: 'max' })),
+          { ...text('cost', 'Cost'), type: 'number', align: 'end', aggregate: 'sum', ...(params.has('pin') && { pin: 'end' }) },
+        ],
+        label: 'Orders',
+        rowSelection: true,
+        ...(params.has('totals') && { groupTotals: params.get('totals') }),
+        ...((params.has('totals') || params.has('sticky')) && { stickyGroups: true }),
+        ...(params.has('tall') && { autoHeight: true }),
+        query: { groupBy: [{ value: (r) => r.region }, { value: (r) => r.team }] },
+      },
+    };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {

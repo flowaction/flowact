@@ -51,7 +51,7 @@ let setText: (text: string | null) => void = () => {};
 let setColumns: (columns: readonly KanbanColumn[]) => void = () => {};
 let setTime: (time: KanbanTime) => void = () => {};
 let setLanes: (lanes: readonly KanbanLane[]) => void = () => {};
-let setCardHeight: (px: number) => void = () => {};
+let setCardHeight: (height: number | 'auto') => void = () => {};
 let setMessages: (messages: Partial<KanbanMessages>) => void = () => {};
 let setSort: (keys: TaskSort) => void = () => {};
 let setSelection: (ids: readonly Id[]) => void = () => {};
@@ -72,14 +72,14 @@ function App() {
   setColumns = (c) => flushSync(() => setCols(c));
   setTime = (t) => flushSync(() => setTimeState((was) => ({ ...was, ...t })));
   setLanes = (l) => flushSync(() => setLanesState(l));
-  setCardHeight = (px) => flushSync(() => setCardHeightState(px));
+  setCardHeight = (height) => flushSync(() => setCardHeightState(height));
   setMessages = (m) => flushSync(() => setMessagesState(m));
   setSort = (k) => flushSync(() => setSortState(k));
   setSelection = (ids) => flushSync(() => setSelectionState(ids));
   setCollapsed = (next) => flushSync(() => setCollapsedState(next));
   const filter = useMemo(() => (text === null ? undefined : titleFilter(text)), [text]);
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Kanban<Task>
         {...base}
         {...time}
@@ -98,7 +98,7 @@ function App() {
         renderCard={(task) => <Card task={task} />}
         ref={(k: KanbanEngine<Task> | null) => void (k && Object.assign(window, { kanban: k }))}
       />
-    </Parent>
+    </Parent.Provider>
   );
 }
 
@@ -111,7 +111,7 @@ const demo: KanbanDemo = {
   filter: (text) => setText(text),
   columns: (c) => setColumns(c),
   lanes: (l) => setLanes(l),
-  cardHeight: (px) => setCardHeight(px),
+  cardHeight: (height) => setCardHeight(height),
   messages: (m) => setMessages(m),
   sort: (k) => setSort(k ?? undefined),
   selection: (ids) => setSelection(ids),

@@ -17,7 +17,8 @@ import {
   CommandStatus,
   createCommandController,
 } from '@ui-sdk/react/command';
-import { type ComponentPropsWithRef, createElement, type ElementType, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, type ElementType, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import { createElement, takesRef } from './compat.ts';
 import { classes, Dialog } from './dialog.tsx';
 
 interface Slots {
@@ -60,7 +61,7 @@ function Row({ item, renderItem, linkAs }: { item: Item } & Slots) {
 }
 
 /** A search field over a list of actions and pages that stays open. In a window of its own it is `CommandDialog`. */
-export function Command({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, footer, className, ...rest }: CommandProps & Slots & Native) {
+export const Command = /* @__PURE__ */ takesRef(function Command({ items, emptyItems, label, onSelect, query, defaultQuery, onQueryChange, pages, defaultPages, onPagesChange, filter, status, onLoadMore, loop, messages, footer, className, ...rest }: CommandProps & Slots & Native) {
   const { renderItem, linkAs, ...native } = rest;
   const [controller] = useState(createCommandController);
   const words = { ...COMMAND_MESSAGES, ...messages };
@@ -96,10 +97,10 @@ export function Command({ items, emptyItems, label, onSelect, query, defaultQuer
       )}
     </Root>
   );
-}
+});
 
 /** A Command in a window, from a shortcut or a button. */
-export function CommandDialog({ trigger, shortcut, closeOnSelect, open, defaultOpen, onOpenChange, onSelect, ...rest }: CommandDialogProps & Slots & Native & { trigger?: ReactElement }) {
+export const CommandDialog = /* @__PURE__ */ takesRef(function CommandDialog({ trigger, shortcut, closeOnSelect, open, defaultOpen, onOpenChange, onSelect, ...rest }: CommandDialogProps & Slots & Native & { trigger?: ReactElement }) {
   const [own, setOwn] = useState(defaultOpen === true);
   const shows = open ?? own;
   const change = (next: boolean) => {
@@ -121,4 +122,4 @@ export function CommandDialog({ trigger, shortcut, closeOnSelect, open, defaultO
       <Command {...rest} onSelect={run} />
     </Dialog>
   );
-}
+});

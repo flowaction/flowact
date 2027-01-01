@@ -6,6 +6,7 @@
  * floating start time the board shows on the card, in `?locale=`, `?hourCycle=`, and `?calendarSystem=`. `?dates=range`
  * adds an end one to three days later to three cards in four and marks a card that is not done overdue when its last
  * date is before `?now=` (a floating wall time, default 2026-06-15T12:00). `?sort=end` orders each cell by the end, empty last.
+ * `?height=auto` makes each card as tall as its text, and gives the cards texts of one to twelve phrases.
  */
 import { createStore, type Id, type Relation } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
@@ -40,6 +41,8 @@ const withRange = params.get('dates') === 'range';
 const withDates = params.get('dates') === '1' || withRange;
 /** `?card=rich`: the vanilla page draws cards with `kanbanCard`, on titles that read like work items. */
 export const richCards = params.get('card') === 'rich';
+/** `?height=auto`: cards as tall as their text, which then runs from one phrase to twelve. */
+const autoHeight = params.get('height') === 'auto';
 /** `?card=controls`: the vanilla page draws a button and a text field in every card, as an app with its own controls does. */
 export const cardControls = params.get('card') === 'controls';
 const PHRASES = [
@@ -62,6 +65,8 @@ const PHRASES = [
   'Publish the maintenance window',
   'Tag owners on stale tasks',
 ];
+/** Up to eleven more phrases, another number of them from card to card. */
+const more = (id: number) => Array.from({ length: (id * 7) % 12 }, (_, i) => `. ${PHRASES[(id + i) % PHRASES.length]}`).join('');
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Spread over months, days, and all 24 hours, so 12- and 24-hour text differ. */
 const startOf = (id: number) => `2026-${pad(1 + (id % 12))}-${pad(1 + (id % 28))}T${pad(id % 24)}:${pad((id * 7) % 60)}`;
@@ -96,7 +101,7 @@ function makeRecords(): Task[] {
       for (const order of evenKeys(perCell[ci] as number)) {
         const id = records.length + 1;
         const links = withRelations ? LINKS[id] : undefined;
-        records.push({ id, title: richCards ? (PHRASES[id % PHRASES.length] as string) : uniqueTask(id - 1), status: col.id, team, order, points: (id * 7) % 13, ...(links && { links }), ...(withDates && { start: startOf(id) }), ...(withRange && id % 4 > 0 && { end: endOf(id) }) });
+        records.push({ id, title: `${richCards ? (PHRASES[id % PHRASES.length] as string) : uniqueTask(id - 1)}${autoHeight ? more(id) : ''}`, status: col.id, team, order, points: (id * 7) % 13, ...(links && { links }), ...(withDates && { start: startOf(id) }), ...(withRange && id % 4 > 0 && { end: endOf(id) }) });
       }
     }
   });
@@ -173,7 +178,7 @@ export function boardOptions(): Omit<KanbanOptions<Task>, 'card' | 'editor' | 'f
     lane: 'team',
     lanes: teams.map((t) => ({ id: t, label: `Team ${t}` })),
     rank: 'order',
-    cardHeight: richCards ? 164 : withDates ? 72 : 56,
+    cardHeight: autoHeight ? 'auto' : richCards ? 164 : withDates ? 72 : 56,
     label: 'Tasks',
     ...(customMessages && { messages: KANBAN, zone: 'Pacific/Auckland', calendar: CALENDAR, timeEditorMessages: TIME }),
     ...(withRelations && { relations: 'links' as const }),
@@ -203,7 +208,7 @@ export interface KanbanDemo {
   columns(columns: readonly KanbanColumn[]): void;
   /** Shows these lanes in place of the scenario's. */
   lanes(lanes: readonly KanbanLane[]): void;
-  cardHeight(px: number): void;
+  cardHeight(height: number | 'auto'): void;
   /** Orders each cell by these keys, then rank; null by rank alone. */
   sort(keys: TaskSort | null): void;
   /** Wrapper pages only: passes this message table as a new prop. */

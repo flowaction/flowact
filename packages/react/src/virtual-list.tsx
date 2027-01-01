@@ -6,8 +6,9 @@
  * scroll are flushed in a microtask, before the browser paints, so no blank frame shows.
  */
 import { createVirtualList, type VirtualList as Engine } from '@flowact/dom';
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { usePortals } from './portals.ts';
+import { useLayoutEffect } from './ref.ts';
 
 export interface VirtualListProps<T> {
   readonly count: number;

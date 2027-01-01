@@ -39,6 +39,8 @@ export interface GridMessages {
   aggregate(fn: AggregateFn): string;
   /** Text and title of a group row. `label` is its value, count, and aggregates, as in `North (12) · Cost sum 340`. */
   groupRow(label: string, row: Extract<Row, { kind: 'group' }>): string;
+  /** Name of the row after a group under `groupTotals`. `group` is the text of the group's value. */
+  groupTotal?(group: string): string;
   /** Added to the title of server aggregates that do not include the user's latest edits yet. */
   readonly staleAggregates: string;
   /** Range mode: a row whose block is loading. */
@@ -128,6 +130,8 @@ export interface GridMessages {
   readonly moveRefused?: string;
   /** Header of the column of buttons that `rowDetail` adds. */
   readonly detailColumn?: string;
+  /** The button that edits a value shown in a row's detail, with its column's header. */
+  editValue?(header: string): string;
   /** Name of the button that shows (`open`) or hides a record's detail. `name` is the text of the record's tree column. */
   toggleDetail?(open: boolean, name: string): string;
   /** Name of the detail area itself. */
@@ -218,6 +222,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   sheet: 'Sheet1',
   aggregate: (fn) => fn,
   groupRow: (label) => label,
+  groupTotal: (group) => `${group} total`,
   staleAggregates: 'not yet updated for unsaved edits',
   loading: 'Loading…',
   loadError: (message) => `Rows did not load: ${message}`,
@@ -271,6 +276,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   moveGrouped: 'Rows cannot be moved while the grid is grouped. Ungroup the rows first.',
   moveRefused: 'The row cannot be moved there',
   detailColumn: 'Details',
+  editValue: (header) => `Edit ${header}`,
   toggleDetail: (open, name) => `${open ? 'Show' : 'Hide'} details of ${name}`,
   detailOf: (name) => `Details of ${name}`,
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,

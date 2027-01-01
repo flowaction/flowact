@@ -1,5 +1,5 @@
-export type { Direction, HiddenSpan, ScaleOptions, TickCell, TickRow, TimeScale, TimeSpan, TimeUnit, UnitStep, ZoomLevel } from './scale.ts';
-export { addUnits, cellsIn, minuteAt, roundTo, scaleWidth, spanX, ticks, timeAt, timeScale, unitStart, xOf, ZOOM_LEVELS } from './scale.ts';
+export type { Direction, HiddenSpan, ScaleOptions, ScaleTextCell, TickCell, TickRow, TimeScale, TimeSpan, TimeUnit, UnitStep, ZoomLevel } from './scale.ts';
+export { addUnits, cellsIn, fitZoom, minuteAt, roundTo, scaleWidth, spanX, ticks, timeAt, timeScale, unitStart, xOf, ZOOM_LEVELS } from './scale.ts';
 export { nonWorkingRuns } from './shading.ts';
 export type { Bar, ItemAccess, ItemIndex, Viewport } from './frame.ts';
 export { barsInView, barVisible, indexItems } from './frame.ts';

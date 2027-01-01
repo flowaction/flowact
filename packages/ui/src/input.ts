@@ -160,4 +160,4 @@ export function mountEye(el: Element | null | undefined): void {
   );
 }
 
-const PASSWORD_CSS = '.fs-btn[aria-pressed="true"] .fs-eye,.fs-btn:not([aria-pressed="true"]) .fs-eye-off{display:none}.fs-password .fs-btn[aria-pressed="true"]{--_bg:transparent;--_fg:var(--fs-fg)}';
+const PASSWORD_CSS = '.fs-btn[aria-pressed="true"] .fs-eye,.fs-btn:not([aria-pressed="true"]) .fs-eye-off{display:none}.fs-password .fs-btn[aria-pressed="true"]{--_bg:transparent;--_fg:var(--fs-fg);--_bar:0}';

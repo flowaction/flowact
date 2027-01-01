@@ -81,6 +81,8 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly tooltipItemChange = new EventEmitter<PlotItem | null>();
   /** The core's `onPress`, passed when the output has a listener at creation. */
   @Output() readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]> = new EventEmitter();
+  /** The core's `onMenu`, passed when the output has a listener at creation. */
+  @Output() readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]> = new EventEmitter();
 
   @ContentChild(PlotTooltip) tooltipTemplate?: PlotTooltip;
 
@@ -127,6 +129,7 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
       onHighlightChange: (item) => this.highlightChange.emit(item),
       onTooltipItemChange: (item) => this.tooltipItemChange.emit(item),
       ...(this.press.observed && { onPress: (press: Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]) => this.press.emit(press) }),
+      ...(this.menu.observed && { onMenu: (menu: Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]) => this.menu.emit(menu) }),
       ...(template && {
         tooltipContent: (ctx: TooltipContext) => {
           const context = { ...ctx, $implicit: ctx };

@@ -19,6 +19,7 @@ import {
   type EventWriter,
   type Scheduler as SchedulerEngine,
   type SchedulerOptions,
+  type SchedulerResourceContext,
   type SchedulerTooltipContext,
   type SchedulerView,
   type FirstViewOptions,
@@ -57,6 +58,19 @@ export interface SchedulerEventContext<R> extends EventContentContext<R> {
 export class SchedulerEvent<R = unknown> {
   readonly template: TemplateRef<SchedulerEventContext<R>> = inject(TemplateRef);
 }
+
+/** What an `fsSchedulerResource` template gets: the resource as the implicit `let-resource`, and the content context by name. */
+export interface SchedulerResourceTemplateContext<U> extends SchedulerResourceContext<U> {
+  readonly $implicit: U;
+}
+
+/** `<ng-template fsSchedulerResource let-resource>`: renders a resource in its row or column header, in place of its name. */
+@Directive({ selector: 'ng-template[fsSchedulerResource]' })
+export class SchedulerResource<U = unknown> {
+  readonly template: TemplateRef<SchedulerResourceTemplateContext<U>> = inject(TemplateRef);
+}
+
+const resourceContextOf = <U>(ctx: SchedulerResourceContext<U>): SchedulerResourceTemplateContext<U> => ({ ...ctx, $implicit: ctx.resource });
 
 const contextOf = <R>(ctx: EventContentContext<R>): SchedulerEventContext<R> => ({ ...ctx, $implicit: ctx.record });
 
@@ -106,6 +120,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() weekStart?: SchedulerOptions<R, U>['weekStart'];
   @Input() hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
   @Input() period?: SchedulerOptions<R, U>['period'];
+  /** The range and the cells of the `resource-period` view. See `SchedulerOptions.resourcePeriod`. */
+  @Input() resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
   @Input() zone?: string | undefined;
   @Input() now?: SchedulerOptions<R, U>['now'];
   @Input() snapMinutes?: number | undefined;
@@ -167,6 +183,8 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   /** Read when the scheduler is created. */
   @ContentChild(SchedulerEvent) event?: SchedulerEvent<R>;
   /** Read when the scheduler is created. */
+  @ContentChild(SchedulerResource) resource?: SchedulerResource<U>;
+  /** Read when the scheduler is created. */
   @ContentChild(SchedulerTooltip) tooltip?: SchedulerTooltip<R>;
 
   /** The scheduler instance, from view init until destroy. */
@@ -212,6 +230,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   private make(): void {
     const { editor, editorFactory, appRef, groups } = this;
     const template = this.event?.template;
+    const resource = this.resource?.template;
     const tip = this.tooltip?.template;
     this.engine = createScheduler<R, U>(this.host, {
       ...defined(this, OPTIONS),
@@ -221,6 +240,12 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
         eventContent: (el, ctx) => {
           const view = mountTemplate(appRef, template, el, contextOf(ctx));
           return { update: (next) => view.update(contextOf(next)), destroy: view.destroy };
+        },
+      }),
+      ...(resource && {
+        resourceContent: (el, ctx) => {
+          const view = mountTemplate(appRef, resource, el, resourceContextOf(ctx));
+          return { update: (next) => view.update(resourceContextOf(next)), destroy: view.destroy };
         },
       }),
       ...(tip && {

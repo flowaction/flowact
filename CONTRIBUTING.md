@@ -46,6 +46,7 @@ The browser tests run in Chrome, Firefox, and WebKit. Chrome is the installed Go
 
 - `FLOWACT_TIMING=report` turns timing assertions (first-render budgets, frame times, long tasks) into log lines that start with `timing report:`, and every other assertion still fails. CI sets it because shared runners give timings that say nothing about the code. Run without it on your own machine when a change can affect speed.
 - `FLOWACT_BROWSERS=chromium` limits the browser tests to the browsers listed.
+- `FLOWACT_REACT=18.3.1` runs the browser tests of the React pages and `pnpm check:one` on that version of React instead of the pinned one. It is fetched from npm once. For example, `FLOWACT_REACT=18.3.1 FLOWACT_BROWSERS=chromium node test/run.mjs test/wrapper-contract.test.mjs` in `apps/demo`.
 - `FLOWACT_SKIP_BROWSER=1` skips the browser tests. Use it only on a machine that cannot run a browser; a pass without browsers is not a full pass.
 
 ## Repository layout

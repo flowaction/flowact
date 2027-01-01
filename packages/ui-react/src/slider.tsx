@@ -4,6 +4,7 @@ import type { SliderProps, SliderValue } from '@flowact/ui';
 import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Slider as LibSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue as LibValue } from '@ui-sdk/react/slider';
 import { type ComponentPropsWithRef, type CSSProperties, useCallback } from 'react';
+import { takesRef } from './compat.ts';
 import { given } from './given.ts';
 import { useAdopt } from './part.tsx';
 
@@ -74,4 +75,4 @@ function Draw({ value, defaultValue, onChange, onChangeEnd, min, max, step, larg
 }
 
 /** A number, or a list of them for a range. */
-export const Slider = Draw as unknown as <Value extends SliderValue = number>(props: Shape<Value> & Native) => React.JSX.Element;
+export const Slider = /* @__PURE__ */ takesRef(Draw) as unknown as <Value extends SliderValue = number>(props: Shape<Value> & Native) => React.JSX.Element;

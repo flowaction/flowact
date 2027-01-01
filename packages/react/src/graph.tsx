@@ -6,10 +6,11 @@
  * `filter` or `view` goes through the view's setter; a change of any other option recreates the view.
  */
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { GRAPH, keysOf, same } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface GraphProps<R> extends Omit<GraphOptions<R>, 'node'> {
   readonly renderNode: (record: R, index: number) => ReactNode;
@@ -20,7 +21,7 @@ export interface GraphProps<R> extends Omit<GraphOptions<R>, 'node'> {
 
 const CREATE = keysOf(GRAPH, 'recreate');
 
-export function Graph<R>(props: GraphProps<R>): ReactNode {
+export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(props: GraphProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GraphEngine<R> | null>(null);
   const latest = useRef(props);
@@ -70,4 +71,4 @@ export function Graph<R>(props: GraphProps<R>): ReactNode {
       {portals.nodes()}
     </div>
   );
-}
+});

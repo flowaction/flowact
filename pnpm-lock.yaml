@@ -753,6 +753,9 @@ importers:
       '@flowact/ui-css':
         specifier: workspace:*
         version: link:../ui-css
+      '@flowact/virtual':
+        specifier: workspace:*
+        version: link:../virtual
 
   packages/mspdi:
     dependencies:

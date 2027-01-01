@@ -41,13 +41,13 @@ for (const css of [BASE_CSS, FIELD_CSS, CALENDAR_CSS]) adoptStyle(host, css);
 | `TOKENS_CSS` | The default token set on `:where(:root)`. Equal to the light `default` preset of `flowact/theme` with the `clean` interface style. Its specificity is 0, so the values of `applyPreset` win. It sets no font token, so the page font is inherited |
 | `adoptStyle(el, css)` | Adds `css` to the root node of `el` (a shadow root or the document) as a constructed `CSSStyleSheet`, once per root and text. Works under a strict CSP (`style-src 'self'`) |
 
-ARIA attributes (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-invalid`, `aria-busy`, `disabled`) set the state, and `.is-hover`, `.is-press`, and `.is-focus` are taken as well for static pictures. The interface styles (`clean`, `tonal`, `crisp`, `soft`) change only token values; the CSS text is one. The `resolvePreset` of `flowact/theme` produces the tokens from the `ui` axis of a preset.
+ARIA attributes (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-invalid`, `aria-busy`, `disabled`) set the state, and `.is-hover`, `.is-press`, and `.is-focus` are taken as well for static pictures. The interface styles (`clean`, `tonal`, `crisp`, `soft`) change only token values; the CSS text is one. A chosen part has a line beside its tint, `--fs-selected-bar` thick and in `--fs-selection-line`, and a checkbox or radio with an error a second ring, `--fs-check-invalid-width` thick, so neither is told by color alone. `0px` turns a mark off. The `resolvePreset` of `flowact/theme` produces the tokens from the `ui` axis of a preset.
 
 When the primitive CSS is added inside a shadow root, add `TOKENS_CSS` to the document anyway, since it matches `:root`.
 
 ## Size
 
-All sets bundled and minified are 5.8 KB gzip. `BASE_CSS` and `FIELD_CSS` alone are 2.3 KB gzip.
+All sets bundled and minified are 6.4 KB gzip. `BASE_CSS` and `FIELD_CSS` alone are 2.4 KB gzip.
 
 ## Attribution
 

@@ -9,22 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.7: what large screens ask for
-
-| Feature | What you can do with it |
-|---|---|
-| React 18 | Use the React components in an app that is still on React 18 |
-| Cards as tall as their content | Let each Kanban card take the height it needs |
-| Longer resource views | Plan people and rooms by two weeks, by month, or on a scale of your own in the Scheduler |
-| Richer resource headers | Show a picture, a role, and columns beside each resource |
-| One occurrence to someone else | Give a single date of a repeating event to another person |
-| Group totals in their columns | Read each total under its column, in the group header or in a footer row |
-| Grid on a narrow screen | Hide the columns that do not fit and still reach their values |
-| Grid as tall as its rows | Let the page scroll, with the header staying in view |
-| Zoom to fit and your own time header | Show a whole plan at once, with fiscal years or project weeks above it |
-| Parent tasks that stay in view | Keep the parents of a long Gantt at the top while you scroll |
-| Fuller project XML | Write assignments, calendars, split parts, and baselines from your own records |
-
 ## 0.8: more ways to work
 
 | Feature | What you can do with it |

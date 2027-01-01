@@ -10,7 +10,7 @@ import { Grid, GridCell } from '@flowact/angular';
 import { createStore, type Scalar } from '@flowact/data';
 import type { ColumnDef, ColumnState, Grid as GridEngine, GridMessages, GridOptions, GridSelection } from '@flowact/grid';
 import { searchBox } from './grid-search-box.ts';
-import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
+import { bandLevels, columns, componentLog as log, gridEvents, highRowClass, logEvent, logMenu, logOpen, makeItems, nameQuery, ownsNewline, requireName, searchOf, withBands, type Item, type WrapperGridDemo } from './grid-scenario.ts';
 import { customMessages, GRID } from './messages.ts';
 
 const PARENT = new InjectionToken<string>('parent-value');
@@ -76,7 +76,7 @@ const selectAll = params.get('select') === 'all' || undefined;
   providers: [{ provide: PARENT, useValue: 'parent' }],
   template: `
     <fs-grid [source]="store" [columns]="cols()" [query]="query()" label="Items" treeColumn="name" [headerFilters]="true" [editors]="editors" [messages]="messages()" [rowClass]="rowClass()" [rowHeights]="rowHeights()" [search]="search()" [columnState]="state()" [selection]="selection()" [rowSelection]="selectAll" [checkboxSelection]="selectAll" [cellSelection]="selectAll"
-      (focusChange)="on.focus($event)" (columnStateChange)="on.columnState($event)" (selectionChange)="on.selection($event)" (open)="on.open($event)" (pasted)="on.paste($event)" (rowsChange)="on.rows($event)" (queryChange)="on.query($event)">
+      (focusChange)="on.focus($event)" (columnStateChange)="on.columnState($event)" (selectionChange)="on.selection($event)" (open)="on.open($event)" (menu)="on.menu($event)" (pasted)="on.paste($event)" (rowsChange)="on.rows($event)" (queryChange)="on.query($event)">
       <ng-template fsGridCell="region" let-value><fs-region-cell [value]="value" /></ng-template>
     </fs-grid>
   `,
@@ -96,7 +96,7 @@ class App {
   readonly messages = signal<Partial<GridMessages> | undefined>(customMessages ? GRID : undefined);
   readonly rowClass = signal<GridOptions<Item>['rowClass']>(undefined);
   readonly rowHeights = signal<GridOptions<Item>['rowHeights']>(undefined);
-  readonly on = { focus: logEvent('focus'), columnState: logEvent('columnState'), selection: logEvent('selection'), open: logOpen, paste: logEvent('paste'), rows: logEvent('rows'), query: logEvent('query') };
+  readonly on = { focus: logEvent('focus'), columnState: logEvent('columnState'), selection: logEvent('selection'), open: logOpen, menu: logMenu, paste: logEvent('paste'), rows: logEvent('rows'), query: logEvent('query') };
   @ViewChild(Grid) grid?: Grid<Item>;
 }
 

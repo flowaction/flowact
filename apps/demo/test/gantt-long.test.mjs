@@ -18,7 +18,7 @@ const skip = browserSkip();
 const ROWS = 400_000;
 const RH = 96;
 const LAST = ROWS - 1;
-const CAP = 16_777_216;
+const CAP = 8_388_608;
 /** Tasks of the timeline pages, spread over `YEARS`: few enough that every row is on screen at once. */
 const BARS = 20;
 const YEARS = 100;

@@ -3,7 +3,8 @@
 import type { ClipboardOptions, CopyState, ElementSize, OpenActions } from '@flowact/ui';
 import { createCopier, listenShortcut, openActions, sizeRef } from '@flowact/ui/internal';
 import { announce, matchesShortcut } from '@ui-sdk/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefCallback, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { plainRef } from './compat.ts';
 
 /** Runs `run` when the keys, such as `mod+s`, are pressed anywhere on the page. `false` turns it off. */
 export function useShortcut(keys: string | false | undefined, run: () => void): void {
@@ -27,10 +28,13 @@ export function useClipboard(options: ClipboardOptions = {}): { state: CopyState
   return { state, copy };
 }
 
+/** What a ref may return: the types of React 18 take no cleanup. */
+type Leave = (() => void) extends ReturnType<RefCallback<Element>> ? () => void : void;
+
 /** The size of the element that gets `ref`, undefined until it is on the page. */
-export function useElementSize(): { size: ElementSize | undefined; ref(el: Element | null): () => void } {
+export function useElementSize(): { size: ElementSize | undefined; ref(el: Element | null): Leave } {
   const [size, draw] = useState<ElementSize>();
-  const [ref] = useState(() => sizeRef(draw));
+  const [ref] = useState(() => plainRef(sizeRef(draw)));
   return { size, ref };
 }
 

@@ -44,6 +44,7 @@
         onBrush: (range) => props.onBrush?.(range),
         onTooltipItemChange: (item) => props.onTooltipItemChange?.(item),
         ...(props.onPress && { onPress: (press) => props.onPress?.(press) }),
+        ...(props.onMenu && { onMenu: (menu) => props.onMenu?.(menu) }),
         ...(snippet && {
           tooltipContent: (ctx: TooltipContext) => {
             if (tip) tip.set(ctx);

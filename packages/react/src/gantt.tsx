@@ -11,12 +11,13 @@
 import type { TooltipFactory } from '@flowact/dom';
 import { ganttFirstView } from '@flowact/first-view';
 import { createGantt, type BarContentContext, type BarContentFactory, type Gantt as GanttEngine, type GanttOptions, type GanttTooltipContext, type FirstViewOptions } from '@flowact/gantt';
-import { useImperativeHandle, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { cellColumns, type GridColumn } from './grid.tsx';
 import { GANTT, given, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barContent' | 'tooltip'> {
   readonly columns: readonly GridColumn<R>[];
@@ -37,7 +38,7 @@ const CREATE = keysOf(GANTT, 'recreate');
 const LIVE = keysOf(GANTT, 'live');
 const UPDATE = keysOf(GANTT, 'update');
 
-export function Gantt<R>(props: GanttProps<R>): ReactNode {
+export const Gantt = /* @__PURE__ */ takesRef(function Gantt<R>(props: GanttProps<R>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GanttEngine<R> | null>(null);
   const latest = useRef(props);
@@ -72,6 +73,7 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
       onSelectionChange: (c) => latest.current.onSelectionChange?.(c),
       onCollapsedChange: (c) => latest.current.onCollapsedChange?.(c),
       onLinkSelectionChange: (c) => latest.current.onLinkSelectionChange?.(c),
+      onLoadSelectionChange: (c) => latest.current.onLoadSelectionChange?.(c),
       onOpen: (o) => latest.current.onOpen?.(o),
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
     });
@@ -115,4 +117,4 @@ export function Gantt<R>(props: GanttProps<R>): ReactNode {
       {portals.nodes()}
     </>
   );
-}
+});

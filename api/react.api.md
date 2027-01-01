@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export declare function Chart<R>(props: ChartProps<R>): ReactNode;
+export declare const Chart: <R>(props: ChartProps<R>) => ReactNode;
 
 export interface ChartProps<R> extends ChartOptions<R> {
     readonly className?: string;
@@ -11,11 +11,11 @@ export interface ChartProps<R> extends ChartOptions<R> {
     readonly ref?: Ref<ChartEngine<R>>;
 }
 
-export declare function DurationEditor(props: DurationEditorProps): ReactNode;
+export declare const DurationEditor: (props: DurationEditorProps) => ReactNode;
 
 export type DurationEditorProps = DurationEditorOptions & HostProps<DurationEngine>;
 
-export declare function FilterPanel<R>(props: FilterPanelProps<R>): ReactNode;
+export declare const FilterPanel: <R>(props: FilterPanelProps<R>) => ReactNode;
 
 export interface FilterPanelProps<R> extends FilterPanelOptions<R> {
     readonly className?: string;
@@ -23,7 +23,7 @@ export interface FilterPanelProps<R> extends FilterPanelOptions<R> {
     readonly ref?: Ref<FilterPanelEngine<R>>;
 }
 
-export declare function Gantt<R>(props: GanttProps<R>): ReactNode;
+export declare const Gantt: <R>(props: GanttProps<R>) => ReactNode;
 
 export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barContent' | 'tooltip'> {
     readonly columns: readonly GridColumn<R>[];
@@ -35,7 +35,7 @@ export interface GanttProps<R> extends Omit<GanttOptions<R>, 'columns' | 'barCon
     readonly ref?: Ref<GanttEngine<R>>;
 }
 
-export declare function Graph<R>(props: GraphProps<R>): ReactNode;
+export declare const Graph: <R>(props: GraphProps<R>) => ReactNode;
 
 export interface GraphProps<R> extends Omit<GraphOptions<R>, 'node'> {
     readonly renderNode: (record: R, index: number) => ReactNode;
@@ -44,7 +44,7 @@ export interface GraphProps<R> extends Omit<GraphOptions<R>, 'node'> {
     readonly ref?: Ref<GraphEngine<R>>;
 }
 
-export declare function Grid<R>(props: GridProps<R>): ReactNode;
+export declare const Grid: <R>(props: GridProps<R>) => ReactNode;
 
 export interface GridColumn<R> extends ColumnDef<R> {
     readonly cell?: (value: Scalar, record: R) => ReactNode;
@@ -75,7 +75,7 @@ export interface GridProps<R> extends Omit<GridOptions<R>, 'columns' | 'editors'
     readonly ref?: Ref<GridEngine<R>>;
 }
 
-export declare function Kanban<R>(props: KanbanProps<R>): ReactNode;
+export declare const Kanban: <R>(props: KanbanProps<R>) => ReactNode;
 
 export interface KanbanEditorProps<R> {
     readonly record: R;
@@ -92,7 +92,7 @@ export interface KanbanProps<R> extends Omit<KanbanOptions<R>, 'card' | 'editor'
     readonly ref?: Ref<KanbanEngine<R>>;
 }
 
-export declare function PivotPanel<R>(props: PivotPanelProps<R>): ReactNode;
+export declare const PivotPanel: <R>(props: PivotPanelProps<R>) => ReactNode;
 
 export interface PivotPanelProps<R> extends PivotPanelOptions<R> {
     readonly className?: string;
@@ -100,7 +100,7 @@ export interface PivotPanelProps<R> extends PivotPanelOptions<R> {
     readonly ref?: Ref<PivotPanelEngine<R>>;
 }
 
-export declare function Plot<R>(props: PlotProps<R>): ReactNode;
+export declare const Plot: <R>(props: PlotProps<R>) => ReactNode;
 
 export interface PlotProps<R> extends Omit<PlotOptions<R>, 'tooltipContent'> {
     readonly renderTooltip?: (ctx: TooltipContext) => ReactNode;
@@ -109,12 +109,12 @@ export interface PlotProps<R> extends Omit<PlotOptions<R>, 'tooltipContent'> {
     readonly ref?: Ref<PlotEngine<R>>;
 }
 
-export declare function RecurrenceEditor(props: RecurrenceEditorProps): ReactNode;
+export declare const RecurrenceEditor: (props: RecurrenceEditorProps) => ReactNode;
 
 export interface RecurrenceEditorProps extends RecurrenceEditorOptions, HostProps<RecurrenceEngine> {
 }
 
-export declare function Scheduler<R>(props: SchedulerProps<R>): ReactNode;
+export declare const Scheduler: <R, U = unknown>(props: SchedulerProps<R, U>) => ReactNode;
 
 export interface SchedulerEditorProps<R> {
     readonly record: R;
@@ -122,10 +122,11 @@ export interface SchedulerEditorProps<R> {
     readonly onChange: (draft: Partial<R>) => void;
 }
 
-export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 'eventContent' | 'tooltip'> {
+export interface SchedulerProps<R, U = unknown> extends Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'resourceContent' | 'tooltip'> {
     readonly editor?: ComponentType<SchedulerEditorProps<R>>;
     readonly editorFactory?: EventEditorFactory<R>;
     readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
+    readonly renderResource?: (ctx: SchedulerResourceContext<U>) => ReactNode;
     readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
     readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;
@@ -133,18 +134,18 @@ export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 
     readonly ref?: Ref<SchedulerEngine<R>>;
 }
 
-export declare function TimeEditor(props: TimeEditorProps): ReactNode;
+export declare const TimeEditor: (props: TimeEditorProps) => ReactNode;
 
 export interface TimeEditorProps extends TimeEditorOptions, HostProps<TimeEngine> {
 }
 
-export declare function TimeRangeEditor(props: TimeRangeEditorProps): ReactNode;
+export declare const TimeRangeEditor: (props: TimeRangeEditorProps) => ReactNode;
 
 export interface TimeRangeEditorProps extends Omit<TimeRangeEditorOptions, 'start' | 'end'>, HostProps<RangeEngine> {
     readonly value: TimeRange;
 }
 
-export declare function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode;
+export declare const TimelineView: <R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>) => ReactNode;
 
 export interface TimelineViewProps<R, L = unknown, P = unknown> extends Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'> {
     readonly renderItem?: (ctx: ItemContentContext<R>) => ReactNode;
@@ -166,7 +167,7 @@ export interface VirtualListProps<T> {
     readonly style?: CSSProperties;
 }
 
-export declare function WorkCalendarEditor(props: WorkCalendarEditorProps): ReactNode;
+export declare const WorkCalendarEditor: (props: WorkCalendarEditorProps) => ReactNode;
 
 export interface WorkCalendarEditorProps extends WorkCalendarEditorOptions, HostProps<WorkCalendarEngine> {
 }

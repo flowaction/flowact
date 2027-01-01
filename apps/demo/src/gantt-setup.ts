@@ -3,7 +3,7 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import { dragInOption } from './drag-in-demo.ts';
 import { menuOption } from './menu-demo.ts';
@@ -307,10 +307,11 @@ export const onOpen = (open: OpenInfo<Row>): void => {
   opens.push({ id: open.id, part: open.part, type: open.event.type, name: open.record.name });
   if (params.get('open') === 'prevent') open.event.preventDefault();
 };
-/** What the Gantt reported of folded rows and of links the user chose (`?links`), by name, in order. */
-export const signals: [name: 'collapsed' | 'links', value: CollapsedRows | SelectionChange][] = [];
+/** What the Gantt reported of folded rows, and of links and load cells the user chose (`?links`), by name, in order. */
+export const signals: [name: 'collapsed' | 'links' | 'load', value: CollapsedRows | SelectionChange | LoadSelection | null][] = [];
 export const onCollapsedChange = (rows: CollapsedRows): void => void signals.push(['collapsed', rows]);
 export const onLinkSelectionChange = (change: SelectionChange): void => void signals.push(['links', change]);
+export const onLoadSelectionChange = (cell: LoadSelection | null): void => void signals.push(['load', cell]);
 Object.assign(window, { signals });
 /** `?selection=A,B`: the ids the page holds as the controlled selection, undefined without it. */
 export const startSelection = params.has('selection') ? (params.get('selection') as string).split(',').filter(Boolean) : undefined;
@@ -416,7 +417,8 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   onOpen,
   onCollapsedChange,
   onLinkSelectionChange,
-  ...(params.has('links') && { linkSelection: true }),
+  onLoadSelectionChange,
+  ...(params.has('links') && { linkSelection: true, loadSelection: true }),
   ...menuOption,
   ...(creating && { create }),
   // `?dragin`: every place the page was asked about is in `asked`; `?noparent` refuses a parent, `?lock=` a job.

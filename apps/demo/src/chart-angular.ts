@@ -14,7 +14,7 @@ performance.mark('fs:render-start');
 @Component({
   selector: 'fs-chart-demo',
   imports: [Chart],
-  template: `<fs-chart [data]="data()" [zone]="zone()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem" [weekStart]="o.weekStart" [label]="o.label" [messages]="o.messages" [now]="o.now" [today]="o.today" [areas]="periods()" [rangeButtons]="periods()" [zoom]="o.zoom" [brush]="o.brush" (brush)="o.onBrush?.($event)" (press)="o.onPress?.($event)" />`,
+  template: `<fs-chart [data]="data()" [zone]="zone()" [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem" [weekStart]="o.weekStart" [label]="o.label" [messages]="o.messages" [now]="o.now" [today]="o.today" [areas]="periods()" [rangeButtons]="periods()" [zoom]="o.zoom" [brush]="o.brush" (brush)="o.onBrush?.($event)" (press)="o.onPress?.($event)" (menu)="o.onMenu?.($event)" />`,
 })
 class App {
   readonly o = options;

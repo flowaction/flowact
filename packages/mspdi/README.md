@@ -34,7 +34,7 @@ const exported = writeMspdi(mspdiTasks(ganttStore.ids().map((id) => ganttStore.g
 | `writeMspdi(file, { tasks?, resources?, statusDate?, calendars? })`, `MspdiEdits` | Writes MSPDI text from the current records of the store (write section below). Kinds not passed stay as in `file`. A `Minute` `statusDate` writes `StatusDate`, `null` takes the element away. `calendars` holds an edited `CalendarSpec` per `Calendar` UID (calendar edit section below) |
 | `MspdiTask.durationUnit` | `'elapsed'` where the task's `DurationFormat`, or the project's where it has none, is an elapsed one, and absent otherwise. It is the field `mspdiFields` reads as `durationUnit`, and it is never written. The `DurationFormat` element stays in the source, so a reread gives the same value |
 | `newMspdiTask(file, tasks, { name? })` | New task record to add to the store. `UID` is the largest task `UID` in `file` (blank rows included) and `tasks` plus 1 (structure edits section below) |
-| `mspdiTasks(tasks, fields, { id, zone?, calendar? })`, `MspdiTaskFields`, `MspdiTaskOptions` | Reads the tasks of a non-MSPDI store through a Gantt field map and makes a new `MspdiFile`. The text comes from `writeMspdi(file)` (Gantt task export section below) |
+| `mspdiTasks(tasks, fields, { id, zone?, calendar?, calendars?, inheritCalendar?, resources?, baselines?, dates? })`, `MspdiTaskFields`, `MspdiTaskOptions` | Reads the tasks of a non-MSPDI store through a Gantt field map and makes a new `MspdiFile`. The text comes from `writeMspdi(file)` (Gantt task export section below) |
 | `MspdiError`, `MspdiErrorCode` | MSPDI structure errors (`not-mspdi`, `bad-uid`, `duplicate-uid`) |
 
 ## Recipe: importing and exporting a file
@@ -96,7 +96,7 @@ button.addEventListener('click', () => {
 - A name is tidied before it is written. A run of tabs and line breaks becomes one space (a tab in a name can stop a Project import), every character XML 1.0 cannot hold goes (control characters, lone surrogates, U+FFFE, U+FFFF), the ends are trimmed, and the text is cut at 512 characters, the longest `Name` the 2007 schema holds, without splitting a surrogate pair. So no single character can stop the whole export. The task `Name`, the `name` of `newMspdiTask`, calendar exception and period names, and the names `mspdiTasks` writes all follow this rule. The text of an element that is not a name is untouched, and `writeMspdi` throws `RangeError` when it holds a character XML cannot carry.
 - A progress write carries the actual elements. Above 0 it fills an absent `ActualStart` from `Start`; at 1 it fills an absent `ActualFinish` from `Finish`. Where `Duration` reads as work minutes, `ActualDuration` becomes that percent of them (rounded) and `RemainingDuration` the rest; with no `Duration`, or a format that is not a work one, neither length is written. An actual date the percent still agrees with is never written over, because it is a record of what happened (`autoSchedule` does not write those two either). A date the percent now contradicts is removed: below 1 the `ActualFinish`, and at 0 the `ActualStart` as well, so that one file cannot say "half done and finished on the 7th" at once. The app's undo brings a removed date back, so nothing is lost for good, and a date written after the percent stands (the last write wins) through `actualStart` and `actualEnd` with `actuals: true`.
 - A manually scheduled task (`Manual` 1) writes `ManualStart`, `ManualFinish` and `ManualDuration` with the same value whenever `Start`, `Finish` or `Duration` is written. Microsoft Project puts a manual task where `Manual*` says, so leaving those elements behind makes the edit look lost. A missing element is added at its schema place. A task whose `Manual` is not 1 keeps the `Manual*` elements it has untouched. A write that changes nothing returns the record, so no twin is written either.
-- `baselines` is the shape the Gantt's `fields.baselines` takes as is (the `key`, `start` and `end` of `TaskBaseline`). Pick the same `key` in the Gantt's `baselines` option and that plan is drawn under the bar. `mspdiTasks` does not write baselines (the Baselines row of the Gantt task export section).
+- `baselines` is the shape the Gantt's `fields.baselines` takes as is (the `key`, `start` and `end` of `TaskBaseline`). Pick the same `key` in the Gantt's `baselines` option and that plan is drawn under the bar. `mspdiTasks` writes the plans its own `baselines` names (the `baselines` row of the Gantt task export section).
 - The set read with `actuals: true` fills the actual date fields of `TaskFieldMap`, so `autoSchedule` keeps a finished task on its actual dates and places only the work a started task has left (the `flowact/scheduling` README, actual dates). The default is off. For the status date, pass `mspdiStatusDate(file)` as `autoSchedule`'s `statusDate`.
 - The set read with `effort: true` fills `work` and `fixed` of `TaskFieldMap`, so `autoSchedule` solves and writes the third of the three values when an assignment, a length or a work value is edited (the `flowact/scheduling` README, effort-driven scheduling). The default is off.
 - Writing the assignment list shares the work out by the same rule, but only for a task whose `fixed` gives a value. A task that says nothing, such as `Type` 0 with `EffortDriven` 0, has neither its length nor its work touched by the solver, so its assignment work is left alone too.
@@ -233,7 +233,12 @@ Structure edits are new tasks, deleted tasks, hierarchy moves, and adding or rem
 | Project settings | `ScheduleFromStart` 1, the earliest task start as `StartDate` and the latest end as `FinishDate` (neither with no tasks), and `MinutesPerDay` (the commonest working weekday length, the longer of two equally common, 480 with no working weekday) and `MinutesPerWeek` (the week's working minutes, 2400 if zero) counted from the `calendar` week. Microsoft Project puts a file with no `StartDate` at today's date, which moves every task that nothing holds in place, and a one-day task in a 24-hour calendar reads as three without `MinutesPerDay` 1440 |
 | `dates` | How Microsoft Project holds the dates. The default `'manual'` writes `Manual` 1 with `ManualStart`, `ManualFinish` and `ManualDuration` on every leaf task so that Project does not schedule them again (a summary task is `Manual` 0 and rolls up from its children, as the files Project writes do). `'scheduled'` writes no `Manual`, and puts an SNET (`ConstraintType` 4) on the start of every leaf task that has a start and no `constraint` of its own. Project goes on scheduling, so a link or a calendar can still put a task later. `Manual` is a Project 2010 element the 2007 schema has no place for. A `'scheduled'` file passes the 2007 schema and a `'manual'` file does not |
 | `calendar` | The `WorkCalendar` passed to Gantt. One `WeekDay` per weekday (`DayType` 1 Sunday to 7), one single-day `Exception` (`Type` 1) with its name per day of `spec.exceptions`, and one `WorkWeek` with all seven `WeekDay` elements and its name per range of `spec.weeks`. A 24:00 end is `00:00:00`. Re-reading with `mspdiCalendars` gives the same `week`, the same exception days and names, the same ranges and names, and the same hours for every day. Writing a read file with no edit, or with task edits only, leaves `Calendars` as the bytes read. More than five ranges in a day is `RangeError` (MSPDI holds at most five `WorkingTime` elements a day. The count is taken after `WorkCalendar` merges adjacent ranges). Without it, seven working `WeekDay` elements for every day (`WorkingTime` 00:00:00 to 00:00:00), so `mspdiCalendars` reads 24 hours every day, as for a file with no `Calendar` |
-| `fields` | Gantt `fields` (`TaskFieldMap` plus `name` and `progress`) as is. `start`, `end`, `duration`, `kind`, `parent`, `constraint`, and `predecessors` are read the way Gantt reads them. `name` and `progress` (0 to 1) are a key or `read`. `calendar`, `assignments`, and `segments` are not read (the new file has no task calendars and no resources) |
+| `fields` | Gantt `fields` (`TaskFieldMap` plus `name` and `progress`) as is. `start`, `end`, `duration`, `kind`, `parent`, `constraint`, and `predecessors` are read the way Gantt reads them. `name` and `progress` (0 to 1) are a key or `read`. `calendar`, `assignments`, `segments` and the baselines are read as the rows below say |
+| `calendars` | The Gantt's `calendars`. Each is a base calendar of the file, UID 2, 3, ... in their order, its key the `Name` (a number is added where two names would differ only in case). A task whose `fields.calendar` is one of the keys gets its `CalendarUID`. One that is the `calendar` object itself is not written twice. With `inheritCalendar: true` a task with none of its own gets that of the nearest parent that has one, as the Gantt does |
+| `resources` | The Gantt's `resources`: `records`, `name`, `calendar` and `capacity`. Each record is a work `Resource` (`Type` 1), UID 1, 2, ... in their order, with `MaxUnits` where `capacity` gives a number, and `AvailabilityPeriods` where it changes over time. One with a calendar gets a calendar of its own over that base calendar, as Project writes resources. Without the option the file has no resources and no assignments |
+| Assignments | With `resources`, each entry of `fields.assignments` for one of them is an `Assignment`: its `Units` (1 without), the `Start` and `Finish` it works and its `Work`, as the load panel counts it, and the `Work` of the task is their sum. An entry for a resource not in `resources` is dropped. A `delay`, a length and `phases` are in the dates and the work alone, so they read back as plain `units` |
+| Split parts | The first gap of `fields.segments` is `Stop` and `Resume`. Those two elements hold one gap, so a task in three or more parts reads back as two, from its start to the first gap and from there to its end |
+| `baselines` | The Gantt's `baselines`, in order: the first is `Baseline` `Number` 0, the next 1, up to 10. An entry with a `key` is that saved plan of `fields.baselines`, and one without is the `baselineStart` and `baselineEnd` pair. Without the option the pair is written where the fields name one. Read back, a plan's `key` is its number, `'0'` for the first. A plan whose dates are missing or run backwards is left out. More than 11 is `RangeError` |
 | `id` | Store id. It is the value that `parent` and link `source` point to. Two tasks with the same id are `RangeError` |
 | `zone` | The zone in which Gantt reads times. The default is the runtime zone (same as Gantt) |
 | `UID` | From 1 in `tasks` order. 0 is the project summary task. Root tasks and tasks whose `parent` is an outside task go under it (on re-read, `parent` is `'0'`) |
@@ -242,9 +247,37 @@ Structure edits are new tasks, deleted tasks, hierarchy moves, and adding or rem
 | `Duration` | If `duration` reads, the rounded work minutes as `PT{h}H{m}M0S`, with `DurationFormat` 7 (work minutes). Otherwise there is no element (Microsoft Project computes it from the calendar) |
 | `Summary`, `Milestone` | 1 only when `kind` is `summary` or `milestone` |
 | link | Only `predecessors` that point to tasks in `tasks` become `PredecessorLink` (type and lag). Links that point to outside tasks are dropped |
-| Re-read | Reading with `mspdiFields(file, { zone })` gives the same start and end minutes, `duration`, `kind`, `parent`, and links for each task. MSPDI times have no offset, so a wall clock that occurs twice due to DST reads as the earlier instant. A skipped wall clock (the spring gap, and in zones such as America/Santiago where DST changes at midnight, also 00:00 of a date-only value) reads as the wall clock of that instant (usually one hour later) (project zone section). The file text is the wall clock Gantt drew |
+| Re-read | Reading with `mspdiFields(file, { zone })` gives the same start and end minutes, `duration`, `kind`, `parent`, and links for each task, its calendar and assignments by the new UIDs, its parts and its saved plans. MSPDI times have no offset, so a wall clock that occurs twice due to DST reads as the earlier instant. A skipped wall clock (the spring gap, and in zones such as America/Santiago where DST changes at midnight, also 00:00 of a date-only value) reads as the wall clock of that instant (usually one hour later) (project zone section). The file text is the wall clock Gantt drew |
 | Errors | Duplicate ids, parent cycles, calendar days with more than five ranges, and values that the field accessors or `writeMspdi` reject are `RangeError` |
-| Baselines | Never written. `mspdiTasks` reads the Gantt `fields` alone, and their `baselines` has a different record shape per service. To export saved plans, put them on the returned file's tasks with `mspdiFields(file).baselines.write` and then call `writeMspdi` |
+
+The whole plan of a Gantt, from the options the Gantt already has:
+
+```ts
+import { createStore } from 'flowact/data';
+import { mspdiTasks, writeMspdi } from 'flowact/mspdi';
+import { asMinute, WorkCalendar } from 'flowact/scheduling';
+
+const at = (text) => asMinute(Date.parse(`${text}Z`) / 60_000);
+const day = [[480, 1020]];
+const calendar = new WorkCalendar({ week: [[], day, day, day, day, day, []] });
+const calendars = new Map([['Four days', new WorkCalendar({ week: [[], day, day, day, day, [], []] })]]);
+const people = createStore({ getId: (r) => r.id, records: [{ id: 'kim', name: 'Kim' }, { id: 'lee', name: 'Lee' }] });
+const tasks = [
+  {
+    id: 'a',
+    name: 'Framing',
+    start: at('2027-03-01T08:00'),
+    end: at('2027-03-09T17:00'),
+    calendar: 'Four days',
+    assignments: [{ resource: 'kim' }, { resource: 'lee', units: 0.5 }],
+    segments: [{ start: at('2027-03-01T08:00'), end: at('2027-03-02T17:00') }, { start: at('2027-03-08T08:00'), end: at('2027-03-09T17:00') }],
+    saved: [{ key: 'approved', start: at('2027-03-01T08:00'), end: at('2027-03-04T17:00') }],
+  },
+];
+const fields = { name: 'name', start: 'start', end: 'end', calendar: 'calendar', assignments: 'assignments', segments: 'segments', baselines: 'saved' };
+const resources = { records: people, name: (r) => r.name };
+const xml = writeMspdi(mspdiTasks(tasks, fields, { id: (t) => t.id, zone: 'UTC', calendar, calendars, resources, baselines: [{ key: 'approved' }] }));
+```
 
 ## P6 path
 

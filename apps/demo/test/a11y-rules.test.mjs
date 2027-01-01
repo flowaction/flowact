@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { browserName, browserSkip, launch, relaunching } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
+import { resolvePreset } from '@flowact/theme';
+import { PRESETS } from '@flowact/theme/presets';
 import { demoDist } from './demo-dist.mjs';
 import { settle } from './ui-basics-page.mjs';
 
@@ -369,71 +371,106 @@ test('a view left alone moves nothing and draws nothing new for six seconds', { 
  * light as the other. So each state is turned off and on in place, and some of its pixels must change by that much:
  * those of a mark, a line, a knob that moves, or of a fill that is dark enough.
  */
-async function byColorAlone(page) {
+async function byColorAlone(page, themes = [['', null]], seen = []) {
   const STATES = ['aria-checked', 'aria-pressed', 'aria-selected', 'aria-current', 'aria-invalid'];
-  const found = [];
-  const count = await page.evaluate((states) => {
-    const kinds = new Set();
-    window.parts = states.flatMap((state) => [...document.querySelectorAll(`[${state}]`)].map((el) => [el, state])).filter(([el, state]) => {
-      const on = !['false', ''].includes(el.getAttribute(state));
-      const box = el.getBoundingClientRect();
-      const kind = `${state} ${el.className} ${el.getAttribute('role')}`;
-      return on && rules.shown(el) && box.width > 3 && !el.matches(':disabled,[aria-disabled=true]') && !kinds.has(kind) && kinds.add(kind);
-    });
-    return window.parts.length;
-  }, STATES);
-  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
-  for (let i = 0; i < count; i++) {
-    const at = await page.evaluate((i) => {
-      const [el, state] = window.parts[i];
-      el.scrollIntoView({ block: 'center', inline: 'center' });
-      const box = el.getBoundingClientRect();
-      return { name: `${state} of ${rules.name(el)} .${el.className}`, clip: { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: Math.min(box.width + 12, 600), height: Math.min(box.height + 12, 200) } };
-    }, i);
-    const shot = async () => (await page.screenshot({ clip: at.clip })).toString('base64');
-    const on = await shot();
-    await page.evaluate((i) => { const [el, state] = window.parts[i]; window.was = [el.getAttribute(state), el.getAttribute('class')]; for (const one of [...el.classList]) if (/^(is|in)-/.test(one)) el.classList.remove(one); state === 'aria-current' || state === 'aria-invalid' ? el.removeAttribute(state) : el.setAttribute(state, 'false'); }, i);
-    await settle(page);
-    const off = await shot();
-    await page.evaluate((i) => { const [el, state] = window.parts[i]; el.setAttribute(state, window.was[0]); if (window.was[1] !== null) el.setAttribute('class', window.was[1]); }, i);
-    const pixels = await page.evaluate(async (shots) => {
-      const [a, b] = await Promise.all(shots.map(async (data) => {
-        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-        const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
-        canvas.drawImage(image, 0, 0);
-        return canvas.getImageData(0, 0, image.width, image.height).data;
-      }));
-      const light = (d, i) => [0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(d[i + k] / 255), 0.05);
-      let most = 0, far = 0;
-      for (let i = 0; i < a.length; i += 4) {
-        const [x, y] = [light(a, i), light(b, i)];
-        const ratio = Math.max(x, y) / Math.min(x, y);
-        most = Math.max(most, ratio);
-        if (ratio >= 3) far++;
+  const found = new Map();
+  const names = await page.evaluate(([states, seen]) => {
+    const kinds = new Set(seen);
+    window.parts = [];
+    for (const state of states)
+      for (const el of document.querySelectorAll(`[${state}]`)) {
+        const kind = `${state} ${el.className} ${el.getAttribute('role')}`;
+        if (['false', ''].includes(el.getAttribute(state)) || !rules.shown(el) || el.getBoundingClientRect().width <= 3 || el.matches(':disabled,[aria-disabled=true]') || kinds.has(kind)) continue;
+        kinds.add(kind);
+        window.parts.push({ el, state, kind });
       }
-      return { most, far };
-    }, [on, off]);
-    if (pixels.far < 8) found.push(`${at.name}: ${pixels.far} pixels, at most ${pixels.most.toFixed(2)} to 1`);
-  }
-  return found;
+    return window.parts.map(({ kind }) => kind);
+  }, [STATES, seen]);
+  seen.push(...names);
+  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
+  for (let i = 0; i < names.length; i++)
+    for (const [theme, tokens] of themes) {
+      const { name, clip } = await page.evaluate(async ([i, tokens]) => {
+        const part = window.parts[i];
+        for (const [name, value] of Object.entries(tokens ?? {})) document.documentElement.style.setProperty(name, value);
+        // What measures itself draws again at the new sizes first, and a legend makes its buttons anew.
+        if (tokens) for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame);
+        if (!part.el.isConnected) part.el = [...document.querySelectorAll(`[${part.state}]`)].find((el) => part.kind === `${part.state} ${el.className} ${el.getAttribute('role')}` && !['false', ''].includes(el.getAttribute(part.state)));
+        part.el.scrollIntoView({ block: 'center', inline: 'center' });
+        const box = part.el.getBoundingClientRect();
+        return { name: `${part.state} of ${rules.name(part.el)} .${part.el.className}`, clip: { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: Math.min(box.width + 12, 600), height: Math.min(box.height + 12, 200) } };
+      }, [i, tokens]);
+      const shot = async () => (await page.screenshot({ clip })).toString('base64');
+      const on = await shot();
+      await page.evaluate((i) => {
+        const { el, state } = window.parts[i];
+        window.was = [el.getAttribute(state), el.getAttribute('class')];
+        for (const one of [...el.classList]) if (/^(is|in)-/.test(one)) el.classList.remove(one);
+        state === 'aria-current' || state === 'aria-invalid' ? el.removeAttribute(state) : el.setAttribute(state, 'false');
+      }, i);
+      await settle(page);
+      const off = await shot();
+      const { most, far } = await page.evaluate(async ([i, shots]) => {
+        const { el, state } = window.parts[i];
+        el.setAttribute(state, window.was[0]);
+        if (window.was[1] !== null) el.setAttribute('class', window.was[1]);
+        const [a, b] = await Promise.all(shots.map(async (data) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          canvas.drawImage(image, 0, 0);
+          return canvas.getImageData(0, 0, image.width, image.height).data;
+        }));
+        const light = (d, i) => [0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(d[i + k] / 255), 0.05);
+        let most = 0, far = 0;
+        for (let i = 0; i < a.length; i += 4) {
+          const [x, y] = [light(a, i), light(b, i)];
+          const ratio = Math.max(x, y) / Math.min(x, y);
+          most = Math.max(most, ratio);
+          if (ratio >= 3) far++;
+        }
+        return { most, far };
+      }, [i, [on, off]]);
+      if (far < 8) found.set(name, [...(found.get(name) ?? []), `${theme} ${far} pixels, at most ${most.toFixed(2)} to 1`.trim()]);
+    }
+  return [...found].map(([name, why]) => `${name}: ${why.join('; ')}`);
 }
-/** Faults the report names: what only a tint tells in the `default` preset. */
-const TINTED = /aria-(selected|current) of .* \.(fs-tab|fs-item fs-command-item|in-range( .*)?|fs-grid-row|)$|aria-(checked|pressed) of .* \.fs-seg-item( fs-toggle)?$|aria-invalid of checkbox /;
 /** Told outside the element that carries the state: by the filled stars, the bold title of a step, the text of an error, and a text that is no link. */
 const TOLD_BESIDE = /aria-checked of radio ".* stars?"|aria-current of button .* \.fs-step-press$|aria-invalid of fieldset |aria-current of p /;
+/** Today is told by a heavier number. In a preset with light lines, too few pixels of it change that much to count. */
+const BY_WEIGHT = /^aria-current of (td|columnheader|gridcell) /;
+/** Opens a page with one record of a view chosen, and the focus off it so that its ring does not count as a mark. */
+async function withChoice(name) {
+  const page = await open(name.startsWith('ui-') ? `${name}-react` : name);
+  const at = await page.evaluate(() => {
+    const box = [...document.querySelectorAll('.fs-gantt-bar,.fs-sched-ev,.fs-tl-item,.fs-kb-card,.fs-graph-node,.fs-grid-body [role=gridcell]')].filter((el) => rules.shown(el)).map((el) => [el, el.getBoundingClientRect()]).find(([el, { x, y, width, height }]) => el.contains(document.elementFromPoint(x + width / 2, y + height / 2)))?.[1];
+    return box && [box.x + box.width / 2, box.y + box.height / 2];
+  });
+  if (at) await page.mouse.click(...at);
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => document.activeElement.blur());
+  await settle(page);
+  return page;
+}
+const faults = (found) => found.filter((one) => !TOLD_BESIDE.test(one.split(': ')[0]));
 for (const name of [...VIEWS, ...KIT])
   test(`${name}: no state is told by color alone`, { skip }, async () => {
-    const page = await open(name.startsWith('ui-') ? `${name}-react` : name);
-    // One record of a view is chosen first, and the focus leaves it so that its ring does not count as a mark.
-    const at = await page.evaluate(() => {
-      const box = [...document.querySelectorAll('.fs-gantt-bar,.fs-sched-ev,.fs-tl-item,.fs-kb-card,.fs-graph-node,.fs-grid-body [role=gridcell]')].filter((el) => rules.shown(el)).map((el) => [el, el.getBoundingClientRect()]).find(([el, { x, y, width, height }]) => el.contains(document.elementFromPoint(x + width / 2, y + height / 2)))?.[1];
-      return box && [box.x + box.width / 2, box.y + box.height / 2];
-    });
-    if (at) await page.mouse.click(...at);
-    await page.mouse.move(1, 1);
-    await page.evaluate(() => document.activeElement.blur());
-    await settle(page);
-    const found = (await byColorAlone(page)).filter((one) => !TOLD_BESIDE.test(one.split(': ')[0]) && !TINTED.test(one.split(': ')[0]));
-    assert.deepEqual(found, []);
+    const page = await withChoice(name);
+    assert.deepEqual(faults(await byColorAlone(page)), []);
     await page.close();
   });
+test('no state is told by color alone in any built-in preset, light and dark', { skip }, async () => {
+  const themes = PRESETS.flatMap((preset) => ['light', 'dark'].map((mode) => [`${preset.name} ${mode}`, resolvePreset(preset, { mode })]));
+  const found = await Promise.all([0, 1, 2, 3].map(async (share) => {
+    const own = themes.filter((_, i) => i % 4 === share);
+    // A kind of part is looked at on the first page that has it: the pages share one set of rules.
+    const [found, seen] = [[], []];
+    for (const name of [...VIEWS, ...KIT]) {
+      const page = await withChoice(name);
+      found.push(...faults(await byColorAlone(page, own, seen)).filter((one) => !BY_WEIGHT.test(one)).map((one) => `${name}: ${one}`));
+      await page.close();
+    }
+    assert.ok(seen.length > 20, `${seen.length} kinds of part`);
+    return found;
+  }));
+  assert.deepEqual(found.flat(), []);
+});

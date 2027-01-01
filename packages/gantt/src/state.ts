@@ -2,7 +2,7 @@ import type { DerivedRows, Id, Store } from '@flowact/data';
 import type { PlainGrid } from '@flowact/grid';
 import type { Minute, ScheduledTask } from '@flowact/scheduling';
 import type { DateTextOptions } from '@flowact/time';
-import type { TimeScale, TimeUnit, ZoomLevel } from '@flowact/timeline';
+import type { TimeScale, TimeSpan, UnitStep, ZoomLevel } from '@flowact/timeline';
 import type { GanttBaseline } from './baseline.ts';
 import type { BarInfo, Gantt, GanttLayer, GanttMarker, GanttOptions } from './gantt.ts';
 import type { LoadRow } from './load.ts';
@@ -28,9 +28,9 @@ export type GanttState<R> = readonly [
   scale: TimeScale,
   headHeight: number,
   levels: readonly ZoomLevel[],
-  zoomAt: number,
+  zoom: ZoomLevel,
   zone: string,
-  headText: (unit: TimeUnit, start: Minute) => string,
+  headText: (unit: UnitStep, cell: TimeSpan) => string,
   dates: Omit<DateTextOptions, 'timeZone'> | undefined,
   messages: Required<GanttMessages>,
   today: Minute | null,

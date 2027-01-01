@@ -1,15 +1,18 @@
 import type { WallRange, WallTime } from '@flowact/recurrence';
+import type { UnitStep } from '@flowact/timeline';
 import { calendarCell, startOfWeek } from './layout.ts';
 
 const DAY = 86_400_000;
 
 /**
- * `resource-day` and `resource-week` are the resource timeline over a day by hours and over a week by days. `units` is a
+ * `resource-day`, `resource-week`, `resource-two-weeks` and `resource-month` are the resource timeline over a day by hours
+ * and over a week, two weeks and a calendar month by days; `resource-period` is it over the range and the cells of a
+ * `SchedulerResourcePeriod`. `units` is a
  * day's time grid with a column per resource. `period` is the days a `SchedulerPeriod` gives. `grid` lists a calendar month's
  * events as rows of an editable grid. `week-agenda` is the week as seven day boxes listing the events of each day.
  * `day-timeline` is the week as day rows on one day's time axis.
  */
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'units' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'period';
 
 /**
  * Whether `view` draws the time an event holds around itself, so it is also given the events the window holds through
@@ -24,6 +27,19 @@ export const drawsBuffers = (view: SchedulerView): boolean => view !== 'month' &
  */
 export type SchedulerPeriod = (date: WallTime, weekStart: number) => WallRange;
 
+/** The time axis of the `resource-period` view. */
+export interface SchedulerResourcePeriod {
+  /** The days shown for a date, as `SchedulerOptions.period` gives them. */
+  readonly range: SchedulerPeriod;
+  /**
+   * One cell: `{ unit: 'hour', step: 6 }`, `{ unit: 'day' }`, `{ unit: 'week' }`. Events move and resize by
+   * `snapMinutes` under cells of minutes or hours, and by whole days under longer ones.
+   */
+  readonly step: UnitStep;
+  /** The narrowest a cell is drawn, in px; the axis scrolls across past it. Default 40 for hours, else 48. */
+  readonly minCellWidth?: number;
+}
+
 export interface RangeOptions {
   /** First day of a week, 0 Sunday to 6 Saturday. Default 1, Monday. */
   readonly weekStart?: number;
@@ -31,13 +47,16 @@ export interface RangeOptions {
   readonly agendaDays?: number;
   /** Required by the `period` view. */
   readonly period?: SchedulerPeriod;
+  /** Required by the `resource-period` view. */
+  readonly resourcePeriod?: SchedulerResourcePeriod;
   /** `Intl` calendar id of the month, grid and year views' months and years, such as `persian`. Default Gregorian. */
   readonly calendarSystem?: string;
 }
 
-function periodOf(date: WallTime, options: RangeOptions): WallRange {
-  if (!options.period) throw new TypeError("the 'period' view needs a period function");
-  const r = options.period(date, options.weekStart ?? 1);
+function periodOf(view: SchedulerView, date: WallTime, options: RangeOptions): WallRange {
+  const of = view === 'period' ? options.period : options.resourcePeriod?.range;
+  if (!of) throw new TypeError(view === 'period' ? "the 'period' view needs a period function" : "the 'resource-period' view needs resourcePeriod");
+  const r = of(date, options.weekStart ?? 1);
   if (!(r.from <= date && date < r.to) || r.from % DAY !== 0 || r.to % DAY !== 0) throw new RangeError('a period must be whole days holding its date');
   return r;
 }
@@ -49,8 +68,8 @@ const FIRST = new Date(0).setUTCFullYear(1, 0, 1);
 const END = new Date(0).setUTCFullYear(10000, 0, 1);
 
 /**
- * The wall-time window a view shows for `date`: its day (also for the units view), its week (also for the week agenda, day timeline and resource views), the whole weeks of its month grid
- * (the same weeks `monthGrid` lays out), its calendar month (grid), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or `period`'s range.
+ * The wall-time window a view shows for `date`: its day (also for the units view), its week (also for the week agenda, day timeline and `resource-week`) or two, the whole weeks of its month grid
+ * (the same weeks `monthGrid` lays out), its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period` or `resourcePeriod` gives.
  */
 export function viewRange(view: SchedulerView, date: WallTime, options: RangeOptions = {}): WallRange {
   const span = (from: number, days: number): WallRange => ({ from: from as WallTime, to: (from + days * DAY) as WallTime });
@@ -64,6 +83,8 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
     case 'day-timeline':
     case 'resource-week':
       return span(startOfWeek(date, options.weekStart), 7);
+    case 'resource-two-weeks':
+      return span(startOfWeek(date, options.weekStart), 14);
     case 'agenda':
       return span(midnight(date), options.agendaDays ?? 12);
     case 'month': {
@@ -73,16 +94,18 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
       return span(from, (last - from) / DAY + 7);
     }
     case 'grid':
+    case 'resource-month':
       return calendarCell('month', date, options.calendarSystem);
     case 'year':
       return calendarCell('year', date, options.calendarSystem);
     case 'period':
-      return periodOf(date, options);
+    case 'resource-period':
+      return periodOf(view, date, options);
   }
 }
 
 /**
- * `date` moved one view length: a day, a week, a calendar month or year (the same month of the year and day of the month,
+ * `date` moved one view length: a day, a week, two weeks, a calendar month or year (the same month of the year and day of the month,
  * clamped to the month's length; months and years in `calendarSystem`), or the agenda's days. A period goes to the next
  * one's start, its `to`, or to the previous one's: the period holding the day before, when that one ends at this start,
  * else the same length back. A step that would leave the years 1 to 9999, or whose calendar month or year would leave the
@@ -104,10 +127,13 @@ function step(view: SchedulerView, date: WallTime, dir: 1 | -1, options: RangeOp
     case 'day-timeline':
     case 'resource-week':
       return (date + dir * 7 * DAY) as WallTime;
+    case 'resource-two-weeks':
+      return (date + dir * 14 * DAY) as WallTime;
     case 'agenda':
       return (date + dir * (options.agendaDays ?? 12) * DAY) as WallTime;
     case 'month':
     case 'grid':
+    case 'resource-month':
     case 'year': {
       const cal = options.calendarSystem;
       const month = calendarCell('month', date, cal);
@@ -130,11 +156,27 @@ function step(view: SchedulerView, date: WallTime, dir: 1 | -1, options: RangeOp
         throw e;
       }
     }
-    case 'period': {
-      const r = periodOf(date, options);
+    case 'period':
+    case 'resource-period': {
+      const r = periodOf(view, date, options);
       if (dir === 1) return r.to;
-      const before = periodOf((r.from - DAY) as WallTime, options);
+      const before = periodOf(view, (r.from - DAY) as WallTime, options);
       return before.to === r.from ? before.from : ((2 * r.from - r.to) as WallTime);
     }
   }
+}
+
+const LONG: ReadonlySet<UnitStep['unit']> = new Set(['day', 'week', 'month', 'quarter', 'year']);
+/** Whether cells of `u` are a day or longer, so a gesture there moves by whole days. */
+export const byDays = (u: UnitStep): boolean => LONG.has(u.unit);
+
+/** The header rows of a lane view, the cells last, and the narrowest cell in px. */
+export function laneCells(view: SchedulerView, range: WallRange, period: SchedulerResourcePeriod | undefined): { readonly rows: readonly UnitStep[]; readonly minCellPx: number } {
+  const days = (range.to - range.from) / DAY;
+  const cell: UnitStep = view === 'resource-period' && period ? period.step : { unit: view === 'resource-day' || view === 'day-timeline' ? 'hour' : 'day' };
+  const { unit } = cell;
+  // What the cells' own labels leave out: the day of an hour, the month of a day, the year of a month.
+  const over: UnitStep['unit'] | undefined = !byDays(cell) ? (days > 1 && view !== 'day-timeline' ? 'day' : undefined) : unit === 'day' ? (days > 31 ? 'month' : undefined) : unit === 'week' ? 'month' : unit === 'year' ? undefined : 'year';
+  const own = view === 'resource-period' ? period?.minCellWidth : undefined;
+  return { rows: over ? [{ unit: over }, cell] : [cell], minCellPx: own ?? (view === 'resource-week' ? 100 : unit === 'hour' ? 40 : 48) };
 }

@@ -4,6 +4,7 @@ import type { DrawerProps } from '@flowact/ui';
 import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
 import { createDrawerController, Drawer as DrawerRoot, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
 import { useState } from 'react';
+import { takesRef } from './compat.ts';
 import { classes, type OverlayAttributes, type OverlayContent, shown, type TriggerProps } from './dialog.tsx';
 
 interface Slots extends TriggerProps, OverlayAttributes {
@@ -13,7 +14,7 @@ interface Slots extends TriggerProps, OverlayAttributes {
 }
 
 /** A Sheet that is dragged: shut, or from one size to the next. */
-export function Drawer({
+export const Drawer = /* @__PURE__ */ takesRef(function Drawer({
   trigger,
   children,
   footer,
@@ -67,4 +68,4 @@ export function Drawer({
       </DrawerContent>
     </DrawerRoot>
   );
-}
+});

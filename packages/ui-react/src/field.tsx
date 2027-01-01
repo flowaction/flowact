@@ -5,6 +5,7 @@ import { asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS
 import { Field as LibField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as LibSet } from '@ui-sdk/react/field';
 import { Label as LibLabel } from '@ui-sdk/react/label';
 import { type ComponentPropsWithRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { useAdopt } from './part.tsx';
 
 const LABEL = [LABEL_CSS];
@@ -13,11 +14,11 @@ const join = (own: string, extra: string | undefined) => (extra ? `${own} ${extr
 type Text = { label?: ReactNode; description?: ReactNode };
 
 /** The label of a control outside a Field, by `htmlFor` or around it. Inside a Field, give the Field its `label`. */
-export function Label({ required, className, ref, ...rest }: { required?: boolean } & ComponentPropsWithRef<'label'>) {
+export const Label = /* @__PURE__ */ takesRef(function Label({ required, className, ref, ...rest }: { required?: boolean } & ComponentPropsWithRef<'label'>) {
   return <LibLabel {...(required && { 'data-required': '' })} {...(rest as object)} className={join('fs-label', className)} ref={useAdopt(LABEL, ref as never)} />;
-}
+});
 
-export function Field({ label, description, error, name, required, disabled, invalid, orientation, count, messages, className, children, ref, ...rest }: Omit<FieldProps, 'label' | 'description'> & Text & Omit<ComponentPropsWithRef<'div'>, keyof FieldProps>) {
+export const Field = /* @__PURE__ */ takesRef(function Field({ label, description, error, name, required, disabled, invalid, orientation, count, messages, className, children, ref, ...rest }: Omit<FieldProps, 'label' | 'description'> & Text & Omit<ComponentPropsWithRef<'div'>, keyof FieldProps>) {
   const [found, show] = useState(FIELD_START);
   const root = useRef<HTMLDivElement | null>(null);
   const mounted = useRef<Mounted>(undefined);
@@ -79,9 +80,9 @@ export function Field({ label, description, error, name, required, disabled, inv
       )}
     </LibField>
   );
-}
+});
 
-export function FieldSet({ legend, description, disabled, className, children, ref, ...rest }: Omit<FieldSetProps, 'legend' | 'description'> & { legend: ReactNode; description?: ReactNode } & Omit<ComponentPropsWithRef<'fieldset'>, keyof FieldSetProps>) {
+export const FieldSet = /* @__PURE__ */ takesRef(function FieldSet({ legend, description, disabled, className, children, ref, ...rest }: Omit<FieldSetProps, 'legend' | 'description'> & { legend: ReactNode; description?: ReactNode } & Omit<ComponentPropsWithRef<'fieldset'>, keyof FieldSetProps>) {
   return (
     <LibSet {...(rest as object)} disabled={disabled === true} className={join(FIELD_CLASS.set, className)} ref={useAdopt(SET, ref as never)}>
       <FieldLegend className={FIELD_CLASS.legend}>{legend}</FieldLegend>
@@ -89,4 +90,4 @@ export function FieldSet({ legend, description, disabled, className, children, r
       {children}
     </LibSet>
   );
-}
+});

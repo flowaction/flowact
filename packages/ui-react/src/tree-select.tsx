@@ -4,6 +4,7 @@ import { mountChevron, type TreeSelectProps } from '@flowact/ui';
 import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle, type TreeSelectState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/react/input';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from 'react';
+import { takesRef } from './compat.ts';
 import { given } from './given.ts';
 import { Popover } from './popover.tsx';
 import { reactAttrs } from './part.tsx';
@@ -13,7 +14,7 @@ type Native = Omit<ComponentPropsWithRef<'input'>, keyof TreeSelectProps | 'onCh
 const NONE: readonly string[] = [];
 
 /** `className` goes to the box, every other native attribute to the field. */
-export function TreeSelect({
+export const TreeSelect = /* @__PURE__ */ takesRef(function TreeSelect({
   items, value, defaultValue = NONE, onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, className, ...rest
 }: TreeSelectProps<ReactNode> & { onChange?: (value: string[]) => void } & Native) {
   const [kept, keep] = useState(defaultValue);
@@ -84,4 +85,4 @@ export function TreeSelect({
       </Popover>
     </div>
   );
-}
+});

@@ -4,18 +4,19 @@
  * React wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
  * scheduler's setters, so its scroll and focus survive them; a new inline `filter` is a new function, so it draws (keep it stable to avoid that); `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
  * a change of an option with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. `renderEvent`
- * content and the `renderTooltip` description box render through portals, inside the caller's React tree; an `editor`
+ * and `renderResource` content and the `renderTooltip` description box render through portals, inside the caller's React tree; an `editor`
  * component renders into the event editor dialog the same way.
  */
 import type { TooltipFactory } from '@flowact/dom';
 import { schedulerFirstView } from '@flowact/first-view';
-import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerTooltipContext, type FirstViewOptions } from '@flowact/scheduler';
-import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type Occurrence, type Scheduler as SchedulerEngine, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourceContext, type SchedulerTooltipContext, type FirstViewOptions } from '@flowact/scheduler';
+import { createElement, useImperativeHandle, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
 import { given, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
+import { takesRef, useLayoutEffect } from './ref.ts';
 
 export interface SchedulerEditorProps<R> {
   readonly record: R;
@@ -24,13 +25,15 @@ export interface SchedulerEditorProps<R> {
   readonly onChange: (draft: Partial<R>) => void;
 }
 
-export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 'eventContent' | 'tooltip'> {
+export interface SchedulerProps<R, U = unknown> extends Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'resourceContent' | 'tooltip'> {
   /** Replaces the default event editor with a React component. Whether it is set is read when the scheduler is created. */
   readonly editor?: ComponentType<SchedulerEditorProps<R>>;
   /** Replaces the default event editor with the core factory, `SchedulerOptions.editor`. Ignored when `editor` is set. Read when the scheduler is created. */
   readonly editorFactory?: EventEditorFactory<R>;
   /** Renders an event's content in every view, in place of its title and time. Whether it is set is read when the scheduler is created. */
   readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
+  /** Renders a resource in its row or column header, in place of its name. Whether it is set is read when the scheduler is created. */
+  readonly renderResource?: (ctx: SchedulerResourceContext<U>) => ReactNode;
   /** Draws the description box of the event the pointer rests on or the keyboard focuses. Whether it is set is read when the scheduler is created. */
   readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
   /**
@@ -64,7 +67,7 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerE
   };
 }
 
-export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
+export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<SchedulerEngine<R> | null>(null);
   const latest = useRef(props);
@@ -77,9 +80,14 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
   const recreate = useRecreate([...CREATE.flatMap((k) => (k === 'groups' ? groupParts(props.groups) : [props[k]])), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
-    const { renderEvent, renderTooltip, editor, editorFactory, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
+    const { renderEvent, renderResource, renderTooltip, editor, editorFactory, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
     const eventContent: EventContentFactory<R> = (el, ctx) => {
       const show = (c: EventContentContext<R>): void => portals.set(el, () => latest.current.renderEvent?.(c));
+      show(ctx);
+      return { update: show, destroy: () => portals.delete(el) };
+    };
+    const resourceContent: SchedulerResourceContentFactory<U> = (el, ctx) => {
+      const show = (c: SchedulerResourceContext<U>): void => portals.set(el, () => latest.current.renderResource?.(c));
       show(ctx);
       return { update: show, destroy: () => portals.delete(el) };
     };
@@ -88,11 +96,12 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
       show(ctx);
       return { update: show, destroy: () => portals.delete(box) };
     };
-    const scheduler = createScheduler<R>(host.current as HTMLDivElement, {
+    const scheduler = createScheduler<R, U>(host.current as HTMLDivElement, {
       ...options,
       ...liveOf(() => latest.current, LIVE),
       ...(editor ? { editor: reactEditor(portals, () => latest.current.editor) } : editorFactory && { editor: editorFactory }),
       ...(renderEvent && { eventContent }),
+      ...(renderResource && { resourceContent }),
       ...(renderTooltip && { tooltip }),
       ...(options.groups && { groups: { ...options.groups, onHiddenChange: (hidden) => latest.current.groups?.onHiddenChange?.(hidden) } }),
       onViewChange: (v) => latest.current.onViewChange?.(v),
@@ -142,4 +151,4 @@ export function Scheduler<R>(props: SchedulerProps<R>): ReactNode {
       {portals.nodes()}
     </>
   );
-}
+});

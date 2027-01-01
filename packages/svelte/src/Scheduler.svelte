@@ -1,5 +1,6 @@
 <!--
-  Svelte wrapper over the framework-free scheduler. The `event` snippet renders each event's content, the `tooltip`
+  Svelte wrapper over the framework-free scheduler. The `event` snippet renders each event's content, the `resource` snippet
+  each resource's header, the `tooltip`
   snippet draws the description box, and an `editor` component renders in the event editor dialog, all mounted with the
   contexts of this component. An `editorFactory` core factory renders there when `editor` is not set.
   Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the scheduler's setters, so its scroll and focus survive them; a
@@ -14,7 +15,7 @@
   import { watch } from './Grid.svelte';
   import { dialogEditor } from './grid.ts';
   import { defined, given, keep, live as liveOf } from './options.ts';
-  import { CREATE, LIVE, OPTIONS, snippetContent, snippetTooltip, type SchedulerProps } from './scheduler.ts';
+  import { CREATE, LIVE, OPTIONS, snippetContent, snippetResource, snippetTooltip, type SchedulerProps } from './scheduler.ts';
 
   const props: SchedulerProps<R, U> = $props();
   const context = getAllContexts();
@@ -34,12 +35,13 @@
     host.style.height = '100%';
     void remake;
     const scheduler = untrack(() => {
-      const { editor, editorFactory, event, tooltip, groups } = props;
+      const { editor, editorFactory, event, resource, tooltip, groups } = props;
       return createScheduler(host, {
         ...defined(props, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(editor ? { editor: dialogEditor<EventEditorContext<R>>(editor, context) } : editorFactory && { editor: editorFactory }),
         ...(event && { eventContent: snippetContent(event, context) }),
+        ...(resource && { resourceContent: snippetResource(resource, context) }),
         ...(tooltip && { tooltip: snippetTooltip(tooltip, context) }),
         ...(groups && { groups: { ...groups, onHiddenChange: (hidden) => props.groups?.onHiddenChange?.(hidden) } }),
         onViewChange: (v) => props.onViewChange?.(v),
