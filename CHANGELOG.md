@@ -25,6 +25,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - Blocks: Fixed: three blocks put a box inside a paragraph, which HTML does not allow. "Milestones" failed to hydrate in a server-rendered React app, and "Answer with sources" and "Profile card" made React warn when their popup opened. If you copied one, copy it again, or put `as="div"` on the `EventTimelineDescription` or `Text` around the box (in Angular, a `div` in place of the `p`).
 - [`flowact/grid`](packages/grid/README.md), [`flowact/gantt`](packages/gantt/README.md), and the lists that draw only what is on screen: Fixed: past about 500,000 rows the wheel could stop a few rows before the last one.
 - [`flowact/scheduler`](packages/scheduler/README.md): Fixed: a Scheduler made in a closed tab or dialog starts at `scrollHour` when that opens, and one drawn again while hidden comes back where it was scrolled. Both started at midnight.
+- [`flowact/grid`](packages/grid/README.md#pivot): Fixed: after a change of the data, a pivot value shown as a share (`percent-of-total`, `percent-of-row`, `percent-of-column`) could be worked out from the totals of before the change.
 
 ## 0.6.0 (2026-12-31)
 
