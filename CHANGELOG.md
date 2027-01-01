@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.2.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#header-filters): the list of a set filter has a search and a checkbox over what the search shows, and draws only the values in sight, so a column of 10,000 values opens about ten times as fast.
 - [`flowact/grid`](packages/grid/README.md#header-filters): more filter operators. Text: ends with, does not contain, is not, empty, not empty. Number: equals, is not, greater than, less than, empty, not empty. A server takes the new ones once it declares them (`'endsWith'`, `'notContains'`, `'notEquals'`, `'compare'`), and a filter it did not declare is never sent.
