@@ -394,6 +394,8 @@ export function partAttrs<P extends object>(spec: Part<P>, props: P, words?: Par
 
 /** What is left for the element once the part has read its own props. */
 export function partRest<P extends object>(spec: Part<P>, props: P): Record<string, unknown> {
-  const taken = new Set<string>([...spec.data, ...spec.own]);
-  return Object.fromEntries(Object.entries(props).filter(([name]) => !taken.has(name)));
+  // A copy, and not `Object.entries`: a Svelte attachment is a prop under a symbol.
+  const rest = { ...props } as Record<string, unknown>;
+  for (const name of [...spec.data, ...spec.own]) delete rest[name];
+  return rest;
 }
