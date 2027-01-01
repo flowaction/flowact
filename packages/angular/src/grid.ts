@@ -249,8 +249,9 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Output() readonly pasted = new EventEmitter<PasteResult>();
   /** The user opened or shut a detail: every record whose detail is open now. */
   @Output() readonly openDetailsChange = new EventEmitter<readonly Id[]>();
-  /** The page shown or the number of pages changed. */
+  /** What the numbers in the selected cells add up to changed. Null without a selected cell. */
   @Output() readonly selectionSummaryChange = new EventEmitter<SelectionSummary | null>();
+  /** The page shown or the number of pages changed. */
   @Output() readonly pageChange = new EventEmitter<GridPageInfo>();
   @Output() readonly rowsChange = new EventEmitter<DerivedRows>();
   @Output() readonly queryChange = new EventEmitter<RowQuery<R>>();
