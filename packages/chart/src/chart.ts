@@ -15,6 +15,7 @@ import { STATE, type Layer, type Placed, type Plot, type Points } from './state.
 import { seriesColor } from './parts/color.ts';
 import { keepCursor, liveRegion, moveCursor, placeBox, visibleKey, type Box } from './parts/cursor.ts';
 import { fillLegend, legendList } from './parts/legend.ts';
+import { watchPinch } from './parts/pinch.ts';
 import { PAN_KEYS, placeSlider, trackScale, zoomSlider } from './parts/slider.ts';
 import { PARTS_STYLE } from './parts/style.ts';
 import { BASE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
@@ -788,7 +789,11 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
 
   const draw = (): void => {
     // First, so the plot is measured at the height the slider leaves it.
-    if (options.zoom) placeSlider(slider, extent(), zoom, rtl, (view) => msgs.shown(...ends(view)));
+    if (options.zoom) {
+      placeSlider(slider, extent(), zoom, rtl, (view) => msgs.shown(...ends(view)));
+      // A finger scrolls the page along what it does not pan or brush, and two go to the pinch.
+      svg.style.touchAction = options.brush || zoom ? 'pan-y' : extent() ? 'pan-x pan-y' : '';
+    }
     const layer = prepared.layer();
     const before = current.points;
     let points: Points | undefined;
@@ -931,10 +936,15 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     { passive: false },
   );
 
+  /** `view` after what it shows moved `px` to the right on the screen. */
+  const panned = (view: WallRange, ext: WallRange, px: number): WallRange => panView(view, ext, ((rtl ? px : -px) / frame!.width) * (view.to - view.from));
+
   /** A pointer drag in progress: a brush over the plot, or the zoom slider's window or one of its edges. */
   type Drag =
     | { readonly kind: 'brush'; readonly x: number; readonly before: WallRange | null; moved: boolean }
     | { readonly kind: 'pan'; readonly x: number; readonly view: WallRange }
+    /** A finger on the plot, which pans as it goes. */
+    | { readonly kind: 'finger'; readonly x: number; readonly view: WallRange }
     | { readonly kind: 'from' | 'to' };
   let drag: Drag | null = null;
   /** Starts the drag `begin` gives for a primary press on `el`, follows it while `el` holds the pointer, and ends it. */
@@ -973,11 +983,14 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
     }
     const ext = extent();
     if (!ext) return;
+    if (d.kind === 'finger') return zoomTo(panned(d.view, ext, e.clientX - d.x));
     const [per, at] = trackScale(slider, ext, rtl);
     if (d.kind === 'pan') zoomTo(panView(d.view, ext, (e.clientX - d.x) * per));
     else zoomTo(edgeView(zoom ?? ext, ext, d.kind, at(e.clientX), prepared.min));
   };
   const dragEnd = (d: Drag, cancelled: boolean): void => {
+    // The page took the finger to scroll: what it moved on the way goes back.
+    if (d.kind === 'finger' && cancelled) zoomTo(d.view);
     if (d.kind !== 'brush') return;
     anchor = null;
     if (cancelled) brushed = d.before;
@@ -1019,6 +1032,23 @@ export function createChart<R>(container: HTMLElement, options: ChartOptions<R>)
   }, options.onMenu, () => cursorEl);
   if (options.brush) draggable(svg, (e) => (frame && prepared.cell ? { kind: 'brush', x: plotX(e), before: brushed, moved: false } : null));
   if (options.zoom) {
+    if (!options.brush) draggable(svg, (e) => (zoom && frame && e.pointerType === 'touch' ? { kind: 'finger', x: e.clientX, view: zoom } : null));
+    watchPinch(plot, (x) => {
+      const ext = extent();
+      if (!ext || !frame) return null;
+      // The first finger had begun to brush or pan; the pinch goes on from the view it left.
+      if (drag?.kind === 'brush') {
+        brushed = drag.before;
+        placeBrush();
+      }
+      drag = null;
+      const view = zoom ?? ext;
+      const at = frame.axis.time(x - svg.getBoundingClientRect().left);
+      return (factor, to) => {
+        const next = zoomView(view, ext, factor, at, prepared.min);
+        zoomTo(next && panned(next, ext, to - x));
+      };
+    });
     draggable(thumb, (e) => (zoom ? { kind: 'pan', x: e.clientX, view: zoom } : null));
     draggable(grips[0], () => ({ kind: 'from' }));
     draggable(grips[1], () => ({ kind: 'to' }));

@@ -1,5 +1,5 @@
-/** Bullet, waterfall and sunburst plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
-import { bullet, createPlot, sunburst, waterfall } from '@flowact/chart';
+/** Bullet, waterfall, sunburst, box, range area and error bar plots, vanilla. `?dir=rtl` mirrors them. `window.plots` holds the plots. */
+import { bar, boxPlot, bullet, createPlot, errorBars, line, plotTooltip, rangeArea, sunburst, waterfall } from '@flowact/chart';
 
 const root = document.getElementById('root') as HTMLElement;
 if (new URLSearchParams(location.search).get('dir') === 'rtl') root.dir = 'rtl';
@@ -25,6 +25,25 @@ const plots = {
     label: 'Hours by phase and task',
     dataset: [{ id: 'Build' }, { id: 'API', in: 'Build', hours: 48 }, { id: 'UI', in: 'Build', hours: 32 }, { id: 'Test' }, { id: 'Unit', in: 'Test', hours: 20 }],
     series: [sunburst({ node: 'id', parent: 'in', value: 'hours', label: 'Hours', innerRadius: '20%' })],
+  }),
+  boxPlot: createPlot(section('boxPlot'), {
+    label: 'Days to close a request',
+    dataset: [1, 2, 3, 4, 5, 20].map((days) => ({ team: 'North', days })).concat([2, 4, 6].map((days) => ({ team: 'South', days }))),
+    x: [{ field: 'team' }],
+    series: [boxPlot({ values: 'days', label: 'Days' })],
+  }),
+  rangeArea: createPlot(section('rangeArea'), {
+    label: 'Temperature in May',
+    dataset: [{ day: 'May 1', mean: 12, low: 7, high: 16 }, { day: 'May 2', mean: 9, low: 11, high: -2 }, { day: 'May 3', mean: 10, low: 6, high: 15 }],
+    x: [{ field: 'day', scale: 'point' }],
+    series: [rangeArea({ low: 'low', high: 'high', label: 'Night to day' }), line({ value: 'mean', label: 'Mean' })],
+  }),
+  errorBars: createPlot(section('errorBars'), {
+    label: 'Seconds to open a page',
+    dataset: [{ page: 'Home', mean: 1.2, spread: 0.3, last: 1, least: 0.8 }, { page: 'Search', mean: 2.5, spread: -0.5, last: 2, least: 1.5, most: 3 }, { page: 'Help', mean: 0.9, last: 1.1 }],
+    x: [{ field: 'page' }],
+    series: [bar({ value: 'mean', label: 'Now', error: errorBars({ margin: 'spread' }) }), line({ value: 'last', label: 'Before', error: errorBars({ low: 'least', high: 'most' }) })],
+    tooltip: plotTooltip(),
   }),
 };
 performance.mark('fs:first-render');

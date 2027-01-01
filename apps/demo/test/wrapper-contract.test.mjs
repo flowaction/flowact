@@ -692,6 +692,8 @@ const COMPONENTS = {
       rotation: { change: (tab) => axesCall(tab, 'rotation'), shows: (tab) => tab.evaluate(() => window.axesCall.rotation), expect: [{ id: 'turn', field: 'week' }] },
       radius: { change: (tab) => axesCall(tab, 'radius'), shows: (tab) => tab.evaluate(() => window.axesCall.radius), expect: [{ id: 'reach', min: 0 }] },
       tooltipItem: { change: (tab) => tab.evaluate(() => window.demo.tooltipItem()), shows: (tab) => tab.$eval('.fs-plot .fs-chart-tooltip', (e) => [e.hidden, e.textContent]), expect: [false, 'Week 4'] },
+      // A cursor alone draws nothing, so this checks the change the wrapper passed to the exposed instance's update.
+      cursor: { change: (tab) => axesCall(tab, 'cursor'), shows: (tab) => tab.evaluate(() => Object.keys(window.axesCall)), expect: ['cursor'] },
       // Before loading, which empties the legend.
       hidden: { change: (tab) => tab.evaluate(() => window.demo.hidden()), shows: (tab) => tab.$$eval('.fs-plot .fs-chart-legend button', (els) => els.map((e) => e.getAttribute('aria-pressed'))), expect: ['true', 'true', 'false', 'true'] },
       // Before loading, which draws no axis or marks.

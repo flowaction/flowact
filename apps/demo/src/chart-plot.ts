@@ -18,6 +18,7 @@ const demo: PlotDemo = {
   rotation: () => plot.setAxes({ rotation: next.rotation }),
   radius: () => plot.setAxes({ radius: next.radius }),
   tooltipItem: () => plot.setTooltipItem(next.tooltipItem),
+  cursor: () => plot.update({ cursor: next.cursor }),
   loading: () => plot.setLoading(true),
   hidden: () => plot.setHidden(next.hidden),
   zoomed: () => plot.setZoom(next.zoomed),

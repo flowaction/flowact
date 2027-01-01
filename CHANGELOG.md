@@ -2,6 +2,14 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/chart`](packages/chart/README.md#boxplot): `boxPlot` shows how values are spread, from five numbers the app has or worked out from raw values, with outliers as points.
+- [`flowact/chart`](packages/chart/README.md#rangearea): `rangeArea` fills the band between a low and a high value, alone or behind a line.
+- [`flowact/chart`](packages/chart/README.md#error-bars): `errorBars` puts a whisker at each bar, line point, or scatter point, the same distance both ways or with a low and a high end.
+- [`flowact/chart`](packages/chart/README.md#one-cursor-over-several-plots): `plotCursor` links plots that share a time or a category axis, so that all show the cursor and the tooltip at the same place, by pointer, touch, and keys.
+- [`flowact/chart`](packages/chart/README.md#zoom-pan-brush-zoom-brush): two fingers zoom and pan a plot and a chart with `zoom`. In a zoomed `createChart` one finger pans, and in a plot zoomed only along x a finger that moves up or down scrolls the page again.
+
 ## 0.7.0 (2027-01-01)
 
 - **The default look changes**, all views and [`flowact/ui`](packages/ui/README.md): what is chosen now carries a thin line beside its tint, so a person who cannot tell light tints apart sees it. It is at the start edge of a selected row, a marked command, a tree row, and a chosen pivot field, and under an open tab, a pressed button, and the days of a range. A checkbox or radio with an error has a second ring. The size of nothing changes, and printed and exported output stays as it was. For the look from before, set `:root { --fs-selected-bar: 0px !important; --fs-check-invalid-width: 0px !important }`.

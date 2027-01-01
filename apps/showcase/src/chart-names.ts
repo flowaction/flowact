@@ -35,6 +35,7 @@ export const QUESTIONS = [
     bubbles: ['Where is rent low and life good?', 'Bubbles', 3],
     year: ['Did I run enough?', 'Calendar heatmap', 4],
     'how-long': ['How long does a parcel take?', 'Histogram', 2],
+    'box-plot': ['Which bakery is the quickest?', 'Box plot', 6],
   } },
   { ask: 'Are we there yet?', charts: {
     goal: ['Did we reach the goal?', 'Bars with a goal and a range', 2],

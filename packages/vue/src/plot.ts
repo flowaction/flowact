@@ -56,6 +56,8 @@ export const Plot = /* @__PURE__ */ defineComponent({
     tooltip: { type: Object as PropType<Options['tooltip']> },
     /** The item whose tooltip shows; null shows none. */
     tooltipItem: { type: Object as PropType<Options['tooltipItem']> },
+    /** `plotCursor()`: the same one in several plots shows where the reader is in all of them. */
+    cursor: { type: Object as PropType<Options['cursor']> },
   },
   emits: {
     'hidden-change': (_: readonly (string | PlotItem)[]) => true,

@@ -69,6 +69,8 @@ test('no style and no script asks how the screen is turned', () => {
 	assert.deepEqual(sources.filter(({ text }) => /@media[^{]*\borientation|screen\.orientation|orientationchange/.test(text)).map(({ file }) => file), []);
 });
 
-test('no script reads two fingers at once', () => {
+test('only the charts read two fingers at once', () => {
+	// A chart's fingers are pointers it counts itself, in one file; nothing else reads a touch list or a gesture event.
+	assert.deepEqual(sources.filter(({ text }) => /\bwatchPinch\(/.test(text)).map(({ file }) => file), ['packages/chart/src/chart.ts', 'packages/chart/src/parts/pinch.ts', 'packages/chart/src/plot/zoom.ts']);
 	assert.deepEqual(sources.filter(({ text }) => /\.(t|targetT|changedT)ouches\b|\bgesture(start|change|end)\b/.test(text)).map(({ file }) => file), []);
 });

@@ -486,6 +486,7 @@ export const PLOT = {
   tooltip: 'recreate',
   tooltipContent: 'initial',
   tooltipItem: 'setter',
+  cursor: 'setter',
   onTooltipItemChange: 'callback',
   animation: 'setter',
   onPress: 'callback',

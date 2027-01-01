@@ -126,7 +126,7 @@ Throughput and processing time. Throughput is a bar chart (`shape: 'bar'`) of th
 | `today` | `false` hides the today line | `true` |
 | `areas` | Reference areas (`ChartRange` list). To change, `setAreas` | none |
 | `rangeButtons` | Range buttons (`ChartRange` list). Pressing one sets the axis range to that range; pressing it again restores it. To change, `setRangeButtons` | none |
-| `zoom` | Time axis zoom and pan. A zoom slider under the axis, `+` (`=`) and `-` on the focused figure, ctrl+wheel and pinch over the plot, horizontal wheel pan (Zoom section below). Changing it recreates the chart | `false` |
+| `zoom` | Time axis zoom and pan. A zoom slider under the axis, `+` (`=`) and `-` on the focused figure, ctrl+wheel, a pinch, and two fingers over the plot, horizontal wheel pan (Zoom section below). Changing it recreates the chart | `false` |
 | `brush` | Drag over the time axis to select whole buckets (`changes`) or whole lower-row tick cells (`records`) (Brush section below). Changing it recreates the chart | `false` |
 | `onBrush` | Called with the selected range (`WallRange`, half-open [from, to) on the `zone` wall clock) on each selection, and with null when cleared. In Vue and Angular, the `brush` event | none |
 | `onPress` | Called with `PressInfo<R>` (`{ index, row?, event }`) on a press on a point and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
@@ -379,6 +379,7 @@ Zoom is one state (a `WallRange` or none) that shows a part of the axis range as
 | Limits | The narrowest width is 1 hour for `records` with times and for `bucket` data with a bucket shorter than a day, and 1 day (the shortest bucket) for date-only values, `changes`, and `bucket` data with only buckets of a day or longer. Reaching the whole axis range returns to no zoom (null). Edges snap to minutes and do not go outside the axis range |
 | Zoom slider | The strip below the axis is the axis range, and the window on it is the visible part. The window is `role=slider` (`messages.zoom`, `aria-valuetext` is `messages.shown`, `aria-valuenow` is the start position in the range, 0 to 100). Dragging the window pans. Dragging the grip at either end moves only that end (it stops at the narrowest width from the other end). Window keys pan by 1/10 of the width with left, right, up, and down arrows, by one width with PageUp and PageDown, and to the range ends with Home and End. Slider keys read the value text, so they are not announced again in the live region |
 | Pointer | Ctrl+wheel over the plot (trackpad pinch) keeps the time under the pointer in place and doubles or halves per 100px of wheel. A horizontal wheel during zoom pans. Any other wheel is left to page scroll |
+| Touch | Two fingers over the plot zoom and pan at once: the times under them stay under them. While the chart is zoomed, one finger that moves sideways pans, or brushes with `brush`, and one that moves up or down scrolls the page. Unzoomed, one finger only scrolls. What two fingers do, the zoom slider does with one |
 | New data | After `setData`, zoom keeps its width and moves into the new axis range. When the new range is narrower than that width, zoom clears |
 | Shapes without a time axis | The histogram axis is durations (minutes) and the calendar heatmap is week columns, so they have no zoom. The slider is hidden and keys are ignored. Their range is narrowed by range buttons |
 | DST | The zoom range is also wall-clock ms, so the nonexistent hour of the spring-forward day has the same width as any other hour |
@@ -612,13 +613,14 @@ plot.destroy();
 | `tooltipContent` | `(ctx: TooltipContext) => Node \| string \| null`. Content in place of the default title and value lines. Null shows no tooltip at that point | none |
 | `tooltipItem` | `PlotItem \| null` (`{ series: id, index }`). The point whose tooltip shows without a pointer or the keyboard | `null` |
 | `onTooltipItemChange` | `(item: PlotItem \| null) => void`. Called when the pointer, a key, or Escape shows the tooltip of another point or hides it. Not called for `tooltipItem` and `setTooltipItem` | none |
+| `cursor` | `plotCursor()`, the same one in several plots: see [One cursor over several plots](#one-cursor-over-several-plots) | none |
 | `onPress` | Called with `PressInfo<R>` (`{ series?, index, row?, event }`) on a press on a mark and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
 
 `plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is 16,567 B minified and gzipped.
 
 | member | Meaning |
 |---|---|
-| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
+| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
 | `setDataset(rows)` | Draws new rows with the same series and axes |
 | `setSeries(series)` | Replaces the series list. A list of the same kinds with shallowly equal options draws nothing new (the image stays when a wrapper passes a new array each render) |
 | `setAxes({ x?, y?, rotation?, radius? })` | Replaces only the axis lists given |
@@ -799,7 +801,7 @@ createPlot(container, {
 | Controlled state | The `zoomed` option, `setZoom(zoom)` (the same as `update({ zoomed: zoom })`), and `onZoomChange(zoom)`. The event fires only on user actions and gives every zoomed axis's view; `[]` when back at `0` or the whole axis |
 | Keys | On the focused image, `+` (`=`) halves the visible width, `-` doubles it, `0` shows the whole axis. Every zoomable axis changes around its middle, and the first axis's view is announced with `messages.shown` |
 | Pointer | Ctrl+wheel and a trackpad pinch keep the value under the pointer and double or halve per 100px of wheel. A horizontal wheel pans zoomed x axes. With no brush axis, a drag over the plot pans. Other wheels scroll the page. A band axis moves only by whole categories, so small wheel deltas add up until they make one |
-| Touch pinch | No two-finger touch pinch zoom (limit). The browser passes a trackpad pinch as ctrl+wheel, so it zooms as in the Pointer row above. On touch, the zoom slider, the toolbar zoom buttons, and the keyboard zoom |
+| Touch | Two fingers over the plot zoom every axis with `zoom` and pan at once: the values under them stay under them. One finger pans the zoomed axes, or brushes. Where it has nothing to pan, it scrolls the page: everywhere while the whole axis shows, and up and down while only x axes are zoomed (`touch-action`). What two fingers do, the zoom slider, toolbar buttons with `setZoom`, and the keys do too. A plot whose y axis alone zooms has no slider, so give it buttons |
 | Zoom slider | Under an x axis, as wide as the plot area. The window is the part shown, a `role=slider` named by `messages.zoom(axis label)`, with `messages.shown` as `aria-valuetext`. Dragging the window pans; each grip moves its edge. Arrow keys pan 1/10 of the window (at least one category on a band axis), PageUp and PageDown a window, Home and End to the ends. In RTL it starts at the right |
 | Drawing | A band or point axis keeps all its categories and stretches its range so the categories in view fill the area. A number axis's domain is the view (`strict`); a time axis ticks the view. Series marks and value labels are inside the area `clip` along a zoomed direction. Tick labels outside the area are not drawn |
 | Log, symlog, sqrt axes | Zoom and pan are computed in the space the axis's scale draws evenly. `+` and `-` keep the middle of the drawn view, ctrl+wheel keeps the value under the pointer in place, and a drag or a horizontal wheel pan follows the pointer. The zoom slider's track and window are shares of the drawn axis, so arrow keys pan a tenth of the drawn width and window and grip drags move in even drawn steps. A given `min` sets the narrowest view to the length that `min` is drawn at the axis's low end. On a log axis, a range starting at 0 or below is the whole axis. Values (`PlotRange`) stay in axis values. On linear, band, point, and time axes the values are the drawn space, so the same rules hold |
@@ -908,6 +910,30 @@ createPlot(container, {
 | CSS | `.fs-chart-tooltip` (border `--fs-chart-axis`, background `--fs-chart-surface`, text `--fs-chart-text`). It uses only the adopted stylesheet and CSSOM (`style.left`, `style.top`, swatch `style.background`), so it works under a strict CSP |
 | Wrappers | React `renderTooltip` (portal), the Vue `tooltip` slot, Angular `<ng-template fsPlotTooltip let-tip>`, and the Svelte `tooltipContent` snippet render the content as framework components in the caller's tree (each wrapper README). `tooltip` recreates, `tooltipItem` is a setter, `onTooltipItemChange` a callback |
 
+### One cursor over several plots
+
+Plots with the same months, days, or numbers on an axis show where the reader is in any of them: a dashed line in each, and the tooltip of each that has one. Make one cursor and pass it to every plot:
+
+```ts
+const cursor = plotCursor();
+const x = [{ field: 'month' }];
+createPlot(upper, { dataset: months, x, series: [bar({ value: 'sold', label: 'Sold' })], tooltip: plotTooltip(), cursor });
+createPlot(lower, { dataset: months, x, series: [line({ value: 'price', label: 'Price' })], tooltip: plotTooltip(), cursor });
+```
+
+| Rule | Content |
+|---|---|
+| Axis | A plot follows on its first x axis, or on its first y axis where the categories are there. A category goes to the plots that have it, a wall-clock time to those with a time axis, and a number to those with a number axis. The plots need not have the same rows, width, or zoom. A polar plot and a pie take no part |
+| Pointer, touch | The category under the pointer. On a time or number axis the point of a line or a range area nearest to it, else the place itself. A tap keeps it shown until a tap elsewhere, as for the tooltip |
+| Keyboard | The point the keyboard cursor is on |
+| Tooltip | Of the same series id where the plot has it there, else of the first series with a point. On a time or number axis the nearest point of a line or a range area. `onTooltipItemChange` is called only in the plot the reader is in |
+| Putting it away | Escape, the pointer leaving, and the focus leaving, in every plot at once |
+| Screen reader | Only the plot with the focus speaks |
+| Unlinking | `update({ cursor: undefined })`, another cursor in its place, or `destroy()`. The plot's listeners go with it |
+| Output | The line is not in the PDF, the images, or the sheet |
+
+With `zoomed` and `onZoomChange` the same plots also zoom together ([Zoom, pan, brush](#zoom-pan-brush-zoom-brush)).
+
 ### Output (`plotScene`)
 
 Turns the plot as currently drawn into an `flowact/export` scene. Every kind, drawn as SVG or on canvas, goes out to SVG, PDF, PNG, and print the same way.
@@ -986,6 +1012,36 @@ const lines = createPlot(b, { ...opts, series: teams.map((t) => line({ ...t, val
 | Points outside the zoom view | When `setHighlight` or `highlighted` names a point outside the zoom view, the outline and the axis line draw outside the zoom clip (limit). The pointer does not reach points outside the view, and the keyboard cursor pans to a point outside the view so that it shows, so neither of them causes it |
 | CSP | Every mark is SVG presentation attributes and the class `fs-plot-highlight`. No `style` attribute and no `<style>` element |
 
+### Error bars
+
+A whisker shows how far a value may be off. `bar`, `line`, and `scatter` take it in `error`.
+
+```ts
+createPlot(container, {
+  label: 'Seconds to open a page',
+  dataset: pages, // [{ page: 'Home', mean: 1.2, spread: 0.3 }, ...]
+  x: [{ field: 'page' }],
+  series: [bar({ value: 'mean', label: 'Seconds', error: errorBars({ margin: 'spread' }) })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `margin` | How far the value may be off either way, such as a standard deviation or half a confidence interval. Its sign is not read | none |
+| `low`, `high` | In place of `margin`, the ends themselves, as values of the axis: `errorBars({ low: 'least', high: 'most' })`. The smaller is the low one. With one of them the whisker goes to that side only | none |
+| `color` | The whiskers' color | The text color on bars, the point's color on a line and a scatter |
+| `messages` | `ErrorBarMessages` (`value`, `low`, `high`, `say`) | `DEFAULT_ERROR_BAR_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Direction | Along the value axis: upright, or along x for bars on a band y axis. On a scatter the whiskers are of y |
+| Value axis | Holds the ends of the whiskers. On a log axis an end of 0 or below goes to the low end of the axis |
+| No error | A row without a finite number for it has no whisker |
+| Stacks | A series with both `stack` and `error` is a `RangeError` |
+| Labels | A bar's `labelPlacement: 'outside'` puts its text where the whisker is. Use `center`, or show the values in the tooltip |
+| Many points | Past 2 points per px the whiskers are drawn as px columns |
+| Points, tooltip, table | The low and the high end are two more values of the point, and two more columns. Announced as "Home, Seconds: 1.2, from 0.9 to 1.5" |
+
 ### References and toolbar (`referenceLine`, `plotToolbar`)
 
 ```ts
@@ -1054,6 +1110,7 @@ createPlot(container, {
 | `colorMap` | Each bar's fill from its value (`ColorMap<number>`: continuous, piecewise, ordinal). A value the map does not name takes the map's `unknown`, else the series `color` | series `color` |
 | `radius` | px corner radius of the value end (at most half the bar's shorter side). In a stack only the outer piece of each side is a rounded `path`; the others stay `rect` | 0 |
 | `minSize` | px a bar is at least long, grown away from 0. Not for a value of 0 or a stacked bar | 0 |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars). Not with `stack` | none |
 | `messages` | `BarMessages` (`describe`, `start`, `end`, `range`) | `DEFAULT_BAR_MESSAGES` |
 
 | Rule | Content |
@@ -1115,6 +1172,49 @@ createPlot(container, {
 | Table | A column for the value, one for the target, and one per grade |
 | Name | `messages.describe(series, value count, how many reach their target)` |
 
+#### boxPlot
+
+How values are spread, one box per category: the box holds the middle half, the line in it is the median, the whiskers reach the ends, and a value far from the rest is a point of its own. The axes, the direction, and the box's place in its band are those of bar, so several series stand side by side.
+
+Give the numbers you have, one row per category:
+
+```ts
+createPlot(container, {
+  label: 'Days to close a request',
+  dataset: teams, // [{ team: 'North', low: 1, q1: 3, mid: 4, q3: 6, high: 9, far: [14] }, ...]
+  x: [{ field: 'team' }],
+  series: [boxPlot({ low: 'low', q1: 'q1', median: 'mid', q3: 'q3', high: 'high', outliers: 'far', label: 'Days' })],
+});
+```
+
+Or give the raw values, and it works the numbers out from every row of a category:
+
+```ts
+createPlot(container, {
+  label: 'Days to close a request',
+  dataset: requests, // [{ team: 'North', days: 3 }, { team: 'North', days: 5 }, { team: 'South', days: 2 }, ...]
+  x: [{ field: 'team' }],
+  series: [boxPlot({ values: 'days', label: 'Days' })],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `low`, `q1`, `median`, `q3`, `high` | The row's five numbers. Numbers out of order are put in order. A row without all five draws nothing, and two rows of one category throw | required without `values` |
+| `outliers` | The row's list of values past the whiskers, each a point | none |
+| `values` | The row's value, or a list of them. What is not a finite number is left out | required without the five numbers |
+| `messages` | `BoxPlotMessages` (`describe`, `low`, `q1`, `median`, `q3`, `high`, `outliers`, `outliersOf`, `say`) | `DEFAULT_BOX_PLOT_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Quartiles from `values` | The `n` values are sorted and counted from 0. A quartile is the value at place `(n - 1) * p`, with `p` 0.25, 0.5, and 0.75. Between two places it lies on a straight line between their values. This is what `QUARTILE.INC` gives in a spreadsheet: 7, 15, 36, 39, 40, 41 have the quartiles 20.25, 37.5, and 39.75. For another rule, give the five numbers |
+| Whiskers from `values` | To the lowest and the highest value within 1.5 times the height of the box from it. Values past that are outliers |
+| Value axis | Holds the boxes, the whiskers, and the outliers. It does not start at 0 |
+| Many categories | Boxes under 1 px wide are drawn as px columns from the lowest to the highest value |
+| Points and keyboard | One per box, as for bar. Announced as "North, Days: median 4, box 3 to 6, whiskers 1 to 9, outlier 14". Past five outliers it says how many |
+| Table | The five numbers and the count of outliers, and a second table with each outlier |
+| Name | `messages.describe(series, box count, lowest median, highest median)` |
+
 #### waterfall
 
 How a sum came about: each bar starts where the last one ended. The axes and the direction are those of bar, and the changes add up in the order of the category axis.
@@ -1173,6 +1273,7 @@ Lines and areas. On a band or point x axis one value per category; on a number x
 | `stack` | Line series with the same text stack. They must share x and y axes | no stack |
 | `stackOffset`, `stackOrder` | Core `StackOffset` (`none`, `expand`, `diverging`), `StackOrder`. Only the stack's first series sets them; a later series giving another value throws `RangeError` | `none` |
 | `labels` | `'value'` (written by `format`) or `(value, index) => string`. Value text above each point, under the same spacing rule as `marks`; overlapping labels keep every kth one (`fitLabels`) | none |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars). Not with `stack` | none |
 | `messages` | `Partial<LineMessages>` | `DEFAULT_LINE_MESSAGES` |
 
 | Rule | Behavior |
@@ -1235,6 +1336,39 @@ createPlot(container, {
 | Name | `messages.describe(series, rows with a value, total, largest slice, its share)`, for example "This sprint: 5 slices, total 72, largest Build at 47.2%" |
 | RTL | The RTL mirror turns the angles counter-clockwise. Arrow keys follow the visible direction |
 
+#### rangeArea
+
+The band between a low and a high value: the coldest and the warmest hour of a day, or how far a forecast can be off. The axes are those of line, so the band and a line share their points.
+
+```ts
+createPlot(container, {
+  label: 'Temperature in May',
+  dataset: days, // [{ day: 'May 1', mean: 12, low: 7, high: 16 }, ...]
+  x: [{ field: 'day', scale: 'point' }],
+  series: [
+    rangeArea({ low: 'low', high: 'high', label: 'Night to day', color: 'var(--fs-chart-series-1, #257de0)' }),
+    line({ value: 'mean', label: 'Mean', color: 'var(--fs-chart-series-1, #257de0)' }),
+  ],
+});
+```
+
+List the band before the line, and the line is drawn over it. Give both the same `color` when they belong together.
+
+| option | Meaning | Default |
+|---|---|---|
+| `low`, `high` | The row's two ends. The smaller is the low one, whichever field holds it. A row without both is empty | required |
+| `curve`, `connectNulls` | As for line, for both edges | `'linear'`, `false` |
+| `messages` | `RangeAreaMessages` (`describe`, `low`, `high`, `range`) | `DEFAULT_RANGE_AREA_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Shapes | A fill at 0.2 opacity with a 1 px line along each edge. A range alone between empty ones is an upright line |
+| Value axis | Holds the lows and the highs. It does not start at 0 |
+| Many points | Past the width of the plot it draws the points that keep the lowest and the highest of both edges in each column |
+| Points and keyboard | One per range, as for line. Announced as "May 1, Night to day: 7 to 16" |
+| Table | Two columns per series |
+| Name | `messages.describe(series, range count, lowest low, highest high)` |
+
 #### scatter
 
 Points of two number values, and bubbles. A cartesian kind whose x and y axes must be number axes (`linear`, `log`, `symlog`, `sqrt`). The default x axis is a band, so give `x: [{ scale: 'linear' }]`. With `z` the points are bubbles (a size each). It can share a plot with other cartesian kinds (line and so on).
@@ -1264,6 +1398,7 @@ createPlot(container, {
 | `colorMap` | A color per point (`ColorMap<number \| string>`: continuous, piecewise, ordinal). A value the map does not name takes the map's `unknown`, else the series `color` | Series `color` |
 | `hitRadius` | px from a point's center at which a pointer still finds it. | Point radius + 8 |
 | `format` | Text of `z` (and the `z` column in the table and announcements). x and y text use each axis `format` (else plot-locale numbers). A number `colorValue` uses plot-locale numbers | Plot-locale numbers |
+| `error` | `errorBars(options)`: whiskers, see [Error bars](#error-bars), on y | none |
 | `messages` | `Partial<ScatterMessages>` (`describe`, column heads `x`, `y`, `z`, `color`, announcement `point`, color legend steps `step`, `below`, `above`) | `DEFAULT_SCATTER_MESSAGES` |
 
 | Rule | Detail |
@@ -1753,7 +1888,7 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, waterfall, line, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).

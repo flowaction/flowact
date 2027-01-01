@@ -1516,6 +1516,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     tooltipItem: {
         type: PropType<Options["tooltipItem"]>;
     };
+    cursor: {
+        type: PropType<Options["cursor"]>;
+    };
 }>, {
     engine: import("vue").ShallowRef<PlotEngine<any> | null, PlotEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
@@ -1603,6 +1606,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     };
     tooltipItem: {
         type: PropType<Options["tooltipItem"]>;
+    };
+    cursor: {
+        type: PropType<Options["cursor"]>;
     };
 }>> & Readonly<{
     onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;

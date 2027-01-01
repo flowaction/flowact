@@ -4,6 +4,7 @@ import { numberOf, numeric, numericScale, read, series, type AxisInfo, type Box,
 import type { PlotMessages } from '../plot/messages.ts';
 import { marker, type MarkerShape } from '../plot/shape.ts';
 import { indices, sortBy } from '../plot/sort.ts';
+import type { ErrorBars } from './error-bars.ts';
 import { DEFAULT_SCATTER_MESSAGES, type ScatterMessages } from './scatter-messages.ts';
 
 /** How a bubble's `z` maps to its diameter: `area` keeps its area in proportion to `z`, `log` and `linear` spread `z` from `min` to `max`. */
@@ -36,6 +37,8 @@ export interface ScatterOptions<R> extends CartesianOptions {
   readonly colorMap?: ColorMap<number | string>;
   /** px from a point's center that a pointer still finds it at. Default the point's radius plus 8. */
   readonly hitRadius?: number;
+  /** `errorBars()`: a whisker at each point from the low end of what y may be to the high end. Default none. They are of the y value. */
+  readonly error?: ErrorBars<R>;
   readonly messages?: Partial<ScatterMessages>;
 }
 
