@@ -305,3 +305,13 @@ for (const wrapper of WRAPPERS)
     assert.deepEqual(await tab.evaluate(() => window.states.at(-1).formatRules), [{ col: 'load', kind: 'bar', color: 'info' }]);
     await closed(tab);
   });
+
+test('axe finds no serious or critical violation in the looks and the dialog', { skip }, async () => {
+  const tab = await open('formatRules', 'mode=light');
+  await openRules(tab, 'Share');
+  await dialog(tab).getByLabel('Cells').selectOption('Shade by value');
+  await tab.addScriptTag({ path: new URL('../../../tools/node_modules/axe-core/axe.min.js', import.meta.url).pathname });
+  const found = await tab.evaluate(async () => (await window.axe.run(document.querySelector('#root'), { resultTypes: ['violations'] })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 200)).slice(0, 2)}`));
+  assert.deepEqual(found, []);
+  await closed(tab);
+});
