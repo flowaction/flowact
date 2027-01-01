@@ -2,10 +2,13 @@
 import { deriveRows, refuseWhere, type ComputeResult, type DerivedRows, type FilterNode, type PivotRequest, type RowQuery } from '@flowact/data';
 import type { Sheet } from '@flowact/export';
 import { adoptStyle } from '../adopt-style.ts';
-import { queryOf } from '../columns.ts';
+import { queryOf, type ColumnState } from '../columns.ts';
 import type { Core, PivotRefused } from '../grid.ts';
 import { MAX_CELLS, NO_SERIES, type PivotBand, type PivotLine, type PivotPlan, type PivotSeries, type PivotView } from '../pivot.ts';
 import type { SheetFormat } from '../sheet.ts';
+
+/** The operators added after 1.0. A `loadComputed` is asked without a declaration, so one written before them may not refuse them. */
+const LATER: ReadonlySet<string> = new Set(['endsWith', 'notContains', 'notEquals', 'compare']);
 
 const STYLE = '.fs-grid-refused{padding:8px}';
 
@@ -52,19 +55,28 @@ export function pivotRows<R>(core: Core<R>) {
       });
   };
 
+  /** A column filter with a later operator that `support` does not declare for its column. */
+  const undeclared = ({ filters }: ColumnState): boolean =>
+    Object.entries(filters).some(([id, f]) => {
+      const kind = f.kind === 'text' ? f.op : f.kind;
+      return LATER.has(kind) && !(support && Object.hasOwn(support.filter, id) && (support.filter[id] as readonly string[]).includes(kind));
+    });
+
   /** What a pivot shows: the server's answer laid out, the local view, or why it shows neither. */
   const pivotShown = (p: NonNullable<typeof core.plan>, records: () => R[]): PivotView | PivotRefused => {
-    const local = (): PivotView | 'partial-data' | 'too-large' => (connection && !connection.complete ? 'partial-data' : p.view(records(), core.state.filters));
+    const state = core.dated();
+    const local = (): PivotView | 'partial-data' | 'too-large' => (connection && !connection.complete ? 'partial-data' : p.view(records(), state.filters));
     // The app's own aggregate is a function, which no request can name.
     if (!loadComputed || p.local) return local();
     // A filter tree the server never declared cannot be sent: an adapter written before it would ignore the key and
-    // compute over records the tree excludes. The grid treats that as the answer null, and computes what it can.
-    if (core.state.where && refuseWhere(core.state.where, support)) {
+    // compute over records the tree excludes. The grid treats that as the answer null, and computes what it can. So it
+    // does with a later operator nobody declared.
+    if ((state.where && refuseWhere(state.where, support)) || undeclared(state)) {
       asked?.stop.abort();
       asked = null;
       return local();
     }
-    const request = p.request(core.state.filters, core.state.where);
+    const request = p.request(state.filters, state.where);
     if (request === 'too-large') {
       asked?.stop.abort();
       asked = null;
@@ -90,7 +102,7 @@ export function pivotRows<R>(core: Core<R>) {
   const rows = (p: NonNullable<typeof core.plan>): DerivedRows => {
     let count = 0;
     const records = (): R[] => {
-      const keep = queryOf(core.defs, core.state, core.query, zone).filter;
+      const keep = queryOf(core.defs, core.dated(), core.query, zone).filter;
       const out: R[] = [];
       for (const id of options.source.ids()) {
         const r = options.source.get(id);
@@ -162,7 +174,8 @@ export function pivotRows<R>(core: Core<R>) {
     },
     series: (): PivotSeries => (core.pview && !core.refused ? core.pview.series() : NO_SERIES),
     filter(row: number, col: number): FilterNode | null {
-      const { pview, state } = core;
+      const { pview } = core;
+      const state = core.dated();
       const r = core.derived.rows[row];
       const line = r?.kind === 'record' ? String(r.id) : pview?.total && row === core.derived.rows.length ? pview.total.id : undefined;
       const c = core.lay.cols[col];

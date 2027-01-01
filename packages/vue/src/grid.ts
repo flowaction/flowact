@@ -371,6 +371,8 @@ export const FilterPanel = /* @__PURE__ */ defineComponent({
     where: { type: Object as PropType<FilterNode> },
     /** The grid's `support` in range mode. See `FilterPanelOptions.support`. A change recreates the panel. */
     support: { type: Object as PropType<QuerySupport> },
+    /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
+    apply: { type: Boolean },
     /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<FilterPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },

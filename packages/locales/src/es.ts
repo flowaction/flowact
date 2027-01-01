@@ -1,6 +1,7 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -20,6 +21,22 @@ const placed = (place: string): string => (place === 'before' ? 'antes de' : pla
 const UNITS = { day: 'Día', week: 'Semana', month: 'Mes', quarter: 'Trimestre', year: 'Año' } as const;
 const SHARES = { 'percent-of-total': '% del total', 'percent-of-row': '% de la fila', 'percent-of-column': '% de la columna', 'running-total-down': 'acumulado vertical', 'running-total-across': 'acumulado horizontal' } as const;
 const AGGREGATES = { sum: 'Suma', avg: 'Promedio', min: 'Mínimo', max: 'Máximo', count: 'Recuento', countUnique: 'Recuento distinto' } as const;
+
+const SPANS = { day: ['día', 'días'], week: ['semana', 'semanas'], month: ['mes', 'meses'], quarter: ['trimestre', 'trimestres'], year: ['año', 'años'] } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['Ayer', 'Hoy', 'Mañana'],
+    week: ['La semana pasada', 'Esta semana', 'La próxima semana'],
+    month: ['El mes pasado', 'Este mes', 'El próximo mes'],
+    quarter: ['El trimestre pasado', 'Este trimestre', 'El próximo trimestre'],
+    year: ['El año pasado', 'Este año', 'El próximo año'],
+  },
+  last: (count, unit) => `${unit === 'week' ? 'Últimas' : 'Últimos'} ${count} ${SPANS[unit][1]}`,
+  next: (count, unit) => `${unit === 'week' ? 'Próximas' : 'Próximos'} ${count} ${SPANS[unit][1]}`,
+  ago: (count, unit) => `hace ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  ahead: (count, unit) => `dentro de ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  span: (from, to) => `Desde ${from} hasta ${to}`,
+});
 
 const grid: LanguagePack['grid'] = {
   selectColumn: 'Seleccionar',
@@ -125,9 +142,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: 'Administrar columnas',
   columns: 'Columnas',
   filterValues: (header) => `Valores del filtro ${header}`,
+  findValues: (header) => `Buscar valores de ${header}`,
+  findPlaceholder: 'Buscar',
+  selectValues: (found) => (found ? 'Seleccionar los encontrados' : 'Seleccionar todo'),
+  valuesFound: (count) => (count ? `${count} ${count === 1 ? 'valor encontrado' : 'valores encontrados'}` : 'Ningún valor encontrado'),
   empty: '(vacío)',
   filterOperator: (header) => `Operador del filtro ${header}`,
-  operator: (op) => ({ contains: 'contiene', equals: 'igual a', startsWith: 'empieza por' })[op],
+  operator: (op) => ({ contains: 'contiene', notContains: 'no contiene', equals: 'igual a', notEquals: 'distinto de', startsWith: 'empieza por', endsWith: 'termina en' })[op],
+  compareNumber: (op) => ({ equals: 'Igual a', notEquals: 'Distinto de', greaterThan: 'Mayor que', lessThan: 'Menor que' })[op],
+  numberRange: 'Entre',
+  isBlank: 'Está vacío',
+  isNotBlank: 'No está vacío',
+  relativeDates,
+  filterCondition: 'Filtrar por condición',
   filter: (header) => `Filtro ${header}`,
   filterPlaceholder: 'Filtrar',
   minimum: (header) => `${header}, mínimo`,
@@ -178,6 +205,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${fn} de ${item}`,
   from: (item) => `${item}, desde`,
   to: (item) => `${item}, hasta`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${item}: agregado a ${zone}, ${position} de ${count}.`,
   moved: (item, zone, position, count) => `${item}: movido a ${zone}, ${position} de ${count}.`,
   reordered: (item, up, position, count) => `${item}: movido hacia ${up ? 'arriba' : 'abajo'}, ${position} de ${count}.`,
@@ -207,6 +237,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `Agregado: ${item}, ${position} de ${count}.`,
   removed: (item) => `Quitado: ${item}.`,
   joined: (join) => `Cumplir ${join}.`,
+  apply: 'Aplicar',
+  applied: 'Filtro aplicado.',
   noColumns: 'Ninguna columna se puede filtrar de esta manera',
   notEditable: 'no se puede editar aquí',
 };

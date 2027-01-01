@@ -1,6 +1,7 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -28,6 +29,22 @@ const edit = (name: string): string => `${name} bearbeiten`;
 const UNITS = { day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal', year: 'Jahr' } as const;
 const SHARES = { 'percent-of-total': '% der Gesamtsumme', 'percent-of-row': '% der Zeilensumme', 'percent-of-column': '% der Spaltensumme', 'running-total-down': 'laufende Summe nach unten', 'running-total-across': 'laufende Summe nach rechts' } as const;
 const AGGREGATES = { sum: 'Summe', avg: 'Mittelwert', min: 'Minimum', max: 'Maximum', count: 'Anzahl', countUnique: 'Eindeutige Anzahl' } as const;
+
+const SPANS = { day: ['Tag', 'Tage', 'Tagen'], week: ['Woche', 'Wochen', 'Wochen'], month: ['Monat', 'Monate', 'Monaten'], quarter: ['Quartal', 'Quartale', 'Quartalen'], year: ['Jahr', 'Jahre', 'Jahren'] } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['Gestern', 'Heute', 'Morgen'],
+    week: ['Letzte Woche', 'Diese Woche', 'Nächste Woche'],
+    month: ['Letzter Monat', 'Dieser Monat', 'Nächster Monat'],
+    quarter: ['Letztes Quartal', 'Dieses Quartal', 'Nächstes Quartal'],
+    year: ['Letztes Jahr', 'Dieses Jahr', 'Nächstes Jahr'],
+  },
+  last: (count, unit) => `Letzte ${count} ${SPANS[unit][1]}`,
+  next: (count, unit) => `Nächste ${count} ${SPANS[unit][1]}`,
+  ago: (count, unit) => `vor ${count} ${SPANS[unit][count === 1 ? 0 : 2]}`,
+  ahead: (count, unit) => `in ${count} ${SPANS[unit][count === 1 ? 0 : 2]}`,
+  span: (from, to) => `Zeitraum: ${from} bis ${to}`,
+});
 
 const grid: LanguagePack['grid'] = {
   selectColumn: 'Auswählen',
@@ -133,9 +150,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: 'Spalten verwalten',
   columns: 'Spalten',
   filterValues: (header) => `Filterwerte für ${header}`,
+  findValues: (header) => `Werte für ${header} suchen`,
+  findPlaceholder: 'Suchen',
+  selectValues: (found) => (found ? 'Alle gefundenen auswählen' : 'Alle auswählen'),
+  valuesFound: (count) => (count ? `${count} ${count === 1 ? 'Wert' : 'Werte'} gefunden` : 'Keine Werte gefunden'),
   empty: '(leer)',
   filterOperator: (header) => `Filterbedingung für ${header}`,
-  operator: (op) => ({ contains: 'enthält', equals: 'gleich', startsWith: 'beginnt mit' })[op],
+  operator: (op) => ({ contains: 'enthält', notContains: 'enthält nicht', equals: 'gleich', notEquals: 'ungleich', startsWith: 'beginnt mit', endsWith: 'endet mit' })[op],
+  compareNumber: (op) => ({ equals: 'Gleich', notEquals: 'Ungleich', greaterThan: 'Größer als', lessThan: 'Kleiner als' })[op],
+  numberRange: 'Zwischen',
+  isBlank: 'Ist leer',
+  isNotBlank: 'Ist nicht leer',
+  relativeDates,
+  filterCondition: 'Nach Bedingung filtern',
   filter: (header) => `Filter für ${header}`,
   filterPlaceholder: 'Filtern',
   minimum: (header) => `Minimum für ${header}`,
@@ -186,6 +213,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} (${fn})`,
   from: (item) => `${item} von`,
   to: (item) => `${item} bis`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${item} zu „${zone}“ hinzugefügt, ${position} von ${count}.`,
   moved: (item, zone, position, count) => `${item} nach „${zone}“ verschoben, ${position} von ${count}.`,
   reordered: (item, up, position, count) => `${item} nach ${up ? 'oben' : 'unten'} verschoben, ${position} von ${count}.`,
@@ -215,6 +245,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `${item} hinzugefügt, ${position} von ${count}.`,
   removed: (item) => `${item} entfernt.`,
   joined: (join) => `Erfüllte Bedingungen: ${join}.`,
+  apply: 'Anwenden',
+  applied: 'Filter angewendet.',
   noColumns: 'Keine Spalte kann auf diese Weise gefiltert werden',
   notEditable: 'kann hier nicht bearbeitet werden',
 };

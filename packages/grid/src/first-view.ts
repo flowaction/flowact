@@ -2,9 +2,9 @@
 import { deriveRows, type DerivedRows, type Id, type Row, type RowQuery, type RowSource } from '@flowact/data';
 import type { FirstViewOptions, FirstViewRow } from '@flowact/dom';
 import { firstViewHtml, firstViewRows } from '@flowact/dom/internal';
-import { bandDepth, bandsOf, cellText, createFinder, localText, normalizeState, queryOf, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from './columns.ts';
+import { bandDepth, bandsOf, cellText, createFinder, datedState, localText, normalizeState, queryOf, resolveColumn, screenText, searchWords, type Column, type ColumnDef } from './columns.ts';
 import type { GridOptions } from './grid.ts';
-import { groupLevels } from './group.ts';
+import { datesOf, groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 import { rankedIds, rankingOf } from './order.ts';
 import type { PivotLine, PivotView, pivotPlan } from './pivot.ts';
@@ -45,18 +45,20 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   const query: RowQuery<R> = { ...options.query, ...(view && foldsOf(view)) };
   const groupBy = range ? undefined : state.group?.length ? groupLevels(defs, state.group, { msgs, text: options, weekStart: options.weekStart }) : query.groupBy;
 
+  const today = { zone, ...datesOf({ text: options, weekStart: options.weekStart }) };
   let derived: DerivedRows;
   let read: (id: Id) => unknown = (id) => source.get(id);
   let pview: PivotView | undefined;
   let shownDefs = defs;
   if (pivot) {
-    const keep = queryOf(defs, state, query, zone).filter;
+    const now = datedState(state, today);
+    const keep = queryOf(defs, now, query, zone).filter;
     const records = source.ids().flatMap((id) => {
       const r = source.get(id);
       return r !== undefined && (!keep || keep(r)) ? [r] : [];
     });
     // A pivot the server computes is not there yet, and one over a part of the records would show wrong numbers.
-    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units }).view(records, state.filters);
+    const made = options.loadComputed || connection?.complete === false ? undefined : engine?.(pivot, columns, { zone, msgs, text: options, loc, units }).view(records, now.filters);
     if (!made || typeof made === 'string') return '';
     pview = made;
     state = made.settle(view ? view.state : options.columnState);
@@ -83,7 +85,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   else if (range) number((rows = source.ids().map((id) => ({ kind: 'record', id, group: null, level: 0, hasChildren: false, expanded: false, context: false }))));
   else {
     const words = options.search && options.search.filter !== false ? searchWords(options.search.text) : [];
-    const wanted = queryOf(defs, state, query, zone);
+    const wanted = queryOf(defs, datedState(state, today), query, zone);
     const finder = words.length ? createFinder(cellText(cols), words, (r) => headsOf(cols, r, left, right, tree)) : null;
     const own = wanted.filter;
     const ids = options.rowOrder && !wanted.sort?.length ? rankedIds(source, rankingOf(options.rowOrder)) : null;

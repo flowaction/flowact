@@ -3,7 +3,7 @@
  * serializable value. Every edit returns a new state and replaces only the part it touched, so the
  * grid can tell a layout change from a row change by identity.
  */
-import type { ColumnFilter, FilterNode, SortItem } from '@flowact/data';
+import { relativeDates, type ColumnFilter, type FilterNode, type RelativeDatesOptions, type SortItem } from '@flowact/data';
 import type { AggregateFn, BucketAggregate, BucketUnit, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
@@ -500,22 +500,29 @@ export function isActive(f: ColumnFilter): boolean {
     case 'text': return f.value !== '';
     case 'number': return f.min !== undefined || f.max !== undefined;
     case 'date': return f.from !== undefined || f.to !== undefined;
-    case 'set':
-    case 'blank': return true;
+    default: return true;
   }
 }
 
 const isScalar = (v: unknown): v is Scalar => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
 const finite = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const isoDay = (v: unknown): string | undefined => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
-const TEXT_OPS: ReadonlySet<unknown> = new Set(['contains', 'equals', 'startsWith']);
+/** In the order the operator choice offers them. Not public. */
+export const TEXT_OPS = ['contains', 'notContains', 'equals', 'notEquals', 'startsWith', 'endsWith'] as const;
+export const COMPARE_OPS = ['equals', 'notEquals', 'greaterThan', 'lessThan'] as const;
+const isOneOf = <T>(all: readonly T[], v: unknown): v is T => all.includes(v as T);
+/** How far a moving range may reach, in cells of its unit: what stays inside the years a date filter holds. */
+const MAX_OFFSET = 1000;
+const offset = (v: unknown): v is number => Number.isInteger(v) && Math.abs(v as number) <= MAX_OFFSET;
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const entry = (v: unknown): Readonly<Record<string, unknown>> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
-/** Rebuilds a filter from untrusted input with only its well-formed fields. Null when its kind is not one of the five. */
+/** Rebuilds a filter from untrusted input with only its well-formed fields. Null for a kind, an operator or a range it does not know. */
 function parseFilter(input: unknown): ColumnFilter | null {
   const o = entry(input);
-  if (o.kind === 'text' && TEXT_OPS.has(o.op) && typeof o.value === 'string') return { kind: 'text', op: o.op as 'contains', value: o.value };
+  if (o.kind === 'text' && isOneOf(TEXT_OPS, o.op) && typeof o.value === 'string') return { kind: 'text', op: o.op, value: o.value };
+  if (o.kind === 'compare' && isOneOf(COMPARE_OPS, o.op) && finite(o.value) !== undefined) return { kind: 'compare', op: o.op, value: o.value as number };
+  if (o.kind === 'relative' && UNITS.has(o.unit) && offset(o.from) && offset(o.to) && o.from <= o.to) return { kind: 'relative', unit: o.unit as BucketUnit, from: o.from, to: o.to };
   if (o.kind === 'number') {
     const min = finite(o.min);
     const max = finite(o.max);
@@ -771,6 +778,25 @@ export function setFilter(state: ColumnState, id: string, filter: ColumnFilter |
   return { ...state, filters: Object.fromEntries(on ? [...rest, [id, filter]] : rest) };
 }
 
+/**
+ * The state with each moving range (`relative`) as the dates it covers now, for a query, a server and a pivot. The same
+ * object when there is none.
+ */
+export function datedState(state: ColumnState, at: RelativeDatesOptions): ColumnState {
+  const dated = (f: ColumnFilter): ColumnFilter => (f.kind === 'relative' ? relativeDates(f, at) : f);
+  const tree = (n: FilterNode): FilterNode => {
+    if (n.kind !== 'condition') {
+      const nodes = n.nodes.map(tree);
+      return nodes.every((c, i) => c === n.nodes[i]) ? n : { ...n, nodes };
+    }
+    const filter = dated(n.filter);
+    return filter === n.filter ? n : { ...n, filter };
+  };
+  const filters = Object.values(state.filters).some((f) => f.kind === 'relative') ? Object.fromEntries(Object.entries(state.filters).map(([id, f]) => [id, dated(f)])) : state.filters;
+  const where = state.where && tree(state.where);
+  return filters === state.filters && where === state.where ? state : { ...state, filters, ...(where && { where }) };
+}
+
 /** The `YYYY-MM-DD` part of an ISO date or date-time value; anything else is no day, so a date filter drops it. */
 const day = (v: Scalar): string | undefined => {
   const d = typeof v === 'string' ? v.slice(0, 10) : '';
@@ -779,16 +805,32 @@ const day = (v: Scalar): string | undefined => {
 
 const isEmpty = (v: Scalar): boolean => v === null || v === '';
 
-/** The filter as a predicate, built once per query: text matching ignores case, and a set filter looks values up in a Set. */
+/** What a negated operator is the complement of, or null for any other filter. */
+const positive = (f: ColumnFilter): ColumnFilter | null =>
+  (f.kind === 'text' || f.kind === 'compare') && f.op === 'notEquals' ? { ...f, op: 'equals' } : f.kind === 'text' && f.op === 'notContains' ? { ...f, op: 'contains' } : null;
+
+/**
+ * The filter as a predicate, built once per query: text matching ignores case, and a set filter looks values up in a
+ * Set. A moving range is read in the runtime's zone here; `datedState` has turned a grid's own into dates before.
+ */
 export function filterTest(f: ColumnFilter): (v: Scalar) => boolean {
+  const is = positive(f);
+  if (is) {
+    const test = filterTest(is);
+    return (v) => !test(v);
+  }
   switch (f.kind) {
     case 'text': {
       const q = f.value.toLowerCase();
       return (v) => {
         const s = v === null ? '' : String(v).toLowerCase();
-        return f.op === 'equals' ? s === q : f.op === 'startsWith' ? s.startsWith(q) : s.includes(q);
+        return f.op === 'equals' ? s === q : f.op === 'startsWith' ? s.startsWith(q) : f.op === 'endsWith' ? s.endsWith(q) : s.includes(q);
       };
     }
+    case 'compare':
+      return (v) => typeof v === 'number' && (f.op === 'equals' ? v === f.value : f.op === 'greaterThan' ? v > f.value : v < f.value);
+    case 'relative':
+      return filterTest(relativeDates(f, { zone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
     case 'number':
       return (v) => typeof v === 'number' && (f.min === undefined || v >= f.min) && (f.max === undefined || v <= f.max);
     case 'date':
@@ -819,9 +861,14 @@ const NO_VALUE: readonly Scalar[] = [null];
 /**
  * The filter over a record's cell, built once per column and filter. A `values` column passes when one of its values
  * passes, so a record labelled `API, UI` is found by `API` and not by `API v`, and it is blank while every value it
- * holds is empty, the record with no value at all included.
+ * holds is empty, the record with no value at all included. A negated operator passes when none of the values is it.
  */
 export function cellTest<R>(col: Pick<Column<R>, 'value' | 'values'>, f: ColumnFilter): (record: R) => boolean {
+  const is = positive(f);
+  if (is) {
+    const test = cellTest(col, is);
+    return (r) => !test(r);
+  }
   const test = filterTest(f);
   const many = col.values;
   if (!many) return (r) => test(col.value(r));
@@ -935,9 +982,11 @@ function whereTest<R>(node: FilterNode, column: (key: string) => Column<R> | und
 /**
  * The query the grid derives rows with: column filters AND the state's `where` AND the query's own filter; a non-empty
  * sort model replaces the query's sort, and `state.group` its `groupBy`, with weeks from Monday and Gregorian months.
- * `zone` is the grid's: `time` columns read in it. Default: the runtime's zone.
+ * `zone` is the grid's: `time` columns read in it. Default: the runtime's zone. A filter that moves with the day is read
+ * once, here: its today is that of `zone` at `dates.now` (default: the clock), its weeks and months those of `dates`.
  */
-export function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): RowQuery<R> {
+export function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R> {
+  const state = datedState(given, { ...dates, zone });
   const byId = new Map(defs.map((d) => [d.id, resolveColumn(d, zone)]));
   const tests = Object.entries(state.filters).flatMap(([id, f]) => {
     const def = byId.get(id);

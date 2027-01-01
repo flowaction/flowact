@@ -80,7 +80,8 @@ export function serverRows<R>(core: Core<R>) {
    */
   const rangeRows = (rows: NonNullable<typeof open>): DerivedRows => {
     const words = searchWords();
-    const q: ServerQuery = { sort: core.state.sort, filters: core.state.filters, zone, ...(core.state.where && { where: core.state.where }), ...(words && { search: words.join(' ') }), ...(core.state.group?.length && { group: groupItems(core.state.group, groupText) }), ...(core.query.parent && support?.tree && { tree: true }) };
+    const { filters, where } = core.dated();
+    const q: ServerQuery = { sort: core.state.sort, filters, zone, ...(where && { where }), ...(words && { search: words.join(' ') }), ...(core.state.group?.length && { group: groupItems(core.state.group, groupText) }), ...(core.query.parent && support?.tree && { tree: true }) };
     const key = JSON.stringify(q);
     if (core.range?.key !== key) {
       if (core.range) {

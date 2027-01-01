@@ -48,6 +48,7 @@ export declare class FilterPanel<R = unknown> implements AfterViewInit, OnChange
     columns: readonly ColumnDef<R>[];
     where?: FilterNode | undefined;
     support?: QuerySupport | undefined;
+    apply?: boolean | undefined;
     messages?: Partial<FilterPanelMessages> | undefined;
     icons?: FilterPanelOptions<R>['icons'];
     readonly whereChange: EventEmitter<FilterNode | undefined>;

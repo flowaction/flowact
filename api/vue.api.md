@@ -190,6 +190,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     support: {
         type: PropType<QuerySupport>;
     };
+    apply: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;
     };
@@ -212,6 +215,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     support: {
         type: PropType<QuerySupport>;
     };
+    apply: {
+        type: BooleanConstructor;
+    };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;
     };
@@ -220,7 +226,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     };
 }>> & Readonly<{
     onWhereChange?: (_: FilterNode | undefined) => any;
-}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {
+    apply: boolean;
+}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     firstView: {

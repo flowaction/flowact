@@ -54,3 +54,27 @@ export const inLanguage = <P extends object>(language: () => LanguageState | und
       return around ? filled(around, typeof key === 'function' ? key() : key, name, own) : own;
     },
   });
+
+type Unit = 'day' | 'week' | 'month' | 'quarter' | 'year';
+/** How a language names the dates of a filter that moves with the day. Counts are 2 or more but in `ago` and `ahead`. */
+export interface RelativeWords {
+  /** The unit before, this one, and the next. */
+  readonly near: Readonly<Record<Unit, readonly [string, string, string]>>;
+  /** So many units up to this one, and from it on. */
+  last(count: number, unit: Unit): string;
+  next(count: number, unit: Unit): string;
+  ago(count: number, unit: Unit): string;
+  ahead(count: number, unit: Unit): string;
+  /** From one of the above to another. */
+  span(from: string, to: string): string;
+}
+const cased = (text: string, upper: boolean): string => text.charAt(0)[upper ? 'toUpperCase' : 'toLowerCase']() + text.slice(1);
+
+/** The `relativeDates` message of a pack. */
+export const relativeText =
+  (w: RelativeWords) =>
+  (unit: Unit, from: number, to: number): string => {
+    const cell = (n: number): string => (n < 0 ? w.ago(-n, unit) : n > 0 ? w.ahead(n, unit) : cased(w.near[unit][1], false));
+    if (from === to) return Math.abs(from) < 2 ? w.near[unit][from + 1]! : cased(cell(from), true);
+    return to === 0 ? w.last(1 - from, unit) : from === 0 ? w.next(to + 1, unit) : w.span(cell(from), cell(to));
+  };

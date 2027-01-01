@@ -1,6 +1,7 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -27,6 +28,22 @@ const time = (hours: number, minutes: number): string => `${hours}시간${minute
 const UNITS = { day: '일', week: '주', month: '월', quarter: '분기', year: '연도' } as const;
 const SHARES = { 'percent-of-total': '전체 대비 %', 'percent-of-row': '행 대비 %', 'percent-of-column': '열 대비 %', 'running-total-down': '아래로 누계', 'running-total-across': '옆으로 누계' } as const;
 const AGGREGATES = { sum: '합계', avg: '평균', min: '최소', max: '최대', count: '개수', countUnique: '고유 개수' } as const;
+
+const SPANS = { day: '일', week: '주', month: '개월', quarter: '분기', year: '년' } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['어제', '오늘', '내일'],
+    week: ['지난주', '이번 주', '다음 주'],
+    month: ['지난달', '이번 달', '다음 달'],
+    quarter: ['지난 분기', '이번 분기', '다음 분기'],
+    year: ['작년', '올해', '내년'],
+  },
+  last: (count, unit) => `지난 ${count}${SPANS[unit]}`,
+  next: (count, unit) => `앞으로 ${count}${SPANS[unit]}`,
+  ago: (count, unit) => `${count}${SPANS[unit]} 전`,
+  ahead: (count, unit) => `${count}${SPANS[unit]} 후`,
+  span: (from, to) => `${from}부터 ${to}까지`,
+});
 
 const grid: LanguagePack['grid'] = {
   selectColumn: '선택',
@@ -132,9 +149,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: '열 관리',
   columns: '열',
   filterValues: (header) => `${header} 필터 값`,
+  findValues: (header) => `${header} 값 검색`,
+  findPlaceholder: '검색',
+  selectValues: (found) => (found ? '검색 결과 모두 선택' : '모두 선택'),
+  valuesFound: (count) => (count ? `값 ${count}개 찾음` : '찾은 값 없음'),
   empty: '(비어 있음)',
   filterOperator: (header) => `${header} 필터 조건`,
-  operator: (op) => ({ contains: '포함', equals: '같음', startsWith: '시작 문자' })[op],
+  operator: (op) => ({ contains: '포함', notContains: '포함하지 않음', equals: '같음', notEquals: '같지 않음', startsWith: '시작 문자', endsWith: '끝 문자' })[op],
+  compareNumber: (op) => ({ equals: '같음', notEquals: '같지 않음', greaterThan: '초과', lessThan: '미만' })[op],
+  numberRange: '범위',
+  isBlank: '비어 있음',
+  isNotBlank: '비어 있지 않음',
+  relativeDates,
+  filterCondition: '조건으로 필터',
   filter: (header) => `${header} 필터`,
   filterPlaceholder: '필터',
   minimum: (header) => `${header} 최솟값`,
@@ -185,6 +212,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item} 시작`,
   to: (item) => `${item} 종료`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${zone}에 ${item} 추가됨, ${count}개 중 ${position}번째.`,
   moved: (item, zone, position, count) => `${item} 이동됨: ${zone}, ${count}개 중 ${position}번째.`,
   reordered: (item, up, position, count) => `${item} ${up ? '위로' : '아래로'} 이동됨, ${count}개 중 ${position}번째.`,
@@ -214,6 +244,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `${item} 추가됨, ${count}개 중 ${position}번째.`,
   removed: (item) => `${item} 제거됨.`,
   joined: (join) => `${join} 일치.`,
+  apply: '적용',
+  applied: '필터 적용됨.',
   noColumns: '이 방식으로 필터할 수 있는 열 없음',
   notEditable: '여기서 편집할 수 없음',
 };

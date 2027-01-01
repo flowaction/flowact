@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveRows, type ColumnFilter, type FilterNode, type Scalar } from '@flowact/data';
-import { normalizeState, queryOf, setFilter, type ColumnDef, type ColumnState } from '../src/columns.ts';
+import { COMPARE_OPS, normalizeState, queryOf, setFilter, TEXT_OPS, type ColumnDef, type ColumnState } from '../src/columns.ts';
 
 interface Item {
   readonly id: number;
@@ -124,8 +124,18 @@ function naive(f: ColumnFilter, v: Scalar): boolean {
     case 'text': {
       const a = text.toLowerCase();
       const b = f.value.toLowerCase();
-      return f.op === 'equals' ? a === b : f.op === 'startsWith' ? a.slice(0, b.length) === b : a.indexOf(b) >= 0;
+      const at = a.indexOf(b);
+      switch (f.op) {
+        case 'equals': return a === b;
+        case 'notEquals': return a !== b;
+        case 'startsWith': return a.slice(0, b.length) === b;
+        case 'endsWith': return a.length >= b.length && a.slice(a.length - b.length) === b;
+        case 'contains': return at >= 0;
+        case 'notContains': return at < 0;
+      }
     }
+    case 'compare':
+      return f.op === 'notEquals' ? v !== f.value : typeof v === 'number' && (f.op === 'equals' ? v === f.value : f.op === 'greaterThan' ? v > f.value : v < f.value);
     case 'number':
       return typeof v === 'number' && (f.min === undefined || v >= f.min) && (f.max === undefined || v <= f.max);
     case 'date': {
@@ -136,6 +146,8 @@ function naive(f: ColumnFilter, v: Scalar): boolean {
       return f.values.some((x) => x === v);
     case 'blank':
       return (v === null || v === '') === f.blank;
+    case 'relative':
+      throw new Error('tested against a clock in columns.test.ts');
   }
 }
 
@@ -163,17 +175,18 @@ test('random trees over random records keep the rows a naive evaluator keeps', (
       due: pick(DAYS),
     }));
     const filterOf = (): ColumnFilter => {
-      const kind = Math.floor(r() * 5);
-      if (kind === 0) return { kind: 'text', op: pick(['contains', 'equals', 'startsWith'] as const), value: pick(['k', 'Kim', 'ho', 'z']) };
+      const kind = Math.floor(r() * 6);
+      if (kind === 0) return { kind: 'text', op: pick(TEXT_OPS), value: pick(['k', 'Kim', 'ho', 'z']) };
       if (kind === 1) return r() < 0.5 ? { kind: 'number', min: Math.floor(r() * 40) } : { kind: 'number', min: 5, max: 5 + Math.floor(r() * 40) };
       if (kind === 2) return r() < 0.5 ? { kind: 'date', from: pick(['2026-01-01', '2026-02-15']) } : { kind: 'date', from: '2026-01-01', to: pick(['2026-02-01', '2026-03-31']) };
       if (kind === 3) return { kind: 'set', values: [pick(['Kim', 'Lee', null, 5, '']), pick(['Park', 12])] };
+      if (kind === 4) return { kind: 'compare', op: pick(COMPARE_OPS), value: Math.floor(r() * 60) };
       return { kind: 'blank', blank: r() < 0.5 };
     };
     const node = (depth: number): FilterNode => {
       if (depth >= 3 || r() < 0.45) {
         const filter = filterOf();
-        const key = filter.kind === 'number' ? 'cost' : filter.kind === 'date' ? 'due' : pick(['name', 'cost', 'due']);
+        const key = filter.kind === 'number' || filter.kind === 'compare' ? 'cost' : filter.kind === 'date' ? 'due' : pick(['name', 'cost', 'due']);
         return { kind: 'condition', key, filter, ...(r() < 0.3 && { not: true }) };
       }
       const count = 1 + Math.floor(r() * 3);

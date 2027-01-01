@@ -161,7 +161,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
   const more = options.moreValues === true;
   /** An app's text may know the shares alone, and answers nothing for a running total. */
   const share = (show: PivotShow | 'value'): string => msgs.share(show) ?? DEFAULT_PIVOT_PANEL_MESSAGES.share(show);
-  const filterMsgs = { ...DEFAULT_MESSAGES, from: msgs.from, to: msgs.to };
+  const filterMsgs = { ...DEFAULT_MESSAGES, from: msgs.from, to: msgs.to, relativeDates: msgs.relativeDates, filterOperator: msgs.filterOperator, dateRange: msgs.dateRange };
   const quarters = ((): boolean => {
     try {
       const calendarSystem = pivotCalendar({ ...(options.locale !== undefined && { locale: options.locale }), ...(options.calendarSystem !== undefined && { calendarSystem: options.calendarSystem }) });

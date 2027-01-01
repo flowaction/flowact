@@ -1,6 +1,7 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -20,6 +21,22 @@ const placed = (place: string): string => (place === 'before' ? 'avant' : place 
 const UNITS = { day: 'Jour', week: 'Semaine', month: 'Mois', quarter: 'Trimestre', year: 'Année' } as const;
 const SHARES = { 'percent-of-total': '% du total', 'percent-of-row': '% de la ligne', 'percent-of-column': '% de la colonne', 'running-total-down': 'cumul vertical', 'running-total-across': 'cumul horizontal' } as const;
 const AGGREGATES = { sum: 'Somme', avg: 'Moyenne', min: 'Minimum', max: 'Maximum', count: 'Nombre', countUnique: 'Nombre distinct' } as const;
+
+const SPANS = { day: ['jour', 'jours'], week: ['semaine', 'semaines'], month: ['mois', 'mois'], quarter: ['trimestre', 'trimestres'], year: ['an', 'ans'] } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['Hier', 'Aujourd’hui', 'Demain'],
+    week: ['La semaine dernière', 'Cette semaine', 'La semaine prochaine'],
+    month: ['Le mois dernier', 'Ce mois-ci', 'Le mois prochain'],
+    quarter: ['Le trimestre dernier', 'Ce trimestre', 'Le trimestre prochain'],
+    year: ['L’année dernière', 'Cette année', 'L’année prochaine'],
+  },
+  last: (count, unit) => `${count} ${unit === 'week' ? 'dernières' : 'derniers'} ${SPANS[unit][1]}`,
+  next: (count, unit) => `${count} ${unit === 'week' ? 'prochaines' : 'prochains'} ${SPANS[unit][1]}`,
+  ago: (count, unit) => `il y a ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  ahead: (count, unit) => `dans ${count} ${SPANS[unit][count === 1 ? 0 : 1]}`,
+  span: (from, to) => `Entre ${from} et ${to}`,
+});
 
 const grid: LanguagePack['grid'] = {
   selectColumn: 'Sélectionner',
@@ -125,9 +142,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: 'Gérer les colonnes',
   columns: 'Colonnes',
   filterValues: (header) => `Valeurs du filtre ${header}`,
+  findValues: (header) => `Rechercher dans les valeurs de ${header}`,
+  findPlaceholder: 'Rechercher',
+  selectValues: (found) => (found ? 'Sélectionner les résultats' : 'Tout sélectionner'),
+  valuesFound: (count) => (count ? `${count} ${count === 1 ? 'valeur trouvée' : 'valeurs trouvées'}` : 'Aucune valeur trouvée'),
   empty: '(vide)',
   filterOperator: (header) => `Opérateur du filtre ${header}`,
-  operator: (op) => ({ contains: 'contient', equals: 'égal à', startsWith: 'commence par' })[op],
+  operator: (op) => ({ contains: 'contient', notContains: 'ne contient pas', equals: 'égal à', notEquals: 'différent de', startsWith: 'commence par', endsWith: 'se termine par' })[op],
+  compareNumber: (op) => ({ equals: 'Égal à', notEquals: 'Différent de', greaterThan: 'Supérieur à', lessThan: 'Inférieur à' })[op],
+  numberRange: 'Entre',
+  isBlank: 'Est vide',
+  isNotBlank: 'N’est pas vide',
+  relativeDates,
+  filterCondition: 'Filtrer par condition',
   filter: (header) => `Filtre ${header}`,
   filterPlaceholder: 'Filtrer',
   minimum: (header) => `${header}, minimum`,
@@ -178,6 +205,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${fn} de ${item}`,
   from: (item) => `${item}, à partir du`,
   to: (item) => `${item}, jusqu’au`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `${item}, ajout dans ${zone}, position ${position} sur ${count}.`,
   moved: (item, zone, position, count) => `${item}, déplacement vers ${zone}, position ${position} sur ${count}.`,
   reordered: (item, up, position, count) => `${item}, déplacement vers le ${up ? 'haut' : 'bas'}, position ${position} sur ${count}.`,
@@ -207,6 +237,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `Ajout\u00a0: ${item}, ${position} sur ${count}.`,
   removed: (item) => `Retrait\u00a0: ${item}.`,
   joined: (join) => `Respecter ${join}.`,
+  apply: 'Appliquer',
+  applied: 'Filtre appliqué.',
   noColumns: 'Aucune colonne ne peut être filtrée ainsi',
   notEditable: 'non modifiable ici',
 };

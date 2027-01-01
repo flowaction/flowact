@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { timing } from '../../../tools/timing-gate.mjs';
-import { deriveRows, type Scalar } from '@flowact/data';
+import { deriveRows, type ColumnFilter, type Scalar } from '@flowact/data';
+import type { Instant } from '@flowact/recurrence';
 import { aggText } from '../src/sheet.ts';
-import { MAX_WIDTH, cycleSort, filterOf, flexed, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
+import { MAX_WIDTH, cycleSort, datedState, filterOf, flexed, filterTest, matchesFilter, moveBeside, moveStep, normalizeState, localText, optionText, queryOf, resolveColumn, setFilter, setHidden, setPin, setWidth, type ColumnDef, type ColumnState, type Pin } from '../src/columns.ts';
 
 interface Rec {
   readonly id: number;
@@ -217,6 +218,21 @@ test('matchesFilter: text ignores case, ranges are inclusive, empty values fail 
     [{ kind: 'text', op: 'startsWith', value: 'it' }, 'Item', true],
     [{ kind: 'text', op: 'startsWith', value: 'tem' }, 'item', false],
     [{ kind: 'text', op: 'contains', value: '12' }, 412, true],
+    [{ kind: 'text', op: 'endsWith', value: 'XT' }, 'item text', true],
+    [{ kind: 'text', op: 'endsWith', value: 'item' }, 'item text', false],
+    [{ kind: 'text', op: 'notContains', value: 'te' }, 'item', false],
+    [{ kind: 'text', op: 'notContains', value: 'te' }, null, true],
+    [{ kind: 'text', op: 'notEquals', value: 'ABC' }, 'abc', false],
+    [{ kind: 'text', op: 'notEquals', value: 'ABC' }, '', true],
+    [{ kind: 'compare', op: 'equals', value: 0 }, 0, true],
+    [{ kind: 'compare', op: 'equals', value: 0 }, null, false],
+    [{ kind: 'compare', op: 'equals', value: 0 }, '0', false],
+    [{ kind: 'compare', op: 'notEquals', value: 0 }, 0, false],
+    [{ kind: 'compare', op: 'notEquals', value: 0 }, null, true],
+    [{ kind: 'compare', op: 'greaterThan', value: 2 }, 2, false],
+    [{ kind: 'compare', op: 'greaterThan', value: 2 }, 2.1, true],
+    [{ kind: 'compare', op: 'lessThan', value: 0 }, null, false],
+    [{ kind: 'compare', op: 'lessThan', value: 0 }, -1, true],
     [{ kind: 'number', min: 1, max: 3 }, 1, true],
     [{ kind: 'number', min: 1, max: 3 }, 3, true],
     [{ kind: 'number', min: 1, max: 3 }, 3.5, false],
@@ -249,6 +265,41 @@ test('blank filter keeps only null cells; column state round trip', () => {
   assert.deepEqual(normalizeState(nDefs, JSON.parse(JSON.stringify(set))).filters, { n: { kind: 'blank', blank: false } });
   const corrupt = { columns: [], sort: [], filters: { n: { kind: 'blank', blank: 'yes' }, s: { kind: 'blank' } } };
   assert.deepEqual(normalizeState(nDefs, corrupt as unknown as ColumnState).filters, {}, 'a blank filter without a boolean is dropped');
+});
+
+test('a range that moves is saved as such, and stands for the dates of the day it is read on', () => {
+  const week = { kind: 'relative', unit: 'week', from: 0, to: 0 } as const;
+  const due: ColumnDef<Rec>[] = [col('s', { type: 'date' })];
+  const plain = normalizeState(due);
+  const set = { ...setFilter(plain, 's', week), where: { kind: 'and', nodes: [{ kind: 'condition', key: 's', filter: { ...week, unit: 'month' } }] } } as const;
+  const back = normalizeState(due, JSON.parse(JSON.stringify(set)) as ColumnState);
+  assert.deepEqual(back, set, 'JSON and normalizing keep the range, in a column and in a tree');
+  const on = (iso: string, zone = 'UTC') => datedState(back, { zone, now: Date.parse(iso) as Instant });
+  assert.deepEqual(on('2026-07-05T23:59:59Z').filters, { s: { kind: 'date', from: '2026-06-29', to: '2026-07-05' } }, 'Sunday');
+  assert.deepEqual(on('2026-07-06T00:00:00Z').filters, { s: { kind: 'date', from: '2026-07-06', to: '2026-07-12' } }, 'the next week starts at midnight');
+  assert.deepEqual(on('2026-07-05T23:59:59Z', 'Asia/Seoul').filters, { s: { kind: 'date', from: '2026-07-06', to: '2026-07-12' } }, 'and earlier where it is Monday already');
+  assert.deepEqual(on('2026-07-31T23:00:00Z').where, { kind: 'and', nodes: [{ kind: 'condition', key: 's', filter: { kind: 'date', from: '2026-07-01', to: '2026-07-31' } }] });
+  assert.equal(datedState(plain, { zone: 'UTC' }), plain, 'a state with none is itself');
+
+  const records: Rec[] = ['2026-07-05', '2026-07-06', '2026-07-12', '2026-07-13', ''].map((s, id) => ({ id, n: id, s }));
+  const source = { ids: () => records.map((r) => r.id), get: (id: string | number) => records[Number(id)] };
+  const q = queryOf(due, setFilter(plain, 's', week), {}, 'UTC', { now: Date.parse('2026-07-08T00:00:00Z') as Instant });
+  assert.deepEqual(deriveRows(source, q).rows.map((r) => (r.kind === 'record' ? r.id : null)), [1, 2]);
+});
+
+test('a saved filter with an operator, unit or count it cannot read is dropped', () => {
+  const odd = [
+    { kind: 'text', op: 'like', value: 'x' },
+    { kind: 'compare', op: 'around', value: 1 },
+    { kind: 'compare', op: 'equals', value: '1' },
+    { kind: 'compare', op: 'equals' },
+    { kind: 'relative', unit: 'hour', from: 0, to: 0 },
+    { kind: 'relative', unit: 'day', from: 1, to: 0 },
+    { kind: 'relative', unit: 'day', from: -1.5, to: 0 },
+    { kind: 'relative', unit: 'day', from: -1e9, to: 0 },
+    { kind: 'relative', unit: 'day' },
+  ];
+  for (const f of odd) assert.deepEqual(normalizeState(defs, { columns: [], sort: [], filters: { b: f as unknown as ColumnFilter } }).filters, {}, JSON.stringify(f));
 });
 
 test('setFilter stores only active filters; queryOf ANDs column filters with the query filter and replaces its sort', () => {

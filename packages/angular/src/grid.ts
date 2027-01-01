@@ -428,6 +428,8 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
   @Input() where?: FilterNode | undefined;
   /** The grid's `support` in range mode. See `FilterPanelOptions.support`. A change recreates the panel. */
   @Input() support?: QuerySupport | undefined;
+  /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
+  @Input() apply?: boolean | undefined;
   /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<FilterPanelMessages> | undefined;
   @Input() icons?: FilterPanelOptions<R>['icons'];

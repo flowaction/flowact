@@ -4,6 +4,7 @@ import type { SelectionSummary } from './parts/summary.ts';
 import type { PivotShow } from './pivot.ts';
 
 type TextOp = Extract<ColumnFilter, { kind: 'text' }>['op'];
+type CompareOp = Extract<ColumnFilter, { kind: 'compare' }>['op'];
 
 /**
  * Where `findNext` stands: the match it reached and how many there are, counted in rows from 1. `at` is 0 before the
@@ -189,11 +190,32 @@ export interface GridMessages {
   /** Name of the column visibility panel. */
   readonly columns: string;
   filterValues(header: string): string;
+  /** Name and placeholder of the search field over the set filter's values. */
+  findValues?(header: string): string;
+  readonly findPlaceholder?: string;
+  /** The checkbox over the set filter's values: every value, or with `found` only those the search shows. */
+  selectValues?(found: boolean): string;
+  /** Announced while the set filter's values are searched: how many are left. Also shown in their place when none is. */
+  valuesFound?(count: number): string;
   /** Set filter choice for empty cells, and a pivot cell of empty values or dates. */
   readonly empty: string;
   /** Header filter editors. */
   filterOperator(header: string): string;
   operator(op: TextOp): string;
+  /** The operators of a number column. */
+  compareNumber?(op: CompareOp): string;
+  /** A number filter's choice of its two bounds. */
+  readonly numberRange?: string;
+  /** A filter's choices for empty cells and for the rest, in a text or number column. */
+  readonly isBlank?: string;
+  readonly isNotBlank?: string;
+  /**
+   * A date filter that moves with the day: the cells of `unit` from `from` to `to`, counted from the one that holds
+   * today, 0. `week` 0 to 0 is this week, `day` -29 to 0 the last 30 days with today.
+   */
+  relativeDates?(unit: BucketUnit, from: number, to: number): string;
+  /** Column menu item that puts the choice of operators in a number or date column's filter cell. */
+  readonly filterCondition?: string;
   filter(header: string): string;
   readonly filterPlaceholder: string;
   minimum(header: string): string;
@@ -235,7 +257,15 @@ export interface GridMessages {
   readonly pivotStale: string;
 }
 
-const OPS: Record<TextOp, string> = { contains: 'contains', equals: 'equals', startsWith: 'starts with' };
+const OPS: Record<TextOp, string> = { contains: 'contains', notContains: 'does not contain', equals: 'equals', notEquals: 'does not equal', startsWith: 'starts with', endsWith: 'ends with' };
+const COMPARES: Record<CompareOp, string> = { equals: 'Equals', notEquals: 'Does not equal', greaterThan: 'Greater than', lessThan: 'Less than' };
+const relativeText = (unit: BucketUnit, from: number, to: number): string => {
+  const cells = (n: number): string => counted(n, unit);
+  const cell = (n: number): string => (n < 0 ? `${cells(-n)} ago` : n > 0 ? `in ${cells(n)}` : unit === 'day' ? 'today' : `this ${unit}`);
+  if (from === to && Math.abs(from) < 2) return unit === 'day' ? ['Yesterday', 'Today', 'Tomorrow'][from + 1]! : `${['Last', 'This', 'Next'][from + 1]} ${unit}`;
+  if (from === to) return cell(from);
+  return to === 0 ? `Last ${cells(1 - from)}` : from === 0 ? `Next ${cells(to + 1)}` : `From ${cell(from)} to ${cell(to)}`;
+};
 const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 /** The tail a paste or fill adds for the cells it refused, the first reason naming why. */
 const refused = (cells: readonly { readonly message: string }[]): string => (cells.length ? `, ${cells.length} rejected: ${cells[0]?.message}` : '');
@@ -346,9 +376,19 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   manageColumns: 'Manage columns',
   columns: 'Columns',
   filterValues: (header) => `${header} filter values`,
+  findValues: (header) => `Search ${header} values`,
+  findPlaceholder: 'Search',
+  selectValues: (found) => (found ? 'Select all found' : 'Select all'),
+  valuesFound: (count) => (count ? `${counted(count, 'value')} found` : 'No values found'),
   empty: '(empty)',
   filterOperator: (header) => `${header} filter operator`,
   operator: (op) => OPS[op],
+  compareNumber: (op) => COMPARES[op],
+  numberRange: 'Between',
+  isBlank: 'Is empty',
+  isNotBlank: 'Is not empty',
+  relativeDates: relativeText,
+  filterCondition: 'Filter by condition',
   filter: (header) => `${header} filter`,
   filterPlaceholder: 'Filter',
   minimum: (header) => `${header} minimum`,
@@ -417,6 +457,10 @@ export interface PivotPanelMessages {
   /** Labels of the date filter inputs in the settings dialog. */
   from(item: string): string;
   to(item: string): string;
+  /** The choice of a date filter that moves with the day, which the dialog shows in place of the dates while one is set. */
+  relativeDates?: NonNullable<GridMessages['relativeDates']>;
+  filterOperator?: GridMessages['filterOperator'];
+  readonly dateRange?: string;
   added(item: string, zone: string, position: number, count: number): string;
   moved(item: string, zone: string, position: number, count: number): string;
   reordered(item: string, up: boolean, position: number, count: number): string;
@@ -453,6 +497,9 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item} from`,
   to: (item) => `${item} to`,
+  relativeDates: relativeText,
+  filterOperator: DEFAULT_MESSAGES.filterOperator,
+  dateRange: DEFAULT_MESSAGES.dateRange,
   added: (item, zone, position, count) => `${item} added to ${zone}, ${position} of ${count}.`,
   moved: (item, zone, position, count) => `${item} moved to ${zone}, ${position} of ${count}.`,
   reordered: (item, up, position, count) => `${item} moved ${up ? 'up' : 'down'}, ${position} of ${count}.`,
@@ -470,7 +517,7 @@ export const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages> = {
  * their defaults are `DEFAULT_MESSAGES`, which is why `DEFAULT_FILTER_PANEL_MESSAGES` holds only the rest: a grid
  * bundle without the panel then carries none of this.
  */
-export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'maximum' | 'minimum' | 'noDate' | 'operator' | 'setFilter' | 'setFilterName' | 'to'> {
+export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'compareNumber' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'isBlank' | 'isNotBlank' | 'maximum' | 'minimum' | 'noDate' | 'numberRange' | 'operator' | 'relativeDates' | 'setFilter' | 'setFilterName' | 'to'> {
   /** Name of the panel. */
   readonly panel: string;
   /** Name of a group: its join, and its 1-based depth, 1 for the outermost. */
@@ -496,6 +543,9 @@ export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 
   added(item: string, position: number, count: number): string;
   removed(item: string): string;
   joined(join: string): string;
+  /** With `apply`: the button that gives the grid the conditions as they stand, and what is announced after it. */
+  readonly apply?: string;
+  readonly applied?: string;
   /** Shown in place of the conditions when no column can be filtered this way. */
   readonly noColumns: string;
   /** Shown beside a condition's column header when the panel cannot offer that column, so the condition stands as it is. */
@@ -504,7 +554,7 @@ export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 
 
 const JOINS: Readonly<Record<'and' | 'or', string>> = { and: 'all', or: 'any' };
 
-export const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof GridMessages> = {
+export const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>> = {
   panel: 'Filter',
   group: (join, depth) => (depth === 1 ? `Match ${JOINS[join]}` : `Match ${JOINS[join]}, group at level ${depth}`),
   match: 'Match',
@@ -522,6 +572,8 @@ export const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof Grid
   added: (item, position, count) => `${item} added, ${position} of ${count}.`,
   removed: (item) => `${item} removed.`,
   joined: (join) => `Match ${join}.`,
+  apply: 'Apply',
+  applied: 'Filter applied.',
   noColumns: 'No column can be filtered this way',
   notEditable: 'cannot be edited here',
 };

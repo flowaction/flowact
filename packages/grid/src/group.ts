@@ -40,6 +40,12 @@ export interface GroupText {
   readonly weekStart?: number | undefined;
 }
 
+/** The weeks and the calendar a filter that moves with the day counts in: those of the groups. */
+export const datesOf = ({ text, weekStart }: Omit<GroupText, 'msgs'>): BucketOptions => {
+  const calendarSystem = pivotCalendar(text);
+  return { ...(weekStart !== undefined && { weekStart }), ...(calendarSystem && { calendarSystem }) };
+};
+
 /** What `bucketStart` needs besides the unit, only where it is not the default. */
 const cellsOf = (unit: BucketUnit, { text, weekStart }: Omit<GroupText, 'msgs'>): BucketOptions => {
   if (unit === 'week') return weekStart === undefined || weekStart === 1 ? {} : { weekStart };

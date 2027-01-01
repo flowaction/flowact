@@ -13,11 +13,12 @@ import { AmbiguousTimeError, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { MAX_EXTENT_PX, ROW_OVERSCAN_PX, axisExtent, createScrollAxis, createScrollCap, fixedAxis, itemAt, itemStart, measuredAxis, mountIndices, moveFocus, type Axis, type CellFocus, type NavKey, type ScrollAxis, type ScrollCap } from '@flowact/virtual';
 import type { Branches } from './branches.ts';
-import { bandDepth, bandsOf, cycleSort, filterOf, flexed, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, putWidth, setFilter, setHidden, setPin, setWidth, whereRefusal, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
+import { bandDepth, bandsOf, cycleSort, datedState, filterOf, flexed, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, putWidth, setFilter, setHidden, setPin, setWidth, TEXT_OPS, whereRefusal, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
 import { IDLE, transition, type EditEvent, type EditState } from './edit.ts';
 import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './editors.ts';
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
-import { groupLevels } from './group.ts';
+import { SET_FILTER_STYLE, setFilterList } from './set-filter.ts';
+import { datesOf, groupLevels } from './group.ts';
 import { DEFAULT_MESSAGES, type GridFound, type GridMessages } from './messages.ts';
 import { NO_SERIES, PIVOT_ROWS, type GridPivot, type GridPivotEngine, type PivotBand, type PivotLine, type PivotPlan, type PivotSeries, type PivotView, type pivotPlan } from './pivot.ts';
 import { createPopup, type Popup } from './popup.ts';
@@ -777,7 +778,7 @@ const STYLE = `
  */
 function adoptGridStyle(container: HTMLElement): void {
   adoptStyle(container.ownerDocument.documentElement, TOKENS_CSS);
-  for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, FILTER_STYLE, STYLE]) adoptStyle(container, css);
+  for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, FILTER_STYLE, SET_FILTER_STYLE, STYLE]) adoptStyle(container, css);
 }
 // Limit: every sticky pinned cell is its own composited layer (104 on the demo page). The 4x CPU
 // scroll gate passes, with occasional 33 to 50 ms frames that do no page work. One sticky block per
@@ -820,7 +821,9 @@ export function partOf(root: Element, el: Element | null, owns?: (el: Element) =
 
 export const sameRow = (a: Row | undefined, b: Row | undefined): boolean =>
   a === b || (a?.kind === 'record' && b?.kind === 'record' && a.id === b.id) || (a?.kind === 'group' && b?.kind === 'group' && a.key === b.key && a.footer === b.footer);
-const byText = (a: Scalar, b: Scalar): number => text(a).localeCompare(text(b), undefined, { numeric: true });
+/** One collator: `localeCompare` with options takes ten times as long over 10,000 values. */
+const collator = new Intl.Collator(undefined, { numeric: true });
+const byText = (a: Scalar, b: Scalar): number => collator.compare(text(a), text(b));
 
 export function flip<T>(set: ReadonlySet<T> | undefined, value: T): ReadonlySet<T> {
   const next = new Set(set);
@@ -850,7 +853,6 @@ export function syncCells(row: HTMLElement, cells: Map<number, HTMLElement>, wan
   }
 }
 
-const TEXT_OPS: ReadonlySet<FilterSupport> = new Set(['contains', 'equals', 'startsWith']);
 const INDEX = /^(?:0|[1-9]\d*)$/;
 
 /** An array of `length()` rows that reads each through `at`, undefined being a hole. */
@@ -916,6 +918,7 @@ export interface Core<R> {
   /** Answers a copy or cut event of the grid's. Null when it is not the grid's or copied nothing. */
   readonly copyEvent: (e: ClipboardEvent) => Copied<R> | null;
   readonly dataCols: (from: number, to?: number) => Column<R>[];
+  readonly dated: () => ColumnState;
   readonly defOf: (id: string) => Column<R> | undefined;
   readonly doc: Document;
   readonly drawGroup: (slot: Slot, row: Extract<Row, { kind: 'group' }>, active: boolean) => void;
@@ -1166,7 +1169,9 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const read = localRead(options);
   /** Range mode: the filter kinds and text operators the server applies to the key. */
   const served = (id: string): readonly FilterSupport[] => (support && Object.hasOwn(support.filter, id) ? support.filter[id] : undefined) ?? [];
-  const servedFilter = (id: string, f: ColumnFilter): boolean => served(id).includes(f.kind === 'text' ? f.op : f.kind);
+  const servedFilter = (id: string, f: ColumnFilter): boolean => served(id).includes(f.kind === 'text' ? f.op : f.kind === 'relative' ? 'date' : f.kind);
+  /** What a filter that moves with the day counts from: the zone's day, and the weeks and months groups use. */
+  const today = { zone, ...datesOf({ text: options, weekStart }) };
   const servedGroup = (id: string, unit: BucketUnit | undefined): boolean => {
     const keys = support?.group?.keys;
     return keys !== undefined && Object.hasOwn(keys, id) && keys[id]!.includes(unit ?? 'value');
@@ -1176,7 +1181,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (!open) return c;
     const type = c.type ?? 'text';
     const sort = c.sortable !== false && (c.compare !== undefined || !support?.sort.includes(c.id));
-    const filter = c.filterable !== false && !served(c.id).some((k) => (type === 'text' ? TEXT_OPS.has(k) : k === type));
+    const filter = c.filterable !== false && !served(c.id).some((k) => (type === 'text' ? (TEXT_OPS as readonly string[]).includes(k) : k === type));
     return sort || filter ? { ...c, ...(sort && { sortable: false }), ...(filter && { filterable: false }), unserved: { sort, filter } } : c;
   };
   /**
@@ -1246,7 +1251,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const { group: levels, ...ungrouped } = s;
     const group = levels?.filter((g) => servedGroup(g.col, g.unit)).slice(0, support?.group?.depth ?? 0);
     const kept = { ...ungrouped, ...(group?.length && { group }) };
-    const declined = s.where !== undefined && refuseWhere(s.where, support) !== null;
+    const { where: asked } = datedState(s, today);
+    const declined = asked !== undefined && refuseWhere(asked, support) !== null;
     whereRefused = declined || whereRefusal(defs, next) === 'refused';
     if (!declined) return { ...kept, sort, filters };
     const { where, ...rest } = kept;
@@ -1267,6 +1273,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   let state = normalize(view ? view.state : options.columnState);
   let query: RowQuery<R> = { ...options.query, ...(view && foldsOf(view)) };
   const groupText = { msgs, text: options, weekStart };
+  /** The column state as rows, a server and a pivot read it: each moving range as its dates of today. */
+  const dated = (): ColumnState => datedState(state, today);
   /** The group levels in force: the column state's, else the query's, which a server cannot be sent. */
   const levelsNow = (): RowQuery<R>['groupBy'] => (state.group?.length ? groupLevels(defs, state.group, groupText) : open ? undefined : query.groupBy);
   let groupBy = levelsNow();
@@ -1887,6 +1895,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     c.toggleAttribute('data-resizing', resizing?.id === id);
   };
 
+  /** The number and date columns whose filter cell shows its operators, by the column menu. */
+  const choosing = new Set<string>();
   const makeFilterCell = (d: number): HTMLElement => {
     const c = makeCell(d, 'gridcell');
     c.classList.add('fs-grid-fcell');
@@ -1899,7 +1909,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       }
     } else if (def.filterable !== false) {
       const change = (f: Parameters<typeof setFilter>[2]): void => commit(setFilter(state, def.id, f));
-      c.append(...filterEditors(container, def, filterOf(state, def.id), change, (b) => openSetFilter(def, b), msgs, open && served(def.id), options.icons, dates));
+      c.append(...filterEditors(container, def, filterOf(state, def.id), change, (b) => openSetFilter(def, b), msgs, open && served(def.id), options.icons, dates, choosing.has(def.id)));
     } else if (def.unserved?.filter) {
       const why = doc.createElement('span');
       why.className = 'fs-grid-why';
@@ -2604,7 +2614,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (plan && pivoting) local = pivoting.rows(plan);
     else if (open && server) local = server.rangeRows(open);
     else {
-      derivedQuery = { ...queryOf(defs, state, query, zone), ...(groupBy && { groupBy }) };
+      derivedQuery = { ...queryOf(defs, dated(), query, zone), ...(groupBy && { groupBy }) };
       if (connection?.aggregates) derivedQuery = { ...derivedQuery, aggregates: [] };
       // The search narrows the rows on top of the filters, as a fifth AND; `filter: false` only marks and finds.
       const hit = finding?.keep();
@@ -2668,6 +2678,19 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     // Reported last: the handler can read or set the grid, which by now draws the rows it answers with.
     if (dropped) options.onSelectionChange?.(dropped);
     if (live) pages?.reportPage();
+    followDay();
+  };
+
+  /** Derives the rows again within a minute of the day changing, while a filter moves with it. */
+  let dayTimer: ReturnType<typeof setInterval> | undefined;
+  const followDay = (): void => {
+    clearInterval(dayTimer);
+    const datesNow = (): string => {
+      const now = dated();
+      return now === state ? '' : JSON.stringify([now.filters, now.where]);
+    };
+    const was = datesNow();
+    if (was && !destroyed) dayTimer = setInterval(() => datesNow() !== was && refresh(), 60_000);
   };
 
   /** Rebuilds every cell after the visible columns, their order, widths, or sides changed. Focus follows its column id. */
@@ -2899,7 +2922,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
 
   /** The whole of the current server query as the selection, nothing taken out. Range mode with `selectAll: 'query'` only. */
-  const wholeQuery = (): GridQuerySelection => ({ all: { query: range?.query ?? { sort: state.sort, filters: state.filters, zone }, except: [] }, anchor: sel.anchor, ranges: sel.ranges });
+  const wholeQuery = (): GridQuerySelection => ({ all: { query: range?.query ?? { sort: state.sort, filters: dated().filters, zone }, except: [] }, anchor: sel.anchor, ranges: sel.ranges });
 
   /** A row toggle: out of the query selection, or back into it, in place of adding an id to a list. */
   const flipRow = (id: Id): GridSelection | GridQuerySelection =>
@@ -3682,6 +3705,16 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     // A date column's no date and has date live here, not in its filter cell, so the two dates keep their width.
     const blanks: Item[] = [];
     const f = filterOf(state, id);
+    if (filterRow && !pivot && def.filterable !== false && (def.type === 'date' || (def.type === 'number' && (!open || served(id).some((k) => k === 'compare' || k === 'blank'))))) {
+      const run = (): void => {
+        choosing.add(id);
+        filterCells.get(d)?.remove();
+        filterCells.delete(d);
+        drawHeaders();
+        filterCells.get(d)?.querySelector('select')?.focus();
+      };
+      blanks.push([msgs.filterCondition, run, 'filter']);
+    }
     if (filterRow && !pivot && def.type === 'date' && def.filterable !== false && (!open || served(id).includes('blank'))) {
       for (const [label, blank] of [[msgs.noDate, true], [msgs.hasDate, false]] as const) {
         // The filter cell shows the choice: it is drawn anew from the state.
@@ -3739,17 +3772,17 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     // order of the value, which its text does not hold: `16.11.2026` comes before `19.10.2026` as text.
     const values = [...seen.keys()].sort(def.screen ? byText : (a, b) => byText(seen.get(a) ?? null, seen.get(b) ?? null));
     const f = filterOf(state, def.id);
-    const chosen = new Set(f?.kind === 'set' ? f.values : values);
-    const boxes = values.map((v) =>
-      checkbox(seen.get(v) || msgs.empty, chosen.has(v), (input) => {
-        if (input.checked) chosen.add(v);
-        else chosen.delete(v);
-        const next = chosen.size === values.length ? null : { kind: 'set' as const, values: values.filter((x) => chosen.has(x)) };
-        commit(setFilter(state, def.id, next));
-        labelSetButton(button, def.header, next ?? undefined, msgs);
-      }),
-    );
-    pop.open(button, 'dialog', msgs.filterValues(def.header), boxes, () => button.focus({ preventScroll: true }));
+    const labels = values.map((v) => seen.get(v) || msgs.empty);
+    const list = setFilterList(doc, def.header, values, labels, f?.kind === 'set' ? f.values : values, msgs, (chosen) => {
+      const next = chosen && { kind: 'set' as const, values: chosen };
+      commit(setFilter(state, def.id, next));
+      labelSetButton(button, def.header, next ?? undefined, msgs);
+    }, announce);
+    pop.open(button, 'dialog', msgs.filterValues(def.header), [list.el], () => {
+      list.destroy();
+      button.focus({ preventScroll: true });
+    });
+    list.show();
   };
 
   const startKeyResize = (id: string): void => {
@@ -4238,7 +4271,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
 
   const cancelEdit = (): void => void dispatch({ type: 'cancel' });
   const core: Core<R> = {
-    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, begin, body, bodyTop, branched, bring, cellAtPoint, cellSel, cancelEdit, checkEdit, checkValue, colAxis, columnsFor, commitEdit, connection, container, copied, copyEvent: copy, dataCols, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editInput: () => void dispatch({ type: 'input' }), editingId, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusEditor, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeEditor, makeFootCell, menuItem, message, mounted, msgs, nameOf, noteEditor, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, readDraft, redrawDetails: () => details?.redraw(), refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
+    actOn, adopt, announce, apply, ariaRow, arrow, backToCell, begin, body, bodyTop, branched, bring, cellAtPoint, cellSel, cancelEdit, checkEdit, checkValue, colAxis, columnsFor, commitEdit, connection, container, copied, copyEvent: copy, dataCols, dated, defOf, doc, drawGroup, drawHeaders, drawRecord, drawValue, edgeScroll, editInput: () => void dispatch({ type: 'input' }), editingId, editIn: (id, def, box, done) => void startEdit(null, undefined, { id, def, box, done }), errorAt, failed, fill, focusEditor, focusRect, focused, focusedIn, grid, groupText, headHeight, heldStill, isData, isPinned, isTree, loadComputed, makeCell, makeEditor, makeFootCell, menuItem, message, mounted, msgs, nameOf, noteEditor, open, openDetail: (id) => void (details && !details.openIds().includes(id) && details.toggleDetail(id)), opens, options, ordered, parentOf, pinTop, pinnedBottom, pinnedTop, pivot, pop, pos, readDraft, redrawDetails: () => details?.redraw(), refresh, release, relayoutRows, render, restoreFocus, reveal, rowAt, rowAxis, rowCount, rowPos, rowSize, rowTop, rowsKeyOf, rtl, scrollToY, searchWords: () => finding?.words() ?? null, setFocus, setToggle, show, source, span, staleShown, stuckOver, support, sx, sync, toPage, toWhole, toggle, toggled, track, valueOf, view, wideCell, withToggle, writable, writeChecked, zone,
     get defs() {
       return defs;
     },
@@ -4499,6 +4532,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      clearInterval(dayTimer);
       unsubscribe();
       unsubscribeAggregates?.();
       range?.stop();

@@ -1,6 +1,7 @@
 import { formatMinute, formatWorkDuration, type BarInfo, type LinkInfo } from '@flowact/gantt';
 import { fileDetail } from '@flowact/ui';
 import type { LanguagePack } from './en.ts';
+import { relativeText } from './internal.ts';
 
 type Minute = BarInfo['start'];
 
@@ -17,6 +18,22 @@ const at = (position: number, count: number): string => `第 ${position} 项，�
 const UNITS = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' } as const;
 const SHARES = { 'percent-of-total': '占总计的百分比', 'percent-of-row': '占行总计的百分比', 'percent-of-column': '占列总计的百分比', 'running-total-down': '向下累计', 'running-total-across': '横向累计' } as const;
 const AGGREGATES = { sum: '求和', avg: '平均值', min: '最小值', max: '最大值', count: '计数', countUnique: '非重复计数' } as const;
+
+const SPANS = { day: '天', week: '周', month: '个月', quarter: '个季度', year: '年' } as const;
+const relativeDates = relativeText({
+  near: {
+    day: ['昨天', '今天', '明天'],
+    week: ['上周', '本周', '下周'],
+    month: ['上个月', '本月', '下个月'],
+    quarter: ['上季度', '本季度', '下季度'],
+    year: ['去年', '今年', '明年'],
+  },
+  last: (count, unit) => `最近 ${count} ${SPANS[unit]}`,
+  next: (count, unit) => `未来 ${count} ${SPANS[unit]}`,
+  ago: (count, unit) => `${count} ${SPANS[unit]}前`,
+  ahead: (count, unit) => `${count} ${SPANS[unit]}后`,
+  span: (from, to) => `${from}至${to}`,
+});
 
 const grid: LanguagePack['grid'] = {
   selectColumn: '选择',
@@ -122,9 +139,19 @@ const grid: LanguagePack['grid'] = {
   manageColumns: '管理列',
   columns: '列',
   filterValues: (header) => `“${header}”的筛选值`,
+  findValues: (header) => `搜索“${header}”的值`,
+  findPlaceholder: '搜索',
+  selectValues: (found) => (found ? '全选搜索结果' : '全选'),
+  valuesFound: (count) => (count ? `找到 ${count} 个值` : '未找到值'),
   empty: '（空）',
   filterOperator: (header) => `“${header}”的筛选条件`,
-  operator: (op) => ({ contains: '包含', equals: '等于', startsWith: '开头是' })[op],
+  operator: (op) => ({ contains: '包含', notContains: '不包含', equals: '等于', notEquals: '不等于', startsWith: '开头是', endsWith: '结尾是' })[op],
+  compareNumber: (op) => ({ equals: '等于', notEquals: '不等于', greaterThan: '大于', lessThan: '小于' })[op],
+  numberRange: '介于',
+  isBlank: '为空',
+  isNotBlank: '不为空',
+  relativeDates,
+  filterCondition: '按条件筛选',
   filter: (header) => `“${header}”筛选`,
   filterPlaceholder: '筛选',
   minimum: (header) => `“${header}”最小值`,
@@ -175,6 +202,9 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   value: (item, fn) => `${item} ${fn}`,
   from: (item) => `${item}（开始）`,
   to: (item) => `${item}（结束）`,
+  relativeDates,
+  filterOperator: grid.filterOperator,
+  dateRange: grid.dateRange,
   added: (item, zone, position, count) => `已将“${item}”添加到${zone}，${at(position, count)}。`,
   moved: (item, zone, position, count) => `已将“${item}”移到${zone}，${at(position, count)}。`,
   reordered: (item, up, position, count) => `已${up ? '上移' : '下移'}“${item}”，${at(position, count)}。`,
@@ -204,6 +234,8 @@ const filterPanel: LanguagePack['filterPanel'] = {
   added: (item, position, count) => `已添加${item}，${at(position, count)}。`,
   removed: (item) => `已移除${item}。`,
   joined: (join) => `满足${join}。`,
+  apply: '应用',
+  applied: '已应用筛选。',
   noColumns: '没有可以用这种方式筛选的列',
   notEditable: '无法在此处编辑',
 };

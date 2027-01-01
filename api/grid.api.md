@@ -111,7 +111,7 @@ export interface ColumnState {
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
 
-export declare const DEFAULT_FILTER_PANEL_MESSAGES: Omit<FilterPanelMessages, keyof GridMessages>;
+export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>>;
 
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
@@ -141,7 +141,7 @@ export interface FilterPanel<R> {
     destroy(): void;
 }
 
-export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'maximum' | 'minimum' | 'noDate' | 'operator' | 'setFilter' | 'setFilterName' | 'to'> {
+export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 'compareNumber' | 'dateRange' | 'filter' | 'filterOperator' | 'filterPlaceholder' | 'from' | 'hasDate' | 'isBlank' | 'isNotBlank' | 'maximum' | 'minimum' | 'noDate' | 'numberRange' | 'operator' | 'relativeDates' | 'setFilter' | 'setFilterName' | 'to'> {
     readonly panel: string;
     group(join: 'and' | 'or', depth: number): string;
     readonly match: string;
@@ -159,6 +159,8 @@ export interface FilterPanelMessages extends Pick<GridMessages, 'clearFilter' | 
     added(item: string, position: number, count: number): string;
     removed(item: string): string;
     joined(join: string): string;
+    readonly apply?: string;
+    readonly applied?: string;
     readonly noColumns: string;
     readonly notEditable: string;
 }
@@ -168,6 +170,7 @@ export interface FilterPanelOptions<R> {
     readonly where?: FilterNode;
     readonly onWhereChange?: (where: FilterNode | undefined) => void;
     readonly support?: QuerySupport;
+    readonly apply?: boolean;
     readonly messages?: Partial<FilterPanelMessages>;
     readonly icons?: IconMap;
 }
@@ -337,9 +340,19 @@ export interface GridMessages {
     readonly manageColumns: string;
     readonly columns: string;
     filterValues(header: string): string;
+    findValues?(header: string): string;
+    readonly findPlaceholder?: string;
+    selectValues?(found: boolean): string;
+    valuesFound?(count: number): string;
     readonly empty: string;
     filterOperator(header: string): string;
     operator(op: TextOp): string;
+    compareNumber?(op: CompareOp): string;
+    readonly numberRange?: string;
+    readonly isBlank?: string;
+    readonly isNotBlank?: string;
+    relativeDates?(unit: BucketUnit, from: number, to: number): string;
+    readonly filterCondition?: string;
     filter(header: string): string;
     readonly filterPlaceholder: string;
     minimum(header: string): string;
@@ -586,6 +599,9 @@ export interface PivotPanelMessages {
     value(item: string, fn: string): string;
     from(item: string): string;
     to(item: string): string;
+    relativeDates?: NonNullable<GridMessages['relativeDates']>;
+    filterOperator?: GridMessages['filterOperator'];
+    readonly dateRange?: string;
     added(item: string, zone: string, position: number, count: number): string;
     moved(item: string, zone: string, position: number, count: number): string;
     reordered(item: string, up: boolean, position: number, count: number): string;
@@ -726,7 +742,7 @@ export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptio
 
 export declare function gridSheet<R>(grid: PlainGrid<R>, options?: SheetOptions<R>): Sheet;
 
-export declare function queryOf<R>(defs: readonly ColumnDef<R>[], state: ColumnState, query: RowQuery<R>, zone?: string): RowQuery<R>;
+export declare function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone?: string, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R>;
 
 export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSelection' | 'getColumnState'>, options: {
     readonly source: RowSource<R>;
