@@ -59,6 +59,25 @@ export function NewTask() {
 }
 ```
 
+### Controls of other libraries
+
+`connectControl` makes a control the kit did not draw, such as a rich text editor, part of the `Field` around it. The `Field` names and describes it, `required` and `disabled` work, and the form sends, checks and resets its value.
+
+```ts
+import { connectControl } from 'flowact/react';
+
+const field = connectControl({
+  el: box, // in the Field; the element that takes the text has role="textbox"
+  read: () => editor.getHTML(),
+  write: (html) => editor.setContent(html),
+  setDisabled: (disabled) => editor.setEditable(!disabled),
+});
+editor.on('update', field.changed);
+// field.destroy() before the control leaves the page
+```
+
+An empty text from `read` is no value. `el`, `read`, `focus` and `destroy` mean what they mean on a `CellEditor` of the Grid. The Field takes the first control in it, so another input of the same control comes after the one that takes the text. The [demo](https://github.com/flowaction/flowact/tree/main/apps/demo/src/outside) has a whole rich text editor in each framework.
+
 ### Sizes and tones
 
 Without a `size` it is `md`. Controls take `sm`, `md` and `lg`, and buttons take `xs` too. A `tone` is a meaning, not a colour: of `primary`, `success`, `warning`, `danger` and `info`, those the component takes. The `{ base, sm, md, lg }` of `Stack`, `Columns` and `Column` changes at 480, 640 and 960 px of the `Container` around them, not of the screen.
@@ -106,6 +125,7 @@ The kit also works on a page that enforces Trusted Types (`require-trusted-types
 | `mountChevron(el)`, `mountCheck(el)` | Draw the chevron and the check inside `el`, following the preset's icon set |
 | `maskText(text, mask)`, `unmaskText(text, mask)` | Puts the fixed characters of a MaskedInput mask into a text, and takes them out |
 | `formValues(form)` | What `onSubmit` of `Form` gets: the fields of a form as an object, by name |
+| `connectControl(control)` | Makes a control of another library part of the Field around it. Gives `changed()`, to call after every change, and `destroy()` |
 | `checkSchema(schema, value)` | Runs a Standard Schema. Gives `{ value }`, or `{ errors }` by field name, in a promise when the schema is asynchronous |
 | `fileDetail(file)` | The kind and the size of a file in words, such as "PDF, 1.2 MB" |
 | `createVirtualController()` | The `controller` of a VirtualScroller, with `scrollToIndex(index, { align })` |

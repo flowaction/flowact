@@ -26,6 +26,7 @@ import { Button, Dialog, Select } from 'flowact/react';
 | The button that opens an overlay | `trigger={<Button>Open</Button>}` |
 | Close from inside | A `(close) => ...` function as the children or the `footer` |
 | Draw a part as another element | `as` |
+| Put a control of another library in a `Field` | `connectControl`, [described here](https://github.com/flowaction/flowact/blob/main/packages/ui/README.md#controls-of-other-libraries) |
 
 ## Limits
 

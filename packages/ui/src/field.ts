@@ -92,10 +92,15 @@ export const asList = (error: string | readonly string[] | undefined): readonly 
 /** `data-draft` is on a text input that is not the value, as in a TagsInput. Beside the picked ones of a Combobox the input only searches. */
 const CONTROLS = 'input:not([type="hidden"],[type="button"],[type="submit"],[type="reset"],[data-draft],.fs-combo-chips > *),select,textarea';
 /** Not those of a popover inside, as the month and the year over a calendar: they help to choose the value and are not it. */
-const controls = (root: Element): Control[] => [...root.querySelectorAll<Control>(CONTROLS)].filter((el) => {
-  const popover = el.closest('[popover]');
-  return !popover || popover.contains(root);
-});
+const controls = (root: Element): Control[] => {
+  const all = [...root.querySelectorAll<Control>(CONTROLS)].filter((el) => {
+    const popover = el.closest('[popover]');
+    return !popover || popover.contains(root);
+  });
+  // Beside a control of another library, the other inputs are parts of it, such as a box to tick in a text.
+  const connected = all.filter((el) => el.hasAttribute('data-connected'));
+  return connected.length ? connected : all;
+};
 const CHECKS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput'] as const;
 
 /** What the browser has against a control, in the kit's words. Undefined while it is fine. */
@@ -152,7 +157,8 @@ export interface Mounted {
 }
 
 /** What names and focuses a control that is not a native one. */
-const ROLES = '[role="combobox"],[role="radiogroup"],[role="listbox"],[role="spinbutton"],[role="textbox"]';
+const ROLES = ':is([role="combobox"],[role="radiogroup"],[role="listbox"],[role="spinbutton"],[role="textbox"]):not([role="toolbar"] *)';
+export const controlOf = (el: Element): Element | null => (el.matches(ROLES) ? el : el.querySelector(ROLES));
 
 /** Attaches a mounted Field. `show` gets what the Field has to draw, only when it changed. */
 export function mountField(root: HTMLElement, read: () => Pick<FieldProps, 'name' | 'required' | 'count' | 'messages'>, show: (state: FieldState) => void): Mounted {

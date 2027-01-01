@@ -2,6 +2,13 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/react`, `flowact/vue`, `flowact/svelte`, `flowact/angular`](packages/ui/README.md#controls-of-other-libraries): `connectControl` puts a control of another library, such as a rich text editor, in a `Field`, with its label, help, error, `required`, `disabled`, value and reset. The documentation has a rich text editor for a form and a grid cell, and a Markdown answer that comes in bit by bit, in the four frameworks.
+- Basic UI: a `Field` no longer takes a control in a `Toolbar` for its own.
+- Basic UI: `MessageScroller` also reads out an answer that began in an empty conversation.
+- `flowact/svelte`: `{@attach ...}` on the plain parts of the basic UI, such as `Prose` and `Card`, runs.
+
 ## 1.0.0 (2027-01-01)
 
 - The API is stable. From this version on, only a major release breaks it ([compatibility](docs/compatibility.md#versioning)). No export or option of 0.5 was removed on the way to 1.0. Some accessibility roles changed in 0.6.0, which a test that finds elements by role may notice.

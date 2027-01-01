@@ -27,6 +27,7 @@ Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#qu
 | The row of buttons of an overlay | `fsFooter` on the button |
 | Attributes of the control inside `<fs-...>` | `[aria]` |
 | Give an `<fs-...>` a width or a class | An element around it. Those with no box of their own (`display: contents`), such as `fs-search-input`, take no class |
+| Put a control of another library in a `Field` | `connectControl`, [described here](https://github.com/flowaction/flowact/blob/main/packages/ui/README.md#controls-of-other-libraries) |
 
 ## Angular forms
 

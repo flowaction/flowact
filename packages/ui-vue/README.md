@@ -31,6 +31,7 @@ import { Button, Dialog, Select } from 'flowact/vue';
 | The button that opens an overlay | `v-bind="props"` on the button in the `#trigger="props"` slot |
 | Close from inside | `{ close }`, which the default slot and `#footer` hand over |
 | Draw a part as another element | `as` |
+| Put a control of another library in a `Field` | `connectControl`, [described here](https://github.com/flowaction/flowact/blob/main/packages/ui/README.md#controls-of-other-libraries) |
 
 ## Limits
 
