@@ -249,6 +249,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: 'Appliquer avant', later: 'Appliquer après', delete: 'Supprimer la règle' }[act]} : ${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Règle supprimée : ${rule}. ${count} ${count < 2 ? 'règle' : 'règles'}.` : `Règle ${act === 'added' ? 'ajoutée' : 'déplacée'} : ${rule}. Règle ${position} sur ${count}.`),
   formatRefused: (why, max) => (why === 'value' ? 'Saisissez la valeur recherchée.' : why === 'count' ? `Saisissez un nombre de 1 à ${max}.` : `Un tableau accepte au plus ${max} règles.`),
+  viewFilter: (column, filter) => (filter === null ? `${column} : aucun filtre` : `${column} : ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Aucune condition' : `Conditions : ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `pas (${column} : ${filter})` : `${column} : ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' et ' : ' ou ')})`),
+  viewSorted: (columns) => (columns.length ? `Tri par ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'croissant' : 'décroissant'}`).join(', puis ')}` : 'Aucun tri'),
+  viewGrouped: (columns) => (columns.length ? `Regroupement par ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'jour', week: 'semaine', month: 'mois', quarter: 'trimestre', year: 'année' }[unit]})` : column)).join(', puis ')}` : 'Aucun regroupement'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Colonnes masquées' : 'Colonnes affichées'} : ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Règle de mise en forme' : 'Règle de mise en forme supprimée'} : ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Règles de mise en forme dans un autre ordre', layout: 'Colonnes déplacées, figées ou redimensionnées', calculated: 'Colonnes calculées modifiées' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'la réponse', sort: 'tri', filters: 'filtre', where: 'conditions', group: 'regroupement', columns: 'colonnes', formatRules: 'règle de mise en forme' }[part];
+    if (why === 'column') return `Aucune colonne « ${column ?? ''} »`;
+    if (why === 'value') return `${column ?? ''} n’a pas cette valeur`;
+    if (why === 'many') return `Trop à la fois : ${name}`;
+    if (why === 'shape' || column === null) return `Non compris : ${name}`;
+    return `${why === 'server' ? 'Non pris en charge par le serveur' : 'Impossible pour cette colonne'} : ${column}, ${name}`;
+  },
 };
 
 const REST = { group: 'En un seul élément, Autres', hide: 'Masqués, compris dans les totaux', drop: 'Exclus aussi des totaux' } as const;

@@ -20,6 +20,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#looks-by-value-in-a-sheet): `gridSheet` with `formatRules: sheetFormatRules` takes those looks to Excel, as conditional formats where it has the same rule.
 - [`flowact/export`](packages/export/README.md#conditional-formats): `conditionalFormats([...])` puts conditional formats in an XLSX sheet: comparisons, texts, formulas, largest and smallest, average, scales, and bars.
 - [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
+- [`flowact/grid`](packages/grid/README.md#a-view-from-words): `viewSchema`, `readView`, and `describeView` let a user ask for a view in words. They give a JSON Schema of what may change in the grid and on its server, read the answer of a language model as untrusted data and say what was refused and why, and put a change in words. They call no model, and no value of a record is in the schema unless the app gives it. The language packs have their words.
 
 ## 1.3.0 (2027-01-01)
 

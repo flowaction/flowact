@@ -1284,6 +1284,37 @@ grid.setColumnState({ ...grid.getColumnState(), group: [{ col: 'region' }, { col
 - A pivot keeps `group` in its state and does not group by it. The Gantt groups by its own `groupBy` alone.
 - `query.expandedGroups` and `query.expanded` name the only open groups and records, for rows that start closed. They take the place of `collapsedGroups` and `collapsed`.
 
+### A view from words
+
+Three functions let a user type `late orders of last month by region` and get that table. They call no model and send nothing: the app asks the model of its choice, and the functions say what it may answer, read the answer, and put the change in words.
+
+```ts
+import { describeView, readView, viewSchema } from 'flowact/grid';
+
+const options = { source, columns, support, formatRules };            // The options of the grid itself
+const before = grid.getColumnState();
+
+const schema = viewSchema(options, before);                            // What may change, as a JSON Schema
+const answer = await askYourModel(text, schema);                       // Structured output, or the arguments of a tool
+const { state, refused } = readView(options, before, answer);
+
+grid.setColumnState(state);
+describeView(options, before, state);  // ['Status: Late', 'Due: Last month', 'Grouped by Region']
+refused.map((r) => r.text);            // ['There is no column "price"']
+```
+
+- `viewSchema` lists the columns by id and header, with the filters each type takes, sorting, the levels a column groups by (`groupable`), hidden columns, conditions, and with `formatRules` the formatting rules. What a user cannot do, such as sort a column with `sortable: false`, is not in it. With `support` it holds only what the server declares, so a model is not invited to ask for a filter the server refuses. `parts: ['filters', 'sort']` leaves the rest out.
+- **No value of a record is in the schema.** The `options` of a column are, since the app wrote them. For a `set` column without `options`, `values: { region: ['North', 'South'] }` names its values, and those do come from records. Without them the model has to guess how a value is written. Everything in the schema goes wherever the app sends it.
+- The model knows the view of now only if the app sends it too. `getColumnState()` has it, and its filters hold what the user picked or typed.
+- The answer names only what it changes. `sort`, `group`, `where`, and `formatRules` each take the place of what was there, and an empty list takes it away. `filters` and `columns` change the columns they list. Every key of the schema is required and nullable, which the strict modes of model services ask for.
+- Last month, today, and the last 30 days are filters that move with the day, so the model does not need to know the date. For a fixed date, tell it what day it is.
+- `readView` takes the answer as untrusted data, as a value or as JSON text. What the schema does not allow is left out, listed in `refused` with its `part`, `col`, `why`, and a `text`, and the rest applies. A tree of conditions stands or falls whole. Show a `text` as text, never as HTML, since it may repeat the answer. When nothing changes, `state` is the very object given.
+- `describeView` compares any two states, such as two saved views. It also names formatting rules, and says when columns moved.
+- In a pivot only `filters` and `where` can change, since its sort and columns name its cells.
+- The words are `messages` beside the ones of the grid (`ViewMessages`), and the language packs have them: `messages: ko.grid`.
+
+**The way back.** Keep the state from before and give it back from a button: `grid.setColumnState(before)`. Take the button away once the user changes the view by hand (`onColumnStateChange`, which `setColumnState` does not call), or it would undo that as well. A change of the view is not in the undo history of the store: Ctrl or Cmd with Z in the table takes back an edit of data, in the text box it takes back typing, and in neither the view.
+
 ### One view as data
 
 ```ts

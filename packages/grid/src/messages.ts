@@ -804,3 +804,56 @@ export const DEFAULT_FORMAT_DIALOG_MESSAGES: FormatDialogMessages = {
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Rule deleted: ${rule}. ${counted(count, 'rule')}.` : `Rule ${act}: ${rule}. Rule ${position} of ${count}.`),
   formatRefused: (why, max) => (why === 'value' ? 'Enter a value to look for.' : why === 'count' ? `Enter a number from 1 to ${max}.` : `A table takes at most ${max} rules.`),
 };
+
+/** One of the parts of a view that `readView` takes. */
+export type ViewPart = 'sort' | 'filters' | 'where' | 'group' | 'columns' | 'formatRules';
+/**
+ * Why a part of an answer was left out: it is not of the shape asked for, names no column there is, asks a column for
+ * what it does not do, asks the server for it, names a value the column does not have, or is one more than there may be.
+ */
+export type ViewRefusalReason = 'shape' | 'column' | 'cannot' | 'server' | 'value' | 'many';
+
+/** What `describeView` and `readView` say, English by default. They go in `messages` beside those of the grid. */
+export interface ViewMessages {
+  /** What a column is filtered by now, null for nothing any more. */
+  viewFilter(column: string, filter: string | null): string;
+  /** The conditions beside the column filters, null for none any more. */
+  viewConditions(conditions: string | null): string;
+  /** One of the conditions. `not` turns it around. */
+  viewCondition(column: string, filter: string, not: boolean): string;
+  /** Conditions of which all, or any one, have to hold. */
+  viewJoined(kind: 'and' | 'or', conditions: readonly string[]): string;
+  /** The columns the rows are sorted by, the first of them first. Empty for none any more. */
+  viewSorted(columns: readonly { readonly column: string; readonly dir: 'asc' | 'desc' }[]): string;
+  /** The columns the rows are grouped by, the outermost first. Empty for none any more. */
+  viewGrouped(columns: readonly { readonly column: string; readonly unit?: BucketUnit }[]): string;
+  viewColumns(act: 'hidden' | 'shown', columns: readonly string[]): string;
+  viewRule(act: 'added' | 'removed', column: string, rule: string): string;
+  /** Formatting rules that stand in another order, columns moved, pinned or resized, and columns made of others. */
+  viewOther(what: 'rules' | 'layout' | 'calculated'): string;
+  /** A part that was left out. `column` is the header, or what the answer called it. `answer` is the whole of it. */
+  viewRefused(part: ViewPart | 'answer', why: ViewRefusalReason, column: string | null): string;
+}
+
+const PARTS: Record<ViewPart | 'answer', string> = { answer: 'the answer', sort: 'sorting', filters: 'filter', where: 'conditions', group: 'grouping', columns: 'columns', formatRules: 'formatting rule' };
+const ACTS: Record<ViewPart | 'answer', string> = { answer: 'show', sort: 'sort by', filters: 'filter', where: 'filter', group: 'group by', columns: 'hide', formatRules: 'format' };
+const DONE: Record<ViewPart | 'answer', string> = { answer: 'shown', sort: 'sorted by', filters: 'filtered', where: 'filtered', group: 'grouped by', columns: 'hidden', formatRules: 'formatted' };
+
+export const DEFAULT_VIEW_MESSAGES: ViewMessages = {
+  viewFilter: (column, filter) => (filter === null ? `${column}: no filter` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'No conditions' : `Conditions: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `not (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(` ${kind} `)})`),
+  viewSorted: (columns) => (columns.length ? `Sorted by ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'ascending' : 'descending'}`).join(', then ')}` : 'Not sorted'),
+  viewGrouped: (columns) => (columns.length ? `Grouped by ${columns.map(({ column, unit }) => (unit ? `${column} by ${unit}` : column)).join(', then ')}` : 'Not grouped'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Hidden' : 'Shown'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Formatting rule' : 'Formatting rule deleted'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Formatting rules in another order', layout: 'Columns moved, pinned, or resized', calculated: 'Calculated columns changed' })[what],
+  viewRefused(part, why, column) {
+    if (why === 'column') return `There is no column "${column ?? ''}"`;
+    if (why === 'value') return `${column ?? ''} has no such value`;
+    if (why === 'many') return `Too many at once: ${PARTS[part]}`;
+    if (why === 'shape' || column === null) return `Not understood: ${PARTS[part]}`;
+    return why === 'server' ? `The server cannot ${ACTS[part]} ${column} that way` : `${column} cannot be ${DONE[part]} that way`;
+  },
+};

@@ -246,6 +246,23 @@ const grid: LanguagePack['grid'] = {
   formatAct: (act, rule) => `${{ earlier: '先に適用', later: '後に適用', delete: 'ルールを削除' }[act]}：${rule}`,
   formatSaid: (act, rule, position, count) => (act === 'deleted' ? `ルールを削除しました：${rule}。残り${count}件。` : `ルールを${act === 'added' ? '追加' : '移動'}しました：${rule}。${count}件中${position}件目。`),
   formatRefused: (why, max) => (why === 'value' ? '探す値を入力してください。' : why === 'count' ? `1から${max}までの数値を入力してください。` : `1つの表に設定できるルールは${max}件までです。`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: フィルターなし` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '条件なし' : `条件: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `${column}: ${filter} 以外` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' かつ ' : ' または ')})`),
+  viewSorted: (columns) => (columns.length ? `並べ替え: ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '昇順' : '降順'}`).join('、')}` : '並べ替えなし'),
+  viewGrouped: (columns) => (columns.length ? `グループ化: ${columns.map(({ column, unit }) => (unit ? `${column}（${{ day: '日', week: '週', month: '月', quarter: '四半期', year: '年' }[unit]}ごと）` : column)).join('、')}` : 'グループ化なし'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '非表示にした列' : '表示した列'}: ${columns.join('、')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '書式ルール' : '削除した書式ルール'}: ${column}、${rule}`,
+  viewOther: (what) => ({ rules: '書式ルールの順序を変更', layout: '列の位置、固定、または幅を変更', calculated: '計算列を変更' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '回答', sort: '並べ替え', filters: 'フィルター', where: '条件', group: 'グループ化', columns: '列の表示', formatRules: '書式ルール' }[part];
+    if (why === 'column') return `「${column ?? ''}」という列はありません`;
+    if (why === 'value') return `${column ?? ''}にその値はありません`;
+    if (why === 'many') return `一度に使える数を超えています: ${name}`;
+    if (why === 'shape' || column === null) return `理解できませんでした: ${name}`;
+    return `${why === 'server' ? 'サーバーが対応していません' : 'この列では使えません'}: ${column}、${name}`;
+  },
 };
 
 const REST = { group: '「その他」にまとめる', hide: '非表示、合計には含む', drop: '合計からも除く' } as const;
