@@ -12,6 +12,9 @@ Every feature below arrives the same way as the ones you have:
 ## After 1.0
 
 - **Deeper task editing in the Gantt.** One dialog for the people, the links, and the calendar of a task, and hours per person over time.
+- **Long plans in the Gantt.** Totals under the time axis, a small picture of the whole span to move in, two versions of a plan compared, and the reason for each overload that leveling leaves.
+- **Month on a phone.** Months of several weeks, and a small month with the list of a day under it.
+- **Grid: what stands out.** Conditional formatting a user sets up, and the top members of a pivot.
 
 ## Have a say
 
