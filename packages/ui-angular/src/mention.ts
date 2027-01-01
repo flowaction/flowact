@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, Item, MentionMessages, TextareaProps } from '@flowact/ui';
 import { adoptWith, fitRows, INPUT_CSS, MENTION_CLASS, mountMention, textareaAttrs, type MentionHandle, type MentionState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, untracked, viewChild } from '@angular/core';
@@ -28,6 +29,7 @@ export class Mention extends FormControlInputs {
   readonly trigger = input<string>();
   readonly loading = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<MentionMessages>>();
+  protected readonly told = useMessages('mention', () => this.messages());
   /** Runs with what is typed after the trigger. With it the list shows `items` as they are: the app searches. */
   readonly search = input<(query: string) => void>();
   /** Gets the item that went into the text. */
@@ -50,7 +52,7 @@ export class Mention extends FormControlInputs {
     super();
     let handle: MentionHandle | undefined;
     const state = (): MentionState => ({
-      ...given({ trigger: this.trigger(), messages: this.messages(), onSearch: this.search() }),
+      ...given({ trigger: this.trigger(), messages: this.told(), onSearch: this.search() }),
       items: this.items(),
       loading: this.loading(),
       onMention: (item) => this.mention.emit(item),

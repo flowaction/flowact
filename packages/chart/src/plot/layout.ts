@@ -7,6 +7,7 @@ import { axisKey, axisMarks, domainOf, gridMarks, readAxes, scaleOf, type AxisMo
 import { made, mirror, type AxisIds, type AxisInfo, type AxisScale, type Box, type Category, type Coords, type Dir, type Extent, type Frame, type Kind, type Mark, type PlotLegendEntry, type PlotMark, type Series } from './draw.ts';
 import type { WallTime } from '@flowact/time';
 import type { PlotMessages } from './messages.ts';
+import type { PlotPartMessages } from './part-messages.ts';
 import type { PlotItem, ShownPoints } from './points.ts';
 import type { RadiusAxis, RotationAxis } from './polar.ts';
 import type { ZoomAxis, ZoomPlug } from './zoom.ts';
@@ -64,7 +65,7 @@ export interface Prepared {
  * A series `hidden` names is left out before its kind reads the others, so stacks, shares, and domains are of the rest;
  * it is read alone only for its legend entries. An id that names no series hides nothing.
  */
-export function prepare(list: readonly Series<never>[], rows: readonly unknown[], axes: PlotAxes<never>, number: Intl.NumberFormat, messages: PlotMessages, hidden: readonly (string | PlotItem)[] = []): Prepared {
+export function prepare(list: readonly Series<never>[], rows: readonly unknown[], axes: PlotAxes<never>, number: Intl.NumberFormat, messages: PlotMessages, hidden: readonly (string | PlotItem)[] = [], parts?: PlotPartMessages): Prepared {
   const items = list.map(made);
   const coords = new Set(items.map((m) => m.kind.coords));
   if (coords.size > 1) throw new RangeError(`series on ${[...coords].map((c) => (typeof c === 'string' ? c : c.name)).join(' and ')} coordinates cannot share a plot`);
@@ -97,7 +98,7 @@ export function prepare(list: readonly Series<never>[], rows: readonly unknown[]
   });
   const off = (id: string): boolean => hidden.includes(id);
   const states: unknown[] = [];
-  const ctx = { messages, locale: number.resolvedOptions().locale, axis: (dir: Dir, id: string | undefined): AxisInfo => axis(dir, id).info };
+  const ctx = { messages, parts, locale: number.resolvedOptions().locale, axis: (dir: Dir, id: string | undefined): AxisInfo => axis(dir, id).info };
   for (const kind of kinds) {
     const mine = specs.filter((s) => items[s.slot]!.kind === kind && !off(s.id));
     const read = kind.prepare(mine, rows, ctx);

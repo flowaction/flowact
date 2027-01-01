@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { AlertDialogProps, DialogProps, SheetProps } from '@flowact/ui';
 import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/react/alert-dialog';
@@ -41,13 +42,14 @@ function Window({
   modal,
   initialFocus,
   finalFocus,
-  messages,
+  messages: said,
   open,
   defaultOpen,
   onOpenChange,
   className,
   ...rest
 }: SheetProps & Slots & { sheet: boolean }) {
+  const messages = useMessages('close', said);
   const [controller] = useState(createDialogController);
   const close = () => void controller.close();
   // exactOptionalPropertyTypes: the library takes undefined as not said, and its types do not say so.
@@ -97,13 +99,14 @@ export const AlertDialog = /* @__PURE__ */ takesRef(function AlertDialog({
   onConfirm,
   initialFocus,
   finalFocus,
-  messages,
+  messages: said,
   open,
   defaultOpen,
   onOpenChange,
   className,
   ...rest
 }: AlertDialogProps & TriggerProps & OverlayAttributes & { children?: ReactNode; /** An icon or a picture above the title. */ media?: ReactNode }) {
+  const messages = useMessages('alertDialog', said);
   const words = { ...ALERT_DIALOG_MESSAGES, ...messages };
   const root = { open, defaultOpen, onOpenChange: (next: boolean, details: { reason: string }) => onOpenChange?.(next, openDetails(details)) };
   return (

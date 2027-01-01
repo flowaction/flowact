@@ -1,5 +1,6 @@
 import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
 import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { computed, defineComponent, h, onMounted, type PropType, shallowRef, watch } from 'vue';
 import { ToggleGroup } from './toggle.ts';
 
@@ -17,7 +18,8 @@ export const ColorModeSwitch = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<ColorModeMessages>>,
   },
   emits: { 'update:modelValue': (_mode: ColorMode) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('colorMode', asked);
     const own = shallowRef(props.defaultValue);
     const mode = computed(() => props.modelValue ?? own.value);
     const apply = () => mode.value !== undefined && applyColorMode(mode.value, props.target);

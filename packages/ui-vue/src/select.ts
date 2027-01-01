@@ -1,5 +1,6 @@
 import { ariaLabel, CLASS, type Item, type ManyValues, mountCheck, mountChevron, mountSelect, type OneValue, SELECT_MESSAGES, type SelectManyProps, type SelectOneProps } from '@flowact/ui';
 import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/vue/select';
 import { type DefineSetupFnComponent, defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue';
 
@@ -34,7 +35,8 @@ export const Select = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { ...SHARED, autoComplete: String, alignItemWithTrigger: flag, maxLabels: Number },
   emits: ['update:modelValue', 'update:open'],
-  setup(raw, { emit, attrs }) {
+  setup(asked, { emit, attrs }) {
+    const raw = useInLanguage('select', asked);
     const props = raw as unknown as Omit<SelectManyProps, 'value'> & { modelValue?: unknown };
     const root = ref<HTMLElement>();
     let unmount = () => {};

@@ -35,7 +35,7 @@ export const TimePicker = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { ...timed, isTimeDisabled: Function as PropType<(time: string) => boolean>, messages: Object as PropType<Partial<TimeMessages>> },
   emits,
-  setup: (props, { attrs, emit }) => dateSetup(mountTimePicker, 'fs-date-picker', props, attrs, said(emit)),
+  setup: (props, { attrs, emit }) => dateSetup(mountTimePicker, 'fs-date-picker', 'timePicker', props, attrs, said(emit)),
 });
 
 /** A date and a time of day in one control. Values are `YYYY-MM-DDTHH:mm`, the wall clock without a time zone. */
@@ -51,7 +51,7 @@ export const DateTimePicker = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<DateTimeMessages>>,
   },
   emits,
-  setup: (props, { attrs, emit }) => dateSetup(mountDateTimePicker, 'fs-date-picker', props, attrs, said(emit)),
+  setup: (props, { attrs, emit }) => dateSetup(mountDateTimePicker, 'fs-date-picker', 'dateTimePicker', props, attrs, said(emit)),
 });
 
 /** A month of a year. Values are `YYYY-MM`. */
@@ -60,5 +60,5 @@ export const MonthPicker = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { ...shared, unit: String as PropType<'month' | 'quarter'>, isMonthDisabled: Function as PropType<(month: string) => boolean>, placeholder: String, messages: Object as PropType<Partial<MonthMessages>> },
   emits,
-  setup: (props, { attrs, emit }) => dateSetup(mountMonthPicker, 'fs-month-picker', props, attrs, said(emit)),
+  setup: (props, { attrs, emit }) => dateSetup(mountMonthPicker, 'fs-month-picker', () => (props.unit === 'quarter' ? 'quarterPicker' : 'monthPicker'), props, attrs, said(emit)),
 });

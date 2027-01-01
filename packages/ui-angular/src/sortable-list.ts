@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, SortableItem, SortableListMessages } from '@flowact/ui';
 import { mountGrip, mountSortable, SORTABLE_LIST_CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -23,6 +24,7 @@ export class SortableList<T extends SortableItem> {
   readonly label = input.required<string>();
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<SortableListMessages>>();
+  protected readonly told = useMessages('sortableList', () => this.messages());
   readonly itemsChange = output<T[]>();
   protected readonly template = contentChild<TemplateRef<{ $implicit: T; index: number }>>(TemplateRef);
   protected readonly css: Readonly<Record<string, string>> = SORTABLE_LIST_CLASS;
@@ -31,7 +33,7 @@ export class SortableList<T extends SortableItem> {
 
   constructor() {
     let handle: SortableHandle | undefined;
-    const state = (): SortableListState => ({ ...given({ messages: this.messages() }), items: this.items(), disabled: this.disabled(), onChange: (items) => this.itemsChange.emit(items as T[]) });
+    const state = (): SortableListState => ({ ...given({ messages: this.told() }), items: this.items(), disabled: this.disabled(), onChange: (items) => this.itemsChange.emit(items as T[]) });
     afterRenderEffect(() => {
       const next = state();
       untracked(() => (handle ? handle.update(next) : (handle = mountSortable(this.root().nativeElement, next))));
@@ -40,6 +42,6 @@ export class SortableList<T extends SortableItem> {
   }
 
   protected attrs(item: T): Attrs {
-    return sortableHandleAttrs(item, this.messages());
+    return sortableHandleAttrs(item, this.told());
   }
 }

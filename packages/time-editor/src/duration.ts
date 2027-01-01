@@ -45,7 +45,9 @@ function namesOf(units: DurationUnits): ReadonlyMap<string, DurationUnit> {
 export const MAX_MINUTES = Math.floor(Number.MAX_SAFE_INTEGER / 60_000);
 
 // A part is a count and the letters up to the next digit, so a letter is read whole and never as a start of another.
-const PART = /(\d+(?:\.\d+)?)(\D+)/g;
+// A comma is a decimal one before one or two digits. Before three it may group thousands, so that is refused.
+const PART = /(\d+(?:\.\d+|,\d\d?(?!\d))?)(\D+)/g;
+const numberOf = (text: string): number => Number(text.replace(',', '.'));
 
 /**
  * Whole minutes of `text`: null when blank, undefined when it is not a length of `b`'s units. A unit is its letter in
@@ -63,7 +65,7 @@ export function parseDuration(text: string, b: DurationBasis, units: DurationUni
     // A day of clock time is easily meant as a work day, so a clock-time length is entered in hours.
     const minutes = unit && per[unit];
     if (!minutes) return undefined;
-    total += Number(n) * minutes;
+    total += numberOf(n!) * minutes;
     seen += all;
   }
   // The text shows whole minutes and a work unit string writes them, so a typed length is read to the minute.
@@ -182,8 +184,8 @@ export function parseLag(text: string, how: LagText): Lag | null | undefined {
   const sign = m[1] === '-' ? -1 : 1;
   const body = m[2]!;
   const units = how.units ?? DEFAULT_MESSAGES.units;
-  const percent = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(body);
-  if (percent) return { lag: sign * Number(percent[1]), lagUnit: 'percent' };
+  const percent = /^\s*(\d+(?:\.\d+|,\d\d?)?)\s*%\s*$/.exec(body);
+  if (percent) return { lag: sign * numberOf(percent[1]!), lagUnit: 'percent' };
   const work = parseDuration(body, { basis: 'work', hoursPerDay: how.hoursPerDay, daysPerWeek: how.daysPerWeek }, units);
   // Work wins where the two could both read the text, so what reads today keeps its meaning.
   if (work !== undefined) return work === null ? null : { lag: sign * work, lagUnit: 'work' };

@@ -255,7 +255,7 @@ export const BAR: Kind<Options, BarSeries> = {
     return read1.map((r, k) => {
       const o = r.spec.options;
       const color = o.colorMap && ((o.colorMap.type === 'ordinal' ? colorScale(o.colorMap) : colorScale(o.colorMap)) as (v: number) => string | undefined);
-      const messages = { ...DEFAULT_BAR_MESSAGES, ...o.messages };
+      const messages = { ...DEFAULT_BAR_MESSAGES, ...ctx.parts?.bar, ...o.messages };
       const log = r.value.scale === 'log';
       // Loops, not Math.min(...values): spreading 100,000 arguments overflows the stack.
       let [min, max, low, high] = [Infinity, -Infinity, Infinity, -Infinity];

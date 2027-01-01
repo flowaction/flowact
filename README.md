@@ -171,6 +171,8 @@ The views work together on one screen. A shift moved in the roster changes its h
 
 Plans come in and go out as [Microsoft Project XML](packages/mspdi/README.md) and [iCalendar](packages/icalendar/README.md) files. Views print and export to [PDF, SVG, and PNG](packages/export/README.md).
 
+Every text the library writes is in English, or in the language of a [language pack](packages/locales/README.md). German, Spanish, French, Japanese, Korean, and Simplified Chinese come with it.
+
 ### Basic UI
 
 ```tsx
@@ -210,7 +212,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 0.8.0. A minor version may change the API until 1.0.0. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
+Version 1.0.0. The API is stable: only a major version breaks it. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

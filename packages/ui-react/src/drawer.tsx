@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { DrawerProps } from '@flowact/ui';
 import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
 import { createDrawerController, Drawer as DrawerRoot, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
@@ -36,13 +37,14 @@ export const Drawer = /* @__PURE__ */ takesRef(function Drawer({
   modal,
   initialFocus,
   finalFocus,
-  messages,
+  messages: said,
   open,
   defaultOpen,
   onOpenChange,
   className,
   ...rest
 }: DrawerProps & Slots) {
+  const messages = useMessages('drawer', said);
   const [controller] = useState(createDrawerController);
   const close = () => void controller.close();
   const root = { open, defaultOpen, side: side ?? 'bottom', snapPoints: snapPoints && [...snapPoints], snapPoint, defaultSnapPoint, modalAbove, modal, closeOnOutsidePress, dismissible, controller };

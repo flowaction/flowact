@@ -595,6 +595,7 @@ export interface PlotOptions<R> {
     readonly label?: string;
     readonly locale?: string;
     readonly messages?: Partial<PlotMessages>;
+    readonly partMessages?: PlotPartMessages;
     readonly icons?: IconMap;
     readonly loading?: boolean;
     readonly legend?: boolean | PlotLegend;
@@ -628,6 +629,27 @@ export interface PlotPaint {
     readonly strokeWidth?: number;
     readonly dash?: readonly number[];
     readonly opacity?: number;
+}
+
+export interface PlotPartMessages {
+    readonly bar?: Partial<BarMessages> | undefined;
+    readonly boxPlot?: Partial<BoxPlotMessages> | undefined;
+    readonly bullet?: Partial<BulletMessages> | undefined;
+    readonly candlestick?: Partial<CandlestickMessages> | undefined;
+    readonly errorBars?: Partial<ErrorBarMessages> | undefined;
+    readonly funnel?: Partial<FunnelMessages> | undefined;
+    readonly gauge?: Partial<GaugeMessages> | undefined;
+    readonly heatmap?: Partial<HeatmapMessages> | undefined;
+    readonly line?: Partial<LineMessages> | undefined;
+    readonly pie?: Partial<PieMessages> | undefined;
+    readonly radar?: Partial<RadarMessages> | undefined;
+    readonly radial?: Partial<RadialMessages> | undefined;
+    readonly rangeArea?: Partial<RangeAreaMessages> | undefined;
+    readonly sankey?: Partial<SankeyMessages> | undefined;
+    readonly scatter?: Partial<ScatterMessages> | undefined;
+    readonly toolbar?: Partial<ToolbarMessages> | undefined;
+    readonly treemap?: Partial<TreemapMessages> | undefined;
+    readonly waterfall?: Partial<WaterfallMessages> | undefined;
 }
 
 export interface PlotRange {

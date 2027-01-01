@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { SortableItem, SortableListProps } from '@flowact/ui';
   import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { onMount, type Snippet, untrack } from 'svelte';
 
-  let { items = $bindable(), label, disabled, messages, onChange, children, class: extra, ...rest }: SortableListProps & { onChange?: (items: SortableItem[]) => void; children?: Snippet<[item: SortableItem, index: number]>; class?: string } & Record<string, unknown> = $props();
+  let { items = $bindable(), label, disabled, messages: said, onChange, children, class: extra, ...rest }: SortableListProps & { onChange?: (items: SortableItem[]) => void; children?: Snippet<[item: SortableItem, index: number]>; class?: string } & Record<string, unknown> = $props();
+  const messages = $derived.by(useMessages('sortableList', () => said));
   let root: HTMLDivElement;
   let handle: SortableHandle | undefined;
   const state = () =>

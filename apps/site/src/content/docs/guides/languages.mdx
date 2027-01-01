@@ -1,0 +1,112 @@
+---
+title: Languages
+description: Show every text the kit writes in the language of your app, for the whole page or a part of it, and change a text of your own.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../../../site.config.mjs';
+import languages from '../../../../examples/guides/languages.ts?raw';
+
+The views and the basic UI write some texts by themselves: the items of a menu, the name of a bar for a screen reader,
+the reason an edit was refused. They are in English. A language pack replaces all of them at once.
+
+| Language | Import | Checked by a native reader |
+| --- | --- | --- |
+| English | Nothing, it is the default. For an English part of a page in another language: `flowact/locales/en` | The texts the others are made from |
+| German | `flowact/locales/de` | No |
+| Spanish | `flowact/locales/es` | No |
+| French | `flowact/locales/fr` | No |
+| Japanese | `flowact/locales/ja` | No |
+| Korean | `flowact/locales/ko` | No |
+| Simplified Chinese | `flowact/locales/zh-CN` | No |
+
+The project translates the texts itself. Where the last column says no, nobody who reads the language natively has
+checked them yet. Change a text that is wrong for your app with `messages`, and report it.
+
+## One language for the app
+
+Put `Language` around the app, or around a part of it. Everything in it takes its texts and the locale of its dates and
+numbers from the pack, popups included.
+
+React, in a file with `'use client'` when you use server components, because a pack holds functions:
+
+```tsx
+import { Language } from 'flowact/react';
+import { ko } from 'flowact/locales/ko';
+
+<Language pack={ko}><App /></Language>
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Language } from 'flowact/vue';
+import { ko } from 'flowact/locales/ko';
+</script>
+
+<template>
+  <Language :pack="ko"><App /></Language>
+</template>
+```
+
+Svelte:
+
+```svelte
+<script lang="ts">
+  import { Language } from 'flowact/svelte';
+  import { ko } from 'flowact/locales/ko';
+</script>
+
+<Language pack={ko}><App /></Language>
+```
+
+Angular, as a directive on an element, with `ko` a field of the component:
+
+```html
+<div fsLanguage [pack]="ko"><app-main /></div>
+```
+
+An app that imports no pack downloads none. To load the language a user chose, import the pack on demand and pass it
+when it is there.
+
+`Language` sets `lang` on its own element. Popups are drawn at the end of the page, so set `lang` on `<html>` as well.
+
+## Change one text
+
+A `messages` given to a component wins over the pack, key by key, and the rest stays in the language. So does a
+`locale`.
+
+```tsx
+<Language pack={ko}>
+  <Select items={items} messages={{ placeholder: 'Choose a status' }} />
+</Language>
+```
+
+To change a text everywhere, pass a pack of your own: `{ ...ko, select: { ...ko.select, placeholder: '...' } }`. A set or
+a text that a pack leaves out is in English, so a pack of your own can start small. Type it as `LanguageTexts` from
+`flowact/locales`: a minor release may add a text, and that type does not ask for it.
+
+## Plain JavaScript
+
+Give each view its texts as options, and `locale: ko.locale` for its dates and numbers.
+
+| View | Options |
+| --- | --- |
+| Grid, Scheduler, Kanban, Timeline view | `messages` with the set of its name (`ko.grid`), and `timeEditorMessages: ko.timeEditor` |
+| Gantt | `messages: ko.gantt`, `timeEditorMessages: ko.timeEditor`, and `gridMessages: ko.grid` for its table |
+| Graph, Chart | `messages` with the set of its name |
+| Plot | `messages: ko.plot`, and `partMessages: ko.plotParts` for its series |
+
+<Code code={languages} lang="ts" title="languages.ts" />
+
+Functions your app calls itself, such as `pert` and `wbsColumn`, are outside `Language` in a framework too. Give them
+their `messages` or `header`.
+
+## What stays yours
+
+Your records, labels, and column headers are shown as you give them. Dates and numbers come from the browser's `Intl`
+in the `locale`, which the pack sets and you can replace. One number does not follow it: a duration with decimals, such as
+`1.5d`, is written with a point in every language. It is read with a point or a comma.
+
+<a href={href('/reference/locales/')}>Every rule, and how to add a language</a>.

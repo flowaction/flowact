@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { CLASS, type CopyButtonProps, type CopyState } from '@flowact/ui';
 import { COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { announce } from '@ui-sdk/core';
@@ -9,7 +10,8 @@ import { useAdopt } from './part.tsx';
 
 type Native = Omit<ComponentPropsWithRef<'button'>, keyof CopyButtonProps | 'children' | 'onCopy' | 'type'>;
 
-export const CopyButton = /* @__PURE__ */ takesRef(function CopyButton({ value, variant, size, disabled, showLabel, messages, onCopy, className, onClick, ref, ...rest }: CopyButtonProps & { /** False where the browser refused. */ onCopy?: (done: boolean) => void } & Native) {
+export const CopyButton = /* @__PURE__ */ takesRef(function CopyButton({ value, variant, size, disabled, showLabel, messages: said, onCopy, className, onClick, ref, ...rest }: CopyButtonProps & { /** False where the browser refused. */ onCopy?: (done: boolean) => void } & Native) {
+  const messages = useMessages('copyButton', said);
   const [state, draw] = useState<CopyState>('idle');
   const latest = useRef({ value, messages, onCopy });
   useEffect(() => {

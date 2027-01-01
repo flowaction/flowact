@@ -27,6 +27,7 @@ import {
 } from '@flowact/grid';
 import { createElement, useImperativeHandle, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
+import { useInLanguage } from './language.tsx';
 import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
@@ -134,7 +135,8 @@ export function cellColumns<R>(columns: readonly GridColumn<R>[], portals: Porta
   });
 }
 
-export const Grid = /* @__PURE__ */ takesRef(function Grid<R>(props: GridProps<R>): ReactNode {
+export const Grid = /* @__PURE__ */ takesRef(function Grid<R>(asked: GridProps<R>): ReactNode {
+  const props = useInLanguage('grid', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GridEngine<R> | null>(null);
   const latest = useRef(props);
@@ -222,7 +224,8 @@ const PANEL_CREATE = keysOf(PIVOT_PANEL, 'recreate');
  * so the panel and its focus survive them; pass the grid the same `pivot` and `columnState`, and pass back what
  * `onPivotChange` and `onColumnStateChange` give.
  */
-export const PivotPanel = /* @__PURE__ */ takesRef(function PivotPanel<R>(props: PivotPanelProps<R>): ReactNode {
+export const PivotPanel = /* @__PURE__ */ takesRef(function PivotPanel<R>(asked: PivotPanelProps<R>): ReactNode {
+  const props = useInLanguage('pivotPanel', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<PivotPanelEngine<R> | null>(null);
   const latest = useRef(props);
@@ -274,7 +277,8 @@ const FILTER_CREATE = keysOf(FILTER_PANEL, 'recreate');
  * its focus survive them; put what `onWhereChange` gives into the grid's column state as `where`, and read `where`
  * back from the grid's state, which drops a tree it cannot apply.
  */
-export const FilterPanel = /* @__PURE__ */ takesRef(function FilterPanel<R>(props: FilterPanelProps<R>): ReactNode {
+export const FilterPanel = /* @__PURE__ */ takesRef(function FilterPanel<R>(asked: FilterPanelProps<R>): ReactNode {
+  const props = useInLanguage('filterPanel', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<FilterPanelEngine<R> | null>(null);
   const latest = useRef(props);

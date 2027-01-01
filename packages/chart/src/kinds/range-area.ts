@@ -47,7 +47,7 @@ const RANGE_AREA: Kind<RangeAreaOptions<Row>, RangeSeries> = {
     return specs.map((spec, k): RangeSeries => {
       const line = lines[k]!;
       const lows = Float64Array.from(line.rows, (r) => (r < 0 ? Number.NaN : (ends(spec, rows[r] as Row, r)?.[0] ?? Number.NaN)));
-      return { spec, line: { ...line, bases: lows, ranged: true }, lows, highs: line.values, messages: { ...DEFAULT_RANGE_AREA_MESSAGES, ...spec.options.messages }, plot: ctx.messages };
+      return { spec, line: { ...line, bases: lows, ranged: true }, lows, highs: line.values, messages: { ...DEFAULT_RANGE_AREA_MESSAGES, ...ctx.parts?.rangeArea, ...spec.options.messages }, plot: ctx.messages };
     });
   },
   extent(s, dir) {

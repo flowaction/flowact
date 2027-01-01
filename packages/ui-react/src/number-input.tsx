@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useMessages } from '@flowact/react/language';
 import { mountChevron, type NumberInputProps } from '@flowact/ui';
 import { inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { pageLocale } from '@ui-sdk/core';
@@ -20,7 +21,9 @@ type Native = Omit<ComponentPropsWithRef<'input'>, keyof NumberInputProps | keyo
 const CSS = [NUMBER_INPUT_CSS];
 
 /** `className` goes to the box, every other native attribute to the text input. */
-export const NumberInput = /* @__PURE__ */ takesRef(function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages, className, ref, ...rest }: NumberInputProps & Changes & Native) {
+export const NumberInput = /* @__PURE__ */ takesRef(function NumberInput({ value, defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale: region, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages: said, className, ref, ...rest }: NumberInputProps & Changes & Native) {
+  const messages = useMessages('numberInput', said);
+  const locale = useLocale(region);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => submitFilled(root.current as HTMLElement), []);
   const sides = stepper === 'sides';

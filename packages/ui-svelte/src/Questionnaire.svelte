@@ -1,11 +1,13 @@
 <script lang="ts">
   import { CLASS, type QuestionnaireProps } from '@flowact/ui';
   import { adoptWith, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type QuestionnaireHandle } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { onMount, untrack } from 'svelte';
   import type { HTMLFormAttributes } from 'svelte/elements';
   import { ownValue } from './given.ts';
 
-  let { questions, layout, value = $bindable(), defaultValue, onChange, step = $bindable(), defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages, class: extra, ...rest }: QuestionnaireProps & { class?: string } & Omit<HTMLFormAttributes, 'class' | 'children'> = $props();
+  let { questions, layout, value = $bindable(), defaultValue, onChange, step = $bindable(), defaultStep, onStepChange, errors, shortcuts, disabled, loading, onSubmit, messages: said, class: extra, ...rest }: QuestionnaireProps & { class?: string } & Omit<HTMLFormAttributes, 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('questionnaire', () => said));
   const id = $props.id();
   const steps = ownValue(() => step);
   const answered: QuestionnaireProps['onChange'] = (next) => {

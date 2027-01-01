@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type TraceMessages, type TraceState } from '@flowact/ui';
 import { mountTraceMark, traceOpen, traceStepClass, traceWord } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -44,11 +45,12 @@ export class TraceStep {
   readonly defaultOpen = input(undefined, { transform: maybe });
   readonly autoOpen = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<TraceMessages>>();
+  protected readonly told = useMessages('trace', () => this.messages());
   readonly openChange = output<boolean>();
   protected readonly detail = contentChild(TraceDetail, { descendants: false });
   private readonly chosen = signal<boolean | undefined>(undefined);
   protected readonly shown = computed(() => traceOpen({ open: this.open(), defaultOpen: this.defaultOpen(), autoOpen: this.autoOpen(), state: this.state() }, this.chosen()));
-  protected readonly word = computed(() => traceWord({ state: this.state(), messages: this.messages() }));
+  protected readonly word = computed(() => traceWord({ state: this.state(), messages: this.told() }));
   protected readonly mark = computed(() => mountTraceMark(this.state(), this.icon()));
   protected readonly css = computed(() => traceStepClass(this.state()));
   protected readonly chevron = mountChevron;

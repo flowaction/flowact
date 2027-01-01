@@ -12,6 +12,7 @@
 import { createPlot, type Plot as PlotEngine, type PlotItem, type PlotLegend, type PlotLegendClick, type PlotOptions, type TooltipContext } from '@flowact/chart';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate } from './templates.ts';
+import { useInLanguage } from './in-language.ts';
 import { PLOT, defined, keysOf, picked } from './options.ts';
 
 /** What an `fsPlotTooltip` template gets: the tooltip's context as the implicit `let-tip`, and its members by name. */
@@ -45,6 +46,8 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() locale?: string | undefined;
   /** Replaces some or all of `DEFAULT_PLOT_MESSAGES`. A change recreates the plot. */
   @Input() messages?: PlotOptions<R>['messages'];
+  /** Texts of the series kinds and the toolbar, under the `messages` each of them has itself. A change recreates the plot. */
+  @Input() partMessages?: PlotOptions<R>['partMessages'];
   @Input() icons?: PlotOptions<R>['icons'];
   @Input() loading?: boolean | undefined;
   @Input() legend?: boolean | PlotLegend | undefined;
@@ -93,6 +96,11 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('plot', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.make();
+  });
   private readonly appRef = inject(ApplicationRef);
   private tip: ReturnType<typeof mountTemplate<PlotTooltipContext>> | undefined;
 
@@ -122,7 +130,7 @@ export class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     const el = this.host.ownerDocument.createElement('div');
     const template = this.tooltipTemplate?.template;
     this.engine = createPlot<R>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       overlay: (layout) => this.overlay?.(layout) ?? [],
       onHiddenChange: (hidden) => this.hiddenChange.emit(hidden),
       ...(this.legendClick.observed && { onLegendClick: (item: PlotLegendClick) => this.legendClick.emit(item) }),

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountCheck, type StepItem as Item, type StepperProps } from '@flowact/ui';
 import { buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/react/stepper';
@@ -15,7 +16,8 @@ type Native<P> = Omit<ComponentPropsWithRef<'div'>, keyof P | 'defaultValue'> & 
 const Kept = createContext(false);
 
 /** The row of steps from `items`, and a `StepPanel` for each as its children. */
-export const Stepper = /* @__PURE__ */ takesRef(function Stepper({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>) {
+export const Stepper = /* @__PURE__ */ takesRef(function Stepper({ items, label, value, defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages: said, className, ref, children, ...rest }: StepperProps<ReactNode> & Native<StepperProps>) {
+  const messages = useMessages('stepper', said);
   const texts = { ...STEPPER_MESSAGES, ...messages };
   const cls = stepperClass({ ...(orientation && { orientation }), ...(labelPlacement && { labelPlacement }) });
   return (

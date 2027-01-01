@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { StepperProps } from '@flowact/ui';
   import { adoptWith, buttonLook, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Stepper, StepperDescription, StepperItem, StepperList, StepperNext, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/svelte/stepper';
   import { setContext, type Component, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import StepMark from './StepMark.svelte';
 
   // The row of steps from `items`, and a `StepPanel` for each as its children.
-  let { items, label, value = $bindable(), defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages, class: extra, children: panels, ...rest }: StepperProps<string | Component> & { children?: Snippet; class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof StepperProps | 'class' | 'children'> = $props();
+  let { items, label, value = $bindable(), defaultValue, onChange, orientation, linear, clickable, loop, size, labelPlacement, controls, keepMounted, messages: said, class: extra, children: panels, ...rest }: StepperProps<string | Component> & { children?: Snippet; class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof StepperProps | 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('stepper', () => said));
   const texts = $derived({ ...STEPPER_MESSAGES, ...messages });
   const cls = $derived(stepperClass({ ...(orientation && { orientation }), ...(labelPlacement && { labelPlacement }) }));
   setContext('fs-stepper', () => keepMounted === true);

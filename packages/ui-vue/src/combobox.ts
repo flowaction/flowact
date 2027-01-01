@@ -1,5 +1,6 @@
 import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxOneProps, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron } from '@flowact/ui';
 import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
@@ -27,7 +28,8 @@ export const Combobox = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { ...SHARED, query: { type: String, default: undefined }, filter: any, status: String, onCreate: Function, freeText: flag, maxSelected: Number, keepQuery: flag },
   emits: ['update:modelValue', 'update:open', 'update:query', 'search', 'loadMore'],
-  setup(raw, { emit, attrs }) {
+  setup(asked, { emit, attrs }) {
+    const raw = useInLanguage('combobox', asked);
     const props = raw as unknown as Omit<ComboboxManyProps, 'value' | 'multiple'> & { modelValue?: unknown; multiple?: boolean };
     const root = ref<HTMLElement>();
     let unmount = () => {};

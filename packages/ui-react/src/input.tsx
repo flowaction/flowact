@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { InputClearProps, InputGroupProps, InputProps, PasswordInputProps, TextareaProps } from '@flowact/ui';
 import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
 import { Input as LibInput, InputClear as LibClear, InputGroup as LibGroup } from '@ui-sdk/react/input';
@@ -52,7 +53,8 @@ export const InputGroup = /* @__PURE__ */ takesRef(function InputGroup({ size, c
   return <LibGroup role="group" {...(rest as object)} {...inputAttrs({ size })} className={join(INPUT_CLASS.group, className)} ref={useAdopt(GROUP, ref as never)} />;
 });
 
-export const InputClear = /* @__PURE__ */ takesRef(function InputClear({ messages, className, ...rest }: InputClearProps & Native<'button', InputClearProps>) {
+export const InputClear = /* @__PURE__ */ takesRef(function InputClear({ messages: said, className, ...rest }: InputClearProps & Native<'button', InputClearProps>) {
+  const messages = useMessages('inputClear', said);
   return (
     <LibClear aria-label={messages?.clear ?? INPUT_CLEAR_MESSAGES.clear} {...(rest as object)} {...INNER_BUTTON} className={join(INPUT_CLASS.button, className)}>
       <span className="fs-select-chev" ref={mountClear} />
@@ -60,7 +62,8 @@ export const InputClear = /* @__PURE__ */ takesRef(function InputClear({ message
   );
 });
 
-export const PasswordInput = /* @__PURE__ */ takesRef(function PasswordInput({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages, className, ref, ...rest }: PasswordInputProps & Changes & { onVisibleChange?: (visible: boolean) => void } & Native<'input', PasswordInputProps>) {
+export const PasswordInput = /* @__PURE__ */ takesRef(function PasswordInput({ size, invalid, value, defaultValue, onChange, visible, defaultVisible, onVisibleChange, name, autoComplete, required, disabled, readOnly, messages: said, className, ref, ...rest }: PasswordInputProps & Changes & { onVisibleChange?: (visible: boolean) => void } & Native<'input', PasswordInputProps>) {
+  const messages = useMessages('passwordInput', said);
   return (
     <LibPassword
       {...given({ value, defaultValue, visible, defaultVisible, name, required, disabled, readOnly })}

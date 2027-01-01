@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, FieldSize, InputClearMessages, PasswordInputMessages, PasswordInputProps, TextareaProps } from '@flowact/ui';
 import { adoptWith, fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, Directive, effect, inject, input, numberAttribute, output, signal } from '@angular/core';
@@ -104,10 +105,11 @@ export class InputGroup {
 })
 export class InputClear {
   readonly messages = input<Partial<InputClearMessages>>();
+  protected readonly told = useMessages('inputClear', () => this.messages());
   protected readonly cross = mountClear;
 
   constructor() {
-    drawAttrs(() => ({ 'aria-label': this.messages()?.clear ?? INPUT_CLEAR_MESSAGES.clear }));
+    drawAttrs(() => ({ 'aria-label': this.told()?.clear ?? INPUT_CLEAR_MESSAGES.clear }));
   }
 }
 
@@ -132,7 +134,7 @@ export class InputClear {
     [readOnly]="readOnly()"
   >
     <input uiPasswordInputControl [class]="css.bare" [fsAttrs]="attrs()" />
-    <button uiPasswordInputToggle type="button" [class]="css.button" [fsAttrs]="button" [attr.aria-label]="messages()?.show ?? show"><span class="fs-select-chev" [fsMount]="eye"></span></button>
+    <button uiPasswordInputToggle type="button" [class]="css.button" [fsAttrs]="button" [attr.aria-label]="told()?.show ?? show"><span class="fs-select-chev" [fsMount]="eye"></span></button>
   </div>`,
   host: { '[style.display]': `'contents'` },
 })
@@ -152,6 +154,7 @@ export class PasswordInput extends FormValue {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readOnly = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<PasswordInputMessages>>();
+  protected readonly told = useMessages('passwordInput', () => this.messages());
   protected readonly now = this.filled(this.value, () => '');
   /** Template only. */
   protected readonly css: Readonly<Record<string, string>> = INPUT_CLASS;

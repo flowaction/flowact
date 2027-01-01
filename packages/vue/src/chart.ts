@@ -6,6 +6,7 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { useInLanguage } from './language.ts';
 import { CHART, defined, given, keep, keysOf, live as liveOf } from './options.ts';
 import type { AnyRecord } from './teleports.ts';
 
@@ -41,7 +42,8 @@ export const Chart = /* @__PURE__ */ defineComponent({
     press: (_: Parameters<NonNullable<Options['onPress']>>[0]) => true,
     menu: (_: Parameters<NonNullable<Options['onMenu']>>[0]) => true,
   },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('chart', asked);
     // Read in setup, where Vue knows the instance; its vnode props hold the parent's listeners at each create.
     const instance = getCurrentInstance();
     const host = ref<HTMLElement | null>(null);

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { mountChevron, type MenuItemContent, type SplitButtonProps } from '@flowact/ui';
   import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Button from './Button.svelte';
@@ -11,7 +12,7 @@
     items,
     onSelect,
     menuDisabled,
-    messages,
+    messages: said,
     side,
     align,
     sideOffset,
@@ -23,6 +24,7 @@
     class: extra,
     ...button
   }: SplitButtonProps & { onPress?: () => void; children: Snippet; item?: Snippet<[MenuItemContent]>; class?: string } & Omit<HTMLButtonAttributes, keyof SplitButtonProps | 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('splitButton', () => said));
   const look = $derived(given({ variant: button.variant, size: button.size, tone: button.tone }));
   const off = $derived(button.disabled === true || button.loading === true || menuDisabled === true);
 </script>

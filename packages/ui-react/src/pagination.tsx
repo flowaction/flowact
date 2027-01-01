@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { PaginationProps } from '@flowact/ui';
 import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
 import { Pagination as Root, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/react/pagination';
@@ -14,7 +15,8 @@ interface Slots {
   linkAs?: ElementType;
 }
 
-export function Pagination({ page, defaultPage, onPageChange, total, pageSize, pageCount, siblings, boundaries, showEnds, iconOnly, getHref, onNavigate, linkAs, size, disabled, messages, className, ...native }: PaginationProps & Slots & { onPageChange?: (page: number) => void } & Native) {
+export function Pagination({ page, defaultPage, onPageChange, total, pageSize, pageCount, siblings, boundaries, showEnds, iconOnly, getHref, onNavigate, linkAs, size, disabled, messages: said, className, ...native }: PaginationProps & Slots & { onPageChange?: (page: number) => void } & Native) {
+  const messages = useMessages('pagination', said);
   const texts = { ...PAGINATION_MESSAGES, ...messages };
   const count = pageCountOf({ ...(pageCount !== undefined && { pageCount }), ...(total !== undefined && { total }), ...(pageSize !== undefined && { pageSize }) });
   const step = (icon: boolean) => ({ ...pageLook(size, icon), className: icon ? PAGE_CLASS : `${PAGE_CLASS} fs-page-step` });

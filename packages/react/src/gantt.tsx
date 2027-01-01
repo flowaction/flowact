@@ -14,6 +14,7 @@ import { createGantt, type BarContentContext, type BarContentFactory, type Gantt
 import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { cellColumns, type GridColumn } from './grid.tsx';
+import { useInLanguage } from './language.tsx';
 import { GANTT, given, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
@@ -38,7 +39,8 @@ const CREATE = keysOf(GANTT, 'recreate');
 const LIVE = keysOf(GANTT, 'live');
 const UPDATE = keysOf(GANTT, 'update');
 
-export const Gantt = /* @__PURE__ */ takesRef(function Gantt<R>(props: GanttProps<R>): ReactNode {
+export const Gantt = /* @__PURE__ */ takesRef(function Gantt<R>(asked: GanttProps<R>): ReactNode {
+  const props = useInLanguage('gantt', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GanttEngine<R> | null>(null);
   const latest = useRef(props);

@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next in `flowact`, by release. Releases come in this order. A feature may still move from one to another, and there are no dates. What has shipped is in the [changelog](../CHANGELOG.md).
+What comes next in `flowact`, in this order. There are no dates. What has shipped is in the [changelog](../CHANGELOG.md).
 
 Every feature below arrives the same way as the ones you have:
 
@@ -9,24 +9,14 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 1.0: a stable API
-
-1.0 comes when all of these hold:
-
-- The Grid features of 0.3 work in every framework and in Chrome, Firefox, and Safari.
-- No row of the [accessibility report](accessibility-conformance.md) that a test can settle is left as Not Evaluated.
-- At least one minor release has gone out without a breaking change.
-
-[Compatibility and versioning](compatibility.md) says what a version change means before and after 1.0.
-
 ## After 1.0
 
-In this order:
-
-- **Your own content in a graph node.** Today a node shows text. A node will hold what your app draws in it.
+- **Dates and people side by side.** A scheduler view whose columns are the days of a week and the people of each day, in either order.
+- **More editing in a graph.** Copy, paste, and delete nodes, undo by key, and move one end of a link to another node.
+- **Copy and paste in the Gantt.** Tasks come with the tasks under them and the links between them.
 - **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
 - **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
-- **An example with a rich text editor.** It connects an editor you choose to a form and a grid. The kit brings no editor of its own.
+- **Your own controls in a form field.** A documented way to connect an editor or another control, with its label, help, and error, and an example with a rich text editor. The kit brings no editor of its own.
 
 ## Have a say
 

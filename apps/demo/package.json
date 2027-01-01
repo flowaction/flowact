@@ -28,6 +28,7 @@
     "@flowact/grid": "workspace:*",
     "@flowact/icalendar": "workspace:*",
     "@flowact/kanban": "workspace:*",
+    "@flowact/locales": "workspace:*",
     "@flowact/mspdi": "workspace:*",
     "@flowact/react": "workspace:*",
     "@flowact/recurrence": "workspace:*",

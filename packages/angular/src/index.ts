@@ -6,6 +6,7 @@ export type { GridCellContext, GridDetailContext, GridEditor } from './grid.ts';
 export { FilterPanel, Grid, GridCell, GridDetail, PivotPanel } from './grid.ts';
 export type { KanbanCardContext } from './kanban.ts';
 export { Kanban, KanbanCard } from './kanban.ts';
+export { Language } from './language.ts';
 export type { PlotTooltipContext } from './plot.ts';
 export { Plot, PlotTooltip } from './plot.ts';
 export type { SchedulerEventContext, SchedulerResourceTemplateContext, SchedulerTooltipTemplateContext } from './scheduler.ts';

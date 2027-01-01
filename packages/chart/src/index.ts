@@ -28,6 +28,7 @@ export type { PlotLayout } from './plot/layout.ts';
 export type { PolarAxis, RadiusAxis, RotationAxis } from './plot/polar.ts';
 export type { AxisScaleType, CartesianOptions, Category, Field, PathData, PlotMark, PlotPaint, PlotText, PolarOptions, Series, SeriesOptions } from './plot/draw.ts';
 export type { PlotMessages } from './plot/messages.ts';
+export type { PlotPartMessages } from './plot/part-messages.ts';
 export { DEFAULT_PLOT_MESSAGES } from './plot/messages.ts';
 export type { PlotReference, ReferenceAreaOptions, ReferenceLabelAt, ReferenceLineOptions, ReferencePointOptions } from './plot/reference.ts';
 export { referenceArea, referenceLine, referencePoint } from './plot/reference.ts';

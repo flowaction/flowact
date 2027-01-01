@@ -1,5 +1,6 @@
 import { mountCheck, type TreeViewItem as Item, type TreeViewMessages, type TreeViewProps } from '@flowact/ui';
 import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, safeHref } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/vue/tree';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref as box, type VNode } from 'vue';
 import { type IconSource, itemIcon, ref } from './item-icon.ts';
@@ -58,7 +59,8 @@ export const TreeView = /* @__PURE__ */ defineComponent({
     /** A press or Enter, also on a link: call `event.preventDefault()` and hand the address to a router. */
     action: (_value: string, _event: Event | undefined) => true,
   },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('treeView', asked);
     const controller = createTreeController();
     const root = box<{ $el: HTMLElement }>();
     let stop = () => {};

@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { FloatingPanelMessages, FloatingPlace } from '@flowact/ui';
 import { createFloating, DIALOG_CLASS } from '@flowact/ui/internal';
 import { booleanAttribute, Component, input, output, type Signal, viewChild } from '@angular/core';
@@ -26,6 +27,7 @@ export class FloatingPanel extends Window {
   override readonly modal = input(false, { transform: booleanAttribute });
   override readonly closeOnOutsidePress = input<boolean | undefined, unknown>(false, { transform: maybe });
   override readonly messages = input<Partial<FloatingPanelMessages>>();
+  protected override readonly told = useMessages('floatingPanel', () => this.messages());
   /** @internal */
   readonly root: Signal<unknown> = viewChild(DialogRoot);
   protected override readonly tools: ((el: HTMLElement) => () => void) | undefined = createFloating(() => ({
@@ -34,7 +36,7 @@ export class FloatingPanel extends Window {
     resizable: this.resizable(),
     minWidth: this.minWidth(),
     minHeight: this.minHeight(),
-    messages: this.messages(),
+    messages: this.told(),
   })).mount;
   protected look(): string {
     return DIALOG_CLASS.dialog;

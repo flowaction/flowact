@@ -1,3 +1,4 @@
+import { type SetKey, useLocale, useMessages } from '@flowact/angular/in-language';
 import type { Attrs, DateMessages, DateValue, PickerPreset } from '@flowact/ui';
 import { mountCalendar, mountDatePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, DestroyRef, Directive, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
@@ -27,6 +28,8 @@ export abstract class PickerField<Value extends DateValue, Messages> extends For
     super();
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const reported = signal(0);
+    const region = useLocale(() => this.locale());
+    const told = useMessages(() => this.set(), () => this.messages() as object | undefined);
     let handle: DateHandle | undefined;
     const state = (): DateState => ({
       ...(given({
@@ -35,8 +38,8 @@ export abstract class PickerField<Value extends DateValue, Messages> extends For
         min: this.min(),
         max: this.max(),
         name: this.name(),
-        locale: this.locale(),
-        messages: this.messages(),
+        locale: region(),
+        messages: told() as DateState['messages'],
       }) as DateState),
       ...this.more(),
       disabled: this.disabled(),
@@ -58,6 +61,8 @@ export abstract class PickerField<Value extends DateValue, Messages> extends For
     inject(DestroyRef).onDestroy(() => handle?.destroy());
   }
 
+  /** The set of a language its texts are in. */
+  protected abstract set(): SetKey;
   protected abstract mount(root: HTMLElement, state: DateState): DateHandle;
   protected abstract more(): DateState;
 }
@@ -74,6 +79,10 @@ abstract class DateField extends PickerField<NonNullable<DateValue>, DateMessage
   readonly weekStart = input<number>();
   readonly weekNumbers = input(false, { transform: booleanAttribute });
   readonly months = input<number>();
+
+  protected set(): SetKey {
+    return 'datePicker';
+  }
 
   protected more(): DateState {
     return { ...given({ unit: this.unit(), isDateDisabled: this.isDateDisabled(), endName: this.endName(), weekStart: this.weekStart(), months: this.months() }), range: this.range(), unbroken: this.unbroken(), weekNumbers: this.weekNumbers() };

@@ -1,5 +1,6 @@
 import type { FieldMessages, FieldProps } from '@flowact/ui';
 import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Field as LibField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as LibSet } from '@ui-sdk/vue/field';
 import { Label as LibLabel } from '@ui-sdk/vue/label';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, shallowRef, watch } from 'vue';
@@ -34,7 +35,8 @@ export const Field = /* @__PURE__ */ defineComponent({
     count: Boolean,
     messages: Object as PropType<Partial<FieldMessages>>,
   },
-  setup(props, { slots }) {
+  setup(asked, { slots }) {
+    const props = useInLanguage('field', asked);
     const el = elementOf();
     const found = shallowRef(FIELD_START);
     let mounted: Mounted | undefined;

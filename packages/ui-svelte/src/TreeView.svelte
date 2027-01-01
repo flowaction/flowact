@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TreeViewProps } from '@flowact/ui';
   import { adoptWith, fromTreeValue, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { createTreeController, Tree } from '@ui-sdk/svelte/tree';
   import { untrack, type Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -31,10 +32,11 @@
     size,
     lines,
     name,
-    messages,
+    messages: said,
     class: extra,
     ...rest
   }: TreeViewProps<string | Component> & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof TreeViewProps | 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('treeView', () => said));
   const controller = createTreeController();
   type Value = string | string[] | null | undefined;
 

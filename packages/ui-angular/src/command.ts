@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { buttonAttrs, type Attrs, type CommandEntry, type CommandItem as Item, type CommandMessages, type CommandProps } from '@flowact/ui';
 import { COMMAND_CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -31,6 +32,7 @@ abstract class CommandBase {
   readonly loadMore = output<void>();
   readonly loop = input(true, { transform: booleanAttribute });
   readonly messages = input<Partial<CommandMessages>>();
+  protected readonly told = useMessages('command', () => this.messages());
   /** Draws the label of a row in the app's own way: `<ng-template #row let-item>`. `label` stays what a search finds. */
   readonly itemTemplate = input<ItemTemplate>();
   /** Attributes of the Command itself. */

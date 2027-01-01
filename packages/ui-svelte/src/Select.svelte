@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ariaLabel, CLASS, type Item, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectManyProps } from '@flowact/ui';
   import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Select, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/svelte/select';
   import { onMount } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
@@ -8,8 +9,9 @@
   // The union of index.ts, read as its widest member: the value goes through untouched.
   let {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open = $bindable(), defaultOpen, onOpenChange,
-    multiple, value = $bindable(), defaultValue, onChange, autoComplete, alignItemWithTrigger, messages, maxLabels, class: extra, style, ...rest
+    multiple, value = $bindable(), defaultValue, onChange, autoComplete, alignItemWithTrigger, messages: said, maxLabels, class: extra, style, ...rest
   }: SelectManyProps & Omit<HTMLButtonAttributes, keyof SelectManyProps> = $props();
+  const messages = $derived.by(useMessages('select', () => said));
   const words = $derived({ ...SELECT_MESSAGES, ...messages });
   let root: HTMLElement;
   onMount(() => {

@@ -7,6 +7,7 @@
  */
 import { createGraph, type Graph as GraphEngine, type GraphOptions } from '@flowact/graph';
 import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useInLanguage } from './language.tsx';
 import { GRAPH, keysOf, same } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
@@ -21,7 +22,8 @@ export interface GraphProps<R> extends Omit<GraphOptions<R>, 'node'> {
 
 const CREATE = keysOf(GRAPH, 'recreate');
 
-export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(props: GraphProps<R>): ReactNode {
+export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProps<R>): ReactNode {
+  const props = useInLanguage('graph', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<GraphEngine<R> | null>(null);
   const latest = useRef(props);

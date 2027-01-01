@@ -1,11 +1,13 @@
 <script lang="ts" generics="T">
   import type { CarouselProps } from '@flowact/ui';
   import { adoptWith, ARROW_CLASS, ARROW_LOOK, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Carousel, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/svelte/carousel';
   import type { Snippet } from 'svelte';
 
   // `children` draws one slide from its item and its index.
-  let { items, label, itemLabel, page = $bindable(), defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages, class: extra, children: slide, ...rest }: CarouselProps<T> & { children: Snippet<[T, number]>; class?: string } & Record<string, unknown> = $props();
+  let { items, label, itemLabel, page = $bindable(), defaultPage, onPageChange, perView, step, align, gap, orientation, loop, autoplay, interval, arrows, dots, drag, messages: said, class: extra, children: slide, ...rest }: CarouselProps<T> & { children: Snippet<[T, number]>; class?: string } & Record<string, unknown> = $props();
+  const messages = $derived.by(useMessages('carousel', () => said));
   const texts = $derived({ ...CAROUSEL_MESSAGES, ...messages });
   const row = $derived(carouselRow({ ...(perView !== undefined && { perView }), ...(gap !== undefined && { gap }) }));
   const bound = $derived({ ...(page !== undefined && { page }), ...(defaultPage !== undefined && { defaultPage }) });

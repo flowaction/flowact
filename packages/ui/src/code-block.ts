@@ -1,4 +1,4 @@
-import { COPY_BUTTON_STYLE, type CopyButtonMessages } from './copy-button.ts';
+import { COPY_BUTTON_MESSAGES, COPY_BUTTON_STYLE, type CopyButtonMessages } from './copy-button.ts';
 import type { Attrs, Loose } from './types.ts';
 
 /** A piece of a line, as any highlighter gives it: a class of the app's stylesheet, or a colour. */
@@ -15,6 +15,7 @@ export interface CodeBlockMessages extends CopyButtonMessages {
   /** The name of a block without a title. */
   code: string;
 }
+export const CODE_BLOCK_MESSAGES: CodeBlockMessages = { ...COPY_BUTTON_MESSAGES, code: 'Code' };
 
 export interface CodeBlockProps {
   /** The code as text: what shows, and what the copy button copies. */
@@ -125,7 +126,7 @@ export function codeView(props: Loose<CodeBlockProps>): CodeView {
       tabindex: '0',
       dir: 'ltr',
       role: 'group',
-      'aria-label': props.title ?? props.messages?.code ?? 'Code',
+      'aria-label': props.title ?? props.messages?.code ?? CODE_BLOCK_MESSAGES.code,
       'data-wrap': props.wrap === true || undefined,
       'data-signs': added.size + removed.size > 0 || undefined,
       'data-digits': props.lineNumbers ? String(String(first + last).length) : undefined,

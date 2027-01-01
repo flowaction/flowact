@@ -1,5 +1,6 @@
 import type { ButtonSize, ButtonVariant, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarMessages, SidebarState } from '@flowact/ui';
 import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { matchesShortcut } from '@ui-sdk/core';
 import { type Component, computed, defineComponent, h, inject, type InjectionKey, onBeforeUnmount, onMounted, type PropType, provide, ref as box, useId, type VNodeChild } from 'vue';
 import type { MaybeSlots } from './slots.ts';
@@ -90,7 +91,8 @@ export const Sidebar = /* @__PURE__ */ defineComponent({
   },
   /** `default` stands beside the sidebar. `header` and `footer` stay in place, and `extra` scrolls after the last row. */
   slots: Object as MaybeSlots<{ default: object; header: SidebarState; footer: SidebarState; extra: SidebarState }>,
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('sidebar', asked);
     const id = useId();
     const words = computed(() => ({ ...SIDEBAR_MESSAGES, ...props.messages }));
     const ownOpen = box(props.defaultOpen);

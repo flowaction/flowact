@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { mountCheck, type TagMessages, type Tone } from '@flowact/ui';
 import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
@@ -26,12 +27,13 @@ export class Tag {
   readonly defaultSelected = input<boolean | undefined, boolean | '' | undefined>(undefined, { transform: maybe });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<TagMessages>>();
+  protected readonly told = useMessages('tag', () => this.messages());
   /** Asks the app to take the tag away. */
   readonly remove = output<void>();
   readonly selectedChange = output<boolean>();
   protected readonly css = computed(() => tagClass(this.disabled()));
   protected readonly attrs = computed(() => tagAttrs(given({ tone: this.tone(), variant: this.variant(), size: this.size() })));
-  protected readonly name = computed(() => removeName(this.label(), this.messages()));
+  protected readonly name = computed(() => removeName(this.label(), this.told()));
   protected readonly check: (el: Element) => void = mountCheck;
   protected readonly cross: (el: Element) => void = mountClose;
 

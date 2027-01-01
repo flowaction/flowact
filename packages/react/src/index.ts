@@ -8,6 +8,8 @@ export type { FilterPanelProps, GridColumn, GridEditor, GridEditorProps, GridPro
 export { FilterPanel, Grid, PivotPanel } from './grid.tsx';
 export type { KanbanEditorProps, KanbanProps } from './kanban.tsx';
 export { Kanban } from './kanban.tsx';
+export type { LanguageProps } from './language.tsx';
+export { Language } from './language.tsx';
 export type { PlotProps } from './plot.tsx';
 export { Plot } from './plot.tsx';
 export type { DurationEditorProps, RecurrenceEditorProps, TimeEditorProps, TimeRangeEditorProps, WorkCalendarEditorProps } from './time-editor.tsx';

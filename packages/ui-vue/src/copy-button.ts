@@ -1,5 +1,6 @@
 import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
 import { COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { announce } from '@ui-sdk/core';
 import { defineComponent, h, onBeforeUnmount, type PropType, shallowRef } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
@@ -16,7 +17,8 @@ export const CopyButton = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<CopyButtonMessages>>,
   },
   emits: { copy: (_done: boolean) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('copyButton', asked);
     const state = shallowRef<CopyState>('idle');
     const copier = createCopier(
       () => props,

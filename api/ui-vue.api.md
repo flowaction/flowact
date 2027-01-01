@@ -647,8 +647,8 @@ export declare const CheckboxGroup: import("vue").DefineComponent<import("vue").
     disabled: boolean;
     readOnly: boolean;
     required: boolean;
-    modelValue: readonly string[];
     selectAll: boolean;
+    modelValue: readonly string[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Code: import("./part.ts").PartComponent<object>;
@@ -880,9 +880,9 @@ export declare const ColorPicker: import("vue").DefineComponent<import("vue").Ex
     required: boolean | undefined;
     inline: boolean;
     clearable: boolean;
-    modelValue: string | null;
     alpha: boolean;
     eyeDropper: boolean;
+    modelValue: string | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Column: import("./part.ts").PartComponent<{
@@ -2280,8 +2280,8 @@ export declare const Mention: import("vue").DefineComponent<import("vue").Extrac
     maxRows: NumberConstructor;
     resize: PropType<"none" | "vertical">;
 }>> & Readonly<{
-    "onUpdate:modelValue"?: (_value: string) => any;
     onMention?: (_item: Item) => any;
+    "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
     autoResize: boolean;
@@ -2765,8 +2765,8 @@ export declare const OtpInput: import("vue").DefineComponent<import("vue").Extra
     size: PropType<FieldSize>;
     autoComplete: StringConstructor;
 }>> & Readonly<{
-    "onUpdate:modelValue"?: (_value: string) => any;
     onComplete?: (_value: string) => any;
+    "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
     disabled: boolean | undefined;
@@ -3399,8 +3399,8 @@ export declare const ScrollArea: import("vue").DefineComponent<import("vue").Ext
 }>> & Readonly<{
     onScroll?: (_event: Event) => any;
 }>, {
-    stickToEnd: boolean;
     fade: boolean;
+    stickToEnd: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const SearchInput: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -3678,8 +3678,8 @@ export declare const Sidebar: import("vue").DefineComponent<import("vue").Extrac
     value: string | null;
     open: boolean;
     defaultOpen: boolean;
-    side: "end" | "start";
     loading: boolean;
+    side: "end" | "start";
     shortcut: string | false;
     resizable: boolean;
 }, MaybeSlots<{
@@ -4212,10 +4212,7 @@ export declare const TableOfContents: import("vue").DefineComponent<import("vue"
     headings: StringConstructor;
     items: PropType<readonly ContentsItem[]>;
     offset: NumberConstructor;
-    label: {
-        type: StringConstructor;
-        default: string;
-    };
+    label: StringConstructor;
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
@@ -4225,15 +4222,10 @@ export declare const TableOfContents: import("vue").DefineComponent<import("vue"
     headings: StringConstructor;
     items: PropType<readonly ContentsItem[]>;
     offset: NumberConstructor;
-    label: {
-        type: StringConstructor;
-        default: string;
-    };
+    label: StringConstructor;
 }>> & Readonly<{
     onNavigate?: (_id: string, _event: MouseEvent) => any;
-}>, {
-    label: string;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const TableRow: import("./part.ts").PartComponent<{
     selected?: boolean;
@@ -4656,8 +4648,8 @@ export declare const Toaster: import("vue").DefineComponent<import("vue").Extrac
 }>> & Readonly<{}>, {
     expanded: boolean;
     shortcut: string | false;
-    toaster: ToastApi<ToastContent>;
     limit: number;
+    toaster: ToastApi<ToastContent>;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Toggle: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -5149,8 +5141,8 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     multiple: boolean;
     defaultExpanded: readonly string[];
     lines: boolean;
-    modelValue: readonly string[];
     searchable: boolean;
+    modelValue: readonly string[];
     leavesOnly: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

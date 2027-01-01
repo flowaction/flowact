@@ -2,13 +2,15 @@
 <script lang="ts">
   import { mountChevron, type NavigationMenuItem as Item, type NavigationMenuProps } from '@flowact/ui';
   import { adoptWith, hasPanel, holdsPage, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuItem, NavigationMenuList, NavigationMenuTrigger, NavigationMenuViewport } from '@ui-sdk/svelte/navigation-menu';
   import { setContext, type Component, type Snippet } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';
   import Link from './NavigationMenuLink.svelte';
 
   type Entry = Item<string | Component>;
-  const { items, label, value, onNavigate, orientation = 'horizontal', collapseBelow = 640, openOnHover, delay, closeDelay, align, indicator, messages, panel, class: extra, ...rest }: NavigationMenuProps<string | Component> & { panel?: Snippet<[Entry]>; class?: string } = $props();
+  const { items, label, value, onNavigate, orientation = 'horizontal', collapseBelow = 640, openOnHover, delay, closeDelay, align, indicator, messages: said, panel, class: extra, ...rest }: NavigationMenuProps<string | Component> & { panel?: Snippet<[Entry]>; class?: string } = $props();
+  const messages = $derived.by(useMessages('navigationMenu', () => said));
 
   let narrow = $state(false);
   $effect(() => watchNarrow(collapseBelow, (next) => (narrow = next)));

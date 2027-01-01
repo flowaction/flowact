@@ -1,5 +1,6 @@
 import { mountChevron, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
 import { inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { pageLocale } from '@ui-sdk/core';
 import { parseNumber } from '@ui-sdk/core/number';
 import { NumberInput as LibNumber, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/vue/number-input';
@@ -34,7 +35,8 @@ export const NumberInput = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<NumberInputMessages>>,
   },
   emits: { 'update:modelValue': (_value: number | null) => true, changeEnd: (_value: number | null) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('numberInput', asked);
     useStyle(CSS);
     useMounted(submitFilled);
     return () => {

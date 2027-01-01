@@ -163,7 +163,7 @@ const RADAR: Kind<RadarOptions<Row>, RadarSeries> = {
         group,
         all,
         shape: s.spec.options.shape ?? SHAPES[s.spec.slot % SHAPES.length]!,
-        messages: { ...DEFAULT_RADAR_MESSAGES, ...s.spec.options.messages },
+        messages: { ...DEFAULT_RADAR_MESSAGES, ...ctx.parts?.radar, ...s.spec.options.messages },
         plot: ctx.messages,
       };
       group.push(r);

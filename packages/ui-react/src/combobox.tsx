@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxProps, type Item, type ListEntry, mountCheck, mountChevron } from '@flowact/ui';
 import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import {
@@ -33,8 +34,9 @@ function Option({ item }: { item: Item }) {
 export const Combobox = /* @__PURE__ */ takesRef(function Combobox(props: ComboboxProps & Native) {
   const {
     items, aria, placeholder, size, disabled, readOnly, required, invalid, clearable, name, form, labelFor, open, defaultOpen, onOpenChange,
-    multiple, value, defaultValue, onChange, query, onQueryChange, onSearch, filter, status, onLoadMore, onCreate, freeText, messages, maxSelected, keepQuery, className, style, ...rest
+    multiple, value, defaultValue, onChange, query, onQueryChange, onSearch, filter, status, onLoadMore, onCreate, freeText, messages: said, maxSelected, keepQuery, className, style, ...rest
   } = props as ComboboxManyProps & Native;
+  const messages = useMessages('combobox', said);
   const root = useRef<HTMLSpanElement>(null);
   const latest = useRef(onSearch);
   latest.current = onSearch;

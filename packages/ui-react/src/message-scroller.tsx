@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { MessageScrollerProps } from '@flowact/ui';
 import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted } from '@flowact/ui/internal';
 import { announce } from '@ui-sdk/core';
@@ -10,7 +11,8 @@ import { takesRef } from './compat.ts';
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof MessageScrollerProps> & { [data: `data-${string}`]: unknown };
 
 /** Fills its parent, so give that one a height. */
-export const MessageScroller = /* @__PURE__ */ takesRef(function MessageScroller({ follow, onReachStart, messages, className, children, ref, ...rest }: MessageScrollerProps & Native) {
+export const MessageScroller = /* @__PURE__ */ takesRef(function MessageScroller({ follow, onReachStart, messages: said, className, children, ref, ...rest }: MessageScrollerProps & Native) {
+  const messages = useMessages('messageScroller', said);
   const [controller] = useState(createScrollAreaController);
   const root = useRef<HTMLDivElement | null>(null);
   const mounted = useRef<Mounted>(undefined);

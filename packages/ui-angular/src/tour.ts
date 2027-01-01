@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { Attrs, TourMessages, TourStep } from '@flowact/ui';
 import { closeAttrs, mountClose, mountPopover, mountTour, openDetails, placement, POPOVER_CLASS, TOUR_CLASS, tourStays, tourView } from '@flowact/ui/internal';
 import { afterRenderEffect, Component, computed, input, linkedSignal, numberAttribute, output, signal, untracked } from '@angular/core';
@@ -42,6 +43,7 @@ export class Tour {
   readonly defaultOpen = input<boolean | undefined, unknown>(undefined, { transform: maybe });
   readonly openChange = output<boolean>();
   readonly messages = input<Partial<TourMessages>>();
+  protected readonly told = useMessages('tour', () => this.messages());
   /** Attributes of the popover itself. */
   readonly aria = input<Attrs>({});
   private readonly ownOpen = linkedSignal(() => this.defaultOpen() ?? false);
@@ -49,7 +51,7 @@ export class Tour {
   private readonly handle = signal<ReturnType<typeof mountTour> | undefined>(undefined);
   protected readonly shown = computed(() => (this.open() ?? this.ownOpen()) && this.steps().length > 0);
   /** Template only. Typed wide, so the library's types stay out of the published declarations. */
-  protected readonly view = computed(() => tourView(this.steps(), this.step() ?? this.ownStep(), this.messages()));
+  protected readonly view = computed(() => tourView(this.steps(), this.step() ?? this.ownStep(), this.told()));
   protected readonly place = computed(() => ({ ...placement(given({ side: this.view().step?.side, align: this.view().step?.align, sideOffset: 12 })), anchor: this.view().anchor }));
   protected readonly closing = computed(() => ({ ...closeAttrs(this.view().words), 'data-size': 'xs' }));
   protected readonly css: Readonly<Record<string, string>> = { ...POPOVER_CLASS, ...TOUR_CLASS, popover: `${POPOVER_CLASS.popover} ${TOUR_CLASS.root}` };

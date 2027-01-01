@@ -31,6 +31,7 @@ import {
 } from '@angular/core';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
+import { useInLanguage } from './in-language.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsKanbanCard` template gets: the card's record as the implicit `let-record`, and by name. */
@@ -134,12 +135,17 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('kanban', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
-    else if (this.firstView) writeFirstView(this.host, kanbanFirstView(defined(this, OPTIONS), this.firstView));
+    else if (this.firstView) writeFirstView(this.host, kanbanFirstView(defined(this.filled, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -168,7 +174,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
 
   private create(): void {
     this.engine = createKanban<R>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       ...liveOf(() => this, LIVE),
       ...(this.editor && { editor: dialogEditor<R, CardEditorContext<R>>(this.appRef, this.injector, this.editor) }),
       onSelectionChange: (e) => this.selectionChange.emit(e),

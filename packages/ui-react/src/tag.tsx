@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountCheck, type TagProps } from '@flowact/ui';
 import { mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { Toggle } from '@ui-sdk/react/toggle';
@@ -11,7 +12,8 @@ import { useAdopt } from './part.tsx';
 type Native = Omit<ComponentPropsWithRef<'span'>, keyof TagProps | 'children'> & { [data: `data-${string}`]: unknown };
 
 /** `icon` is SVG path data or trusted markup as text, or an element such as an icon component. */
-export const Tag = /* @__PURE__ */ takesRef(function Tag({ label, icon, tone, variant, size, removable, onRemove, selectable, selected, defaultSelected, onChange, disabled, messages, className, ref, onKeyDown, ...rest }: TagProps<ReactNode> & Native) {
+export const Tag = /* @__PURE__ */ takesRef(function Tag({ label, icon, tone, variant, size, removable, onRemove, selectable, selected, defaultSelected, onChange, disabled, messages: said, className, ref, onKeyDown, ...rest }: TagProps<ReactNode> & Native) {
+  const messages = useMessages('tag', said);
   const cls = tagClass(disabled);
   const remove = () => onRemove?.();
   const text = <span className="fs-tag-text">{label}</span>;

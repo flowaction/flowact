@@ -1,5 +1,6 @@
 import type { AlertDialogMessages, CloseMessages, FocusTarget, OpenChangeDetails, OverlaySize, SheetSide } from '@flowact/ui';
 import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/vue/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/vue/dialog';
 import { defineComponent, h, type PropType } from 'vue';
@@ -69,7 +70,8 @@ export const Dialog = /* @__PURE__ */ defineComponent({
   props: dialogProps,
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true },
   slots: Object as OverlaySlots,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('close', asked);
     const controller = createDialogController();
     return () => drawWindow(props, attrs, slots, controller, (open, details) => emit('update:open', open, details));
   },
@@ -82,7 +84,8 @@ export const Sheet = /* @__PURE__ */ defineComponent({
   props: { ...dialogProps, side: { type: String as PropType<SheetSide>, default: 'end' } },
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true },
   slots: Object as OverlaySlots,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('close', asked);
     const controller = createDialogController();
     return () => drawWindow(props, attrs, slots, controller, (open, details) => emit('update:open', open, details));
   },
@@ -105,7 +108,8 @@ export const AlertDialog = /* @__PURE__ */ defineComponent({
   },
   emits: { 'update:open': (_open: boolean, _details: OpenChangeDetails) => true },
   slots: Object as MaybeSlots<{ trigger: TriggerSlot; default: object; media: object }>,
-  setup(props, { slots, emit, attrs }) {
+  setup(asked, { slots, emit, attrs }) {
+    const props = useInLanguage('alertDialog', asked);
     return () => {
       const words = { ...ALERT_DIALOG_MESSAGES, ...props.messages };
       return h(AlertRoot as never, { open: props.open, defaultOpen: props.defaultOpen, onOpenChange: (open: boolean, details: { reason: string }) => emit('update:open', open, openDetails(details)) }, () => [

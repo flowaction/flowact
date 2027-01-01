@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
 import { INNER_BUTTON, inputAttrs, mountClear, mountPopover, mountSearch, mountTreeSearch, mountTreeSelect, POPOVER_CLASS, TREE_SELECT_CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -35,9 +36,9 @@ import { TreeView, type TreeViewItem } from './tree-view.ts';
     </ng-container>
     <ng-template #all>
         @if (multiple()) {
-          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" selection="none" checkable [checkStrategy]="merges() ? 'leaf' : checkStrategy()" [checked]="current()" (checkedChange)="check($event)" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
+          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" selection="none" checkable [checkStrategy]="merges() ? 'leaf' : checkStrategy()" [checked]="current()" (checkedChange)="check($event)" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="told()" />
         } @else {
-          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" [value]="current()" (valueChange)="choose($event)" (action)="act($event.value)" [expandOnPress]="leavesOnly()" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="messages()" />
+          <fs-tree-view [aria]="{ id: tree }" [items]="found()?.items ?? items()" [label]="words().options" [value]="current()" (valueChange)="choose($event)" (action)="act($event.value)" [expandOnPress]="leavesOnly()" [defaultExpanded]="expanded()" [loadChildren]="loadChildren()" [lines]="lines()" [messages]="told()" />
         }
     </ng-template>
   </div>`,
@@ -61,6 +62,7 @@ export class TreeSelect extends FormControlInputs {
   readonly size = input<FieldSize>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<TreeSelectMessages>>();
+  protected readonly told = useMessages('treeSelect', () => this.messages());
   private readonly now = this.filled(this.value, () => NONE);
   /** Undefined until it changes, so the default shows. */
   private readonly kept = signal<readonly string[] | undefined>(undefined);
@@ -69,11 +71,11 @@ export class TreeSelect extends FormControlInputs {
   protected readonly found = computed(() => (this.searchable() && this.query().trim() !== '' ? treeSearch(this.items(), this.query()) : undefined));
   /** Whether what is checked in the tree has to be put together with what the search hides. */
   protected readonly merges = computed(() => this.found() !== undefined && this.checkStrategy() !== 'independent');
-  protected readonly status = computed(() => treeSearchStatus(this.query(), this.found()?.count ?? 0, this.messages()));
+  protected readonly status = computed(() => treeSearchStatus(this.query(), this.found()?.count ?? 0, this.told()));
   protected readonly keys = mountTreeSearch;
   protected readonly glass = mountSearch;
   protected readonly current = computed<readonly string[]>(() => this.now() ?? this.kept() ?? this.defaultValue());
-  protected readonly words = computed(() => ({ ...TREE_SELECT_MESSAGES, ...this.messages() }));
+  protected readonly words = computed(() => ({ ...TREE_SELECT_MESSAGES, ...this.told() }));
   protected readonly text = computed(() => treeSelectText({ items: this.items(), labelFor: this.labelFor() }, this.current()));
   protected readonly look = computed<Attrs>(() => ({ ...inputAttrs({ size: this.size() }), 'data-readonly': this.readOnly() || undefined }));
   protected readonly attrs = computed<Attrs>(() => ({ placeholder: this.placeholder() ?? this.words().placeholder, ...treeSelectAttrs(this.open(), this.wrong(), this.searchable()), ...this.aria() }));

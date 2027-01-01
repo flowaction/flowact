@@ -1,5 +1,6 @@
 // TableOfContents: reads the headings of a page and says which one the reader is at. The links are plain ones, so the
 // address, the back button and `scroll-behavior` of the page work as they do for any other.
+import { LABEL_MESSAGES } from './labels.ts';
 import { plainPress } from './page.ts';
 import { adoptWith } from './style.ts';
 import type { Attrs } from './types.ts';
@@ -32,7 +33,7 @@ export interface ContentsState {
 export type ContentsOptions = { readonly [K in 'target' | 'headings' | 'items' | 'offset']?: TableOfContentsProps[K] | undefined };
 
 export const CONTENTS_START: ContentsState = { items: [], current: undefined };
-export const CONTENTS_LABEL = 'On this page';
+export const CONTENTS_LABEL = LABEL_MESSAGES.contents;
 export const CONTENTS_CLASS = { root: 'fs-contents', list: 'fs-contents-list', link: 'fs-contents-link' } as const;
 const CSS =
   '.fs-contents{min-width:0;color:var(--fs-muted-fg);font-size:13px;line-height:1.4}.fs-contents-list{display:grid;margin:0;padding:0;border-inline-start:1px solid var(--fs-border);list-style:none}' +

@@ -1,5 +1,6 @@
 'use client';
 
+import { type SetKey, useLocale, useMessages } from '@flowact/react/language';
 import type { CalendarProps, DatePickerProps } from '@flowact/ui';
 import { DATE_PROPS, mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type Ref, useCallback, useEffect, useReducer, useRef } from 'react';
@@ -8,8 +9,12 @@ import { takesRef } from './compat.ts';
 /** `id` and `aria-*` go to the control, the rest to the element around it. */
 export type DateNative = Omit<ComponentPropsWithRef<'div'>, (typeof DATE_PROPS)[number] | 'children'> & { [data: `data-${string}`]: unknown };
 
-export const dateField = (mount: (root: HTMLElement, state: DateState) => DateHandle, cls: string) =>
-  takesRef(function DateField({ className, ref, ...props }: DateState & DateNative) {
+/** `quarters` is the message set of a picker of quarters, which says some things in other words. */
+export const dateField = (mount: (root: HTMLElement, state: DateState) => DateHandle, cls: string, set: SetKey, quarters = set) =>
+  takesRef(function DateField({ className, ref, ...asked }: DateState & DateNative) {
+    const messages = useMessages((asked.unit as string | undefined) === 'quarter' ? quarters : set, asked.messages as object | undefined);
+    const locale = useLocale(asked.locale);
+    const props = { ...asked, messages, locale };
     const root = useRef<HTMLDivElement | null>(null);
     const handle = useRef<DateHandle | null>(null);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -44,6 +49,6 @@ export const dateField = (mount: (root: HTMLElement, state: DateState) => DateHa
   });
 
 /** One date typed or picked, or with `range` a start and an end. Values are `YYYY-MM-DD`. */
-export const DatePicker = dateField(mountDatePicker, 'fs-date-picker') as (props: DatePickerProps & DateNative) => React.JSX.Element;
+export const DatePicker = dateField(mountDatePicker, 'fs-date-picker', 'datePicker') as (props: DatePickerProps & DateNative) => React.JSX.Element;
 /** The same calendar, open on the page. */
-export const Calendar = dateField(mountCalendar, 'fs-calendar') as (props: CalendarProps & DateNative) => React.JSX.Element;
+export const Calendar = dateField(mountCalendar, 'fs-calendar', 'datePicker') as (props: CalendarProps & DateNative) => React.JSX.Element;

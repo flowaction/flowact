@@ -306,7 +306,7 @@ export interface OrthogonalOptions {
     readonly sides?: 'top-bottom' | 'left-right';
 }
 
-export declare const PERT_MESSAGES: PertMessages;
+export declare const PERT_MESSAGES: Required<PertMessages>;
 
 export interface PaletteEntry<R> {
     readonly label: string;
@@ -331,6 +331,8 @@ export interface PertMessages {
     readonly type: string;
     readonly lag: string;
     readonly notLag: string;
+    readonly units?: DurationUnits;
+    readonly elapsed?: string;
 }
 
 export interface PertNode {

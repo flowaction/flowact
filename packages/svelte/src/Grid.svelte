@@ -23,15 +23,17 @@
   import { getAllContexts } from 'svelte';
   import FirstView from './FirstView.svelte';
   import { CREATE, cellColumns, OPTIONS, snippetDetail, svelteEditor, type GridProps } from './grid.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, keep } from './options.ts';
 
   const props: GridProps<R> = $props();
+  const filled = useInLanguage('grid', () => props);
   const context = getAllContexts();
   let current: GridEngine<R> | null = null;
 
   // A prop built again with the content it had is no change: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => props[k]))));
+  const remake = $derived.by(() => (kept = keep(kept, CREATE.map((k) => filled[k]))));
 
   export function engine(): GridEngine<R> | null {
     return current;
@@ -45,7 +47,7 @@
     const grid = untrack(() => {
       const editors = props.editors ?? {};
       return createGrid<R>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
         ...(!props.onSelectionChange && !props.selection && { rowSelection: props.rowSelection ?? false }),
         columns: cellColumns(props.columns, props.cells, context),
@@ -82,4 +84,4 @@
   }
 </script>
 
-<div {@attach attach}><FirstView first={props.firstView} html={() => gridFirstView({ ...defined(props, OPTIONS), columns: props.columns, rowDetail: props.rowDetail }, props.firstView)} /></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => gridFirstView({ ...defined(filled, OPTIONS), columns: props.columns, rowDetail: props.rowDetail }, props.firstView)} /></div>

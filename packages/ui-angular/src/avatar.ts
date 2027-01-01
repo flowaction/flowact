@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { AvatarGroupProps, AvatarItem, AvatarMessages, AvatarSize, AvatarStatus } from '@flowact/ui';
 import { AVATAR_STYLE, adoptWith, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
@@ -21,10 +22,11 @@ export class Avatar {
   readonly decorative = input(false, { transform: booleanAttribute });
   readonly delay = input<number>();
   readonly messages = input<Partial<AvatarMessages>>();
+  protected readonly told = useMessages('avatar', () => this.messages());
   protected readonly letters = computed(() => this.initials() ?? initialsOf(this.name()));
 
   constructor() {
-    const element = drawAttrs(() => avatarAttrs({ name: this.name(), decorative: this.decorative(), ...given({ size: this.size(), status: this.status(), messages: this.messages() }) }));
+    const element = drawAttrs(() => avatarAttrs({ name: this.name(), decorative: this.decorative(), ...given({ size: this.size(), status: this.status(), messages: this.told() }) }));
     adopts(element, adoptWith(...AVATAR_STYLE));
   }
 }
@@ -32,7 +34,7 @@ export class Avatar {
 @Component({
   selector: 'fs-avatar-group',
   imports: [Avatar],
-  template: `@for (item of group().shown; track $index) {<fs-avatar [name]="item.name" [src]="item.src" [initials]="item.initials" [status]="item.status" [size]="size()" [messages]="messages()" />}@if (group().rest > 0) {<span class="fs-avatar is-more" [attr.data-size]="size() === 'md' ? null : size()" role="img" [attr.aria-label]="group().more">+{{ group().rest }}</span>}`,
+  template: `@for (item of group().shown; track $index) {<fs-avatar [name]="item.name" [src]="item.src" [initials]="item.initials" [status]="item.status" [size]="size()" [messages]="told()" />}@if (group().rest > 0) {<span class="fs-avatar is-more" [attr.data-size]="size() === 'md' ? null : size()" role="img" [attr.aria-label]="group().more">+{{ group().rest }}</span>}`,
   host: { class: 'fs-avatars', role: 'group', '[attr.aria-label]': 'label()' },
 })
 export class AvatarGroup {
@@ -42,7 +44,8 @@ export class AvatarGroup {
   readonly size = input<AvatarSize>();
   readonly label = input<string>();
   readonly messages = input<AvatarGroupProps['messages']>();
-  protected readonly group = computed(() => avatarGroup({ items: this.items(), ...given({ max: this.max(), total: this.total(), messages: this.messages() }) }));
+  protected readonly told = useMessages('avatarGroup', () => this.messages());
+  protected readonly group = computed(() => avatarGroup({ items: this.items(), ...given({ max: this.max(), total: this.total(), messages: this.told() }) }));
 
   constructor() {
     const element = host();

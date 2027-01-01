@@ -1,5 +1,6 @@
 import { mountChevron, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuMessages } from '@flowact/ui';
 import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow, safeHref } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import {
   NavigationMenu as Root,
   NavigationMenuContent,
@@ -80,7 +81,8 @@ export const NavigationMenu = /* @__PURE__ */ defineComponent({
   },
   emits: { navigate: (_value: string, _event: Event) => true },
   slots: Object as MaybeSlots<{ panel: { item: NavigationMenuItem } }>,
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('navigationMenu', asked);
     const narrow = box(false);
     let stop = () => {};
     onMounted(() => (stop = watchNarrow(props.collapseBelow, (next) => (narrow.value = next))));

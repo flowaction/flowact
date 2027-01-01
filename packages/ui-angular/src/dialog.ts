@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { AlertDialogMessages, Attrs, CloseMessages, OverlaySize, SheetSide } from '@flowact/ui';
 import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS, mountClose, mountDialog } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, Directive, input, type Signal, viewChild } from '@angular/core';
@@ -36,9 +37,10 @@ export abstract class Window extends FocusOverlay {
   readonly closeOnOutsidePress = input<boolean | undefined, unknown>(undefined, { transform: maybe });
   readonly modal = input(true, { transform: booleanAttribute });
   readonly messages = input<Partial<CloseMessages>>();
+  protected readonly told = useMessages('close', () => this.messages());
   /** Attributes of the window itself. Those on `<fs-dialog>` stay on that element, which has no box. */
   readonly aria = input<Attrs>({});
-  protected readonly closing = computed(() => closeAttrs(this.messages()));
+  protected readonly closing = computed(() => closeAttrs(this.told()));
   /** Template only. Typed wide, so neither the class strings nor the library's types reach the published declarations. */
   protected readonly css: Readonly<Record<string, string>> = DIALOG_CLASS;
   protected readonly controller: object = createDialogController();
@@ -105,10 +107,11 @@ export class AlertDialog extends FocusOverlay {
   /** A function rather than an output, which would throw away the promise it returns. */
   readonly onConfirm = input<() => unknown>();
   readonly messages = input<Partial<AlertDialogMessages>>();
+  protected readonly told = useMessages('alertDialog', () => this.messages());
   readonly aria = input<Attrs>({});
   /** @internal */
   readonly root: Signal<unknown> = viewChild(AlertRoot);
-  protected readonly words = computed(() => ({ ...ALERT_DIALOG_MESSAGES, ...this.messages() }));
+  protected readonly words = computed(() => ({ ...ALERT_DIALOG_MESSAGES, ...this.told() }));
   protected readonly css: Readonly<Record<string, string>> = DIALOG_CLASS;
   protected readonly adopt = mountDialog;
 

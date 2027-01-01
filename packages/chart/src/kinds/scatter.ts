@@ -194,7 +194,7 @@ const SCATTER: Kind<ScatterOptions<Row>, ScatterSeries> = {
     });
     return read1.map(({ map: sizes0, ...r }, k): ScatterSeries => {
       const o = r.spec.options;
-      const messages = { ...DEFAULT_SCATTER_MESSAGES, ...o.messages };
+      const messages = { ...DEFAULT_SCATTER_MESSAGES, ...ctx.parts?.scatter, ...o.messages };
       const n = r.xs.length;
       const size = typeof o.size === 'number' ? o.size : r.zs ? (o.size?.min ?? MIN) : DOT;
       const own = owns[k] ?? Infinity;

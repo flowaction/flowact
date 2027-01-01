@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PlacementProps, PopoverProps } from '@flowact/ui';
   import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { createPopoverController, Popover, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/svelte/popover';
   import type { Snippet } from 'svelte';
 
@@ -19,13 +20,14 @@
     closeButton,
     initialFocus,
     finalFocus,
-    messages,
+    messages: said,
     open = $bindable(),
     defaultOpen,
     onOpenChange,
     class: extra,
     ...rest
   }: PopoverProps & { class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet<[() => void]> } = $props();
+  const messages = $derived.by(useMessages('close', () => said));
 
   const controller = createPopoverController();
   const close = () => void controller.close();

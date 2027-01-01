@@ -1,3 +1,4 @@
+import { useLocale, useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
 import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -27,7 +28,7 @@ import { given } from './part.ts';
     [step]="step()"
     [largeStep]="largeStep()"
     [format]="shown()"
-    [locale]="locale()"
+    [locale]="region()"
     [wheel]="wheel()"
     [name]="name()"
     [form]="form()"
@@ -62,6 +63,7 @@ export class NumberInput extends FormControlInputs {
   readonly largeStep = input(undefined, { transform: maybeNumber });
   readonly format = input<Intl.NumberFormatOptions>();
   readonly locale = input<string>();
+  protected readonly region = useLocale(() => this.locale());
   readonly prefix = input<string>();
   readonly suffix = input<string>();
   readonly stepper = input<NonNullable<NumberInputProps['stepper']>>('stacked');
@@ -70,11 +72,12 @@ export class NumberInput extends FormControlInputs {
   readonly placeholder = input<string>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<NumberInputMessages>>();
+  protected readonly told = useMessages('numberInput', () => this.messages());
   protected readonly now = this.filled(this.value, () => null);
-  protected readonly words = computed<NumberInputMessages>(() => ({ ...NUMBER_INPUT_MESSAGES, ...this.messages() }));
+  protected readonly words = computed<NumberInputMessages>(() => ({ ...NUMBER_INPUT_MESSAGES, ...this.told() }));
   protected readonly look = computed(() => inputAttrs({ size: this.size() }));
   protected readonly attrs = computed<Attrs>(() => ({ placeholder: this.placeholder(), ...inputAttrs({ invalid: this.wrong() }), ...this.aria() }));
-  private readonly own = computed(() => given({ step: this.step(), min: this.min(), max: this.max(), format: this.format(), locale: this.locale() }) as NumberInputProps);
+  private readonly own = computed(() => given({ step: this.step(), min: this.min(), max: this.max(), format: this.format(), locale: this.region() }) as NumberInputProps);
   protected readonly shown = computed(() => numberFormat(this.own()));
   protected readonly button = NUMBER_BUTTON;
   protected readonly chevron = mountChevron;

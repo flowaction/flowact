@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { ButtonProps, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarProps, SidebarState } from '@flowact/ui';
 import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS, type SidebarHost } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
@@ -74,7 +75,7 @@ export const Sidebar = /* @__PURE__ */ takesRef(function Sidebar({
   sheetBelow,
   shortcut,
   loading,
-  messages,
+  messages: said,
   header,
   footer,
   extra,
@@ -84,6 +85,7 @@ export const Sidebar = /* @__PURE__ */ takesRef(function Sidebar({
   children,
   ...rest
 }: SidebarProps<ReactNode> & Slots & Native) {
+  const messages = useMessages('sidebar', said);
   const words = { ...SIDEBAR_MESSAGES, ...messages };
   const id = useId();
   const [ownOpen, setOwnOpen] = useState(defaultOpen !== false);

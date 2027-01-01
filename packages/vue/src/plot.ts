@@ -10,6 +10,7 @@
  */
 import { createPlot, type Plot as PlotEngine, type PlotItem, type PlotLegend, type PlotLegendClick, type PlotOptions, type TooltipContext } from '@flowact/chart';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { useInLanguage } from './language.ts';
 import { PLOT, defined, keep, keysOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -32,6 +33,8 @@ export const Plot = /* @__PURE__ */ defineComponent({
     locale: { type: String },
     /** Replaces some or all of `DEFAULT_PLOT_MESSAGES`. A change recreates the plot. */
     messages: { type: Object as PropType<Options['messages']> },
+    /** Texts of the series kinds and the toolbar, under the `messages` each of them has itself. A change recreates the plot. */
+    partMessages: { type: Object as PropType<Options['partMessages']> },
     icons: { type: Object as PropType<Options['icons']> },
     loading: { type: Boolean },
     /** Left out, the plot's default (shown); Vue would read a missing Boolean prop as false. */
@@ -69,7 +72,8 @@ export const Plot = /* @__PURE__ */ defineComponent({
     press: (_: Parameters<NonNullable<Options['onPress']>>[0]) => true,
     menu: (_: Parameters<NonNullable<Options['onMenu']>>[0]) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('plot', asked);
     // Read in setup, where Vue knows the instance; its vnode props hold the parent's listeners at each create.
     const instance = getCurrentInstance();
     const host = ref<HTMLElement | null>(null);

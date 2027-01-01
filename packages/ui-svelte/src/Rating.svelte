@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { RatingProps } from '@flowact/ui';
   import { adoptWith, inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Rating, RatingItem } from '@ui-sdk/svelte/rating';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import { given } from './given.ts';
   import ItemIcon from './ItemIcon.svelte';
 
-  let { value = $bindable(), defaultValue, onChange, icon = STAR, max, step, clearable, size, name, form, required, disabled, readOnly, messages, class: extra, ...rest }: RatingProps & { onChange?: (value: number | null) => void; icon?: string | Component } & Omit<HTMLAttributes<HTMLDivElement>, keyof RatingProps | 'children'> = $props();
+  let { value = $bindable(), defaultValue, onChange, icon = STAR, max, step, clearable, size, name, form, required, disabled, readOnly, messages: said, class: extra, ...rest }: RatingProps & { onChange?: (value: number | null) => void; icon?: string | Component } & Omit<HTMLAttributes<HTMLDivElement>, keyof RatingProps | 'children'> = $props();
+  const messages = $derived.by(useMessages('rating', () => said));
   const names = $derived(ratingNames({ messages, readOnly }, rest));
 </script>
 

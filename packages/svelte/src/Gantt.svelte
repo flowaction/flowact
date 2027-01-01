@@ -12,14 +12,16 @@
   import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { cellColumns } from './grid.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, given, keep, live as liveOf, picked } from './options.ts';
 
   const props: GanttProps<R, U> = $props();
+  const filled = useInLanguage('gantt', () => props);
   const context = getAllContexts();
   let current: GanttEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])));
+  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => filled[k]), ...given(props, LIVE)])));
 
   export function engine(): GanttEngine<R> | null {
     return current;
@@ -32,7 +34,7 @@
     void remake;
     const gantt = untrack(() => {
       return createGantt<R, U>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(props.bar && { barContent: snippetBar(props.bar, context) }),
         ...(props.tooltip && { tooltip: snippetTooltip(props.tooltip, context) }),
@@ -75,4 +77,4 @@
   }
 </script>
 
-<div {@attach attach}><FirstView first={props.firstView} html={() => ganttFirstView({ ...defined(props, OPTIONS), columns: props.columns }, props.firstView)} /></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => ganttFirstView({ ...defined(filled, OPTIONS), columns: props.columns }, props.firstView)} /></div>

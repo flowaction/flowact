@@ -2,18 +2,20 @@
 <script lang="ts">
   import { createWorkCalendarEditor, type WorkCalendarEditor as WorkCalendarEngine, type WorkCalendarEditorOptions } from '@flowact/time-editor';
   import { byCalendar, editorHost } from './TimeEditor.svelte';
+  import { useInLanguage } from './language.ts';
   import { defined } from './options.ts';
   import { CREATE, type WorkCalendarEditorProps } from './time-editor.ts';
 
   let { value = $bindable(), ...props }: WorkCalendarEditorProps = $props();
+  const filled = useInLanguage('workCalendar', () => props);
   const editor = editorHost<WorkCalendarEditorOptions['value'], WorkCalendarEngine>(
     () => value,
     (v) => {
       value = v;
       props.onChange?.(v);
     },
-    () => CREATE.workCalendar.map((k) => props[k]),
-    (host, v, onChange) => createWorkCalendarEditor(host, { ...defined(props, CREATE.workCalendar), value: v, onChange }),
+    () => CREATE.workCalendar.map((k) => filled[k]),
+    (host, v, onChange) => createWorkCalendarEditor(host, { ...defined(filled, CREATE.workCalendar), value: v, onChange }),
     byCalendar,
   );
 

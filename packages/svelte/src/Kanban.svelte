@@ -12,14 +12,16 @@
   import { watch } from './Grid.svelte';
   import { dialogEditor } from './grid.ts';
   import { CREATE, LIVE, OPTIONS, snippetCards, UPDATE, type KanbanProps } from './kanban.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, given, keep, live as liveOf, picked } from './options.ts';
 
   const props: KanbanProps<R> = $props();
+  const filled = useInLanguage('kanban', () => props);
   const context = getAllContexts();
   let current: KanbanEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => props[k]), ...given(props, LIVE)])));
+  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.map((k) => filled[k]), ...given(props, LIVE)])));
 
   export function engine(): KanbanEngine<R> | null {
     return current;
@@ -32,7 +34,7 @@
     void remake;
     const board = untrack(() => {
       return createKanban<R>(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         ...liveOf(() => props, LIVE),
         card: snippetCards(() => props.card, context),
         ...(props.editor && { editor: dialogEditor<CardEditorContext<R>>(props.editor, context) }),
@@ -65,4 +67,4 @@
   }
 </script>
 
-<div {@attach attach}><FirstView first={props.firstView} html={() => kanbanFirstView(defined(props, OPTIONS), props.firstView!)} /></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => kanbanFirstView(defined(filled, OPTIONS), props.firstView!)} /></div>

@@ -182,7 +182,7 @@ const SANKEY: Kind<SankeyOptions<Row>, SankeySeries> = {
         rows: linkRows,
         sum: value.reduce((a, b) => a + b, 0),
         total: value.reduce((a, b, e) => (into.has(source[e]!) ? a : a + b), 0),
-        messages: { ...DEFAULT_SANKEY_MESSAGES, ...o.messages },
+        messages: { ...DEFAULT_SANKEY_MESSAGES, ...ctx.parts?.sankey, ...o.messages },
         plot: ctx.messages,
         drawn: new WeakMap(),
       };

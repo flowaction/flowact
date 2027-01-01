@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { PromptInputProps } from '@flowact/ui';
 import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, PROMPT_INPUT_STYLE, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from '@flowact/ui/internal';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/react/file-input';
@@ -13,7 +14,8 @@ type Native = Omit<ComponentPropsWithRef<'textarea'>, keyof PromptInputProps | '
 const given = (props: object): object => Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
 
 /** Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field. */
-export const PromptInput = /* @__PURE__ */ takesRef(function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
+export const PromptInput = /* @__PURE__ */ takesRef(function PromptInput({ label, value, defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files, defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages: said, className, children, ref, ...rest }: PromptInputProps & { children?: ReactNode } & Native) {
+  const messages = useMessages('promptInput', said);
   const [text] = useState(createInputController);
   const [picked] = useState(createFileInputController);
   const [typed, setTyped] = useState(defaultValue ?? '');

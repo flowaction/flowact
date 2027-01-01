@@ -12,6 +12,7 @@ import { timelineViewFirstView } from '@flowact/first-view';
 import { createTimelineView, type ItemContentContext, type ItemContentFactory, type TimelineView as TimelineEngine, type TimelineViewOptions, type TimelineViewTooltipContext, type FirstViewOptions } from '@flowact/timeline-view';
 import { useImperativeHandle, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
+import { useInLanguage } from './language.tsx';
 import { given, keysOf, live as liveOf, picked, TIMELINE_VIEW } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals } from './portals.ts';
@@ -35,7 +36,8 @@ const CREATE = keysOf(TIMELINE_VIEW, 'recreate');
 const LIVE = keysOf(TIMELINE_VIEW, 'live');
 const UPDATE = keysOf(TIMELINE_VIEW, 'update');
 
-export const TimelineView = /* @__PURE__ */ takesRef(function TimelineView<R, L = unknown, P = unknown>(props: TimelineViewProps<R, L, P>): ReactNode {
+export const TimelineView = /* @__PURE__ */ takesRef(function TimelineView<R, L = unknown, P = unknown>(asked: TimelineViewProps<R, L, P>): ReactNode {
+  const props = useInLanguage('timelineView', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<TimelineEngine<R> | null>(null);
   const latest = useRef(props);

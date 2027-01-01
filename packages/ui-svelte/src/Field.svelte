@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { FieldProps } from '@flowact/ui';
   import { asList, FIELD_CLASS, FIELD_START, fieldError, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/svelte/field';
   import { onMount, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -16,11 +17,12 @@
     invalid,
     orientation,
     count,
-    messages,
+    messages: said,
     children,
     class: extra,
     ...rest
   }: Omit<FieldProps, 'label' | 'description'> & { label?: string | Snippet; description?: string | Snippet; children: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
+  const messages = $derived.by(useMessages('field', () => said));
   let found = $state.raw(FIELD_START);
   const at: { root?: HTMLElement } = {};
   let mounted: Mounted | undefined;

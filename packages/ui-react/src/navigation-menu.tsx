@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountChevron, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuProps } from '@flowact/ui';
 import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS as CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop as look, watchNarrow, safeHref } from '@flowact/ui/internal';
 import {
@@ -74,13 +75,14 @@ export const NavigationMenu = /* @__PURE__ */ takesRef(function NavigationMenu({
   closeDelay,
   align,
   indicator,
-  messages,
+  messages: said,
   renderPanel,
   linkAs,
   className,
   ref,
   ...rest
 }: NavigationMenuProps<ReactNode> & Slots & Omit<ComponentPropsWithRef<'nav'>, keyof NavigationMenuProps | 'children'> & { [data: `data-${string}`]: unknown }) {
+  const messages = useMessages('navigationMenu', said);
   const [narrow, setNarrow] = useState(false);
   useEffect(() => watchNarrow(collapseBelow ?? 640, setNarrow), [collapseBelow]);
   const more = messages?.more ?? NAVIGATION_MESSAGES.more;

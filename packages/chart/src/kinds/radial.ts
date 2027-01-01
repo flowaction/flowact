@@ -182,7 +182,7 @@ const RADIAL_BAR: Kind<RadialBarOptions<Row>, BarSeries> = {
         group: group[k]!,
         of: band.names.size,
         gap: band.gap,
-        messages: { ...DEFAULT_RADIAL_MESSAGES, ...o.messages },
+        messages: { ...DEFAULT_RADIAL_MESSAGES, ...ctx.parts?.radial, ...o.messages },
         plot: ctx.messages,
       };
     });
@@ -313,7 +313,7 @@ const RADIAL_LINE: Kind<RadialLineOptions<Row>, LineSeries> = {
         radius,
         ...cells('radialLine', spec, rotation, rows),
         shape: o.shape ?? SHAPES[spec.slot % SHAPES.length]!,
-        messages: { ...DEFAULT_RADIAL_MESSAGES, ...o.messages },
+        messages: { ...DEFAULT_RADIAL_MESSAGES, ...ctx.parts?.radial, ...o.messages },
         plot: ctx.messages,
       };
     }),

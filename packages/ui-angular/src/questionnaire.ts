@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { CLASS, type Attrs, type Question, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
 import { adoptWith, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Loose, type QuestionnaireHandle } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
@@ -51,6 +52,7 @@ export class Questionnaire {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<QuestionnaireMessages>>();
+  protected readonly told = useMessages('questionnaire', () => this.messages());
   readonly aria = input<Attrs>({});
   readonly valueChange = output<QuestionnaireAnswers>();
   readonly stepChange = output<string>();
@@ -87,7 +89,7 @@ export class Questionnaire {
       shortcuts: this.shortcuts(),
       disabled: this.disabled(),
       loading: this.loading(),
-      messages: this.messages(),
+      messages: this.told(),
       onChange: (answers) => this.valueChange.emit(answers),
       onStepChange: (name) => this.stepChange.emit(name),
       onSubmit: (answers) => this.submit.emit(answers),

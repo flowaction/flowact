@@ -1,6 +1,7 @@
 <script lang="ts">
   import { mountChevron, type NumberInputProps } from '@flowact/ui';
   import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
+  import { useLocale, useMessages } from '@flowact/svelte/language';
   import { pageLocale } from '@ui-sdk/core';
   import { parseNumber } from '@ui-sdk/core/number';
   import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/svelte/number-input';
@@ -8,7 +9,9 @@
   import { given } from './given.ts';
 
   // The class goes to the box, every other native attribute to the text input.
-  let { value = $bindable(), defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages, class: extra, ...rest }: NumberInputProps & { onChange?: (value: number | null) => void; onChangeEnd?: (value: number | null) => void } & Omit<HTMLInputAttributes, keyof NumberInputProps> = $props();
+  let { value = $bindable(), defaultValue, onChange, onChangeEnd, min, max, step, largeStep, format, locale: region, prefix, suffix, stepper = 'stacked', wheel, size, name, form, required, disabled, readOnly, invalid, messages: said, class: extra, ...rest }: NumberInputProps & { onChange?: (value: number | null) => void; onChangeEnd?: (value: number | null) => void } & Omit<HTMLInputAttributes, keyof NumberInputProps> = $props();
+  const messages = $derived.by(useMessages('numberInput', () => said));
+  const locale = $derived.by(useLocale(() => region));
   const own = $derived(given({ step, min, max, format, locale }) as NumberInputProps);
   const sides = $derived(stepper === 'sides');
   const words = $derived({ ...NUMBER_INPUT_MESSAGES, ...messages });

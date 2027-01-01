@@ -1,6 +1,7 @@
 <script lang="ts">
   import { mountChevron, type TreeSelectProps } from '@flowact/ui';
   import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Input } from '@ui-sdk/svelte/input';
   import { type Component, onMount, untrack } from 'svelte';
   import { given } from './given.ts';
@@ -9,8 +10,9 @@
 
   // The class goes to the box, every other native attribute to the field.
   let {
-    items, value = $bindable(), defaultValue = [], onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages, class: extra, ...rest
+    items, value = $bindable(), defaultValue = [], onChange, multiple, checkStrategy, searchable, leavesOnly, labelFor, defaultExpanded, loadChildren, lines, clearable, placeholder, size, name, form, required, disabled, readOnly, invalid, messages: said, class: extra, ...rest
   }: TreeSelectProps<string | Component> & { onChange?: (value: string[]) => void; class?: string } & Record<string, unknown> = $props();
+  const messages = $derived.by(useMessages('treeSelect', () => said));
   let kept = $state.raw<readonly string[]>(untrack(() => defaultValue));
   let open = $state(false);
   let query = $state('');

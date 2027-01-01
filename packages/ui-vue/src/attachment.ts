@@ -1,5 +1,6 @@
 import type { AttachmentMessages, AttachmentProps, AttachmentSize, AttachmentState } from '@flowact/ui';
 import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose, safeHref } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
 
@@ -35,7 +36,8 @@ export const Attachment = /* @__PURE__ */ defineComponent({
     onOpen: Function as PropType<() => void>,
     onRemove: Function as PropType<() => void>,
   },
-  setup(props, { slots }) {
+  setup(asked, { slots }) {
+    const props = useInLanguage('attachment', asked);
     useStyle(ATTACHMENT_STYLE);
     return () => {
       const { onOpen, onRemove, ...own } = props;

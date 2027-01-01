@@ -1,5 +1,6 @@
 import type { ButtonSize, PaginationMessages, PaginationProps } from '@flowact/ui';
 import { adoptWith, goPage, mountNext, mountPrevious, PAGE_CLASS, pageCountOf, pageLook, PAGINATION_CSS, PAGINATION_MESSAGES, pressPages } from '@flowact/ui/internal';
+import { useMessages } from '@flowact/vue/language';
 import { Pagination as Root, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from '@ui-sdk/vue/pagination';
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue';
 import { drawLink } from './menu.ts';
@@ -33,7 +34,7 @@ export const Pagination = /* @__PURE__ */ defineComponent({
   },
   emits: { navigate: (_page: number, _event: Event) => true, 'update:page': (_page: number) => true },
   setup: (props, { emit }) => () => {
-    const texts = { ...PAGINATION_MESSAGES, ...props.messages };
+    const texts = { ...PAGINATION_MESSAGES, ...useMessages('pagination', props.messages) };
     const count = pageCountOf(props as PaginationProps);
     const step = (only: boolean, name: string) => ({ ...pageLook(props.size, only), class: only ? PAGE_CLASS : `${PAGE_CLASS} fs-page-step`, 'aria-label': name });
     const item = (key: string | number, child: () => unknown) => h(PaginationItem as never, { key }, child as never);

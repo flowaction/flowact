@@ -13,6 +13,7 @@ import { createScheduler, type EventContentContext, type EventContentFactory, ty
 import { createElement, useImperativeHandle, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
+import { useInLanguage } from './language.tsx';
 import { given, keysOf, live as liveOf, SCHEDULER } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
@@ -67,7 +68,8 @@ function reactEditor<R>(portals: Portals, editor: () => ComponentType<SchedulerE
   };
 }
 
-export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNode {
+export const Scheduler = /* @__PURE__ */ takesRef(function Scheduler<R, U = unknown>(asked: SchedulerProps<R, U>): ReactNode {
+  const props = useInLanguage('scheduler', asked);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<SchedulerEngine<R> | null>(null);
   const latest = useRef(props);

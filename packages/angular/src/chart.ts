@@ -6,6 +6,7 @@
  */
 import { createChart, type Chart as ChartEngine, type ChartOptions } from '@flowact/chart';
 import { Component, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
+import { useInLanguage } from './in-language.ts';
 import { CHART, defined, keysOf, live as liveOf, liveKey, same } from './options.ts';
 
 const CREATE = keysOf(CHART, 'recreate');
@@ -47,6 +48,11 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('chart', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.make();
+  });
 
   ngAfterViewInit(): void {
     if (this.browser) this.make();
@@ -72,7 +78,7 @@ export class Chart<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private make(): void {
     this.engine = createChart<R>(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       ...liveOf(() => this, LIVE),
       onBrush: (range) => this.brushed.emit(range),
       ...(this.press.observed && { onPress: (press: Parameters<NonNullable<ChartOptions<R>['onPress']>>[0]) => this.press.emit(press) }),

@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type ColorPickerFormat, type ColorPickerMessages, type ColorSwatch, type FieldSize } from '@flowact/ui';
 import { adoptWith, COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -70,6 +71,7 @@ export class ColorPicker extends FormControlInputs {
   readonly size = input<FieldSize>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<ColorPickerMessages>>();
+  protected readonly told = useMessages('colorPicker', () => this.messages());
   private readonly now = this.filled(this.value, () => null);
   /** Undefined until it changes, so the default shows. */
   private readonly kept = signal<string | null | undefined>(undefined);
@@ -78,7 +80,7 @@ export class ColorPicker extends FormControlInputs {
     return value !== undefined ? value : kept !== undefined ? kept : this.defaultValue();
   });
   protected readonly none = computed(() => this.current() === null);
-  protected readonly words = computed<ColorPickerMessages>(() => ({ ...COLOR_PICKER_MESSAGES, ...this.messages() }));
+  protected readonly words = computed<ColorPickerMessages>(() => ({ ...COLOR_PICKER_MESSAGES, ...this.told() }));
   protected readonly text = computed(() => this.current() ?? this.placeholder() ?? this.words().placeholder);
   protected readonly written = computed(() => colorFormat(this.format()));
   protected readonly presets = computed(() => swatchList(this.swatches()));

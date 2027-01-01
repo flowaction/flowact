@@ -1,12 +1,14 @@
 <script lang="ts">
   import { mountChevron, type TraceStepProps } from '@flowact/ui';
   import { mountTraceMark, traceOpen, traceStepClass, traceWord, safeHref } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/svelte/collapsible';
   import type { Snippet } from 'svelte';
   import type { HTMLLiAttributes } from 'svelte/elements';
 
   // A step of a Trace. Children are its detail, a Trace of its own for instance, and make it open and close.
-  let { label, state: at, description, time, icon, href, open = $bindable(), defaultOpen, onOpenChange, autoOpen, messages, class: extra, children, ...rest }: TraceStepProps & { children?: Snippet; class?: string } & Omit<HTMLLiAttributes, 'class' | 'children'> = $props();
+  let { label, state: at, description, time, icon, href, open = $bindable(), defaultOpen, onOpenChange, autoOpen, messages: said, class: extra, children, ...rest }: TraceStepProps & { children?: Snippet; class?: string } & Omit<HTMLLiAttributes, 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('trace', () => said));
   let chosen = $state.raw<boolean>();
   const shown = $derived(traceOpen({ open, defaultOpen, autoOpen, state: at }, chosen));
   const word = $derived(traceWord({ state: at, messages }));

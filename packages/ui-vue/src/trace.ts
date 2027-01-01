@@ -1,5 +1,6 @@
 import { mountChevron, type TraceMessages, type TraceState } from '@flowact/ui';
 import { mountTraceMark, traceOpen, traceStepClass, traceWord, safeHref } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible';
 import { defineComponent, h, type PropType, shallowRef } from 'vue';
 import { maybe, ref } from './item-icon.ts';
@@ -20,7 +21,8 @@ export const TraceStep = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<TraceMessages>>,
   },
   emits: { 'update:open': (_open: boolean) => true },
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('trace', asked);
     const chosen = shallowRef<boolean>();
     return () => {
       const word = traceWord(props);

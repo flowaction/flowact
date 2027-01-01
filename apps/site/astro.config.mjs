@@ -50,6 +50,7 @@ export default defineConfig({
             { label: 'Connecting server data', link: '/guides/server-data/' },
             { label: 'Basic UI', link: '/guides/basic-ui/' },
             { label: 'Theming', link: '/guides/theming/' },
+            { label: 'Languages', link: '/guides/languages/' },
             { label: 'Accessibility', link: '/guides/accessibility/' },
             { label: 'Using another UI kit', link: '/guides/kits/' },
             { label: 'Moving from another library', link: '/guides/migrating/' },

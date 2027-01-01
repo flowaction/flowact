@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PromptInputProps } from '@flowact/ui';
   import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/svelte/file-input';
   import { createInputController, Textarea } from '@ui-sdk/svelte/textarea';
   import { untrack, type Snippet } from 'svelte';
@@ -9,7 +10,8 @@
   import { given } from './given.ts';
 
   // Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field.
-  let { label, value = $bindable(), defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files = $bindable(), defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, class: extra, children, ...rest }: PromptInputProps & { children?: Snippet; class?: string } & Omit<HTMLTextareaAttributes, 'value' | 'class' | 'children' | 'rows'> = $props();
+  let { label, value = $bindable(), defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files = $bindable(), defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages: said, class: extra, children, ...rest }: PromptInputProps & { children?: Snippet; class?: string } & Omit<HTMLTextareaAttributes, 'value' | 'class' | 'children' | 'rows'> = $props();
+  const messages = $derived.by(useMessages('promptInput', () => said));
   const text = createInputController();
   const picked = createFileInputController();
   let typed = $state.raw(untrack(() => defaultValue ?? ''));

@@ -209,12 +209,12 @@ export interface GanttMarker {
 export interface GanttMessages {
     readonly timeline: string;
     readonly splitter: string;
-    bar(info: BarInfo): string;
-    segment?(info: SegmentInfo): string;
-    links(predecessors: readonly LinkInfo[], successors: readonly LinkInfo[]): string;
+    bar(info: BarInfo, lengths?: LengthText): string;
+    segment?(info: SegmentInfo, lengths?: LengthText): string;
+    links(predecessors: readonly LinkInfo[], successors: readonly LinkInfo[], lengths?: LengthText): string;
     affected(count: number): string;
     moveMode(bar: BarInfo): string;
-    editAt(bar: BarInfo, affected: number, mode: ItemDragMode): string;
+    editAt(bar: BarInfo, affected: number, mode: ItemDragMode, lengths?: LengthText): string;
     saved(bar: BarInfo, affected: number): string;
     finishMoved?(before: string, after: string): string;
     linked(source: string, target: string, type: GanttLink['type']): string;
@@ -238,7 +238,8 @@ export interface GanttMessages {
     readonly alternativeCleared?: string;
     recalculated?(count: number): string;
     loadPanel?: string;
-    load?(info: LoadInfo): string;
+    load?(info: LoadInfo, lengths?: LengthText): string;
+    quarter?(quarter: string, year: string): string;
     groupDates?(start: Minute, end: Minute): string;
     readonly resourceColumn?: string;
     readonly wbsColumn?: string;
@@ -414,6 +415,11 @@ export type GanttUpdate<R = unknown> = {
 };
 
 export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
+
+export interface LengthText {
+    work(minutes: number): string;
+    clock(minutes: number): string;
+}
 
 export interface LinkInfo {
     readonly name: string;

@@ -1,5 +1,6 @@
 import { mountChevron, type ColorPickerFormat, type ColorPickerMessages, type ColorSwatch, type FieldSize } from '@flowact/ui';
 import { COLOR_PICKER_CSS, COLOR_PICKER_MESSAGES, colorFormat, INNER_BUTTON, inputAttrs, mountClear, mountColor, mountPipette, NO_COLOR, swatchList, type ColorHandle } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { ColorPicker as LibPicker, ColorPickerArea, ColorPickerAreaThumb, ColorPickerEyeDropper, ColorPickerInput, ColorPickerSlider, ColorPickerSliderThumb, ColorPickerSwatch, ColorPickerSwatches, ColorPickerSwatchItem } from '@ui-sdk/vue/color-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/vue/popover';
 import { computed, defineComponent, h, ref as signal, watch, type PropType } from 'vue';
@@ -29,7 +30,8 @@ export const ColorPicker = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<ColorPickerMessages>>,
   },
   emits: { 'update:modelValue': (_value: string | null) => true, changeEnd: (_value: string | null) => true },
-  setup(props, { attrs, emit }) {
+  setup(asked, { attrs, emit }) {
+    const props = useInLanguage('colorPicker', asked);
     useStyle(CSS);
     const kept = signal<string | null>(props.defaultValue ?? null);
     const current = computed(() => (props.modelValue === undefined ? kept.value : props.modelValue));

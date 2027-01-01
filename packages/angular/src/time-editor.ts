@@ -27,6 +27,7 @@ import {
   type WorkCalendarEditorOptions,
 } from '@flowact/time-editor';
 import { Component, Directive, ElementRef, EventEmitter, Input, Output, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
+import { useInLanguage } from './in-language.ts';
 import { defined, DURATION_EDITOR, keysOf, RECURRENCE_EDITOR, same, TIME_EDITOR, TIME_RANGE_EDITOR, WORK_CALENDAR_EDITOR } from './options.ts';
 
 type Value = TimeEditorOptions['value'] | TimeRange | DurationEditorOptions['value'] | RecurrenceValue;
@@ -75,6 +76,13 @@ abstract class EditorHost<V extends Value | CalendarSpec, E extends { destroy():
     this.engine = null;
   }
 
+  /** Makes the editor again in another language. */
+  protected remake(): void {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  }
+
   private create(): void {
     this.engine = this.make(this.held as V, (value) => {
       this.held = value;
@@ -117,8 +125,10 @@ export class TimeEditor extends EditorHost<TimeEditorOptions['value'], TimeEngin
   @Input() messages?: TimeEditorOptions['messages'] | undefined;
   @Input() icons?: TimeEditorOptions['icons'];
 
+  private readonly filled = useInLanguage('timeEditor', this, () => this.remake());
+
   protected make(value: TimeEditorOptions['value'], onChange: (value: TimeEditorOptions['value']) => void): TimeEngine {
-    return createTimeEditor(this.host, { ...defined(this, TIME), label: this.label, value, onChange });
+    return createTimeEditor(this.host, { ...defined(this.filled, TIME), label: this.label, value, onChange });
   }
 }
 
@@ -152,8 +162,10 @@ export class TimeRangeEditor extends EditorHost<TimeRange, RangeEngine> {
   @Input() messages?: TimeEditorOptions['messages'] | undefined;
   @Input() icons?: TimeRangeEditorOptions['icons'];
 
+  private readonly filled = useInLanguage('timeEditor', this, () => this.remake());
+
   protected make(value: TimeRange, onChange: (value: TimeRange) => void): RangeEngine {
-    return createRangeEditor(this.host, { ...defined(this, RANGE), label: this.label, ...value, onChange });
+    return createRangeEditor(this.host, { ...defined(this.filled, RANGE), label: this.label, ...value, onChange });
   }
 }
 
@@ -168,8 +180,10 @@ export class DurationEditor extends EditorHost<DurationEditorOptions['value'], D
   @Input() readOnly?: boolean | undefined;
   @Input() messages?: DurationEditorOptions['messages'] | undefined;
 
+  private readonly filled = useInLanguage('timeEditor', this, () => this.remake());
+
   protected make(value: DurationEditorOptions['value'], onChange: (value: DurationEditorOptions['value']) => void): DurationEngine {
-    return createDurationEditor(this.host, { ...defined(this, DURATION), label: this.label, basis: this.basis, value, onChange } as DurationEditorOptions);
+    return createDurationEditor(this.host, { ...defined(this.filled, DURATION), label: this.label, basis: this.basis, value, onChange } as DurationEditorOptions);
   }
 }
 
@@ -192,8 +206,10 @@ export class RecurrenceEditor extends EditorHost<RecurrenceValue, RecurrenceEngi
   @Input() messages?: RecurrenceEditorOptions['messages'] | undefined;
   @Input() icons?: RecurrenceEditorOptions['icons'];
 
+  private readonly filled = useInLanguage('timeEditor', this, () => this.remake());
+
   protected make(value: RecurrenceValue, onChange: (value: RecurrenceValue) => void): RecurrenceEngine {
-    return createRecurrenceEditor(this.host, { ...defined(this, RECURRENCE), label: this.label, start: this.start, value, onChange });
+    return createRecurrenceEditor(this.host, { ...defined(this.filled, RECURRENCE), label: this.label, start: this.start, value, onChange });
   }
 }
 
@@ -220,7 +236,9 @@ export class WorkCalendarEditor extends EditorHost<CalendarSpec, WorkCalendarEng
     return changedCalendar(value, was) !== undefined;
   }
 
+  private readonly filled = useInLanguage('workCalendar', this, () => this.remake());
+
   protected make(value: CalendarSpec, onChange: (value: CalendarSpec) => void): WorkCalendarEngine {
-    return createWorkCalendarEditor(this.host, { ...defined(this, WORK_CALENDAR), label: this.label, value, onChange });
+    return createWorkCalendarEditor(this.host, { ...defined(this.filled, WORK_CALENDAR), label: this.label, value, onChange });
   }
 }

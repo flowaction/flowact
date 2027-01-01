@@ -1,12 +1,14 @@
 <script lang="ts">
   import type { Attrs, CheckboxGroupProps } from '@flowact/ui';
   import { adoptWith, CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choicesClass, groupAttrs } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { CheckboxGroup } from '@ui-sdk/svelte/checkbox';
   import type { HTMLAttributes } from 'svelte/elements';
   import Checkbox from './Checkbox.svelte';
   import GroupText from './GroupText.svelte';
 
-  let { items, value = $bindable(), defaultValue, onChange, label, description, size, variant, selectAll, messages, class: extra, ...rest }: CheckboxGroupProps & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof CheckboxGroupProps | 'class' | 'children'> = $props();
+  let { items, value = $bindable(), defaultValue, onChange, label, description, size, variant, selectAll, messages: said, class: extra, ...rest }: CheckboxGroupProps & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, keyof CheckboxGroupProps | 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('checkboxGroup', () => said));
   const id = $props.id();
   const look = $derived({ ...(size && { size }), ...(variant && { variant }) });
 </script>

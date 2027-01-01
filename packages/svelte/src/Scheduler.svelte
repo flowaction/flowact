@@ -14,16 +14,18 @@
   import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { dialogEditor } from './grid.ts';
+  import { useInLanguage } from './language.ts';
   import { defined, given, keep, live as liveOf } from './options.ts';
   import { CREATE, LIVE, OPTIONS, snippetContent, snippetResource, snippetTooltip, type SchedulerProps } from './scheduler.ts';
 
   const props: SchedulerProps<R, U> = $props();
+  const filled = useInLanguage('scheduler', () => props);
   const context = getAllContexts();
   let current: SchedulerEngine<R> | null = null;
   // A prop built again with the content it had is no change, and a `live` prop recreates only when it is set, unset or given another value: a derived list whose values stay the same does not rerun the attachment.
   // `groups` goes in by the parts that recreate the scheduler: all but `onHiddenChange`.
   let kept: readonly unknown[] = [];
-  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.flatMap((k): unknown[] => (k === 'groups' ? [props.groups?.field, props.groups?.list, props.groups?.hidden, props.groups?.color] : [props[k]])), ...given(props, LIVE)])));
+  const remake = $derived.by(() => (kept = keep(kept, [...CREATE.flatMap((k): unknown[] => (k === 'groups' ? [props.groups?.field, props.groups?.list, props.groups?.hidden, props.groups?.color] : [filled[k]])), ...given(props, LIVE)])));
 
   export function engine(): SchedulerEngine<R> | null {
     return current;
@@ -37,7 +39,7 @@
     const scheduler = untrack(() => {
       const { editor, editorFactory, event, resource, tooltip, groups } = props;
       return createScheduler(host, {
-        ...defined(props, OPTIONS),
+        ...defined(filled, OPTIONS),
         ...liveOf(() => props, LIVE),
         ...(editor ? { editor: dialogEditor<EventEditorContext<R>>(editor, context) } : editorFactory && { editor: editorFactory }),
         ...(event && { eventContent: snippetContent(event, context) }),
@@ -75,4 +77,4 @@
   }
 </script>
 
-<div {@attach attach}><FirstView first={props.firstView} html={() => schedulerFirstView(defined(props, OPTIONS), props.firstView)} /></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => schedulerFirstView(defined(filled, OPTIONS), props.firstView)} /></div>

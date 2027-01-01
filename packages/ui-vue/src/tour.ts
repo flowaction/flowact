@@ -1,5 +1,6 @@
 import type { OpenChangeDetails, TourMessages, TourStep } from '@flowact/ui';
 import { mountTour, TOUR_CLASS as CLASS, tourStays, tourView } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, onUpdated, type PropType, ref as box } from 'vue';
 import { Button } from './button.ts';
 import { openProps } from './dialog.ts';
@@ -12,7 +13,8 @@ export const Tour = defineComponent({
   inheritAttrs: false,
   props: { ...openProps, steps: { type: Array as PropType<readonly TourStep[]>, required: true }, step: Number, defaultStep: { type: Number, default: 0 }, messages: Object as PropType<Partial<TourMessages>> },
   emits: { 'update:open': (_open: boolean) => true, 'update:step': (_step: number) => true, finish: () => true },
-  setup(props, { emit, attrs }) {
+  setup(asked, { emit, attrs }) {
+    const props = useInLanguage('tour', asked);
     const ownOpen = box(props.defaultOpen ?? false);
     const ownStep = box(props.defaultStep);
     const view = () => tourView(props.steps, props.step ?? ownStep.value, props.messages);

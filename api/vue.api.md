@@ -421,6 +421,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>, {
+    filled: Options;
     engine: import("vue").ShallowRef<GanttEngine<any> | null, GanttEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     cells: import("./teleports.ts").Teleports;
@@ -1000,6 +1001,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
         type: PropType<Readonly<Record<string, GridEditor>>>;
     };
 }>, {
+    filled: GridOptions<AnyRecord>;
     engine: import("vue").ShallowRef<GridEngine<any> | null, GridEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     teleports: Teleports;
@@ -1317,6 +1319,7 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<KanbanCollapsed>;
     };
 }>, {
+    filled: KanbanOptions<AnyRecord>;
     engine: import("vue").ShallowRef<KanbanEngine<any> | null, KanbanEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     cards: Teleports;
@@ -1469,6 +1472,24 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     onColumnChange?: (_: import("@flowact/kanban").KanbanColumnChange) => any;
 }>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
+export declare const Language: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    pack: {
+        type: PropType<LanguageState["pack"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    pack: {
+        type: PropType<LanguageState["pack"]>;
+    };
+    locale: {
+        type: StringConstructor;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
 export declare const PivotPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     columns: {
         type: PropType<readonly ColumnDef<AnyRecord>[]>;
@@ -1565,6 +1586,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     messages: {
         type: PropType<Options["messages"]>;
     };
+    partMessages: {
+        type: PropType<Options["partMessages"]>;
+    };
     icons: {
         type: PropType<Options["icons"]>;
     };
@@ -1655,6 +1679,9 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     };
     messages: {
         type: PropType<Options["messages"]>;
+    };
+    partMessages: {
+        type: PropType<Options["partMessages"]>;
     };
     icons: {
         type: PropType<Options["icons"]>;
@@ -1984,6 +2011,7 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<readonly Id[]>;
     };
 }>, {
+    filled: Options;
     engine: import("vue").ShallowRef<SchedulerEngine<any> | null, SchedulerEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     contents: Teleports;
@@ -2588,6 +2616,7 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
         type: PropType<readonly Id[]>;
     };
 }>, {
+    filled: Options;
     engine: import("vue").ShallowRef<TimelineEngine<any> | null, TimelineEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
     contents: import("./teleports.ts").Teleports;

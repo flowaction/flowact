@@ -1,5 +1,6 @@
 import type { MessageScrollerMessages } from '@flowact/ui';
 import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { announce } from '@ui-sdk/core';
 import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/vue/scroll-area';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType } from 'vue';
@@ -10,7 +11,8 @@ export const MessageScroller = /* @__PURE__ */ defineComponent({
   name: 'FsMessageScroller',
   props: { follow: { type: Boolean, default: true }, messages: Object as PropType<Partial<MessageScrollerMessages>> },
   emits: { reachStart: () => true },
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('messageScroller', asked);
     const controller = createScrollAreaController();
     const el = elementOf();
     let mounted: Mounted | undefined;

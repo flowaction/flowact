@@ -12,6 +12,7 @@ import { kanbanFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType } from 'vue';
 import { hostNode } from './first-view.ts';
 import { FOCUSABLE } from './grid.ts';
+import { useInLanguage } from './language.ts';
 import { defined, given, KANBAN, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -105,7 +106,8 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('kanban', asked);
     const host = ref<HTMLElement | null>(null);
     const cards = createTeleports();
     const engine = shallowRef<KanbanEngine<AnyRecord> | null>(null);
@@ -162,10 +164,10 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     watch(() => props.cardHeight, (height) => engine.value?.setCardHeight(height));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
     watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
-    return { engine, host, cards };
+    return { filled: props as unknown as KanbanOptions<AnyRecord>, engine, host, cards };
   },
   expose: ['engine'],
   render() {
-    return hostNode(this.firstView, () => kanbanFirstView(defined(this.$props, OPTIONS), this.firstView!), this.cards.nodes());
+    return hostNode(this.firstView, () => kanbanFirstView(defined(this.filled, OPTIONS), this.firstView!), this.cards.nodes());
   },
 });

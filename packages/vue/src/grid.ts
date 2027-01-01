@@ -39,6 +39,7 @@ import {
 } from '@flowact/grid';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { hostNode } from './first-view.ts';
+import { useInLanguage } from './language.ts';
 import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
@@ -217,7 +218,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     rowsChange: (_: DerivedRows) => true,
     queryChange: (_: RowQuery<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('grid', asked);
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const teleports = createTeleports();
@@ -280,11 +282,11 @@ export const Grid = /* @__PURE__ */ defineComponent({
     watch(() => props.page, (v) => engine.value?.setPage(v ?? null));
     watch(() => props.openDetails, (v) => engine.value?.setOpenDetails(v ?? []));
     watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
-    return { engine, host, teleports };
+    return { filled: props as unknown as GridOptions<AnyRecord>, engine, host, teleports };
   },
   expose: ['engine'],
   render() {
-    return hostNode(this.firstView, () => gridFirstView({ ...defined(this.$props, OPTIONS), columns: this.columns, rowDetail: this.$slots.rowDetail }, this.firstView), this.teleports.nodes());
+    return hostNode(this.firstView, () => gridFirstView({ ...defined(this.filled, OPTIONS), columns: this.columns, rowDetail: this.$slots.rowDetail }, this.firstView), this.teleports.nodes());
   },
 });
 
@@ -315,7 +317,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     pivotChange: (_: GridPivot) => true,
     columnStateChange: (_: ColumnState) => true,
   },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('pivotPanel', asked);
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<PivotPanelEngine<AnyRecord> | null>(null);
     const create = (): void => {
@@ -373,7 +376,8 @@ export const FilterPanel = /* @__PURE__ */ defineComponent({
   emits: {
     whereChange: (_: FilterNode | undefined) => true,
   },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('filterPanel', asked);
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<FilterPanelEngine<AnyRecord> | null>(null);
     const create = (): void => {

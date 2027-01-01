@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { ariaLabel, type Attrs, CLASS, type Item, type ListEntry, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectMessages, type SelectOptions, type SelectSize } from '@flowact/ui';
 import { adoptWith, chosenIcon, controlAttrs, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -94,6 +95,7 @@ export class Select<M extends boolean = false> extends FormValue {
   /** How many labels the closed control shows before it counts the rest. */
   readonly maxLabels = input<number>();
   readonly messages = input<Partial<SelectMessages>>();
+  protected readonly told = useMessages('select', () => this.messages());
   readonly id = input<string>();
   readonly label = input<string | undefined>(undefined, { alias: 'aria-label' });
   readonly labelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' });
@@ -102,7 +104,7 @@ export class Select<M extends boolean = false> extends FormValue {
   readonly openChange = output<boolean>();
 
   protected readonly now = this.filled<unknown>(this.value, () => (this.multiple() ? NONE : null));
-  protected readonly words = computed(() => ({ ...SELECT_MESSAGES, ...given(this.messages() ?? {}) }));
+  protected readonly words = computed(() => ({ ...SELECT_MESSAGES, ...given(this.told() ?? {}) }));
   protected readonly toLabel = computed(() => labelOf({ items: this.items(), labelFor: this.labelFor() }));
   protected readonly rows = computed(() => listRows(this.items()));
   protected readonly attrs = computed<Attrs>(() => ({ ...controlOwn({ id: this.id(), label: this.label(), labelledby: this.labelledby(), describedby: this.describedby() }), ...controlAttrs({ aria: this.aria(), invalid: this.wrong(), size: this.size() }) }));

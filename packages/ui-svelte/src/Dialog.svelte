@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { DialogProps, SheetSide } from '@flowact/ui';
   import { closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { createDialogController, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/svelte/dialog';
   import type { Snippet } from 'svelte';
 
@@ -19,13 +20,14 @@
     modal,
     initialFocus,
     finalFocus,
-    messages,
+    messages: said,
     open = $bindable(),
     defaultOpen,
     onOpenChange,
     class: extra,
     ...rest
   }: DialogProps & { side?: SheetSide; class?: string; trigger?: Snippet<[Record<string, unknown>]>; children?: Snippet<[() => void]>; footer?: Snippet<[() => void]> } = $props();
+  const messages = $derived.by(useMessages('close', () => said));
 
   const controller = createDialogController();
   const close = () => void controller.close();

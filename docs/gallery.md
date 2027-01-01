@@ -826,7 +826,7 @@ Packages [`flowact/export`](../packages/export/README.md) and [`flowact/dom`](..
 ## Right to left and locale
 
 - Components read the CSS `direction` of their host and mirror themselves. There is no option to set.
-- `locale`, `hourCycle`, and `calendarSystem` (calendars other than Gregorian) are options. Built-in text is English, and an app passes its own text as a message table.
+- `locale`, `hourCycle`, and `calendarSystem` (calendars other than Gregorian) are options. Built-in text is English. A [language pack](../packages/locales/README.md) puts all of it in another language, and an app passes a text of its own as a message table.
 
 ![Gantt in a right-to-left page](screenshots/rtl.png)
 

@@ -1,6 +1,6 @@
 ---
 title: License and versions
-description: Apache-2.0 with no key and no telemetry, one version for the whole suite, what each view weighs, and what may still change before 1.0.
+description: Apache-2.0 with no key and no telemetry, one version for the whole suite, what each view weighs, and what a version promises.
 ---
 
 import { href, onNpm, packageName, repository, version } from '../../../../site.config.mjs';
@@ -47,23 +47,20 @@ and share that version.
   {onNpm
     ? <span>It is published as <code>{packageName}</code>.</span>
     : <span>It is not on npm yet. Its name there will be <code>{packageName}</code>.</span>}
-- While the version is 0.x, a minor release (0.1 to 0.2) may break something, and a patch release (0.1.0 to
-  0.1.1) only fixes. `^0.1.0` and `~0.1.0` both stay inside 0.1.x.
-- `1.0.0` arrives when the public API is declared stable. After that, only a major release breaks anything.
+- The public API is stable from `1.0.0` on. A major release may break something, a minor release only adds, and a
+  patch release only fixes.
 - The public API is recorded in the repository's `api/*.api.md` files and checked on every change, so an API
   change cannot land unnoticed.
-- The lowest supported framework version rises only in a minor release while the version is 0.x.
-- Security fixes go to the latest published minor version while the suite is at 0.x. From `1.0.0` on, the major
-  version before the latest gets them too, for 12 months from the day the new one is published.
+- The lowest supported framework version rises only in a major release.
+- Security fixes go to the latest major version, and to the major version before it for 12 months from the day the
+  new one is published. The 0.x versions get none.
 - A security report gets a first answer within 5 business days. A GitHub security advisory comes out on the
   same day as the release that fixes the fault.
 
-## What may change before 1.0
+## What may change at any time
 
-- **Option and field names.** They are 0.x API, and a minor release may rename one. The recorded API files and the
-  changelog are where a rename shows up.
-- **What is not covered at all:** the `fs-` class names, the DOM a view draws, and anything not in the recorded
-  API. Style through the theme tokens rather than through the markup.
+The `fs-` class names, the DOM a view draws, and anything not in the recorded
+API. Style through the theme tokens rather than through the markup.
 
 ## Names you can style with
 

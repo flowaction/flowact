@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import type { FieldMessages, FieldProps } from '@flowact/ui';
 import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
@@ -66,6 +67,7 @@ export class Field {
   readonly orientation = input<FieldProps['orientation']>();
   readonly count = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<FieldMessages>>();
+  protected readonly told = useMessages('field', () => this.messages());
   protected readonly found = signal(FIELD_START);
   protected readonly errors = computed(() => {
     const own = asList(this.error());
@@ -95,7 +97,7 @@ export class Field {
       if (quiet && wrong) untracked(() => this.element.dispatchEvent(new Event('invalid', { cancelable: true })));
       quiet = false;
     });
-    const read = (): Pick<FieldProps, 'name' | 'required' | 'count' | 'messages'> => given({ name: field.name(), required: this.required(), count: this.count(), messages: this.messages() });
+    const read = (): Pick<FieldProps, 'name' | 'required' | 'count' | 'messages'> => given({ name: field.name(), required: this.required(), count: this.count(), messages: this.told() });
     let mounted: Mounted | undefined;
     afterNextRender(() => (mounted = mountField(this.element, read, (state) => this.found.set(state))));
     afterRenderEffect(() => {
@@ -111,7 +113,7 @@ export class Field {
 
   protected words(state: (() => { message: string }) | void): string {
     const message = state?.().message;
-    return message ? (fieldError(this.element, this.messages()) ?? message) : '';
+    return message ? (fieldError(this.element, this.told()) ?? message) : '';
   }
 }
 

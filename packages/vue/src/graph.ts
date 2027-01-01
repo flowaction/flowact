@@ -8,6 +8,7 @@ import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
 import { createGraph, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
+import { useInLanguage } from './language.ts';
 import { GRAPH, defined, keep, keysOf, same } from './options.ts';
 import { createTeleports, type AnyRecord } from './teleports.ts';
 
@@ -55,7 +56,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(asked, { emit, slots }) {
+    const props = useInLanguage('graph', asked);
     const instance = getCurrentInstance()!;
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<GraphEngine<AnyRecord> | null>(null);

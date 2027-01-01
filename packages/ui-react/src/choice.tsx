@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import { mountCheck, type Attrs, type CheckboxGroupProps, type CheckboxProps, type ChoiceGroupProps, type ChoiceProps, type RadioGroupProps, type SwitchProps } from '@flowact/ui';
 import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
 import { Checkbox as CheckboxRoot, CheckboxGroup as CheckboxGroupRoot } from '@ui-sdk/react/checkbox';
@@ -163,7 +164,8 @@ export const RadioGroup = /* @__PURE__ */ takesRef(function RadioGroup({ items, 
   );
 });
 
-export const CheckboxGroup = /* @__PURE__ */ takesRef(function CheckboxGroup({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages, className, ref, ...rest }: CheckboxGroupProps & Native<'div', CheckboxGroupProps>) {
+export const CheckboxGroup = /* @__PURE__ */ takesRef(function CheckboxGroup({ items, value, defaultValue, onChange, label, description, size, variant, selectAll, messages: said, className, ref, ...rest }: CheckboxGroupProps & Native<'div', CheckboxGroupProps>) {
+  const messages = useMessages('checkboxGroup', said);
   const id = useId();
   const look = { ...(size && { size }), ...(variant && { variant }) };
   return (

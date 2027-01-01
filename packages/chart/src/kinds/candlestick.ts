@@ -106,7 +106,7 @@ const CANDLESTICK: Kind<CandlestickOptions<Row>, CandleSeries> = {
       });
       // The container's default number format takes one argument and ignores the part; a consumer's takes both.
       const format = spec.format as (value: number, part: CandlePart) => string;
-      return { spec, x, y, at, candles, rows: from, low, high, width, format, messages: { ...DEFAULT_CANDLESTICK_MESSAGES, ...options.messages }, plot: ctx.messages };
+      return { spec, x, y, at, candles, rows: from, low, high, width, format, messages: { ...DEFAULT_CANDLESTICK_MESSAGES, ...ctx.parts?.candlestick, ...options.messages }, plot: ctx.messages };
     }),
   extent: (s, dir) => (dir === 'y' && s.candles.length > 0 ? { min: s.low, max: s.high } : null),
   draw(s, f) {

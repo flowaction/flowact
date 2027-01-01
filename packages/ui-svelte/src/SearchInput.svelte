@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SearchInputProps } from '@flowact/ui';
   import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import { onDestroy } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Input from './Input.svelte';
@@ -8,7 +9,8 @@
   import InputGroup from './InputGroup.svelte';
   import { InputGroupAddon, Spinner } from './parts.ts';
 
-  let { value = $bindable(), onSearch, delay, loading, clearable, messages, size, class: extra, onChange, onkeydown, ...rest }: SearchInputProps & { onChange?: (value: string) => void } & Omit<HTMLInputAttributes, keyof SearchInputProps | 'onchange'> = $props();
+  let { value = $bindable(), onSearch, delay, loading, clearable, messages: said, size, class: extra, onChange, onkeydown, ...rest }: SearchInputProps & { onChange?: (value: string) => void } & Omit<HTMLInputAttributes, keyof SearchInputProps | 'onchange'> = $props();
+  const messages = $derived.by(useMessages('search', () => said));
   const search = searcher(() => ({ onSearch, delay, clearable }));
   onDestroy(search.stop);
 </script>

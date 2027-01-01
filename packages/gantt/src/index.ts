@@ -3,7 +3,7 @@ export type { GanttRefusal, RowPlace } from './edit.ts';
 export { createGantt } from './gantt.ts';
 export { ganttFirstView } from './first-view.ts';
 export type { FirstViewOptions } from '@flowact/dom';
-export type { GanttMessages, LegendPart } from './messages.ts';
+export type { GanttMessages, LegendPart, LengthText } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export type { AssignmentListColumnOptions, GanttResources, LoadSelection } from './load.ts';
 export { assignmentColumn, assignmentListColumn } from './load.ts';

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@flowact/react/language';
 import type { Attrs } from '@flowact/ui';
 import { adoptWith, focusInside, type Part, partAttrs, partRest } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type ElementType, type Ref, useCallback } from 'react';
@@ -32,7 +33,7 @@ export const reactAttrs = ({ tabindex, ...attrs }: Attrs): Record<string, unknow
 
 export function part<P extends object, Tag extends keyof React.JSX.IntrinsicElements>(name: string, spec: Part<P>, _tag: Tag): PartComponent<P, Tag> {
   const Component = ({ as, className, ref, ...props }: { as?: ElementType; className?: string; ref?: Ref<never> }) =>
-    createElement(as ?? spec.tag, { ...reactAttrs(partAttrs(spec, props as P)), ...partRest(spec, props as P), className: className ? `${spec.class} ${className}` : spec.class, ref: useAdopt(spec.css, ref) });
+    createElement(as ?? spec.tag, { ...reactAttrs(partAttrs(spec, props as P, useMessages('labels', undefined))), ...partRest(spec, props as P), className: className ? `${spec.class} ${className}` : spec.class, ref: useAdopt(spec.css, ref) });
   Component.displayName = name;
   return takesRef(Component) as unknown as PartComponent<P, Tag>;
 }

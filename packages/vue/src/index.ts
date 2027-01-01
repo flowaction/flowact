@@ -4,6 +4,7 @@ export { Graph } from './graph.ts';
 export type { GridEditor } from './grid.ts';
 export { FilterPanel, Grid, PivotPanel } from './grid.ts';
 export { Kanban } from './kanban.ts';
+export { Language } from './language.ts';
 export { Plot } from './plot.ts';
 export { Scheduler } from './scheduler.ts';
 export { TimelineView } from './timeline-view.ts';

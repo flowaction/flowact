@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { AvatarGroupProps } from '@flowact/ui';
   import { adoptWith, AVATAR_STYLE, avatarGroup } from '@flowact/ui/internal';
+  import { useMessages } from '@flowact/svelte/language';
   import type { HTMLAttributes } from 'svelte/elements';
   import Avatar from './Avatar.svelte';
 
-  const { items, max, total, size, label, messages, class: extra, ...rest }: AvatarGroupProps & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> = $props();
+  const { items, max, total, size, label, messages: said, class: extra, ...rest }: AvatarGroupProps & { class?: string } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> = $props();
+  const messages = $derived.by(useMessages('avatarGroup', () => said));
   const group = $derived(avatarGroup({ items, ...(max !== undefined && { max }), ...(total !== undefined && { total }), ...(messages && { messages }) }));
   const look = $derived({ ...(size && { size }), ...(messages && { messages }) });
 </script>

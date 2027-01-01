@@ -14,20 +14,21 @@
 ## Versioning
 
 - The library installs as one package with one version, `flowact`. The `@flowact/*` packages in this repository are its parts and share that version.
-- While the version is 0.x, a minor release (0.1 to 0.2) may break something and a patch release (0.1.0 to 0.1.1) only fixes. `^0.1.0` and `~0.1.0` both stay within 0.1.x.
-- `1.0.0` comes when the public API is declared stable. From then on, only a major release breaks.
+- The public API is stable from `1.0.0` on. A major release (1 to 2) may break something, a minor release (1.0 to 1.1) only adds, and a patch release (1.0.0 to 1.0.1) only fixes. `^1.0.0` takes the last two.
 - The public API is every entry of the package except the [internal ones](#internal-entries). It is recorded in `api/*.api.md` and checked by `node tools/check-api.mjs`. The [changelog](../CHANGELOG.md) lists what each version changes. [Migrating to 0.5](migration-0.5.md) lists the names 0.5.0 replaced.
-- The lowest framework version rises only in a minor release while the version is 0.x. The highest rises only in a release that was built and run against that major, and a published range is never narrowed: that breaks installs it already allowed.
+- The lowest framework version rises only in a major release. The highest rises only in a release that was built and run against that major, and a published range is never narrowed: that breaks installs it already allowed.
 
 ## Internal entries
 
-`flowact/ui/internal`, `flowact/dom/internal`, and `flowact/timeline/internal` are for the parts of this library, not for apps. They hold what the
+`flowact/ui/internal`, `flowact/dom/internal`, `flowact/timeline/internal`, and `flowact/locales/internal` are for the parts of this library, not for apps. They hold what the
 framework packages and the views share: the parts a component is made of, its class names and rules, and its state.
 
 - The version promises nothing about them. Any release, a patch too, may rename, change, or remove a name there, and
   neither `api/` nor the changelog says so.
 - They are in the exports map only because the package is checked and built in parts. A name is in one entry, so what
   `flowact/ui`, `flowact/dom`, and `flowact/timeline` export is public and what the internal entries export is not.
+- The same goes for a path below a framework, such as `flowact/react/options`: of a name there, only what
+  `flowact/react` exports too is public. Vue, Svelte, and Angular follow the same rule.
 - If an app needs something that is only there, open an issue and say what for.
 
 ## Growing unions
@@ -65,7 +66,7 @@ When several bundles on one page use the library, let them share one copy.
 Find the parts of a view by role and accessible name, as a screen reader does. Each line below is held by the tests it
 names, and `tools/check-conformance.test.mjs` fails when one of them is gone. A role or a name in this table changes only
 in a release that may break something, which is a minor release while the version is 0.x and a major one from `1.0.0`,
-and the changelog says so. Words in quotes are the English defaults. An app that replaces them through `messages` finds
+and the changelog says so. Words in quotes are the English defaults. An app that replaces them through `messages` or a language pack finds
 its own words instead.
 
 | View | Role | Accessible name | Test |

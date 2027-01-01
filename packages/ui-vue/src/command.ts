@@ -1,5 +1,6 @@
 import { buttonAttrs, type CommandEntry, type CommandItem as Item, type CommandMessages, type CommandProps } from '@flowact/ui';
 import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand, safeHref } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { matchesShortcut } from '@ui-sdk/core';
 import {
   Command as Root,
@@ -73,7 +74,8 @@ export const Command = /* @__PURE__ */ defineComponent({
   emits: commandEmits,
   /** `item` draws the label of a row, `footer` a line under the list. */
   slots: Object as MaybeSlots<{ item: { item: Item }; footer: object }>,
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('command', asked);
     const controller = createCommandController();
     return () => {
       const words = { ...COMMAND_MESSAGES, ...props.messages };

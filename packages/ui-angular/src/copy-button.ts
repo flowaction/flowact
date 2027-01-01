@@ -1,3 +1,4 @@
+import { useMessages } from '@flowact/angular/in-language';
 import { CLASS, type ButtonSize, type ButtonVariant, type CopyButtonMessages, type CopyState } from '@flowact/ui';
 import { adoptWith, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
@@ -19,9 +20,10 @@ export class CopyButton {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly showLabel = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<CopyButtonMessages>>();
+  protected readonly told = useMessages('copyButton', () => this.messages());
   readonly copy = output<boolean>();
   private readonly state = signal<CopyState>('idle');
-  protected readonly view = computed(() => copyView({ variant: this.variant(), size: this.size(), disabled: this.disabled(), showLabel: this.showLabel(), messages: this.messages() }, this.state()));
+  protected readonly view = computed(() => copyView({ variant: this.variant(), size: this.size(), disabled: this.disabled(), showLabel: this.showLabel(), messages: this.told() }, this.state()));
   protected readonly css: string = CLASS.button;
   protected readonly marks = mountCopy;
   protected readonly press: () => void;
@@ -29,7 +31,7 @@ export class CopyButton {
   constructor() {
     const element = drawAttrs(() => this.view().attrs);
     const copier = createCopier(
-      () => ({ value: this.value(), messages: this.messages() }),
+      () => ({ value: this.value(), messages: this.told() }),
       (state) => this.state.set(state),
       announce,
       (done) => this.copy.emit(done),

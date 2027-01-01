@@ -1,5 +1,6 @@
 import type { SortableItem, SortableListMessages } from '@flowact/ui';
 import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, watch } from 'vue';
 import { given } from './given.ts';
 import { elementOf } from './input.ts';
@@ -17,7 +18,8 @@ export const SortableList = /* @__PURE__ */ defineComponent({
   },
   emits: { 'update:items': (_items: any[]) => true },
   slots: Object as MaybeSlots<{ default: { item: any; index: number } }>,
-  setup(props, { slots, emit }) {
+  setup(asked, { slots, emit }) {
+    const props = useInLanguage('sortableList', asked);
     const el = elementOf();
     let handle: SortableHandle | undefined;
     const state = (): SortableListState => ({ ...given({ messages: props.messages }), items: props.items, disabled: props.disabled, onChange: (items) => emit('update:items', items) });

@@ -1,5 +1,6 @@
 import { mountCheck, type TagMessages, type Tone } from '@flowact/ui';
 import { mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Toggle } from '@ui-sdk/vue/toggle';
 import { defineComponent, h, type PropType } from 'vue';
 import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts';
@@ -21,7 +22,8 @@ export const Tag = /* @__PURE__ */ defineComponent({
     messages: Object as PropType<Partial<TagMessages>>,
   },
   emits: { remove: () => true, 'update:selected': (_selected: boolean) => true },
-  setup(props, { emit }) {
+  setup(asked, { emit }) {
+    const props = useInLanguage('tag', asked);
     useStyle(TAG_STYLE);
     const remove = () => emit('remove');
     return () => {

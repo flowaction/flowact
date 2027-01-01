@@ -1,5 +1,6 @@
 import type { AvatarGroupProps, AvatarItem, AvatarMessages, AvatarSize, AvatarStatus } from '@flowact/ui';
 import { AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
+import { useInLanguage } from '@flowact/vue/language';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@ui-sdk/vue/avatar';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
@@ -8,7 +9,8 @@ import { useStyle } from './item-icon.ts';
 export const Avatar = /* @__PURE__ */ defineComponent({
   name: 'FsAvatar',
   props: { name: { type: String, required: true }, src: String, initials: String, size: String as PropType<AvatarSize>, status: String as PropType<AvatarStatus>, decorative: Boolean, delay: Number, messages: Object as PropType<Partial<AvatarMessages>> },
-  setup(props, { slots }) {
+  setup(asked, { slots }) {
+    const props = useInLanguage('avatar', asked);
     useStyle(AVATAR_STYLE);
     return () =>
       h('span', { class: 'fs-avatar', ...avatarAttrs({ name: props.name, decorative: props.decorative, ...(props.size && { size: props.size }), ...(props.status && { status: props.status }), ...(props.messages && { messages: props.messages }) }) }, [
@@ -24,7 +26,8 @@ export const Avatar = /* @__PURE__ */ defineComponent({
 export const AvatarGroup = /* @__PURE__ */ defineComponent({
   name: 'FsAvatarGroup',
   props: { items: { type: Array as PropType<readonly AvatarItem[]>, required: true }, max: Number, total: Number, size: String as PropType<AvatarSize>, label: String, messages: Object as PropType<NonNullable<AvatarGroupProps['messages']>> },
-  setup(props) {
+  setup(asked) {
+    const props = useInLanguage('avatarGroup', asked);
     useStyle(AVATAR_STYLE);
     return () => {
       const { shown, rest, more } = avatarGroup({ items: props.items, ...(props.max !== undefined && { max: props.max }), ...(props.total !== undefined && { total: props.total }), ...(props.messages && { messages: props.messages }) });

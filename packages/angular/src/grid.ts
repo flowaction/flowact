@@ -61,6 +61,7 @@ import {
   type SimpleChanges,
   type Type,
 } from '@angular/core';
+import { useInLanguage } from './in-language.ts';
 import { defined, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { createChanged, FOCUSABLE, GridCell, liveChanged, mountComponent, mountTemplate, templateColumns, watchControl } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
@@ -264,12 +265,17 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('grid', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
-    else if (this.firstView) writeFirstView(this.host, gridFirstView({ ...defined(this, OPTIONS), columns: this.columns, rowDetail: this.detail }, this.firstView));
+    else if (this.firstView) writeFirstView(this.host, gridFirstView({ ...defined(this.filled, OPTIONS), columns: this.columns, rowDetail: this.detail }, this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -300,7 +306,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   private create(): void {
     const detail = this.detail?.template;
     this.engine = createGrid(this.host, {
-      ...defined(this, OPTIONS),
+      ...defined(this.filled, OPTIONS),
       // The grid always gets a handler, so without one of the app's it is told that no rows are to be selected.
       ...(!this.selectionChange.observed && !this.selection && { rowSelection: this.rowSelection ?? false }),
       columns: this.columnsOf(),
@@ -365,6 +371,11 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('pivotPanel', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
@@ -390,7 +401,7 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
 
   private create(): void {
     this.engine = createPivotPanel(this.host, {
-      ...defined(this, PANEL_OPTIONS),
+      ...defined(this.filled, PANEL_OPTIONS),
       onPivotChange: (p) => this.pivotChange.emit(p),
       onColumnStateChange: (s) => this.columnStateChange.emit(s),
     });
@@ -426,6 +437,11 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('filterPanel', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
@@ -450,7 +466,7 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
 
   private create(): void {
     this.engine = createFilterPanel(this.host, {
-      ...defined(this, FILTER_OPTIONS),
+      ...defined(this.filled, FILTER_OPTIONS),
       onWhereChange: (w) => this.whereChange.emit(w),
     });
   }
