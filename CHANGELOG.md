@@ -10,6 +10,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#row-numbers): `rowNumbers` adds a column that numbers the rows as they are shown, over groups, filters, and pages, on screen and in the PDF and the picture.
 - [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
 - [`flowact/grid`](packages/grid/README.md#flash-on-change): `flashChanges` marks a cell for a moment when its value changes from outside, with a ring and an arrow, and not for a person who asked for less motion.
+- [`flowact/grid`](packages/grid/README.md#pivot): Fixed: after a change of the data, a pivot value shown as a share (`percent-of-total`, `percent-of-row`, `percent-of-column`) could be worked out from the totals of before the change.
 
 ## 0.7.0 (2027-01-01)
 

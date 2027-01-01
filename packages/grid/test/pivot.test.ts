@@ -428,6 +428,13 @@ test('a value as a share of the total, its row, or its column, on screen, in a s
   assert.throws(() => planOf({ rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'share' as never }] }), RangeError);
 });
 
+test('the columns of one view read the shares of the next, whose total is another', () => {
+  const pivot: GridPivot = { rows: ['owner'], columns: [], values: [{ column: 'cost', fn: 'sum', show: 'percent-of-total' }] };
+  const [was, now] = [viewOf(pivot, [task('Ann', null, 1), task('Bob', null, 1)]), viewOf(pivot, [task('Ann', null, 1), task('Bob', null, 3)])];
+  assert.equal(was.key, now.key, 'the grid keeps the columns it has laid out');
+  assert.deepEqual(now.lines.map((l) => was.columns[1]!.value(l)), [0.25, 0.75]);
+});
+
 test('the conditions behind every cell of random pivots pick the records the cell counts', () => {
   let seed = 7;
   const rand = (n: number): number => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) % n;
