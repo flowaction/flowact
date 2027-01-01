@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cell, frames, open, skip, WRAPPERS } from './grid-rows.mjs';
+import { browserName } from '../../../tools/browser-gate.mjs';
 
 /** Where things stand on the screen: the header, the summary row, the rows drawn, and those the reader sees. */
 const look = (tab) =>
@@ -17,7 +18,9 @@ const look = (tab) =>
   });
 const wheel = async (tab, px) => {
   await tab.mouse.move(300, 350);
-  await tab.mouse.wheel(0, px);
+  // Firefox takes at most one screen from a turn of the wheel.
+  if (browserName() === 'firefox' && px > 500) await tab.evaluate((px) => scrollBy(0, px), px);
+  else await tab.mouse.wheel(0, px);
   await tab.waitForTimeout(200);
   await frames(tab);
 };
