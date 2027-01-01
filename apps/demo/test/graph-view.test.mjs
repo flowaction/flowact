@@ -340,8 +340,11 @@ for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-s
       return dot.find(([x, y]) => x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1);
     }, [id, name]);
     const ends = (edge) => tab.evaluate((e) => {
-      const p = document.querySelector(`.fs-graph-edges path[data-id="${e}"]`), m = p.getScreenCTM(), n = p.getTotalLength();
-      return [p.getPointAtLength(0), p.getPointAtLength(n)].map((q) => [q.x * m.a + q.y * m.c + m.e, q.x * m.b + q.y * m.d + m.f]);
+      // From the drawing's own box: getScreenCTM() of WebKit leaves out the CSS transform that mirrors it in rtl.
+      const p = document.querySelector(`.fs-graph-edges path[data-id="${e}"]`), m = p.ownerSVGElement.getScreenCTM().inverse().multiply(p.getScreenCTM()), n = p.getTotalLength();
+      const r = p.ownerSVGElement.getBoundingClientRect(), rtl = getComputedStyle(p.ownerSVGElement).direction === 'rtl';
+      return [p.getPointAtLength(0), p.getPointAtLength(n)].map((q) => [q.x * m.a + q.y * m.c + m.e, q.x * m.b + q.y * m.d + m.f])
+        .map(([x, y]) => [rtl ? r.right - x : r.left + x, r.top + y]);
     }, edge);
     // An arrow head stops at the port's circle.
     const near = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 6, `${why}: ${a} and ${b}`);

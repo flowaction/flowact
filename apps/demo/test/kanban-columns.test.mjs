@@ -5,10 +5,11 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
-import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 
 const repo = new URL('../../../', import.meta.url).pathname;
 const skip = browserSkip();
+const touchSkip = skip || (browserName() !== 'chromium' && 'touch comes through the devtools protocol');
 
 let browser;
 let bundle = '';
@@ -204,7 +205,7 @@ test('the app refuses a place, or leaves the board as it is, and read only takes
   }
 });
 
-test('a long press moves a column by touch, and renames it when lifted in place', { skip }, async () => {
+test('a long press moves a column by touch, and renames it when lifted in place', { skip: touchSkip }, async () => {
   const page = await open({ touch: true });
   const cdp = await page.context().newCDPSession(page);
   const send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });

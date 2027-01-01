@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
 import { testFont } from '../../../packages/export/test/test-font.ts';
-import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
+import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 
 const repo = new URL('../../../', import.meta.url).pathname;
 const skip = browserSkip();
+const touchSkip = skip || (browserName() !== 'chromium' && 'touch comes through the devtools protocol');
 const FONT = Array.from(testFont({ widths: Object.fromEntries(Array.from({ length: 95 }, (_, i) => [String.fromCharCode(32 + i), 500])), name: 'TestSans' }));
 const DAY0 = Date.UTC(2026, 2, 2);
 
@@ -205,7 +206,7 @@ test('a click chooses a line, and its button deletes it', { skip }, async () => 
   await done(page);
 });
 
-test('a long press on a handle of the selected event links by touch', { skip }, async () => {
+test('a long press on a handle of the selected event links by touch', { skip: touchSkip }, async () => {
   const page = await open({ links: {}, touch: true });
   await ev(page, 'a').tap();
   await page.keyboard.press('Escape');
