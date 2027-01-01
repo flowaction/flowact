@@ -32,6 +32,12 @@ export interface CellError {
     readonly message: string;
 }
 
+export interface CellNote {
+    readonly text: string;
+    readonly author?: string;
+    readonly at?: string;
+}
+
 export interface CellRange {
     readonly rows: readonly Id[];
     readonly cols: readonly string[];
@@ -186,6 +192,7 @@ export interface Grid<R> {
     getFound(): GridFound | null;
     setQuery(query: RowQuery<R>): void;
     editRow(id: Id, col?: string): boolean;
+    openNote(id: Id, col: string): boolean;
     focusCell(row: number, col: number): void;
     scrollToRecord(id: Id): boolean;
     getColumnState(): ColumnState;
@@ -304,6 +311,12 @@ export interface GridMessages {
     editValue?(header: string): string;
     toggleDetail?(open: boolean, name: string): string;
     detailOf?(name: string): string;
+    readonly openNote?: string;
+    noteOn?(header: string): string;
+    readonly editNote?: string;
+    readonly deleteNote?: string;
+    readonly saveNote?: string;
+    readonly cancelNote?: string;
     sortPriority(header: string, priority: number): string;
     columnMenu(header: string): string;
     readonly sortAscending: string;
@@ -353,6 +366,16 @@ export interface GridMessages {
     readonly pivotStale: string;
 }
 
+export type GridNotes<R> = ((internal: never) => unknown) & {
+    readonly [notesBrand]: (record: R) => R;
+};
+
+export interface GridNotesOptions<R> {
+    readonly read: (record: R, column: string) => CellNote | undefined;
+    readonly write?: (record: R, column: string, note: CellNote | undefined) => R;
+    readonly render?: (el: HTMLElement, note: CellNote) => void;
+}
+
 export interface GridOptions<R> {
     readonly source: GridSource<R>;
     readonly columns: readonly ColumnDef<R>[];
@@ -379,6 +402,7 @@ export interface GridOptions<R> {
     readonly groupTotals?: GroupTotals;
     readonly rowNumbers?: boolean;
     readonly flashChanges?: boolean;
+    readonly notes?: GridNotes<R>;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
@@ -693,6 +717,8 @@ export declare function createPlainGrid<R>(container: HTMLElement, options: Plai
 export declare function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowDetail'> & {
     readonly rowDetail?: unknown;
 }, first?: boolean | FirstViewOptions): string;
+
+export declare const gridNotes: <R>(options: GridNotesOptions<R>) => GridNotes<R>;
 
 export declare const gridPivot: GridPivotEngine;
 

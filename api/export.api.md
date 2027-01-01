@@ -305,6 +305,11 @@ export interface SheetImage {
     readonly alt?: string;
 }
 
+export interface SheetNote {
+    readonly text: string;
+    readonly author?: string;
+}
+
 export interface SheetRow {
     readonly cells: readonly Cell[];
     readonly level?: number;
@@ -314,6 +319,7 @@ export interface SheetRow {
 export interface StyledCell {
     readonly value: CellValue;
     readonly style?: CellStyle;
+    readonly note?: SheetNote;
 }
 
 export interface SvgOptions {
