@@ -383,7 +383,17 @@ export const cases = {
       const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
       createPivotPanel(el, { columns: calculatedColumns(columns, { calculated }, { zone: 'UTC' }), pivot, calculatedColumns: calculatedColumnsOption, onPivotChange: (p) => ((window.pivot = p), window.set({ pivot: p })) });
     }
-    return { store, states, asked, options };
+    /** The same option in the task table of a Gantt, in place of the grid. */
+    const gantt = async () => {
+      const [{ createGantt }, { minuteFromCivil, WorkCalendar }] = await Promise.all([import('@flowact/gantt'), import('@flowact/scheduling')]);
+      const at = (day) => minuteFromCivil({ year: 2027, month: 3, day });
+      const day = [[9 * 60, 17 * 60]];
+      window.grid.destroy();
+      const tasks = make([{ id: 1, name: 'Draw', cost: 10, start: at(1), end: at(5) }, { id: 2, name: 'Build', cost: 4, start: at(8), end: at(19) }]);
+      const el = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'height:300px' }));
+      window.gantt = createGantt(el, { store: tasks, fields: { name: 'name', start: 'start', end: 'end' }, calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }), gridWidth: 420, columns: [text('name', 'Name'), { ...text('cost', 'Cost', 90), type: 'number' }], calculatedColumns: calculatedColumnsOption, onColumnStateChange: (s) => states.push(s) });
+    };
+    return { store, states, asked, options, gantt };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {

@@ -42,6 +42,7 @@ test('a column is made with keys alone: suggestions, preview, save, and the focu
   assert.equal(await formula(tab).getAttribute('aria-expanded'), 'true');
   await tab.keyboard.press('ArrowDown');
   assert.equal(await tab.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-activedescendant')).textContent), 'Price');
+  assert.notEqual(await dialog(tab).getByRole('option', { name: 'Price' }).evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'the option the keys are on shows');
   await tab.keyboard.press('Enter');
   assert.equal(await formula(tab).inputValue(), '[Price]');
   await tab.keyboard.type(' * [q');
@@ -240,6 +241,24 @@ test('right to left the formula keeps its order and the dialog stays on the page
 test('a plain grid takes it too', { skip }, async () => {
   const tab = await open('calc', 'ratio&lean');
   assert.deepEqual((await ids(tab, 'each')).slice(0, 4), ['', '2', '2', '2']);
+  await closed(tab);
+});
+
+test('the task table of a Gantt takes it, and groups by none', { skip }, async () => {
+  const tab = await open('calc');
+  await tab.evaluate(() => window.gantt());
+  await frames(tab);
+  await choose(tab, 'Cost', 'Add calculated column');
+  await formula(tab).fill('[Cost] * 1.5');
+  await tab.keyboard.press('Enter');
+  await dialog(tab).waitFor({ state: 'hidden' });
+  await frames(tab);
+  assert.deepEqual(await ids(tab, '[cost] * 1.5'), ['15', '6']);
+  assert.equal(await tab.evaluate(() => window.states.at(-1).calculated.length), 1);
+  await head(tab, '[Cost] * 1.5').hover();
+  await head(tab, '[Cost] * 1.5').locator('.fs-grid-menu').click();
+  await tab.getByRole('menuitem', { name: 'Edit formula' }).waitFor();
+  assert.equal(await tab.getByRole('menuitem', { name: /^Group by/ }).count(), 0);
   await closed(tab);
 });
 

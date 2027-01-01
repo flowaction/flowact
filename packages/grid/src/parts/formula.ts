@@ -17,8 +17,8 @@ const STYLE = `
 .fs-formula .fs-field>.fs-icon{pointer-events:none}
 .fs-formula-at{position:relative}
 .fs-formula-at>[role=listbox]{position:absolute;z-index:1;inset-inline:0;top:calc(100% + 2px);box-sizing:border-box;max-height:180px;overflow:auto;padding:4px;border:1px solid var(--fs-border,#e4e4e7);border-radius:var(--fs-radius-field,4px);background:var(--fs-pop-bg,var(--fs-bg,#fff));box-shadow:var(--fs-elev-popover,none);font-weight:400}
-.fs-formula-at>[role=listbox]>.fs-item{cursor:pointer}
-.fs-formula-note{min-height:1.4em;overflow-wrap:anywhere;font-size:calc(13px * var(--fs-text-scale,1))}
+.fs-grid-pop .fs-formula-at .fs-item:is(.is-active,:hover){background:var(--fs-item-active-bg,var(--fs-surface-3,#e4e4e7))}
+.fs-formula-note{min-height:1.4em;text-align:match-parent;overflow-wrap:anywhere;font-size:calc(13px * var(--fs-text-scale,1))}
 .fs-formula-note[data-error]{color:var(--fs-grid-error,var(--fs-danger,#b91c1c))}
 .fs-formula-do{display:flex;flex-wrap:wrap;gap:8px}
 .fs-formula-values{display:flex;flex-wrap:wrap;gap:4px}
