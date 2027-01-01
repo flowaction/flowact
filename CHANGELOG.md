@@ -8,6 +8,10 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#header-filters): more filter operators. Text: ends with, does not contain, is not, empty, not empty. Number: equals, is not, greater than, less than, empty, not empty. A server takes the new ones once it declares them (`'endsWith'`, `'notContains'`, `'notEquals'`, `'compare'`), and a filter it did not declare is never sent.
 - [`flowact/grid`](packages/grid/README.md#header-filters): date filters that move with the day, such as this week and last 30 days. A saved view keeps the range and not its dates, and a server gets the dates. `relativeDates` of [`flowact/data`](packages/data/README.md) turns one into dates.
 - [`flowact/grid`](packages/grid/README.md#filter-condition-panel): `apply: true` of `createFilterPanel` holds changes until its Apply button is pressed.
+- [`flowact/grid`](packages/grid/README.md#calculated-columns): `calculatedColumns: gridCalculated()` lets a user make a column out of others, such as `[Price] * [Quantity]`, from the column menu, with suggestions, a preview and errors that name their place. It sorts, filters, groups, totals and exports like any column, and a saved view keeps it.
+- [`flowact/grid`](packages/grid/README.md#calculated-pivot-values): `calculated` of a pivot holds values made out of aggregates, such as `sum([Revenue]) / sum([Hours])`. The pivot configuration panel writes them.
+- [`flowact/data`](packages/data/README.md): a server that declares `calculated` in its `QuerySupport` gets the formulas as data, in `ServerQuery.calculated` and `PivotRequest.formulas`.
+- [`flowact/gantt`](packages/gantt/README.md): `calculatedColumns` does the same for the task table.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
 
 ## 1.1.0 (2027-01-01)
