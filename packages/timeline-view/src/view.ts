@@ -410,7 +410,7 @@ const STYLE = `
 .fs-tl-load:empty{display:none}
 .fs-tl-bar .fs-seg{box-sizing:border-box;flex:none;margin-inline-start:auto}
 .fs-tl-body{flex:1;min-height:0;display:flex;border-top:1px solid var(--fs-tl-line)}
-.fs-tl-grid{--fs-tl-nw:${NAME_PX}px;position:relative;flex:1;min-width:0;overflow:auto;scroll-padding-inline-start:var(--fs-tl-nw)}
+.fs-tl-grid{--fs-tl-nw:${NAME_PX}px;position:relative;flex:1;min-width:0;overflow:auto;scroll-padding-inline-start:var(--fs-tl-nw);scroll-padding-block-start:calc(${TICKS_PX}px * var(--fs-tl-rows,1) * var(--fs-density,1))}
 .fs-tl-undated{position:relative;flex:0 0 ${LIST_PX}px;display:flex;flex-direction:column;border-inline-end:1px solid var(--fs-tl-line)}
 .fs-tl-undated[hidden]{display:none}
 /* The drop place for an item dragged out of a lane: the whole list, with the drop box at its foot. */

@@ -181,7 +181,7 @@ const COMPONENTS = [
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
   // +88 B: the folded resource groups as one state to save and hand back.
   // -21 B: `weekStart` is a number.
-  ['createScheduler', 'scheduler', 57_511, 83_194],
+  ['createScheduler', 'scheduler', 57_511, 83_220],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -242,7 +242,7 @@ const COMPONENTS = [
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
   // +27 B: the check of an old option name.
-  ['createTimelineView', 'timeline-view', 24_717, 53_716],
+  ['createTimelineView', 'timeline-view', 24_717, 53_721],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of

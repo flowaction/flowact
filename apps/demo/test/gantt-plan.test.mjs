@@ -201,6 +201,8 @@ test('a finger chooses a link and deletes it with the button on it', { skip }, a
   await tab.evaluate(() => void window.make({ linkSelection: true }));
   const { x, y } = await onLink(tab, 'B:0');
   await tab.touchscreen.tap(x, y);
+  const { width, height } = await tab.locator('.fs-gantt-unlink').boundingBox();
+  assert.ok(Math.min(width, height) >= 24, `the button is ${width} by ${height}`);
   await tab.locator('.fs-gantt-unlink').tap();
   assert.deepEqual([await preds(tab), await calls(tab)], [[0, 1], [['B:0'], []]]);
   assert.deepEqual(tab.errors, []);

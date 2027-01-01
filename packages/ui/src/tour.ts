@@ -22,7 +22,7 @@ export interface TourMessages {
   close: string;
   progress: (step: number, count: number) => string;
 }
-export const TOUR_MESSAGES: TourMessages = { previous: 'Back', next: 'Next', done: 'Done', close: 'End the tour', progress: (step, count) => `${step} of ${count}` };
+export const TOUR_MESSAGES: TourMessages = { previous: 'Back', next: 'Next', done: 'Done', close: 'Close', progress: (step, count) => `${step} of ${count}` };
 
 export interface TourProps extends OpenProps {
   steps: readonly TourStep[];
