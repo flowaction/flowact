@@ -49,5 +49,6 @@ export type {
 export { connect, OwnerChangeError, refuseWhere } from './provider.ts';
 export type { RelativeDatesOptions } from './relative.ts';
 export { relativeDates } from './relative.ts';
+export type { CalculatedField, CalculatedSupport, Expression, ExpressionFunction } from './expression.ts';
 export type { FieldOf, RecordField, Relation, RelationField } from './field.ts';
 export { sameValue } from './same-value.ts';
