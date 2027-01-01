@@ -38,3 +38,9 @@ test('the filter, hidden weekdays, and the limit are applied', () => {
   assert.deepEqual(cells(schedulerFirstView({ ...options, filter: (r) => r.id === 'b', hiddenWeekdays: [2] })), [['Wednesday, March 4, 2026'], ['Ends Wed, Mar 4', 'Trip']]);
   assert.deepEqual(cells(schedulerFirstView(options, { rows: 2 })).slice(2), [['+5']]);
 });
+
+test('a month view of weeks lists those weeks', () => {
+  const html = schedulerFirstView({ ...options, view: 'month', monthWeeks: 1 });
+  assert.match(html, /<caption>Mar 2.*8, 2026<\/caption>/);
+  assert.ok(!html.includes('Next week'));
+});

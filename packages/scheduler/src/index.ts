@@ -18,6 +18,8 @@ export type { MoveKeys, RepeatInfo, SchedulerMessages } from './messages.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export type { SchedulerGridView, SchedulerGridViewContext } from './grid-view.ts';
 export { schedulerGridView } from './grid-view.ts';
+export type { SchedulerMonthList, SchedulerMonthListContext, SchedulerMonthListDay, SchedulerMonthListOptions } from './month-list.ts';
+export { schedulerMonthList } from './month-list.ts';
 export type { SchedulerLinkMessages, SchedulerLinkRefusal } from './link-messages.ts';
 export { DEFAULT_LINK_MESSAGES } from './link-messages.ts';
 export type { SchedulerLinkQuery, SchedulerLinks } from './links.ts';

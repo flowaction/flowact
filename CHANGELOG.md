@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.4.0 (2027-01-01)
 
 - [`flowact/gantt`](packages/gantt/README.md#versions-of-a-plan): `planDiff` and `planTable` compare two versions of a plan, as data and as rows of a Grid: added, removed, and moved tasks, and every other value, link, and resource that differs. `planSpans` draws a version under the bars, and `planRestore` puts all of one or chosen tasks back, in one undo step and through the automatic schedule, and says what it could not put back and why. The language packs have their words.
 - [`flowact/scheduling`](packages/scheduling/README.md#why-an-overload-is-left): with `explain: explainLevel`, leveling says which overloads are left and why each task stays: it has started, has a fixed date, has too little slack, needs more than there is, and so on. `withinSlack: true` levels without moving the finish of the project.
@@ -20,6 +20,9 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#looks-by-value-in-a-sheet): `gridSheet` with `formatRules: sheetFormatRules` takes those looks to Excel, as conditional formats where it has the same rule.
 - [`flowact/export`](packages/export/README.md#conditional-formats): `conditionalFormats([...])` puts conditional formats in an XLSX sheet: comparisons, texts, formulas, largest and smallest, average, scales, and bars.
 - [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-number-of-weeks): `monthWeeks` makes the month view any number of weeks, such as two or six. Previous and next go as many weeks, and the title, the exports, and the loaded range are those weeks.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-drag-over-the-edge): with `turnAtEdge`, an event held at the edge of the month view goes on to the next or previous range while the drag goes on, by mouse, finger, or keys. Escape brings everything back.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-month-for-a-phone): `monthList: schedulerMonthList()` adds a month for a phone, whose days show dots, a count, or a shade, over the events of the chosen day. With `narrow` it shows only where there is little room. In all four wrappers, and the language packs have the words.
 
 ## 1.3.0 (2027-01-01)
 

@@ -635,6 +635,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '일',
   week: '주',
   'week-agenda': '주간 목록',
+  'month-list': '월간 목록',
   'day-timeline': '일별 타임라인',
   month: '월',
   year: '연도',
@@ -651,7 +652,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** The length a step of a view goes by. */
 const step = (view: View, days: number): string =>
-  view === 'agenda' ? `${days}일` : view === 'units' || view.endsWith('day') ? '날' : view === 'grid' || view.endsWith('month') ? '달' : view === 'resource-two-weeks' ? '2주' : view === 'year' ? '해' : view.endsWith('period') ? '기간' : '주';
+  view === 'agenda' ? `${days}일` : view === 'units' || view.endsWith('day') ? '날' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '달' : view === 'resource-two-weeks' ? '2주' : view === 'year' ? '해' : view.endsWith('period') ? '기간' : '주';
 const nth = (n: number): string => (n === -1 ? '마지막' : n < 0 ? `끝에서 ${-n}번째` : `${n}번째`);
 const SHIFT = ', Shift와 함께 누르면 종료 변경';
 const EVENT_KEYS = 'F2로 편집, Delete로 삭제.';
@@ -669,6 +670,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `이전 ${step(view, days)}`,
   next: (view, days) => `다음 ${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `이전 ${count}주` : part === 'next' ? `다음 ${count}주` : `${count}주`),
+  weeksEdge: (side, count, title, when) => `${count}주 보기의 ${side === 'start' ? '시작' : '끝'}. ${title}, ${when}`,
   viewShown: (view, title) => `${VIEWS[view]} 보기, ${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `Escape를 누르면 일정의 시간 칸으로 이동하며, 칸에서는 ${arrows}${create ? ', Enter로 새 일정' : ''}, E 또는 Shift+E로 다음 또는 이전 일정으로 이동.`;
@@ -706,6 +709,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${count}개 일정 더 보기, ${when}`,
   moreOnDay: (count, day) => `${day} 일정 ${count}개 더 보기`,
   yearDay: (day, count) => `${day}, 일정 ${count}개`,
+  monthListKeys: '화살표 키로 날짜를 선택하고, Home과 End로 그 주의 첫날과 마지막 날을, Page Up과 Page Down으로 다른 달의 같은 날을 선택합니다. Enter로 그날의 일정으로 이동하고 Esc로 돌아옵니다.',
+  noEvents: '일정 없음',
   until: (at) => `${at}까지`,
   continues: (day, before, after) => `${day} 부분, ${before && after ? '전날부터 다음 날까지' : before ? '전날부터' : '다음 날까지'} 이어짐`,
   ends: (day) => `${day} 종료`,
