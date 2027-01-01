@@ -8,6 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import react from '@vitejs/plugin-react';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
+import { otherReact } from '../../tools/react18.mjs';
 
 // Every top-level *.html is a page, so a new component page needs no edit here.
 const root = new URL('.', import.meta.url);
@@ -71,7 +72,7 @@ const src = fileURLToPath(new URL('src/', root));
 const angularPages = () => readdirSync(src).filter((f) => f.endsWith('-angular.ts')).map((f) => src + f);
 
 export default defineConfig({
-  plugins: [themeQuery(), angularAot(angularPages), react(), vue(), svelte()],
+  plugins: [otherReact(), themeQuery(), angularAot(angularPages), react(), vue(), svelte()],
   // Angular's production mode, as the Angular CLI builds it.
   define: { ngDevMode: 'false' },
   build: { rollupOptions: { input } },

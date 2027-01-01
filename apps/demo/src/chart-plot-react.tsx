@@ -26,9 +26,9 @@ function App() {
   const [props, setProps] = useState<Props>(options);
   set = (change) => flushSync(() => setProps((p) => ({ ...p, ...change }) as Props));
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Plot<Week> {...props} renderTooltip={(ctx) => <Tip label={ctx.label} />} ref={(p: PlotEngine<Week> | null) => void (p && Object.assign(window, { plot: p }))} />
-    </Parent>
+    </Parent.Provider>
   );
 }
 

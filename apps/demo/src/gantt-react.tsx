@@ -73,7 +73,7 @@ function App() {
     bump: () => flushSync(() => setTick((t) => t + 1)),
   };
   return (
-    <Parent value="parent">
+    <Parent.Provider value="parent">
       <Gantt<Row>
         {...rest}
         {...(coreBar && { renderBar })}
@@ -97,7 +97,7 @@ function App() {
         {...(livePage && rest.unloaded && { unloaded: (id: Id) => rest.unloaded!(id) })}
         ref={(g: GanttEngine | null) => void (g && Object.assign(window, { gantt: g }))}
       />
-    </Parent>
+    </Parent.Provider>
   );
 }
 
