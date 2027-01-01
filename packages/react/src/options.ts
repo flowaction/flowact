@@ -535,11 +535,13 @@ export const GRAPH = {
   minNodeSize: 'recreate',
   canResize: 'recreate',
   selection: 'setter',
+  collapsed: 'setter',
   boxSelection: 'recreate',
   filter: 'setter',
   view: 'setter',
   onViewChange: 'callback',
   onSelectionChange: 'callback',
+  onCollapsedChange: 'callback',
   onOpen: 'callback',
   onMenu: 'callback',
 } as const satisfies Table<GraphOptions<unknown>>;

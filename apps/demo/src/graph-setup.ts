@@ -18,11 +18,12 @@
  * the page apply every reported one, `?open` adds an open handler and `?open=prevent` one that also stops the graph's
  * own action, and `?readonly` drops the node editor and the palette. `selections` and `opens` hold what the two
  * callbacks were given.
+ * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphMinimap, graphPorts, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphMinimap, graphPorts, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -114,6 +115,8 @@ export const onOpen = (open: OpenInfo<Node>): void => {
   opens.push({ id: open.id, part: open.part, type: open.event.type, name: nodeText(open.record) });
   if (params.get('open') === 'prevent') open.event.preventDefault();
 };
+/** The collapsed groups the graph reported, in order. */
+export const collapses: CollapsedRows[] = [];
 /** Views the graph reported, in order. */
 export const views: GraphView[] = [];
 /** `?node=controls`: the vanilla page draws a button and a text field in every node, as an app with its own controls does. */
@@ -127,6 +130,8 @@ const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) 
 const signals = {
   ...(startSelection && { selection: startSelection }),
   onSelectionChange,
+  ...(params.has('collapsed') && { collapsed: { ids: params.get('collapsed')!.split(',').map(Number) } }),
+  onCollapsedChange: (c: CollapsedRows) => void collapses.push(c),
   onViewChange: (view: GraphView) => void views.push(view),
   ...(params.has('box') && { boxSelection: true }),
   ...(ports && { ports: graphPorts<Node>(() => [{ id: 'in', side: 'left', label: 'In' }, { id: 'out', side: 'right', label: 'Out' }, { id: 'else', side: 'bottom', at: 0.75, label: 'Else' }]) }),
@@ -182,7 +187,7 @@ export interface GraphDemo {
   locale(locale: string): void;
   /** Shows these nodes as selected, through the `selection` prop on the wrapper pages. */
   selection(ids: readonly Id[]): void;
-  /** Sets `filter` and `view` as an app does, through the props on the wrapper pages. */
-  set(props: Pick<GraphOptions<Node>, 'filter' | 'view'>): void;
+  /** Sets these as an app does, through the props on the wrapper pages. */
+  set(props: Pick<GraphOptions<Node>, 'collapsed' | 'filter' | 'view'>): void;
   unmount(): void;
 }

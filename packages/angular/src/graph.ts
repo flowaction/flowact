@@ -1,12 +1,12 @@
 /**
  * Angular wrapper over the framework-free graph view. An `<ng-template fsGraphNode let-record>` child renders each
  * drawn node as a view attached to the application; a node leaving the drawn area destroys its view. A change of
- * `selection`, `filter` or `view` goes through the view's setter; a change of any other input recreates the view.
- * `selectionChange`, `viewChange` and `open` are outputs; the view instance is `engine`.
+ * `selection`, `collapsed`, `filter` or `view` goes through the view's setter; a change of any other input recreates the view.
+ * `selectionChange`, `collapsedChange`, `viewChange` and `open` are outputs; the view instance is `engine`.
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange } from '@flowact/dom';
-import { createGraph, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
+import { createGraph, type CollapsedRows, type Graph as GraphEngine, type GraphOptions, type GraphView } from '@flowact/graph';
 import { ApplicationRef, Component, ContentChild, Directive, ElementRef, EventEmitter, Input, Output, TemplateRef, PLATFORM_ID, inject, type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { createChanged, mountTemplate } from './templates.ts';
 import { useInLanguage } from './in-language.ts';
@@ -70,6 +70,8 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() canResize?: GraphOptions<R>['canResize'];
   /** Controlled selection. See `GraphOptions.selection`. */
   @Input() selection?: readonly Id[] | undefined;
+  /** The groups shown collapsed. See `GraphOptions.collapsed`. */
+  @Input() collapsed?: CollapsedRows | undefined;
 
   /** Lets the user draw a box over nodes to select them. See `GraphOptions.boxSelection`. */
   @Input() boxSelection?: boolean | undefined;
@@ -79,6 +81,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() view?: GraphView | undefined;
 
   @Output() readonly selectionChange = new EventEmitter<SelectionChange>();
+  @Output() readonly collapsedChange = new EventEmitter<CollapsedRows>();
   @Output() readonly viewChange: EventEmitter<GraphView> = new EventEmitter();
   @Output() readonly open = new EventEmitter<OpenInfo<R>>();
   @Output() readonly menu: EventEmitter<MenuInfo<R>> = new EventEmitter();
@@ -110,6 +113,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     }
     if (changes['filter']) this.engine.setFilter(this.filter);
     if (changes['selection'] && this.selection) this.engine.setSelection(this.selection);
+    if (changes['collapsed'] && this.collapsed) this.engine.setCollapsed(this.collapsed);
     // By content: a view written inline is a new object on every check.
     if (changes['view'] && this.view && !same(this.view, changes['view'].previousValue)) this.engine.setView(this.view);
   }
@@ -123,6 +127,7 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
     this.engine = createGraph<R>(this.host, {
       ...defined(this.filled, OPTIONS),
       onSelectionChange: (c) => this.selectionChange.emit(c),
+      onCollapsedChange: (c) => this.collapsedChange.emit(c),
       onViewChange: (v) => this.viewChange.emit(v),
       onOpen: (o) => this.open.emit(o),
       ...(this.menu.observed && { onMenu: (m) => this.menu.emit(m) }),

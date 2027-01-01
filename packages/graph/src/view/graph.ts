@@ -13,7 +13,7 @@ import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom
 import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
-import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
+import { edgeRecords, readField, readGraph, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
 import type { GraphMinimap } from './minimap.ts';
 import type { GraphPorts } from './ports.ts';
@@ -43,6 +43,12 @@ export interface GraphView {
   readonly zoom: number;
   readonly x: number;
   readonly y: number;
+}
+
+/** The groups a user collapsed, as plain data an app can save: the shape the Gantt and the Scheduler use too. */
+export interface CollapsedRows {
+  /** The collapsed nodes, those hidden under another collapsed one included. */
+  readonly ids: readonly Id[];
 }
 
 /** A resize about to be saved, as `canResize` is asked about it. */
@@ -147,6 +153,13 @@ export interface GraphOptions<R> {
    * Escape then clear the selection, and Ctrl/Cmd+A selects every node shown. Default false.
    */
   readonly boxSelection?: boolean;
+  /**
+   * The groups (`fields.parent`) collapsed at creation, as `getCollapsed` gave them. Every other one is open. Changed
+   * with `setCollapsed`.
+   */
+  readonly collapsed?: CollapsedRows;
+  /** Fires after the user collapses or expands a group, with every collapsed one; never from a method of the graph. */
+  readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
   /**
    * Records it answers false for are not shown: no node, no table row, and no edge with such an end. They stay in the
    * store and in the selection. A shown child of a hidden parent is drawn as a root. `setFilter` replaces it later.
@@ -278,6 +291,16 @@ export interface Graph<R> {
    * the anchor a Shift gesture extends from. Does not fire `onSelectionChange`, and the same ids again change nothing.
    */
   setSelection(ids: readonly Id[]): void;
+  /** Collapses or expands group `id`, as Space does. A node with none inside it looks the same either way. */
+  setCollapsed(id: Id, collapsed: boolean): void;
+  /** Shows exactly these groups collapsed, from `getCollapsed` or saved data. Ids the graph does not hold are kept. */
+  setCollapsed(rows: CollapsedRows): void;
+  isCollapsed(id: Id): boolean;
+  /** Every collapsed group, as plain data for `collapsed` or `setCollapsed`. */
+  getCollapsed(): CollapsedRows;
+  /** Collapses every group, those inside others too. */
+  collapseAll(): void;
+  expandAll(): void;
   /** Removes the graph's DOM and destroys every node view. */
   destroy(): void;
 }
@@ -593,8 +616,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   /** The node a finger pressed, picked on the tap's click: see `press`. */
   let tapped: Id | undefined;
   const sameSelection = (ids: readonly Id[]): boolean => ids.length === selected.length && ids.every((id, i) => id === selected[i]);
-  /** The group nodes Space collapsed: view state, not data. */
-  const collapsed = new Set<Id>();
+  /** The collapsed group nodes: view state, not data. */
+  let collapsed: ReadonlySet<Id> = new Set(options.collapsed?.ids);
   /** Parent writes refused like Timeline view hierarchy lanes: not to the node itself or a node inside it. */
   const lanes = fields.parent && parentLanes<R, Id>(fields.parent, store, fields.id);
   /** Whether this record is locked now: `readOnly` is read at each use, an app answering differently between draws. */
@@ -1821,14 +1844,24 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     return true;
   };
 
+  function setCollapsed(rows: Id | CollapsedRows, value?: boolean): void {
+    const whole = typeof rows === 'object';
+    const next = new Set(whole ? rows.ids : collapsed);
+    if (!whole) value ? next.add(rows) : next.delete(rows);
+    // By value: a wrapper hands back what `onCollapsedChange` reported.
+    if (next.size === collapsed.size && [...next].every((id) => collapsed.has(id))) return;
+    collapsed = next;
+    build();
+  }
+  const collapsedRows = (): CollapsedRows => ({ ids: [...collapsed] });
   /** Collapses or expands group `id` (Space, or a press on its button), keeping focus on it, and announces it. */
   const toggleGroup = (id: Id): void => {
-    if (!collapsed.delete(id)) collapsed.add(id);
-    build();
+    setCollapsed(id, !collapsed.has(id));
     focusNode(id);
     drawn.get(id)!.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const name = nameOf(id);
     sayIn(live, collapsed.has(id) ? msgs.collapsed(name, count.format(scene.groups.get(id)!)) : msgs.expanded(name));
+    options.onCollapsedChange?.(collapsedRows());
   };
   /** The navigation keys. Returns whether the key was one. */
   const navigate = (e: KeyboardEvent, at: Element): boolean => {
@@ -2441,6 +2474,11 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (sameSelection(next)) return;
       show(next, next.at(-1) ?? null);
     },
+    setCollapsed,
+    isCollapsed: (id) => collapsed.has(id),
+    getCollapsed: collapsedRows,
+    collapseAll: () => setCollapsed({ ids: [...new Set(readGraph(shownRecords, fields).parent.values())] }),
+    expandAll: () => setCollapsed({ ids: [] }),
     destroy() {
       editing?.destroy?.();
       editing = null;

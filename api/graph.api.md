@@ -5,6 +5,10 @@ Public surface of the package's `.` export, generated from its declarations with
 ```ts
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
+export interface CollapsedRows {
+    readonly ids: readonly Id[];
+}
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
 export interface EdgeAccessor {
@@ -65,6 +69,12 @@ export interface Graph<R> {
     focusNode(id: Id): boolean;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    setCollapsed(id: Id, collapsed: boolean): void;
+    setCollapsed(rows: CollapsedRows): void;
+    isCollapsed(id: Id): boolean;
+    getCollapsed(): CollapsedRows;
+    collapseAll(): void;
+    expandAll(): void;
     destroy(): void;
 }
 
@@ -168,6 +178,8 @@ export interface GraphOptions<R> {
     readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
     readonly selection?: readonly Id[];
     readonly boxSelection?: boolean;
+    readonly collapsed?: CollapsedRows;
+    readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
     readonly filter?: (record: R) => boolean;
     readonly minimap?: GraphMinimap;
     readonly ports?: GraphPorts<R>;

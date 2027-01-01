@@ -6,7 +6,7 @@ export type { LayeredOptions } from './layered.ts';
 export { DEFAULT_MESSAGES } from './messages.ts';
 export type { EdgeEnd, GraphMessages } from './messages.ts';
 export { createGraph } from './view/graph.ts';
-export type { EdgeEditor, EdgeEditorFactory, Graph, GraphMarks, GraphOptions, GraphView, NodeEditor, NodeEditorFactory, NodeFactory, NodeResize, NodeText, NodeView, PaletteEntry } from './view/graph.ts';
+export type { CollapsedRows, EdgeEditor, EdgeEditorFactory, Graph, GraphMarks, GraphOptions, GraphView, NodeEditor, NodeEditorFactory, NodeFactory, NodeResize, NodeText, NodeView, PaletteEntry } from './view/graph.ts';
 export { graphMinimap } from './view/minimap.ts';
 export type { GraphMinimap, MinimapView } from './view/minimap.ts';
 export { graphPorts } from './view/ports.ts';

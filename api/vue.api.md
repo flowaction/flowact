@@ -734,6 +734,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     boxSelection: {
         type: BooleanConstructor;
     };
@@ -749,6 +752,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodes: import("./teleports.ts").Teleports;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     selectionChange: (_: SelectionChange) => true;
+    collapsedChange: (_: CollapsedRows) => true;
     viewChange: (_: GraphView) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
@@ -830,6 +834,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     selection: {
         type: PropType<readonly Id[]>;
     };
+    collapsed: {
+        type: PropType<CollapsedRows>;
+    };
     boxSelection: {
         type: BooleanConstructor;
     };
@@ -843,6 +850,7 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     onOpen?: (_: OpenInfo<any>) => any;
     onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
+    onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: GraphView) => any;
 }>, {
     fit: boolean;
