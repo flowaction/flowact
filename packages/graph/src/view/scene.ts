@@ -76,7 +76,7 @@ export interface Rect {
  * With `ports` the nodes' ports go into the layout input, and an edge that names one starts or ends there whatever drew
  * it (`routePorts`). An expanded container has none, and an edge moved to a collapsed group leaves from its border.
  */
-export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: Size, previous?: GraphLayout | null, collapsed: ReadonlySet<Id> = new Set(), container?: (id: Id) => 'group' | 'lane' | undefined, layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout, look?: (edge: GraphEdge) => string | undefined, ports?: GraphPorts<R>): Scene {
+export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: Size | ((id: Id) => Size), previous?: GraphLayout | null, collapsed: ReadonlySet<Id> = new Set(), container?: (id: Id) => 'group' | 'lane' | undefined, layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout, look?: (edge: GraphEdge) => string | undefined, ports?: GraphPorts<R>): Scene {
   const read = readGraph(source, fields);
   const hidden = collapsed.size ? hiddenIn(read.parent, collapsed, read.nodes) : new Map<Id, Id>();
   const groups = new Map<Id, number>();
@@ -93,7 +93,7 @@ export function sceneOf<R>(source: RowSource<R>, fields: GraphFields<R>, size: S
     if (hidden.has(id)) return;
     order.set(id, i);
     const r = source.get(id)!;
-    const s = (fields.size && sizeOf(r, fields.size)) ?? size;
+    const s = (fields.size && sizeOf(r, fields.size)) ?? (typeof size === 'function' ? size(id) : size);
     const p = fields.position && pointOf(r, fields.position);
     const up = (container || layout) && read.parent.get(id);
     if (p) nodes.set(id, { x: p.x, y: p.y, width: s.width, height: s.height });

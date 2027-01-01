@@ -13,7 +13,7 @@ import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom
 import { activeIn, announce as sayIn, holdPan, keyArea, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
-import { edgeRecords, portsOf, readField, readGraph, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
+import { edgeRecords, portsOf, readField, readGraph, sizeOf, withPoint, withSize, type EdgeId, type EdgePorts, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';
 import { cannotConnect, type GraphEditMessages } from '../edit-messages.ts';
 import { DEFAULT_MESSAGES, type EdgeEnd, type GraphMessages } from '../messages.ts';
 import type { GraphClipboard } from './clipboard.ts';
@@ -25,6 +25,7 @@ import type { GraphConnectQuery, GraphReconnect, MovedEdge, MovedEnd } from './r
 import type { GraphRemoval, NodeRemoval } from './removal.ts';
 import type { GraphResizeHandles, ResizeEdge } from './resize.ts';
 import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './scene.ts';
+import { nodeSizes, type NodeSize } from './sizes.ts';
 import { beforePort, center, END_GAP, portOf, portPoint, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
 import { adoptStyle, onThemeChange, readDensity } from '../adopt-style.ts';
@@ -34,6 +35,11 @@ import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
 /** Writes one node into its element: `update` on first draw and on each change of its record, `destroy` once. */
 export interface NodeView<R> {
   update(record: R, index: number): void;
+  /**
+   * For a view that writes after `update` returns, as a framework that renders in its next flush: writes what the last
+   * `update` gave now. `graphScene` calls it before it measures a node with an `'auto'` side.
+   */
+  flush?(): void;
   destroy(): void;
 }
 
@@ -72,9 +78,13 @@ export interface GraphOptions<R> {
   readonly node: NodeFactory<R>;
   /**
    * Size of a node without a size value, zoom 1 CSS px. Default 160 x 48, the height times the theme's `--fs-density`
-   * rounded to an even px, so a line from a side's middle lands on a whole px.
+   * rounded to an even px, so a line from a side's middle lands on a whole px. A side that is `'auto'` is as large as
+   * what the node holds: a node is measured when it is drawn and whenever its content changes, and one not drawn yet
+   * counts with an estimate.
    */
-  readonly nodeSize?: Size;
+  readonly nodeSize?: NodeSize;
+  /** The most an `'auto'` side of `nodeSize` takes. Default: 320 wide, and no limit to the height. */
+  readonly maxNodeSize?: Partial<Size>;
   /** The graph's accessible name. */
   readonly label?: string;
   /**
@@ -187,7 +197,7 @@ export interface GraphOptions<R> {
    * bundle.
    */
   readonly resizeHandles?: GraphResizeHandles;
-  /** The least size a resize leaves, by pointer and by keys. Default 20 x 20. */
+  /** The least size a resize leaves, by pointer and by keys, and the least an `'auto'` side takes. Default 20 x 20. */
   readonly minNodeSize?: Size;
   /** Whether a node may take the size a resize gives it. False saves nothing, and the refusal is read out. Default: any size. */
   readonly canResize?: (resize: NodeResize<R>) => boolean;
@@ -363,6 +373,8 @@ const STYLE = `
 .fs-graph-edges text{font-size:calc(12px * var(--fs-text-scale,1));fill:var(--fs-graph-text,var(--fs-fg,#262626));stroke:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));stroke-width:4px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;dominant-baseline:central;transform-box:fill-box;transform-origin:center;pointer-events:none}
 .fs-graph-node{--_stack:0 0 #0000;position:absolute;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:calc(4px * var(--fs-density,1)) calc(12px * var(--fs-density,1));background:var(--fs-graph-node,var(--fs-card-bg,var(--fs-bg,#fff)));border:1px solid var(--fs-graph-rule,var(--fs-border,#d9d9d9));border-radius:min(var(--fs-radius-card,12px),12px);box-shadow:var(--_stack),var(--fs-elev-card,0 0 #0000)}
 .fs-graph-node:not([data-container],:has(*)){display:block;align-content:center;white-space:nowrap;text-overflow:ellipsis}
+.fs-graph-node:where(.fs-graph-auto){justify-content:safe center;padding-block:calc(8px * var(--fs-density,1))}
+.fs-graph-node.fs-graph-auto:not(:has(*)){align-content:safe center;white-space:normal;overflow-wrap:anywhere}
 .fs-graph-node[data-container]{justify-content:flex-start;box-shadow:none;padding-inline-start:calc(24px * var(--fs-density,1) + 10px)}
 .fs-graph-node[aria-expanded]:not([data-container]){padding-inline-end:calc(24px * var(--fs-density,1) + 12px)}
 .fs-graph-node[data-critical]::before{content:"";position:absolute;inset-block:8px;inset-inline-start:3px;width:3px;border-radius:2px;background:var(--fs-graph-critical,var(--fs-time-critical,#c9372c))}
@@ -425,6 +437,10 @@ const HANDLE_CLEAR = 14;
 const EDGE = 48;
 /** The smallest size a resize leaves, zoom 1 CSS px, without `minNodeSize`. */
 const MIN_SIZE: Size = { width: 20, height: 20 };
+/** The widest an `'auto'` node gets without `maxNodeSize`. */
+const MAX_WIDTH = 320;
+/** How many nodes at a time are put in the page to measure those that are not drawn. */
+const BATCH = 200;
 /** The sides `R` moves, by the arrow keys. */
 const END: ResizeEdge = { x: 1, y: 1 };
 /** The gap between the focused node and a node added under it, zoom 1 CSS px. */
@@ -526,6 +542,8 @@ interface Drawn<R> {
   readonly view: NodeView<R>;
   record: R;
   index: number;
+  /** Its own size counts, for an `'auto'` side. */
+  loose: boolean;
 }
 
 export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R> {
@@ -536,7 +554,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   // Without `nodeSize`, the node height is 48 times the theme density rounded to an even px, so a
   // side's middle, where a line meets the box, is a whole px and the line is drawn sharp.
   const sized = (): Size => ({ width: 160, height: 2 * Math.round(24 * readDensity(container)) });
-  let nodeSize = options.nodeSize ?? sized();
+  const asked: Partial<NodeSize> = options.nodeSize ?? {};
+  const auto = { width: asked.width === 'auto', height: asked.height === 'auto' };
+  /** The size of a node without a size value; of an `'auto'` side, what it counts with until it is measured. */
+  const base = (): Size => ({ ...sized(), ...(typeof asked.width === 'number' && { width: asked.width }), ...(typeof asked.height === 'number' && { height: asked.height }) });
+  let nodeSize = base();
+  const sizes = auto.width || auto.height ? nodeSizes(nodeSize) : null;
   const msgs = { ...DEFAULT_MESSAGES, ...options.messages };
   const kinds = options.kinds ?? [];
   const edges = fields.edges;
@@ -832,12 +855,109 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const b = move?.others.get(id);
     return b ? { ...b, x: b.x + move!.at.x - move!.from.x, y: b.y + move!.at.y - move!.from.y } : scene.layout.nodes.get(id)!;
   };
-  const place = (el: HTMLElement, id: Id): void => {
+  const place = (el: HTMLElement, id: Id, free = false): void => {
     const b = boxOf(id);
     el.style[side] = `${b.x + scene.origin.x}px`;
     el.style.top = `${b.y + scene.origin.y}px`;
-    el.style.width = `${b.width}px`;
-    el.style.height = `${b.height}px`;
+    el.style.width = free && auto.width ? 'max-content' : `${b.width}px`;
+    el.style.height = free && auto.height ? '' : `${b.height}px`;
+  };
+  /** Whether node `id` has the size of what it holds: no size of its own, no container's, and none a resize gives it. */
+  const loose = (id: Id): boolean => sizes !== null && !scene.containers.has(id) && !(move?.resize && move.id === id) && !(fields.size && sizeOf(store.get(id)!, fields.size));
+  /** Lets the `'auto'` sides of `el` follow its content, within the limits, or takes that back. */
+  const loosen = (el: HTMLElement, on: boolean): void => {
+    el.classList.toggle('fs-graph-auto', on && auto.height);
+    const most = { width: options.maxNodeSize?.width ?? MAX_WIDTH, height: options.maxNodeSize?.height };
+    for (const k of ['width', 'height'] as const) {
+      el.style.setProperty(`min-${k}`, on && auto[k] ? `${minSize[k]}px` : '');
+      el.style.setProperty(`max-${k}`, on && auto[k] && most[k] !== undefined ? `${most[k]}px` : '');
+    }
+  };
+  /** What node `id` counts with in the layout. An open container has its header's size, not that of the box it is closed. */
+  const counted = (id: Id): Size => (options.container?.(id) && scene?.groups.has(id) && !collapsed.has(id) ? nodeSize : sizes!.of(id));
+  const nodeOf = new WeakMap<Element, Id>();
+  /** Node elements that came while sizes were being taken: observed in the next frame, as this one's is over for them. */
+  let late: Element[] | null = null;
+  let lateFrame = 0;
+  const watchSize = (el: Element): void => void (late ? late.push(el) : sizing!.observe(el, { box: 'border-box' }));
+  /** The size of `el` in the layout, whole px up; undefined for one not shown. */
+  const taken = (width: number, height: number): Size | undefined => (width && height ? { width: auto.width ? Math.ceil(width) : nodeSize.width, height: auto.height ? Math.ceil(height) : nodeSize.height } : undefined);
+  /**
+   * The sizes of the drawn nodes, the first ones and every later change: content, text a framework writes after
+   * `update`, a font. It runs after the page's layout and before the frame is painted, so the nodes and their edges move
+   * to their right places before they are seen.
+   */
+  const sizing = sizes && new ResizeObserver((entries) => {
+    const next = new Map<Id, Size>();
+    for (const e of entries) {
+      const id = nodeOf.get(e.target), b = e.borderBoxSize[0];
+      const s = b && taken(b.inlineSize, b.blockSize);
+      if (s && id !== undefined && drawn.get(id)?.el === e.target && loose(id)) next.set(id, s);
+    }
+    if (!sizes.set(next)) return;
+    late = [];
+    resized();
+    const els = late;
+    late = null;
+    if (els.length) lateFrame = doc.defaultView!.requestAnimationFrame(() => els.forEach((el) => el.isConnected && watchSize(el)));
+  });
+  /** Lays the graph out with the new sizes, in place for the user: what the view was told to show, else the focused or the first node in it. */
+  const resized = (): void => {
+    const now = shown();
+    const fits = options.fit && fitted === now;
+    const again = goal?.at === now ? goal.show : undefined;
+    build(fits || again ? undefined : hold(), true);
+    if (fits) {
+      fitView(undefined, true);
+      fitted = shown();
+    } else if (again) head(again);
+    tellView();
+  };
+  /** What puts the canvas back under the node the user looks at after a layout; none for a view at the start. */
+  const hold = (): (() => void) => {
+    const v = view(), seen = nodesIn(scene, v);
+    const at = focus && ('node' in focus ? focus.node : focus.from);
+    const id = at !== null && seen.includes(at) ? at : root.scrollLeft || root.scrollTop ? firstOf(seen) : undefined;
+    const b = id === undefined ? undefined : scene.layout.nodes.get(id)!, o = scene.origin;
+    return () => {
+      const n = b && scene.layout.nodes.get(id!);
+      if (!n) return;
+      root.scrollLeft += (n.x + scene.origin.x - b.x - o.x) * zoom * (rtl ? -1 : 1);
+      root.scrollTop += (n.y + scene.origin.y - b.y - o.y) * zoom;
+    };
+  };
+  /** Measures every node, those out of view for a moment in the page, for a picture of the whole graph. */
+  const measureAll = (): void => {
+    if (!sizes) return;
+    const next = new Map<Id, Size>();
+    const read = (id: Id, el: Element): void => {
+      const { width, height } = doc.defaultView!.getComputedStyle(el), s = taken(parseFloat(width), parseFloat(height));
+      if (s) next.set(id, s);
+    };
+    const ids = [...scene.order.keys()].filter(loose);
+    for (const id of ids) if (drawn.has(id)) read(id, drawn.get(id)!.el);
+    const rest = ids.filter((id) => !drawn.has(id));
+    for (let i = 0; i < rest.length; i += BATCH) {
+      const made = rest.slice(i, i + BATCH).map((id) => {
+        const el = doc.createElement('div');
+        el.className = 'fs-graph-node';
+        el.style.visibility = 'hidden';
+        loosen(el, true);
+        place(el, id, true);
+        dress(el, id);
+        stage.append(el);
+        const view = factory(el);
+        view.update(store.get(id)!, scene.order.get(id)!);
+        return { id, el, view };
+      });
+      for (const m of made) m.view.flush?.();
+      for (const m of made) read(m.id, m.el);
+      for (const m of made) {
+        m.view.destroy();
+        m.el.remove();
+      }
+    }
+    if (sizes.set(next)) resized();
   };
 
   /** The scroll from the inline start: CSSOM `scrollLeft` is 0 there and negative leftward in `rtl`. */
@@ -861,6 +981,15 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     gripOf = undefined;
     grips!.el.remove();
   };
+  /** What a node's element shows of its kind, its marks and its group. */
+  const dress = (el: HTMLElement, id: Id): void => {
+    const k = fields.kind === undefined ? undefined : readField<R, string>(store.get(id)!, fields.kind);
+    if (k !== undefined) el.dataset['kind'] = k;
+    else if (fields.kind !== undefined) delete el.dataset['kind'];
+    if (marks?.node) setMarks(el, marks.node(id));
+    if (scene.groups.has(id)) el.setAttribute('aria-expanded', String(!collapsed.has(id)));
+    else el.removeAttribute('aria-expanded');
+  };
   /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
   const draw = (): void => {
     const area = view();
@@ -879,12 +1008,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const keep = new Set(ids);
     for (const [id, d] of drawn) {
       if (keep.has(id)) continue;
+      sizing?.unobserve(d.el);
       d.view.destroy();
       d.el.remove();
       drawn.delete(id);
     }
-    const kind = fields.kind;
     for (const id of ids) {
+      const free = loose(id);
       const record = store.get(id)!;
       const index = scene.order.get(id)!;
       let d = drawn.get(id);
@@ -894,22 +1024,22 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         el.dataset['id'] = String(id);
         el.setAttribute('role', 'button');
         el.tabIndex = -1;
-        place(el, id);
+        place(el, id, free);
         stage.append(el);
-        d = { el, view: factory(el), record, index: -1 };
+        d = { el, view: factory(el), record, index: -1, loose: false };
         drawn.set(id, d);
-      } else place(d.el, id);
-      if (kind !== undefined) {
-        const k = readField<R, string>(record, kind);
-        if (k === undefined) delete d.el.dataset['kind'];
-        else d.el.dataset['kind'] = k;
+        nodeOf.set(el, id);
+      } else place(d.el, id, free);
+      if (free !== d.loose) {
+        d.loose = free;
+        loosen(d.el, free);
+        if (free) watchSize(d.el);
+        else sizing!.unobserve(d.el);
       }
-      if (marks?.node) setMarks(d.el, marks.node(id));
+      dress(d.el, id);
       d.el.toggleAttribute('data-selected', chosen.has(id));
       d.el.toggleAttribute('data-moving', steering() !== null && (move!.id === id || move!.others.has(id)));
       tell(id);
-      if (scene.groups.has(id)) d.el.setAttribute('aria-expanded', String(!collapsed.has(id)));
-      else d.el.removeAttribute('aria-expanded');
       const box = scene.containers.get(id);
       if (box) d.el.dataset['container'] = box.lane ? 'lane' : 'group';
       else delete d.el.dataset['container'];
@@ -1071,8 +1201,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const names = marks?.edge ? valid(marks.edge(e.id)) : undefined;
     return names?.length ? names.join(' ') : undefined;
   };
-  const build = (): void => {
-    scene = sceneOf(shownRecords, fields, nodeSize, scene?.laid, collapsed, options.container, options.layout, look, options.ports);
+  /** Reads the store and lays it out. `keep` puts the canvas back in place. With `sized` only sizes changed, so no node is written again. */
+  const build = (keep?: () => void, sized = false): void => {
+    sizes?.prune((id) => store.has(id));
+    scene = sceneOf(shownRecords, fields, sizes ? counted : nodeSize, scene?.laid, collapsed, options.container, options.layout, look, options.ports);
     adjacency = null;
     handle.remove();
     if (connect && !(scene.order.has(connect.from) && (connect.to === undefined || scene.order.has(connect.to)) && connect.moved?.alive() !== false)) {
@@ -1100,7 +1232,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     stage.style.height = svg.style.height = `${height}px`;
     sizeCanvas();
     map?.draw(scene.layout, scene.origin, scene.containers);
-    stale = marks !== undefined;
+    keep?.();
+    stale = marks !== undefined && !sized;
     draw();
     if (pruned) options.onSelectionChange?.({ ids: kept });
     // An editor whose draft another write made stale closes without a write, so Save cannot write over that change.
@@ -1119,7 +1252,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (focus && 'node' in focus && scene.order.has(focus.node)) describe(focus.node);
     if (details.open) fillTable();
     settleView();
-    tellView();
+    if (!sized) tellView();
   };
 
   /** Whether the edge focus `f` still names an edge with the same ends; a list id can move to another edge. */
@@ -1175,7 +1308,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (!wanted || !scene.layout.nodes.size || !root.clientWidth || !root.clientHeight) return;
     const v = wanted;
     wanted = null;
-    moveView(Math.min(MAX_ZOOM, Math.max(FIT_ZOOM, v.zoom)), v.x, v.y);
+    head(() => moveView(Math.min(MAX_ZOOM, Math.max(FIT_ZOOM, v.zoom)), v.x, v.y));
     if (told) told = viewNow();
   };
   const applyView = (v: GraphView): void => {
@@ -1188,6 +1321,12 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     fitted = '';
     settleView();
   };
+  /** What the app last had the graph show, and the view that left: shown again when nodes get another size before the user looks elsewhere. */
+  let goal: { readonly show: () => void; readonly at: string } | null = null;
+  const head = (show: () => void): void => {
+    show();
+    goal = { show, at: shown() };
+  };
   /** What the minimap takes at the bottom of the scrollport, px. */
   let room = 0;
   const map = options.minimap?.(root, (x, y) => {
@@ -1197,14 +1336,18 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   });
   /** Brings node `id` into view, centered unless all of it shows. */
   const reveal = (id: Id): boolean => {
+    if (!scene.layout.nodes.has(id)) return false;
+    head(() => bring(id));
+    return true;
+  };
+  const bring = (id: Id): void => {
     const b = scene.layout.nodes.get(id);
-    if (!b) return false;
+    if (!b) return;
     const v = { ...view(), height: (root.clientHeight - room) / zoom };
     if (b.x < v.x || b.y < v.y || b.x + b.width > v.x + v.width || b.y + b.height > v.y + v.height) {
       moveView(zoom, b.x + (b.width - v.width) / 2, b.y + (b.height - v.height) / 2);
       tellView();
     }
-    return true;
   };
   const clamp = (z: number): number => Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, zoom), z));
   /** The point of `el`'s center as a scrollport offset. */
@@ -2061,6 +2204,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (id !== undefined) {
       focus = { node: id };
       last = id;
+      goal = null;
       describe(id);
     }
     // In keyboard connect mode the focused node is the pending target, whether an arrow key or a press moved focus.
@@ -2442,7 +2586,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     openPalette(undefined, under({ x: e.clientX, y: e.clientY }));
   };
 
-  const fitView = (ids?: readonly Id[]): void => {
+  const fitView = (ids?: readonly Id[], quiet = false): void => {
     const boxes = ids?.flatMap((id) => scene.layout.nodes.get(id) ?? []);
     if (boxes && !boxes.length) return;
     // The gap an added node keeps from another is also what chosen nodes keep from the scrollport's edges.
@@ -2465,7 +2609,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (boxes) moveView(z, left + (width - root.clientWidth / z) / 2, top + (height - (root.clientHeight - room) / z) / 2);
     else moveView(z, left, top);
     tellView();
-    sayIn(live, msgs.zoom(percent.format(zoom)));
+    if (!quiet) sayIn(live, msgs.zoom(percent.format(zoom)));
   };
   /** What the view shows now: the zoom and the scroll, which is what a fit sets and what a user changes. */
   const shown = (): string => `${zoom} ${root.scrollLeft} ${root.scrollTop}`;
@@ -2547,7 +2691,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       const next = readDensity(container);
       if (next === density) return;
       density = next;
-      if (!options.nodeSize) nodeSize = sized();
+      nodeSize = base();
       build();
     }),
   );
@@ -2597,7 +2741,13 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   resize.observe(root);
 
   const graph: Graph<R> = {
-    fit: fitView,
+    fit(ids) {
+      let again = false;
+      head(() => {
+        fitView(ids, again);
+        again = true;
+      });
+    },
     getView: () => wanted ?? viewNow(),
     setView: applyView,
     setFilter(next) {
@@ -2628,6 +2778,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       queued = false;
       clearTimeout(holding);
       doc.defaultView!.cancelAnimationFrame(edgeFrame);
+      doc.defaultView!.cancelAnimationFrame(lateFrame);
+      sizing?.disconnect();
       for (const stop of stops) stop();
       for (const p of parts) p.destroy?.();
       resize.disconnect();
@@ -2643,6 +2795,6 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       details.remove();
     },
   };
-  STATE.set(graph as Graph<unknown>, () => [scene, collapsed, rtl, msgs, { ...options, undrawn } as GraphOptions<unknown>, nameOf, linksOf, endOf, before, root]);
+  STATE.set(graph as Graph<unknown>, () => (measureAll(), [scene, collapsed, rtl, msgs, { ...options, undrawn } as GraphOptions<unknown>, nameOf, linksOf, endOf, before, root]));
   return graph;
 }

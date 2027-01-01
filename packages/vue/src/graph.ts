@@ -23,6 +23,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     fields: { type: Object as PropType<Options['fields']>, required: true },
     nodeSize: { type: Object as PropType<Options['nodeSize']> },
+    maxNodeSize: { type: Object as PropType<Options['maxNodeSize']> },
     label: { type: String },
     fit: { type: Boolean },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
@@ -70,6 +71,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const host = ref<HTMLElement | null>(null);
     const engine = shallowRef<GraphEngine<AnyRecord> | null>(null);
     const nodes = createTeleports();
+    /** A node was written since the last `flush`, which renders them all. */
+    let waits = false;
 
     const create = (): void => {
       engine.value = createGraph(host.value as HTMLElement, {
@@ -80,7 +83,14 @@ export const Graph = /* @__PURE__ */ defineComponent({
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
         node: (el) => ({
-          update: (record, index) => nodes.set(el, () => slots.node?.({ record, index })),
+          update(record, index) {
+            waits = true;
+            nodes.set(el, () => slots.node?.({ record, index }));
+          },
+          flush() {
+            if (waits) instance.update();
+            waits = false;
+          },
           destroy: () => nodes.delete(el),
         }),
       });

@@ -1,6 +1,6 @@
 /** The Svelte graph view's props, exports, the props whose change recreates it, and its snippet nodes. */
 import type { Graph as GraphEngine, GraphOptions } from '@flowact/graph';
-import type { Snippet } from 'svelte';
+import { flushSync, type Snippet } from 'svelte';
 import { mountSnippet, type AnyRecord, type Props } from './grid.ts';
 import { GRAPH, keysOf } from './options.ts';
 
@@ -34,6 +34,7 @@ export function snippetNodes(read: () => Snippet<[GraphNodeArgs]>, context: Map<
         if (node) node.set({ record, index });
         else node = mountSnippet(el, read(), { record, index }, context);
       },
+      flush: flushSync,
       destroy: () => node?.unmount(),
     };
   };

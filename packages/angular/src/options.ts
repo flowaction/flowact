@@ -521,6 +521,7 @@ export const GRAPH = {
   fields: 'recreate',
   node: 'initial',
   nodeSize: 'recreate',
+  maxNodeSize: 'recreate',
   label: 'recreate',
   fit: 'recreate',
   readOnly: 'recreate',

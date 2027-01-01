@@ -57,13 +57,19 @@ const SIDE = 100;
 /** `?late` starts with no records; `window.arrive()` adds them, as an app whose data loads after the view does. */
 const late = params.has('late');
 
+/** `?size=auto` makes nodes as tall as their text, `?size=both` as wide too; `&most=100` is the tallest. `?long` gives every third node a long text. */
+const long = params.has('long');
+const size = params.get('size');
+const sizing = size ? { nodeSize: { width: size === 'both' ? 'auto' as const : 160, height: 'auto' as const }, ...(params.has('most') && { maxNodeSize: { height: Number(params.get('most')) } }) } : {};
+const titleOf = (i: number): string => `Node ${i}${long && i % 3 === 1 ? ' has a name so long that it needs more than one line to be read whole' : ''}`;
+
 function records(): GridNode[] {
   const out: GridNode[] = [];
   if (layeredPage) {
     for (let i = 0; i < 300; i++) {
       const inGroup = groups && i % 10 >= 3 && i % 10 <= 6;
       const lane = 300 + ((Math.floor(i / 10) + (i % 10 >= 5 ? 1 : 0)) % LANES);
-      out.push({ id: i, title: `Node ${i}`, after: i % 10 ? [{ source: i - 1, ...joint }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
+      out.push({ id: i, title: titleOf(i), after: i % 10 ? [{ source: i - 1, ...joint }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
     }
     if (lanes) for (let k = 0; k < LANES; k++) out.push({ id: 300 + k, title: `Lane ${String.fromCharCode(65 + k)}`, after: [] });
     return out;
@@ -73,7 +79,7 @@ function records(): GridNode[] {
     const after: Relation[] = [];
     if (col > 0) after.push({ source: i - 1, ...joint });
     if (i >= SIDE) after.push({ source: i - SIDE, kind: 'up' });
-    out.push({ id: i, title: `Node ${i}`, x: col * 240, y: Math.floor(i / SIDE) * 120, after });
+    out.push({ id: i, title: titleOf(i), x: col * 240, y: Math.floor(i / SIDE) * 120, after });
   }
   return out;
 }
@@ -161,6 +167,7 @@ const signals = {
   ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
   ...joins,
+  ...sizing,
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),
 };

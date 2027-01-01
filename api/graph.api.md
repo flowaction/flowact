@@ -195,7 +195,8 @@ export interface GraphOptions<R> {
     readonly store: Store<R>;
     readonly fields: GraphFields<R>;
     readonly node: NodeFactory<R>;
-    readonly nodeSize?: Size;
+    readonly nodeSize?: NodeSize;
+    readonly maxNodeSize?: Partial<Size>;
     readonly label?: string;
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
@@ -398,6 +399,11 @@ export interface NodeResize<R> {
     readonly size: Size;
 }
 
+export interface NodeSize {
+    readonly width: number | 'auto';
+    readonly height: number | 'auto';
+}
+
 export interface NodeText {
     readonly name: string;
     readonly values?: string;
@@ -405,6 +411,7 @@ export interface NodeText {
 
 export interface NodeView<R> {
     update(record: R, index: number): void;
+    flush?(): void;
     destroy(): void;
 }
 
@@ -425,7 +432,9 @@ export type PertFields<R> = TaskFieldMap<R> & {
 };
 
 export interface PertGraph<R> {
-    readonly options: Omit<GraphOptions<R>, 'node'>;
+    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize'> & {
+        readonly nodeSize?: Size;
+    };
     readonly node: NodeFactory<R>;
     values(id: Id): PertNode | undefined;
     text(id: Id): PertText | undefined;

@@ -18,6 +18,7 @@ export { graphReconnect } from './view/reconnect.ts';
 export type { GraphConnectQuery, GraphReconnect } from './view/reconnect.ts';
 export { graphRemoval } from './view/removal.ts';
 export type { GraphRemoval, NodeRemoval } from './view/removal.ts';
+export type { NodeSize } from './view/sizes.ts';
 export { graphMinimap } from './view/minimap.ts';
 export type { GraphMinimap, MinimapView } from './view/minimap.ts';
 export { graphPorts } from './view/ports.ts';

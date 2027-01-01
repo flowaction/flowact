@@ -37,7 +37,10 @@ const OPTIONS = keysOf(GRAPH, 'recreate', 'setter');
 export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) fields!: GraphOptions<R>['fields'];
+  /** The size of a node without one of its own; an `'auto'` side is as large as what it holds. See `GraphOptions.nodeSize`. */
   @Input() nodeSize?: GraphOptions<R>['nodeSize'];
+  /** The most an `'auto'` side takes. See `GraphOptions.maxNodeSize`. */
+  @Input() maxNodeSize?: GraphOptions<R>['maxNodeSize'];
   @Input() label?: string | undefined;
   /** Fits the graph in its box on the first draw and on each resize. See `GraphOptions.fit`. */
   @Input() fit?: boolean | undefined;

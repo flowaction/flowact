@@ -18,6 +18,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#every-row-of-a-server): `loadAllRows` reads every row of a server grid's query for an export, with progress, a stop, and a limit, and leaves the grid and the store as they are. `gridSheet(grid, { rows })` writes them.
 - [`flowact/data`](packages/data/README.md#server-connection): `connection.loadRows` asks the server for one page past the store.
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
+- [`flowact/graph`](packages/graph/README.md#nodes-as-large-as-their-content): a side of `nodeSize` can be `'auto'`, so a node is as large as its text or its template, up to `maxNodeSize`. Links, neighbors, pictures and PDFs follow, and no frame shows the wrong size.
 
 ## 1.1.0 (2027-01-01)
 

@@ -700,6 +700,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
     };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -817,6 +820,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
+    };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
     };
     label: {
         type: StringConstructor;

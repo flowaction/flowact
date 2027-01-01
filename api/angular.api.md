@@ -173,6 +173,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     store: Store<R>;
     fields: GraphOptions<R>['fields'];
     nodeSize?: GraphOptions<R>['nodeSize'];
+    maxNodeSize?: GraphOptions<R>['maxNodeSize'];
     label?: string | undefined;
     fit?: boolean | undefined;
     readOnly?: GraphOptions<R>['readOnly'];
