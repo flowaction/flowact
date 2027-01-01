@@ -107,3 +107,36 @@ test('tokens on an ancestor re-theme the scheduler and its scene; density sets t
     await page.close();
   }
 });
+
+test('without a preset the line under the chosen view follows --fs-primary, and a selected event keeps a ring of its own color', { skip }, async () => {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+  try {
+    await page.setContent('<div id="a" style="height:700px"></div>');
+    await page.addScriptTag({ content: bundle });
+    const out = await page.evaluate(() => {
+      const { createScheduler, createStore, isoDateTime, keyField } = globalThis.FS;
+      const view = createScheduler(document.getElementById('a'), {
+        store: createStore({ getId: (r) => r.id, records: [{ id: 'e1', title: 'One', start: '2026-03-04T09:00:00Z', end: '2026-03-04T10:00:00Z', group: 'b' }] }),
+        fields: { start: keyField('start', isoDateTime), end: keyField('end', isoDateTime) },
+        writer: { newId: () => 'n', write: (r) => r },
+        title: (r) => r.title,
+        zone: 'UTC',
+        view: 'week',
+        date: Date.UTC(2026, 2, 4),
+        locale: 'en-US',
+        groups: { field: { read: (r) => [r.group] }, list: [{ key: 'b', name: 'B', color: '#00695c' }] },
+      });
+      view.setSelection(['e1']);
+      const read = () => ({
+        line: getComputedStyle(document.querySelector('.fs-seg-item[aria-pressed=true]'), '::after').backgroundColor,
+        ring: getComputedStyle(document.querySelector('.fs-sched-ev[data-selected]')).boxShadow.split(' 0px 0px 0px 2px')[0],
+      });
+      const first = read();
+      document.documentElement.style.setProperty('--fs-primary', '#7a1fa2');
+      return [first, read()];
+    });
+    assert.deepEqual(out, [{ line: 'rgb(39, 110, 225)', ring: 'rgb(0, 105, 92)' }, { line: 'rgb(122, 31, 162)', ring: 'rgb(0, 105, 92)' }]);
+  } finally {
+    await page.close();
+  }
+});

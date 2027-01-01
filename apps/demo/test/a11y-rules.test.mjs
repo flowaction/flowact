@@ -388,53 +388,39 @@ async function byColorAlone(page, themes = [['', null]], seen = []) {
   }, [STATES, seen]);
   seen.push(...names);
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
-  for (let i = 0; i < names.length; i++) {
-    const at = await page.evaluate((i) => {
-      const { el, state } = window.parts[i];
-      el.scrollIntoView({ block: 'center', inline: 'center' });
-      return `${state} of ${rules.name(el)} .${el.className}`;
-    }, i);
-    /** The part under each theme. Its place is read each time, because a theme brings its own sizes. */
-    const shots = async () => {
-      const all = [];
-      for (const [, tokens] of themes) {
-        const clip = await page.evaluate(async ([i, tokens]) => {
-          for (const [name, value] of Object.entries(tokens ?? {})) document.documentElement.style.setProperty(name, value);
-          const { el } = window.parts[i];
-          if (tokens) {
-            // What measures itself draws again at the new sizes first.
-            for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame);
-            el.scrollIntoView({ block: 'center', inline: 'center' });
-          }
-          const box = el.getBoundingClientRect();
-          return { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: Math.min(box.width + 12, 600), height: Math.min(box.height + 12, 200) };
-        }, [i, tokens]);
-        all.push((await page.screenshot({ clip })).toString('base64'));
-      }
-      return all;
-    };
-    const on = await shots();
-    await page.evaluate((i) => {
-      const { el, state } = window.parts[i];
-      window.was = [el.getAttribute(state), el.getAttribute('class')];
-      for (const one of [...el.classList]) if (/^(is|in)-/.test(one)) el.classList.remove(one);
-      state === 'aria-current' || state === 'aria-invalid' ? el.removeAttribute(state) : el.setAttribute(state, 'false');
-    }, i);
-    await settle(page);
-    const off = await shots();
-    const pixels = await page.evaluate(async ([i, on, off]) => {
-      const { el, state } = window.parts[i];
-      el.setAttribute(state, window.was[0]);
-      if (window.was[1] !== null) el.setAttribute('class', window.was[1]);
-      const read = async (data) => {
-        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-        const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
-        canvas.drawImage(image, 0, 0);
-        return canvas.getImageData(0, 0, image.width, image.height).data;
-      };
-      const light = (d, i) => [0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(d[i + k] / 255), 0.05);
-      return Promise.all(on.map(async (_, n) => {
-        const [a, b] = await Promise.all([read(on[n]), read(off[n])]);
+  for (let i = 0; i < names.length; i++)
+    for (const [theme, tokens] of themes) {
+      const { name, clip } = await page.evaluate(async ([i, tokens]) => {
+        const part = window.parts[i];
+        for (const [name, value] of Object.entries(tokens ?? {})) document.documentElement.style.setProperty(name, value);
+        // What measures itself draws again at the new sizes first, and a legend makes its buttons anew.
+        if (tokens) for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame);
+        if (!part.el.isConnected) part.el = [...document.querySelectorAll(`[${part.state}]`)].find((el) => part.kind === `${part.state} ${el.className} ${el.getAttribute('role')}` && !['false', ''].includes(el.getAttribute(part.state)));
+        part.el.scrollIntoView({ block: 'center', inline: 'center' });
+        const box = part.el.getBoundingClientRect();
+        return { name: `${part.state} of ${rules.name(part.el)} .${part.el.className}`, clip: { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: Math.min(box.width + 12, 600), height: Math.min(box.height + 12, 200) } };
+      }, [i, tokens]);
+      const shot = async () => (await page.screenshot({ clip })).toString('base64');
+      const on = await shot();
+      await page.evaluate((i) => {
+        const { el, state } = window.parts[i];
+        window.was = [el.getAttribute(state), el.getAttribute('class')];
+        for (const one of [...el.classList]) if (/^(is|in)-/.test(one)) el.classList.remove(one);
+        state === 'aria-current' || state === 'aria-invalid' ? el.removeAttribute(state) : el.setAttribute(state, 'false');
+      }, i);
+      await settle(page);
+      const off = await shot();
+      const { most, far } = await page.evaluate(async ([i, shots]) => {
+        const { el, state } = window.parts[i];
+        el.setAttribute(state, window.was[0]);
+        if (window.was[1] !== null) el.setAttribute('class', window.was[1]);
+        const [a, b] = await Promise.all(shots.map(async (data) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          canvas.drawImage(image, 0, 0);
+          return canvas.getImageData(0, 0, image.width, image.height).data;
+        }));
+        const light = (d, i) => [0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(d[i + k] / 255), 0.05);
         let most = 0, far = 0;
         for (let i = 0; i < a.length; i += 4) {
           const [x, y] = [light(a, i), light(b, i)];
@@ -443,12 +429,9 @@ async function byColorAlone(page, themes = [['', null]], seen = []) {
           if (ratio >= 3) far++;
         }
         return { most, far };
-      }));
-    }, [i, on, off]);
-    pixels.forEach(({ far, most }, n) => {
-      if (far < 8) found.set(at, [...(found.get(at) ?? []), `${themes[n][0]} ${far} pixels, at most ${most.toFixed(2)} to 1`.trim()]);
-    });
-  }
+      }, [i, [on, off]]);
+      if (far < 8) found.set(name, [...(found.get(name) ?? []), `${theme} ${far} pixels, at most ${most.toFixed(2)} to 1`.trim()]);
+    }
   return [...found].map(([name, why]) => `${name}: ${why.join('; ')}`);
 }
 /** Told outside the element that carries the state: by the filled stars, the bold title of a step, the text of an error, and a text that is no link. */

@@ -277,7 +277,6 @@ export function resolvePreset(preset: Preset, display: Partial<Display> = {}): T
   const selection = preset.selection ?? style.selection;
   set('selection', selection === 'fill' ? a(4) : 'transparent');
   set('on-selection', g(12));
-  set('selection-line', a(9));
   set('selection-bar', selection === 'bar' ? '3px' : selection === 'fill' ? 'var(--fs-selected-bar)' : '0px');
   set('selection-outline', selection === 'outline' ? '2px' : '0px');
 
@@ -447,7 +446,9 @@ export function resolvePreset(preset: Preset, display: Partial<Display> = {}): T
     bg: base, fg: t['--fs-fg']!, primary: t['--fs-primary']!, ring: t['--fs-ring']!, danger: t['--fs-danger']!,
   });
   for (const [name, value] of Object.entries(ui)) set(name, value);
-  // The line that marks a chosen row, tab or button is drawn on any of these fills, and it is what tells the state.
+  // The line that marks a chosen row, tab or button is drawn on any of these fills, and it is what tells the state. It
+  // is the primary the preset ends up with, unless the preset sets the line by hand.
+  t['--fs-selection-line'] ??= t['--fs-primary']!;
   for (const name of ['bg', 'surface-1', 'surface-2', 'surface-3', 'muted', 'input', 'selection', 'primary-subtle']) {
     t['--fs-selection-line'] = ensureContrast(t['--fs-selection-line']!, flatten(t[`--fs-${name}`]!, base), partMin);
   }
