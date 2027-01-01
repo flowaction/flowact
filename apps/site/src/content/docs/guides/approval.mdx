@@ -1,0 +1,121 @@
+---
+title: Security and legal review
+description: Every answer a company asks for before it lets a library in, with the command or the document that proves it, and what flowact does not offer.
+---
+
+import { href, repository } from '../../../../site.config.mjs';
+
+export const file = (path) => `${repository}/blob/main/${path}`;
+
+This page is for the person who has to approve `flowact`. Each answer names the document or the command behind it. What
+we do not offer is [at the end](#what-there-is-not), in the same plain words.
+
+## In short
+
+| Question | Answer |
+|---|---|
+| License | Apache-2.0 for everything. No key, no seats, no paid edition |
+| What is inside | `sbom.cdx.json` in the package, CycloneDX 1.6 |
+| Runtime dependencies | None. React, Vue, Svelte, or Angular is the one your app has |
+| Signature | npm's registry signature, checked with `npm audit signatures` |
+| Requests to other hosts | None. No telemetry |
+| Install scripts | None |
+| Report a vulnerability | Privately on GitHub. First answer within 5 business days |
+| Security fixes for | The latest major version, and the one before it for 12 months |
+| Accessibility | A report against WCAG 2.2 A and AA, Section 508, and EN 301 549, faults included |
+| Content security policy | Runs with `script-src 'self'; style-src 'self'`. One part of the basic UI needs a nonce |
+
+## License
+
+The code is under the <a href={file('LICENSE')}>Apache License 2.0</a>. It allows commercial use, changes, and
+redistribution, and it has a patent license from the contributors. You keep the license and the notices.
+
+The package also carries work of others, in code and in data such as color values and icon paths. `NOTICE` in the
+package names each with its license. Copied code and data come in only under the permissive licenses that
+<a href={file('CONTRIBUTING.md')}>the rules for contributors</a> list. Copyleft code, such as GPL or LGPL, may not.
+<a href={href('/guides/license/')}>More on the license</a>.
+
+## What is inside the package
+
+The bill of materials is a file in the package, so it belongs to the version you have:
+
+```sh
+npm pack flowact
+tar -xzf flowact-*.tgz
+```
+
+It is now at `package/sbom.cdx.json`, and in an app at `node_modules/flowact/sbom.cdx.json`. It is JSON in the CycloneDX 1.6 format, which
+scanners read, and any text editor opens it. It lists the parts of this project, the packages that travel inside it with
+their version and license, and the sources of copied code and data.
+
+Use this file and not the output of `npm sbom`. That command lists what npm installed, and what travels inside
+a package is not in it.
+
+## Check the signature
+
+In a project that has `flowact` installed:
+
+```sh
+npm audit signatures
+```
+
+npm signs every version it publishes, and the command checks the packages in your project against those signatures. It
+tells you that the package is the one the npm registry holds. It does not tell you which commit it was built from: version 1.2.0
+has no provenance statement. Each release has <a href={`${repository}/tags`}>a tag</a>, such as `v1.2.0`, on the commit
+it was built from, so you can read and build that source.
+
+## What it does in your app
+
+- **No request to another host.** No script, style, font, or data comes from the network, and nothing is sent. A test
+  opens every demo page with requests to other hosts blocked, and another looks for addresses in the built files. Your app's own
+  data comes through functions you write.
+- **No install script.** The package has no `preinstall`, `install`, or `postinstall`.
+- **No runtime dependency.** `npm install flowact` in an empty project adds one package.
+
+A change that breaks one of the first two is treated as a security issue. <a href={file('SECURITY.md')}>Security policy</a>.
+
+## Content security policy
+
+The views run under this policy, and a browser test opens each of them with it:
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self'
+```
+
+Three things need more:
+
+- Controls of the basic UI add a few `<style>` elements. They take the nonce in `<meta property="csp-nonce">`.
+  <a href={href('/reference/ui/#csp')}>How to set it</a>.
+- Saving a view as a PNG needs `img-src blob:`.
+- On a page that enforces Trusted Types, `CodeBlock` takes `tokens` and not `html`.
+
+## Report a vulnerability
+
+Open <a href={`${repository}/security`}>the Security tab</a> of the repository and choose "Report a vulnerability". Only
+the maintainers see it. You get a first answer within 5 business days. When it is fixed, an advisory comes out on the same day
+as the release. It names the affected versions and the one to move to. <a href={file('SECURITY.md')}>Security policy</a>.
+
+## Supported versions
+
+The latest major version gets security fixes. The one before it gets them for 12 months after the new one is out. The
+0.x versions get none. A minor release only adds and a patch release only fixes, so you can take both without changing your code.
+<a href={file('docs/compatibility.md')}>Browsers, frameworks, and what a version promises</a>.
+
+## Accessibility
+
+The <a href={file('docs/accessibility-conformance.md')}>accessibility conformance report</a> goes through each criterion of
+WCAG 2.2 A and AA, Section 508, and EN 301 549, and names the test behind each answer. It follows the order of the VPAT 2.5
+form but is not a completed VPAT. It lists the known faults. It also says that the tests are automated: no person has used the
+library with a screen reader yet.
+
+## What there is not
+
+- **No promised time for an answer**, except the first answer to a security report. Questions and bugs go to
+  <a href={`${repository}/discussions`}>Discussions</a> and <a href={`${repository}/issues`}>Issues</a>, and people answer when they can.
+- **No support contract**, no hotfix on demand, and no phone number.
+- **No warranty and no indemnity.** The license gives the code as it is.
+- **No outside audit.** Nobody outside the project has reviewed the security or the accessibility, and there was no penetration test.
+- **No certificate**, such as SOC 2 or ISO 27001.
+- **No filled-in questionnaire.** You may copy any answer on this page into yours.
+
+If your company needs one of these, you can fork the code or pay someone you trust to maintain it. The license allows both.

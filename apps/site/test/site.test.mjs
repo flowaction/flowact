@@ -33,7 +33,7 @@ const PAGES = [
   'index.html',
   'start/index.html',
   'demo/index.html',
-  ...['dates', 'server-data', 'basic-ui', 'blocks', 'outside-controls', 'markdown', 'theming', 'accessibility', 'kits', 'migrating', 'license'].map((guide) => `guides/${guide}/index.html`),
+  ...['dates', 'server-data', 'basic-ui', 'blocks', 'outside-controls', 'markdown', 'theming', 'accessibility', 'kits', 'migrating', 'license', 'approval'].map((guide) => `guides/${guide}/index.html`),
   'reference/gantt/api/index.html',
 ];
 /** The pages that must show a live example. The others are text, so an empty page would pass unnoticed. */

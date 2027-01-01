@@ -58,6 +58,7 @@ export default defineConfig({
             { label: 'Using another UI kit', link: '/guides/kits/' },
             { label: 'Moving from another library', link: '/guides/migrating/' },
             { label: 'License and versions', link: '/guides/license/' },
+            { label: 'Security and legal review', link: '/guides/approval/' },
           ],
         },
         ...reference,

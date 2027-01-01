@@ -224,6 +224,7 @@ To see every component on your machine, run `pnpm --filter @flowact/demo exec vi
 | an idea that is still open | [Discussions, Ideas](https://github.com/flowaction/flowact/discussions/categories/ideas) |
 | a bug, or a feature you can describe | [Issues](https://github.com/flowaction/flowact/issues/new/choose) |
 | a security problem | [SECURITY](SECURITY.md), never a public issue |
+| to approve it for your company | [Security and legal review](https://flowact-docs.vercel.app/guides/approval/) |
 
 Code, documentation, examples, and accessibility reports are all welcome. [CONTRIBUTING](CONTRIBUTING.md) goes from the first clone to a merged pull request, and everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 
