@@ -305,6 +305,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     /** The grid's `locale` and `calendarSystem`. See `PivotPanelOptions.locale`. A change recreates the panel. */
     locale: { type: String },
     calendarSystem: { type: String },
+    /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
+    moreValues: { type: Boolean },
     /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<PivotPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },

@@ -577,6 +577,7 @@ export interface PivotPanelOptions<R> {
     readonly onColumnStateChange?: (state: ColumnState) => void;
     readonly locale?: string;
     readonly calendarSystem?: string;
+    readonly moreValues?: boolean;
     readonly messages?: Partial<PivotPanelMessages>;
     readonly icons?: IconMap;
 }

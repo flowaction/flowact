@@ -55,6 +55,9 @@ export const PIVOT: GridPivot = {
 
 export const options = { source: store, columns, pivot: PIVOT, pivotEngine: gridPivot, label: 'Cost by owner and due month', ...LOCALE } satisfies GridOptions<Task>;
 
+/** `?more` has the settings panel offer running totals and a column's own function. */
+export const moreValues = params.has('more');
+
 export interface GridPivotDemo {
   /** Shows another pivot, through the `pivot` prop on the wrapper pages. */
   pivot(next: GridPivot): void;

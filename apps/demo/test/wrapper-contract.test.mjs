@@ -1183,10 +1183,14 @@ async function pivotPanel(fw) {
   await tab.route('**/*', (r) => (new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort()));
   const errors = [];
   tab.on('pageerror', (e) => errors.push(e.message));
-  await tab.goto(`${base}/grid-pivot-panel${fw === 'vanilla' ? '' : `-${fw}`}.html`);
+  await tab.goto(`${base}/grid-pivot-panel${fw === 'vanilla' ? '' : `-${fw}`}.html?more`);
   await tab.waitForFunction(() => window.grid && window.demo && document.querySelector('.fs-pivot-panel [role=option]') && performance.getEntriesByName('fs:first-render').length > 0);
   await watch(tab, '.fs-pivot-panel', null);
   assert.equal(await tab.$$eval('.fs-pivot-panel', (els) => els.length), 1, 'one panel');
+  await tab.focus('.fs-pivot-panel [role=listbox][data-zone=values]');
+  await tab.keyboard.press('Enter');
+  assert.ok(await tab.locator('.fs-pivot-panel [role=dialog] option[value=running-total-down]').count(), 'moreValues reaches the panel');
+  await tab.keyboard.press('Escape');
   await tab.focus('.fs-pivot-panel [role=listbox][data-zone=fields]');
   await tab.keyboard.press('ArrowDown');
   await tab.keyboard.press('Enter');

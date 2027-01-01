@@ -391,6 +391,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     columnState?: ColumnState | undefined;
     locale?: string | undefined;
     calendarSystem?: string | undefined;
+    moreValues?: boolean | undefined;
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];
     readonly pivotChange: EventEmitter<GridPivot>;

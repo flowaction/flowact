@@ -76,8 +76,8 @@ test('without the option a pivot has no grip and no width items', { skip }, asyn
   await tab.close();
 });
 
-test('the cells show the running total and the own aggregate, and the panel offers both where they apply', { skip }, async () => {
-  const tab = await open('pivot', 'panel');
+test('the cells show the running total and the own aggregate, and with `moreValues` the panel offers both where they apply', { skip }, async () => {
+  const tab = await open('pivot', 'panel&more');
   const rows = await tab.evaluate(() => [...document.querySelectorAll('.fs-grid-body [role=row]')].map((r) => [...r.children].slice(0, 3).map((c) => c.textContent)));
   assert.deepEqual(rows, [['Ann', '1', '0'], ['Bob', '3', '0'], ['Cat', '6', '0']]);
   assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('.fs-grid-foot [role=gridcell],.fs-grid-foot [role=rowheader]')].slice(0, 3).map((c) => c.textContent)), ['Total', '6', '2']);
@@ -89,6 +89,27 @@ test('the cells show the running total and the own aggregate, and the panel offe
   assert.deepEqual(await box('Show as').locator('option').allTextContents(), ['Value', '% of total', '% of row', '% of column']);
   await box('Summarize by').selectOption('sum');
   assert.deepEqual((await tab.evaluate(() => window.pivot.values))[1], { column: 'cost', fn: 'sum' });
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test('without `moreValues` the panel offers neither, and a value that is one keeps its text and its choice', { skip }, async () => {
+  const tab = await open('pivot', 'panel');
+  const values = tab.locator('#panel [role=listbox]').last().locator('[role=option]');
+  assert.deepEqual((await values.allTextContents()).map((t) => t.trim()), ['Cost Sum running total down', 'Cost Own formula']);
+  const box = (name) => tab.getByRole('dialog').getByLabel(name);
+  const options = (name) => box(name).locator('option').allTextContents();
+  await values.nth(0).click();
+  await tab.keyboard.press('Enter');
+  assert.deepEqual(await options('Summarize by'), ['Sum', 'Average', 'Min', 'Max', 'Count', 'Distinct count']);
+  assert.deepEqual(await options('Show as'), ['Value', '% of total', '% of row', '% of column', 'running total down']);
+  assert.equal(await box('Show as').inputValue(), 'running-total-down');
+  await box('Show as').selectOption('value');
+  assert.deepEqual(await options('Show as'), ['Value', '% of total', '% of row', '% of column', 'running total down'], 'the dialog stays as it opened');
+  await tab.keyboard.press('Escape');
+  await values.nth(1).click();
+  await tab.keyboard.press('Enter');
+  assert.equal(await box('Summarize by').inputValue(), 'own');
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });

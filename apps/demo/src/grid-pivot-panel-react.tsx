@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { LOCALE } from './messages.ts';
-import { options, store, type GridPivotPanelDemo, type Task } from './grid-pivot-setup.ts';
+import { moreValues, options, store, type GridPivotPanelDemo, type Task } from './grid-pivot-setup.ts';
 
 let current: GridPivot = options.pivot;
 
@@ -15,7 +15,7 @@ function App() {
   current = pivot;
   return (
     <>
-      <PivotPanel<Task> columns={options.columns} pivot={pivot} onPivotChange={setPivot} {...(columnState && { columnState })} onColumnStateChange={setColumnState} {...LOCALE} />
+      <PivotPanel<Task> columns={options.columns} pivot={pivot} moreValues={moreValues} onPivotChange={setPivot} {...(columnState && { columnState })} onColumnStateChange={setColumnState} {...LOCALE} />
       <Grid<Task> {...options} pivot={pivot} {...(columnState && { columnState })} onColumnStateChange={setColumnState} ref={(g: GridEngine<Task> | null) => void (g && Object.assign(window, { grid: g }))} />
     </>
   );

@@ -351,6 +351,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   /** The grid's `locale` and `calendarSystem`. See `PivotPanelOptions.locale`. A change recreates the panel. */
   @Input() locale?: string | undefined;
   @Input() calendarSystem?: string | undefined;
+  /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
+  @Input() moreValues?: boolean | undefined;
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<PivotPanelMessages> | undefined;
   @Input() icons?: PivotPanelOptions<R>['icons'];

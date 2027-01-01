@@ -225,7 +225,8 @@ export const cases = {
   },
   /**
    * Costs by owner and month with widths the user sets, a running total, and the app's own aggregate. `?panel` adds the
-   * settings panel over it, whose pivot is `window.pivot`.
+   * settings panel over it, whose pivot is `window.pivot` and whose app knows the texts of the shares alone; `?more` is
+   * its `moreValues`.
    */
   pivot(params) {
     const store = make(['Ann', 'Bob', 'Cat'].flatMap((owner, i) => [1, 2, 3].map((m) => ({ id: `${owner}${m}`, owner, due: `2026-0${m}-10`, cost: (i + 1) * m }))));
@@ -237,7 +238,8 @@ export const cases = {
     const pivot = { rows: ['owner'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum', show: 'running-total-down' }, { column: 'cost', fn: 'own' }] };
     if (params.has('panel')) {
       const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
-      createPivotPanel(el, { columns, pivot, onPivotChange: (p) => (window.pivot = p) });
+      const messages = { share: (s) => ({ value: 'Value', 'percent-of-total': '% of total', 'percent-of-row': '% of row', 'percent-of-column': '% of column' })[s] };
+      createPivotPanel(el, { columns, pivot, messages, moreValues: params.has('more'), onPivotChange: (p) => (window.pivot = p) });
     }
     return { store, options: { source: store, columns, label: 'Costs', pivot, pivotEngine: gridPivot, pivotResize: !params.has('fixed') } };
   },
