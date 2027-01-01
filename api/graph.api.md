@@ -13,6 +13,8 @@ export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
 export declare const DEFAULT_MESSAGES: GraphMessages;
 
+export declare const DEFAULT_NODE_TOOLBAR_MESSAGES: GraphToolbarMessages;
+
 export declare const DEFAULT_SNAP_MESSAGES: GraphSnapMessages;
 
 export interface EdgeAccessor {
@@ -87,7 +89,9 @@ export interface Graph<R> {
 
 export type GraphAlign = 'start' | 'center' | 'end' | 'top' | 'middle' | 'bottom';
 
-export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart;
+export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    duplicate(ids: readonly Id[]): void;
+};
 
 export interface GraphClipboardOptions<R> {
     readonly copy: (record: R) => R | null;
@@ -207,7 +211,7 @@ export interface GraphOptions<R> {
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -235,6 +239,7 @@ export interface GraphOptions<R> {
     readonly clipboard?: GraphClipboard<R>;
     readonly reconnect?: GraphReconnect<R>;
     readonly snap?: GraphSnap<R>;
+    readonly nodeToolbar?: GraphToolbar<R>;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -248,6 +253,7 @@ export interface GraphPart {
     key(e: KeyboardEvent, at: Element): boolean;
     edge?(el: HTMLElement, ends: readonly Point[]): void;
     press?(e: PointerEvent): boolean;
+    place?(): void;
     destroy?(): void;
 }
 
@@ -283,6 +289,15 @@ export interface GraphPartContext<R> {
     }, pointer?: number): void;
     focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
     focusNode(id: Id): void;
+    canStart(kind: 'connect' | 'move' | 'parent', id: Id): boolean;
+    start(kind: 'connect' | 'move' | 'parent', id: Id): void;
+    gesture(): {
+        readonly id: Id;
+        readonly kind: GraphPressKind;
+        readonly tap: boolean;
+    } | null;
+    cancel(): void;
+    adding(on?: boolean): boolean;
     movable(id: Id): boolean;
     view(): Rect;
     zoom(): number;
@@ -293,6 +308,9 @@ export interface GraphPartContext<R> {
         run: () => void
     ])[], back: Id | undefined): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
+    readonly removal: ReturnType<GraphRemoval<R>> | undefined;
+    readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
+    readonly snap: ReturnType<GraphSnap<R>> | undefined;
 }
 
 export interface GraphPorts<R> {
@@ -301,6 +319,8 @@ export interface GraphPorts<R> {
     readonly path: typeof portPath;
     readonly view: (root: HTMLElement) => PortView;
 }
+
+export type GraphPressKind = 'connect' | 'parent' | 'end' | 'move' | 'resize';
 
 export interface GraphRead {
     readonly nodes: readonly Id[];
@@ -324,6 +344,7 @@ export type GraphRefusal = {
 
 export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & {
     remove(ids: readonly Id[]): void;
+    can(ids: readonly Id[]): boolean;
 };
 
 export type GraphResizeHandles = (root: HTMLElement) => ResizeView;
@@ -341,6 +362,7 @@ export type GraphSnap<R> = (graph: GraphPartContext<R>) => GraphPart & {
     clear(): void;
     align(ids: readonly Id[], to: GraphAlign): void;
     distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
+    readonly title: string;
     ask(ids: readonly Id[], back: Id | undefined): void;
     able(ids: readonly Id[]): readonly Id[];
 };
@@ -360,6 +382,30 @@ export interface GraphSnapOptions {
     readonly guides?: boolean;
     readonly grid?: number;
     readonly distance?: number;
+}
+
+export type GraphToolbar<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphToolbarAction {
+    readonly id: string;
+    readonly label: string;
+    readonly pressed?: boolean;
+    run(ids: readonly Id[]): void;
+}
+
+export interface GraphToolbarMessages {
+    readonly nodeToolbarHelp: string;
+    nodeToolbar(node: string): string;
+    readonly connectNode: string;
+    readonly moveNode: string;
+    readonly parentNode: string;
+    readonly duplicateNode: string;
+    readonly selectMore: string;
+    pressTarget(kind: GraphPressKind): string;
+}
+
+export interface GraphToolbarOptions<R> {
+    actions?(own: readonly GraphToolbarAction[], records: readonly R[]): readonly GraphToolbarAction[];
 }
 
 export interface GraphView {
@@ -624,6 +670,8 @@ export declare const graphResizeHandles: GraphResizeHandles;
 export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
 
 export declare const graphSnap: ({ guides, grid, distance }?: GraphSnapOptions) => <R>(graph: GraphPartContext<R>) => ReturnType<GraphSnap<R>>;
+
+export declare const graphToolbar: <R>({ actions }?: GraphToolbarOptions<R>) => GraphToolbar<R>;
 
 export declare function layered(graph: LayoutGraph, options?: LayeredOptions): GraphLayout;
 

@@ -9,7 +9,11 @@ export interface NodeRemoval<R> {
 }
 
 /** Deleting nodes by key (`GraphOptions.removal`). */
-export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & { remove(ids: readonly Id[]): void };
+export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & {
+  remove(ids: readonly Id[]): void;
+  /** Whether `remove` would delete them. */
+  can(ids: readonly Id[]): boolean;
+};
 
 /**
  * Delete or Backspace deletes the focused node, or every selected one when it is one of them, with the edges that start
@@ -20,15 +24,20 @@ export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & { remo
 export const graphRemoval = <R>(graph: GraphPartContext<R>): ReturnType<GraphRemoval<R>> => {
   const { store, fields, canRemove } = graph.options;
   const msgs = editMessages(graph);
-  const remove = (ids: readonly Id[]): void => {
+  /** What goes with `ids`: nodes, edges, and the nodes left without a parent; the locked node in the way; and whether the app refuses. */
+  const plan = (ids: readonly Id[]) => {
     const gone = withInside(graph, ids);
     const home = edgeHome(graph);
     const edges = home ? fields.edges!.read().filter((e) => gone.has(e.source) || gone.has(e.target)) : [];
     const left = [...readGraph(store, fields).parent].filter(([id, up]) => gone.has(up) && !gone.has(id)).map(([id]) => id);
     const locked = [...gone, ...left, ...edges.flatMap((e) => [e.source, e.target])].find((id) => !graph.editable(id));
+    return { gone, home, edges, left, locked, refused: locked === undefined && canRemove?.({ records: [...gone].map((id) => store.get(id)!) }) === false };
+  };
+  const remove = (ids: readonly Id[]): void => {
+    const { gone, home, edges, left, locked, refused } = plan(ids);
     if (locked !== undefined) return void graph.sayLocked(locked);
     const name = graph.namesOf([...gone]);
-    if (canRemove?.({ records: [...gone].map((id) => store.get(id)!) }) === false) return graph.say(graph.messages.refused(undefined, name));
+    if (refused) return graph.say(graph.messages.refused(undefined, name));
     // Focus goes to the nearest node that stays, from where the first one was.
     const { nodes } = graph.scene().layout;
     const from = nodes.get(ids[0]!)!;
@@ -54,6 +63,10 @@ export const graphRemoval = <R>(graph: GraphPartContext<R>): ReturnType<GraphRem
   return {
     help: msgs.removalHelp,
     remove,
+    can(ids) {
+      const { locked, refused } = plan(ids);
+      return locked === undefined && !refused;
+    },
     key(e, at) {
       if ((e.key !== 'Delete' && e.key !== 'Backspace') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
       // The focused node first: it is where focus starts from.

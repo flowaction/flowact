@@ -784,6 +784,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     snap: {
         type: PropType<Options["snap"]>;
     };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
+    };
     canConnect: {
         type: PropType<Options["canConnect"]>;
     };
@@ -907,6 +910,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     snap: {
         type: PropType<Options["snap"]>;
+    };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;

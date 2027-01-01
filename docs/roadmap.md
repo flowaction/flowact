@@ -11,7 +11,7 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **A graph without dragging.** A way to move and connect nodes with single presses.
+Nothing is listed at the moment. What is done and not yet released is at the top of the changelog, under Unreleased.
 
 ## Have a say
 

@@ -28,6 +28,8 @@ import { edgesIn, nodesIn, sceneOf, segment, type Rect, type Scene } from './sce
 import { nodeSizes, type NodeSize } from './sizes.ts';
 import type { GraphAlign, GraphSnap } from './snap.ts';
 import type { GraphSnapMessages } from '../snap-messages.ts';
+import type { GraphToolbar } from './toolbar.ts';
+import type { GraphToolbarMessages } from '../toolbar-messages.ts';
 import { beforePort, center, END_GAP, portOf, portPoint, type GraphLayout, type LayoutGraph, type NodeBox } from '../layout.ts';
 import { STATE } from '../state.ts';
 import { adoptStyle, onThemeChange, readDensity } from '../adopt-style.ts';
@@ -103,7 +105,7 @@ export interface GraphOptions<R> {
   /** BCP 47 locale of the numbers in announcements. Default: the runtime's. */
   readonly locale?: string;
   /** Texts replacing some of the defaults. */
-  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages>;
+  readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages>;
   /**
    * Replaces the group toggle and table toggle `chevron-right` (turned down when open) and the palette entries' `plus`
    * with SVG path data or markup. Read when the graph is created; other icons follow the preset's icon set.
@@ -228,6 +230,12 @@ export interface GraphOptions<R> {
    * none, and its code stays out of the bundle.
    */
   readonly snap?: GraphSnap<R>;
+  /**
+   * A toolbar on the selected node: pass `graphToolbar()`. Its Connect and Move wait for a press on the target, and so
+   * do a handle, a port and an end of an edge that are pressed and not dragged. Made once, like `fields`. Without it
+   * there is none, and its code stays out of the bundle.
+   */
+  readonly nodeToolbar?: GraphToolbar<R>;
   /**
    * Whether an edge may join these two nodes: asked while a connect or a moved end is drawn, and again before it is
    * saved. False marks the node `data-refused` and writes nothing, and nodes no edge can go to are drawn faint
@@ -502,7 +510,9 @@ interface Connect {
   /** `canConnect` refused the edge as it is now. */
   refused?: boolean;
   /** A drag's last pointer point, client px, once it moved: the preview ends at the layout point under it. */
-  client?: Point;
+  client?: Point | undefined;
+  /** The next press ends it, and until then the pointer shows what it would do. `pointer` is undefined then. */
+  readonly tap?: boolean;
 }
 
 /**
@@ -540,6 +550,8 @@ interface Move {
   /** A drag's last pointer point, client px. */
   client: Point;
   dragging: boolean;
+  /** As `Connect.tap`. */
+  readonly tap?: boolean;
   /** A drag with Alt held, which snaps to nothing. */
   free?: boolean;
   /** The other selected nodes that move along, each with the box it had; empty for a resize. */
@@ -1007,6 +1019,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (scene.groups.has(id)) el.setAttribute('aria-expanded', String(!collapsed.has(id)));
     else el.removeAttribute('aria-expanded');
   };
+  const placed = (): void => parts.forEach((p) => p.place?.());
   /** Mounts the nodes and edges of the scrollport's area, unmounts the rest. */
   const draw = (): void => {
     const area = view();
@@ -1201,6 +1214,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       t.setAttribute('x', String(best.at.x + x));
       t.setAttribute('y', String(best.at.y + y));
     }
+    placed();
   };
 
   /** Sizes the canvas to the zoomed layout, which sets the scroll range. */
@@ -1740,9 +1754,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     mark('target', undefined);
     mark('refused', undefined);
     fade();
+    placed();
   };
-  const startConnect = (from: Id, pointer: number | undefined, parent = false, port?: string): void => {
-    connect = { from, to: undefined, kind: 0, pointer, parent, ...(!parent && port !== undefined && { fromPort: port, chosen: true }) };
+  const startConnect = (from: Id, pointer: number | undefined, parent = false, port?: string, tap = false): void => {
+    connect = { from, to: undefined, kind: 0, pointer, parent, tap, ...(!parent && port !== undefined && { fromPort: port, chosen: true }) };
     beginConnect();
   };
   /** The edge the running connect would make: a new one, or the moved one with its new end. */
@@ -1772,15 +1787,17 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   const fade = (): void => {
     if (!options.canConnect) return;
     const g = connect;
-    const open = (to: Id): boolean => !g || to === g.from || spots(g.from, g.chosen ? g.fromPort : undefined).some((a) => spots(to).some((b) => allowed({ ...g, to, fromPort: g.chosen ? g.fromPort : a.id, toPort: b.id })));
-    for (const [id, d] of drawn) d.el.toggleAttribute('data-blocked', !open(id));
+    for (const [id, d] of drawn) d.el.toggleAttribute('data-blocked', g !== null && !joins(g, id));
   };
+  /** Whether `g` can end at node `to`, at one of its ports. */
+  const joins = (g: Connect, to: Id): boolean => to === g.from || spots(g.from, g.chosen ? g.fromPort : undefined).some((a) => spots(to).some((b) => allowed({ ...g, to, fromPort: g.chosen ? g.fromPort : a.id, toPort: b.id })));
   const beginConnect = (): void => {
     const { pointer, moved } = connect!;
     edgeEl.toggleAttribute('data-moving', moved !== undefined);
     fade();
     markPorts();
     drawPreview();
+    placed();
     if (pointer === undefined) announceConnect();
   };
   const cancelled = (): string => (connect?.parent ? msgs.groupCancelled : msgs.connectCancelled);
@@ -1916,6 +1933,23 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       if (next !== undefined) focusNode(next);
     } else return false;
     return true;
+  };
+  /** A press on a node adds it to the selection or drops it. */
+  let adding = false;
+  /** The running gesture waits for a press: `tap` ends it. */
+  const tapping = (): boolean => (connect ?? move)?.tap === true;
+  /** Where the press that ends a move or a resize holds the node: in its middle, or at the side that goes. */
+  const gripFor = (b: NodeBox, edge: ResizeEdge | undefined): Point => (edge ? { x: edge.x > 0 ? b.width : 0, y: edge.y > 0 ? b.height : 0 } : { x: b.width / 2, y: b.height / 2 });
+  const cancel = (): void => {
+    if (connect) {
+      connect.to = undefined;
+      finishConnect();
+    } else if (move) {
+      const { id } = move;
+      move.at = move.from;
+      finishMove();
+      focusNode(id);
+    }
   };
   /** The one place a move ends, as `endConnect` is for a connect; the node goes back to its layout box until a write. */
   const endMove = (): void => {
@@ -2233,21 +2267,25 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     }
     // In keyboard connect mode the focused node is the pending target, whether an arrow key or a press moved focus.
     if (id !== undefined && connect && connect.pointer === undefined) {
+      connect.client = undefined;
       steerConnect(id);
       drawPreview();
       announceConnect();
     }
     if (e.target !== edgeEl) edgeEl.remove();
+    placed();
   };
   const focusout = (e: FocusEvent): void => {
     const to = e.relatedTarget;
+    // One that waits for a press goes on while focus is in the graph, as a press off the nodes takes it to the root.
+    const stays = tapping() && !(to instanceof Node && !root.contains(to));
     // Keyboard connect mode moves focus from node to node; focus going anywhere else, the root included, ends it.
-    if (connect && connect.pointer === undefined && !(to instanceof Element && to.closest('.fs-graph-node'))) {
+    if (!stays && connect && connect.pointer === undefined && !(to instanceof Element && to.closest('.fs-graph-node'))) {
       sayIn(live, cancelled());
       endConnect();
     }
     // A keyboard move keeps focus on its node; focus going anywhere else ends it.
-    if (move && move.pointer === undefined && drawn.get(move.id)?.el !== to) {
+    if (!stays && move && move.pointer === undefined && drawn.get(move.id)?.el !== to) {
       move.at = move.from;
       finishMove();
     }
@@ -2298,6 +2336,18 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
    * gesture (`endConnect`) ends the drag too.
    */
   const dragMove = (m: PointerEvent): void => {
+    if (tapping()) {
+      // The pointer shows what a press would do; a pan, and a finger, do not.
+      if (m.buttons || m.pointerType === 'touch' || !(m.target === root || canvas.contains(m.target as Node))) return;
+      const client = { x: m.clientX, y: m.clientY };
+      if (!move) {
+        connect!.client = client;
+        return aim();
+      }
+      move.client = client;
+      move.free = m.altKey;
+      return follow();
+    }
     if (released(m)) lost(m.pointerId);
     // Firefox's buttonless move as a held drag leaves the viewport has no point to follow or to scroll toward.
     if (!(m.buttons & 1)) return;
@@ -2433,22 +2483,74 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     else endMove();
   };
   const dragUp = (u: PointerEvent): void => {
+    // With the toolbar, a handle that was pressed and not dragged waits for the press that says where.
+    if (options.nodeToolbar && u.type === 'pointerup' && Math.hypot(u.clientX - down.x, u.clientY - down.y) < DRAG_PX) {
+      const g = connect?.pointer === u.pointerId ? connect : null;
+      const m = move?.pointer === u.pointerId && move.resize && !move.dragging ? move : null;
+      if (g || m) {
+        release(u.pointerId);
+        fresh = true;
+      }
+      if (g) {
+        connect = { ...g, to: undefined, client: undefined, pointer: undefined, tap: true };
+        focusNode(g.from);
+        return announceConnect();
+      }
+      if (m) {
+        move = { ...m, pointer: undefined, tap: true, grip: gripFor(m.from, m.resize) };
+        focusNode(m.id);
+        return announceMove();
+      }
+    }
     if (move?.pointer === u.pointerId) {
       if (u.type === 'pointercancel') move.at = move.from;
       return finishMove();
     }
     if (connect?.pointer !== u.pointerId) return;
     if (u.type === 'pointercancel') connect.to = undefined;
-    else if (connect.parent && connect.to === undefined) {
-      // A parent drag dropped on the canvas off the nodes removes the parent, as Delete does in the keyboard gesture.
-      const at = rootOf(root).elementFromPoint(u.clientX, u.clientY);
-      if (at && canvas.contains(at) && !nodeAt(at) && !at.closest('.fs-graph-handle,.fs-graph-toggle')) {
-        const { from } = connect;
-        endConnect();
-        return regroup(from, undefined);
-      }
-    }
+    else return drop(rootOf(root).elementFromPoint(u.clientX, u.clientY));
     finishConnect();
+  };
+  /** Ends a connect that the pointer let go on `at`. */
+  const drop = (at: Element | null): void => {
+    const { parent, to, from, pointer } = connect!;
+    // A parent drag dropped on the canvas off the nodes removes the parent, as Delete does in the keyboard gesture.
+    if (!parent || to !== undefined || !at || !canvas.contains(at) || nodeAt(at) || at.closest('.fs-graph-handle,.fs-graph-toggle')) return finishConnect();
+    endConnect();
+    if (pointer === undefined) focusNode(from);
+    regroup(from, undefined);
+  };
+  /** Where the last press was, client px. */
+  let down: Point = { x: 0, y: 0 };
+  /** The click that is coming belongs to the press that started the gesture. */
+  let fresh = false;
+  /** The press that ends a gesture which waits for one. A drag pans on the way to a target out of view. */
+  const tap = (e: MouseEvent): void => {
+    const target = e.target as Element;
+    const own = fresh;
+    fresh = false;
+    if (own || !tapping() || !(target === root || canvas.contains(target))) return;
+    // Not the click of a control in the node as well.
+    e.preventDefault();
+    e.stopPropagation();
+    const client = { x: e.clientX, y: e.clientY };
+    // Assistive technology and scripts click without a place: enough to choose a node, not where one goes.
+    if (e.detail ? Math.hypot(client.x - down.x, client.y - down.y) >= DRAG_PX : move) return;
+    // A press off the nodes gave the root the pointer, and the click with it.
+    const at = target === root ? rootOf(root).elementFromPoint(client.x, client.y) : target;
+    if (!at || !(at === root || canvas.contains(at)) || at.closest('.fs-graph-toggle')) return;
+    if (move) {
+      const { id } = move;
+      move.client = client;
+      move.free = e.altKey;
+      follow();
+      finishMove();
+      return focusNode(id);
+    }
+    const node = nodeAt(at);
+    connect!.client = e.detail ? client : undefined;
+    steerConnect(node ? idOf(node) : undefined, doors?.at(at)?.port);
+    drop(at);
   };
   /** A pointer move or connect selects no node text, whose native autoscroll would add to `edgeScroll`'s. */
   const noSelect = (e: Event): void => {
@@ -2474,6 +2576,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   let holding: ReturnType<typeof setTimeout> | undefined;
   /** A primary-button drag off the nodes pans, or with Shift and `boxSelection` draws a box; one from the handle connects; one on a node moves it, given a position field. */
   const press = (e: PointerEvent): void => {
+    down = { x: e.clientX, y: e.clientY };
+    fresh = false;
     onToggle = [onToggle[1]!, (e.target as Element).matches('.fs-graph-toggle')];
     if (move && !steering()) move = null;
     tapped = undefined;
@@ -2483,7 +2587,8 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     if (e.button !== 0 || !canvas.contains(e.target as Node)) return;
     if (!connect && !move && parts.some((p) => p.press?.(e))) return;
     // A press on the focused edge opens its editor, which is how a pointer or touch user deletes it or changes its kind.
-    if (e.target === edgeEl && options.edgeEditor && edges?.writable) {
+    const waits = tapping();
+    if (!waits && e.target === edgeEl && options.edgeEditor && edges?.writable) {
       e.preventDefault();
       return openEditor();
     }
@@ -2492,7 +2597,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       e.preventDefault();
       return toggleGroup(id);
     }
-    if (e.target === handle) {
+    if (!waits && e.target === handle) {
       if (!connect) {
         // Shift, or a graph whose edges are read-only, makes the drag choose a parent, as P does.
         startConnect(handleOf!, e.pointerId, lanes !== undefined && (e.shiftKey || !edges?.writable));
@@ -2501,14 +2606,14 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       return;
     }
     const door = doors?.at(e.target as Element);
-    if (door && !connect) {
+    if (door && !connect && !waits) {
       // As the handle does, which a node with ports does not draw.
       startConnect(door.id, e.pointerId, lanes !== undefined && (e.shiftKey || !edges?.writable), door.port);
       root.setPointerCapture(e.pointerId);
       return;
     }
     // A press on an edge's path focuses that edge, as reached from its source; the press would focus the root after it.
-    for (const [id, p] of paths) {
+    if (!waits) for (const [id, p] of paths) {
       if (p !== e.target) continue;
       e.preventDefault();
       return focusEdge(id, scene.edges.get(id)!.source, 'out');
@@ -2516,7 +2621,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     const node = nodeAt(e.target as Element);
     const id = node ? idOf(node) : undefined;
     const edge = grips?.edge(e.target as Element);
-    if (edge) drawn.get(id!)!.el.focus({ preventScroll: true });
+    if (edge && !waits) drawn.get(id!)!.el.focus({ preventScroll: true });
     // A container covers what it holds, a lane the whole layout, so a press on its empty area pans as off the nodes.
     if (node && !(id !== undefined && scene.containers.has(id))) {
       const inner = e.composedPath()[0] as HTMLElement;
@@ -2533,9 +2638,10 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
         // still become a drag. A finger settles the pick on the tap's click, as the Gantt's bars do, so a swipe that
         // starts on a node pans and leaves the selection where it was: a swipe sends no click, a tap does.
         // So does a press on one of several selected nodes, which can become a drag of them all.
-        const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey;
+        const toggle = e.ctrlKey || e.metaKey || adding;
+        const plain = !e.shiftKey && !toggle;
         if (e.pointerType === 'touch' || (plain && chosen.has(id) && selected.length > 1 && movable(id))) tapped = id;
-        else pick(id, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'replace');
+        else pick(id, e.shiftKey ? 'range' : toggle ? 'toggle' : 'replace');
         if (!control && movable(id)) startMove(id, e.pointerId, { x: e.clientX, y: e.clientY });
       }
       return;
@@ -2550,14 +2656,15 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       box = { from: under({ x: e.clientX, y: e.clientY }), client: { x, y }, add };
     };
     const touch = e.pointerType === 'touch';
-    if (options.boxSelection && touch) {
+    const boxes = options.boxSelection && !waits;
+    if (boxes && touch) {
       holding = setTimeout(() => {
         if (travel > LONG_PRESS_TOLERANCE_PX || unpan !== up) return;
         startBox(true);
         drawBox();
       }, LONG_PRESS_MS);
       holdPan(root, e.pointerId, () => boxed, e.target);
-    } else if (options.boxSelection && e.shiftKey) startBox(e.ctrlKey || e.metaKey);
+    } else if (boxes && e.shiftKey) startBox(e.ctrlKey || e.metaKey);
     const pan = (m: PointerEvent): void => {
       if (m.pointerId !== e.pointerId) return;
       if (released(m)) return up(m);
@@ -2579,7 +2686,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
       release(e.pointerId);
       const drew = box;
       endBox();
-      if (u.type === 'pointerup' && options.boxSelection) {
+      if (u.type === 'pointerup' && boxes) {
         if (drew && travel >= DRAG_PX) pickBox(drew);
         else if (!boxed && travel < DRAG_PX && selected.length) sayPicked(take([], null));
       }
@@ -2675,6 +2782,7 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
   let past: ReturnType<GraphHistory<R>> | undefined;
   let removal: ReturnType<GraphRemoval<R>> | undefined;
   let snap: ReturnType<GraphSnap<R>> | undefined;
+  let clip: ReturnType<GraphClipboard<R>> | undefined;
   const core: GraphPartContext<R> = {
     root,
     options,
@@ -2727,8 +2835,34 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     get remove() {
       return removal?.remove;
     },
+    get removal() {
+      return removal;
+    },
+    get clipboard() {
+      return clip;
+    },
+    get snap() {
+      return snap;
+    },
+    canStart(kind, id) {
+      if (kind === 'move') return movable(id);
+      if (kind === 'parent') return lanes !== undefined && editable(id);
+      const g: Connect = { from: id, to: undefined, kind: 0, pointer: undefined };
+      return Boolean(edges?.writable) && editable(id) && (!options.canConnect || [...scene.order.keys()].some((to) => to !== id && joins(g, to)));
+    },
+    start(kind, id) {
+      focusNode(id);
+      if (kind !== 'move') return startConnect(id, undefined, kind === 'parent', undefined, true);
+      const from = scene.layout.nodes.get(id)!;
+      move = { id, resize: undefined, from, at: from, pointer: undefined, tap: true, press: down, grip: gripFor(from, undefined), client: down, dragging: false, others: along(id) };
+      draw();
+      announceMove();
+    },
+    gesture: () => (connect ? { id: connect.from, kind: connect.moved ? 'end' : connect.parent ? 'parent' : 'connect', tap: connect.tap === true } : move ? { id: move.id, kind: move.resize ? 'resize' : 'move', tap: move.tap === true } : null),
+    cancel,
+    adding: (on = adding) => (adding = on),
   };
-  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), options.clipboard?.(core), options.reconnect?.(core), (snap = options.snap?.(core))].filter((p) => p !== undefined);
+  const parts: readonly GraphPart[] = [(past = options.history?.(core)), (removal = options.removal?.(core)), (clip = options.clipboard?.(core)), options.reconnect?.(core), (snap = options.snap?.(core)), options.nodeToolbar?.(core)].filter((p) => p !== undefined);
   help.textContent = [msgs.help, ...(options.ports ? [msgs.portHelp] : []), ...parts.map((p) => p.help)].join(' ');
   const stops = [store.subscribe(changed), ...(fields.edges ? [fields.edges.subscribe(changed)] : [])];
   // A density change lays out again: the default node height follows it, and so may the gaps a `layout` passes.
@@ -2750,8 +2884,9 @@ export function createGraph<R>(container: HTMLElement, options: GraphOptions<R>)
     ['click', (() => {
       const id = tapped;
       tapped = undefined;
-      if (id !== undefined && store.get(id) !== undefined) pick(id, 'replace');
+      if (id !== undefined && store.get(id) !== undefined) pick(id, adding ? 'toggle' : 'replace');
     }) as EventListener],
+    ['click', tap as EventListener, { capture: true }],
     ['dblclick', dblclick as EventListener],
     // A finger held to draw a box is not asking for the browser's menu.
     ['contextmenu', (e) => void (box && e.preventDefault())],

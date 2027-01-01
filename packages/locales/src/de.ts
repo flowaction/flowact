@@ -868,6 +868,14 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'kritisch' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: 'Knoten anklicken, zu dem die Verbindung führt',
+  parent: 'Neuen übergeordneten Knoten anklicken, oder eine leere Stelle für keinen',
+  end: 'Knoten anklicken, zu dem dieses Ende führt',
+  move: 'Stelle anklicken, an die der Knoten kommt',
+  resize: 'Stelle anklicken, an die diese Seite kommt',
+} as const;
 /** The sides nodes line up at. */
 const SIDE = { left: 'Linke Kante', center: 'Horizontale Mitte', right: 'Rechte Kante', top: 'Obere Kante', middle: 'Vertikale Mitte', bottom: 'Untere Kante' } as const;
 const ALIGN = { left: 'Links', center: 'Horizontal mittig', right: 'Rechts', top: 'Oben', middle: 'Vertikal mittig', bottom: 'Unten' } as const;
@@ -939,6 +947,14 @@ const graph: LanguagePack['graph'] = {
   aligned: (nodes, side) => `Ausgerichtet: ${nodes}, ${ALIGN[side].toLowerCase()}`,
   distributed: (nodes, axis) => `Verteilt: ${nodes}, ${axis === 'x' ? 'horizontal' : 'vertikal'}`,
   alignFew: 'Wählen Sie mindestens zwei verschiebbare Knoten aus',
+  nodeToolbarHelp: 'Die Tabulatortaste führt von einem ausgewählten Knoten zu seinen Aktionen. Nach „Verbinden“ oder „Verschieben“ schließt ein Klick auf das Ziel ab, ebenso die Eingabetaste, und Esc bricht ab.',
+  nodeToolbar: (node) => `Aktionen für ${node}`,
+  connectNode: 'Verbinden',
+  moveNode: 'Verschieben',
+  parentNode: 'Übergeordneten Knoten ändern',
+  duplicateNode: 'Duplizieren',
+  selectMore: 'Mehrere auswählen',
+  pressTarget: (kind) => PRESS[kind],
 };
 
 const pert: LanguagePack['pert'] = {

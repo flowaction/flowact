@@ -51,6 +51,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     clipboard: { type: Function as PropType<Options['clipboard']> },
     reconnect: { type: Function as PropType<Options['reconnect']> },
     snap: { type: Function as PropType<Options['snap']> },
+    nodeToolbar: { type: Function as PropType<Options['nodeToolbar']> },
     canConnect: { type: Function as PropType<Options['canConnect']> },
     /** Controlled selection. See `GraphOptions.selection`. */
     selection: { type: Array as PropType<readonly Id[]> },

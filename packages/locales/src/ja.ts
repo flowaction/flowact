@@ -836,6 +836,14 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'クリティカル' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: '接続先のノードを押してください',
+  parent: '新しい親を押してください。親をなくすには空いている場所を押します',
+  end: 'この端の接続先のノードを押してください',
+  move: 'ノードの移動先を押してください',
+  resize: 'この辺の移動先を押してください',
+} as const;
 /** The sides nodes line up at. */
 const SIDE = { left: '左端', center: '左右中央', right: '右端', top: '上端', middle: '上下中央', bottom: '下端' } as const;
 
@@ -906,6 +914,14 @@ const graph: LanguagePack['graph'] = {
   aligned: (nodes, side) => `${SIDE[side]}で揃えました：${nodes}`,
   distributed: (nodes, axis) => `${axis === 'x' ? '左右' : '上下'}に等間隔で配置しました：${nodes}`,
   alignFew: '移動できるノードを2つ以上選択してください',
+  nodeToolbarHelp: '選択したノードでTabキーを押すと操作に移動。「接続」または「移動」の後は、目的の場所を押すかEnterキーで完了、Escapeキーでキャンセル。',
+  nodeToolbar: (node) => `${node}の操作`,
+  connectNode: '接続',
+  moveNode: '移動',
+  parentNode: '親を変更',
+  duplicateNode: '複製',
+  selectMore: '追加で選択',
+  pressTarget: (kind) => PRESS[kind],
 };
 
 const pert: LanguagePack['pert'] = {

@@ -20,6 +20,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - Fixed: a pivot orders its row and column members by the `compare` of their column. It used to ignore it and order them by value, so a pivot over a column with a `compare` may now show its rows or columns in another order. Without one the order is as before.
 - [`flowact/graph`](packages/graph/README.md#nodes-as-large-as-their-content): a side of `nodeSize` can be `'auto'`, so a node is as large as its text or its template, up to `maxNodeSize`. Links, neighbors, pictures and PDFs follow, and no frame shows the wrong size.
 - [`flowact/graph`](packages/graph/README.md#lining-nodes-up): `snap: graphSnap()` lines a moved node up with the others, by pointer and by key, with a line on the screen and a text in the live region, or to a grid. `A` or `graph.align` and `graph.distribute` line up the selected nodes in one undo step.
+- [`flowact/graph`](packages/graph/README.md#changing-a-graph-with-single-presses): `nodeToolbar: graphToolbar()` puts a toolbar on the selected node, with Connect, Move, Duplicate, Delete, and the buttons of the app. Everything a drag does in a graph can be done with single presses, which WCAG 2.5.7 asks for.
 
 ## 1.1.0 (2027-01-01)
 

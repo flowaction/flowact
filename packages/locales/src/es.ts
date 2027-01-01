@@ -850,6 +850,14 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'crítico' : name);
 const node = (count: number | string): string => n(count, 'nodo');
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: 'Pulse el nodo con el que vincular',
+  parent: 'Pulse el nuevo elemento superior, o un lugar vacío para ninguno',
+  end: 'Pulse el nodo al que va este extremo',
+  move: 'Pulse el lugar al que va el nodo',
+  resize: 'Pulse el lugar al que va este lado',
+} as const;
 /** The sides nodes line up at. */
 const SIDE = { left: 'Borde izquierdo', center: 'Centro horizontal', right: 'Borde derecho', top: 'Borde superior', middle: 'Centro vertical', bottom: 'Borde inferior' } as const;
 const ALIGN = { left: 'a la izquierda', center: 'al centro en horizontal', right: 'a la derecha', top: 'arriba', middle: 'al centro en vertical', bottom: 'abajo' } as const;
@@ -921,6 +929,14 @@ const graph: LanguagePack['graph'] = {
   aligned: (nodes, side) => `Alineado ${ALIGN[side]}: ${nodes}`,
   distributed: (nodes, axis) => `Distribuido en ${axis === 'x' ? 'horizontal' : 'vertical'}: ${nodes}`,
   alignFew: 'Seleccione dos o más nodos que se puedan mover',
+  nodeToolbarHelp: 'Tab en un nodo seleccionado lleva a sus acciones. Después de Vincular o Mover, una pulsación en el destino termina, igual que Enter, y Esc cancela.',
+  nodeToolbar: (node) => `Acciones de ${node}`,
+  connectNode: 'Vincular',
+  moveNode: 'Mover',
+  parentNode: 'Cambiar elemento superior',
+  duplicateNode: 'Duplicar',
+  selectMore: 'Seleccionar más',
+  pressTarget: (kind) => PRESS[kind],
 };
 
 const pert: LanguagePack['pert'] = {

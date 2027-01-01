@@ -847,6 +847,14 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'critique' : name);
 const node = (count: number | string): string => n(count, 'nœud');
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: 'Appuyez sur le nœud à lier',
+  parent: 'Appuyez sur le nouveau parent, ou sur un endroit vide pour aucun',
+  end: 'Appuyez sur le nœud où va cette extrémité',
+  move: 'Appuyez à l’endroit où va le nœud',
+  resize: 'Appuyez à l’endroit où va ce côté',
+} as const;
 /** The sides nodes line up at. */
 const SIDE = { left: 'Bord gauche', center: 'Centre horizontal', right: 'Bord droit', top: 'Bord supérieur', middle: 'Centre vertical', bottom: 'Bord inférieur' } as const;
 const ALIGN = { left: 'à gauche', center: 'au centre horizontalement', right: 'à droite', top: 'en haut', middle: 'au centre verticalement', bottom: 'en bas' } as const;
@@ -918,6 +926,14 @@ const graph: LanguagePack['graph'] = {
   aligned: (nodes, side) => `Alignement ${ALIGN[side]} effectué\u00a0: ${nodes}`,
   distributed: (nodes, axis) => `Répartition ${axis === 'x' ? 'horizontale' : 'verticale'} effectuée\u00a0: ${nodes}`,
   alignFew: 'Sélectionnez au moins deux nœuds déplaçables',
+  nodeToolbarHelp: 'Tab sur un nœud sélectionné mène à ses actions. Après Lier ou Déplacer, un appui sur la cible termine, comme Entrée, et Échap annule.',
+  nodeToolbar: (node) => `Actions pour ${node}`,
+  connectNode: 'Lier',
+  moveNode: 'Déplacer',
+  parentNode: 'Changer le parent',
+  duplicateNode: 'Dupliquer',
+  selectMore: 'Sélectionner plusieurs',
+  pressTarget: (kind) => PRESS[kind],
 };
 
 const pert: LanguagePack['pert'] = {

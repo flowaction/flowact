@@ -31,6 +31,8 @@ export type GraphSnap<R> = (graph: GraphPartContext<R>) => GraphPart & {
   clear(): void;
   align(ids: readonly Id[], to: GraphAlign): void;
   distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
+  /** The title of what `ask` opens. */
+  readonly title: string;
   /** Asks which of these to do with `ids`. */
   ask(ids: readonly Id[], back: Id | undefined): void;
   /** Those of `ids` that can be moved. */
@@ -201,6 +203,7 @@ export const graphSnap = ({ guides = true, grid, distance = 6 }: GraphSnapOption
   };
   return {
     help: msgs.snapHelp,
+    title: msgs.align,
     drag(id, moving, b) {
       const others = near(id, moving), reach = distance / graph.zoom();
       const to = (axis: Axis): number => {

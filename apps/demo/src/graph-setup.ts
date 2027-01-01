@@ -21,13 +21,15 @@
  * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
  * `?edit` turns on undo, delete and copy by key; `&keep=5` refuses to delete those ids, and `&links` keeps the edges of the grid in a
  * store of their own, `window.links`, each with a `note` its copy gets too.
+ * `?toolbar` has the toolbar of a node; `?toolbar=own` takes duplicate out of it and adds a button.
+ * `?locked=5` makes those ids read only.
  * `?snap` lines nodes up, with `&grid=25` to a grid too; `?snap=grid` has no guides.
  * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphSnap, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphSnap, graphToolbar, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -151,6 +153,12 @@ const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) 
 const deny = params.get('deny')?.split(',');
 const joins = {
   ...(params.has('reconnect') && { reconnect: graphReconnect }),
+  ...(params.has('toolbar') && {
+    nodeToolbar: graphToolbar<GridNode>(params.get('toolbar') === 'own'
+      ? { actions: (own, records) => [...own.filter((a) => a.id !== 'duplicate'), { id: 'title', label: `Shout ${records.length}`, run: (ids) => grid!.transact((d) => ids.forEach((id) => d.update(id, (r) => ({ ...r, title: r.title.toUpperCase() }))), { origin: 'user' }) }] }
+      : {}),
+  }),
+  ...(params.has('locked') && { readOnly: (r: GridNode) => params.get('locked')!.split(',').includes(String(r.id)) }),
   ...(params.has('snap') && { snap: graphSnap({ guides: params.get('snap') !== 'grid', ...(params.has('grid') && { grid: Number(params.get('grid')) }) }) }),
   ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
 };

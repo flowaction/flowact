@@ -4,8 +4,12 @@ import type { MovedEnd } from './reconnect.ts';
 import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge, type Point } from '../contract.ts';
 import { DEFAULT_EDIT_MESSAGES, type GraphEditMessages } from '../edit-messages.ts';
 import type { GraphMessages } from '../messages.ts';
+import type { GraphPressKind } from '../toolbar-messages.ts';
+import type { GraphClipboard } from './clipboard.ts';
 import type { GraphOptions } from './graph.ts';
+import type { GraphRemoval } from './removal.ts';
 import type { Rect, Scene } from './scene.ts';
+import type { GraphSnap } from './snap.ts';
 
 /** What the graph hands an editing part. Called by the graph, not by apps: it may gain and lose members in any release. */
 export interface GraphPartContext<R> {
@@ -41,6 +45,15 @@ export interface GraphPartContext<R> {
   /** Gives focus to a drawn edge, as reached from the node `from`. */
   focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
   focusNode(id: Id): void;
+  /** Whether the gesture `kind` can start at node `id`, and for a connect whether it could end anywhere. */
+  canStart(kind: 'connect' | 'move' | 'parent', id: Id): boolean;
+  /** Starts a gesture that the next press, or the keys, finish. */
+  start(kind: 'connect' | 'move' | 'parent', id: Id): void;
+  /** The running gesture and the node it is at. `tap`: it waits for a press. */
+  gesture(): { readonly id: Id; readonly kind: GraphPressKind; readonly tap: boolean } | null;
+  cancel(): void;
+  /** Whether a press on a node adds it to the selection or drops it, as with Ctrl or Cmd; given `on`, sets it. */
+  adding(on?: boolean): boolean;
   /** Whether node `id` can be moved. */
   movable(id: Id): boolean;
   /** What of the layout the scrollport shows. */
@@ -54,6 +67,9 @@ export interface GraphPartContext<R> {
   choose(title: string, choices: readonly (readonly [text: string, run: () => void])[], back: Id | undefined): void;
   /** Deletes `ids`, with `removal`. */
   readonly remove: ((ids: readonly Id[]) => void) | undefined;
+  readonly removal: ReturnType<GraphRemoval<R>> | undefined;
+  readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
+  readonly snap: ReturnType<GraphSnap<R>> | undefined;
 }
 
 /** What the graph keeps of an editing part. */
@@ -66,6 +82,8 @@ export interface GraphPart {
   edge?(el: HTMLElement, ends: readonly Point[]): void;
   /** A press no gesture took. Whether it was one of the part's. */
   press?(e: PointerEvent): boolean;
+  /** The graph was drawn, or another node has focus. */
+  place?(): void;
   destroy?(): void;
 }
 

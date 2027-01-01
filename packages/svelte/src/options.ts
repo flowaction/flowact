@@ -549,6 +549,7 @@ export const GRAPH = {
   clipboard: 'recreate',
   reconnect: 'recreate',
   snap: 'recreate',
+  nodeToolbar: 'recreate',
   canConnect: 'recreate',
   selection: 'setter',
   collapsed: 'setter',

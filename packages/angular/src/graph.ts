@@ -83,6 +83,8 @@ export class Graph<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() reconnect?: GraphOptions<R>['reconnect'];
   /** Line nodes up: pass `graphSnap()`. See `GraphOptions.snap`. */
   @Input() snap?: GraphOptions<R>['snap'];
+  /** A toolbar on the selected node: pass `graphToolbar()`. See `GraphOptions.nodeToolbar`. */
+  @Input() nodeToolbar?: GraphOptions<R>['nodeToolbar'];
   /** Whether an edge may join two nodes. See `GraphOptions.canConnect`. */
   @Input() canConnect?: GraphOptions<R>['canConnect'];
   /** Controlled selection. See `GraphOptions.selection`. */
