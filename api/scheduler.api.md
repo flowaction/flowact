@@ -379,6 +379,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly editor?: EventEditorFactory<R>;
     readonly timeEditorMessages?: Partial<TimeEditorMessages>;
     readonly eventContent?: EventContentFactory<R>;
+    readonly resourceContent?: SchedulerResourceContentFactory<U>;
     readonly tooltip?: TooltipFactory<SchedulerTooltipContext<R>>;
     readonly create?: (range: EventRange, copied?: R) => R | null;
     readonly dropIn?: (drop: DropIn) => R | null;
@@ -441,6 +442,25 @@ export interface SchedulerRefusal {
     readonly kind: 'unshiftable-rule' | 'rdate';
 }
 
+export interface SchedulerResourceColumn<U> {
+    readonly header: string;
+    readonly width?: number;
+    text(resource: U): string;
+}
+
+export interface SchedulerResourceContent<U> {
+    update(ctx: SchedulerResourceContext<U>): void;
+    destroy(): void;
+}
+
+export type SchedulerResourceContentFactory<U> = (el: HTMLElement, ctx: SchedulerResourceContext<U>) => SchedulerResourceContent<U>;
+
+export interface SchedulerResourceContext<U> {
+    readonly resource: U;
+    readonly id: Id;
+    readonly surface: 'timeline' | 'units';
+}
+
 export interface SchedulerResourcePeriod {
     readonly range: SchedulerPeriod;
     readonly step: UnitStep;
@@ -453,6 +473,8 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
     };
     readonly assignments: FieldOf<R, readonly Assignment[] | undefined> | AssignmentField<R>;
     name(resource: U): string;
+    readonly columns?: readonly SchedulerResourceColumn<U>[];
+    readonly minRowHeight?: number;
     readonly calendars?: ReadonlyMap<string, WorkCalendar>;
     readonly slots?: boolean;
     readonly refuseOverlap?: boolean;
@@ -475,6 +497,11 @@ export interface SchedulerSceneEventContext<R = unknown> extends EventContentCon
 
 export interface SchedulerSceneOptions<R = unknown> extends SceneOptions {
     readonly event?: (ctx: SchedulerSceneEventContext<R>) => readonly SceneItem[];
+    readonly resource?: (ctx: SchedulerSceneResourceContext) => readonly SceneItem[];
+}
+
+export interface SchedulerSceneResourceContext<U = unknown> extends SchedulerResourceContext<U> {
+    readonly box: SchedulerSceneBox;
 }
 
 export interface SchedulerTooltipContext<R> extends EventContentContext<R> {

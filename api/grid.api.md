@@ -57,6 +57,7 @@ export interface ColumnDef<R> {
     readonly width?: number;
     readonly minWidth?: number;
     readonly flex?: number;
+    readonly priority?: number;
     readonly pin?: Pin;
     readonly align?: 'start' | 'center' | 'end';
     readonly type?: ColumnType;
@@ -275,6 +276,7 @@ export interface GridMessages {
     readonly moveGrouped?: string;
     readonly moveRefused?: string;
     readonly detailColumn?: string;
+    editValue?(header: string): string;
     toggleDetail?(open: boolean, name: string): string;
     detailOf?(name: string): string;
     sortPriority(header: string, priority: number): string;
@@ -350,6 +352,7 @@ export interface GridOptions<R> {
     readonly pinnedRows?: PinnedRows;
     readonly stickyGroups?: boolean;
     readonly groupTotals?: GroupTotals;
+    readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
     readonly page?: GridPage;
     readonly onPageChange?: (page: GridPageInfo) => void;
@@ -564,7 +567,7 @@ export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-colu
 
 export type PlainGrid<R> = Omit<Grid<R>, 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
-export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
+export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotEngine' | 'view'>;
 
 export interface RowDetailContext<R> {
     readonly id: Id;

@@ -114,7 +114,7 @@ export declare function RecurrenceEditor(props: RecurrenceEditorProps): ReactNod
 export interface RecurrenceEditorProps extends RecurrenceEditorOptions, HostProps<RecurrenceEngine> {
 }
 
-export declare function Scheduler<R>(props: SchedulerProps<R>): ReactNode;
+export declare function Scheduler<R, U = unknown>(props: SchedulerProps<R, U>): ReactNode;
 
 export interface SchedulerEditorProps<R> {
     readonly record: R;
@@ -122,10 +122,11 @@ export interface SchedulerEditorProps<R> {
     readonly onChange: (draft: Partial<R>) => void;
 }
 
-export interface SchedulerProps<R> extends Omit<SchedulerOptions<R>, 'editor' | 'eventContent' | 'tooltip'> {
+export interface SchedulerProps<R, U = unknown> extends Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'resourceContent' | 'tooltip'> {
     readonly editor?: ComponentType<SchedulerEditorProps<R>>;
     readonly editorFactory?: EventEditorFactory<R>;
     readonly renderEvent?: (ctx: EventContentContext<R>) => ReactNode;
+    readonly renderResource?: (ctx: SchedulerResourceContext<U>) => ReactNode;
     readonly renderTooltip?: (ctx: SchedulerTooltipContext<R>) => ReactNode;
     readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly className?: string;

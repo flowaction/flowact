@@ -123,6 +123,8 @@ export interface Gantt<R = unknown> {
     setSelection(ids: readonly Id[]): void;
     getLinkSelection(): readonly string[];
     setLinkSelection(ids: readonly string[]): void;
+    getLoadSelection(): LoadSelection | null;
+    setLoadSelection(period: Pick<LoadSelection, 'resource' | 'start' | 'end'> | null): void;
     setStatusDate(at: Minute | null, projectKey?: string | number): void;
     setMarkers(markers: readonly GanttMarker[]): void;
     setLayers(layers: readonly GanttLayer[]): void;
@@ -217,6 +219,7 @@ export interface GanttMessages {
     finishMoved?(before: string, after: string): string;
     linked(source: string, target: string, type: GanttLink['type']): string;
     linkSelected?(source: string, target: string, type: GanttLink['type']): string;
+    loadSelected?(tasks: readonly string[], info: LoadInfo): string;
     unlinked?(count: number, source: string, target: string, type: GanttLink['type']): string;
     readonly unlink?: string;
     legend?(part: LegendPart): string;
@@ -295,6 +298,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly onSelectionChange?: (change: SelectionChange) => void;
     readonly linkSelection?: boolean;
     readonly onLinkSelectionChange?: (change: SelectionChange) => void;
+    readonly loadSelection?: boolean;
+    readonly onLoadSelectionChange?: (change: LoadSelection | null) => void;
     readonly stickyParents?: boolean;
     readonly collapsed?: CollapsedRows;
     readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
@@ -405,7 +410,7 @@ export interface GanttTooltipContext<R> extends BarContentContext<R> {
 }
 
 export type GanttUpdate<R = unknown> = {
-    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
+    readonly [K in 'critical' | 'slack' | 'constraints' | 'unloaded' | 'conflictChoices' | 'hideNonWorking' | 'progressLine' | 'statusDates' | 'rowShading' | 'timeRange' | 'linkSelection' | 'loadSelection' | 'readOnly' | 'today' | 'project']?: GanttOptions<R>[K] | undefined;
 };
 
 export type LegendPart = 'task' | 'critical' | 'summary' | 'milestone' | 'progress' | 'actual' | 'baseline' | 'alternative' | 'slack' | 'deadline' | 'link' | 'today' | 'statusDate' | 'progressLine';
@@ -425,6 +430,16 @@ export interface LoadInfo {
     readonly load: number;
     readonly available: number;
     readonly over: boolean;
+}
+
+export interface LoadSelection {
+    readonly resource: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly load: number;
+    readonly available: number;
+    readonly over: boolean;
+    readonly ids: readonly Id[];
 }
 
 export interface PredecessorColumnOptions {

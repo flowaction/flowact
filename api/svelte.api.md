@@ -197,7 +197,7 @@ export interface SchedulerExports<R = AnyRecord> {
     engine(): SchedulerEngine<R> | null;
 }
 
-export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'tooltip'>> {
+export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'resourceContent' | 'tooltip'>> {
     readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly editor?: Component<{
         record: R;
@@ -207,6 +207,9 @@ export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit
     readonly editorFactory?: EventEditorFactory<R> | undefined;
     readonly event?: Snippet<[
         EventContentContext<R>
+    ]> | undefined;
+    readonly resource?: Snippet<[
+        SchedulerResourceContext<U>
     ]> | undefined;
     readonly tooltip?: Snippet<[
         SchedulerTooltipContext<R>

@@ -305,6 +305,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     linkSelection: {
         type: BooleanConstructor;
     };
+    loadSelection: {
+        type: BooleanConstructor;
+    };
     timeRange: {
         type: PropType<Options["timeRange"]>;
     };
@@ -427,6 +430,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     selectionChange: (_: SelectionChange) => true;
     collapsedChange: (_: CollapsedRows) => true;
     linkSelectionChange: (_: SelectionChange) => true;
+    loadSelectionChange: (_: LoadSelection | null) => true;
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -510,6 +514,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: BooleanConstructor;
     };
     linkSelection: {
+        type: BooleanConstructor;
+    };
+    loadSelection: {
         type: BooleanConstructor;
     };
     timeRange: {
@@ -632,6 +639,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
     onLinkSelectionChange?: (_: SelectionChange) => any;
+    onLoadSelectionChange?: (_: LoadSelection | null) => any;
 }>, {
     slack: boolean;
     hideNonWorking: boolean;
@@ -642,6 +650,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     conflictChoices: boolean;
     rowShading: boolean;
     linkSelection: boolean;
+    loadSelection: boolean;
     inheritCalendar: boolean;
     stickyParents: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
@@ -897,6 +906,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
+    autoHeight: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -1042,6 +1054,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
+    autoHeight: {
+        type: BooleanConstructor;
+    };
     pinnedRows: {
         type: PropType<GridOptions<AnyRecord>["pinnedRows"]>;
     };
@@ -1101,6 +1116,7 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     rowSelection: boolean;
     checkboxSelection: boolean;
     stickyGroups: boolean;
+    autoHeight: boolean;
     cellSelection: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 

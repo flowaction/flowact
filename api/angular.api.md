@@ -86,6 +86,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     statusDates?: GanttOptions<R>['statusDates'] | undefined;
     stickyParents?: boolean | undefined;
     linkSelection?: boolean | undefined;
+    loadSelection?: boolean | undefined;
     rowShading?: boolean | undefined;
     timeRange?: GanttOptions<R>['timeRange'] | undefined;
     decimalDuration?: GanttOptions<R, U>['decimalDuration'];
@@ -126,6 +127,7 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     readonly zoomChange: EventEmitter<string>;
     readonly selectionChange: EventEmitter<SelectionChange>;
     readonly linkSelectionChange: EventEmitter<SelectionChange>;
+    readonly loadSelectionChange: EventEmitter<LoadSelection | null>;
     readonly collapsedChange: EventEmitter<CollapsedRows>;
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
@@ -236,6 +238,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     openDetails?: GridOptions<R>['openDetails'];
     stickyGroups?: GridOptions<R>['stickyGroups'];
     groupTotals?: GridOptions<R>['groupTotals'];
+    autoHeight?: GridOptions<R>['autoHeight'];
     pinnedRows?: GridOptions<R>['pinnedRows'];
     rowOrder?: GridOptions<R>['rowOrder'];
     zone?: string | undefined;
@@ -514,6 +517,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     readonly open: EventEmitter<OpenInfo<R>>;
     readonly menu: EventEmitter<MenuInfo<R>>;
     event?: SchedulerEvent<R>;
+    resource?: SchedulerResource<U>;
     tooltip?: SchedulerTooltip<R>;
     engine: SchedulerEngine<R> | null;
     private readonly host;
@@ -532,6 +536,14 @@ export declare class SchedulerEvent<R = unknown> {
 
 export interface SchedulerEventContext<R> extends EventContentContext<R> {
     readonly $implicit: R;
+}
+
+export declare class SchedulerResource<U = unknown> {
+    readonly template: TemplateRef<SchedulerResourceTemplateContext<U>>;
+}
+
+export interface SchedulerResourceTemplateContext<U> extends SchedulerResourceContext<U> {
+    readonly $implicit: U;
 }
 
 export declare class SchedulerTooltip<R = unknown> {
