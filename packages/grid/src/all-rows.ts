@@ -46,8 +46,8 @@ export class RowLimitError extends RangeError {
   readonly max: number;
   /** How many the query has, when the server said. */
   readonly total: number | undefined;
-  constructor(max: number, total: number | undefined) {
-    super(`the query has ${total ?? `more than ${max}`} records, and max is ${max}`);
+  constructor(message: string, max: number, total: number | undefined) {
+    super(message);
     this.max = max;
     this.total = total;
   }
@@ -94,7 +94,7 @@ export async function loadAllRows<R>(grid: Grid<R>, options: LoadAllRowsOptions 
   let loaded = 0;
   let total: number | undefined;
   const limit = (): void => {
-    if (loaded > max || (total !== undefined && total > max)) throw new RowLimitError(max, total);
+    if (loaded > max || (total !== undefined && total > max)) throw new RowLimitError(`the query has ${total ?? `more than ${max}`} records, and max is ${max}`, max, total);
   };
 
   interface Line {

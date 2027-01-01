@@ -679,7 +679,7 @@ export declare class RowLimitError extends RangeError {
     readonly name = "RowLimitError";
     readonly max: number;
     readonly total: number | undefined;
-    constructor(max: number, total: number | undefined);
+    constructor(message: string, max: number, total: number | undefined);
 }
 
 export interface RowOrder<R> {
