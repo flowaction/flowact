@@ -2,7 +2,7 @@
 
 A thin wrapper that exposes the framework-free engines (`flowact/dom` virtual list, `flowact/grid`, `flowact/gantt`, `flowact/scheduler`, `flowact/kanban`, `flowact/time-editor`, `flowact/timeline-view`, `flowact/chart`, `flowact/graph`) as React components. The engine draws the DOM, and React content inside cells, cards, rows, and editors is drawn into engine elements through portals. A portal stays in the caller's React tree, so context provided above stays visible.
 
-Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`.
+Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#quick-start) with `npm install flowact`, then import from `flowact/react`. It works with React 18.2 or later and React 19 ([what differs on 18](https://github.com/flowaction/flowact/blob/main/docs/compatibility.md#supported-environments)).
 
 `npx flowact mcp` gives a coding agent these pages, the props, and the examples of the installed version ([setup](https://github.com/flowaction/flowact/blob/main/README.md#with-a-coding-agent)).
 
