@@ -390,7 +390,7 @@ test('at 320 px one button shows all six pages, whole, and a press goes there', 
   const { page, wrong } = await open('/', { viewport: { width: 320, height: 640 } });
   const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
   assert.equal(await links.count(), 0);
-  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   for (const [, name] of MENU) {
     const box = await links.filter({ hasText: name }).boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 640, `${name}: ${JSON.stringify(box)}`);
