@@ -143,7 +143,7 @@ export function mountTreeSearch(root: Element | null): void {
   if (!root) return;
   // The property and not a listener: a framework may call this again for the same element.
   (root as HTMLElement).onkeydown = (e) => {
-    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
     const input = root.querySelector('input') as HTMLInputElement;
     const items = [...root.querySelectorAll<HTMLElement>('[role=treeitem]')];
     if (e.target === input && (e.key === 'ArrowDown' || e.key === 'Enter')) {

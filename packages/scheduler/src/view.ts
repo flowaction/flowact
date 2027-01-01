@@ -4856,7 +4856,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     dialog.replaceChildren(heading, el('p', 'fs-card-desc', msgs.scopePrompt(action, titleOf(o))), choices, alert, button(msgs.cancel, end, undefined, 'ghost', ''));
     // The dialog's own Escape fires its close event a task later, after the next input may have read the old state; this ends it at once.
     dialog.onkeydown = (e) => {
-      if (e.key !== 'Escape' || e.isComposing) return;
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       end();
     };
@@ -5132,7 +5132,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     });
     // The dialog's own Escape fires its close event a task later; this ends the session at once.
     box.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       closeEditor();
     });

@@ -2477,7 +2477,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // The dialog's own Escape fires its close event a task later; this ends the edit at once. A control that uses
     // Escape itself, such as an open picker, prevents its default.
     dialog.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       close();
     });

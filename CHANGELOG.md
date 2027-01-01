@@ -22,6 +22,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#a-cell-over-several-columns): `colSpan` of a column lets a record's cell cover the columns after it, to the eye, the keys, a selection, a copy, a screen reader, and the exports.
 - [`flowact/grid`](packages/grid/README.md#flash-on-change): `flashChanges` marks a cell for a moment when its value changes from outside, with a ring and an arrow, and not for a person who asked for less motion.
 - [`flowact/grid`](packages/grid/README.md#pivot): in a pivot, `pivotResize` lets the user set the widths of the columns, which the column state keeps and restores; a value can show as a running total down the rows or across the columns; and `fn: 'own'` takes the column's own `aggregate` function. The settings panel offers the last two with `moreValues`, and looks as before without it.
+- [`flowact/grid`](packages/grid/README.md#cell-editing): Fixed: when a cell stops taking edits while its editor is open, the editor closes and says that the draft is gone. Before, the draft was dropped at Enter without a word.
+- Fixed in Safari: the key that ends a Korean, Japanese, or Chinese composition no longer also closes an editor of the Scheduler or the Timeline view, clears a `SearchInput`, or moves in a `TreeSelect` or a time editor.
 
 ## 0.7.0 (2027-01-01)
 

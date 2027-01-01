@@ -3322,6 +3322,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     }
     if (edit.kind === 'committing') return;
     if (many) return many.look();
+    if (!opens(def, edit.cell.row)) {
+      dispatch({ type: 'cancel' });
+      return announce(msgs.editRefused(header));
+    }
     const now = def.value(record);
     if (Object.is(now, session.seen)) return;
     session.seen = now;

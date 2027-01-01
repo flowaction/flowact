@@ -292,7 +292,7 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
     });
     s.el.addEventListener('pointerup', () => s.el.select());
     s.el.addEventListener('keydown', (e) => {
-      if (e.isComposing || readOnly) return;
+      if (e.isComposing || e.keyCode === 229 || readOnly) return;
       // Enter submits, and a host's shortcut or a grid cell's Tab saves, what is typed so far.
       if (e.key === 'Enter' || e.key === 'Tab' || ((e.metaKey || e.ctrlKey) && e.key.length === 1)) settle(s);
       if (!relay(e)) return e.preventDefault();

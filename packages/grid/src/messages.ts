@@ -63,6 +63,8 @@ export interface GridMessages {
   /** An editor holds a value it cannot read yet, such as a partly typed date. */
   readonly incomplete: string;
   editDiscarded(header: string): string;
+  /** The cell stopped taking edits while its editor was open, by `editable` or read only. */
+  editRefused(header: string): string;
   /** `value` is the cell's text, '' when empty. */
   changedElsewhere(header: string, value: string): string;
   /** The focused cell got another value from outside, with `flashChanges`. */
@@ -255,6 +257,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   writeFailed: (error) => (error instanceof Error ? error.message : String(error)),
   incomplete: 'Enter a complete value',
   editDiscarded: (header) => `Edit of ${header} discarded: the cell is no longer shown`,
+  editRefused: (header) => `Edit of ${header} discarded: the cell can no longer be changed`,
   cellChanged: (header, value) => `${header} changed to ${value || 'empty'}`,
   changedElsewhere: (header, value) => `${header} changed elsewhere to ${value || 'empty'}; your edit replaces it when you commit`,
   changedWhileChecking: (header, value) => `${header} changed elsewhere to ${value || 'empty'} while it was checked; it was left as it is`,

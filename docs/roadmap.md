@@ -9,19 +9,6 @@ Every feature below arrives the same way as the ones you have:
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## 0.8: more ways to work
-
-| Feature | What you can do with it |
-|---|---|
-| Edit a whole row | Change several cells of a row and save them as one step |
-| Links between events | Draw and edit dependencies in the Scheduler |
-| More charts | Draw box plots, range areas, and error bars, and move one cursor over several charts |
-| Graph tools | Use a minimap, resize a node by dragging, and connect lines to chosen points |
-| Grid tools | Number the rows, copy with headers, cut, see the sum of the selected cells, and let a cell span columns |
-| Pivot tools | Set column widths, show running totals, and use your own aggregate |
-| Kanban columns by hand | Let users reorder and rename columns |
-| Primavera files | Read an XER file |
-
 ## 1.0: a stable API
 
 1.0 comes when all of these hold:

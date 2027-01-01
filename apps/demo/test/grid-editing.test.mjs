@@ -417,6 +417,22 @@ test('a store write to the edited record: other fields are kept, the draft wins 
   await tab.done();
 });
 
+test('a cell that stops taking edits while its editor is open says that the draft is gone', { skip }, async () => {
+  const tab = await open();
+  const row = leaves[6];
+  const id = idAt(row);
+  await focusOn(tab, row, 'name');
+  await tab.keyboard.type('draft');
+  await tab.evaluate((id) => {
+    window.store.editable = (x) => x !== id;
+    window.store.transact((d) => d.update(id, (x) => ({ ...x, metrics: x.metrics.with(0, 5) })));
+  }, id);
+  await frames(tab);
+  assert.equal(await editor(tab), null);
+  assert.equal(await live(tab), 'Edit of Name discarded: the cell can no longer be changed');
+  await tab.done();
+});
+
 async function click(tab, row, col, modifiers = []) {
   const p = await point(tab, row, col);
   for (const m of modifiers) await tab.keyboard.down(m);
