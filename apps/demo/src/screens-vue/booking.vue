@@ -8,7 +8,7 @@ import { eventFields } from '../screens/events.ts';
 
 // Not in the template: a new array there makes the Scheduler again.
 const VIEWS = ['day', 'week'] as const;
-const WEEKEND = ['SA', 'SU'] as const;
+const WEEKEND = [0, 6];
 const date = ref<string | null>(FIRST);
 const picked = ref<string[]>([]);
 watch(date, () => (picked.value = []));

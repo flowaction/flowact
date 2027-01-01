@@ -603,7 +603,7 @@ function month(c: Ctx): Body {
   const [options, , , calendarSystem, fmt, , rangeOptions] = c.state;
   const lane = c.state[18];
   const m = calendarCell('month', c.date, calendarSystem);
-  const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
+  const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart !== undefined && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
   const text = (o: Occurrence) => (o.allDay || o.end - o.start >= DAY ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
   const rows = weeks.map((w) => ({ start: w.start, items: w.segments.map((s): DayItem => ({ o: s.occurrence, day: s.day, span: s.span, slot: s.lane, text: text(s.occurrence) })) }));
   return dayCells(c, rows, { head: true, num: fmt.dayNumber, out: (day) => day < m.from || day >= m.to, inset: 2, trim: 4, pitch: lane, tall: lane - 2, blocked: blockedDays(c) });

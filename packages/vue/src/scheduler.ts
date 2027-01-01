@@ -51,7 +51,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     view: { type: String as PropType<SchedulerView> },
     views: { type: Array as PropType<Options['views']> },
     date: { type: Number as unknown as PropType<Options['date']> },
-    weekStart: { type: String as PropType<Options['weekStart']> },
+    weekStart: { type: Number },
     hiddenWeekdays: { type: Array as PropType<Options['hiddenWeekdays']> },
     period: { type: Function as PropType<Options['period']> },
     zone: { type: String },

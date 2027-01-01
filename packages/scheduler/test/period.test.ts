@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStore } from '@flowact/data';
-import { wallFields, wallTime, type WallTime, type Weekday } from '@flowact/recurrence';
+import { wallFields, wallTime, type WallTime } from '@flowact/recurrence';
 import { occurrences, startOfWeek, stepDate, viewRange, type SchedulerPeriod } from '@flowact/scheduler';
 import { isoDateTime, keyField } from '@flowact/time';
 import { DAY, HOUR, at, fmt } from './helpers.ts';
@@ -45,11 +45,11 @@ test('next starts at the end; previous ends at the start; the two never share a 
 });
 
 test('the period function gets the component week start', () => {
-  for (const [weekStart, from] of [['MO', '2026-03-02 00:00'], ['SU', '2026-03-01 00:00']] as [Weekday, string][]) {
+  for (const [weekStart, from] of [[1, '2026-03-02 00:00'], [0, '2026-03-01 00:00']] as [number, string][]) {
     const r = viewRange('period', at('2026-03-04'), { weekStart, period: twoWeeks });
-    assert.equal(fmt(r.from), from, weekStart);
+    assert.equal(fmt(r.from), from, String(weekStart));
   }
-  assert.equal(fmt(viewRange('period', at('2026-03-04'), { period: twoWeeks }).from), '2026-03-02 00:00', 'MO without a setting');
+  assert.equal(fmt(viewRange('period', at('2026-03-04'), { period: twoWeeks }).from), '2026-03-02 00:00', 'Monday without a setting');
 });
 
 test('a period that is not whole days holding the date is refused, and the view needs one', () => {

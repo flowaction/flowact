@@ -491,7 +491,7 @@ test('year and week-agenda event positions equal the screen', { skip }, async ()
 });
 
 test('timeline event position equals the screen', { skip }, async () => {
-  for (const s of [{ view: 'day-timeline' }, { view: 'day-timeline', crowd: 6, hide: ['SA', 'SU'] }]) {
+  for (const s of [{ view: 'day-timeline' }, { view: 'day-timeline', crowd: 6, hide: [0, 6] }]) {
     const label = `${s.view}${s.hide ? ' without SA, SU' : ''}`;
     const out = await draw({ ...s, pdf: true });
     matchScene(out, label);
@@ -573,8 +573,8 @@ test('colours the scene copies from the screen CSS are the colours the screen co
 });
 
 test('hidden weekdays are left out of the year and week agenda like the screen', { skip }, async () => {
-  matchScene(await draw({ view: 'year', hide: ['SA', 'SU'] }), 'year without SA, SU');
-  const out = await draw({ view: 'week-agenda', hide: ['SA', 'SU'], crowd: 40, crowdDay: 7, template: true });
+  matchScene(await draw({ view: 'year', hide: [0, 6] }), 'year without SA, SU');
+  const out = await draw({ view: 'week-agenda', hide: [0, 6], crowd: 40, crowdDay: 7, template: true });
   matchScene(out, 'week-agenda without SA, SU');
   assert.ok(Math.abs(out.scene.height - out.screenHeight) <= 1, `40 events on a hidden Saturday do not grow the box: scene ${out.scene.height}, screen ${out.screenHeight}`);
   assert.deepEqual(out.bad, [], 'no template call for a hidden day');

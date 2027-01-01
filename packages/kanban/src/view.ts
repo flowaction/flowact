@@ -139,7 +139,7 @@ export interface KanbanOptions<R> extends BoardConfig<R>, KanbanCallbacks {
    * Default: the browser's own inputs, so its code is left out of a bundle that does not import it.
    */
   readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
-  /** First day of a row in the default editor's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: Sunday. */
+  /** First day of a row in the default editor's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
   readonly weekStart?: number;
   /**
    * A time each card shows at its foot, below the card view's content: a date for a date-only value, a date and time

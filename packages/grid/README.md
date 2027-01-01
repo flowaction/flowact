@@ -167,7 +167,7 @@ createGrid(container, {
   timeMessages: { incomplete: 'Enter the whole value' },  // Optional. Replace flowact/time-editor messages
   dateGrid,                      // Optional. dateGrid from flowact/time-editor. Adds a date grid button to the date editor
   segmentedInput,                // Optional. segmentedInput from flowact/time-editor. The date editor's own sections, the same in every browser
-  weekStart: 1,                  // Optional. First weekday of date grid rows (0 Sunday to 6 Saturday). Default Sunday
+  weekStart: 1,                  // Optional. First weekday of date grid rows (0 Sunday to 6 Saturday). Default 1, Monday
   columns: [
     { id: 'due', header: 'Due', time: keyField(['fields', 'duedate'], isoDate) },       // date-only
     { id: 'created', header: 'Created', time: keyField(['fields', 'created'], isoDateTime) },

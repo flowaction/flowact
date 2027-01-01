@@ -7,7 +7,7 @@ import { eventFields, type Booked } from './events.ts';
 
 // Outside the component: a list made anew in every render makes the Scheduler again.
 const VIEWS = ['day', 'week'] as const;
-const WEEKEND = ['SA', 'SU'] as const;
+const WEEKEND = [0, 6];
 
 export function Booking() {
   const [date, setDate] = useState<string | null>(FIRST);

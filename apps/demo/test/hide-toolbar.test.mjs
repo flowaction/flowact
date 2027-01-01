@@ -238,7 +238,7 @@ const call = (tab, step) =>
 for (const [name, page, search] of [
   ['plain', 'scheduler.html', '?events=0&view=week'],
   ['RTL', 'scheduler-rtl.html', '?events=0&view=week'],
-  ['another locale, calendar system and week start', 'scheduler.html', '?events=0&view=week&locale=fa-IR&calendarSystem=persian&weekStart=SA'],
+  ['another locale, calendar system and week start', 'scheduler.html', '?events=0&view=week&locale=fa-IR&calendarSystem=persian&weekStart=6'],
 ])
   test(`scheduler: rangeTitle is the toolbar title after every call, ${name}`, { skip }, async () => {
     const shown = await open(page, search);

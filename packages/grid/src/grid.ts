@@ -284,7 +284,7 @@ export interface GridOptions<R> {
    * filters keep the browser's inputs. Default: the browser's own inputs, so its code is left out of a bundle that does not import it.
    */
   readonly segmentedInput?: TimeEditorOptions['segmentedInput'];
-  /** First day of a row in the cell editors' date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: Sunday. */
+  /** First day of a row in the cell editors' date grid (`dateGrid`): 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
   readonly weekStart?: number;
   /**
    * Range mode, when the connection's provider has `loadRows`: the grid shows `connection.rows(query)`, the server's

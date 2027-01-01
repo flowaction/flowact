@@ -15,7 +15,7 @@ import { applyPatch, deleteOccurrence, editOccurrence, type EditRefusal, type Ed
 import { defaultEditor, type DefaultEditor, type EditorPlace, type EventEditor, type EventEditorContext, type EventEditorFactory } from './editor.ts';
 import { eventBuffers, heldAround, heldSpan, inWindow, occurrences, showsIn, type EventFields, type EventSource, type Occurrence } from './events.ts';
 import type { SchedulerGridView } from './grid-view.ts';
-import { agenda, calendarCell, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, weekdayNumber, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
+import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
 import { drawsBuffers, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerView } from './nav.ts';
@@ -284,13 +284,13 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly views?: readonly SchedulerView[];
   /** A wall time inside the range to show. Default: now. */
   readonly date?: WallTime;
-  /** Default 'MO'. */
-  readonly weekStart?: Weekday;
+  /** First day of a week, 0 Sunday to 6 Saturday. Other values throw RangeError. Default: 1, Monday. */
+  readonly weekStart?: number;
   /**
-   * Weekdays the week, month and period views leave out, as `['SA', 'SU']` for a work week. An event on hidden days is drawn on
-   * the shown days it covers only, and keyboard steps skip hidden days. At least one weekday stays shown.
+   * Weekdays the week, month and period views leave out, 0 Sunday to 6 Saturday, as `[0, 6]` for a work week. An event on hidden days is drawn on
+   * the shown days it covers only, and keyboard steps skip hidden days. At least one weekday stays shown, and another value throws RangeError.
    */
-  readonly hiddenWeekdays?: readonly Weekday[];
+  readonly hiddenWeekdays?: readonly number[];
   /** The days the `period` view shows for a date, drawn as a time grid. Without it, there is no `period` view. */
   readonly period?: SchedulerPeriod;
   /**
@@ -1062,7 +1062,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** One calendar for text and month and year boundaries: the option, else the locale's default; Gregorian ones are undefined. */
   const textCalendar = options.calendarSystem ?? dateText(options, {}).resolvedOptions().calendar;
   const calendarSystem = textCalendar === 'gregory' || textCalendar === 'iso8601' ? undefined : textCalendar;
-  const rangeOptions = { weekStart: options.weekStart ?? 'MO', agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
   const zone = options.zone ?? localZone();
   const source: EventSource<R> = { records: store, fields, zone };
   /** Whether any event can hold time around itself, so the strip views read a wider window. */
@@ -2470,7 +2470,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       locale: options.locale,
       hourCycle: options.hourCycle,
       calendarSystem: options.calendarSystem,
-      weekStart: weekdayNumber(rangeOptions.weekStart),
+      weekStart: rangeOptions.weekStart,
     });
     drawnGrid = { grid, box, from: range.from, changed: () => changed() };
     return box;
@@ -4758,7 +4758,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       locale: options.locale,
       hourCycle: options.hourCycle,
       calendarSystem: options.calendarSystem,
-      weekStart: weekdayNumber(rangeOptions.weekStart),
+      weekStart: rangeOptions.weekStart,
       places: editorPlaces(ctx.occurrence, ctx.record),
       write: (w) => times.write(ctx.record, w, writer),
     });

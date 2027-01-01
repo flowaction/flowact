@@ -85,7 +85,7 @@ createScheduler(byId('week', [ocean, 'light']), {
     ],
   },
   view: 'week',
-  hiddenWeekdays: ['SA', 'SU'],
+  hiddenWeekdays: [6, 0],
   date: hour(27, 0),
   now: () => hour(27, 11.75),
   hours: { from: 8, to: 17 },

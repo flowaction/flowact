@@ -77,7 +77,7 @@ const scheduler = createScheduler<Task>(document.getElementById('scheduler') as 
   date: (TODAY * 60_000) as WallTime,
   now: () => (TODAY * 60_000) as WallTime,
   hours: { from: 8, to: 18 },
-  hiddenWeekdays: ['SA', 'SU'],
+  hiddenWeekdays: [6, 0],
   locale: 'en-US',
   zone: 'UTC',
   label: 'The same tasks as a week',

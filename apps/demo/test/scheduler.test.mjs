@@ -245,7 +245,7 @@ test('day view: every timed event, "+K" button, and all-day bar sits where timeG
 test('month view: shown bars match monthGrid lanes and spans, and each cell shows its "+N more"', { skip }, async () => {
   const tab = await open('?view=month', MONTH3);
   const range = viewRange('month', ANCHOR);
-  const weeks = monthGrid(occurrences(source, range), { year: 2026, month: 3, weekStart: 'MO', maxLanes: 3 });
+  const weeks = monthGrid(occurrences(source, range), { year: 2026, month: 3, weekStart: 1, maxLanes: 3 });
   const got = await rendered(tab);
   const shown = weeks.flatMap((w, row) => w.segments.filter((s) => s.lane < 3).map((s) => ({ s, row })));
   assert.equal(got.length, shown.length, 'bars drawn');
@@ -310,7 +310,7 @@ test('without calendarSystem the month and year views, their steps, day numbers,
 test('"+N more" opens a popover listing every event of that day; Escape closes it', { skip }, async () => {
   const tab = await open('?view=month');
   const range = viewRange('month', ANCHOR);
-  const weeks = monthGrid(occurrences(source, range), { year: 2026, month: 3, weekStart: 'MO', maxLanes: 3 });
+  const weeks = monthGrid(occurrences(source, range), { year: 2026, month: 3, weekStart: 1, maxLanes: 3 });
   // Week 3, day 1 is Tuesday 2026-03-17; bars that start Monday and run into it belong to its list too.
   const day = weeks[3].segments.filter((s) => s.day <= 1 && 1 < s.day + s.span).map((s) => s.occurrence.id);
   assert.ok(weeks[3].segments.some((s) => s.day === 0 && s.span > 1), 'a bar runs from Monday into Tuesday');

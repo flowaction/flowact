@@ -24,8 +24,10 @@ function randomOccurrences(rand: () => number, base: number, spanDays: number, n
 
 test('startOfWeek honors the week start', () => {
   assert.equal(fmt(startOfWeek(at('2026-03-05 15:00'))), '2026-03-02 00:00');
-  assert.equal(fmt(startOfWeek(at('2026-03-05 15:00'), 'SU')), '2026-03-01 00:00');
-  assert.equal(fmt(startOfWeek(at('2026-03-01 00:00'), 'MO')), '2026-02-23 00:00');
+  assert.equal(fmt(startOfWeek(at('2026-03-05 15:00'), 0)), '2026-03-01 00:00');
+  assert.equal(fmt(startOfWeek(at('2026-03-01 00:00'), 1)), '2026-02-23 00:00');
+  assert.throws(() => startOfWeek(at('2026-03-05'), 'MO' as never), RangeError, 'a weekday is a number');
+  assert.throws(() => monthGrid([], { year: 2026, month: 3, hiddenWeekdays: ['SA' as never] }), RangeError);
 });
 
 test('time grid example: side by side within a cluster, split at midnight, all-day lanes', () => {
@@ -208,7 +210,7 @@ test('hidden weekdays: segments are cut to shown days, hidden days get no items'
       occ('sat-timed', at('2026-03-07 09:00'), at('2026-03-07 10:00')),
       occ('tue-thu', at('2026-03-03'), at('2026-03-06'), true),
     ],
-    { start: at('2026-03-02'), days: 7, hiddenWeekdays: ['WE', 'SA', 'SU'] },
+    { start: at('2026-03-02'), days: 7, hiddenWeekdays: [3, 6, 0] },
   );
   const seg = (id: string) => g.allDay.find((s) => s.occurrence.id === id);
   assert.deepEqual(pickSeg(seg('fri-sun')), { day: 4, span: 1, continuesBefore: false, continuesAfter: true });
@@ -220,7 +222,7 @@ test('hidden weekdays: segments are cut to shown days, hidden days get no items'
     year: 2026,
     month: 3,
     maxLanes: 0,
-    hiddenWeekdays: ['SA', 'SU'],
+    hiddenWeekdays: [6, 0],
   });
   const week = (start: string) => weeks.find((w) => fmt(w.start) === start);
   assert.deepEqual(week('2026-03-02 00:00')?.segments.map(pickSeg), [{ day: 4, span: 1, continuesBefore: false, continuesAfter: true }]);
@@ -267,7 +269,7 @@ test('all-day segments past maxAllDayLanes count in allDayMore per day', () => {
     occ('sat', at('2026-03-07'), at('2026-03-08'), true),
     occ('trip', at('2026-03-05 12:00'), at('2026-03-07 12:00')),
   ];
-  const g = timeGrid(occs, { start: at('2026-03-02'), days: 7, maxAllDayLanes: 2, hiddenWeekdays: ['SA', 'SU'] });
+  const g = timeGrid(occs, { start: at('2026-03-02'), days: 7, maxAllDayLanes: 2, hiddenWeekdays: [6, 0] });
   assert.deepEqual(
     g.allDay.map((s) => `${String(s.occurrence.id)} ${s.day}+${s.span} lane ${s.lane}`),
     ['week 0+5 lane 0', 'mon-tue 0+2 lane 1', 'tue-wed 1+2 lane 2', 'tue 1+1 lane 3', 'trip 3+2 lane 1'],

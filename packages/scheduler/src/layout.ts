@@ -1,5 +1,5 @@
 import { bucketEnd, bucketStart, type Id } from '@flowact/data';
-import type { WallRange, WallTime, Weekday } from '@flowact/recurrence';
+import type { WallRange, WallTime } from '@flowact/recurrence';
 import type { Minute, WorkCalendar } from '@flowact/scheduling';
 import { nonWorkingRuns, packLanes as packRow, timeScale, type TickCell, type UnitStep } from '@flowact/timeline';
 import { byStart, heldSpan, type Occurrence } from './events.ts';
@@ -8,24 +8,26 @@ import type { Times } from './times.ts';
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
-const WEEKDAYS: readonly Weekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
-
-/** `w` as a day number, 0 Sunday to 6 Saturday. */
-export const weekdayNumber = (w: Weekday): number => (WEEKDAYS.indexOf(w) + 1) % 7;
 const mod = (a: number, n: number) => ((a % n) + n) % n;
-/** Day 0 (1970-01-01) was a Thursday. */
-const weekday = (day: number) => mod(day + 3, 7);
+/** 0 Sunday to 6 Saturday. Day 0 (1970-01-01) was a Thursday. */
+const weekday = (day: number) => mod(day + 4, 7);
+
+/** `w`; RangeError unless it is a weekday, 0 Sunday to 6 Saturday. */
+export function checkedWeekday(name: string, w: number): number {
+  if (!Number.isInteger(w) || w < 0 || w > 6) throw new RangeError(`${name} must be 0..6: ${w}`);
+  return w;
+}
 
 /** Whether day number `day` (days since 1970-01-01) is not one of `hidden`. */
-export function shownDay(hidden: readonly Weekday[] = []): (day: number) => boolean {
-  const out = new Set(hidden.map((w) => WEEKDAYS.indexOf(w)));
+export function shownDay(hidden: readonly number[] = []): (day: number) => boolean {
+  const out = new Set(hidden.map((w) => checkedWeekday('hiddenWeekdays', w)));
   return (day) => !out.has(weekday(day));
 }
 
-/** Midnight of the first day of the week holding `t`. */
-export function startOfWeek(t: WallTime, weekStart: Weekday = 'MO'): WallTime {
+/** Midnight of the first day of the week holding `t`. `weekStart` is 0 Sunday to 6 Saturday; other values throw RangeError. */
+export function startOfWeek(t: WallTime, weekStart = 1): WallTime {
   const day = Math.floor(t / DAY);
-  return ((day - mod(weekday(day) - WEEKDAYS.indexOf(weekStart), 7)) * DAY) as WallTime;
+  return ((day - mod(weekday(day) - checkedWeekday('weekStart', weekStart), 7)) * DAY) as WallTime;
 }
 
 /** The calendar month or year holding `t`, in `calendarSystem` (an `Intl` calendar id), Gregorian without one. */
@@ -168,7 +170,7 @@ export interface TimeGridOptions {
    */
   readonly maxColumns?: number;
   /** Days of these weekdays get no items: their lists stay empty and all-day segments are cut to the other days. */
-  readonly hiddenWeekdays?: readonly Weekday[];
+  readonly hiddenWeekdays?: readonly number[];
   /**
    * Hours of each day the grid shows. Items are cut to them; an item wholly outside them is a zero-long item at the
    * nearer edge (drawn `minDuration` tall, inside the hours), so no event is hidden. Whole hours with
@@ -318,11 +320,12 @@ export function timeGrid(occs: readonly Occurrence[], options: TimeGridOptions):
 
 /** The month as a Gregorian `year` and `month`, or as the `calendarSystem` month holding `date`. */
 export type MonthGridOptions = {
-  readonly weekStart?: Weekday;
+  /** First day of a week, 0 Sunday to 6 Saturday. Default 1, Monday. */
+  readonly weekStart?: number;
   /** Lanes shown per day cell; segments in higher lanes count toward that cell's "+N more". Default unlimited. */
   readonly maxLanes?: number;
   /** Segments are cut to the days of the other weekdays, and days of these weekdays count no "+N more". */
-  readonly hiddenWeekdays?: readonly Weekday[];
+  readonly hiddenWeekdays?: readonly number[];
 } & (
   | {
       readonly year: number;

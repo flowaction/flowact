@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { wallFields, type WallTime, type Weekday } from '@flowact/recurrence';
+import { wallFields, type WallTime } from '@flowact/recurrence';
 import { monthGrid, startOfWeek, stepDate, viewRange, type SchedulerPeriod, type SchedulerView } from '@flowact/scheduler';
 import { DAY, HOUR, at, fmt, int, pick, prng } from './helpers.ts';
 
-const WEEKDAYS: Weekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 test('month range covers exactly the weeks monthGrid lays out, for every month of 1-100 and 1999-2101 and every week start', () => {
   for (const year of [...Array.from({ length: 100 }, (_, i) => 1 + i), ...Array.from({ length: 103 }, (_, i) => 1999 + i)]) {
@@ -89,7 +89,7 @@ test('Gregorian year steps keep the month and clamp the day, at every month of r
 test('persian month, grid, and year views start and end where the Intl persian day and month parts turn to 1', () => {
   const parts = new Intl.DateTimeFormat('en-US', { calendar: 'persian', timeZone: 'UTC', numberingSystem: 'latn', year: 'numeric', month: 'numeric', day: 'numeric' });
   const part = (t: number) => Object.fromEntries(parts.formatToParts(t).map((p) => [p.type, Number(p.value)])) as Record<'year' | 'month' | 'day', number>;
-  const o = { calendarSystem: 'persian', weekStart: 'SA' } as const;
+  const o = { calendarSystem: 'persian', weekStart: 6 } as const;
   for (let t: number = at('2021-03-01'); t < at('2028-04-01'); t += DAY + 5 * HOUR) {
     const date = t as WallTime;
     const p = part(date);
@@ -99,7 +99,7 @@ test('persian month, grid, and year views start and end where the Intl persian d
     const year = viewRange('year', date, o);
     assert.deepEqual([part(year.from).day, part(year.from).month, part(year.from).year, part(year.to).year, part(year.to).month], [1, 1, p.year, p.year + 1, 1], `year ${fmt(date)}`);
     const month = viewRange('month', date, o);
-    assert.deepEqual([month.from, month.to], [startOfWeek(grid.from, 'SA'), startOfWeek((grid.to - DAY) as WallTime, 'SA') + 7 * DAY], `month ${fmt(date)}`);
+    assert.deepEqual([month.from, month.to], [startOfWeek(grid.from, 6), startOfWeek((grid.to - DAY) as WallTime, 6) + 7 * DAY], `month ${fmt(date)}`);
     const weeks = monthGrid([], { date, ...o });
     assert.deepEqual([weeks[0]?.start, (weeks.at(-1)?.start ?? 0) + 7 * DAY], [month.from, month.to], `monthGrid ${fmt(date)}`);
     const nextDate = stepDate('month', date, 1, o);
