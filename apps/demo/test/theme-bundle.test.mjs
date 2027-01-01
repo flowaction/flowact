@@ -72,13 +72,17 @@ const COMPONENTS = [
   // +270 B: what a wide cell covers is left out of a fill and of the search, and the editor of a cell that takes no
   // edit any more leaves an edited row alone. 83 B of it is below.
   // +109 B: the places notes on cells are called from, and their texts. The notes come with `gridNotes`.
-  ['createGrid', 'grid', 41_265, 83_823],
+  // +4,555 B: the filter operators, moving dates and long value lists of 1.2. +402 B: the places calculated columns are
+  // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
+  ['createGrid', 'grid', 41_265, 88_780],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
   // +1,370 B: the places those parts are called from, and their texts.
   // +93 B: the same places for notes.
-  ['createPlainGrid', 'grid', 41_265, 62_738],
+  // +4,485 B: the filter operators, moving dates and long value lists of 1.2. +363 B: the places calculated columns are
+  // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
+  ['createPlainGrid', 'grid', 41_265, 67_586],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -156,7 +160,9 @@ const COMPONENTS = [
   // +166 B: the plain grid's places for notes.
   // +362 B: `clipboard`, its three methods, and its messages. What does the copying is a separate export,
   // `taskClipboard` (about 1,760 B), so only a Gantt that passes it has it.
-  ['createGantt', 'gantt', 84_308, 135_528],
+  // +4,430 B: the filter operators, moving dates and long value lists of 1.2. +414 B: the places calculated columns are
+  // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
+  ['createGantt', 'gantt', 84_308, 140_372],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or

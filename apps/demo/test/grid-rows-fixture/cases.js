@@ -1,7 +1,7 @@
 // Records and options by `?case=`. Every record has an id, so a row is found by the text of its first data column.
 import { connect, createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
-import { createPivotPanel, gridNotes, gridPivot, gridScene } from '@flowact/grid';
+import { calculatedColumns, createPivotPanel, gridCalculated, gridNotes, gridPivot, gridScene } from '@flowact/grid';
 
 const make = (records) => createStore({ getId: (r) => r.id, records });
 const id = { id: 'id', header: 'Id', value: (r) => r.id, width: 120 };
@@ -345,6 +345,45 @@ export const cases = {
         notes,
       },
     };
+  },
+  /**
+   * `?rows` records (40) with a price, a quantity that is 0 in every fourth, and two dates under one header. `?ratio`
+   * starts with price by quantity as a column and `?broken` with a column that is gone, `?locked` lets no user change
+   * them, and `?none` has the state without the option. `?server` is a server that sorts by `*` and `/` alone, and
+   * `?pivot` a pivot with its panel. `window.states`, `window.asked` and `window.pivot` hold what the page is told.
+   */
+  calc(params) {
+    const store = make(Array.from({ length: Number(params.get('rows') ?? 40) }, (_, i) => ({ id: `r${i}`, name: `Part ${i}`, region: ['East', 'West'][i % 2], price: i === 5 ? null : i * 2, qty: i % 4, start: '2026-03-01', end: `2026-03-${String((i % 20) + 2).padStart(2, '0')}` })));
+    const calculatedColumnsOption = gridCalculated({ locked: params.has('locked') });
+    const column = (id) => ({ kind: 'column', id });
+    const ratio = { id: 'ratio', header: 'Each', expression: { kind: 'call', fn: 'divide', args: [column('price'), column('qty')] }, total: 'totals' };
+    const gone = { id: 'gone', header: 'Gone', expression: column('cost') };
+    const calculated = [...(params.has('ratio') ? [ratio] : []), ...(params.has('broken') ? [gone] : [])];
+    const columns = [
+      id,
+      text('name', 'Name'),
+      { ...text('region', 'Region', 110), groupable: true },
+      { ...text('price', 'Price', 90), type: 'number', aggregate: 'sum' },
+      { ...text('qty', 'Qty [pcs]', 100), type: 'number', aggregate: 'sum' },
+      { ...text('start', 'Date', 110), type: 'date' },
+      { ...text('end', 'Date', 110), type: 'date' },
+    ];
+    const states = [];
+    const asked = [];
+    const options = { source: store, columns, label: 'Parts', zone: 'UTC', cellSelection: true, onColumnStateChange: (s) => states.push(s), ...(!params.has('none') && { calculatedColumns: calculatedColumnsOption }), ...(calculated.length && { columnState: { columns: [], sort: [], filters: {}, calculated } }) };
+    if (params.has('server')) {
+      const records = store.ids().slice(0, 20).map((i) => store.get(i));
+      const own = make([]);
+      const connection = connect(own, { loadRows: async ({ query, start, count }) => (asked.push(query), { records: records.slice(start, start + count), end: true }), save: async () => ({}) }, { getId: (r) => r.id });
+      Object.assign(options, { source: own, connection, support: { sort: ['price', 'qty'], maxSort: 1, filter: {}, calculated: { functions: ['divide', 'multiply'], filter: ['number'] } } });
+    }
+    if (params.has('pivot')) {
+      const pivot = { rows: ['region'], columns: [], values: [{ column: 'price', fn: 'sum' }] };
+      Object.assign(options, { pivot, pivotEngine: gridPivot });
+      const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panel' }));
+      createPivotPanel(el, { columns: calculatedColumns(columns, { calculated }, { zone: 'UTC' }), pivot, calculatedColumns: calculatedColumnsOption, onPivotChange: (p) => ((window.pivot = p), window.set({ pivot: p })) });
+    }
+    return { store, states, asked, options };
   },
   /** 400 records in 4 regions of 5 teams each. */
   groups() {
