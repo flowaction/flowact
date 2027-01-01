@@ -11,6 +11,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - `flowact/chart`: `bullet` (a value against its target and grades), `waterfall` (how a sum came about), and `sunburst` (a hierarchy as rings), with the table, the keys, and the PNG, SVG, and PDF output of the other kinds.
 - [`flowact/first-view`](packages/first-view/README.md): `firstView` puts the rows of a Grid, Gantt, Scheduler, Timeline view, or Kanban into the first HTML of a server render as a table, in React, Vue, Svelte, and Angular. The view takes its place with no jump and no hydration warning. Without a framework, `gridFirstView` and the others give the HTML.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): Fixed: a slot, an event, or an item that an arrow key reaches no longer stops under the day names or the date header.
+- **Changed roles**, [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/graph`](packages/graph/README.md): NVDA hands the arrow keys to a focused bar, event, card, item, or node, so a person can move it without switching the reader by hand. The timeline of the Gantt is now a `toolbar` and not a `group`, the graph sits inside one, and a Kanban cell with no card is a `listbox`. `messages.graph` of the graph is new.
 
 ## 0.5.0 (2026-12-31)
 

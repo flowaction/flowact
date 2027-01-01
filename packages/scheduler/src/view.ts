@@ -5,7 +5,7 @@
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
 import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
-import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip, dropFirstView } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip, dropFirstView, keyArea } from '@flowact/dom/internal';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';
@@ -1503,6 +1503,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   }
   if (toolbar) bar.append(viewGroup);
   const main = el('div', 'fs-sched-main');
+  keyArea(main, msgs.scheduler);
   const live = el('div', 'fs-sched-sr');
   live.setAttribute('role', 'status');
   const pop = el('div', 'fs-sched-pop');

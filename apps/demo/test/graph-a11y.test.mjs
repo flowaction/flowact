@@ -83,7 +83,7 @@ for (const page of PAGES) {
   test(`${page}: table alternative lists the same incoming and outgoing edges as the graph`, { skip, timeout: 120_000 }, async () => {
     const tab = await open(page);
     assert.equal(await tab.$$eval('.fs-graph-table tr', (r) => r.length), 0, 'a closed table holds no rows');
-    assert.equal(await tab.$eval('.fs-graph + details.fs-graph-table', (d) => d.open), false, 'the table is the next sibling of the graph, closed');
+    assert.equal(await tab.$eval(':has(> .fs-graph) + details.fs-graph-table', (d) => d.open), false, 'the table comes right after the graph, closed');
     const [table, host] = await tab.$eval('.fs-graph-table', (d) => [d, d.parentElement].map((e) => e.getBoundingClientRect().bottom));
     assert.ok(table <= host, `the closed table ends at ${table}, inside its container ending at ${host}`);
     const want = await oracle(tab);

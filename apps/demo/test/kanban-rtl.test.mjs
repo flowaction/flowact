@@ -43,7 +43,7 @@ async function open(dir, query = '', viewport = { width: 1280, height: 720 }) {
   return page;
 }
 
-const cellSel = (column, lane) => `[role=list][aria-label^="${column}, Team ${lane},"]`;
+const cellSel = (column, lane) => `.fs-kb-cell[aria-label^="${column}, Team ${lane},"]`;
 const cellIds = (page, column, lane) =>
   page.$$eval(`${cellSel(column, lane)} .fs-kb-card`, (els) =>
     els.map((e) => [Number(e.getAttribute('aria-posinset')), Number(e.dataset.id)]).sort((a, b) => a[0] - b[0]).map(([, id]) => id));
@@ -161,7 +161,7 @@ async function autoScrollDrop(dir) {
   const scrollLeft = await page.$eval('.fs-kb', (e) => e.scrollLeft);
   const [second] = (await cellIds(page, 'Testing', 'alpha')).slice(1, 2);
   await page.mouse.move(...(await startOf(page, second)), { steps: 8 });
-  const slot = await page.$eval('.fs-kb-slot', (e) => [e.closest('[role=list]').getAttribute('aria-label').split(',').slice(0, 2).join(','), e.style.transform]);
+  const slot = await page.$eval('.fs-kb-slot', (e) => [e.closest('.fs-kb-cell').getAttribute('aria-label').split(',').slice(0, 2).join(','), e.style.transform]);
   await page.mouse.up();
   await frame(page);
   const result = { diff: await saved(page), slot, scrollLeft, cell: (await cellIds(page, 'Testing', 'alpha')).slice(0, 3), second };
@@ -188,7 +188,7 @@ test('in RTL a setter keeps the first cell from the right where it was, and focu
   await page.$eval('.fs-kb', (e) => e.scrollBy({ left: -400 }));
   await frame(page);
   const firstShown = () =>
-    page.$$eval('[role=list][aria-label*=", Team alpha,"]', (els) => {
+    page.$$eval('.fs-kb-cell[aria-label*=", Team alpha,"]', (els) => {
       const b = document.querySelector('.fs-kb').getBoundingClientRect();
       const e = els.find((c) => {
         const r = c.getBoundingClientRect();

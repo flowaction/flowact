@@ -7,6 +7,8 @@ import type { PertText } from './pert.ts';
  * passed as `messages`. Numbers come formatted in the view's `locale`.
  */
 export interface GraphMessages {
+  /** What the graph is called after its name, in place of a role. */
+  readonly graph: string;
   /** The keyboard help, the graph's description. */
   readonly help: string;
   /** What a zoom change announces: the zoom as a percent, such as `125%`. */
@@ -127,6 +129,7 @@ const REASONS: Record<GraphRefusal['kind'], string> = {
 };
 
 export const DEFAULT_MESSAGES: GraphMessages = {
+  graph: 'graph',
   help: 'Arrow keys move to the nearest node in that direction, Home and End to the first and last node. ] and [ go to the outgoing and incoming edges; on an edge, Enter goes to its other end and Escape back. Plus and minus zoom. L on a node starts a connection: arrow keys choose the target, K the kind, Enter connects, Escape cancels. On an edge, K changes its kind, Delete removes it, and F2 opens its editor where there is one. Enter on a movable node starts a move: arrow keys move it, Enter saves, Escape cancels. R on a resizable node starts a resize the same way. F2 on a node opens its editor where there is one, and N adds a node where nodes can be added. Space adds a node to the selection or drops it, Shift Space the run from the last one; on a group node Space collapses or expands it and Control Space selects it. Where a box can select nodes, Control A selects every node and Escape clears the selection. A move of a selected node moves every selected node. Control Enter on a node asks the app to open it. P on a node chooses its parent: arrow keys choose, Enter saves, Delete removes the parent, Escape cancels.',
   zoom: (percent) => `Zoom ${percent}`,
   edge: (source, target, kind, marks = []) => `${source} to ${target}${kind === undefined ? '' : `, ${kind}`}${marks.map((m) => `, ${m}`).join('')}`,
