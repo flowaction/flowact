@@ -148,7 +148,7 @@ export interface DerivedRows {
 
 export interface Draft<R> {
     get(id: Id): R | undefined;
-    add(record: R, index?: number): void;
+    add(record: R, index?: number): Id;
     update(id: Id, patch: Partial<R> | ((record: R) => R)): void;
     remove(id: Id): void;
 }
