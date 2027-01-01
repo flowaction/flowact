@@ -72,6 +72,32 @@ export const cases = {
     const store = make(Array.from({ length: Number(params.get('rows') ?? 500) }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, n: i })));
     return { store, options: { source: store, columns: [id, text('name', 'Name'), { ...text('n', 'N'), type: 'number', aggregate: 'sum' }], label: 'Rows', autoHeight: true, ...(params.has('high') && { rowHeight: Number(params.get('high')) }) } };
   },
+  /**
+   * 40 tasks in a grid `?width` px wide (360), whose columns but the first leave it by priority. `?own` adds a detail of
+   * the page's own, and the grid searches what `?search` holds.
+   */
+  narrow(params) {
+    document.getElementById('root').style.width = `${params.get('width') ?? 360}px`;
+    const store = make(Array.from({ length: 40 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, owner: ['Ann', 'Bob'][i % 2], cost: i * 10, done: i % 3 === 0 })));
+    return {
+      store,
+      gridScene,
+      readFont,
+      detail: params.has('own'),
+      options: {
+        source: store,
+        columns: [
+          { ...id, width: 100 },
+          { ...text('name', 'Name'), width: 160 },
+          { ...text('owner', 'Owner'), priority: 1 },
+          { ...text('cost', 'Cost'), type: 'number', format: (v) => `$${v}`, validate: (v) => (v > 1000 ? 'Too much' : null), priority: 2 },
+          { id: 'done', header: 'Done', value: (r) => r.done, render: (el, v) => void (el.textContent = v ? 'Yes' : 'No'), priority: 3 },
+        ],
+        label: 'Tasks',
+        ...(params.has('search') && { search: { text: params.get('search'), filter: false } }),
+      },
+    };
+  },
   /** 95 records, 20 a page, in four regions. `window.pages` holds what `onPageChange` said. */
   pages() {
     const store = make(Array.from({ length: 95 }, (_, i) => ({ id: `r${i}`, region: ['East', 'North', 'South', 'West'][i % 4], n: i })));

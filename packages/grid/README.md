@@ -667,6 +667,30 @@ grid.setPinnedRows({ top: ['plan', 'last-year'] });
 - A focused row never stands under the headers that stay.
 - It works for the groups of `query.groupBy`, those a user makes, and those a server makes in range mode. A tree parent (`query.parent`) does not stay, and a pivot has no such headers.
 
+## Columns on a narrow screen
+
+Give the columns a narrow grid can do without a `priority`. They leave it while it is too narrow, the highest number first, and a button at the start of each row shows their values under it.
+
+```ts
+createGrid(container, {
+  source,
+  columns: [
+    { id: 'name', header: 'Name', value: (r) => r.name, width: 160 },
+    { id: 'owner', header: 'Owner', value: (r) => r.owner, set: (r, v) => ({ ...r, owner: v }), priority: 1 },
+    { id: 'due', header: 'Due', time: keyField('due', isoDate), priority: 2 },
+    { id: 'note', header: 'Note', value: (r) => r.note, width: 240, priority: 3 },   // leaves first
+  ],
+});
+```
+
+- A column without a `priority` stays, so a grid in which no column has one scrolls sideways as before. Of columns with the same number the last one leaves first. The first column of a tree never leaves.
+- The widths decide: columns leave until the rest fit the grid. They come back as it grows. `getColumnState()` does not change, and a user who makes a column wider may send another one into the detail.
+- The button is the column of [row details](#row-details) (`DETAIL_COLUMN`), and it is there only while a column is left out. `openDetails`, `setOpenDetails`, and `onOpenDetailsChange` work on these details too. With a `rowDetail` of the app's own the values stand above it.
+- A value shows as in its cell, with its `format`, `render`, or `mount`. One that can be edited has a button beside it (`messages.editValue`) that opens the column's editor there. Enter or Tab writes, Escape leaves the value, and the focus goes back to the button. While an editor is open no column leaves or comes back.
+- The keyboard. Enter on the button opens the detail, Arrow Down moves into it, Enter goes on to the first edit button, Tab to the next, and Escape back. A screen reader reads every name and value when the focus is on the detail.
+- The search reads the columns left out too, and `findNext` opens the detail of the row it goes to. `gridSheet`, `gridScene`, and `gridFirstView` have every column, whatever the screen shows.
+- A column left out has no header, so its sort, filter, and total come back with it. Cell ranges, copy, and paste work on the columns shown. A pinned row has no detail, and a pivot ignores `priority`.
+
 ## A grid as tall as its rows
 
 ```ts

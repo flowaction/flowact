@@ -14,6 +14,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#export): `rows: 'selected'` of `gridSheet` and `gridScene` writes or draws the selected rows alone.
 - [`flowact/grid`](packages/grid/README.md#group-totals-under-their-columns): `groupTotals` shows the totals of each group under their own columns, in the group row, in a row after the group, or in both.
 - [`flowact/grid`](packages/grid/README.md#a-grid-as-tall-as-its-rows): `autoHeight` makes a grid as tall as its rows. The page scrolls it, the header sticks to the page, and only the rows on the screen are drawn.
+- [`flowact/grid`](packages/grid/README.md#columns-on-a-narrow-screen): a column with a `priority` leaves a grid that is too narrow, and its value is shown and edited in the row's detail.
 
 ## 0.5.0 (2026-12-31)
 

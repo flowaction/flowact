@@ -130,6 +130,8 @@ export interface GridMessages {
   readonly moveRefused?: string;
   /** Header of the column of buttons that `rowDetail` adds. */
   readonly detailColumn?: string;
+  /** The button that edits a value shown in a row's detail, with its column's header. */
+  editValue?(header: string): string;
   /** Name of the button that shows (`open`) or hides a record's detail. `name` is the text of the record's tree column. */
   toggleDetail?(open: boolean, name: string): string;
   /** Name of the detail area itself. */
@@ -274,6 +276,7 @@ export const DEFAULT_MESSAGES: Required<GridMessages> = {
   moveGrouped: 'Rows cannot be moved while the grid is grouped. Ungroup the rows first.',
   moveRefused: 'The row cannot be moved there',
   detailColumn: 'Details',
+  editValue: (header) => `Edit ${header}`,
   toggleDetail: (open, name) => `${open ? 'Show' : 'Hide'} details of ${name}`,
   detailOf: (name) => `Details of ${name}`,
   sortPriority: (header, priority) => `${header}, sort priority ${priority}`,
