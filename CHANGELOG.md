@@ -10,6 +10,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/chart`](packages/chart/README.md#rtl-css-messages): `partMessages` of a plot sets the texts of every kind of series at once.
 - [`flowact/graph`](packages/graph/README.md): `messages` of `pert` takes `units` and `elapsed`.
 - `flowact/gantt`, `flowact/grid`, and the time editor: a typed length takes a decimal comma, as in `1,5d`.
+- `flowact/scheduler`: the all-day row grows with its label, so a label of two lines stays inside it.
 
 ## 0.8.0 (2027-01-01)
 

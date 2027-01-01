@@ -198,7 +198,7 @@ const COMPONENTS = [
   // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
   // +266 B: the places where `links` hooks in. The links themselves come with `schedulerLinks`.
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
-  ['createScheduler', 'scheduler', 57_511, 85_511],
+  ['createScheduler', 'scheduler', 57_511, 85_534],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

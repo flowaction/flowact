@@ -691,6 +691,7 @@ const STYLE = `
 .fs-sched-dayhead[aria-current=date]{font-weight:600;color:var(--fs-fg,var(--fs-sched-ev-line))}
 .fs-sched-allday{border-bottom:2px solid var(--fs-sched-line)}
 .fs-sched-allday>*{min-height:var(--fs-sched-lane)}
+.fs-sched-allday>.fs-sched-gutter{padding-block-end:4px}
 .fs-sched-times>*{height:calc(var(--fs-sched-hours) * var(--fs-sched-hh));background:repeating-linear-gradient(to bottom,var(--fs-sched-line) 0 1px,transparent 1px var(--fs-sched-hh))}
 .fs-sched-times>.fs-sched-gutter{background:none}
 .fs-sched-hour{position:absolute;inset-inline-end:${GUTTER_PAD_PX}px;margin-top:2px;white-space:nowrap;unicode-bidi:plaintext}
@@ -2162,7 +2163,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (!units) for (const { b } of placeSegments(allCells, range.from, layout.allDay, 1, shownIn(range.from, days) > 1)) b.dataset.nav = `${b.dataset.key}/a`;
     for (let d = from; d < to; d++) fill(d, layout);
     // The row header stretches the all-day row, so every column has its height whichever is drawn.
-    allHead.style.height = `${Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * laneH + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2}px`;
+    allHead.style.minHeight = `${Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * laneH + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2}px`;
     // A slot or an event focused under the sticky day names and all-day row scrolls out below them. A margin on those and
     // not a padding on the grid: an all-day event is in the sticky part, and a padding scrolls the grid to its top.
     grid.style.setProperty('--fs-sched-headh', `${head.offsetHeight}px`);
