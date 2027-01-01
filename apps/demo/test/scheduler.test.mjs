@@ -1518,6 +1518,7 @@ test('focus on an all-day event leaves the time grid where it is scrolled, and a
   await seed(tab, [
     { id: 'day', title: 'All day', start: at(0), end: at(1), allDay: true },
     { id: 'early', title: 'Early', start: at(0, 3), end: at(0, 4) },
+    { id: 'next', title: 'Next', start: at(0, 6), end: at(0, 7) },
   ]);
   const focus = (key) =>
     tab.evaluate((k) => {
@@ -1532,7 +1533,13 @@ test('focus on an all-day event leaves the time grid where it is scrolled, and a
   const day = await focus('All day');
   assert.ok(day.from > 0);
   assert.equal(day.to, day.from, 'the all-day event is in the sticky part already');
-  assert.equal((await focus('Early')).clear, true, 'the event is not under the head');
+  // By key, as a person does: WebKit's own focus() knows no margin, and the scheduler scrolls after the key.
+  await focus('Next');
+  await tab.evaluate(() => void (document.querySelector('.fs-sched-tg').scrollTop = 200));
+  await tab.keyboard.press('ArrowUp');
+  const early = await tab.evaluate(() => ({ at: document.activeElement.textContent, clear: document.activeElement.getBoundingClientRect().top >= document.querySelector('.fs-sched-head').getBoundingClientRect().bottom - 1 }));
+  assert.match(early.at, /Early/);
+  assert.equal(early.clear, true, 'the event is not under the head');
   await tab.close();
 });
 

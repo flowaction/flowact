@@ -15,8 +15,8 @@ const demo = fileURLToPath(new URL('..', import.meta.url));
 const dist = process.env.BLOCKS_DIST ?? `${demo}.blocks`;
 const names = process.env.BLOCK_NAMES?.split(',') ?? readdirSync(new URL('../../showcase/src/blocks/', import.meta.url)).filter((one) => one.endsWith('.tsx')).map((one) => one.slice(0, -4));
 const frameworks = (process.env.BLOCKS ?? 'vue,svelte,angular').split(',').filter((one) => one !== 'react');
-/** How long one block may take, in ms. */
-const LIMIT = 20_000;
+/** How long one block may take, in ms. Firefox needs up to 18 seconds for one alone, and several run at once. */
+const LIMIT = process.env.FLOWACT_BROWSER === 'firefox' ? 60_000 : 20_000;
 const STEPS = Number(process.env.BLOCK_STEPS ?? 14);
 let server;
 let browser;
