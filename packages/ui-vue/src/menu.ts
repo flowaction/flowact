@@ -61,14 +61,14 @@ function entry(item: MenuEntry, key: number, shared: Shared): VNodeChild {
           checked: item.checked,
           defaultChecked: item.defaultChecked,
           closeOnSelect: item.closeOnSelect,
-          'onUpdate:checked': (next: boolean) => item.onCheckedChange?.(next),
+          'onUpdate:checked': (next: boolean) => item.onChange?.(next),
         },
         () => row(item, shared, checked),
       );
     case 'radio':
       return h(MenuRadioGroup as never, { key, class: CLASS.group, value: item.value, defaultValue: item.defaultValue, 'onUpdate:value': (next: string) => item.onChange?.(next) }, () => [
         heading(item.label),
-        ...item.options.map((option) =>
+        ...item.items.map((option) =>
           h(MenuRadioItem as never, { key: option.value, class: CLASS.item, value: option.value, label: option.label, disabled: option.disabled, closeOnSelect: item.closeOnSelect }, () => row(option, shared, checked)),
         ),
       ]);

@@ -119,7 +119,7 @@ import { change, chosen, controller, DAYS, early, lineKey, lunch, makeLines, mak
         <button fsButton (press)="controller.scrollToIndex(9999)">Go to the end</button>
         <button fsButton (press)="keepFive()">Keep five</button>
         <button fsButton (press)="tenAbove()">Ten above</button>
-        <fs-virtual-scroller label="Lines" [items]="lines()" [itemKey]="lineKey" [estimate]="40" [gap]="4" [height]="320" [controller]="controller" (endReached)="change('end', '' + lines().length)">
+        <fs-virtual-scroller label="Lines" [items]="lines()" [itemKey]="lineKey" [estimate]="40" [gap]="4" [height]="320" [controller]="controller" (reachEnd)="change('end', '' + lines().length)">
           <ng-template let-line let-index="index">
             <div class="ui-line">
               <b>{{ index + 1 }}</b> {{ line.text }} <button type="button">Open {{ line.id }}</button>

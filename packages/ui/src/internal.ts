@@ -52,7 +52,7 @@ export { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs
 export { applyColorMode, COLOR_MODE_MESSAGES, COLOR_MODE_PROPS, colorModeItems } from './color-mode.ts';
 export { BUBBLE_CSS, CHAT_CLASS, CHAT_CSS, MARKER_CSS, MESSAGE_CSS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, SHIMMER_CSS, TRACE_CSS } from './chat.ts';
 export type { Say, ScrollApi } from './chat.ts';
-export { adoptAttachment, ATTACHMENT_CSS, ATTACHMENT_MESSAGES, ATTACHMENT_STYLE, attachmentView, mountFileIcon, mountPreview } from './attachment.ts';
+export { adoptAttachment, ATTACHMENT_CSS, ATTACHMENT_MESSAGES, ATTACHMENT_STYLE, attachmentView, fileStateOf, mountFileIcon, mountPreview } from './attachment.ts';
 export type { AttachmentView } from './attachment.ts';
 export { COPY_BUTTON_MESSAGES, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from './copy-button.ts';
 export type { Copier, CopyState } from './copy-button.ts';

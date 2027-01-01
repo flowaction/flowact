@@ -19,10 +19,10 @@ export class Indicator {
   readonly showZero = input(false, { transform: booleanAttribute });
   readonly tone = input<Tone>();
   readonly size = input<'sm' | 'md'>();
-  readonly placement = input<IndicatorProps['placement']>();
+  readonly position = input<IndicatorProps['position']>();
   readonly shape = input<'square' | 'circle'>();
   readonly visible = input(true, { transform: booleanAttribute });
-  protected readonly view = computed(() => indicatorView({ ...given({ count: this.count(), max: this.max(), tone: this.tone(), size: this.size(), placement: this.placement(), shape: this.shape() }), showZero: this.showZero(), visible: this.visible() }));
+  protected readonly view = computed(() => indicatorView({ ...given({ count: this.count(), max: this.max(), tone: this.tone(), size: this.size(), position: this.position(), shape: this.shape() }), showZero: this.showZero(), visible: this.visible() }));
 
   constructor() {
     const element = host();

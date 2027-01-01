@@ -34,7 +34,7 @@ export function Toaster({ toaster = toast, position, limit, expanded, shortcut, 
       {...toastSide(position)}
       maxVisible={limit ?? 3}
       expanded={expanded ?? false}
-      {...(shortcut !== undefined && { shortcut })}
+      {...(shortcut !== undefined && { shortcut: shortcut || null })}
       pendingAnnouncement={texts.pending}
     >
       {(item) => {

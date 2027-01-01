@@ -1,23 +1,9 @@
+import { fileStateOf, type FileStatus, type RejectedFile } from './attachment.ts';
 import { BUTTON_CSS } from './button.ts';
 import { mountSvg } from './glyph.ts';
 import { PROGRESS_CSS } from './progress.ts';
 import { STORE_CSS } from './submit.ts';
 import type { Attrs } from './types.ts';
-
-/** Why a file was left out. Any other text is what `validate` said. */
-export type FileRefusal = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
-export interface RefusedFile {
-  readonly file: File;
-  readonly reasons: readonly FileRefusal[];
-}
-
-/** What the app knows of a file it is sending. */
-export interface FileStatus {
-  /** 0 to 100, or null while the end is unknown. Leave it out once the file is sent. */
-  readonly progress?: number | null;
-  readonly error?: string;
-  readonly done?: boolean;
-}
 
 export interface FileUploadMessages {
   /** In the drop zone, above the button. */
@@ -27,7 +13,10 @@ export interface FileUploadMessages {
   files: string;
   remove: (name: string) => string;
   progress: (name: string) => string;
+  processing: string;
   done: string;
+  /** Without a `detail` that says why. */
+  error: string;
   size: (bytes: number) => string;
   /** The texts beside a file that was left out. */
   wrongType: (accept: string) => string;
@@ -52,7 +41,9 @@ export const FILE_UPLOAD_MESSAGES: FileUploadMessages = {
   files: 'Files',
   remove: (name) => `Remove ${name}`,
   progress: (name) => `Uploading ${name}`,
+  processing: 'Processing',
   done: 'Uploaded',
+  error: 'Failed',
   size: fileSize,
   wrongType: (accept) => `This type is not accepted. Use ${accept}.`,
   tooLarge: (max) => `Larger than ${max}.`,
@@ -89,9 +80,9 @@ export interface FileUploadProps {
   /** Small pictures of image files. True unless said. */
   preview?: boolean;
   /** How far the app is with sending each file. Sending is the app's. */
-  statusOf?: (file: File) => FileStatus | undefined;
+  fileStatus?: (file: File) => FileStatus | undefined;
   /** A line under the button, such as the limits. */
-  hint?: string;
+  description?: string;
   name?: string;
   form?: string;
   required?: boolean;
@@ -116,7 +107,7 @@ export const checkFile =
   };
 
 /** Why a file was left out, in the kit's words. */
-export function refusalText(refused: RefusedFile, props: Limits): string {
+export function refusalText(refused: RejectedFile, props: Limits): string {
   const say = words(props.messages);
   const text = (reason: string): string => {
     if (reason === 'file-type') return say.wrongType(typeof props.accept === 'string' ? props.accept : (props.accept ?? []).join(', '));
@@ -129,7 +120,7 @@ export function refusalText(refused: RefusedFile, props: Limits): string {
 }
 
 /** What a screen reader hears after a change. */
-export function uploadNews(change: { added: readonly File[]; removed: readonly File[]; rejected: readonly RefusedFile[]; reason: string }, props: Limits): string | null {
+export function uploadNews(change: { added: readonly File[]; removed: readonly File[]; rejected: readonly RejectedFile[]; reason: string }, props: Limits): string | null {
   if (change.reason === 'reset') return null;
   const say = words(props.messages);
   const said = [
@@ -148,21 +139,22 @@ export interface FileRow {
   readonly progress: number | null | undefined;
   readonly progressName: string;
   readonly error: string | undefined;
-  /** Beside the size once the app is done with it. */
+  /** Beside the size: what the app says of it, or that it is being read or has arrived. */
   readonly note: string | undefined;
 }
-export function fileRow(file: File, props: Pick<FileUploadProps, 'statusOf' | 'messages'>): FileRow {
+export function fileRow(file: File, props: Pick<FileUploadProps, 'fileStatus' | 'messages'>): FileRow {
   const say = words(props.messages);
-  const status = props.statusOf?.(file);
+  const status = props.fileStatus?.(file);
+  const state = fileStateOf(status);
   return {
     file,
     name: file.name,
     size: say.size(file.size),
     remove: say.remove(file.name),
-    progress: status?.error || status?.done ? undefined : status?.progress,
+    progress: state === 'uploading' ? (status?.progress ?? null) : undefined,
     progressName: say.progress(file.name),
-    error: status?.error,
-    note: status?.done ? say.done : undefined,
+    error: state === 'error' ? (status?.detail ?? say.error) : undefined,
+    note: state === 'error' ? undefined : (status?.detail ?? (state === 'done' ? say.done : state === 'processing' ? say.processing : undefined)),
   };
 }
 

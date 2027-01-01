@@ -32,7 +32,7 @@ export function Opener() {
   };
   return (
     <div className="opener">
-      <FileUpload aria-label="Your file" accept={KINDS} value={[]} list={false} hint="Project XML, iCalendar, Excel or CSV. It is read here in your browser and goes nowhere." onChange={([file]) => void open(file)} />
+      <FileUpload aria-label="Your file" accept={KINDS} value={[]} list={false} description="Project XML, iCalendar, Excel or CSV. It is read here in your browser and goes nowhere." onChange={([file]) => void open(file)} />
       <p className="opener-try">No file at hand? {EXAMPLES.map(({ label, make }) => <Button key={label} size="sm" onPress={() => void make().then(open)}>{label}</Button>)}</p>
       {wrong && <Alert tone="danger"><AlertTitle>{wrong.name} did not open</AlertTitle><AlertDescription>The reader says: {wrong.why}.</AlertDescription></Alert>}
       {opened && (

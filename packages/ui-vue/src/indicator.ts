@@ -13,7 +13,7 @@ export const Indicator = /* @__PURE__ */ defineComponent({
     showZero: Boolean,
     tone: String as PropType<Tone>,
     size: String as PropType<'sm' | 'md'>,
-    placement: String as PropType<NonNullable<IndicatorProps['placement']>>,
+    position: String as PropType<NonNullable<IndicatorProps['position']>>,
     shape: String as PropType<'square' | 'circle'>,
     visible: { type: Boolean, default: true },
   },

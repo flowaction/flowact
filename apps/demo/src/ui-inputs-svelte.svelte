@@ -2,7 +2,7 @@
 <script lang="ts">
   import { Button, ColorPicker, Field, FileUpload, Form, NumberInput, OtpInput, Rating, Slider, TagsInput } from '@flowact/ui-svelte';
   import { change } from './ui-basics-setup.ts';
-  import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, statusOf, tidy } from './ui-inputs-setup.ts';
+  import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, fileStatus, tidy } from './ui-inputs-setup.ts';
 
   let guests = $state<number | null>(2);
   let volume = $state<number>(40);
@@ -76,8 +76,8 @@
 
   <section id="files">
     <h2>FileUpload</h2>
-    <FileUpload aria-label="Attachments" value={files} onChange={(next) => (change('files', names(next)), (files = next))} onRefuse={(next) => change('refused', next.map((one) => one.reasons.join(' ')).join('+'))} multiple maxFiles={6} accept="image/*,.pdf,.txt,.csv" maxSize={100_000} minSize={1} validate={noDraft} statusOf={statusOf} hint="Pictures and texts, up to 100 kB" />
-    <FileUpload aria-label="Picture" variant="button" accept={['image/*']} capture="user" hint="One picture" />
+    <FileUpload aria-label="Attachments" value={files} onChange={(next) => (change('files', names(next)), (files = next))} onReject={(next) => change('refused', next.map((one) => one.reasons.join(' ')).join('+'))} multiple maxFiles={6} accept="image/*,.pdf,.txt,.csv" maxSize={100_000} minSize={1} validate={noDraft} {fileStatus} description="Pictures and texts, up to 100 kB" />
+    <FileUpload aria-label="Picture" variant="button" accept={['image/*']} capture="user" description="One picture" />
     <FileUpload aria-label="Folder" variant="button" directory list={false} />
     <FileUpload aria-label="French file" messages={FILE_WORDS} preview={false} />
     <FileUpload aria-label="Files off" variant="button" disabled />

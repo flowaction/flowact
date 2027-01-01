@@ -11,7 +11,7 @@ export const Tag = /* @__PURE__ */ defineComponent({
     label: { type: String, required: true },
     icon: [String, Object, Function] as PropType<IconSource>,
     tone: String as PropType<Tone>,
-    look: String as PropType<'solid' | 'soft' | 'outline'>,
+    variant: String as PropType<'solid' | 'soft' | 'outline'>,
     size: String as PropType<'sm' | 'md' | 'lg'>,
     removable: Boolean,
     selectable: Boolean,
@@ -26,7 +26,7 @@ export const Tag = /* @__PURE__ */ defineComponent({
     const remove = () => emit('remove');
     return () => {
       const text = h('span', { class: 'fs-tag-text' }, props.label);
-      return h('span', { class: tagClass(props.disabled), ...tagAttrs({ ...(props.tone && { tone: props.tone }), ...(props.look && { look: props.look }), ...(props.size && { size: props.size }) }), onKeydown: (event: KeyboardEvent) => tagKey(event, props, remove) }, [
+      return h('span', { class: tagClass(props.disabled), ...tagAttrs({ ...(props.tone && { tone: props.tone }), ...(props.variant && { variant: props.variant }), ...(props.size && { size: props.size }) }), onKeydown: (event: KeyboardEvent) => tagKey(event, props, remove) }, [
         props.selectable
           ? h(Toggle as never, { class: 'fs-tag-press', disabled: props.disabled, pressed: props.selected, defaultPressed: props.defaultSelected, 'onUpdate:pressed': (next: boolean) => emit('update:selected', next) }, () => [
               h('span', { class: 'fs-tag-on', ref: ref(mountCheck) }),

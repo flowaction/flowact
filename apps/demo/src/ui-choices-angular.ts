@@ -62,8 +62,8 @@ import { ALIGN, COUNT_WORDS, DAYS, MANY_TABS, MOON, PAGES, PEOPLE, QUESTIONS, SP
       <fs-toggle size="lg" disabled>Off</fs-toggle>
       <fs-toggle-group label="View" [items]="VIEWS" [value]="view()" [emptiable]="false" variant="segmented" (valueChange)="set('view', view, $event)" />
       <fs-toggle-group label="Alignment" [items]="ALIGN" iconOnly [defaultValue]="['start']" />
-      <fs-toggle-group label="Several" [items]="ALIGN" multiple [spacing]="2" size="sm" />
-      <fs-toggle-group label="Ghosts" [items]="VIEWS" variant="ghost" [spacing]="1" [loop]="false" />
+      <fs-toggle-group label="Several" [items]="ALIGN" multiple [gap]="2" size="sm" />
+      <fs-toggle-group label="Ghosts" [items]="VIEWS" variant="ghost" [gap]="1" [loop]="false" />
       <fs-toggle-group label="Down" [items]="VIEWS" orientation="vertical" />
       <fs-toggle-group label="All off" [items]="VIEWS" disabled size="lg" />
     </section>

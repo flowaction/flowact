@@ -7,7 +7,7 @@ export default function UserMenu() {
   const items: readonly MenuEntry[] = [
     { type: 'group', label: 'hana@garden.example', items: [{ value: 'Profile', label: 'Profile' }, { value: 'Settings', label: 'Settings', shortcut: 'mod+comma' }] },
     { type: 'separator' },
-    { type: 'checkbox', label: 'Show me as away', checked: status === 'away', onCheckedChange: (away) => setStatus(away ? 'away' : 'online') },
+    { type: 'checkbox', label: 'Show me as away', checked: status === 'away', onChange: (away) => setStatus(away ? 'away' : 'online') },
     { type: 'separator' },
     { value: 'Signed out', label: 'Sign out', tone: 'danger' },
   ];

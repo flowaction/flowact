@@ -70,7 +70,7 @@ const ACTIONS = [
   { label: 'Copy link', icon: icon('link') },
   { type: 'submenu', label: 'Move to', items: TEAMS.map(({ label }) => ({ label })) },
   { type: 'separator' },
-  { type: 'checkbox', label: 'Show weekends', checked: true, onCheckedChange: () => {} },
+  { type: 'checkbox', label: 'Show weekends', checked: true, onChange: () => {} },
   { type: 'separator' },
   { label: 'Delete', icon: icon('trash'), tone: 'danger' },
 ] as const;

@@ -28,7 +28,7 @@ export function Booking() {
           <FieldGroup>
             <Field label="Day"><DatePicker value={date} onChange={(next) => { setDate(next); setHour(null); }} min={FIRST} isDateDisabled={weekend} /></Field>
             {times.length ? (
-              <ToggleGroup label="Free times" className="screen-times" items={times} value={hour ? [hour] : []} onChange={([next]) => setHour(next ?? null)} spacing={2} variant="outline" />
+              <ToggleGroup label="Free times" className="screen-times" items={times} value={hour ? [hour] : []} onChange={([next]) => setHour(next ?? null)} gap={2} variant="outline" />
             ) : (
               <Empty><EmptyTitle>No time is free on this day</EmptyTitle></Empty>
             )}

@@ -1,9 +1,9 @@
 /** UI kit inputs, Angular: the sections of ui-inputs-react.tsx. */
-import { Button, ColorPicker, Field, FileUpload, Form, NumberInput, OtpInput, Rating, Slider, TagsInput, type RefusedFile } from '@flowact/ui-angular';
+import { Button, ColorPicker, Field, FileUpload, Form, NumberInput, OtpInput, Rating, Slider, TagsInput, type RejectedFile } from '@flowact/ui-angular';
 import { Component, provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { change, mountPage } from './ui-basics-setup.ts';
-import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, statusOf, tidy } from './ui-inputs-setup.ts';
+import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PERCENT, QUARTERS, RANGE_WORDS, SCORE_WORDS, SIZES, STEP_WORDS, SWATCHES, TAG_WORDS, degrees, names, noDraft, refuse, sent, fileStatus, tidy } from './ui-inputs-setup.ts';
 
 @Component({
   selector: 'fs-ui-inputs',
@@ -65,8 +65,8 @@ import { COLOR_WORDS, EARLY_LATE, EURO, FILES, FILE_WORDS, HEART, HEX, KEPT, PER
     </section>
     <section id="files">
       <h2>FileUpload</h2>
-      <fs-file-upload [aria]="{ 'aria-label': 'Attachments' }" [value]="files()" (valueChange)="set('files', files, $event)" (refuse)="refused($event)" multiple [maxFiles]="6" accept="image/*,.pdf,.txt,.csv" [maxSize]="100000" [minSize]="1" [validate]="noDraft" [statusOf]="statusOf" hint="Pictures and texts, up to 100 kB" />
-      <fs-file-upload [aria]="{ 'aria-label': 'Picture' }" variant="button" [accept]="['image/*']" capture="user" hint="One picture" />
+      <fs-file-upload [aria]="{ 'aria-label': 'Attachments' }" [value]="files()" (valueChange)="set('files', files, $event)" (reject)="refused($event)" multiple [maxFiles]="6" accept="image/*,.pdf,.txt,.csv" [maxSize]="100000" [minSize]="1" [validate]="noDraft" [fileStatus]="fileStatus" description="Pictures and texts, up to 100 kB" />
+      <fs-file-upload [aria]="{ 'aria-label': 'Picture' }" variant="button" [accept]="['image/*']" capture="user" description="One picture" />
       <fs-file-upload [aria]="{ 'aria-label': 'Folder' }" variant="button" directory [list]="false" />
       <fs-file-upload [aria]="{ 'aria-label': 'French file' }" [messages]="FILE_WORDS" [preview]="false" />
       <fs-file-upload [aria]="{ 'aria-label': 'Files off' }" variant="button" disabled />
@@ -128,7 +128,7 @@ class PageComponent {
   readonly noDraft = noDraft;
   readonly refuse = refuse;
   readonly sent = sent;
-  readonly statusOf = statusOf;
+  readonly fileStatus = fileStatus;
   readonly tidy = tidy;
   readonly guests = signal<number | null>(2);
   readonly volume = signal<number>(40);
@@ -148,7 +148,7 @@ class PageComponent {
     target.set(next);
   }
 
-  refused(next: readonly RefusedFile[]): void {
+  refused(next: readonly RejectedFile[]): void {
     change('refused', next.map((one) => one.reasons.join(' ')).join('+'));
   }
 }

@@ -3,7 +3,7 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
-export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxMessages, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRefusal, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FocusTarget, type FormErrors, type FormProps, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RefusedFile, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectMessages, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
+export { checkSchema, createVirtualController, fileDetail, formValues, maskText, ownsKey, type AccordionItemProps, type AccordionProps, type AlertDialogMessages, type AlertDialogProps, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Attrs, type AvatarGroupMessages, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarProps, type AvatarSize, type AvatarStatus, type BubbleVariant, type ButtonProps, type ButtonSize, type ButtonVariant, type CalendarProps, type CarouselMessages, type CarouselProps, type CheckboxGroupMessages, type CheckboxGroupProps, type CheckboxProps, type Checked, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type CloseMessages, type CodeBlockMessages, type CodeBlockProps, type CodeLines, type CodeToken, type CollapsibleProps, type ColorMode, type ColorModeMessages, type ColorModeSwitchProps, type ColorPickerFormat, type ColorPickerMessages, type ColorPickerProps, type ColorSwatch, type Columns as ColumnCount, type ComboboxMessages, type ComboboxProps, type CommandDialogProps, type CommandEntry, type CommandGroup, type CommandItem, type CommandMessages, type CommandProps, type CommandSeparator, type CopyButtonMessages, type CopyButtonProps, type DateMessages, type DateOptions, type DatePickerOptions, type DatePickerProps, type DateRange, type DateTimeMessages, type DateTimePickerProps, type DialogProps, type Dir, type DirectionProps, type DrawerMessages, type DrawerProps, type DrawerSnapPoint, type FieldMessage, type FieldMessages, type FieldProps, type FieldSetProps, type FieldSize, type FileRejectionReason, type FileStatus, type FileUploadMessages, type FileUploadProps, type FocusTarget, type FormErrors, type FormProps, type FormSubmit, type FormValues, type Gap, type HeadingLevel, type HoverCardProps, type IconButtonProps, type ImageProps, type IndicatorProps, type InputClearMessages, type InputClearProps, type InputGroupProps, type InputProps, type Item as SelectItem, type ItemGroup, type ItemSeparator, type ListEntry, type ListStatus, type MaskedInputProps, type MentionMessages, type MentionProps, type MenuActionEntry, type MenuCheckboxEntry, type MenuEntry, type MenuGroupEntry, type MenuItemContent, type MenuProps, type MenuRadioEntry, type MenuRadioOption, type MenuSeparatorEntry, type MenuSubmenuEntry, type MenubarMenu, type MenubarProps, type MessageScrollerMessages, type MessageScrollerProps, type MonthMessages, type MonthPickerProps, type NativeSelectProps, type NavigationMenuMessages, type NavigationMenuProps, type NumberInputMessages, type NumberInputProps, type OpenChangeDetails, type OpenChangeReason, type OtpInputProps, type OverlayAlign, type OverlayAnchor, type OverlaySide, type OverlaySize, type PaginationMessages, type PaginationProps, type PanelSize, type PasswordInputMessages, type PasswordInputProps, type PickerPreset, type PopoverProps, type ProgressCircleProps, type ProgressProps, type PromptFileChange, type PromptInputMessages, type PromptInputProps, type PromptMessage, type Question, type QuestionAnswer, type QuestionChoice, type QuestionText, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps, type RadioGroupProps, type RatingMessages, type RatingProps, type RejectedFile, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps, type Responsive, type ScrollAlign, type ScrollAreaProps, type SearchInputProps, type SearchMessages, type SelectMessages, type SelectProps, type SelectSize, type SheetProps, type SheetSide, type Side, type SidebarAction, type SidebarMessages, type SidebarProps, type SidebarSeparator, type SidebarState, type SkipLinkMessages, type SkipLinkProps, type SliderMark, type SliderMessages, type SliderProps, type SliderValue, type SortableItem, type SortableListMessages, type SortableListProps, type SplitButtonMessages, type SplitButtonProps, type StandardIssue, type StandardResult, type StandardSchema, type StepperMessages, type StepperProps, type SwitchIcons, type SwitchProps, type TabNavProps, type TabsProps, type TagMessages, type TagProps, type TagsInputMessages, type TagsInputProps, type TextareaProps, type TimeMessages, type TimePickerProps, type ToastAction, type ToastApi, type ToastMessage, type ToastMessages, type ToastOptions, type ToastPosition, type ToastTone, type ToasterProps, type ToggleGroupProps, type ToggleProps, type ToggleSize, type ToggleVariant, type Tone, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps, type TooltipProps, type TraceMessages, type TraceState, type TraceStepProps, type TreeSelectMessages, type TreeSelectProps, type TreeViewMessages, type TreeViewProps, type VirtualController, type VirtualScrollerProps, unmaskText } from '@flowact/ui';
 
 export declare class Accordion extends Panels {
     readonly value: import("@angular/core").InputSignal<readonly string[] | undefined>;
@@ -134,7 +134,7 @@ export declare class AvatarGroup {
 
 export declare class Badge {
     readonly tone: import("@angular/core").InputSignal<import("@flowact/ui").Tone | undefined>;
-    readonly look: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
+    readonly variant: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | undefined>;
     constructor();
 }
@@ -774,7 +774,7 @@ export declare class FileUpload extends FormControlInputs {
     readonly value: import("@angular/core").InputSignal<readonly File[] | undefined>;
     readonly defaultValue: import("@angular/core").InputSignal<readonly File[] | undefined>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<File[]>;
-    readonly refuse: import("@angular/core").OutputEmitterRef<RefusedFile[]>;
+    readonly reject: import("@angular/core").OutputEmitterRef<readonly RejectedFile[]>;
     readonly accept: import("@angular/core").InputSignal<string | readonly string[] | undefined>;
     readonly multiple: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly maxFiles: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
@@ -786,12 +786,12 @@ export declare class FileUpload extends FormControlInputs {
     readonly variant: import("@angular/core").InputSignal<"button" | "dropzone">;
     readonly list: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly preview: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
-    readonly statusOf: import("@angular/core").InputSignal<((file: File) => FileStatus | undefined) | undefined>;
-    readonly hint: import("@angular/core").InputSignal<string | undefined>;
+    readonly fileStatus: import("@angular/core").InputSignal<((file: File) => FileStatus | undefined) | undefined>;
+    readonly description: import("@angular/core").InputSignal<string | undefined>;
     readonly required: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FileUploadMessages> | undefined>;
     protected readonly now: import("@angular/core").Signal<readonly File[] | undefined>;
-    protected readonly refused: import("@angular/core").WritableSignal<readonly RefusedFile[]>;
+    protected readonly refused: import("@angular/core").WritableSignal<readonly RejectedFile[]>;
     protected readonly words: import("@angular/core").Signal<FileUploadMessages>;
     protected readonly attrs: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     private readonly limits;
@@ -807,9 +807,9 @@ export declare class FileUpload extends FormControlInputs {
     constructor();
     protected picture(file: File): (el: Element | null | undefined) => void;
     protected row(file: File): import("@flowact/ui/internal").FileRow;
-    protected why(one: RefusedFile): string;
+    protected why(one: RejectedFile): string;
     protected take(files: File[]): void;
-    protected leave(refused: RefusedFile[]): void;
+    protected leave(refused: RejectedFile[]): void;
 }
 
 export declare class Form<Output = FormValues> {
@@ -887,7 +887,7 @@ export declare class Indicator {
     readonly showZero: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly tone: import("@angular/core").InputSignal<Tone | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | undefined>;
-    readonly placement: import("@angular/core").InputSignal<"top-start" | "top-end" | "bottom-start" | "bottom-end" | undefined>;
+    readonly position: import("@angular/core").InputSignal<"top-start" | "top-end" | "bottom-start" | "bottom-end" | undefined>;
     readonly shape: import("@angular/core").InputSignal<"circle" | "square" | undefined>;
     readonly visible: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").IndicatorView>;
@@ -912,7 +912,7 @@ export declare class InputGroup {
 
 export declare class InputGroupAddon {
     readonly block: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
-    readonly look: import("@angular/core").InputSignal<"solid" | "plain" | undefined>;
+    readonly variant: import("@angular/core").InputSignal<"solid" | "plain" | undefined>;
     constructor();
 }
 
@@ -1403,10 +1403,10 @@ export declare class PromptInput {
     readonly attach: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly files: import("@angular/core").InputSignal<readonly File[] | undefined>;
     readonly defaultFiles: import("@angular/core").InputSignal<readonly File[] | undefined>;
-    readonly accept: import("@angular/core").InputSignal<string | undefined>;
+    readonly accept: import("@angular/core").InputSignal<string | readonly string[] | undefined>;
     readonly maxFiles: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly maxSize: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
-    readonly fileState: import("@angular/core").InputSignal<((file: File) => Pick<import("@flowact/ui").AttachmentProps, "state" | "progress" | "detail"> | undefined) | undefined>;
+    readonly fileStatus: import("@angular/core").InputSignal<((file: File) => import("@flowact/ui").FileStatus | undefined) | undefined>;
     readonly messages: import("@angular/core").InputSignal<Partial<PromptInputMessages> | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
     readonly valueChange: import("@angular/core").OutputEmitterRef<string>;
@@ -1513,7 +1513,7 @@ export declare class Rating extends FormControlInputs {
 }
 
 export declare class Resizable {
-    readonly sizesCommit: import("@angular/core").OutputEmitterRef<number[]>;
+    readonly sizesChangeEnd: import("@angular/core").OutputEmitterRef<number[]>;
     constructor();
 }
 
@@ -2023,7 +2023,7 @@ export declare class Tag {
     readonly label: import("@angular/core").InputSignal<string>;
     readonly icon: import("@angular/core").InputSignal<IconSource | undefined>;
     readonly tone: import("@angular/core").InputSignal<Tone | undefined>;
-    readonly look: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
+    readonly variant: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | "lg" | undefined>;
     readonly removable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly selectable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -2094,7 +2094,7 @@ export declare class Toaster {
     readonly position: import("@angular/core").InputSignal<ToastPosition | undefined>;
     readonly limit: import("@angular/core").InputSignal<number>;
     readonly expanded: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
-    readonly shortcut: import("@angular/core").InputSignal<string | null>;
+    readonly shortcut: import("@angular/core").InputSignal<string | false>;
     readonly messages: import("@angular/core").InputSignal<Partial<ToastMessages> | undefined>;
     protected readonly texts: import("@angular/core").Signal<{
         region: string;
@@ -2142,7 +2142,7 @@ export declare class ToggleGroup extends FormValue {
     readonly multiple: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly emptiable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
-    readonly spacing: import("@angular/core").InputSignal<0 | 1 | 2 | 3 | 4 | undefined>;
+    readonly gap: import("@angular/core").InputSignal<0 | 1 | 2 | 3 | 4 | undefined>;
     readonly variant: import("@angular/core").InputSignal<ToggleVariant | "segmented" | undefined>;
     readonly size: import("@angular/core").InputSignal<ToggleSize | undefined>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -2382,7 +2382,7 @@ export declare class VirtualScroller<T> {
     readonly height: import("@angular/core").InputSignal<number | undefined>;
     readonly initialIndex: import("@angular/core").InputSignal<number | undefined>;
     readonly controller: import("@angular/core").InputSignal<VirtualController | undefined>;
-    readonly endReached: import("@angular/core").OutputEmitterRef<void>;
+    readonly reachEnd: import("@angular/core").OutputEmitterRef<void>;
     readonly rangeChange: import("@angular/core").OutputEmitterRef<{
         start: number;
         end: number;

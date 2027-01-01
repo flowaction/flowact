@@ -1,4 +1,4 @@
-import type { FileStatus, FileUploadMessages, RefusedFile } from '@flowact/ui';
+import type { FileStatus, FileUploadMessages, RejectedFile } from '@flowact/ui';
 import { checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
 import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
@@ -28,30 +28,30 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
     variant: { type: String as PropType<'dropzone' | 'button'>, default: 'dropzone' },
     list: { type: Boolean, default: true },
     preview: { type: Boolean, default: true },
-    statusOf: Function as PropType<(file: File) => FileStatus | undefined>,
-    hint: String,
+    fileStatus: Function as PropType<(file: File) => FileStatus | undefined>,
+    description: String,
     name: String,
     form: String,
     required: flag,
     disabled: flag,
     messages: Object as PropType<Partial<FileUploadMessages>>,
   },
-  /** `refuse` has the files that were left out, and why. */
-  emits: { 'update:modelValue': (_value: File[]) => true, refuse: (_refused: RefusedFile[]) => true },
+  /** `reject` has the files that were left out, and why. */
+  emits: { 'update:modelValue': (_value: File[]) => true, reject: (_rejected: readonly RejectedFile[]) => true },
   setup(props, { attrs, emit }) {
     useStyle(CSS);
     useMounted(submitFilled);
     const controller = createFileInputController();
-    const refused = shallowRef<readonly RefusedFile[]>([]);
+    const refused = shallowRef<readonly RejectedFile[]>([]);
     return () => {
-      const { modelValue, defaultValue, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant, list, preview, statusOf, hint, name, form, required, disabled, messages } = props;
+      const { modelValue, defaultValue, accept, multiple, maxFiles, maxSize, minSize, validate, directory, capture, variant, list, preview, fileStatus, description, name, form, required, disabled, messages } = props;
       const words = { ...FILE_UPLOAD_MESSAGES, ...messages };
       const limits = given({ accept, maxFiles: multiple || directory ? maxFiles : 1, maxSize, minSize, messages });
       const { control, root } = splitControl(attrs);
       const { class: extra, ...rest } = root;
-      const button = () => [h(FileInputTrigger as never, { ...uploadButton(given(control), words.browse), class: 'fs-btn' }, () => words.browse), hint ? h('span', { class: 'fs-upload-hint' }, hint) : null];
+      const button = () => [h(FileInputTrigger as never, { ...uploadButton(given(control), words.browse), class: 'fs-btn' }, () => words.browse), description ? h('span', { class: 'fs-upload-hint' }, description) : null];
       const row = (file: File) => {
-        const one = fileRow(file, given({ statusOf, messages }));
+        const one = fileRow(file, given({ fileStatus, messages }));
         return [
           h('span', { key: fileKey(file), class: 'fs-upload-pic', ref: ref(mountThumbnail(file, preview)) }),
           h('span', { class: 'fs-upload-text' }, [
@@ -73,7 +73,7 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
           announcement: (change: Parameters<typeof uploadNews>[0]) => uploadNews(change, limits),
           class: ['fs-upload', extra],
           'onUpdate:modelValue': (value: File[]) => ((refused.value = []), emit('update:modelValue', value)),
-          onReject: (next: RefusedFile[]) => ((refused.value = next), emit('refuse', next)),
+          onReject: (next: RejectedFile[]) => ((refused.value = next), emit('reject', next)),
         },
         () => [
           ...(variant === 'button' ? button() : [h(FileInputDropzone as never, { class: 'fs-upload-zone' }, () => [h('span', { class: 'fs-upload-mark', ref: ref(mountUpload) }), h('span', words.drop), ...button()])]),

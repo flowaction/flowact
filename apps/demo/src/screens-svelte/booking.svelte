@@ -27,7 +27,7 @@
     <FieldGroup>
       <Field label="Day"><DatePicker bind:value={date} onChange={() => (hour = null)} min={FIRST} isDateDisabled={weekend} /></Field>
       {#if times.length}
-        <ToggleGroup label="Free times" class="screen-times" items={times} bind:value={() => (hour ? [hour] : []), ([next]) => (hour = next ?? null)} spacing={2} variant="outline" />
+        <ToggleGroup label="Free times" class="screen-times" items={times} bind:value={() => (hour ? [hour] : []), ([next]) => (hour = next ?? null)} gap={2} variant="outline" />
       {:else}
         <Empty><EmptyTitle>No time is free on this day</EmptyTitle></Empty>
       {/if}

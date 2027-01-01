@@ -129,7 +129,7 @@ const Panels = defineComponent(() => {
               sizes.value = next;
               change('sizes', rounded(next));
             },
-            onSizesCommit: (next: number[]) => change('commit', rounded(next)),
+            onSizesChangeEnd: (next: number[]) => change('commit', rounded(next)),
           },
           () => [
             h(ResizablePanel, { ...pad, minSize: 20, maxSize: '70%', collapsible: true }, () => 'List'),

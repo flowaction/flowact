@@ -16,7 +16,7 @@ import { eventFields } from '../screens/events.ts';
         <div fsFieldGroup>
           <fs-field label="Day"><fs-date-picker [value]="date()" (valueChange)="pick($event)" [min]="first" [isDateDisabled]="weekend" /></fs-field>
           @if (times().length) {
-            <fs-toggle-group label="Free times" class="screen-times" [items]="times()" [(value)]="chosen" [spacing]="2" variant="outline" />
+            <fs-toggle-group label="Free times" class="screen-times" [items]="times()" [(value)]="chosen" [gap]="2" variant="outline" />
           } @else {
             <div fsEmpty><div fsEmptyTitle>No time is free on this day</div></div>
           }

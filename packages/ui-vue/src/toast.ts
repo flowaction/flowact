@@ -31,7 +31,7 @@ export const Toaster = /* @__PURE__ */ defineComponent({
     limit: { type: Number, default: 3 },
     expanded: Boolean,
     /** The key that moves focus to the newest toast and back; null for none. */
-    shortcut: { type: String as PropType<string | null>, default: undefined },
+    shortcut: { type: [String, Boolean] as PropType<string | false>, default: undefined },
     messages: Object as PropType<Partial<ToastMessages>>,
   },
   setup: (props) => () => {
@@ -45,7 +45,7 @@ export const Toaster = /* @__PURE__ */ defineComponent({
         ...toastSide(props.position),
         maxVisible: props.limit,
         expanded: props.expanded,
-        ...(props.shortcut !== undefined && { shortcut: props.shortcut }),
+        ...(props.shortcut !== undefined && { shortcut: props.shortcut || null }),
         pendingAnnouncement: texts.pending,
       },
       {

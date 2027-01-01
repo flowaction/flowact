@@ -92,8 +92,8 @@ export const INPUT_GROUP_CSS =
   '.fs-input-group:is(:has(> .fs-textarea),:has(> [data-block])){flex-wrap:wrap;height:auto;min-height:var(--fs-control-md);padding-block:6px}.fs-input-group > .fs-textarea.fs-field{height:auto;padding-block:2px}.fs-input-group:has(> [data-block]) > .fs-input:not(.fs-textarea){min-height:24px}' +
   '.fs-input-addon{display:inline-flex;align-items:center;flex:none;gap:6px;color:var(--fs-muted-fg);font-size:var(--fs-control-font-size);white-space:nowrap}.fs-input-addon > .fs-icon{color:inherit}' +
   '.fs-input-addon[data-block]{flex:1 0 100%}' +
-  '.fs-input-group:has(> [data-look="solid"]){overflow:hidden}.fs-input-addon[data-look="solid"]{align-self:stretch;padding-inline:var(--fs-field-pad);background:var(--fs-addon-bg)}' +
-  '.fs-input-addon[data-look="solid"]:first-child{margin-inline-start:calc(-1 * var(--fs-field-pad));border-inline-end:1px solid var(--fs-border)}.fs-input-addon[data-look="solid"]:last-child{margin-inline-end:calc(-1 * var(--fs-field-pad));border-inline-start:1px solid var(--fs-border)}';
+  '.fs-input-group:has(> [data-variant="solid"]){overflow:hidden}.fs-input-addon[data-variant="solid"]{align-self:stretch;padding-inline:var(--fs-field-pad);background:var(--fs-addon-bg)}' +
+  '.fs-input-addon[data-variant="solid"]:first-child{margin-inline-start:calc(-1 * var(--fs-field-pad));border-inline-end:1px solid var(--fs-border)}.fs-input-addon[data-variant="solid"]:last-child{margin-inline-end:calc(-1 * var(--fs-field-pad));border-inline-start:1px solid var(--fs-border)}';
 
 /** The classes of each box, in one place for the four framework packages. */
 export const INPUT_CLASS = {

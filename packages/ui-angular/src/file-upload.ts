@@ -1,4 +1,4 @@
-import type { FileStatus, FileUploadMessages, RefusedFile } from '@flowact/ui';
+import type { FileStatus, FileUploadMessages, RejectedFile } from '@flowact/ui';
 import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, input, output, signal } from '@angular/core';
@@ -36,7 +36,7 @@ import { Progress } from './progress.ts';
     [required]="required()"
     [disabled]="disabled()"
   >
-    <ng-template #button><button type="button" uiFileInputTrigger class="fs-btn" [fsAttrs]="attrs()">{{ words().browse }}</button>@if (hint()) {<span class="fs-upload-hint">{{ hint() }}</span>}</ng-template>
+    <ng-template #button><button type="button" uiFileInputTrigger class="fs-btn" [fsAttrs]="attrs()">{{ words().browse }}</button>@if (description()) {<span class="fs-upload-hint">{{ description() }}</span>}</ng-template>
     @if (variant() === 'button') {<ng-container [ngTemplateOutlet]="button" />} @else {
       <div uiFileInputDropzone class="fs-upload-zone"><span class="fs-upload-mark" [fsMount]="mark"></span><span>{{ words().drop }}</span><ng-container [ngTemplateOutlet]="button" /></div>
     }
@@ -62,7 +62,7 @@ export class FileUpload extends FormControlInputs {
   readonly defaultValue = input<readonly File[]>();
   readonly valueChange = output<File[]>();
   /** The files that were left out, and why. */
-  readonly refuse = output<RefusedFile[]>();
+  readonly reject = output<readonly RejectedFile[]>();
   readonly accept = input<string | readonly string[]>();
   readonly multiple = input(false, { transform: booleanAttribute });
   readonly maxFiles = input(undefined, { transform: maybeNumber });
@@ -74,12 +74,12 @@ export class FileUpload extends FormControlInputs {
   readonly variant = input<'dropzone' | 'button'>('dropzone');
   readonly list = input(true, { transform: booleanAttribute });
   readonly preview = input(true, { transform: booleanAttribute });
-  readonly statusOf = input<(file: File) => FileStatus | undefined>();
-  readonly hint = input<string>();
+  readonly fileStatus = input<(file: File) => FileStatus | undefined>();
+  readonly description = input<string>();
   readonly required = input(false, { transform: booleanAttribute });
   readonly messages = input<Partial<FileUploadMessages>>();
   protected readonly now = this.filled(this.value, () => NONE);
-  protected readonly refused = signal<readonly RefusedFile[]>([]);
+  protected readonly refused = signal<readonly RejectedFile[]>([]);
   protected readonly words = computed<FileUploadMessages>(() => ({ ...FILE_UPLOAD_MESSAGES, ...this.messages() }));
   protected readonly attrs = computed(() => uploadButton(this.marked(this.aria()), this.words().browse));
   private readonly limits = computed(() => given({ accept: this.accept(), maxFiles: this.multiple() || this.directory() ? this.maxFiles() : 1, maxSize: this.maxSize(), minSize: this.minSize(), messages: this.messages() }));
@@ -100,17 +100,17 @@ export class FileUpload extends FormControlInputs {
     return mountThumbnail(file, this.preview());
   }
   protected row(file: File) {
-    return fileRow(file, given({ statusOf: this.statusOf(), messages: this.messages() }));
+    return fileRow(file, given({ fileStatus: this.fileStatus(), messages: this.messages() }));
   }
-  protected why(one: RefusedFile): string {
+  protected why(one: RejectedFile): string {
     return refusalText(one, this.limits());
   }
   protected take(files: File[]): void {
     this.refused.set([]);
     this.report(this.value, this.valueChange, files);
   }
-  protected leave(refused: RefusedFile[]): void {
+  protected leave(refused: RejectedFile[]): void {
     this.refused.set(refused);
-    this.refuse.emit(refused);
+    this.reject.emit(refused);
   }
 }

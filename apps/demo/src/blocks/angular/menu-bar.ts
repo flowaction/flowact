@@ -76,7 +76,7 @@ export class MenuBar {
           type: 'checkbox' as const,
           label: 'Wide lines',
           checked: this.wide(),
-          onCheckedChange: (next: boolean) => {
+          onChange: (next: boolean) => {
             this.wide.set(next);
           },
         },
@@ -87,7 +87,7 @@ export class MenuBar {
           onChange: (next: string) => {
             this.size.set(next);
           },
-          options: [
+          items: [
             { value: '14', label: 'Small letters' },
             { value: '18', label: 'Large letters' },
           ],

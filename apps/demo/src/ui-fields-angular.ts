@@ -39,9 +39,9 @@ import { ICON_SEARCH, LATE, note, PLACES, save, SCHEMA, sendLate, SIZES, STATUS,
         <span fsInputGroupAddon>.00</span>
       </div>
       <div fsInputGroup size="lg">
-        <span fsInputGroupAddon look="solid">https://</span>
+        <span fsInputGroupAddon variant="solid">https://</span>
         <input fsInput aria-label="Site" [placeholder]="shown() ? 'example or sample' : 'example'" />
-        <span fsInputGroupAddon look="solid">.com</span>
+        <span fsInputGroupAddon variant="solid">.com</span>
       </div>
       <div fsInputGroup size="sm">
         <span fsInputGroupAddon><svg class="fs-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="search" /></svg></span>

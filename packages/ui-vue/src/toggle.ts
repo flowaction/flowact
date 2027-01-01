@@ -39,7 +39,7 @@ export const ToggleGroup = /* @__PURE__ */ defineComponent({
     multiple: Boolean,
     emptiable: { type: Boolean, default: true },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
-    spacing: Number as PropType<NonNullable<ToggleGroupProps['spacing']>>,
+    gap: Number as PropType<NonNullable<ToggleGroupProps['gap']>>,
     variant: String as PropType<NonNullable<ToggleGroupProps['variant']>>,
     size: String as PropType<ToggleSize>,
     disabled: Boolean,
@@ -50,7 +50,7 @@ export const ToggleGroup = /* @__PURE__ */ defineComponent({
   setup(props, { emit }) {
     useStyle(TOGGLE_STYLE);
     return () => {
-      const look = { label: props.label, iconOnly: props.iconOnly, ...(props.variant && { variant: props.variant }), ...(props.size && { size: props.size }), ...(props.spacing && { spacing: props.spacing }) };
+      const look = { label: props.label, iconOnly: props.iconOnly, ...(props.variant && { variant: props.variant }), ...(props.size && { size: props.size }), ...(props.gap && { gap: props.gap }) };
       return h(
         ToggleGroupRoot as never,
         {

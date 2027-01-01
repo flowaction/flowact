@@ -107,7 +107,7 @@ export class PromptTools {
       label,
       checked: this.looks().includes(value),
       closeOnSelect: false,
-      onCheckedChange: (on: boolean) => {
+      onChange: (on: boolean) => {
         this.looks.set(
           on ? [...this.looks(), value] : this.looks().filter((one) => one !== value)
         );

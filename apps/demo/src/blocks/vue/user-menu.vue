@@ -26,7 +26,7 @@ const items = computed<readonly MenuEntry[]>(() => [
     type: 'checkbox',
     label: 'Show me as away',
     checked: status.value === 'away',
-    onCheckedChange: (away) => {
+    onChange: (away) => {
       status.value = away ? 'away' : 'online';
     },
   },

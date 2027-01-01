@@ -46,10 +46,10 @@ export class PromptInput {
   readonly attach = input(false, { transform: booleanAttribute });
   readonly files = input<readonly File[]>();
   readonly defaultFiles = input<readonly File[]>();
-  readonly accept = input<string>();
+  readonly accept = input<string | readonly string[]>();
   readonly maxFiles = input(undefined, { transform: count });
   readonly maxSize = input(undefined, { transform: count });
-  readonly fileState = input<PromptInputProps['fileState']>();
+  readonly fileStatus = input<PromptInputProps['fileStatus']>();
   readonly messages = input<Partial<PromptInputMessages>>();
   readonly aria = input<Attrs>({});
   readonly valueChange = output<string>();
@@ -86,7 +86,7 @@ export class PromptInput {
   }
 
   private props(): Loose<PromptInputProps> {
-    return { busy: this.busy(), disabled: this.disabled(), messages: this.messages(), fileState: this.fileState(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
+    return { busy: this.busy(), disabled: this.disabled(), messages: this.messages(), fileStatus: this.fileStatus(), onSubmit: (message) => (this.submit.emit(message), this.onSubmit()?.(message)), onStop: () => this.stop.emit() };
   }
 
   protected item(file: File) {

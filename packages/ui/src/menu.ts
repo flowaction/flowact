@@ -34,7 +34,7 @@ export interface MenuCheckboxEntry extends MenuItemContent {
   value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
   closeOnSelect?: boolean;
 }
 
@@ -50,7 +50,7 @@ export interface MenuRadioEntry {
   value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
-  options: readonly MenuRadioOption[];
+  items: readonly MenuRadioOption[];
   closeOnSelect?: boolean;
 }
 

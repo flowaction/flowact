@@ -51,7 +51,7 @@ type ItemTemplate = TemplateRef<{ $implicit: MenuItemContent }>;
           <div uiMenuGroup fsMenuEntries [class]="css.group" [items]="item.items" [label]="item.label" [choose]="choose()" [custom]="custom()"></div>
         }
         @case ('radio') {
-          <div uiMenuRadioGroup fsMenuEntries [class]="css.group" [value]="$any(item.value)" [defaultValue]="item.defaultValue" (valueChange)="item.onChange?.($any($event))" [options]="item.options" [label]="item.label" [closeOnSelect]="item.closeOnSelect" [custom]="custom()"></div>
+          <div uiMenuRadioGroup fsMenuEntries [class]="css.group" [value]="$any(item.value)" [defaultValue]="item.defaultValue" (valueChange)="item.onChange?.($any($event))" [options]="item.items" [label]="item.label" [closeOnSelect]="item.closeOnSelect" [custom]="custom()"></div>
         }
         @case ('submenu') {
           <ng-container uiMenuSub>
@@ -63,7 +63,7 @@ type ItemTemplate = TemplateRef<{ $implicit: MenuItemContent }>;
           </ng-container>
         }
         @case ('checkbox') {
-          <div uiMenuCheckboxItem [class]="css.item" [value]="key(item)" [label]="item.label" [disabled]="item.disabled" [checked]="item.checked" [defaultChecked]="item.defaultChecked" [closeOnSelect]="item.closeOnSelect" (checkedChange)="item.onCheckedChange?.($event)">
+          <div uiMenuCheckboxItem [class]="css.item" [value]="key(item)" [label]="item.label" [disabled]="item.disabled" [checked]="item.checked" [defaultChecked]="item.defaultChecked" [closeOnSelect]="item.closeOnSelect" (checkedChange)="item.onChange?.($event)">
             <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: item }" />
             <span [class]="css.end"><span *uiMenuItemIndicator><span [fsMount]="check"></span></span></span>
           </div>

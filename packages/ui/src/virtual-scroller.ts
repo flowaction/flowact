@@ -34,12 +34,12 @@ export interface VirtualScrollerProps<T> {
   /** The row it opens on. */
   initialIndex?: number;
   /** Runs when the last row comes near, for a list that loads as it goes: once, and again after other items came, told by `itemKey`, or the reader went away from the end and back. */
-  onEndReached?: () => void;
+  onReachEnd?: () => void;
   /** The rows in view changed. */
   onRangeChange?: (range: { start: number; end: number }) => void;
   controller?: VirtualController;
 }
-export const VIRTUAL_PROPS = ['items', 'label', 'itemKey', 'estimate', 'gap', 'overscan', 'height', 'initialIndex', 'onEndReached', 'onRangeChange', 'controller'] as const;
+export const VIRTUAL_PROPS = ['items', 'label', 'itemKey', 'estimate', 'gap', 'overscan', 'height', 'initialIndex', 'onReachEnd', 'onRangeChange', 'controller'] as const;
 
 export const VIRTUAL_CLASS = { root: 'fs-virtual', canvas: 'fs-virtual-canvas', row: 'fs-virtual-row' } as const;
 
@@ -137,7 +137,7 @@ export function mountVirtual<T>(root: HTMLElement, first: VirtualScrollerProps<T
     }
     if (range.end === count && reached !== count) {
       reached = count;
-      props.onEndReached?.();
+      props.onReachEnd?.();
     }
   };
   const place = () => {

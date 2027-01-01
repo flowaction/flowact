@@ -27,12 +27,12 @@ export const PromptInput = /* @__PURE__ */ defineComponent({
     attach: Boolean,
     files: Array as PropType<readonly File[]>,
     defaultFiles: Array as PropType<readonly File[]>,
-    accept: String,
+    accept: [String, Array] as PropType<string | readonly string[]>,
     maxFiles: Number,
     maxSize: Number,
     // Not in `emits`, since the field waits for the promise it returns. `@submit` sets it.
     onSubmit: Function as PropType<NonNullable<PromptInputProps['onSubmit']>>,
-    fileState: Function as PropType<NonNullable<PromptInputProps['fileState']>>,
+    fileStatus: Function as PropType<NonNullable<PromptInputProps['fileStatus']>>,
     messages: Object as PropType<Partial<PromptInputMessages>>,
   },
   emits: { 'update:modelValue': (_value: string) => true, 'update:files': (_files: File[]) => true, stop: () => true, reject: (_rejected: readonly RejectedFile[]) => true },
@@ -44,7 +44,7 @@ export const PromptInput = /* @__PURE__ */ defineComponent({
     const sending = shallowRef(false);
     const wait = (on: boolean) => void (sending.value = on);
     const el = elementOf();
-    const read = (): Loose<PromptInputProps> => ({ busy: props.busy, disabled: props.disabled, messages: props.messages, fileState: props.fileState, onSubmit: props.onSubmit, onStop: () => emit('stop') });
+    const read = (): Loose<PromptInputProps> => ({ busy: props.busy, disabled: props.disabled, messages: props.messages, fileStatus: props.fileStatus, onSubmit: props.onSubmit, onStop: () => emit('stop') });
     const fit = () => fitRows(el().querySelector<HTMLElement>('.fs-prompt-text'), given({ minRows: props.minRows, maxRows: props.maxRows }));
     onMounted(() => (adoptPrompt(el()), fit()));
     onUpdated(fit);

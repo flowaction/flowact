@@ -3,7 +3,7 @@
   import { Attachment, AttachmentGroup, Avatar, Bubble, BubbleGroup, BubbleReactions, Button, CodeBlock, CopyButton, Marker, Message, MessageActions, MessageAvatar, MessageContent, MessageFooter, MessageGroup, MessageHeader, MessageName, MessageScroller, MessageStatus, MessageTime, PromptInput, Questionnaire, Shimmer, Trace, TraceStep, TypingIndicator } from '@flowact/ui-svelte';
   import type { QuestionnaireAnswers } from '@flowact/ui';
   import { change } from './ui-basics-setup.ts';
-  import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileState, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
+  import { answered, CHECK_LIST, choiceOnly, CODE, createShort, createTalk, failed, FILES, fileStatus, FRENCH, LOG, LONG, MARKUP, PICTURE, QUESTIONS, SHORT, SHORT_QUESTIONS, slow, START, stepsWhile, TOKENS, went } from './ui-chat-setup.ts';
 
   let talk = $state.raw(START);
   const act = createTalk((next) => (talk = next));
@@ -162,7 +162,7 @@
     }}
   >
     <h2>PromptInput</h2>
-    <PromptInput label="With files" attach accept=".csv,image/*" maxFiles={3} maxSize={5000} defaultFiles={FILES} {fileState} onReject={(files) => change('reject', files.map((one) => one.reasons.join('+')).join())} onSubmit={({ files }) => change('files', String(files.length))} />
+    <PromptInput label="With files" attach accept=".csv,image/*" maxFiles={3} maxSize={5000} defaultFiles={FILES} {fileStatus} onReject={(files) => change('reject', files.map((one) => one.reasons.join('+')).join())} onSubmit={({ files }) => change('files', String(files.length))} />
     <PromptInput label="Note" name="note" submitOn="mod+enter" minRows={3} maxRows={5} value={draft} onChange={(next) => (draft = next)} messages={FRENCH} onSubmit={({ text }) => change('note', text)}>
       <Button size="sm" variant="ghost" onPress={() => (draft = 'A draft')}>Use a draft</Button>
     </PromptInput>

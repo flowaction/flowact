@@ -55,14 +55,14 @@
       label={item.label}
       bind:checked={() => item.checked as boolean, () => {}}
       {...{ disabled: item.disabled, defaultChecked: item.defaultChecked, closeOnSelect: item.closeOnSelect } as object}
-      onCheckedChange={(next: boolean) => item.onCheckedChange?.(next)}
+      onCheckedChange={(next: boolean) => item.onChange?.(next)}
     >
       {@render row(item)}{@render checked()}
     </MenuCheckboxItem>
   {:else if item.type === 'radio'}
     <MenuRadioGroup class={CLASS.group} bind:value={() => item.value as string, () => {}} {...{ defaultValue: item.defaultValue } as object} onValueChange={(next: string) => item.onChange?.(next)}>
       {#if item.label !== undefined}<MenuGroupLabel class={CLASS.groupLabel}>{item.label}</MenuGroupLabel>{/if}
-      {#each item.options as option (option.value)}
+      {#each item.items as option (option.value)}
         <MenuRadioItem class={CLASS.item} value={option.value} label={option.label} {...{ disabled: option.disabled, closeOnSelect: item.closeOnSelect } as object}>
           {@render row(option)}{@render checked()}
         </MenuRadioItem>

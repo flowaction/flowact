@@ -27,8 +27,8 @@ export function Toggle({ pressed, defaultPressed, onChange, variant, size, label
   );
 }
 
-export function ToggleGroup({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, spacing, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<'div', ToggleGroupProps>, 'children'>) {
-  const look = { label, ...(variant && { variant }), ...(size && { size }), ...(spacing && { spacing }), iconOnly: iconOnly === true };
+export function ToggleGroup({ items, label, value, defaultValue, onChange, multiple, emptiable, orientation, gap, variant, size, iconOnly, className, ref, ...rest }: ToggleGroupProps<ReactNode> & Omit<Native<'div', ToggleGroupProps>, 'children'>) {
+  const look = { label, ...(variant && { variant }), ...(size && { size }), ...(gap && { gap }), iconOnly: iconOnly === true };
   const cls = toggleGroupClass(look);
   return (
     <ToggleGroupRoot

@@ -9,6 +9,24 @@ import type { Attrs, Loose } from './types.ts';
 export type AttachmentState = 'idle' | 'uploading' | 'processing' | 'done' | 'error';
 export type AttachmentSize = 'xs' | 'sm' | 'md';
 
+/** What the app knows of a file it is sending. */
+export interface FileStatus {
+  /** `uploading` unless said, once there is a `progress`. */
+  readonly state?: AttachmentState;
+  /** 0 to 100, or null while the end is unknown. */
+  readonly progress?: number | null;
+  /** What stands beside or under the name, such as why it failed. */
+  readonly detail?: string;
+}
+export const fileStateOf = (status: FileStatus | undefined): AttachmentState | undefined => status?.state ?? (status?.progress === undefined ? undefined : 'uploading');
+
+/** Why a file was left out. Any other text is what the app's own check said. */
+export type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
+export interface RejectedFile {
+  readonly file: File;
+  readonly reasons: readonly FileRejectionReason[];
+}
+
 /** Every word an attachment puts on screen or into the accessibility tree by itself. */
 export interface AttachmentMessages {
   /** `percent` is there once `progress` is. */

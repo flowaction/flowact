@@ -94,9 +94,9 @@ const GROUP_CSS =
 
 const BADGE_LOOKS = /* @__PURE__ */ (() =>
   'a.fs-badge{text-decoration:none}a.fs-badge:hover{text-decoration:underline}.fs-badge[data-size="sm"]{height:18px;padding-inline:5px;font-size:11px}' +
-  (['success', 'warning', 'danger', 'info'] as const).map((t) => `.fs-badge[data-tone="${t}"][data-look="outline"]{color:var(--fs-on-${t}-subtle);box-shadow:inset 0 0 0 1px var(--fs-${t})}`).join('') +
-  '.fs-badge[data-tone="primary"][data-look="outline"]{color:var(--fs-accent);box-shadow:inset 0 0 0 1px var(--fs-primary)}.fs-badge[data-look="outline"]:not([data-tone]){box-shadow:inset 0 0 0 1px var(--fs-border-strong)}.fs-badge[data-look="outline"]{background:transparent}' +
-  '.fs-badge[data-tone="danger"][data-look="solid"]{background:var(--fs-danger);color:var(--fs-on-danger)}.fs-badge[data-look="solid"]:is([data-tone="success"],[data-tone="warning"],[data-tone="info"]){background:color-mix(in oklab,var(--_t) 60%,#000);color:#fff}')();
+  (['success', 'warning', 'danger', 'info'] as const).map((t) => `.fs-badge[data-tone="${t}"][data-variant="outline"]{color:var(--fs-on-${t}-subtle);box-shadow:inset 0 0 0 1px var(--fs-${t})}`).join('') +
+  '.fs-badge[data-tone="primary"][data-variant="outline"]{color:var(--fs-accent);box-shadow:inset 0 0 0 1px var(--fs-primary)}.fs-badge[data-variant="outline"]:not([data-tone]){box-shadow:inset 0 0 0 1px var(--fs-border-strong)}.fs-badge[data-variant="outline"]{background:transparent}' +
+  '.fs-badge[data-tone="danger"][data-variant="solid"]{background:var(--fs-danger);color:var(--fs-on-danger)}.fs-badge[data-variant="solid"]:is([data-tone="success"],[data-tone="warning"],[data-tone="info"]){background:color-mix(in oklab,var(--_t) 60%,#000);color:#fff}')();
 
 const CARD_CSS =
   '.fs-card{overflow:clip}.fs-card[data-size="sm"]{--fs-card-pad:12px}.fs-card > .fs-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:0}.fs-card > .fs-card-body:first-child{padding-block-start:var(--fs-card-pad)}.fs-card-head > *{grid-column:1}.fs-card-head > .fs-card-action{grid-column:2;grid-row:1 / span 2}.fs-card-title{margin:0}.fs-card-desc{margin-block-end:0}.fs-card-media{display:block;width:100%;object-fit:cover}' +
@@ -225,7 +225,7 @@ export const ContainerPart = /* @__PURE__ */ part<{ size?: 'sm' | 'md' | 'lg' | 
 export const AspectRatioPart = /* @__PURE__ */ part<{ ratio?: '1/1' | '4/3' | '3/4' | '16/9' | '21/9' }>()('div', 'fs-ratio', { data: ['ratio'], css: [LAYOUT_CSS] });
 
 // Content
-export const BadgePart = /* @__PURE__ */ part<{ tone?: Tone; look?: 'solid' | 'soft' | 'outline'; size?: 'sm' | 'md' }>()('span', 'fs-badge', { data: ['tone', 'look', 'size'], css: [BADGE_CSS, BADGE_LOOKS] });
+export const BadgePart = /* @__PURE__ */ part<{ tone?: Tone; variant?: 'solid' | 'soft' | 'outline'; size?: 'sm' | 'md' }>()('span', 'fs-badge', { data: ['tone', 'variant', 'size'], css: [BADGE_CSS, BADGE_LOOKS] });
 export const CardPart = /* @__PURE__ */ part<{ size?: 'sm' | 'md' }>()('div', 'fs-card', { data: ['size'], css: [SURFACE_CSS, CARD_CSS] });
 export const CardHeaderPart = /* @__PURE__ */ part()('div', 'fs-card-head', card);
 export const CardTitlePart = /* @__PURE__ */ part()('h3', 'fs-card-title', card);
@@ -282,7 +282,7 @@ export const BreadcrumbItemPart = /* @__PURE__ */ part()('li', 'fs-crumb', { css
 /** Stacks fields, and is what their `responsive` orientation measures. */
 export const FieldGroupPart = /* @__PURE__ */ part()('div', 'fs-field-group', { css: [FORM_FIELD_CSS] });
 /** Text, an icon or buttons beside the input of an InputGroup. `block` gives it a row of its own, above or below. */
-export const InputGroupAddonPart = /* @__PURE__ */ part<{ block?: boolean; look?: 'plain' | 'solid' }>()('span', 'fs-input-addon', { data: ['block', 'look'], css: [INPUT_GROUP_CSS] });
+export const InputGroupAddonPart = /* @__PURE__ */ part<{ block?: boolean; variant?: 'plain' | 'solid' }>()('span', 'fs-input-addon', { data: ['block', 'variant'], css: [INPUT_GROUP_CSS] });
 
 // Rows of content
 /** A list of items. Each child is an `li` that holds an `Item`. `divided` draws one box with a line between them. */

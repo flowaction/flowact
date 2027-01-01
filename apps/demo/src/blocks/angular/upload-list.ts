@@ -16,9 +16,9 @@ const SAMPLE = [
       <fs-file-upload
         multiple
         [maxSize]="5_000_000"
-        hint="Up to 5 MB each"
+        description="Up to 5 MB each"
         [(value)]="files"
-        [statusOf]="statusOf()"
+        [fileStatus]="fileStatus()"
         [aria]="{ 'aria-label': 'Papers' }"
       />
       <div fsStack direction="row" [gap]="2" align="center" wrap>
@@ -48,15 +48,15 @@ export class UploadList {
         !this.failed().includes(file.name) && (this.sent()[file.name] ?? 0) < 100
     )
   );
-  protected readonly statusOf = computed(() => {
+  protected readonly fileStatus = computed(() => {
     const lost = new Set(this.failed());
     const parts = new Map(Object.entries(this.sent()));
     return ({ name }: File): FileStatus =>
       lost.has(name)
-        ? { error: 'The connection was lost' }
+        ? { state: 'error', detail: 'The connection was lost' }
         : (parts.get(name) ?? 0) < 100
           ? { progress: parts.get(name) ?? 0 }
-          : { done: true };
+          : { state: 'done' };
   });
   protected readonly broken = computed(() =>
     this.files().filter(({ name }) => this.failed().includes(name))

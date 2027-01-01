@@ -26,7 +26,7 @@ export class VirtualScroller<T> {
   readonly height = input<number>();
   readonly initialIndex = input<number>();
   readonly controller = input<VirtualController>();
-  readonly endReached = output<void>();
+  readonly reachEnd = output<void>();
   readonly rangeChange = output<{ start: number; end: number }>();
   protected readonly template = contentChild.required<TemplateRef<{ $implicit: T; index: number }>>(TemplateRef);
   protected readonly css: Readonly<Record<string, string>> = VIRTUAL_CLASS;
@@ -44,7 +44,7 @@ export class VirtualScroller<T> {
       items: this.items(),
       label: this.label(),
       ...given({ itemKey: this.itemKey(), estimate: this.estimate(), gap: this.gap(), overscan: this.overscan(), height: this.height(), initialIndex: this.initialIndex(), controller: this.controller() }),
-      onEndReached: () => this.endReached.emit(),
+      onReachEnd: () => this.reachEnd.emit(),
       onRangeChange: (range) => this.rangeChange.emit(range),
     });
     // The mount asks for rows too. It runs here, after `shown` is read, so those rows are placed once they are drawn.

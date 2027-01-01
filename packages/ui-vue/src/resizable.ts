@@ -20,7 +20,7 @@ export const Resizable = /* @__PURE__ */ defineComponent({
     largeStep: Number,
     autoSaveId: String,
   },
-  emits: { 'update:sizes': (_sizes: number[]) => true, sizesCommit: (_sizes: number[]) => true },
+  emits: { 'update:sizes': (_sizes: number[]) => true, sizesChangeEnd: (_sizes: number[]) => true },
   setup(props, { slots, emit }) {
     useStyle(RESIZABLE_STYLE);
     return () =>
@@ -36,7 +36,7 @@ export const Resizable = /* @__PURE__ */ defineComponent({
           largeStep: props.largeStep,
           autoSaveId: props.autoSaveId,
           'onUpdate:layout': (next: number[]) => emit('update:sizes', next),
-          onLayoutCommit: (next: number[]) => emit('sizesCommit', next),
+          onLayoutCommit: (next: number[]) => emit('sizesChangeEnd', next),
         },
         () => slots['default']?.(),
       );

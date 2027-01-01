@@ -17,7 +17,7 @@
   {...toastSide(position)}
   maxVisible={limit}
   {expanded}
-  {...(shortcut !== undefined ? { shortcut } : {})}
+  {...(shortcut !== undefined ? { shortcut: shortcut || null } : {})}
   pendingAnnouncement={texts.pending}
 >
   {#snippet children(item)}

@@ -10,9 +10,9 @@ import { useAdopt } from './part.tsx';
 type Native<P> = Omit<ComponentPropsWithRef<'div'>, keyof P> & { [data: `data-${string}`]: unknown };
 
 /** Panels a person resizes: `ResizablePanel`, `ResizableHandle`, `ResizablePanel`. It fills its box. */
-export function Resizable({ sizes, defaultSizes, onSizesChange, onSizesCommit, orientation, disabled, step, largeStep, autoSaveId, className, ref, ...rest }: ResizableProps & Native<ResizableProps>) {
+export function Resizable({ sizes, defaultSizes, onSizesChange, onSizesChangeEnd, orientation, disabled, step, largeStep, autoSaveId, className, ref, ...rest }: ResizableProps & Native<ResizableProps>) {
   const root = { layout: sizes, defaultLayout: defaultSizes, orientation, disabled, step, largeStep, autoSaveId };
-  return <Root {...(rest as object)} {...(root as object)} onLayoutChange={(next) => onSizesChange?.(next)} onLayoutCommit={(next) => onSizesCommit?.(next)} className={classes(CLASS.root, className)} ref={useAdopt(RESIZABLE_STYLE, ref as never)} />;
+  return <Root {...(rest as object)} {...(root as object)} onLayoutChange={(next) => onSizesChange?.(next)} onLayoutCommit={(next) => onSizesChangeEnd?.(next)} className={classes(CLASS.root, className)} ref={useAdopt(RESIZABLE_STYLE, ref as never)} />;
 }
 
 export const ResizablePanel = ({ className, ...rest }: ResizablePanelProps & Native<ResizablePanelProps>) => <Panel {...(rest as object)} className={classes(CLASS.panel, className)} />;

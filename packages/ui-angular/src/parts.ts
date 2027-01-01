@@ -180,11 +180,11 @@ export class AspectRatio {
 @Directive({ selector: '[fsBadge]' })
 export class Badge {
   readonly tone = input<PartProps<typeof BadgePart>['tone']>();
-  readonly look = input<PartProps<typeof BadgePart>['look']>();
+  readonly variant = input<PartProps<typeof BadgePart>['variant']>();
   readonly size = input<PartProps<typeof BadgePart>['size']>();
 
   constructor() {
-    drawPart<PartProps<typeof BadgePart>>(BadgePart, () => given({ tone: this.tone(), look: this.look(), size: this.size() }));
+    drawPart<PartProps<typeof BadgePart>>(BadgePart, () => given({ tone: this.tone(), variant: this.variant(), size: this.size() }));
   }
 }
 
@@ -455,10 +455,10 @@ export class FieldGroup {
 @Directive({ selector: '[fsInputGroupAddon]' })
 export class InputGroupAddon {
   readonly block = input<boolean | undefined, boolean | '' | undefined>(undefined, { transform: (value) => (value === undefined ? undefined : flag(value)) });
-  readonly look = input<PartProps<typeof InputGroupAddonPart>['look']>();
+  readonly variant = input<PartProps<typeof InputGroupAddonPart>['variant']>();
 
   constructor() {
-    drawPart<PartProps<typeof InputGroupAddonPart>>(InputGroupAddonPart, () => given({ block: this.block(), look: this.look() }));
+    drawPart<PartProps<typeof InputGroupAddonPart>>(InputGroupAddonPart, () => given({ block: this.block(), variant: this.variant() }));
   }
 }
 

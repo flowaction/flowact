@@ -9,7 +9,7 @@
   import { given } from './given.ts';
 
   // Children are controls of the app, in the row of the send button. The class goes to the box, the rest to the text field.
-  let { label, value = $bindable(), defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files = $bindable(), defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileState, messages, class: extra, children, ...rest }: PromptInputProps & { children?: Snippet; class?: string } & Omit<HTMLTextareaAttributes, 'value' | 'class' | 'children' | 'rows'> = $props();
+  let { label, value = $bindable(), defaultValue, onChange, onSubmit, busy, onStop, submitOn, placeholder, name, disabled, minRows, maxRows, attach, files = $bindable(), defaultFiles, onFilesChange, accept, maxFiles, maxSize, onReject, fileStatus, messages, class: extra, children, ...rest }: PromptInputProps & { children?: Snippet; class?: string } & Omit<HTMLTextareaAttributes, 'value' | 'class' | 'children' | 'rows'> = $props();
   const text = createInputController();
   const picked = createFileInputController();
   let typed = $state.raw(untrack(() => defaultValue ?? ''));
@@ -17,7 +17,7 @@
   let sending = $state(false);
   const wait = (on: boolean) => void (sending = on);
   const words = $derived(promptWords(messages));
-  const own = $derived({ busy, disabled, onSubmit, onStop, messages, fileState });
+  const own = $derived({ busy, disabled, onSubmit, onStop, messages, fileStatus });
   const send = $derived(promptSend(own, promptBlocked(own, value ?? typed, files ?? held, sending)));
 </script>
 

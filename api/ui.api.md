@@ -596,14 +596,12 @@ export interface FieldSetProps {
 
 export type FieldSize = 'sm' | 'md' | 'lg';
 
-export type FileRefusal = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
-
-export type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files';
+export type FileRejectionReason = 'file-type' | 'file-too-large' | 'file-too-small' | 'too-many-files' | 'duplicate-file' | (string & {});
 
 export interface FileStatus {
+    readonly state?: AttachmentState;
     readonly progress?: number | null;
-    readonly error?: string;
-    readonly done?: boolean;
+    readonly detail?: string;
 }
 
 export interface FileUploadMessages {
@@ -612,7 +610,9 @@ export interface FileUploadMessages {
     files: string;
     remove: (name: string) => string;
     progress: (name: string) => string;
+    processing: string;
     done: string;
+    error: string;
     size: (bytes: number) => string;
     wrongType: (accept: string) => string;
     tooLarge: (max: string) => string;
@@ -637,8 +637,8 @@ export interface FileUploadProps {
     variant?: 'dropzone' | 'button';
     list?: boolean;
     preview?: boolean;
-    statusOf?: (file: File) => FileStatus | undefined;
-    hint?: string;
+    fileStatus?: (file: File) => FileStatus | undefined;
+    description?: string;
     name?: string;
     form?: string;
     required?: boolean;
@@ -696,7 +696,7 @@ export interface IndicatorProps {
     showZero?: boolean;
     tone?: Tone;
     size?: 'sm' | 'md';
-    placement?: 'top-end' | 'top-start' | 'bottom-end' | 'bottom-start';
+    position?: 'top-end' | 'top-start' | 'bottom-end' | 'bottom-start';
     shape?: 'square' | 'circle';
     visible?: boolean;
 }
@@ -785,7 +785,7 @@ export interface MenuCheckboxEntry extends MenuItemContent {
     value?: string;
     checked?: boolean;
     defaultChecked?: boolean;
-    onCheckedChange?: (checked: boolean) => void;
+    onChange?: (checked: boolean) => void;
     closeOnSelect?: boolean;
 }
 
@@ -816,7 +816,7 @@ export interface MenuRadioEntry {
     value?: string | null;
     defaultValue?: string;
     onChange?: (value: string) => void;
-    options: readonly MenuRadioOption[];
+    items: readonly MenuRadioOption[];
     closeOnSelect?: boolean;
 }
 
@@ -1139,11 +1139,11 @@ export interface PromptInputProps {
     files?: readonly File[];
     defaultFiles?: readonly File[];
     onFilesChange?: (files: File[]) => void;
-    accept?: string;
+    accept?: string | readonly string[];
     maxFiles?: number;
     maxSize?: number;
     onReject?: (rejected: readonly RejectedFile[]) => void;
-    fileState?: (file: File) => Pick<AttachmentProps, 'state' | 'progress' | 'detail'> | undefined;
+    fileStatus?: (file: File) => FileStatus | undefined;
     messages?: Partial<PromptInputMessages>;
 }
 
@@ -1235,14 +1235,9 @@ export interface RatingProps {
     messages?: Partial<RatingMessages>;
 }
 
-export interface RefusedFile {
-    readonly file: File;
-    readonly reasons: readonly FileRefusal[];
-}
-
 export interface RejectedFile {
     readonly file: File;
-    readonly reasons: readonly (FileRejectionReason | (string & {}))[];
+    readonly reasons: readonly FileRejectionReason[];
 }
 
 export interface ResizableHandleProps {
@@ -1265,7 +1260,7 @@ export interface ResizableProps {
     sizes?: readonly number[];
     defaultSizes?: readonly number[];
     onSizesChange?: (sizes: number[]) => void;
-    onSizesCommit?: (sizes: number[]) => void;
+    onSizesChangeEnd?: (sizes: number[]) => void;
     disabled?: boolean;
     step?: number;
     largeStep?: number;
@@ -1619,7 +1614,7 @@ export interface TagProps<Icon = string> {
     label: string;
     icon?: Icon;
     tone?: Tone;
-    look?: 'solid' | 'soft' | 'outline';
+    variant?: 'solid' | 'soft' | 'outline';
     size?: 'sm' | 'md' | 'lg';
     removable?: boolean;
     onRemove?: () => void;
@@ -1740,7 +1735,7 @@ export interface ToasterProps {
     position?: ToastPosition;
     limit?: number;
     expanded?: boolean;
-    shortcut?: string | null;
+    shortcut?: string | false;
     messages?: Partial<ToastMessages>;
 }
 
@@ -1753,7 +1748,7 @@ export interface ToggleGroupProps<Icon = string> {
     multiple?: boolean;
     emptiable?: boolean;
     orientation?: 'horizontal' | 'vertical';
-    spacing?: 0 | 1 | 2 | 3 | 4;
+    gap?: 0 | 1 | 2 | 3 | 4;
     variant?: ToggleVariant | 'segmented';
     size?: ToggleSize;
     disabled?: boolean;
@@ -1922,7 +1917,7 @@ export interface VirtualScrollerProps<T> {
     overscan?: number;
     height?: number;
     initialIndex?: number;
-    onEndReached?: () => void;
+    onReachEnd?: () => void;
     onRangeChange?: (range: {
         start: number;
         end: number;

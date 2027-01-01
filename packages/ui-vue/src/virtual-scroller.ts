@@ -17,7 +17,7 @@ export const VirtualScroller = /* @__PURE__ */ defineComponent({
     initialIndex: Number,
     controller: Object as PropType<VirtualController>,
   },
-  emits: { endReached: () => true, rangeChange: (_range: { start: number; end: number }) => true },
+  emits: { reachEnd: () => true, rangeChange: (_range: { start: number; end: number }) => true },
   slots: Object as MaybeSlots<{ default: { item: any; index: number } }>,
   setup(props, { slots, emit }) {
     const root = ref<HTMLElement>();
@@ -26,7 +26,7 @@ export const VirtualScroller = /* @__PURE__ */ defineComponent({
     const state = () =>
       ({
         ...Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)),
-        onEndReached: () => emit('endReached'),
+        onReachEnd: () => emit('reachEnd'),
         onRangeChange: (range) => emit('rangeChange', range),
       }) as VirtualScrollerProps<unknown>;
     onMounted(() => (handle = mountVirtual(root.value as HTMLElement, state(), (next) => (rows.value = next))));

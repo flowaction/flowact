@@ -34,15 +34,15 @@ watchEffect(
   },
   { flush: 'post' }
 );
-const statusOf = computed(() => {
+const fileStatus = computed(() => {
   const lost = new Set(failed.value);
   const parts = new Map(Object.entries(sent.value));
   return ({ name }: File): FileStatus =>
     lost.has(name)
-      ? { error: 'The connection was lost' }
+      ? { state: 'error', detail: 'The connection was lost' }
       : (parts.get(name) ?? 0) < 100
         ? { progress: parts.get(name) ?? 0 }
-        : { done: true };
+        : { state: 'done' };
 });
 const broken = computed(() =>
   files.value.filter(({ name }) => failed.value.includes(name))
@@ -58,9 +58,9 @@ const onPress = () => {
       aria-label="Papers"
       multiple
       :max-size="5_000_000"
-      hint="Up to 5 MB each"
+      description="Up to 5 MB each"
       v-model="files"
-      :status-of="statusOf"
+      :file-status="fileStatus"
     />
     <Stack direction="row" :gap="2" align="center" wrap>
       <Text v-if="files.length" tone="muted" size="sm" role="status">

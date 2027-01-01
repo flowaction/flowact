@@ -18,7 +18,7 @@ export class Tag {
   readonly label = input.required<string>();
   readonly icon = input<IconSource>();
   readonly tone = input<Tone>();
-  readonly look = input<'solid' | 'soft' | 'outline'>();
+  readonly variant = input<'solid' | 'soft' | 'outline'>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly removable = input(false, { transform: booleanAttribute });
   readonly selectable = input(false, { transform: booleanAttribute });
@@ -30,7 +30,7 @@ export class Tag {
   readonly remove = output<void>();
   readonly selectedChange = output<boolean>();
   protected readonly css = computed(() => tagClass(this.disabled()));
-  protected readonly attrs = computed(() => tagAttrs(given({ tone: this.tone(), look: this.look(), size: this.size() })));
+  protected readonly attrs = computed(() => tagAttrs(given({ tone: this.tone(), variant: this.variant(), size: this.size() })));
   protected readonly name = computed(() => removeName(this.label(), this.messages()));
   protected readonly check: (el: Element) => void = mountCheck;
   protected readonly cross: (el: Element) => void = mountClose;

@@ -14,7 +14,7 @@ export interface TagProps<Icon = string> {
   /** SVG path data on a 24 x 24 box, or trusted SVG markup, and in each framework package also what it draws with. */
   icon?: Icon;
   tone?: Tone;
-  look?: 'solid' | 'soft' | 'outline';
+  variant?: 'solid' | 'soft' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   /** Adds a button that asks the app to take the tag away. Delete and Backspace on the tag do the same. */
   removable?: boolean;
@@ -42,7 +42,7 @@ const OWN_CSS =
 export const TAG_STYLE: readonly string[] = [BADGE_CSS, ...BadgePart.css, ...IconPart.css, OWN_CSS];
 
 export const tagClass = (disabled: boolean | undefined): string => (disabled ? 'fs-badge fs-tag is-disabled' : 'fs-badge fs-tag');
-export const tagAttrs = (props: Pick<TagProps, 'tone' | 'look' | 'size'>): Attrs => ({ 'data-tone': props.tone, 'data-look': props.look, 'data-size': props.size === 'md' ? undefined : props.size });
+export const tagAttrs = (props: Pick<TagProps, 'tone' | 'variant' | 'size'>): Attrs => ({ 'data-tone': props.tone, 'data-variant': props.variant, 'data-size': props.size === 'md' ? undefined : props.size });
 export const removeName = (label: string, messages: Partial<TagMessages> | undefined): string => (messages?.remove ?? TAG_MESSAGES.remove)(label);
 
 const CROSS = '.fs-tag-x:enabled';

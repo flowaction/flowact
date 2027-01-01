@@ -16,7 +16,7 @@ export default function ProfileSettings() {
   return (
     <Columns columns={{ base: 1, md: 5 }} gap={5}>
       <Column span={{ base: 1, md: 3 }}><Form onSubmit={() => setSaved(me)}><Stack gap={4}>
-        <FileUpload aria-label="Your picture" accept="image/*" maxSize={2_000_000} variant="button" list={false} hint="Up to 2 MB" onChange={(files) => pick(files.at(-1))} />
+        <FileUpload aria-label="Your picture" accept="image/*" maxSize={2_000_000} variant="button" list={false} description="Up to 2 MB" onChange={(files) => pick(files.at(-1))} />
         <Field label="Name" required><Input autoComplete="name" value={me.name} onChange={(name) => setMe({ ...me, name })} /></Field>
         <Field label="What you do"><Input value={me.role} onChange={(role) => setMe({ ...me, role })} /></Field>
         <Field label="A few words"><Textarea rows={2} maxLength={80} value={me.about} onChange={(about) => setMe({ ...me, about })} /></Field>

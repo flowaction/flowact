@@ -44,9 +44,9 @@
       <InputGroupAddon>.00</InputGroupAddon>
     </InputGroup>
     <InputGroup size="lg">
-      <InputGroupAddon look="solid">https://</InputGroupAddon>
+      <InputGroupAddon variant="solid">https://</InputGroupAddon>
       <Input aria-label="Site" placeholder={shown ? 'example or sample' : 'example'} />
-      <InputGroupAddon look="solid">.com</InputGroupAddon>
+      <InputGroupAddon variant="solid">.com</InputGroupAddon>
     </InputGroup>
     <InputGroup size="sm">
       <InputGroupAddon><svg class="fs-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_SEARCH} /></svg></InputGroupAddon>
