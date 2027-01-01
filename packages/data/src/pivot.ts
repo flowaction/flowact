@@ -26,11 +26,14 @@ export interface PivotQuery<R> {
   readonly maxCells?: number;
 }
 
-/** A member of a level: a value, a date cell, or a date outside every cell, empty, or unreadable. */
+/**
+ * A member of a level: a value, a date cell, or a date outside every cell, empty, or unreadable. `others` stands for the
+ * members a level with `PivotKeep` leaves out, and comes last.
+ */
 export type PivotMember =
   | { readonly kind: 'value'; readonly value: Scalar }
   | ({ readonly kind: 'bucket' } & WallRange)
-  | { readonly kind: 'outside' | 'empty' | 'unreadable' };
+  | { readonly kind: 'outside' | 'empty' | 'unreadable' | 'others' };
 
 export interface PivotCell {
   /** Records in the cell. */
@@ -63,10 +66,12 @@ const DAY = 86_400_000;
 /** After the date cells, in this order. */
 const SPECIAL = ['outside', 'empty', 'unreadable'] as const;
 
+/** The key of the member that stands for those left out. No value is equal to it. */
+export const OTHERS = Symbol('others');
 /** A member's key in its level: the value of a value level, the cell start or the special kind of a date level. */
-type Key = Scalar;
+export type Key = Scalar | typeof OTHERS;
 
-interface Level<R> {
+export interface Level<R> {
   readonly key: (record: R) => Key;
   readonly member: (key: Key) => PivotMember;
   /** Members under every parent line, with records or not, in order. */
@@ -76,7 +81,7 @@ interface Level<R> {
   readonly compare: (a: Key, b: Key) => number;
 }
 
-interface Axis<R> {
+export interface Axis<R> {
   readonly levels: readonly Level<R>[];
   /** tail[d]: lines in a subtree at depth d without records, capped at maxCells + 1. tail[0] is the axis's fixed lines. */
   readonly tail: readonly number[];
@@ -92,7 +97,7 @@ function levelOf<R>(level: PivotLevel<R>, limit: number): Level<R> {
     const fixed = level.order ?? [];
     const listed = new Set(fixed);
     if (listed.size < fixed.length) throw new RangeError('pivot level order lists a value twice');
-    return { key: level.value, member: (value) => ({ kind: 'value', value }), fixed, isFixed: (k) => listed.has(k), compare: orderBy(level.compare) };
+    return { key: level.value, member: (value) => ({ kind: 'value', value: value as Scalar }), fixed, isFixed: (k) => listed.has(k as Scalar), compare: orderBy(level.compare) as Level<R>['compare'] };
   }
   const { time, by } = level;
   /** Number keys are cell starts; `endOf` gives the end. String keys are the special kinds. */
@@ -150,21 +155,22 @@ function levelOf<R>(level: PivotLevel<R>, limit: number): Level<R> {
   );
 }
 
-function axisOf<R>(levels: readonly PivotLevel<R>[], maxCells: number): Axis<R> {
-  const ls = levels.map((l) => levelOf(l, maxCells + 1));
+function axisOf<L extends PivotLevel<R>, R>(levels: readonly L[], maxCells: number, as: (level: Level<R>, given: L) => Level<R>): Axis<R> {
+  const ls = levels.map((l) => as(levelOf(l, maxCells + 1), l));
   const tail = [1];
   for (let d = ls.length - 1; d >= 0; d--) tail.unshift(Math.min(1 + ls[d]!.fixed.length * tail[0]!, maxCells + 1));
   return { levels: ls, tail };
 }
 
-function compile<R>(query: PivotQuery<R>) {
+/** Checks the query. `as` gives each level another form. Not public. */
+export function compile<R, L extends PivotLevel<R> = PivotLevel<R>>(query: PivotQuery<R> & { readonly rows: readonly L[]; readonly columns: readonly L[] }, as: (level: Level<R>, given: L) => Level<R> = (level) => level) {
   const maxCells = query.maxCells ?? 1_000_000;
   // A safe integer keeps the cap maxCells + 1 exact.
   if (!Number.isSafeInteger(maxCells) || maxCells < 1) throw new RangeError(`maxCells must be a positive safe integer: ${maxCells}`);
   const values = query.values ?? [];
   if (new Set(values.map((v) => v.key)).size < values.length) throw new RangeError('pivot values repeat a key');
-  const rows = axisOf(query.rows, maxCells);
-  const columns = axisOf(query.columns, maxCells);
+  const rows = axisOf(query.rows, maxCells, as);
+  const columns = axisOf(query.columns, maxCells, as);
   return { maxCells, values, rows, columns, fixedCells: rows.tail[0]! * columns.tail[0]! };
 }
 
@@ -184,12 +190,12 @@ interface Node<R> {
 
 const node = <R>(): Node<R> => ({ children: new Map(), cells: new Map() });
 
-/** The record's node at each depth, the root first. */
-function pathOf<R>(root: Node<R>, levels: readonly Level<R>[], record: R): Node<R>[] {
+/** The record's node at each depth, the root first, by the given keys instead of the levels' own when there are some. */
+function pathOf<R>(root: Node<R>, levels: readonly Level<R>[], record: R, keys: readonly Key[] | undefined): Node<R>[] {
   const out = [root];
   let n = root;
-  for (const level of levels) {
-    const k = level.key(record);
+  for (let d = 0; d < (keys ?? levels).length; d++) {
+    const k = keys ? keys[d]! : levels[d]!.key(record);
     let c = n.children.get(k);
     if (!c) n.children.set(k, (c = node()));
     out.push((n = c));
@@ -238,13 +244,23 @@ function linesOf<R>(root: Node<R>, levels: readonly Level<R>[]): Line<R>[] {
  * with records. Throws RangeError for a bad setting and PivotSizeError over `maxCells`, both before any cell is made.
  */
 export function derivePivot<R>(records: Iterable<R>, query: PivotQuery<R>): PivotResult {
-  const { maxCells, values, rows, columns, fixedCells } = compile(query);
+  return deriveCells(records, compile(query));
+}
+
+/** The keys of each record on an axis, in input order: fewer than the levels for one no member there holds, null for one left out of the pivot. */
+export type Paths = readonly (readonly Key[] | null)[] | undefined;
+
+/** The pivot of a compiled query. Not public. */
+export function deriveCells<R>(records: Iterable<R>, { maxCells, values, rows, columns, fixedCells }: ReturnType<typeof compile<R>>, rowKeys?: Paths, colKeys?: Paths): PivotResult {
   if (fixedCells > maxCells) throw new PivotSizeError(maxCells);
   const rowRoot = node<R>();
   const colRoot = node<R>();
+  let i = -1;
   for (const r of records) {
-    const rowPath = pathOf(rowRoot, rows.levels, r);
-    const colPath = pathOf(colRoot, columns.levels, r);
+    i++;
+    if (rowKeys?.[i] === null || colKeys?.[i] === null) continue;
+    const rowPath = pathOf(rowRoot, rows.levels, r, rowKeys?.[i] ?? undefined);
+    const colPath = pathOf(colRoot, columns.levels, r, colKeys?.[i] ?? undefined);
     for (const rn of rowPath) {
       for (const cn of colPath) {
         const list = rn.cells.get(cn);

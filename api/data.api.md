@@ -287,13 +287,22 @@ export type PivotFieldLevel = {
     readonly kind: 'value';
     readonly field: string;
     readonly order?: readonly Scalar[];
+    readonly keep?: PivotKeep;
 } | {
     readonly kind: 'date';
     readonly field: string;
     readonly by: BucketBy | (BucketOptions & {
         readonly unit: BucketUnit;
     });
+    readonly keep?: PivotKeep;
 };
+
+export interface PivotKeep {
+    readonly count: number;
+    readonly by?: string;
+    readonly pick?: 'largest' | 'smallest';
+    readonly others?: 'group' | 'hide' | 'drop';
+}
 
 export type PivotLevel<R> = ({
     readonly kind: 'value';
@@ -311,7 +320,7 @@ export type PivotMember = {
 } | ({
     readonly kind: 'bucket';
 } & WallRange) | {
-    readonly kind: 'outside' | 'empty' | 'unreadable';
+    readonly kind: 'outside' | 'empty' | 'unreadable' | 'others';
 };
 
 export interface PivotQuery<R> {
@@ -332,6 +341,9 @@ export interface PivotRequest {
         readonly key: string;
         readonly expression: Expression;
     }[];
+    readonly collapsedColumns?: readonly (readonly (Scalar | readonly [
+        string
+    ])[])[];
     readonly signal: AbortSignal;
 }
 
@@ -348,6 +360,20 @@ export declare class PivotSizeError extends RangeError {
     constructor(maxCells: number);
 }
 
+export interface PivotSupport {
+    readonly keep?: boolean;
+    readonly collapsedColumns?: boolean;
+}
+
+export type PivotTopLevel<R> = PivotLevel<R> & {
+    readonly keep?: PivotKeep;
+};
+
+export interface PivotTopQuery<R> extends PivotQuery<R> {
+    readonly rows: readonly PivotTopLevel<R>[];
+    readonly columns: readonly PivotTopLevel<R>[];
+}
+
 export interface QuerySupport {
     readonly sort: readonly string[];
     readonly maxSort: number;
@@ -357,6 +383,7 @@ export interface QuerySupport {
     readonly group?: GroupSupport;
     readonly tree?: boolean;
     readonly calculated?: CalculatedSupport;
+    readonly pivot?: PivotSupport;
 }
 
 export interface RangeProvider<R> extends Saving<R> {
@@ -586,6 +613,8 @@ export declare function deriveBuckets<R>(records: Iterable<R>, query: BucketQuer
 export declare function derivePivot<R>(records: Iterable<R>, query: PivotQuery<R>): PivotResult;
 
 export declare function deriveRows<R>(source: RowSource<R>, query?: RowQuery<R>): DerivedRows;
+
+export declare function deriveTopPivot<R>(records: Iterable<R>, query: PivotTopQuery<R>): PivotResult;
 
 export declare function historyKey(e: HistoryKeyEvent): 'undo' | 'redo' | null;
 
