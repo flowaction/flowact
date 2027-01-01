@@ -106,7 +106,8 @@ export function createPdf({ el, view, thumbs, src, worker: address, files, page:
   }
   const list = (pages: number) => {
     for (let at = 1; at <= pages; at += 1) {
-      const button = Object.assign(document.createElement('button'), { type: 'button', value: String(at), tabIndex: -1 });
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fs-btn', value: String(at), tabIndex: -1 });
+      button.dataset.variant = 'ghost';
       button.setAttribute('aria-label', `Page ${at}`);
       button.append(document.createElement('canvas'), String(at));
       buttons.push(button);
