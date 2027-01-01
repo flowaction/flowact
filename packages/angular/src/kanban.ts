@@ -8,7 +8,8 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorContext, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type KanbanLane } from '@flowact/kanban';
+import { createKanban, type CardEditorContext, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanOptions, type KanbanLane, type KanbanFirstView } from '@flowact/kanban';
+import { kanbanFirstView } from '@flowact/first-view';
 import {
   ApplicationRef,
   Component,
@@ -29,6 +30,7 @@ import {
   type Type,
 } from '@angular/core';
 import { createChanged, dialogEditor, mountTemplate, liveChanged } from './templates.ts';
+import { writeFirstView } from './first-view.ts';
 import { defined, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 
 /** What an `fsKanbanCard` template gets: the card's record as the implicit `let-record`, and by name. */
@@ -56,6 +58,10 @@ const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `card` gives the text of a card, which only the app knows. At most `rows` cards in a cell, default 50; `nonce` is the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: KanbanFirstView<R> | undefined;
   @Input({ required: true }) store!: Store<R>;
   @Input({ required: true }) column!: KanbanOptions<R>['column'];
   @Input({ required: true }) columns!: readonly KanbanColumn[];
@@ -128,6 +134,7 @@ export class Kanban<R = unknown> implements AfterViewInit, OnChanges, OnDestroy 
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
+    else if (this.firstView) writeFirstView(this.host, kanbanFirstView(defined(this, OPTIONS), this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

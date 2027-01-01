@@ -6,7 +6,7 @@
  */
 import { historyKey, sameValue, type FieldOf, type Id, type Relation, type RelationField, type Scalar, type SortKey, type Store } from '@flowact/data';
 import { onThemeChange, readDensity, type DropQuery, type MenuInfo, type OpenInfo, type ReadOnly, type RowView, type SelectionChange } from '@flowact/dom';
-import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu } from '@flowact/dom/internal';
+import { activeIn, announce as sayIn, placeInOrder, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, rootOf, watchMenu, dropFirstView } from '@flowact/dom/internal';
 import { AmbiguousTimeError, type DateTextOptions, type TimeField, type WallTime } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { access, applyMove, deriveBoard, type Access, type Board, type BoardConfig, type KanbanColumn, type KanbanLane, type MoveRefusal, type WipState } from './board.ts';
@@ -382,6 +382,7 @@ export function createKanban<R>(container: HTMLElement, options: KanbanOptions<R
   ph.setAttribute('aria-label', msgs.dropPosition);
   ph.tabIndex = -1;
   ph.style.height = `${cardHeight}px`;
+  dropFirstView(container);
   container.append(root);
 
   let board: Board<R> = deriveBoard(store, config);

@@ -8,7 +8,9 @@
 -->
 <script lang="ts" generics="R, U = unknown">
   import { createScheduler, type EventEditorContext, type Scheduler as SchedulerEngine } from '@flowact/scheduler';
+  import { schedulerFirstView } from '@flowact/first-view';
   import { getAllContexts, untrack } from 'svelte';
+  import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { dialogEditor } from './grid.ts';
   import { defined, given, keep, live as liveOf } from './options.ts';
@@ -70,4 +72,4 @@
   }
 </script>
 
-<div {@attach attach}></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => schedulerFirstView(defined(props, OPTIONS), props.firstView)} /></div>

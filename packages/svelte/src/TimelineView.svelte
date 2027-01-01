@@ -6,7 +6,9 @@
 -->
 <script lang="ts" generics="R, L = unknown, P = unknown">
   import { createTimelineView, type TimelineView as TimelineEngine } from '@flowact/timeline-view';
+  import { timelineViewFirstView } from '@flowact/first-view';
   import { getAllContexts, untrack } from 'svelte';
+  import FirstView from './FirstView.svelte';
   import { watch } from './Grid.svelte';
   import { defined, given, keep, live as liveOf, picked } from './options.ts';
   import { CREATE, LIVE, OPTIONS, snippetContent, snippetTooltip, UPDATE, type TimelineViewProps } from './timeline-view.ts';
@@ -76,4 +78,4 @@
   }
 </script>
 
-<div {@attach attach}></div>
+<div {@attach attach}><FirstView first={props.firstView} html={() => timelineViewFirstView(defined(props, OPTIONS), props.firstView)} /></div>

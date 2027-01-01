@@ -13,3 +13,4 @@ export type { Tooltip, TooltipAnchor, TooltipHost, TooltipTarget } from './toolt
 export { dropZone } from './drag-in.ts';
 export type { DropZone } from './drag-in.ts';
 export { watchMenu } from './menu.ts';
+export { dropFirstView, firstViewHtml, firstViewRows } from './first-view.ts';

@@ -66,10 +66,10 @@ const COMPONENTS = [
   // -3,023 B: the text cell editors hold no time list and no clock, and the alias table of time zones comes only with a
   // key field or `zoneName`. The four views below lose the same.
   // -1,004 B: the sheet comes with `gridSheet`, less the checks of a pin side and of an old option name, and `scrollToRecord`.
-  ['createGrid', 'grid', 41_265, 72_707],
+  ['createGrid', 'grid', 41_265, 72_755],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
-  ['createPlainGrid', 'grid', 41_265, 59_535],
+  ['createPlainGrid', 'grid', 41_265, 59_593],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -140,7 +140,7 @@ const COMPONENTS = [
   // step or in the task dialog, and the choice of links that stays on the same one.
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
   // +382 B: the same, and a today line that follows the clock.
-  ['createGantt', 'gantt', 84_308, 128_436],
+  ['createGantt', 'gantt', 84_308, 128_497],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -181,7 +181,7 @@ const COMPONENTS = [
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
   // +88 B: the folded resource groups as one state to save and hand back.
   // -21 B: `weekStart` is a number.
-  ['createScheduler', 'scheduler', 57_511, 83_158],
+  ['createScheduler', 'scheduler', 57_511, 83_194],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -200,7 +200,7 @@ const COMPONENTS = [
   // +34 B: `segmentedInput` handed to the date editors.
   // +14 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +92 B: the collapsed columns and lanes as one state to save and hand back, less the event listeners of `on`.
-  ['createKanban', 'kanban', 28_882, 35_867],
+  ['createKanban', 'kanban', 28_882, 35_912],
   // +1,664 B: the same shared description box.
   // +198 B: `itemColor`, `defaultDuration` as a function, and the axis fitted to the shown cells under `hideNonWorking`.
   // +208 B: `filter` and `setFilter`, with the focus and the running move of a record that goes.
@@ -242,7 +242,7 @@ const COMPONENTS = [
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
   // +27 B: the check of an old option name.
-  ['createTimelineView', 'timeline-view', 24_717, 53_666],
+  ['createTimelineView', 'timeline-view', 24_717, 53_716],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of

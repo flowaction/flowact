@@ -52,6 +52,7 @@ export interface GanttExports<R = AnyRecord> {
 }
 
 export interface GanttProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<GanttOptions<R, U>, 'barContent' | 'tooltip'>> {
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly cells?: GridProps<R>['cells'];
     readonly bar?: Snippet<[
         BarContentContext<R>
@@ -109,6 +110,7 @@ export interface GridExports<R = AnyRecord> {
 }
 
 export interface GridProps<R = AnyRecord> extends Props<Omit<GridOptions<R>, 'editors' | 'rowDetail'>> {
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly rowDetail?: Snippet<[
         RowDetailContext<R>
     ]> | undefined;
@@ -136,6 +138,7 @@ export interface KanbanExports<R = AnyRecord> {
 }
 
 export interface KanbanProps<R = AnyRecord> extends Props<Omit<KanbanOptions<R>, 'card' | 'editor'>> {
+    readonly firstView?: KanbanFirstView<R> | undefined;
     readonly card: Snippet<[
         KanbanCardArgs<R>
     ]>;
@@ -195,6 +198,7 @@ export interface SchedulerExports<R = AnyRecord> {
 }
 
 export interface SchedulerProps<R = AnyRecord, U = AnyRecord> extends Props<Omit<SchedulerOptions<R, U>, 'editor' | 'eventContent' | 'tooltip'>> {
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly editor?: Component<{
         record: R;
         occurrence: Occurrence;
@@ -232,6 +236,7 @@ export interface TimelineViewExports<R = AnyRecord> {
 }
 
 export interface TimelineViewProps<R = AnyRecord, L = AnyRecord, P = AnyRecord> extends Props<Omit<TimelineViewOptions<R, L, P>, 'itemContent' | 'tooltip'>> {
+    readonly firstView?: boolean | FirstViewOptions | undefined;
     readonly item?: Snippet<[
         ItemContentContext<R>
     ]> | undefined;

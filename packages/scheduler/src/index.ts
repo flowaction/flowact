@@ -9,6 +9,8 @@ export type { RangeOptions, SchedulerPeriod, SchedulerView } from './nav.ts';
 export { stepDate, viewRange } from './nav.ts';
 export type { CollapsedRows, EventContent, EventContentContext, EventContentFactory, EventRange, EventSurface, RecordGroup, Scheduler, SchedulerCalendars, SchedulerGroups, SchedulerMember, SchedulerOptions, SchedulerResources, SchedulerTooltipContext } from './view.ts';
 export { createScheduler } from './view.ts';
+export { schedulerFirstView } from './first-view.ts';
+export type { FirstViewOptions } from '@flowact/dom';
 export { schedulerSheet } from './sheet.ts';
 export type { SchedulerSceneBox, SchedulerSceneEventContext, SchedulerSceneOptions } from './output.ts';
 export { schedulerScene } from './output.ts';

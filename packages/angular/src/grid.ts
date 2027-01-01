@@ -8,6 +8,7 @@
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
 import type { OpenInfo } from '@flowact/dom';
 import { activeIn } from '@flowact/dom/internal';
+import { gridFirstView } from '@flowact/first-view';
 import {
   createGrid,
   createFilterPanel,
@@ -36,6 +37,7 @@ import {
   type PivotPanelMessages,
   type PivotPanelOptions,
   type RowDetailContext,
+  type FirstViewOptions,
 } from '@flowact/grid';
 import {
   ApplicationRef,
@@ -60,6 +62,7 @@ import {
 } from '@angular/core';
 import { defined, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { createChanged, FOCUSABLE, GridCell, liveChanged, mountComponent, mountTemplate, templateColumns, watchControl } from './templates.ts';
+import { writeFirstView } from './first-view.ts';
 
 export { GridCell, type GridCellContext } from './templates.ts';
 
@@ -152,6 +155,10 @@ const OPTIONS = keysOf(GRID, 'recreate', 'setter').filter((k) => k !== 'columns'
   host: { '[style.display]': "'block'", '[style.height]': "'100%'" },
 })
 export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `true`, or `{ rows, nonce }`: at most `rows` of them, default 50, and the CSP nonce of the table's `<style>`. Default none.
+   */
+  @Input() firstView?: boolean | FirstViewOptions | undefined;
   @Input({ required: true }) source!: GridSource<R>;
   /** Range mode when its provider has `loadRows`. See `GridOptions.connection`. */
   @Input() connection?: Connection<R> | undefined;
@@ -241,6 +248,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
 
   ngAfterViewInit(): void {
     if (this.browser) this.create();
+    else if (this.firstView) writeFirstView(this.host, gridFirstView({ ...defined(this, OPTIONS), columns: this.columns, rowDetail: this.detail }, this.firstView));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -8,8 +8,10 @@
  * `on<Event>` callback props. Cards render through portals into the board's card elements, inside the
  * caller's React tree; an `editor` component renders into the board's editor dialog the same way.
  */
-import { createKanban, type CardEditorFactory, type CardField, type Kanban as KanbanEngine, type KanbanOptions } from '@flowact/kanban';
+import { kanbanFirstView } from '@flowact/first-view';
+import { createKanban, type CardEditorFactory, type CardField, type Kanban as KanbanEngine, type KanbanOptions, type KanbanFirstView } from '@flowact/kanban';
 import { createElement, useImperativeHandle, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { hostContent } from './first-view.ts';
 import { FOCUSABLE } from './grid.tsx';
 import { given, KANBAN, keysOf, live as liveOf, picked } from './options.ts';
 import { useRecreate } from './recreate.ts';
@@ -27,6 +29,10 @@ export interface KanbanProps<R> extends Omit<KanbanOptions<R>, 'card' | 'editor'
   readonly renderCard: (record: R, index: number) => ReactNode;
   /** Replaces the default card editor. Whether it is set is read when the board is created. */
   readonly editor?: ComponentType<KanbanEditorProps<R>>;
+  /**
+   * The rows in the first HTML of a server render, as a table that the view replaces when it starts. `card` gives the text of a card, which only the app knows. At most `rows` cards in a cell, default 50; `nonce` is the CSP nonce of the table's `<style>`. Default none.
+   */
+  readonly firstView?: KanbanFirstView<R> | undefined;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly ref?: Ref<KanbanEngine<R>>;
@@ -66,7 +72,7 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
   const recreate = useRecreate([...CREATE.map((k) => props[k]), ...given(props, LIVE)]);
 
   useLayoutEffect(() => {
-    const { renderCard: _render, editor, className: _c, style: _s, ref: _r, ...options } = latest.current;
+    const { renderCard: _render, editor, className: _c, style: _s, ref: _r, firstView: _f, ...options } = latest.current;
     const board = createKanban<R>(host.current as HTMLDivElement, {
       ...options,
       ...liveOf(() => latest.current, LIVE),
@@ -116,8 +122,9 @@ export function Kanban<R>(props: KanbanProps<R>): ReactNode {
   });
 
   return (
-    <div ref={host} className={props.className} style={{ height: '100%', ...props.style }}>
+    <>
+      <div ref={host} className={props.className} style={{ height: '100%', ...props.style }} {...hostContent(props.firstView, () => kanbanFirstView(props, props.firstView!))} />
       {portals.nodes()}
-    </div>
+    </>
   );
 }

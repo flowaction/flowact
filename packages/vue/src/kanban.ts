@@ -7,8 +7,10 @@
  */
 import type { Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
-import { createKanban, type CardEditorFactory, type CardField, type KanbanCollapsed, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type KanbanLane, type IconMap } from '@flowact/kanban';
+import { createKanban, type CardEditorFactory, type CardField, type KanbanCollapsed, type KanbanColumn, type Kanban as KanbanEngine, type KanbanEvents, type KanbanMessages, type KanbanOptions, type KanbanLane, type IconMap, type KanbanFirstView } from '@flowact/kanban';
+import { kanbanFirstView } from '@flowact/first-view';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType } from 'vue';
+import { hostNode } from './first-view.ts';
 import { FOCUSABLE } from './grid.ts';
 import { defined, given, KANBAN, keep, keysOf, live as liveOf, picked } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
@@ -38,6 +40,8 @@ const OPTIONS = keysOf(KANBAN, 'recreate', 'setter', 'update', 'live');
 export const Kanban = /* @__PURE__ */ defineComponent({
   name: 'FsKanban',
   props: {
+    /** The cards in the first HTML of a server render. See `firstView` in the README. */
+    firstView: { type: Object as PropType<KanbanFirstView<AnyRecord>> },
     store: { type: Object as PropType<Store<AnyRecord>>, required: true },
     column: { type: [String, Object] as PropType<KanbanOptions<AnyRecord>['column']>, required: true },
     columns: { type: Array as PropType<readonly KanbanColumn[]>, required: true },
@@ -156,6 +160,6 @@ export const Kanban = /* @__PURE__ */ defineComponent({
   },
   expose: ['engine'],
   render() {
-    return h('div', { ref: 'host', style: 'height:100%' }, this.cards.nodes());
+    return hostNode(this.firstView, () => kanbanFirstView(defined(this.$props, OPTIONS), this.firstView!), this.cards.nodes());
   },
 });

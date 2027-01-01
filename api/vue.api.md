@@ -221,6 +221,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
 }>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -416,6 +419,9 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -783,6 +789,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     source: {
         type: PropType<GridSource<AnyRecord>>;
         required: true;
@@ -921,6 +930,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     rowsChange: (_: DerivedRows) => true;
     queryChange: (_: RowQuery<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     source: {
         type: PropType<GridSource<AnyRecord>>;
         required: true;
@@ -1070,6 +1082,9 @@ export interface GridEditor {
 }
 
 export declare const Kanban: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<KanbanFirstView<AnyRecord>>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -1192,6 +1207,9 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<KanbanFirstView<AnyRecord>>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -1659,6 +1677,9 @@ export declare const RecurrenceEditor: import("vue").DefineComponent<import("vue
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Scheduler: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -1817,6 +1838,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -2277,6 +2301,9 @@ export declare const TimeRangeEditor: import("vue").DefineComponent<import("vue"
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const TimelineView: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;
@@ -2393,6 +2420,9 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     open: (_: OpenInfo<AnyRecord>) => true;
     menu: (_: MenuInfo<AnyRecord>) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    firstView: {
+        type: PropType<boolean | FirstViewOptions>;
+    };
     store: {
         type: PropType<Store<AnyRecord>>;
         required: true;

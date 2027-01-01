@@ -3,6 +3,8 @@
 Public surface of the package's `.` export, generated from its declarations with comments removed and exports sorted by name. Do not edit by hand: run `node tools/check-api.mjs --update` and review the diff with the change that caused it.
 
 ```ts
+export { type FirstViewOptions } from '@flowact/dom';
+
 export interface AssignmentListColumnOptions {
     readonly header?: string;
     readonly messages?: Partial<GanttMessages>;
@@ -518,6 +520,8 @@ export declare function formatDecimalDuration(work: number, unit: 'd' | 'h', min
 export declare function formatMinute(t: Minute): string;
 
 export declare function formatWorkDuration(work: number, minutesPerDay?: number, units?: DurationUnits): string;
+
+export declare function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, first?: boolean | FirstViewOptions): string;
 
 export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): Scene;
 
