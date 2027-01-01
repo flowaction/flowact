@@ -3805,7 +3805,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (gesture.kind === 'keys' && !(e.target as Element).closest('.fs-sched-lrow[hidden]')) cancelGesture(true);
   });
 
-  // WebKit's focus() ignores scroll-padding, so a target stepped to under the sticky row headers or time gutter stays
+  // WebKit's focus() ignores the scroll margin and padding, so a target stepped to under the sticky row headers or time gutter stays
   // there; Chrome and Firefox have already scrolled it out, which makes this a no-op for them.
   let keyFrom: Element | null = null;
   main.addEventListener('keydown', () => void (keyFrom = activeIn(main)), true);

@@ -578,7 +578,7 @@ test('period: Retry by keyboard moves focus to the view\'s Tab stop while the we
 test('period: with the toolbar hidden the load line, its error and Retry still show, and Retry keeps the focus in the view', { skip }, async () => {
   const tab = await open({ server: week, toolbar: false });
   const bar = () => tab.$eval('.fs-sched-bar', (e) => Math.round(e.getBoundingClientRect().height));
-  assert.equal(await tab.$$eval('.fs-sched-bar', (els) => els.length), 0, 'the toolbar is out');
+  assert.equal(await tab.$$eval('.fs-sched-bar[role=toolbar]', (els) => els.length), 0, 'the toolbar is out');
   assert.deepEqual(await status(tab), LOADING, 'the busy state shows without it');
   assert.ok((await bar()) > 0, 'the bar makes room for the load line');
 
