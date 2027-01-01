@@ -138,7 +138,7 @@ export const TimelineView = /* @__PURE__ */ defineComponent({
     watch(() => props.calendar, (calendar) => engine.value?.setCalendars({ ...(calendar && { calendar }) }));
     watch(() => props.filter, (filter) => engine.value?.setFilter(filter));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
-    return { filled: props, engine, host, contents };
+    return { filled: props as unknown as Options, engine, host, contents };
   },
   expose: ['engine'],
   render() {

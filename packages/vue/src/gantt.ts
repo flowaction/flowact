@@ -184,7 +184,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
       () => [props.calendar, props.calendars],
       () => engine.value?.setCalendars({ calendar: props.calendar, ...(props.calendars && { calendars: props.calendars }) }),
     );
-    return { filled: props, engine, host, cells };
+    return { filled: props as unknown as Options, engine, host, cells };
   },
   expose: ['engine'],
   render() {

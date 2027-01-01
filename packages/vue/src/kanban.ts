@@ -164,7 +164,7 @@ export const Kanban = /* @__PURE__ */ defineComponent({
     watch(() => props.cardHeight, (height) => engine.value?.setCardHeight(height));
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
     watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
-    return { filled: props, engine, host, cards };
+    return { filled: props as unknown as KanbanOptions<AnyRecord>, engine, host, cards };
   },
   expose: ['engine'],
   render() {

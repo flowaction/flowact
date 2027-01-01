@@ -126,5 +126,7 @@ export const en = {
   treeView: ui.TREE_VIEW_MESSAGES,
 };
 
+type Pack = typeof en;
+
 /** One language: the message set of every view and of the basic UI, each complete. A missing or unknown text is a type error. */
-export type LanguagePack = typeof en;
+export interface LanguagePack extends Pack {}

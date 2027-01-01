@@ -58,7 +58,7 @@ export { adoptAttachment, ATTACHMENT_CSS, ATTACHMENT_MESSAGES, ATTACHMENT_STYLE,
 export type { AttachmentView } from './attachment.ts';
 export { COPY_BUTTON_MESSAGES, COPY_BUTTON_STYLE, copyView, createCopier, mountCopy } from './copy-button.ts';
 export type { Copier } from './copy-button.ts';
-export { LABEL_MESSAGES } from './labels.ts';
+export { LABEL_MESSAGES, type LabelMessages } from './labels.ts';
 export { CODE_BLOCK_MESSAGES, CODE_BLOCK_STYLE, codeView, fitCode } from './code-block.ts';
 export type { CodeLine, CodeView } from './code-block.ts';
 export { mountTraceMark, TRACE_MESSAGES, traceOpen, traceStepClass, traceWord } from './trace.ts';

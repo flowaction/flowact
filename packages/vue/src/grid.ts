@@ -282,7 +282,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     watch(() => props.page, (v) => engine.value?.setPage(v ?? null));
     watch(() => props.openDetails, (v) => engine.value?.setOpenDetails(v ?? []));
     watch(() => props.pinnedRows, (v) => engine.value?.setPinnedRows(v ?? {}));
-    return { filled: props, engine, host, teleports };
+    return { filled: props as unknown as GridOptions<AnyRecord>, engine, host, teleports };
   },
   expose: ['engine'],
   render() {

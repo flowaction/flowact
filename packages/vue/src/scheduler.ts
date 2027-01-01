@@ -200,7 +200,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
     watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     watch(() => props.filter, (f) => engine.value?.setFilter(f));
-    return { filled: props, engine, host, contents };
+    return { filled: props as unknown as Options, engine, host, contents };
   },
   expose: ['engine'],
   render() {
