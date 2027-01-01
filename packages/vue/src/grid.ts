@@ -170,7 +170,7 @@ export const Grid = /* @__PURE__ */ defineComponent({
     locale: { type: String },
     hourCycle: { type: String as PropType<GridOptions<AnyRecord>['hourCycle']> },
     calendarSystem: { type: String },
-    timeMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeMessages']> },
+    timeEditorMessages: { type: Object as PropType<GridOptions<AnyRecord>['timeEditorMessages']> },
     /** The cell editors' date grid and its first weekday. See `GridOptions.dateGrid`. A change recreates the grid. */
     dateGrid: { type: Function as PropType<GridOptions<AnyRecord>['dateGrid']> },
     /** The date and time inputs as the suite's own sections. See `GridOptions.segmentedInput`. A change recreates the grid. */

@@ -56,7 +56,7 @@ export const TimelineView = /* @__PURE__ */ defineComponent({
     label: { type: String },
     /** Replaces some or all of the view's `DEFAULT_MESSAGES`. A change recreates the view. */
     messages: { type: Object as PropType<Options['messages']> },
-    timeMessages: { type: Object as PropType<Options['timeMessages']> },
+    timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
     /** The editor's date grid. See `TimelineViewOptions.dateGrid`. A change recreates the view. */
     dateGrid: { type: Function as PropType<Options['dateGrid']> },
     /** The date and time inputs as the suite's own sections. See `TimelineViewOptions.segmentedInput`. A change recreates the view. */

@@ -201,7 +201,7 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() locale?: string | undefined;
   @Input() hourCycle?: GridOptions<R>['hourCycle'];
   @Input() calendarSystem?: string | undefined;
-  @Input() timeMessages?: GridOptions<R>['timeMessages'];
+  @Input() timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
   /** The cell editors' date grid and its first weekday. See `GridOptions.dateGrid`. A change recreates the grid. */
   @Input() dateGrid?: GridOptions<R>['dateGrid'];
   /** The date and time inputs as the suite's own sections. See `GridOptions.segmentedInput`. A change recreates the grid. */

@@ -529,7 +529,7 @@ export interface GanttOptions<R, U = unknown> {
    * Replaces some or all of the texts of the task grid's time cell editors (`@flowact/time-editor` `DEFAULT_MESSAGES`).
    * Without `units` they take `messages.units`; `units` here without `messages.units` gives the Gantt's texts the same letters.
    */
-  readonly timeEditorMessages?: GridOptions<R>['timeMessages'];
+  readonly timeEditorMessages?: GridOptions<R>['timeEditorMessages'];
   /**
    * Which tasks may be edited. `true` locks the whole Gantt, a function locks the tasks it answers true for. A locked
    * task draws no resize, link or progress handle, no gesture moves, resizes, splits, joins, links or reparents it,
@@ -1187,7 +1187,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...options.messages,
   };
   const weekStart = options.weekStart ?? 1;
-  const timeMessages = units || options.timeEditorMessages ? { ...(units && { units }), ...options.timeEditorMessages } : undefined;
+  const timeEditorMessages = units || options.timeEditorMessages ? { ...(units && { units }), ...options.timeEditorMessages } : undefined;
   // Limit: density is read once here; a later fs-themechange keeps this height (grid and axes take it at creation).
   const rh = options.rowHeight ?? Math.round(32 * readDensity(container));
   // The task table's header rows, which the chart head covers: a row per `headerBands` level, the column headers, the
@@ -1658,7 +1658,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     ...(options.dateGrid && { dateGrid: options.dateGrid }),
     ...(options.segmentedInput && { segmentedInput: options.segmentedInput }),
     editors: { date: onTaskCalendar(EDITORS.date!), datetime: onTaskCalendar(EDITORS.datetime!) },
-    ...(timeMessages && { timeMessages }),
+    ...(timeEditorMessages && { timeEditorMessages }),
     ...(options.label !== undefined && { label: options.label }),
     ...(options.icons && { icons: options.icons }),
     messages: {
@@ -4000,7 +4000,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       elapsed: reader.clocked(record),
       workDay: editorDay,
       messages: msg,
-      timeMessages: options.timeEditorMessages,
+      timeEditorMessages: options.timeEditorMessages,
       // By the id `predecessorColumn` gives its column, so the cell and the dialog name tasks the same way.
       predecessors: options.columns.find((c) => c.id === 'predecessors'),
       zone,

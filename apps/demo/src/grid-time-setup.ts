@@ -36,13 +36,13 @@ export const options = {
   zone: ZONE,
   label: 'Issues',
   headerFilters: true,
-  ...(customMessages && { calendar: CALENDAR, timeMessages: TIME }),
+  ...(customMessages && { calendar: CALENDAR, timeEditorMessages: TIME }),
   ...LOCALE,
 } satisfies GridOptions<Issue>;
 
 export interface GridTimeDemo {
   /** Shows and writes the times in another zone, through the `zone` prop on the wrapper pages. */
   zone(next: string): void;
-  /** Replaces the time cell editors' texts, through the `timeMessages` prop on the wrapper pages. */
-  timeMessages(next: GridOptions<Issue>['timeMessages']): void;
+  /** Replaces the time cell editors' texts, through the `timeEditorMessages` prop on the wrapper pages. */
+  timeEditorMessages(next: GridOptions<Issue>['timeEditorMessages']): void;
 }

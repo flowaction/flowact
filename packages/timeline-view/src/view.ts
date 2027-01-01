@@ -213,7 +213,7 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
   readonly label?: string;
   readonly messages?: Partial<TimelineViewMessages>;
   /** Replaces some or all of the texts of the editor's time inputs (`@flowact/time-editor` `DEFAULT_MESSAGES`). */
-  readonly timeMessages?: Partial<TimeEditorMessages>;
+  readonly timeEditorMessages?: Partial<TimeEditorMessages>;
   /**
    * Adds a date grid to the editor's date and date-and-time inputs: pass `dateGrid` from `@flowact/time-editor`. The grid
    * shows `locale`, `calendarSystem` and `weekStart`. Default: none, so its code is left out of a bundle that does not import it.
@@ -662,6 +662,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
   // Default control tokens on the document (a preset on any element wins), then the primitives, then this view's rules.
   adoptStyle(doc.documentElement, TOKENS_CSS);
   for (const css of [BASE_CSS, TABS_CSS, FIELD_CSS, SURFACE_CSS, MENU_CSS, STYLE, ICON_STYLE]) adoptStyle(container, css);
+  if ('timeMessages' in options) throw new TypeError('timeMessages is now timeEditorMessages');
   const maxStack = options.maxStack ?? 3;
   if (!(Number.isInteger(maxStack) && maxStack > 0)) throw new RangeError(`maxStack must be a positive integer: ${maxStack}`);
   const defaultDuration = options.defaultDuration ?? 1440;
@@ -2375,7 +2376,7 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     // One input for a record that has one of the two values alone, or has no end field; a range for the rest.
     const has = (t: TimeField<R> | undefined): boolean => !!t && t.read(record, zone) != null;
     const single = !fields.end ? 'start' : has(fields.start) === has(fields.end) ? undefined : has(fields.start) ? 'start' : 'end';
-    const times = { label: dateOnly ? msgs.dateField : msgs.timeField, zone, calendar, dateGrid: options.dateGrid, segmentedInput: options.segmentedInput, locale: options.locale, hourCycle: options.hourCycle, calendarSystem, weekStart, dateOnly, ...(options.timeMessages && { messages: options.timeMessages }) };
+    const times = { label: dateOnly ? msgs.dateField : msgs.timeField, zone, calendar, dateGrid: options.dateGrid, segmentedInput: options.segmentedInput, locale: options.locale, hourCycle: options.hourCycle, calendarSystem, weekStart, dateOnly, ...(options.timeEditorMessages && { messages: options.timeEditorMessages }) };
     const slot = el(doc, 'div');
     body.append(slot);
     const range = single ? createPlainTimeEditor(slot, { ...times, value: shown(item.times[single], single === 'end') }) : createPlainRangeEditor(slot, { ...times, start: shown(item.times.start, false), end: shown(item.times.end, true) });

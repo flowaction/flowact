@@ -1,6 +1,6 @@
 /**
  * Grid with time fields, Angular: the time column pages' options through the Angular wrapper, with `zone` and
- * `timeMessages` as inputs.
+ * `timeEditorMessages` as inputs.
  */
 import { Component, ViewChild, signal } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
@@ -14,13 +14,13 @@ performance.mark('fs:render-start');
   selector: 'fs-grid-time-demo',
   imports: [Grid],
   template: `<fs-grid [source]="o.source" [columns]="o.columns" [zone]="zone()" [label]="o.label" [headerFilters]="o.headerFilters"
-                      [calendar]="o.calendar" [timeMessages]="timeMessages()"
+                      [calendar]="o.calendar" [timeEditorMessages]="timeEditorMessages()"
                       [locale]="o.locale" [hourCycle]="o.hourCycle" [calendarSystem]="o.calendarSystem" />`,
 })
 class App {
   readonly o = options;
   readonly zone = signal<string>(options.zone);
-  readonly timeMessages = signal<GridOptions<Issue>['timeMessages']>(options.timeMessages);
+  readonly timeEditorMessages = signal<GridOptions<Issue>['timeEditorMessages']>(options.timeEditorMessages);
   @ViewChild(Grid) grid?: Grid<Issue>;
 }
 
@@ -32,8 +32,8 @@ void createApplication().then((appRef) => {
       app.zone.set(next);
       appRef.tick();
     },
-    timeMessages: (next) => {
-      app.timeMessages.set(next);
+    timeEditorMessages: (next) => {
+      app.timeEditorMessages.set(next);
       appRef.tick();
     },
   };

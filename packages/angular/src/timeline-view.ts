@@ -81,7 +81,7 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() label?: string | undefined;
   /** Replaces some or all of the view's `DEFAULT_MESSAGES`. A change recreates the view. */
   @Input() messages?: TimelineViewOptions<R, L, P>['messages'];
-  @Input() timeMessages?: TimelineViewOptions<R, L, P>['timeMessages'];
+  @Input() timeEditorMessages?: TimelineViewOptions<R, L, P>['timeEditorMessages'];
   /** The editor's date grid. See `TimelineViewOptions.dateGrid`. A change recreates the view. */
   @Input() dateGrid?: TimelineViewOptions<R, L, P>['dateGrid'];
   /** The date and time inputs as the suite's own sections. See `TimelineViewOptions.segmentedInput`. A change recreates the view. */

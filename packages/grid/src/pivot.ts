@@ -208,7 +208,7 @@ export interface PlanContext {
   /** The grid's locale, hour cycle, and calendar system: the labels' text and the calendar of the date cells. */
   readonly text: DateTextOptions;
   readonly loc: LocalText | undefined;
-  /** The grid's `timeMessages.units`: the letters of `duration` values on screen. */
+  /** The grid's `timeEditorMessages.units`: the letters of `duration` values on screen. */
   readonly units?: DurationUnits | undefined;
   /** The px a header cell needs to show `label` whole: a value column is widened to it from 120 px. */
   readonly header?: ((label: string) => number) | undefined;

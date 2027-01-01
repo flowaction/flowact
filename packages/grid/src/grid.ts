@@ -271,7 +271,7 @@ export interface GridOptions<R> {
   /** The `Intl` calendar those cells show dates in, such as `persian` or `japanese`. Default: the locale's. */
   readonly calendarSystem?: string;
   /** Replaces some or all of the time cell editors' texts (`@flowact/time-editor` `DEFAULT_MESSAGES`): zone, notes, errors. */
-  readonly timeMessages?: Partial<TimeEditorMessages>;
+  readonly timeEditorMessages?: Partial<TimeEditorMessages>;
   /**
    * Adds a date grid to the date and date-and-time cell editors: pass `dateGrid` from `@flowact/time-editor`. The grid
    * shows `locale`, `calendarSystem` and `weekStart`. Default: none, so its code is left out of a bundle that does not import it.
@@ -922,6 +922,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /** Defined in range mode only: opens the server window of a query. A pivot opens none. */
   const open = pivot ? undefined : connection?.rows?.bind(connection);
   const engine = options.pivotEngine as unknown as typeof pivotPlan | undefined;
+  if ('timeMessages' in options) throw new TypeError('timeMessages is now timeEditorMessages');
   if (pivot && !engine) throw new RangeError('pivot needs pivotEngine: pass gridPivot from @flowact/grid');
   /** A pivot's lines by id. The pivot grid's rows are its lines, read through `source` like records. */
   let lines = new Map<Id, PivotLine>();
@@ -978,7 +979,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const { dateGrid, locale, hourCycle, calendarSystem, weekStart } = options;
   if (weekStart !== undefined && (!Number.isInteger(weekStart) || weekStart < 0 || weekStart > 6)) throw new RangeError(`weekStart must be 0..6: ${weekStart}`);
-  const dates = dateGrid && { dateGrid, zone, calendar: options.calendar, messages: { ...TIME_MESSAGES, ...options.timeMessages }, locale, calendarSystem, weekStart };
+  const dates = dateGrid && { dateGrid, zone, calendar: options.calendar, messages: { ...TIME_MESSAGES, ...options.timeEditorMessages }, locale, calendarSystem, weekStart };
   const loc = options.locale !== undefined || options.hourCycle !== undefined || options.calendarSystem !== undefined ? localText(options) : undefined;
   /** What a paste reads besides the plain forms: the number and day text of the grid's locale, the runtime's without one. */
   const read = localRead(options);
@@ -1033,7 +1034,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     });
   };
   const withSelect = (cols: readonly ColumnDef<R>[]): readonly Column<R>[] => {
-    const resolved = fitWidths(cols.map((c) => serve(resolveColumn(c, zone, msgs, loc, options.timeMessages?.units))), cols);
+    const resolved = fitWidths(cols.map((c) => serve(resolveColumn(c, zone, msgs, loc, options.timeEditorMessages?.units))), cols);
     return tools.length ? [...tools, ...resolved.filter((c) => !TOOLS.has(c.id))] : resolved;
   };
   /**
@@ -1069,7 +1070,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
 
   let defs = withSelect(options.columns);
-  const planOf = (columns: readonly ColumnDef<R>[]) => (pivot && engine ? engine(pivot, columns, { zone, msgs, text: options, loc, units: options.timeMessages?.units, header: measurer()?.header }) : null);
+  const planOf = (columns: readonly ColumnDef<R>[]) => (pivot && engine ? engine(pivot, columns, { zone, msgs, text: options, loc, units: options.timeEditorMessages?.units, header: measurer()?.header }) : null);
   let plan = planOf(options.columns);
   /** The pivot as last laid out, and the key of the columns `lay` holds. */
   let pview: PivotView | null = null;
@@ -2508,7 +2509,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
   /** The text for a write that threw: `writeFailed`, or the time editor's `ambiguousTime` for a time a field refused. */
   const failed = (err: unknown): string =>
-    err instanceof AmbiguousTimeError ? (options.timeMessages?.ambiguousTime ?? TIME_MESSAGES.ambiguousTime)(err.zone) : msgs.writeFailed(err);
+    err instanceof AmbiguousTimeError ? (options.timeEditorMessages?.ambiguousTime ?? TIME_MESSAGES.ambiguousTime)(err.zone) : msgs.writeFailed(err);
 
   /** The record's parent in the tree, or null. */
   const parentOf = (id: Id): Id | null => {
@@ -3095,7 +3096,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       value: value === undefined ? def.value(record) : value,
       typed,
       changed: () => void (session?.control === control && dispatch({ type: 'input' })),
-      time: { zone, calendar: options.calendar, messages: options.timeMessages ?? {}, floating: def.floating?.(record) ?? false, recordZone: def.recordZone?.(record), duration: def.basis, dateGrid, segmentedInput: options.segmentedInput, locale, hourCycle, calendarSystem, weekStart },
+      time: { zone, calendar: options.calendar, messages: options.timeEditorMessages ?? {}, floating: def.floating?.(record) ?? false, recordZone: def.recordZone?.(record), duration: def.basis, dateGrid, segmentedInput: options.segmentedInput, locale, hourCycle, calendarSystem, weekStart },
     });
     if (!control.aria && !control.el.hasAttribute('aria-label')) control.el.setAttribute('aria-label', def.header);
     const wrap = doc.createElement('div');

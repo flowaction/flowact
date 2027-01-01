@@ -321,7 +321,7 @@ const totalText =
 /**
  * The column as the grid uses it: a `time` or `duration` column gets `value`, `set`, `parse`, `format` and its editor
  * from the field, and `aggregate` becomes `agg`. A resolved column resolves to itself. `units`, the grid's
- * `timeMessages.units`, gives a `duration` column screen text in those letters, and its paste reads them too.
+ * `timeEditorMessages.units`, gives a `duration` column screen text in those letters, and its paste reads them too.
  */
 export function resolveColumn<R>(def: ColumnDef<R> | Column<R>, zone: string, msgs: Pick<GridMessages, 'notDateTime' | 'notDuration'> = DEFAULT_MESSAGES, loc?: LocalText, units?: DurationUnits): Column<R> {
   const { time: field, duration, workDay, aggregate, ...rest } = def as ColumnDef<R> & Column<R>;
