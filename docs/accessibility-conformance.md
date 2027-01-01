@@ -64,7 +64,7 @@ passes in.
 | Graph | Move a node, draw an edge, select several nodes with a box | None built in for the first two. Ctrl or Cmd with a press adds one node to the selection |
 | Grid | Set a column to a chosen width, put a row under another parent in a tree, fill cells with the handle of a range | The column menu moves, pins, and autosizes a column, and the menu of the row handle moves a row up and down. Each cell can be typed in |
 | Chart | Select a range with the brush, pan a zoomed axis | Zoom and range buttons, where the app adds them to the toolbar |
-| Basic UI | Set the width of Resizable panels and of the Sidebar | The Sidebar button folds it |
+| Basic UI | Set the width of Resizable panels and of the Sidebar, move and size a FloatingPanel | The Sidebar button folds it |
 
 ## WCAG 2.2 level A
 
