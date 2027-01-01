@@ -35,7 +35,9 @@ import {
   type DragState,
   type ItemDragMode,
   type LinkHandle,
+  type ScaleTextCell,
   type TimeScale,
+  type TimeSpan,
   type UnitStep,
   type ZoomLevel,
 } from '@flowact/timeline';
@@ -359,6 +361,17 @@ export interface GanttOptions<R, U = unknown> {
    * `zoomLevels`, where the zoom does not move.
    */
   readonly onZoomChange?: (zoom: string) => void;
+  /**
+   * The text of a header cell in place of the Gantt's own, for a project week or a sprint: called with the cell's unit,
+   * its start and end, and the text it would show. Undefined keeps that text. The output writes the same.
+   */
+  readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+  /**
+   * The month the fiscal year starts with, 1 January to 12 December. Quarter and year cells follow it, in the header, in
+   * what a drag snaps to, and in the output, and name the two years they span: `2026/27 Q1`. Default 1. Past 1 it takes the
+   * Gregorian calendar only and throws RangeError with another.
+   */
+  readonly fiscalYearStart?: number;
   /** First day of a week cell, and of a row in the task grid's date grid (`dateGrid`): 0 Sunday to 6 Saturday. Default 1, Monday. */
   readonly weekStart?: number;
   /**
@@ -1186,8 +1199,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     : undefined;
   /** That calendar as timeline takes it: none for Gregorian dates, whose cells start and step as without one. */
   const calendarSystem = dates?.calendarSystem === 'gregory' || dates?.calendarSystem === 'iso8601' ? undefined : dates?.calendarSystem;
-  const levels = zoomLevelsOn(options.zoomLevels, calendarSystem);
-  const headText = dates ? scaleText(dates) : scaleLabel;
+  const levels = zoomLevelsOn(options.zoomLevels, calendarSystem, options.fiscalYearStart);
+  const cellText = dates ? scaleText(dates) : scaleLabel;
+  const headText = ({ unit, step, fiscalYearStart }: UnitStep, { start, end }: TimeSpan): string => {
+    const text = cellText(unit, start, fiscalYearStart);
+    return options.scaleText?.({ unit, ...(step && { step }), ...(fiscalYearStart && { fiscalYearStart }), start, end, text }) ?? text;
+  };
   const doc = container.ownerDocument;
   adoptStyle(container, STYLE);
   const uid = `fs-gantt-${++instances}`;
@@ -2531,7 +2548,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
         setStyle(el, 'top', ri * rowH);
         setStyle(el, 'height', rowH);
         if (el.style.lineHeight !== `${rowH}px`) el.style.lineHeight = `${rowH}px`;
-        const t = headText(row.unit, c.start);
+        const t = headText(row, c);
         if (el.textContent !== t) el.firstChild!.textContent = t;
       }
     });

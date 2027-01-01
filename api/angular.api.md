@@ -75,6 +75,8 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     rowHeight?: number | undefined;
     zoom?: string | undefined;
     zoomLevels?: GanttOptions<R, U>['zoomLevels'];
+    scaleText?: GanttOptions<R>['scaleText'];
+    fiscalYearStart?: number | undefined;
     weekStart?: number | undefined;
     dateGrid?: GanttOptions<R, U>['dateGrid'];
     segmentedInput?: GanttOptions<R, U>['segmentedInput'];
@@ -594,6 +596,8 @@ export declare class TimelineView<R = unknown, L = unknown, P = unknown> impleme
     periods?: TimelineViewOptions<R, L, P>['periods'];
     preset?: TimelinePreset | undefined;
     date?: TimelineViewOptions<R, L, P>['date'];
+    scaleText?: TimelineViewOptions<R, L, P>['scaleText'];
+    fiscalYearStart?: number | undefined;
     weekStart?: number | undefined;
     zone?: string | undefined;
     now?: TimelineViewOptions<R, L, P>['now'];

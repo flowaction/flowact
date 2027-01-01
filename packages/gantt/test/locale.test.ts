@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { minuteFromCivil } from '@flowact/scheduling';
 import { ZOOM_LEVELS, type TimeUnit, type ZoomLevel } from '@flowact/timeline';
-import { scaleText, zoomLevelsOn } from '../src/tasks.ts';
+import { scaleLabel, scaleText, zoomLevelsOn } from '../src/tasks.ts';
 
 const UNITS = ['year', 'quarter', 'month', 'week', 'day', 'hour', 'minute'] as const satisfies readonly TimeUnit[];
 const t = minuteFromCivil({ year: 2026, month: 11, day: 2, hour: 9, minute: 15 });
@@ -49,4 +49,20 @@ test('a calendar without quarters drops the default quarter zoom level, and a qu
   assert.deepEqual(names(zoomLevelsOn([month, quarter], 'persian')), ['m', 'q']);
   assert.throws(() => zoomLevelsOn([{ name: 'two', rows: [{ unit: 'month', step: 2 }], pxPerDay: 4 }], 'persian'), RangeError, 'calendar rows take step 1 only');
   assert.throws(() => zoomLevelsOn(undefined, 'foo'), RangeError, 'an id Intl does not know');
+});
+
+test('a fiscal year past January names both its years, in the default text and in a locale', () => {
+  const [jan, apr, dec] = [[2027, 1], [2026, 4], [2099, 12]].map(([year, month]) => minuteFromCivil({ year: year!, month: month!, day: 1 })) as [typeof t, typeof t, typeof t];
+  assert.deepEqual([scaleLabel('year', jan, 4), scaleLabel('quarter', jan, 4), scaleLabel('quarter', apr, 4)], ['2026/27', '2026/27 Q4', '2026/27 Q1']);
+  assert.equal(scaleLabel('year', dec, 4), '2099/00');
+  assert.equal(scaleLabel('month', jan, 4), '2027-01');
+  assert.equal(scaleText({ locale: 'de-DE' })('quarter', jan, 4), '2026/27 Q4');
+  assert.equal(scaleText({ locale: 'fa-IR' })('year', jan, 4), '۲۰۲۶/۲۷');
+});
+
+test('the fiscal year goes into every row that does not say its own; 1 changes nothing', () => {
+  assert.equal(zoomLevelsOn(undefined, undefined, 1), ZOOM_LEVELS);
+  const rows = zoomLevelsOn([{ name: 'y', rows: [{ unit: 'year' }, { unit: 'quarter', fiscalYearStart: 7 }], pxPerDay: 1 }], undefined, 4)[0]!.rows;
+  assert.deepEqual(rows.map((r) => r.fiscalYearStart), [4, 7]);
+  assert.throws(() => zoomLevelsOn(undefined, 'persian', 4), RangeError);
 });

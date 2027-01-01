@@ -150,6 +150,8 @@ export interface TimelineViewOptions<R, L = unknown, P = unknown> {
     readonly preset?: TimelinePreset;
     readonly date?: WallTime;
     readonly weekStart?: number;
+    readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+    readonly fiscalYearStart?: number;
     readonly zone?: string;
     readonly now?: () => WallTime;
     readonly calendar?: WorkCalendar;

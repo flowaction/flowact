@@ -270,6 +270,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -467,6 +473,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     zoomLevels: {
         type: PropType<Options["zoomLevels"]>;
+    };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
     };
     weekStart: {
         type: NumberConstructor;
@@ -2329,6 +2341,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     date: {
         type: PropType<Options["date"]>;
     };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
+    };
     weekStart: {
         type: NumberConstructor;
     };
@@ -2447,6 +2465,12 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
     };
     date: {
         type: PropType<Options["date"]>;
+    };
+    scaleText: {
+        type: PropType<Options["scaleText"]>;
+    };
+    fiscalYearStart: {
+        type: NumberConstructor;
     };
     weekStart: {
         type: NumberConstructor;

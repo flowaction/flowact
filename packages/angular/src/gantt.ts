@@ -93,6 +93,8 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() rowHeight?: number | undefined;
   @Input() zoom?: string | undefined;
   @Input() zoomLevels?: GanttOptions<R, U>['zoomLevels'];
+  @Input() scaleText?: GanttOptions<R>['scaleText'];
+  @Input() fiscalYearStart?: number | undefined;
   @Input() weekStart?: number | undefined;
   /** The task grid's date grid. See `GanttOptions.dateGrid`. A change recreates the Gantt. */
   @Input() dateGrid?: GanttOptions<R, U>['dateGrid'];

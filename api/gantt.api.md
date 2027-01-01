@@ -305,6 +305,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly zoom?: string;
     readonly zoomLevels?: readonly ZoomLevel[];
     readonly onZoomChange?: (zoom: string) => void;
+    readonly scaleText?: (cell: ScaleTextCell) => string | undefined;
+    readonly fiscalYearStart?: number;
     readonly weekStart?: number;
     readonly dateGrid?: TimeEditorOptions['dateGrid'];
     readonly segmentedInput?: TimeEditorOptions['segmentedInput'];

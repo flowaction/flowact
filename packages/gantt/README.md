@@ -76,6 +76,8 @@ const gantt = createGantt(container, {
   onOpen: ({ id, record, part, event }) => panel(record), // a double click and Ctrl/Cmd+Enter. part is 'row' for a grid row, 'item' for a bar
   zoom: 'day',                            // a name in zoomLevels. The default list ZOOM_LEVELS is hour, day, week, month, quarter, year
   zoomLevels: ZOOM_LEVELS,                // ZoomLevel list from flowact/timeline, finest first. Default ZOOM_LEVELS (quarter is removed for calendars without quarters)
+  scaleText: (cell) => undefined,         // optional. The app's own text of a header cell (Header text and fiscal year section)
+  fiscalYearStart: 1,                     // month quarters and years start from, 1 to 12. Default 1 (January)
   weekStart: 1,                           // weekday where week cells and task grid date grid rows start. 0 is Sunday, default 1 (Monday)
   dateGrid,                               // optional. dateGrid from flowact/time-editor. Adds a date grid button to task grid date and time editors (Task grid time editing section)
   segmentedInput,                         // optional. segmentedInput from flowact/time-editor. The suite's own date sections in the task grid and in taskEditor
@@ -168,6 +170,29 @@ document.querySelector('#fit-selected').onclick = () => gantt.fit(gantt.getSelec
 - Calendars outside the quarter list (`hebrew`, `chinese`, `dangi`, `ethiopic`, `ethioaa`, `coptic`, and others, from `calendarSystem` or from a locale default such as `he-IL-u-ca-hebrew`). The `quarter` level is removed from the default `ZOOM_LEVELS`. If the consumer `zoomLevels` has a quarter row or the initial `zoom` is `'quarter'`, creation throws a RangeError (a `zoom` name not in `zoomLevels` throws a RangeError at creation in any calendar). An id Intl does not know, and a step of 2 or more on a calendar row, also throw a RangeError at creation, not when the zoom changes.
 - Only screen text changes. Stored values, copy and paste text, accessible names, and live messages (`messages`, default `formatMinute`) stay the same. The same day-zoom edit saves the same record with or without the options.
 - Formatters are built at creation. All three are options that recreate the Gantt when changed (wrapper table `recreate`). The `calendar` and `calendars` options are work calendars (`WorkCalendar`), not this calendar system.
+
+## Header text and fiscal year
+
+`scaleText` writes a header cell in the app's words, and `fiscalYearStart` starts quarters and years at another month.
+
+```ts
+import { minuteFromCivil } from 'flowact/scheduling';
+
+const kickoff = minuteFromCivil({ year: 2026, month: 3, day: 2 }); // a Monday, as the week cells start
+createGantt(container, {
+  store, fields, calendar,
+  zoom: 'quarter',
+  fiscalYearStart: 4,                                              // 2026/27 Q1 is April to June 2026
+  scaleText: ({ unit, start, end }) =>
+    unit === 'week' && start >= kickoff ? `Week ${(start - kickoff) / (end - start) + 1}` : undefined,
+});
+```
+
+- `scaleText` is called for each header cell on screen with `{ unit, step, start, end, text }`. `start` and `end` are the whole cell, also where the axis cuts it, and `text` is what the Gantt would show. Undefined keeps that text, and an empty string leaves the cell blank. It writes the output too. Return the same text for the same cell. A new function takes effect with `update({ scaleText })`, and the wrappers do that for you.
+- `fiscalYearStart` moves the quarter and year cells, and month cells of a `step` past 1, in the header, in what a drag snaps to when such a row is the bottom one, and in the output. Month, week and day cells stay. The text names both years a fiscal year touches: `2026/27`, `2026/27 Q1`. Use `scaleText` for another form, such as `FY27`.
+- A row of `zoomLevels` can carry a `fiscalYearStart` of its own, for a level with calendar years beside one with fiscal years.
+- A value that is not a whole number from 1 to 12, and any value past 1 with a calendar that is not Gregorian, throws a RangeError at creation.
+- The [Timeline view](https://github.com/flowaction/flowact/blob/main/packages/timeline-view/README.md#header-text-and-fiscal-year) takes the same two options.
 
 ## Icons
 

@@ -62,6 +62,8 @@ export class TimelineView<R = unknown, L = unknown, P = unknown> implements Afte
   @Input() periods?: TimelineViewOptions<R, L, P>['periods'];
   @Input() preset?: TimelinePreset | undefined;
   @Input() date?: TimelineViewOptions<R, L, P>['date'];
+  @Input() scaleText?: TimelineViewOptions<R, L, P>['scaleText'];
+  @Input() fiscalYearStart?: number | undefined;
   @Input() weekStart?: number | undefined;
   @Input() zone?: string | undefined;
   @Input() now?: TimelineViewOptions<R, L, P>['now'];

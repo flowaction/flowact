@@ -5,6 +5,9 @@ import { createStore } from '@flowact/data';
 import { readFont } from '@flowact/export';
 import { createGantt, ganttScene } from '@flowact/gantt';
 import { autoSchedule, minuteFromCivil, WorkCalendar } from '@flowact/scheduling';
+import { isoDate, keyField } from '@flowact/time';
+import { valueLanes } from '@flowact/timeline';
+import { createTimelineView, timelineViewScene } from '@flowact/timeline-view';
 
 const DAY = 480;
 const week = [[540, 1020]];
@@ -52,5 +55,25 @@ window.scene = (font, options) => {
   const scene = ganttScene(window.gantt, { fonts: [readFont(new Uint8Array(font))], ...options });
   const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
   return { width: scene.width, start: scene.repeat.start, legend: scene.legend, items: flat(scene.items) };
+};
+/** A Timeline view of one record in place of the Gantt, and its scene. */
+window.timeline = (options) => {
+  window.gantt?.destroy();
+  window.gantt = undefined;
+  window.view?.destroy();
+  window.view = createTimelineView(document.getElementById('root'), {
+    store: createStore({ getId: (r) => r.id, records: [{ id: 'A', name: 'Dig', start: '2026-11-02', end: '2026-11-04', crew: 'North' }] }),
+    fields: { start: keyField('start', isoDate), end: keyField('end', isoDate) },
+    title: (r) => r.name,
+    lanes: { records: { ids: () => ['North'], get: String }, name: String, field: valueLanes('crew') },
+    date: Date.UTC(2026, 10, 2),
+    locale: 'en-US',
+    ...options,
+  });
+  return window.view;
+};
+window.timelineScene = (font) => {
+  const flat = (items) => items.flatMap((i) => (i.items ? flat(i.items) : [i]));
+  return flat(timelineViewScene(window.view, { fonts: [readFont(new Uint8Array(font))] }).items);
 };
 window.make();

@@ -235,8 +235,8 @@ export function timelineViewScene<R>(view: TimelineView<R>, options: TimelineVie
   };
   const ticks = cellsIn(scale, scale.rows.at(-1)!, 0, W);
   const tickItems = [
-    ...(up ? cellsIn(scale, up, 0, W).map((c) => cellItem({ ...c, ...spanX(scale, Math.max(c.start, scale.origin), Math.min(c.end, scale.end)) }, 0, fmt.upper(up, c.start * MINUTE, c.end * MINUTE), 600)) : []),
-    ...ticks.map((c) => cellItem(c, headPx - TICKS_PX, fmt.cell(view.getPreset(), c.start * MINUTE), 400)),
+    ...(up ? cellsIn(scale, up, 0, W).map((c) => cellItem({ ...c, ...spanX(scale, Math.max(c.start, scale.origin), Math.min(c.end, scale.end)) }, 0, fmt.upper(up, c), 600)) : []),
+    ...ticks.map((c) => cellItem(c, headPx - TICKS_PX, fmt.cell(view.getPreset(), scale.rows.at(-1)!, c), 400)),
   ];
   if (up) decor.push(rect(off, TICKS_PX - 1, W, 1, line));
   rows.push({ kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: nameText(msgs.lane, 0) }, ...colCells(columns.map((c) => c.header), 0, 'header', 500), { kind: 'group', role: 'header', name: fmt.title(view.getPreset(), view.getRange()), items: tickItems }] });
@@ -344,7 +344,7 @@ export function timelineViewScene<R>(view: TimelineView<R>, options: TimelineVie
   function loadCell(c: ReturnType<typeof loadCells>[number], y: number, laneName: string): SceneItem {
     const x = off + c.x;
     const h = LOAD_PX - 4;
-    const when = fmt.cell(view.getPreset(), c.start * MINUTE);
+    const when = fmt.cell(view.getPreset(), scale.rows.at(-1)!, c);
     if ('sum' in c) {
       const s = fmt.number(c.sum);
       return { kind: 'group', role: 'figure', name: msgs.sum(laneName, when, s), items: [rect(x, y, c.width, h, color('--fs-tl-capacity')), { kind: 'clip', x, y, width: c.width, height: h, items: text(s, x + c.width / 2, y, 11, { anchor: 'middle', lineHeight: 14 }) }] };

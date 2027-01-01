@@ -160,3 +160,15 @@ test('hidden minutes leave the shown time to share the pane, never under the min
   assert.equal(presetZoom('week', range, 100, 2 * 1440).pxPerDay, 48);
   assert.equal(presetZoom('week', range, 700, 7 * 1440).pxPerDay, 100);
 });
+
+test('the quarter preset shows a quarter of the fiscal year', () => {
+  const days = (date: string, start: number) => {
+    const r = presetRange('quarter', at(date), 1, undefined, start);
+    return [r.from, r.to].map((t) => new Date(t).toISOString().slice(0, 10));
+  };
+  assert.deepEqual(days('2026-01-10T00:00', 2), ['2025-11-01', '2026-02-01']);
+  assert.deepEqual(days('2026-02-10T00:00', 2), ['2026-02-01', '2026-05-01']);
+  assert.deepEqual(days('2026-02-10T00:00', 1), ['2026-01-01', '2026-04-01']);
+  assert.throws(() => presetCalendar({ locale: 'en-US', fiscalYearStart: 13 }), RangeError);
+  assert.throws(() => presetCalendar({ calendarSystem: 'persian', fiscalYearStart: 4 }), RangeError);
+});

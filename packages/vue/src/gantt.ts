@@ -46,6 +46,8 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     rowHeight: { type: Number },
     zoom: { type: String },
     zoomLevels: { type: Array as PropType<Options['zoomLevels']> },
+    scaleText: { type: Function as PropType<Options['scaleText']> },
+    fiscalYearStart: { type: Number },
     weekStart: { type: Number },
     /** The task grid's date grid. See `GanttOptions.dateGrid`. A change recreates the Gantt. */
     dateGrid: { type: Function as PropType<Options['dateGrid']> },

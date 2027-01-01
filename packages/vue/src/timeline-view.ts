@@ -33,6 +33,8 @@ export const TimelineView = /* @__PURE__ */ defineComponent({
     periods: { type: Object as PropType<Options['periods']> },
     preset: { type: String as PropType<TimelinePreset> },
     date: { type: Number as unknown as PropType<Options['date']> },
+    scaleText: { type: Function as PropType<Options['scaleText']> },
+    fiscalYearStart: { type: Number },
     weekStart: { type: Number },
     zone: { type: String },
     now: { type: Function as PropType<Options['now']> },

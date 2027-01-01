@@ -935,7 +935,7 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
       const w = x0 + Math.min(c.x + c.width, T) - x;
       const edge = rtl ? x + w - 0.5 : x + 0.5;
       borders.push({ kind: 'line', x1: edge, y1: y, x2: edge, y2: y + rowH, stroke: line, strokeWidth: 1 }, { kind: 'line', x1: x, y1: y + rowH - 0.5, x2: x + w, y2: y + rowH - 0.5, stroke: line, strokeWidth: 1 });
-      const s = headText(row.unit, c.start as Minute);
+      const s = headText(row, c);
       // A cell too narrow to show any of its label past the padding leaves it out, so the PDF's text and tags do too, and
       // so does a cell cut by the timeline that cannot show all of it, as on screen.
       const upper = ri < tickRows.length - 1;
