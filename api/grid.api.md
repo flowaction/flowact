@@ -9,6 +9,14 @@ export { type FirstViewOptions, type RankField, type RankOrder } from '@flowact/
 
 export { type IconMap, type IconName } from '@flowact/time-editor/icons';
 
+export interface AllRows<R> {
+    readonly rows: readonly Row[];
+    readonly records: ReadonlyMap<Id, R>;
+    readonly totals?: Aggregates;
+    readonly groupBy?: readonly GroupLevel<R>[];
+    readonly changed: boolean;
+}
+
 export interface CellContext<R> {
     readonly id: Id;
     readonly value: Scalar;
@@ -551,6 +559,16 @@ export interface GridView {
 
 export type GroupTotals = 'header' | 'footer' | 'both';
 
+export interface LoadAllRowsOptions {
+    readonly signal?: AbortSignal;
+    readonly onProgress?: (progress: {
+        readonly loaded: number;
+        readonly total: number | undefined;
+    }) => void;
+    readonly max?: number;
+    readonly pageSize?: number;
+}
+
 export declare const MOVE_COLUMN = "fs-move";
 
 export declare const NUMBER_COLUMN = "fs-number";
@@ -657,6 +675,13 @@ export type RowDetailFactory<R> = (el: HTMLElement, detail: RowDetailContext<R>)
 
 export type RowHeights<R> = 'auto' | ((record: R) => number | 'auto');
 
+export declare class RowLimitError extends RangeError {
+    readonly name = "RowLimitError";
+    readonly max: number;
+    readonly total: number | undefined;
+    constructor(max: number, total: number | undefined);
+}
+
 export interface RowOrder<R> {
     readonly field: FieldOf<R, string> | RankField<R>;
     readonly parent?: FieldOf<R, Id | null> | RecordField<R, Id | null>;
@@ -695,6 +720,7 @@ export interface SheetColumn {
     readonly id: string;
     readonly header?: string;
     readonly format?: NumberFormat;
+    readonly formatCode?: string;
 }
 
 export type SheetFormat = 'csv' | 'xlsx';
@@ -704,7 +730,10 @@ export interface SheetOptions<R> {
     readonly columns?: readonly SheetColumn[];
     readonly style?: (cell: SheetCellContext<R>) => CellStyle | undefined;
     readonly bands?: boolean;
-    readonly rows?: 'selected';
+    readonly rows?: 'selected' | AllRows<R>;
+    readonly autoFilter?: boolean;
+    readonly lists?: boolean;
+    readonly currency?: Readonly<Record<string, string>>;
 }
 
 export interface TimeEditing {
@@ -741,6 +770,8 @@ export declare const gridPivot: GridPivotEngine;
 export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
 
 export declare function gridSheet<R>(grid: PlainGrid<R>, options?: SheetOptions<R>): Sheet;
+
+export declare function loadAllRows<R>(grid: Grid<R>, options?: LoadAllRowsOptions): Promise<AllRows<R>>;
 
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone?: string, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R>;
 

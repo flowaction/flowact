@@ -1,4 +1,4 @@
-import type { Sheet } from '@flowact/export';
+import type { Sheet, SheetRange } from '@flowact/export';
 import { gridSheet, type SheetCellContext, type SheetOptions } from '@flowact/grid';
 import type { Gantt } from './gantt.ts';
 import { STATE } from './state.ts';
@@ -32,11 +32,17 @@ export function ganttSheet<R>(gantt: Gantt<R>, options: SheetOptions<R> = {}): S
   if (unknown) throw new RangeError(`ganttSheet: no column ${JSON.stringify(unknown.id)}`);
   const sheet = gridSheet(grid, (style ? { ...options, style: (c) => (tasks.has(c.record) ? style(c as SheetCellContext<R>) : undefined) } : options) as SheetOptions<unknown>);
   // Sheet row i + 1 is derived row i, after the header row; a summary row comes after the last.
+  const kept = sheet.rows.filter((_, i) => {
+    const row = rows[i - 1];
+    return row?.kind !== 'record' || store.has(row.id);
+  });
+  // The filter and the lists reach over every task row, so they lose the rows left out.
+  const out = sheet.rows.length - kept.length;
+  const shorter = <T extends SheetRange>(range: T): T[] => (range.rows > out ? [{ ...range, rows: range.rows - out }] : []);
   return {
     ...sheet,
-    rows: sheet.rows.filter((_, i) => {
-      const row = rows[i - 1];
-      return row?.kind !== 'record' || store.has(row.id);
-    }),
+    rows: kept,
+    ...(sheet.autoFilter && { autoFilter: shorter(sheet.autoFilter)[0]! }),
+    ...(sheet.validations && { validations: sheet.validations.flatMap(shorter) }),
   };
 }

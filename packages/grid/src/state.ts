@@ -1,4 +1,4 @@
-import type { DerivedRows, Id, RowQuery } from '@flowact/data';
+import type { Connection, DerivedRows, Id, RowQuery, ServerQuery } from '@flowact/data';
 import type { ColumnState } from './columns.ts';
 import type { GridOptions, GridSource, Layout, RowHeights } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -78,10 +78,12 @@ export type GridState<R> = readonly [
   seen: () => readonly number[],
   /** The rows of every page. */
   whole: DerivedRows,
-  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode. */
-  sheet: (format: SheetFormat) => Sheet | SheetView<R>,
+  /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. Throws in range mode, unless the caller has `all` the rows. */
+  sheet: (format: SheetFormat, all?: boolean) => Sheet | SheetView<R>,
   /** The number `rowNumbers` gives a record. */
   number: ((id: Id) => string) | undefined,
+  /** In range mode, the server and the query whose rows show. */
+  server: { readonly connection: Connection<R>; readonly query: ServerQuery } | null | undefined,
 ];
 
 /** Registered by `createGrid`. A Grid does not carry its record type, so its records read as unknown. */

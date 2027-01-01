@@ -27,6 +27,8 @@ export type { SelectedLine, SelectedSeries } from './series.ts';
 export { selectedSeries } from './series.ts';
 export { queryOf } from './columns.ts';
 export type { GridView } from './state.ts';
+export type { AllRows, LoadAllRowsOptions } from './all-rows.ts';
+export { loadAllRows, RowLimitError } from './all-rows.ts';
 export { gridSheet } from './sheet.ts';
 export type { SheetCellContext, SheetColumn, SheetFormat, SheetOptions } from './sheet.ts';
 export type { GridSceneBox, GridSceneOptions } from './output.ts';
