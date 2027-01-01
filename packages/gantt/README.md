@@ -106,6 +106,7 @@ const gantt = createGantt(container, {
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
   readOnly: (r) => r.source === 'jira',   // true locks the whole Gantt, a function locks the records it answers true for (locking edits section)
   canDrop: ({ record, to }) => true,      // whether the dragged record may take that place (locking edits section)
+  dropIn: ({ data, to, row }) => record,   // the record for an element dragged in from outside, or null
 });
 gantt.setZoom('week', clientX);           // keeps the time at clientX in place. If omitted, the timeline center
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
@@ -768,6 +769,23 @@ Gathering records from several services onto one screen mixes in read-only sourc
 - Keyboard move mode announces the start, each step's dates and the number of tasks that will move, the save, and the cancel in the live region (`role="status"`). When an edit moves the project finish (the latest end of dated tasks; summaries with children cover their own tasks, so they are not looked at, while a dated summary without children counts, as the engine places it like a task, and so does an undated task the step's preview gave dates), `messages.finishMoved(before, after)` (default `project finish from <before> to <after>`, `formatMinute` text) is appended to the step text. Before is the drawn date, and after is computed over the dates the step's `scheduler.preview` returned, so it is appended only on steps whose preview arrived. The save text gets the same text when the finish differs before and after the save. Pointer drags, links, and `recalculate()` saves do the same. Link mode announces the chosen successor task and type (`messages.linkAt`), and progress mode each step's value (`messages.progressAt`). Progress saves are announced with `messages.progressSaved` for both pointer and keyboard.
 - Keyboard links follow the same refusal rules as pointer links. If the chosen bar is the predecessor bar itself (Enter right after L), it is refused as a link to itself.
 - Every keyboard edit is one store transaction, so one Ctrl/Cmd+Z reverts it.
+
+### Dragging in from outside
+
+`dropIn` takes an element of the app dragged in from outside, as the [shared part](https://github.com/flowaction/flowact/blob/main/packages/dom/README.md#dragging-in-from-outside) describes.
+
+```ts
+createGantt(el, {
+  store, fields, columns, calendar,
+  dropIn: ({ data, to, row }) => ({ id: newId(), name: data.title, kind: 'task' }),
+});
+```
+
+- Over the timeline, `to` has the snapped `start` and `end`, and the Gantt writes the start. A task without a length gets the item's `duration`, in work minutes, or `defaultDuration`. Over the task grid `to` has no dates, and the record keeps its own, or none.
+- `row` is `{ id, place }`: the task under the pointer and `'before'`, `'after'` or `'into'`, by the same rules as a row drag, and `to.parent` is the parent that gives. The Gantt writes the parent and puts the record at that place. `row` is null, and the record goes last, while the grid is sorted or grouped and when no task is there.
+- The same lines as a row drag and a dashed box show where it lands. A place `dropIn`, `canDrop` or `readOnly` refuses is red, with the reason beside the box, and a drop there writes nothing. The scheduler runs in the same transaction, so one undo takes everything back.
+- A record the store already holds moves with its length. A parent does not go under its own child, and a task with actual dates keeps them.
+- `gantt.dropIn(item)` is the way without a drag. It starts on today when the timeline reaches it, else on the first date in view. With an `editor` it opens the task detail dialog, and Save writes it. Without one it writes the record at once and focuses its bar.
 
 At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a slow device. To keep that work off the main thread during a drag, run a store copy and `autoSchedule` in a worker and pass its `preview` in `scheduler`, which also accepts a preview that returns a Promise.
 

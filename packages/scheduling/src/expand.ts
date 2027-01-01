@@ -1,6 +1,6 @@
 import { minutes } from '@flowact/time';
 import { CalendarError, WorkCalendar, type CalendarSpec, type DayHours } from './calendar.ts';
-import { epochDayOf, MINUTES_PER_DAY, startOfEpochDay, weekdayOf, type Minute } from './time.ts';
+import { asMinute, epochDayOf, MINUTES_PER_DAY, startOfEpochDay, weekdayOf, type Minute } from './time.ts';
 
 /** Working time one week cannot hold: a cycle of any number of days, or the hours of people in another time zone. */
 export type CalendarRule =
@@ -23,7 +23,8 @@ export type CalendarRule =
  * `rule` written out as a `CalendarSpec` for the days of `period`: a week for each that differs from the first one, so
  * days off go on top as `exceptions`. A spec is finite, so outside `period` the calendar repeats that first week and no
  * longer follows the rule; pass the whole time the plan can reach. With a time zone, each side's own daylight saving
- * counts, and hours the target zone's clock goes over twice count once.
+ * counts by the real time it works: an hour a clock skips is no work, an hour the source clock goes over twice is worked
+ * twice, and hours the target zone's clock goes over twice count once, as a spec holds each only once.
  */
 export function expandCalendar(rule: CalendarRule, period: { readonly start: Minute; readonly end: Minute }): CalendarSpec {
   const first = epochDayOf(period.start);
@@ -60,22 +61,42 @@ function cycleHours(cycle: readonly DayHours[], start: number): (day: number) =>
 
 /** The hours of each day from `first` to before `last` on the clock of `to`. */
 function zoneHours({ calendar, zone, to }: Extract<CalendarRule, { zone: string }>, first: number, last: number): (day: number) => DayHours {
-  const shown = (t: Minute): number => {
-    const v = minutes.parse(t, to, zone);
-    if (!v) throw new CalendarError('invalid-calendar', `minute ${t} of ${zone} has no time in ${to}`);
-    return Math.floor(v.wall / 60_000);
+  const work = new WorkCalendar(calendar);
+  /** How far the clock of `name` is ahead of UTC at minute `t` of UTC. */
+  const ahead = (t: number, name: string): number => {
+    const v = minutes.parse(t, name, 'UTC');
+    if (!v) throw new CalendarError('invalid-calendar', `minute ${t} of UTC has no time in ${name}`);
+    return Math.floor(v.wall / 60_000) - t;
   };
+  const spans: [Minute, Minute][] = [];
+  /**
+   * Adds the work from `a` to before `b` of UTC. Between two clock changes both clocks stay a fixed way apart, so the
+   * work moves over as it is; a stretch with a change in it is halved until the change is at an edge.
+   */
+  const add = (a: number, b: number): void => {
+    const [from, by] = [ahead(a, zone), ahead(a, to)];
+    if (b - a > 1 && (ahead(b, zone) !== from || ahead(b, to) !== by)) {
+      const mid = Math.floor((a + b) / 2);
+      add(a, mid);
+      add(mid, b);
+      return;
+    }
+    for (const [s, e] of work.workingIntervals(asMinute(a + from), asMinute(b + from))) spans.push([asMinute(s - from + by), asMinute(e - from + by)]);
+  };
+  // A day on each side: a clock is up to 14 hours from UTC.
+  for (let d = first - 1; d <= last; d++) add(startOfEpochDay(d), startOfEpochDay(d + 1));
   const days = new Map<number, [number, number][]>();
-  // Two days on each side: zones are up to 26 hours apart. Each interval is mapped on its own, so an overlap is a clock
-  // that went back.
-  for (const [a, b] of new WorkCalendar(calendar).workingIntervals(startOfEpochDay(first - 2), startOfEpochDay(last + 2))) {
-    for (let s = shown(a), e = shown(b); s < e; ) {
+  // In order, so what a clock that went back shows twice overlaps the span before it.
+  for (const [start, end] of spans.sort((x, y) => x[0] - y[0])) {
+    for (let s: number = start; s < end; ) {
       const day = Math.floor(s / MINUTES_PER_DAY);
-      const stop = Math.min(e, (day + 1) * MINUTES_PER_DAY);
+      const base = day * MINUTES_PER_DAY;
+      const stop = Math.min(end, base + MINUTES_PER_DAY);
       const list = days.get(day) ?? [];
       if (!days.has(day)) days.set(day, list);
-      const from = Math.max(s - day * MINUTES_PER_DAY, list.at(-1)?.[1] ?? 0);
-      if (stop - day * MINUTES_PER_DAY > from) list.push([from, stop - day * MINUTES_PER_DAY]);
+      const before = list.at(-1);
+      if (before && s - base <= before[1]) before[1] = Math.max(before[1], stop - base);
+      else list.push([s - base, stop - base]);
       s = stop;
     }
   }

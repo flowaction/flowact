@@ -37,6 +37,7 @@ export interface TreeSelectProps<Icon = string> extends Pick<TreeViewProps<Icon>
   /**
    * Puts a search box over the tree. Typing leaves the items whose label holds the text, with the branches above them
    * open. An item it does not show keeps its state, and the checkbox of a branch then stands for the items shown.
+   * Children that `loadChildren` has not brought yet are not searched.
    */
   searchable?: boolean;
   /** Without `multiple`, a branch only opens and cannot be chosen. */

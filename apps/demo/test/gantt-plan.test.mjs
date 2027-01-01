@@ -181,6 +181,21 @@ test('a link is chosen and deleted by pointer and by keyboard, one undo step eac
   await tab.close();
 });
 
+test('the second of two links of one type between the same tasks stays the chosen one', { skip }, async () => {
+  const tab = await open();
+  await tab.evaluate(() => {
+    void window.make({ linkSelection: true });
+    const [first] = window.store.get('C').preds;
+    window.store.transact((d) => d.update('C', { preds: [first, { ...first, lag: 1440 }] }));
+  });
+  await tab.evaluate(() => (window.gantt.setLinkSelection(['C:1']), window.gantt.focusBar('C')));
+  // Any edit of the links, here another task's, reads the chosen ones again.
+  await tab.evaluate(() => window.store.transact((d) => d.update('B', { preds: [] })));
+  assert.deepEqual(await tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(window.gantt.getLinkSelection()))))), ['C:1']);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
 test('a finger chooses a link and deletes it with the button on it', { skip }, async () => {
   const tab = await open({ hasTouch: true });
   await tab.evaluate(() => void window.make({ linkSelection: true }));

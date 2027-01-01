@@ -173,6 +173,7 @@ export type SegmentedInput = (context: SegmentedInputContext) => HTMLElement | u
 export interface SegmentedInputContext extends Pick<DateGridContext, 'input' | 'label' | 'locale' | 'calendarSystem' | 'zone'> {
     readonly hourCycle: NonNullable<DateTextOptions['hourCycle']> | undefined;
     readonly messages: DateGridContext['messages'];
+    readonly dayStep?: number | undefined;
 }
 
 export interface TimeEditor {

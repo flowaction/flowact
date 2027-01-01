@@ -10,6 +10,8 @@ export interface SegmentedInputContext extends Pick<DateGridContext, 'input' | '
   /** 12- or 24-hour times, the editor's `hourCycle`. Undefined is the cycle of `locale`. */
   readonly hourCycle: NonNullable<DateTextOptions['hourCycle']> | undefined;
   readonly messages: DateGridContext['messages'];
+  /** Days the up and down arrows move a whole date by on its day section, over the end of a month. Default: that section alone goes round by one. */
+  readonly dayStep?: number | undefined;
 }
 
 /**
@@ -63,7 +65,7 @@ const WORDED = new Set(['japanese']);
  * does. Undefined for a calendar Intl does not write as numbers (chinese, dangi, hebrew) or whose years restart
  * (japanese), which keep the browser's own input.
  */
-export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle, calendarSystem, zone, messages }) => {
+export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle, calendarSystem, zone, messages, dayStep }) => {
   const doc = input.ownerDocument;
   const options: DateTextOptions = { ...(locale !== undefined && { locale }), ...(hourCycle && { hourCycle }), ...(calendarSystem !== undefined && { calendarSystem }) };
   // Firefox gives a read-only native input no focus to hand on; the sections are what is read-only.
@@ -260,6 +262,14 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
     push(!!s.typed);
   };
   const step = (s: Segment, by: number) => {
+    if (s.unit === 'day' && dayStep !== undefined) {
+      settle(s);
+      if (input.value) {
+        input.valueAsNumber += by * dayStep * DAY;
+        pull();
+        return fire(input);
+      }
+    }
     s.typed = '';
     const jump = s.unit === 'minute' ? Math.max(1, Number(input.step) / 60 || 1) : 1;
     const year = dated ? number(input.value ? input.valueAsNumber : now(), 'year') : 0;

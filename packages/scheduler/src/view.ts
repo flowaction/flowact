@@ -147,10 +147,6 @@ export interface SchedulerResources<R, U> extends ResourceSource<U> {
    * be assigned to it, and `canDrop` is where an app refuses that. The units view draws the same order with nothing folded.
    */
   parent?(resource: U): Id | null | undefined;
-  /** The parents folded at creation. `Scheduler.setCollapsed` changes one later. */
-  readonly collapsed?: readonly Id[];
-  /** The user folded or opened a parent. `setCollapsed` does not call it. */
-  readonly onCollapseChange?: (change: { readonly id: Id; readonly collapsed: boolean }) => void;
   /**
    * The total in one hour or day of a parent's row, from the records drawn there for it and every resource under it.
    * An empty text draws none. Default the number of events.
@@ -226,6 +222,12 @@ interface Peer {
 }
 
 const peers = new Set<Peer>();
+
+/** The resource groups a user folded, as plain data an app can save. */
+export interface CollapsedRows {
+  /** The folded groups, those hidden under another folded one included. */
+  readonly ids: readonly Id[];
+}
 
 export interface SchedulerOptions<R, U = unknown> {
   readonly store: Store<R>;
@@ -411,6 +413,13 @@ export interface SchedulerOptions<R, U = unknown> {
    * shows in the row of every resource it is assigned to, and events assigned to none in the first one, "Unassigned".
    */
   readonly resources?: SchedulerResources<R, U>;
+  /**
+   * The resource groups (`resources.parent`) folded at creation, as `getCollapsed` gave them. Every other one is open.
+   * Changed with `setCollapsed`.
+   */
+  readonly collapsed?: CollapsedRows;
+  /** Fires after the user folds or opens a group, with every folded group; never from a method of the scheduler. */
+  readonly onCollapsedChange?: (collapsed: CollapsedRows) => void;
   /** Lists record groups to show or hide, and makes the events of read-only groups fixed. */
   readonly groups?: SchedulerGroups<R>;
   /** Shows only the records of one key and lets events move by drag to other schedulers on the same store. */
@@ -526,7 +535,11 @@ export interface Scheduler {
   createEvent(range?: EventRange): boolean;
   /** Folds or opens the rows under resource `id`, as its button does. A resource with none under it changes nothing. */
   setCollapsed(id: Id, collapsed: boolean): void;
+  /** Shows exactly these groups folded, from `getCollapsed` or saved data. Ids the scheduler does not hold are kept. */
+  setCollapsed(rows: CollapsedRows): void;
   isCollapsed(id: Id): boolean;
+  /** Every folded group, as plain data for `collapsed` or `setCollapsed`. */
+  getCollapsed(): CollapsedRows;
   /**
    * Takes `item` as a drop from outside does, without a drag: opens the editor on the record `dropIn` returns, at the
    * time `createEvent` starts from, and Save writes it. An app calls it from the click or the Enter key of the element
@@ -2702,36 +2715,49 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   }
 
   /** The folded parents. */
-  const collapsed = new Set<Id>(res?.collapsed);
+  let collapsed: ReadonlySet<Id> = new Set(options.collapsed?.ids);
+  const collapsedRows = (): CollapsedRows => ({ ids: [...collapsed] });
   /** The resources in row order. */
   const treeOf = (): ReturnType<typeof resourceTree> => resourceTree(res!.records.ids().filter((id) => res!.records.get(id) !== undefined), (id) => res!.parent?.(res!.records.get(id) as U));
 
-  /** Folds or opens the rows under resource `id`; focus that was in the timeline goes to the slot of its row. */
+  /**
+   * Draws the rows with only `next` folded. The Tab stop goes to the slot of `row`, or without one stays with its
+   * resource, or goes to the group that now hides it; focus that was in the timeline goes along.
+   */
+  function foldTo(next: ReadonlySet<Id>, row?: Id): void {
+    collapsed = next;
+    if (!res?.parent || !isTimeline(view) || view === 'day-timeline') return;
+    cancelGesture(false);
+    const focused = laneList?.element.contains(activeIn(root)) ?? false;
+    // The rows move, so what held the Tab stop by its row number is told again by its resource.
+    const held = timeline?.rows[tabStop === 'slot' ? slotRow : tabRow]?.key;
+    const key = row ?? treeOf().find((n) => n.id === held)?.above.filter((a) => next.has(a)).at(-1) ?? held;
+    tabStop = 'slot';
+    render();
+    slotRow = Math.max(0, timeline?.rows.findIndex((r) => r.key === key) ?? 0);
+    const slot = placeLaneSlot(slotRow, slotAt);
+    if (focused) slot.focus({ preventScroll: true });
+    syncLaneTab();
+  }
+  /** Folds or opens the rows under resource `id`. */
   function fold(id: Id, to: boolean, byUser: boolean): void {
     if (!res?.parent || collapsed.has(id) === to) return;
-    const nodes = treeOf();
-    const count = nodes.filter((n) => n.above[0] === id).length;
+    const count = treeOf().filter((n) => n.above[0] === id).length;
     if (count === 0) return;
-    if (to) collapsed.add(id);
-    else collapsed.delete(id);
-    if (isTimeline(view) && view !== 'day-timeline') {
-      cancelGesture(false);
-      const focused = laneList?.element.contains(activeIn(root)) ?? false;
-      // The rows move, so what held the Tab stop by its row number is told again by its resource.
-      const held = timeline?.rows[tabStop === 'slot' ? slotRow : tabRow]?.key;
-      const stays = !byUser && held != null && nodes.find((n) => n.id === held)?.above.every((a) => !collapsed.has(a));
-      const key = stays ? held : id;
-      tabStop = 'slot';
-      render();
-      slotRow = Math.max(0, timeline?.rows.findIndex((r) => r.key === key) ?? 0);
-      const slot = placeLaneSlot(slotRow, slotAt);
-      if (focused) slot.focus({ preventScroll: true });
-      syncLaneTab();
-    }
+    const next = new Set(collapsed);
+    if (to) next.add(id);
+    else next.delete(id);
+    foldTo(next, byUser ? id : undefined);
     if (!byUser) return;
     const u = res.records.get(id);
     announce(msgs.folded(u === undefined ? String(id) : res.name(u), to, count));
-    res.onCollapseChange?.({ id, collapsed: to });
+    options.onCollapsedChange?.(collapsedRows());
+  }
+  function setCollapsed(rows: Id | CollapsedRows, value?: boolean): void {
+    if (typeof rows !== 'object') return fold(rows, value === true, false);
+    const next = new Set(rows.ids);
+    // By value: a wrapper hands back what `onCollapsedChange` reported.
+    if (next.size !== collapsed.size || rows.ids.some((id) => !collapsed.has(id))) foldTo(next);
   }
 
   const fillsDays = (): boolean => view === 'resource-week' && options.resources?.fillDays === true;
@@ -5066,8 +5092,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       settle();
       return put(got.record, start, end, false, undefined, true, got.arrival);
     },
-    setCollapsed: (id, to) => fold(id, to, false),
+    setCollapsed,
     isCollapsed: (id) => collapsed.has(id),
+    getCollapsed: collapsedRows,
     copyEvents: () => {
       const events = copyEvents();
       if (events.length) {

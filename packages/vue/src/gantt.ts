@@ -81,6 +81,7 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     timeEditorMessages: { type: Object as PropType<Options['timeEditorMessages']> },
     readOnly: { type: [Boolean, Function] as PropType<Options['readOnly']> },
     canDrop: { type: Function as PropType<Options['canDrop']> },
+    dropIn: { type: Function as PropType<Options['dropIn']> },
     scheduler: { type: Object as PropType<GanttPreviewer<AnyRecord>> },
     summaryDates: { type: String as PropType<Options['summaryDates']> },
     groupBy: { type: Array as PropType<Options['groupBy']> },

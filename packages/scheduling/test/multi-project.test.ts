@@ -195,3 +195,16 @@ test('autoSchedule plans each project from its own status date', () => {
   store.transact((d) => d.update('a', (r) => ({ ...r, project: 'b' })));
   assert.equal(store.get('a')!.start, at(11, 5));
 });
+
+test('autoSchedule takes an ALAP task to the end of its own project, also after a change of project', () => {
+  interface Row { id: string; project: string; start: number; duration: number; constraint?: { type: 'ALAP' } }
+  const row = (id: string, project: string, days: number, alap = false): Row => ({ id, project, start: at(11, 2), duration: days * D, ...(alap && { constraint: { type: 'ALAP' } }) });
+  const store = createStore<Row>({ getId: (r) => r.id, records: [row('a', 'a', 2), row('late', 'a', 1, true), row('b', 'b', 4)] });
+  autoSchedule(store, { start: 'start', duration: 'duration', constraint: 'constraint', projectKey: 'project' } as TaskFieldMap<Row>, { project: { start: at(11, 2) }, calendar: office });
+  store.transact((d) => d.update('a', (r) => ({ ...r, duration: 3 * D })));
+  assert.equal(store.get('late')!.start, at(11, 4));
+  store.transact((d) => d.update('late', (r) => ({ ...r, project: 'b' })));
+  assert.equal(store.get('late')!.start, at(11, 5));
+  store.undo();
+  assert.equal(store.get('late')!.start, at(11, 4));
+});

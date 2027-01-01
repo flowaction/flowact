@@ -20,7 +20,8 @@ interface TaskFields<Id> {
   readonly parent?: Id;
   /**
    * Which project the task belongs to. The critical path method groups the tasks by this key and measures each
-   * group against its own span, so every project in one input keeps the critical path and the slack it has alone.
+   * group against its own span, and an ALAP task goes to the end of its own project, or in a plan from the end an ASAP
+   * task to its start, so every project in one input keeps the dates, the critical path and the slack it has alone.
    * A task without one takes its parent's; with none above it either, it joins the tasks that name no project. No
    * task naming one, the usual case, leaves one group and the result the input had before the key existed.
    */
@@ -949,8 +950,10 @@ interface State<Id, LinkId> {
   readonly conflicts: (number[] | undefined)[];
   /** Tasks to place again in the first pass, the last pass, and the summary rollup of the last pass. */
   readonly dirty: readonly [Uint8Array, Uint8Array, Uint8Array];
-  /** The derived anchor: the finish of the first pass planning forward, its start planning backward. */
-  far: number;
+  /** Which project each task is in, numbered from 0. All 0 where no task names one. */
+  readonly group: readonly number[];
+  /** The derived anchor of each project: the finish of its first pass planning forward, its start planning backward. */
+  far: readonly number[];
   start: number;
   finish: number;
 }
@@ -1100,7 +1103,7 @@ export class Engine<Id, LinkId> {
 
   /**
    * Replaces tasks (by id) and the incoming links of tasks (by target id), then places again what that can move.
-   * Needs `grouped`. A change to the summary tree or to which tasks are scheduled compiles everything again; a change to a
+   * Needs `grouped`. A change to the summary tree, a project key, or which tasks are scheduled compiles everything again; a change to a
    * task that stays unscheduled under the same parent places nothing.
    */
   update(tasks: Iterable<ScheduleTask<Id>>, links: ReadonlyMap<Id, readonly ScheduleLink<Id, LinkId>[]> = new Map()): void {
@@ -1116,7 +1119,7 @@ export class Engine<Id, LinkId> {
       // An unscheduled task that moves in the tree can leave a summary with no scheduled child, or give it one.
       if (old.unscheduled && t.unscheduled && old.parent === t.parent) continue;
       const i = s.index.get(t.id);
-      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i]) || (this.settings.statusDates && t.kind === 'summary' && old.projectKey !== t.projectKey)) rebuild = true;
+      if (i === undefined || old.unscheduled || t.unscheduled || old.parent !== t.parent || (old.kind === 'summary') !== (t.kind === 'summary') || (t.kind === 'summary' && t.start === undefined && !s.g.hub[i]) || old.projectKey !== t.projectKey) rebuild = true;
       else edited.push([i, t]);
     }
     for (const [id, list] of links) {
@@ -1173,6 +1176,12 @@ export class Engine<Id, LinkId> {
     const { graph: g, ids, linkIds, live, index } = compile(input, this.forward, this.preserve, this.grouped);
     const old = this.s;
     if (old) this.later(() => (this.s = old));
+    const numbers = new Map<string | number | undefined, number>();
+    const group = live.map((_, i) => {
+      const key = projectOf(live, g.parent, i);
+      if (!numbers.has(key)) numbers.set(key, numbers.size);
+      return numbers.get(key)!;
+    });
     this.s = {
       g,
       ids,
@@ -1186,7 +1195,8 @@ export class Engine<Id, LinkId> {
       last: new Placement(g.n),
       conflicts: new Array<undefined>(g.n).fill(undefined),
       dirty: [new Uint8Array(g.n), new Uint8Array(g.n), new Uint8Array(g.n)],
-      far: NaN,
+      group,
+      far: [],
       start: NaN,
       finish: NaN,
     };
@@ -1473,12 +1483,13 @@ export class Engine<Id, LinkId> {
       if (f & (fw ? MOVED : BOUND)) this.readers(i, d1, fw);
     }
 
-    let far = this.anchor;
-    if (s.leaves.length > 0) {
-      far = fw ? -Infinity : Infinity;
-      for (const i of s.leaves) far = fw ? Math.max(far, first.srcEnd[i]!) : Math.min(far, first.srcStart[i]!);
+    const { group, far: wasFar } = s;
+    const far: number[] = [];
+    for (const i of s.leaves) {
+      const k = group[i]!;
+      far[k] = fw ? Math.max(far[k] ?? -Infinity, first.srcEnd[i]!) : Math.min(far[k] ?? Infinity, first.srcStart[i]!);
     }
-    if (far !== s.far && !all) for (const i of s.leaves) if (this.mover(i)) d2[i] = 1;
+    if (!all) for (const i of s.leaves) if (far[group[i]!] !== wasFar[group[i]!] && this.mover(i)) d2[i] = 1;
     s.far = far;
 
     for (let k = 0; k < n; k++) {
@@ -1492,7 +1503,7 @@ export class Engine<Id, LinkId> {
         if (fw) hubLimits(g, last, i, first);
         else last.rollup(g, i);
       } else if (this.mover(i)) {
-        const q = fw ? upper(g, last, i, far, first) : lower(g, last, i, far);
+        const q = fw ? upper(g, last, i, far[group[i]!]!, first) : lower(g, last, i, far[group[i]!]!);
         // Moved on, a milestone leaves the start its first-pass bound read behind, so it shows the end of the work there.
         if (fw ? q >= first.q[i]! : q <= first.q[i]!) last.set(g, i, q, boundCause, q === first.q[i] && first.start[i] === first.srcStart[i]);
         else last.copy(first, i);
@@ -1525,8 +1536,7 @@ export class Engine<Id, LinkId> {
       }
     }
 
-    s.start = fw ? this.anchor : far;
-    s.finish = fw ? far : this.anchor;
+    s.start = s.finish = this.anchor;
     if (s.leaves.length > 0) {
       s.start = Infinity;
       s.finish = -Infinity;
@@ -1556,12 +1566,12 @@ export class Engine<Id, LinkId> {
   /**
    * Each task's critical path window, as [start, finish] instants: the span its own project reached in the schedule,
    * or `from` to `to` for every task where no task names a project. A link out of the window still bounds its source,
-   * so a task can be critical because another project needs it.
+   * so a task can be critical because another project needs it. `whole` reads the input as one project.
    */
-  private windows(from: number, to: number): readonly [from: readonly number[], to: readonly number[]] {
+  private windows(from: number, to: number, whole: boolean): readonly [from: readonly number[], to: readonly number[]] {
     const { g, live, last, leaves } = this.s;
     const keys = live.map((_, i) => projectOf(live, g.parent, i));
-    if (keys.every((k) => k === undefined)) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
+    if (whole || keys.every((k) => k === undefined)) return [new Array<number>(g.n).fill(from), new Array<number>(g.n).fill(to)];
     const spans = new Map<string | number | undefined, [number, number]>();
     for (const i of leaves) {
       const span = spans.get(keys[i]);
@@ -1605,7 +1615,8 @@ export class Engine<Id, LinkId> {
     }
   }
 
-  result(cpm: boolean): ScheduleResult<Id, LinkId> {
+  /** `whole` measures slack against the whole plan, whatever project a task names. */
+  result(cpm: boolean, whole = false): ScheduleResult<Id, LinkId> {
     const s = this.s;
     if (s.cycles) return { ok: false, cycles: s.cycles };
     const { g, order, last: sched, ids, linkIds, live } = s;
@@ -1618,7 +1629,7 @@ export class Engine<Id, LinkId> {
     if (measure !== 'longest-path' && Number.isNaN(measure.slack)) throw new ScheduleError('critical.slack must be a number of work minutes');
     let window: readonly [early: Placement, late: Placement] | undefined;
     if (cpm) {
-      const [cpmStart, cpmFinish] = this.windows(forward ? this.anchor : s.start, forward ? s.finish : this.anchor);
+      const [cpmStart, cpmFinish] = this.windows(forward ? this.anchor : s.start, forward ? s.finish : this.anchor, whole);
       const early = new Placement(g.n);
       forwardSweep(g, order, early, (v) => {
         const f = g.fixed[v];

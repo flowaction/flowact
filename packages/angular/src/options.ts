@@ -264,6 +264,7 @@ export const GANTT = {
   timeEditorMessages: 'recreate',
   readOnly: 'update',
   canDrop: 'live',
+  dropIn: 'live',
   scheduler: 'recreate',
   summaryDates: 'recreate',
   defaultDuration: 'recreate',
@@ -318,6 +319,7 @@ export const SCHEDULER = {
   messages: 'recreate',
   icons: 'recreate',
   resources: 'recreate',
+  collapsed: 'setter',
   groups: 'recreate',
   member: 'recreate',
   filter: 'setter',
@@ -328,6 +330,7 @@ export const SCHEDULER = {
   onMenu: 'callback',
   onViewChange: 'callback',
   onDateChange: 'callback',
+  onCollapsedChange: 'callback',
 } as const satisfies Table<SchedulerOptions<unknown>>;
 
 export const KANBAN = {

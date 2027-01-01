@@ -1,15 +1,15 @@
 /**
- * Vue wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `calendar` and `filter` go through the
+ * Vue wrapper over the framework-free scheduler. Changes of `view`, `date`, `selection`, `collapsed`, `calendar` and `filter` go through the
  * scheduler's setters, so its scroll and focus survive them; `title`, `create`, `now`, `blocked`, `readOnly` and `canDrop` are passed once as a stable function that calls the latest prop, so a new inline function is one redraw at most;
  * a change of a prop with neither recreates the scheduler, except `groups.onHiddenChange`, which is called from the latest props. The scoped slot
  * `event` ({ record, occurrence, surface }) renders each event's content as a Teleport child of this component; whether
  * it is set is read when the scheduler is created. A scoped slot `tooltip` draws the description box of the event the
  * pointer rests on or the keyboard focuses the same way. An `editor` component renders into the event editor dialog the same way. `viewChange` and `dateChange` are
- * emitted, with `selectionChange` and `open`; the scheduler instance is exposed as `engine`.
+ * emitted, with `selectionChange`, `collapsedChange` and `open`; the scheduler instance is exposed as `engine`.
  */
 import type { Connection, Id, Store } from '@flowact/data';
 import type { MenuInfo, OpenInfo, SelectionChange, TooltipFactory } from '@flowact/dom';
-import { createScheduler, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap } from '@flowact/scheduler';
+import { createScheduler, type CollapsedRows, type EventContentContext, type EventContentFactory, type EventEditorFactory, type EventFields, type EventWriter, type Scheduler as SchedulerEngine, type SchedulerMessages, type SchedulerOptions, type SchedulerTooltipContext, type SchedulerView, type IconMap } from '@flowact/scheduler';
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, warn, watch, type Component, type PropType } from 'vue';
 import { FOCUSABLE } from './grid.ts';
 import { defined, given, keep, keysOf, live as liveOf, SCHEDULER } from './options.ts';
@@ -87,6 +87,8 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     /** The date and time inputs as the suite's own sections. See `SchedulerOptions.segmentedInput`. A change recreates the scheduler. */
     segmentedInput: { type: Function as PropType<Options['segmentedInput']> },
     resources: { type: Object as PropType<Options['resources']> },
+    /** The folded resource groups. See `SchedulerOptions.collapsed`. */
+    collapsed: { type: Object as PropType<CollapsedRows> },
     groups: { type: Object as PropType<Options['groups']> },
     member: { type: Object as PropType<Options['member']> },
     /** Shows only the records it answers true for. See `SchedulerOptions.filter`. */
@@ -104,6 +106,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     viewChange: (_: SchedulerView) => true,
     dateChange: (_: SchedulerEngine['date']) => true,
     selectionChange: (_: SelectionChange) => true,
+    collapsedChange: (_: CollapsedRows) => true,
     open: (_: OpenInfo<AnyRecord>) => true,
     menu: (_: MenuInfo<AnyRecord>) => true,
   },
@@ -139,6 +142,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
         onViewChange: (v) => emit('viewChange', v),
         onDateChange: (d) => emit('dateChange', d),
         onSelectionChange: (c) => emit('selectionChange', c),
+        onCollapsedChange: (c) => emit('collapsedChange', c),
         onOpen: (o) => emit('open', o),
         ...(instance.vnode.props?.['onMenu'] && { onMenu: (m) => emit('menu', m) }),
       });
@@ -175,6 +179,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
       ([calendar, calendars]) => engine.value?.setCalendars({ ...(calendar && { calendar }), ...(calendars && { calendars }) }),
     );
     watch(() => props.selection, (s) => s && engine.value?.setSelection(s));
+    watch(() => props.collapsed, (c) => c && engine.value?.setCollapsed(c));
     watch(() => props.filter, (f) => engine.value?.setFilter(f));
     return { engine, host, contents };
   },

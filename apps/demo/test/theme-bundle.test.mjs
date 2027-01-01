@@ -134,7 +134,10 @@ const COMPONENTS = [
   // the menu gestures. A Gantt with none of these options still carries them.
   // +606 B: a status date per project, over its own rows and in the scheduling pass.
   // -17,789 B: the task list is a plain grid.
-  ['createGantt', 'gantt', 84_308, 126_147],
+  // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
+  // step or in the task dialog, and the choice of links that stays on the same one.
+  // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
+  ['createGantt', 'gantt', 84_308, 145_684],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -173,7 +176,8 @@ const COMPONENTS = [
   // +63 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +142 B: the one page order pass of `@flowact/dom` leaves an open grid detail where it is, here and in the views below.
   // +188 B: a resource capacity that changes over time, in the load and overlap rules of scheduling.
-  ['createScheduler', 'scheduler', 57_511, 83_080],
+  // +88 B: the folded resource groups as one state to save and hand back.
+  ['createScheduler', 'scheduler', 57_511, 88_403],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

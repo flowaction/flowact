@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { epochDayOf, expandCalendar, minuteFromCivil, startOfEpochDay, WorkCalendar, type DayHours } from '@flowact/scheduling';
+import { asMinute, int, pick, rng } from './projects.ts';
 
 const at = (month: number, day: number, hour = 0) => minuteFromCivil({ year: 2026, month, day, hour });
 const hoursOn = (c: WorkCalendar, month: number, day: number) => c.dayHours(epochDayOf(at(month, day)));
@@ -39,4 +40,40 @@ test('an eight-day cycle holds over its edge, and past the period the first week
 test('an empty cycle or period is refused', () => {
   assert.throws(() => expandCalendar({ cycle: [], start: at(11, 2) }, { start: at(11, 2), end: at(11, 9) }), { code: 'invalid-calendar' });
   assert.throws(() => expandCalendar({ cycle: [nine], start: at(11, 2) }, { start: at(11, 9), end: at(11, 9) }), { code: 'invalid-calendar' });
+});
+
+test('hours in another zone match both clocks read a quarter of an hour at a time, over every clock change', () => {
+  const zones = ['America/New_York', 'Europe/London', 'Asia/Seoul', 'Australia/Lord_Howe', 'Pacific/Apia', 'Asia/Kolkata', 'UTC', 'America/St_Johns', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+  const random = rng(5);
+  const clocks = new Map(zones.map((zone) => [zone, new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })]));
+  const seen = new Map<string, number>();
+  /** What the clock of `zone` shows at minute `t` of UTC, from `Intl` alone. */
+  const shown = (t: number, zone: string): number => {
+    const key = `${zone} ${t}`;
+    let at = seen.get(key);
+    if (at === undefined) {
+      const part = Object.fromEntries(clocks.get(zone)!.formatToParts(t * 60_000).map((p) => [p.type, Number(p.value)]));
+      seen.set(key, (at = Date.UTC(part['year']!, part['month']! - 1, part['day'], part['hour'], part['minute']) / 60_000));
+    }
+    return at;
+  };
+  const hours = (): DayHours => {
+    if (random() < 0.2) return [];
+    if (random() < 0.2) return [[0, 1440]];
+    const a = int(random, 0, 40) * 15;
+    const b = a + int(random, 1, 32) * 15;
+    const c = b + int(random, 1, 8) * 15;
+    return c < 1380 ? [[a, b], [c, random() < 0.5 ? 1440 : c + 30]] : [[a, b]];
+  };
+  for (let k = 0; k < 150; k++) {
+    const [zone, to] = [pick(random, zones), pick(random, zones)];
+    const start = at(random() < 0.5 ? 3 : 10, int(random, 1, 6));
+    const end = startOfEpochDay(epochDayOf(start) + 35);
+    const calendar = { week: Array.from({ length: 7 }, hours) };
+    const source = new WorkCalendar(calendar);
+    const got = new WorkCalendar(expandCalendar({ calendar, zone, to }, { start, end }));
+    const want = new Set<number>();
+    for (let t = start - 2880; t < end + 2880; t += 15) if (source.isWorking(asMinute(shown(t, zone)))) want.add(shown(t, to));
+    for (let t: number = start; t < end; t += 15) assert.equal(got.isWorking(asMinute(t)), want.has(t), `${k}: ${zone} to ${to} at ${new Date(t * 60_000).toISOString()}`);
+  }
 });

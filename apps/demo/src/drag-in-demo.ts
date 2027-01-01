@@ -29,14 +29,14 @@ if (on) {
     const item: DragItem = { data: job, label: job.title, ...(job.minutes && { duration: job.minutes }), onDrop: () => (dropped.push(job.id), b.remove()) };
     dragSource(b, item);
     b.addEventListener('click', () => {
-      // The browser has a `window.scheduler` of its own, so the Timeline view is looked for first.
+      // The Gantt page and the browser each have a `window.scheduler` of their own, so the others are looked for first.
       const w = window as unknown as Record<string, { dropIn(item: DragItem): boolean } | undefined>;
-      (w.timeline ?? w.scheduler)?.dropIn(item);
+      (w.gantt ?? w.timeline ?? w.scheduler)?.dropIn(item);
     });
     list.append(b);
   }
   document.body.append(list);
 }
 /** The option for a page whose address has `?dragin`; `make` is the page's record for a job. */
-export const dragInOption = <R>(make: (job: Job) => R): { readonly dropIn?: (drop: DropIn) => R | null } =>
-  on ? { dropIn: ({ data }) => ((data as Job).id === 'no' ? null : make(data as Job)) } : {};
+export const dragInOption = <R>(make: (job: Job) => R, asked?: unknown[]): { readonly dropIn?: (drop: DropIn) => R | null } =>
+  on ? { dropIn: (drop) => (asked?.push(drop), (drop.data as Job).id === 'no' ? null : make(drop.data as Job)) } : {};

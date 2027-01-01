@@ -127,6 +127,7 @@ export class Gantt<R = unknown, U = unknown> implements AfterViewInit, OnChanges
   @Input() timeEditorMessages?: GanttOptions<R, U>['timeEditorMessages'];
   @Input() readOnly?: GanttOptions<R, U>['readOnly'];
   @Input() canDrop?: GanttOptions<R, U>['canDrop'];
+  @Input() dropIn?: GanttOptions<R, U>['dropIn'];
   @Input() barColor?: GanttOptions<R, U>['barColor'];
   @Input() scheduler?: GanttOptions<R, U>['scheduler'];
   @Input() summaryDates?: GanttOptions<R, U>['summaryDates'];

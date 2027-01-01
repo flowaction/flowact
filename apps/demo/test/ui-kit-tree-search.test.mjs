@@ -72,6 +72,42 @@ const SCENARIOS = {
     await settle(page);
     assert.equal(await lastTold(page, 'founds'), 'france+moon');
   },
+  async 'a branch found before its children came brings them, and only what came is searched'(page) {
+    await open(page, 'Find far');
+    await page.keyboard.type('titan');
+    await soon(() => status(page), 'No results', 'a branch that never opened is not searched');
+    await box(page).fill('sat');
+    await soon(() => shown(page), 'Saturn');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await soon(() => shown(page), 'Saturn Titan Rhea');
+    assert.equal(await focused(page), 'Saturn');
+    assert.equal(await lastTold(page, 'load'), 'saturn');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await settle(page);
+    assert.equal(await lastTold(page, 'far'), 'titan');
+    await box(page).fill('rhea');
+    await soon(() => shown(page), 'Saturn Rhea');
+    await page.keyboard.press('Escape');
+    await soon(() => shown(page), 'Saturn Titan Rhea Mars');
+  },
+  async 'a branch checked in a search before its children came stands for them after'(page) {
+    await open(page, 'Find far');
+    await page.keyboard.type('sat');
+    await soon(() => shown(page), 'Saturn');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await settle(page);
+    assert.equal(await lastTold(page, 'far'), 'saturn');
+    await page.keyboard.press('ArrowRight');
+    await soon(() => shown(page), 'Saturn Titan Rhea');
+    assert.deepEqual(await popup(page).getByRole('treeitem').evaluateAll((all) => all.map((one) => one.getAttribute('aria-checked'))), ['true', 'true', 'true']);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await settle(page);
+    assert.equal(await lastTold(page, 'far'), 'rhea');
+  },
 };
 
 suite('entry', { SCENARIOS, SKIP });

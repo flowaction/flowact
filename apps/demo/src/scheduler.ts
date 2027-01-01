@@ -18,6 +18,7 @@ const demo: SchedulerDemo = {
   calendar: (same) => scheduler.setCalendars({ calendar: same ? lunchAgain() : LUNCH, ...(options.resources?.calendars && { calendars: options.resources.calendars }) }),
   filter: (text) => scheduler.setFilter(titleHas(text)),
   selection: (ids) => scheduler.setSelection(ids),
+  collapsed: (rows) => scheduler.setCollapsed(rows),
   unmount: () => {
     scheduler.destroy();
     other?.destroy();

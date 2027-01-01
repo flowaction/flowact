@@ -51,7 +51,7 @@ import { fillLoad, loadIn, loadRows, type GanttResources, type LoadRow } from '.
 import { messagesWith, type GanttMessages } from './messages.ts';
 import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatDuration, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { adoptStyle } from '@flowact/ui-css';
-import { activeIn, announce as sayIn, createTooltip, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, readDensity, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory } from '@flowact/dom';
 
 /** What a bar's accessible name is made from. */
 export interface BarInfo {
@@ -545,6 +545,16 @@ export interface GanttOptions<R, U = unknown> {
    */
   readonly canDrop?: (drop: DropQuery<R>) => boolean;
   /**
+   * Takes an element of the app dragged in from outside, one `dragSource` of `@flowact/dom` watches. Returns the record
+   * for `data` at the place `to` and `row`, or null for something that cannot go there. Store nothing in it: it is
+   * asked for each place the drag comes over, and the Gantt writes the start, the parent and the place among the rows
+   * into the last answer and stores that one, in one undo step. A record the store already holds, returned as it is,
+   * moves instead. Over the task grid the place has no dates and the record keeps its own, or none. A record without a
+   * length gets the item's `duration`, in work minutes here, or `defaultDuration`. `canDrop`, `readOnly` and the
+   * scheduler are asked as for any drop.
+   */
+  readonly dropIn?: (drop: GanttDropIn) => R | null;
+  /**
    * Shows where a drag would move the other tasks, and refuses a drop the scheduler would refuse. An `autoSchedule`
    * scheduler on the same store fits; so does anything with its `preview`, sync or async (a worker's copy of it).
    */
@@ -578,6 +588,15 @@ export interface GanttOptions<R, U = unknown> {
    * again; after a failure the next expand asks again. Children not loaded are in no schedule, load, critical path or WBS code.
    */
   readonly connection?: Connection<R>;
+}
+
+/** What `dropIn` is given: a `DropIn` with the place among the rows. */
+export interface GanttDropIn extends DropIn {
+  /**
+   * The task under the pointer and where the record goes: before it, after it, or into it as its first child. Null for
+   * last at the top level: with no task to point at, while the grid is sorted or grouped, and from the `dropIn` method.
+   */
+  readonly row: { readonly id: Id; readonly place: RowPlace } | null;
 }
 
 export interface GanttPreviewer<R> {
@@ -625,6 +644,14 @@ export interface Gantt {
    * store does not hold, and for one the app locked.
    */
   openEditor(id: Id): boolean;
+  /**
+   * Takes `item` as a drop from outside does, without a drag, on today when the timeline reaches it, else on the first
+   * date in view: with an `editor` it opens the task detail dialog on the record `dropIn` returns, and Save writes it;
+   * without one it writes the record at once and focuses its bar. An app calls it from the click or the Enter key of
+   * the element it drags. False, and nothing happens, without `dropIn`, with a dialog open, during a drag, or when the
+   * record is refused.
+   */
+  dropIn(item: DragItem): boolean;
   /** Timeline content x of `t`, and its inverse. */
   xOf(t: Minute): number;
   timeAt(x: number): number;
@@ -1089,6 +1116,23 @@ interface RowDrop {
   readonly place: RowPlace;
   readonly y: number;
   readonly refused: boolean;
+}
+
+/** A place among the rows, and the content y of its marker. */
+type RowSpot = Pick<RowDrop, 'target' | 'place' | 'y'>;
+/** A record coming in from outside, as it will be written, and where. */
+interface Arrival<R> {
+  /** The id it is stored under, if it is. */
+  readonly id: Id | undefined;
+  readonly record: R;
+  /** The record the app gave. */
+  readonly raw: R;
+  readonly at: Span | null;
+  readonly row: RowSpot | null;
+  /** Why it cannot go there. */
+  readonly refused?: string;
+  readonly allows: (record: R) => boolean;
+  readonly done: (() => void) | undefined;
 }
 
 const keyOf = (s: Span): string => `${s.start}:${s.end}`;
@@ -1949,7 +1993,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   let focusId: Id | undefined;
   let activeId: Id | undefined;
   /** A refused edit's reason, shown beside the bar until the next edit starts. */
-  let notice: { readonly id: Id; readonly text: string } | null = null;
+  /** The item over the Gantt, what it would become there, and the content y of the row it is drawn on. */
+  let arriving: { readonly item: DragItem; readonly key: string; readonly at: Arrival<R>; readonly y: number } | null = null;
+  let notice: { readonly id: Id; readonly text: string; readonly at?: { readonly x0: number; readonly x1: number; readonly y: number } } | null = null;
   let hoverId: Id | undefined;
   let destroyed = false;
   /** Whether the primary pointer is a finger. The STYLE block reads the same query for the sizes this places. */
@@ -2219,8 +2265,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     sayIn(liveEl, text);
   };
 
+  /** A record from outside while it is written, which a refusal names before the store holds it. */
+  let incoming: R | undefined;
   const nameOf = (id: Id): string => {
-    const r = store.get(id);
+    const r = store.get(id) ?? incoming;
     return (r === undefined ? undefined : reader.read<string>(r, fields.name)) ?? String(id);
   };
   /** `messages.overlap` for a write a `refuseOverlap` hook (`@flowact/scheduling`) refused. */
@@ -2819,8 +2867,10 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   function followChosen(): void {
     if (!chosen.size) return;
     const next = new Map<string, GanttLink>();
-    for (const { source, target, type } of chosen.values()) {
-      const l = predecessors.get(target)?.find((p) => p.source === source && p.type === type);
+    for (const { id, source, target, type } of chosen.values()) {
+      const alike = predecessors.get(target)?.filter((p) => p.source === source && p.type === type);
+      // Two links can differ in their lag alone, so the one still in its place comes first.
+      const l = alike?.find((p) => p.id === id) ?? alike?.[0];
       if (l) next.set(l.id, l);
     }
     const same = next.size === chosen.size && [...next.keys()].every((id) => chosen.has(id));
@@ -2928,10 +2978,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   // A changed constraint moves no stored date, only the schedule the critical marks and conflicts come from.
   // Compared by value: an accessor may build a new object on every read.
-  const scheduled = (): boolean => (constraintFields.length > 0 || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints);
-  /** Whether the pass reads another project or other actual dates from the record, which it does with `statusDates`. */
+  const scheduled = (): boolean => (constraintFields.length > 0 || fields.projectKey !== undefined || Boolean(options.statusDates?.size)) && Boolean(options.critical || options.slack || options.constraints || asked);
+  /** Whether the pass reads another project from the record, or with `statusDates` other actual dates. */
   const restated = (c: Change<R>): boolean =>
-    Boolean(options.statusDates?.size) && (ownProject(c.before!, reader) !== ownProject(c.after!, reader) || JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
+    ownProject(c.before!, reader) !== ownProject(c.after!, reader) ||
+    (Boolean(options.statusDates?.size) && JSON.stringify(reader.times.actual(c.before!)) !== JSON.stringify(reader.times.actual(c.after!)));
   const reconstrained = (c: Change<R>): boolean =>
     restated(c) ||
     constraintFields.some((f) => {
@@ -3290,8 +3341,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   };
   const placeBadge = (): void => {
     const s = session?.kind === 'item' || session?.kind === 'row' ? session : null;
-    const mark = s ? (s.shown?.text ? { id: s.id, text: s.shown.text, refused: !s.shown.result.ok } : null) : notice && { ...notice, refused: true };
-    const e = !mark ? null : s?.kind === 'row' ? dropExtent(s) : extent(mark.id);
+    const mark = s ? (s.shown?.text ? { id: s.id, text: s.shown.text, refused: !s.shown.result.ok } : null) : arriving ? { id: '', text: arriving.at.refused ?? '', refused: true } : notice && { ...notice, refused: true };
+    const e = !mark?.text ? null : s?.kind === 'row' ? dropExtent(s) : arriving ? arrivalExtent(arriving) : (notice?.at ?? extent(mark.id));
     // Past the end edge; in `rtl` the badge's right edge sits there. A mark for a bar the body no longer holds is
     // left out: its place is outside the window, which the browser does not lay out.
     const x = e === null ? 0 : edgeX(e, 'end') + (rtl ? -6 : 6);
@@ -3369,6 +3420,12 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       }
       const row = editRow(s.id);
       if (held && row >= range.start && row < range.end) ghost(s.id, row);
+    }
+    if (arriving?.at.at) {
+      const el = ghosts.take(`${uid}-in`);
+      const kind = reader.kind(arriving.at.record);
+      setAttr(el, 'data-kind', kind);
+      place(el, kind, arriving.at.at.start, arriving.at.at.end, arriving.y);
     }
     ghosts.end();
     placeBadge();
@@ -3882,6 +3939,13 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       cancel.focus();
     })();
   };
+  /** What a saved task reads as: its bar when it has one, and how many others moved. */
+  const savedText = (id: Id) => (changes: readonly Change<R>[]): string => {
+    const n = changes.filter((c) => c.id !== id).length;
+    const s = spans.get(id);
+    return s ? msg.saved(barInfo(id, s), n) : msg.editSaved(nameOf(id), n);
+  };
+  const titleOf = (r: R): string => reader.read<string>(r, fields.name) ?? '';
   /** The open task detail dialog, at most one, with the way to close it: `destroy` and a conflict choice both use it. */
   let editing: { readonly id: Id; readonly close: () => void } | null = null;
   /** The work day the dialog's length field counts `d` and `w` with: the option's, the duration column's, or the usual one. */
@@ -3891,11 +3955,11 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * open, during a drag, a keyboard edit or a conflict question, for a task the store does not hold, or for one the
    * app locked: the dialog writes the record, and a locked one takes no write.
    */
-  const openEditor = (id: Id): boolean => {
+  const openEditor = (id: Id, arrival?: Arrival<R>): boolean => {
     const make = options.editor;
-    const record = store.get(id);
-    if (!make || editing || asking || session || destroyed || record === undefined || !editable(id)) return false;
-    const span = spans.get(id);
+    const record = arrival ? arrival.record : store.get(id);
+    if (!make || editing || asking || session || destroyed || record === undefined || (!arrival && !editable(id))) return false;
+    const span = arrival ? undefined : spans.get(id);
     const box = doc.createElement('dialog');
     box.className = 'fs-dialog fs-gantt-editor';
     const form = doc.createElement('form');
@@ -3903,7 +3967,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const title = doc.createElement('h2');
     title.className = 'fs-card-title';
     title.id = `${uid}-edit`;
-    title.textContent = msg.editTask(nameOf(id));
+    title.textContent = msg.editTask(arrival ? titleOf(record) : nameOf(id));
     box.setAttribute('aria-labelledby', title.id);
     const body = doc.createElement('div');
     body.className = 'fs-gantt-fields';
@@ -3971,8 +4035,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // WebKit keeps the dialog's focus for a frame; a reflow first lands the restore on the bar and not on the body.
       void root.offsetWidth;
       if (was?.isConnected) was.focus();
-      else focusBar(id);
+      else focusBar(added ?? id);
     };
+    let added: Id | undefined;
     const commit = (): void => {
       alert.textContent = '';
       let next: R;
@@ -3986,36 +4051,27 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       // gives as undefined is one it cleared: the record loses it, as a grid cell edit of the same field leaves it.
       const patch = Object.fromEntries(Object.entries(next as Record<string, unknown>).filter(([k, v]) => !Object.is(v, (record as Record<string, unknown>)[k]))) as Partial<R>;
       const cleared = Object.keys(patch).filter((k) => (patch as Record<string, unknown>)[k] === undefined);
-      if (!Object.keys(patch).length) return close();
-      const write: Write = (d) =>
-        d.update(id, (r) => {
-          const out = { ...r, ...patch } as Record<string, unknown>;
-          for (const k of cleared) delete out[k];
-          return out as R;
-        });
+      if (!Object.keys(patch).length && !arrival) return close();
+      const patched = (r: R): R => {
+        const out = { ...r, ...patch } as Record<string, unknown>;
+        for (const k of cleared) delete out[k];
+        return out as R;
+      };
+      const write: Write = (d) => d.update(id, patched);
       const { times } = reader;
       const at = { start: times.start(next), end: times.end(next) };
       const moved = at.start !== times.start(record) || at.end !== times.end(record);
-      if (moved && at.start !== undefined && at.end !== undefined && refusesDrop(id, at as Span)) {
-        alert.textContent = msg.cannotDrop(nameOf(id));
+      if (arrival ? !arrival.allows(next) : moved && at.start !== undefined && at.end !== undefined && refusesDrop(id, at as Span)) {
+        alert.textContent = msg.cannotDrop(arrival ? titleOf(next) : nameOf(id));
         return void ok.focus();
       }
       // The one funnel a drag and a cell edit take: the scheduler's own moves, the conflicts, the locks it pushes
       // and the undo step are all the same. A refusal sets `notice`, which the dialog shows in place of the badge.
       notice = null;
-      save(
-        id,
-        write,
-        (changes) => {
-          const n = changes.filter((c) => c.id !== id).length;
-          const s = spans.get(id);
-          return s ? msg.saved(barInfo(id, s), n) : msg.editSaved(nameOf(id), n);
-        },
-        write,
-        close,
-      );
+      if (arrival) saveArrival({ ...arrival, record: patched(record) }, (now) => ((added = now), close()));
+      else save(id, write, savedText(id), write, close);
       const said = noticed();
-      if (said === null) return close();
+      if (said === null) return arrival ? undefined : close();
       alert.textContent = said;
       notice = null;
       placeBadge();
@@ -4092,7 +4148,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
    * upper quarter as before and the rest as into, so a row can enter a collapsed or empty summary. Below the last
    * row is after the last top-level row.
    */
-  const rowDropAt = (id: Id, y: number): RowDrop | null => {
+  const rowSpotAt = (y: number): RowSpot | null => {
     // A drop on the input row goes after the last top-level row, as one below it does.
     const n = rows.rows.length - (rows.indexOf(newRow) >= 0 ? 1 : 0);
     const i = Math.min(Math.max(Math.floor(y / rh), 0), n - 1);
@@ -4110,14 +4166,20 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       place = summary ? (frac < 0.25 ? 'before' : 'into') : frac < 0.5 ? 'before' : 'after';
       markY = (place === 'after' ? i + 1 : i) * rh;
     }
-    const into = newParent(target, place);
-    return { kind: 'row', target, place, y: markY, refused: target !== id && (isWithin(parentIdOf, into, id) || refusesParent(id, into)) };
+    return { target, place, y: markY };
+  };
+  const rowDropAt = (id: Id, y: number): RowDrop | null => {
+    const spot = rowSpotAt(y);
+    if (!spot) return null;
+    const into = newParent(spot.target, spot.place);
+    return { kind: 'row', ...spot, refused: spot.target !== id && (isWithin(parentIdOf, into, id) || refusesParent(id, into)) };
   };
   /** The drop under a client point; none off the grid pane, where only a row with no dates has a drop (`dateDropUnder`). */
   const rowDropUnder = (id: Id, cx: number, cy: number): RowDrop | null => {
     const r = left.getBoundingClientRect();
     return cx >= r.left && cx < r.right ? rowDropAt(id, point(cx, cy).y) : null;
   };
+  const snappedAt = (cx: number, cy: number): Minute => roundTo(snapUnit(), Math.round(minuteAt(scale, point(cx, cy).x)) as Minute, scale.weekStart, scale.calendarSystem);
   /**
    * Where a task or milestone with no dates lands under a client point over the timeline: the start snapped
    * as a bar move snaps it, and the end its duration or `defaultDuration` gives. None for a dated row or a summary.
@@ -4130,7 +4192,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const kind = reader.kind(r);
     if (kind === 'summary' || times.start(r) !== undefined || times.end(r) !== undefined) return null;
     const cal = reader.calendarOf(r);
-    const start = cal.next(roundTo(snapUnit(), Math.round(minuteAt(scale, point(cx, cy).x)) as Minute, scale.weekStart, scale.calendarSystem));
+    const start = cal.next(snappedAt(cx, cy));
     return { kind: 'dates', start, end: kind === 'milestone' ? start : cal.add(start, times.duration(r) ?? defaultDuration) };
   };
   /** Gives a record with no dates the start of `at` and, by `withLength`, a length when it has none. */
@@ -4165,6 +4227,136 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const text = (changes: readonly Change<R>[]): string => msg.saved(barInfo(id, spans.get(id)!), changes.filter((c) => c.id !== id).length);
     save(id, write, text, write);
   };
+  /** The record `item` becomes from minute `from` (none over the grid) at `row`, asked of the app and of the rules a drop follows. */
+  const arrive = (item: DragItem, from: Minute | null, row: RowSpot | null): Arrival<R> => {
+    const { times } = reader;
+    const own = item.duration ?? defaultDuration;
+    const parent = row ? newParent(row.target, row.place) : undefined;
+    const first = from === null ? null : calendar.next(from);
+    const to: DropPlace = { ...(first !== null && { start: first, end: calendar.add(first, own) }), ...(row && fields.parent !== undefined && { parent: parent ?? null }) };
+    const raw = editable() ? (options.dropIn!({ data: item.data, to, allDay: false, row: row && { id: row.target, place: row.place } }) ?? null) : null;
+    const done = item.onDrop;
+    if (raw === null) return { id: undefined, record: blank, raw: blank, at: to.start === undefined ? null : { start: to.start as Minute, end: to.end as Minute }, row, refused: msg.cannotDrop(item.label ?? ''), allows: () => false, done };
+    const id = store.ids().find((k) => store.get(k) === raw);
+    const kind = reader.kind(raw);
+    let record: R = raw;
+    if (from !== null && kind !== 'summary') {
+      const cal = reader.calendarOf(raw);
+      const start = cal.next(from);
+      const [was, end, length] = [times.start(raw), times.end(raw), times.duration(raw) ?? own];
+      // A record with dates moves to the start with its length and its segments; one with none, or an end alone, gets the start.
+      if (was !== undefined) record = shiftMember(reader, raw, cal.workBetween(was, start));
+      else record = times.write(raw, { start, ...(end !== undefined && { end: kind === 'milestone' ? start : cal.add(start, length) }) });
+      if (kind === 'task' && end === undefined && times.duration(raw) === undefined && (id === undefined || was === undefined)) record = times.write(record, fields.duration !== undefined ? { duration: length } : { end: cal.add(start, length) });
+    }
+    if (row && fields.parent !== undefined && parent !== reader.read<Id>(record, fields.parent)) record = writeField(record, fields.parent, parent);
+    const spanIn = (r: R): Span | null => {
+      const start = times.start(r);
+      return start === undefined || kind === 'summary' ? null : { start, end: kind === 'milestone' ? start : (times.end(r) ?? reader.calendarOf(r).add(start, times.duration(r) ?? 0)) };
+    };
+    const at = from === null ? null : spanIn(record);
+    const allows = (r: R): boolean => {
+      const now = from === null ? null : spanIn(r);
+      return options.canDrop?.({ record: raw, to: { ...now, ...('parent' in to && { parent: to.parent! }) } }) !== false;
+    };
+    const refused =
+      typeof options.readOnly === 'function' && options.readOnly(raw)
+        ? msg.readOnly(titleOf(raw))
+        : id !== undefined && isWithin(parentIdOf, parent, id)
+          ? msg.refused({ kind: 'subtree' }, nameOf)
+          : id !== undefined && actualMode(id) !== null && times.changed(raw, record)
+            ? msg.refused({ kind: 'actual', tasks: [id] }, nameOf)
+            : !allows(record)
+              ? msg.cannotDrop(titleOf(raw))
+              : undefined;
+    return { id, record, raw, at, row, ...(refused !== undefined && { refused }), allows, done };
+  };
+  /** Writes an arrival in one transaction, the row's place with it; `then` runs once it is stored, with its id. */
+  const saveArrival = (a: Arrival<R>, then?: (id: Id) => void): void => {
+    const { record, row } = a;
+    // A stored record that changed while the dialog was open keeps what the arrival did not touch.
+    const placed = (r: R): R => (r === a.raw ? record : ({ ...r, ...Object.fromEntries(Object.entries(record as object).filter(([k, v]) => !Object.is(v, (a.raw as Record<string, unknown>)[k]))) } as R));
+    let id = a.id ?? '';
+    const was = store.version;
+    const stored = (): void => {
+      a.done?.();
+      then?.(id);
+    };
+    incoming = record;
+    try {
+      save(
+        id,
+        (d) => {
+          const index = row && row.target !== a.id ? dropIndex(store.ids(), id, row.target, row.place, parentIdOf) : undefined;
+          if (a.id === undefined) return d.add(record, index);
+          if (index === undefined || index === store.ids().indexOf(id)) return d.update(id, placed);
+          const next = placed(d.get(id) as R);
+          d.remove(id);
+          d.add(next, index);
+        },
+        (changes) => {
+          id = changes.find((c) => c.before === undefined)?.id ?? id;
+          return savedText(id)(changes);
+        },
+        a.id === undefined ? undefined : (d) => d.update(id, placed),
+        stored,
+      );
+    } finally {
+      incoming = undefined;
+    }
+    if (store.version !== was) stored();
+  };
+  const arrivalExtent = (a: NonNullable<typeof arriving>): { x0: number; x1: number; y: number } | null => a.at.at && { x0: xOf(scale, a.at.at.start), x1: xOf(scale, a.at.at.end), y: a.y };
+  /** What `item` would become from a client point, asked again only when the place changes; null off the rows of both panes. */
+  const landing = (item: DragItem, cx: number, cy: number): typeof arriving => {
+    const pane = right.getBoundingClientRect();
+    const tree = left.getBoundingClientRect();
+    const timed = cx >= pane.left && cx < pane.right;
+    if (session || editing || asking || cy < pane.top + headH || cy >= pane.bottom || (!timed && (cx < tree.left || cx >= tree.right))) return null;
+    const from = timed ? snappedAt(cx, cy) : null;
+    const { y } = point(cx, cy);
+    const row = groupBy || grid.getColumnState().sort.length ? null : rowSpotAt(y);
+    const top = Math.min(Math.max(Math.floor(y / rh), 0), Math.max(rows.rows.length - 1, 0)) * rh;
+    const key = [from, row?.target, row?.place, row?.y, top].join();
+    return arriving?.item === item && arriving.key === key ? arriving : { item, key, at: arrive(item, from, row), y: top };
+  };
+  /** The last point of a drag from outside, for the edge scroll. */
+  let hovering: { readonly item: DragItem; readonly x: number; readonly y: number } | null = null;
+  const hover = (): void => {
+    arriving = hovering && landing(hovering.item, hovering.x, hovering.y);
+    paintEdit();
+  };
+  const hoverScroll = options.dropIn && edgeScroll(right, hover, () => headH);
+  const offDrop =
+    options.dropIn &&
+    dropZone({
+      root,
+      over(item, x, y) {
+        hovering = { item, x, y };
+        notice = null;
+        hover();
+        // Over the grid pane only the rows scroll.
+        const r = right.getBoundingClientRect();
+        hoverScroll!.move(x >= r.left && x < r.right ? x : r.left + r.width / 2, y);
+      },
+      leave() {
+        hoverScroll!.stop();
+        hovering = null;
+        hover();
+      },
+      drop(item, x, y) {
+        const to = landing(item, x, y);
+        if (!to) return;
+        const e = arrivalExtent(to);
+        if (to.at.refused === undefined) saveArrival(to.at);
+        else notify(to.at.id ?? '', to.at.refused);
+        // A refused record that is not in the Gantt has no bar for the badge to stand at.
+        if (notice && e) {
+          notice = { ...notice, at: e };
+          placeBadge();
+        }
+      },
+    });
   /**
    * The keyboard way to move a row: Alt+ArrowUp and Alt+ArrowDown pass the neighbouring sibling,
    * Alt+ArrowLeft moves the row out to follow its parent, Alt+ArrowRight makes it the last child of the summary above.
@@ -4190,7 +4382,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     return true;
   }
   const placeDrop = (): void => {
-    const drop = session?.kind === 'row' && session.moving && session.drop?.kind === 'row' ? session.drop : null;
+    const drop: (RowSpot & { readonly refused: boolean }) | null = session?.kind === 'row' && session.moving && session.drop?.kind === 'row' ? session.drop : arriving?.at.row ? { ...arriving.at.row, refused: arriving.at.refused !== undefined } : null;
     // The grid pane does not scroll, so its mark goes at the content's place on screen; the timeline layer takes
     // the body's window.
     const offsets = [headH - rowCap.position, -rowCap.offset];
@@ -4885,7 +5077,24 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
     expandAll: () => foldTo(new Set(branching ? [...collapsed].filter((id) => flagged(store.get(id)) && branches.get(id) !== 'loaded') : []), new Set()),
     focusBar,
-    openEditor,
+    openEditor: (id) => openEditor(id),
+    dropIn(item) {
+      if (!options.dropIn || editing || asking || session || destroyed) return false;
+      if (frame) flushNow();
+      const day = today !== null && today >= scale.origin && today < scale.end ? today : minuteAt(scale, viewX());
+      const a = arrive(item, roundTo(snapUnit(), Math.round(day) as Minute, scale.weekStart, scale.calendarSystem), null);
+      if (a.refused !== undefined) {
+        announce(a.refused);
+        return false;
+      }
+      if (options.editor) return openEditor(a.id ?? '', a);
+      let stored = false;
+      saveArrival(a, (id) => {
+        stored = true;
+        focusBar(id);
+      });
+      return stored;
+    },
     xOf: (t) => xOf(scale, t),
     timeAt: (x) => minuteAt(scale, x),
     scrollToTime(t) {
@@ -5010,6 +5219,8 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       if (destroyed) return;
       destroyed = true;
       offMenu?.();
+      offDrop?.();
+      hoverScroll?.stop();
       editing?.close();
       if (frame) cancelAnimationFrame(frame);
       dropHolding();

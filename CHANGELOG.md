@@ -4,12 +4,22 @@ The library is released as one package, `flowact`, with one version; the parts b
 
 ## Unreleased
 
+- [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/grid`](packages/grid/README.md), [`flowact/ui`](packages/ui/README.md): Smaller scripts. A Gantt is 17 kB smaller with gzip and the others 2 to 6 kB. A view of the Vue and Angular packages no longer brings the Grid along. The [sizes](apps/site/src/content/docs/guides/license.mdx) are in the guide.
+- [`flowact/grid`](packages/grid/README.md#a-plain-grid): `createPlainGrid` makes a grid without the code for row order, details, pages, cell ranges, search, a server, and pivots. `gridSheet` writes its sheet.
+- [`flowact/time-editor`](packages/time-editor/README.md#api): `createPlainTimeEditor` and `createPlainRangeEditor` leave out the time list and the clock of `picker`.
+- [`flowact/time`](packages/time/README.md#original-zone): `zonesDiffer` says whether two zone names are of two places.
+
+## 0.4.0 (2026-12-31)
+
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/graph`](packages/graph/README.md): `onMenu` tells the app the record and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
 - [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md): an element of the app can be dragged in from outside with `dragSource`, by mouse, pen, or finger. `dropIn` makes the record, and a `dropIn(item)` method opens the editor on it for a person who does not drag.
+- [`flowact/gantt`](packages/gantt/README.md#dragging-in-from-outside): `dropIn` and `dropIn(item)` as in the Scheduler. The drop says the date, the task, and whether it goes before it, after it, or into it.
 - [`flowact/scheduler`](packages/scheduler/README.md): `narrow` names the view to show while the scheduler is narrower than a width, and the view from before comes back with the room. The event editor fits a 320 px screen.
-- [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height.
+- [`flowact/scheduler`](packages/scheduler/README.md): resource groups. `resources.parent` puts resources under one another in the resource timeline, with folding and a total on each parent. Each row then has its own height. The folded groups are data an app can save, with `collapsed`, `getCollapsed`, `setCollapsed`, and `onCollapsedChange`.
 - [`flowact/dom`](packages/dom/README.md): `rowHeight` of `createVirtualList` can be a function, for rows of different heights.
-- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. `unit="quarter"` makes a MonthPicker pick a quarter.
+- [`flowact/ui`](packages/ui/README.md): `unit="week"` makes a DatePicker or a Calendar pick a whole week, which starts and is numbered as the locale does. The up and down arrows on the day go by a week. `unit="quarter"` makes a MonthPicker pick a quarter.
 - [`flowact/time-editor`](packages/time-editor/README.md): The date grid takes `unit: 'week'`, and `weekRows` gives the week of a day.
 - [`flowact/ui`](packages/ui/README.md): `searchable` puts a search box into a TreeSelect. Typing narrows the tree, and what the search hides keeps its state.
 - [`flowact/gantt`](packages/gantt/README.md#selecting-and-opening): `onMenu` tells the app the task and the place of a right click, a long press, or Shift+F10, so it can draw a menu of its own.
@@ -23,10 +33,8 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/scheduling`](packages/scheduling/README.md#critical-path), [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): `critical` takes a number of work minutes of slack (`{ slack: 480 }`) or `'longest-path'`.
 - [`flowact/scheduling`](packages/scheduling/README.md#rules): Each project can have a status date of its own, with `statusDates` and `setStatusDate(at, projectKey)`. [`flowact/gantt`](packages/gantt/README.md#what-has-happened-and-the-status-date) draws each over the rows of its project and counts the critical path from it.
 - [`flowact/gantt`](packages/gantt/README.md#collapsed-rows): The collapsed rows are data an app can save. `collapsed` and `setCollapsed` show them, `getCollapsed` reads them, `onCollapsedChange` reports what the user folds, and `collapseAll` and `expandAll` cover every branch.
-- [`flowact/gantt`](packages/gantt/README.md), [`flowact/scheduler`](packages/scheduler/README.md), [`flowact/timeline-view`](packages/timeline-view/README.md), [`flowact/kanban`](packages/kanban/README.md), [`flowact/grid`](packages/grid/README.md), [`flowact/ui`](packages/ui/README.md): Smaller scripts. A Gantt is 17 kB smaller with gzip and the others 2 to 6 kB. A view of the Vue and Angular packages no longer brings the Grid along. The [sizes](apps/site/src/content/docs/guides/license.mdx) are in the guide.
-- [`flowact/grid`](packages/grid/README.md#a-plain-grid): `createPlainGrid` makes a grid without the code for row order, details, pages, cell ranges, search, a server, and pivots. `gridSheet` writes its sheet.
-- [`flowact/time-editor`](packages/time-editor/README.md#api): `createPlainTimeEditor` and `createPlainRangeEditor` leave out the time list and the clock of `picker`.
-- [`flowact/time`](packages/time/README.md#original-zone): `zonesDiffer` says whether two zone names are of two places.
+- [`flowact/scheduling`](packages/scheduling/README.md#rules): Fixed: with project keys, an ALAP task goes to the end of its own project, where its slack is already measured, and no longer to the end of the latest one. A change of the project key places it again.
+- [`flowact/gantt`](packages/gantt/README.md#reading-the-plan): Fixed: a change of a task's project key measures the critical path and the slack again.
 
 ## 0.3.0 (2026-12-31)
 
