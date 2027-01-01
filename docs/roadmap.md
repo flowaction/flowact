@@ -19,6 +19,15 @@ Every feature below arrives the same way as the ones you have:
 
 [Compatibility and versioning](compatibility.md) says what a version change means before and after 1.0.
 
+## After 1.0
+
+In this order:
+
+- **Your own content in a graph node.** Today a node shows text. A node will hold what your app draws in it.
+- **Notes on a grid cell.** A reader leaves a note on a cell, and your app keeps it.
+- **Calculated columns in the grid.** A user makes one column out of others. Formulas in single cells stay out of scope.
+- **An example with a rich text editor.** It connects an editor you choose to a form and a grid. The kit brings no editor of its own.
+
 ## Have a say
 
 Tell us what you need in an [issue](https://github.com/flowaction/flowact/issues), with the screen you are building. A clear use moves a feature up. To build one yourself, start with [CONTRIBUTING](../CONTRIBUTING.md) and say so in the issue first.
