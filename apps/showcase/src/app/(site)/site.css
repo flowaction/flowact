@@ -245,6 +245,8 @@ li:hover > .shot { border-color: var(--fs-primary); }
 .maker-axes details { border-block-start: 1px solid var(--fs-border); }
 .maker-axes summary { padding: 14px 0; font-weight: 650; cursor: pointer; }
 .maker-see > .fs-tabs-root { padding: 16px; }
+.maker-tokens { display: flex; flex-wrap: wrap; gap: 12px; }
+.maker-tokens p { flex-basis: 100%; margin: 0; }
 .stage-bar > .maker-bad { color: var(--fs-danger); }
 
 @media (max-width: 900px) {

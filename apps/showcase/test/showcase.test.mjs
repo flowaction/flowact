@@ -664,6 +664,16 @@ test('the maker: a choice, its address opened by another person, and a code that
   await page.waitForURL('**/create?preset=*');
   const made = await primary(page);
   assert.notEqual(made, before);
+  // The look as a file for a design tool, in the mode that was asked for.
+  await page.getByRole('tab', { name: 'Design tokens' }).click();
+  const files = [];
+  for (const mode of ['light', 'dark']) {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Download ${mode}` }).click()]);
+    assert.match(file.suggestedFilename(), new RegExp(`\\.${mode}\\.tokens\\.json$`));
+    files.push(JSON.parse(readFileSync(await file.path(), 'utf8')));
+  }
+  assert.equal(files[0].fs.primary.$value.hex, made, 'the light one is the look on the page');
+  assert.notEqual(files[1].fs.bg.$value.hex, files[0].fs.bg.$value.hex);
   const other = await open(page.url().slice(address.length));
   await other.page.waitForFunction((value) => getComputedStyle(document.documentElement).getPropertyValue('--fs-primary').trim() === value, made);
   assert.deepEqual(other.wrong, []);

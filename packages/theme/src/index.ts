@@ -9,6 +9,8 @@ export type { Contrast, Display, Mode, ModeOverride, Preset, TimeStyle, Tokens }
 export { DEFAULT_DISPLAY, checkDisplay, definePreset, effectiveDisplay, resolvePreset } from './preset.ts';
 export { applyDisplay, applyPreset } from './apply.ts';
 export { presetCss } from './css.ts';
+export type { DesignToken, DesignTokens } from './tokens.ts';
+export { presetTokens } from './tokens.ts';
 export { decodePreset, encodePreset } from './code.ts';
 export { readColor, shadcnPreset } from './shadcn.ts';
 export type { CheckResult, PairResult, VisionResult } from './check.ts';

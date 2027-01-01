@@ -4,7 +4,7 @@ description: The CSS variables every view reads, the thirty presets, dark mode, 
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { href } from '../../../../site.config.mjs';
+import { href, showcase } from '../../../../site.config.mjs';
 import theming from '../../../../examples/guides/theming.ts?raw';
 
 Every view draws from `--fs-*` CSS variables. Set them and the whole suite changes at once: the Gantt, the grid, the
@@ -76,6 +76,19 @@ These are the variables an app's own CSS needs most:
 The other display settings are contrast (`standard`, `high`), color vision (`default`, `red-green`,
 `blue-yellow`), density, scale, text size, motion, accessibility toggles, and output (`screen`, `print`,
 `presentation`). They are the user's settings, and they win over whatever the preset carries.
+
+## In a design tool
+
+A designer can start from the same values your app has. On <a href={`${showcase}/create`}>the theme page</a>, pick a
+preset, open **Design tokens**, and download the light file, the dark one, or both. They are in the
+[Design Tokens format](https://www.designtokens.org/tr/2025.10/format/), version 2025.10. For a file made at build time,
+<a href={href('/reference/theme/')}>`presetTokens(preset, display)`</a> gives the same.
+
+In Figma, open the Variables view, make a new collection, and drag both files into it. Each file becomes a mode, and
+how many modes a collection can have depends on your plan. Figma makes variables of colors, sizes, numbers, and the
+duration. It has none for shadows, font weights, and lists of fonts, so set those by hand.
+
+The file is made from the preset, so after a change you download it again and import it over the mode.
 
 ## Your own CSS
 
