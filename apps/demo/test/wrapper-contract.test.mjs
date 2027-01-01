@@ -528,7 +528,7 @@ const COMPONENTS = {
     recreate: {
       keys: 'toolbar',
       change: (tab) => tab.evaluate(() => window.demo.toolbar(false)),
-      shows: (tab) => tab.$$eval('.fs-sched-bar, .fs-sched-bar button', (els) => els.length),
+      shows: (tab) => tab.$$eval('.fs-sched-bar[role=toolbar], .fs-sched-bar button', (els) => els.length),
       expect: 0,
       why: 'the new scheduler draws no toolbar',
     },
