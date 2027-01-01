@@ -21,6 +21,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/export`](packages/export/README.md#conditional-formats): `conditionalFormats([...])` puts conditional formats in an XLSX sheet: comparisons, texts, formulas, largest and smallest, average, scales, and bars.
 - [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
 - [`flowact/grid`](packages/grid/README.md#a-view-from-words): `viewSchema`, `readView`, and `describeView` let a user ask for a view in words. They give a JSON Schema of what may change in the grid and on its server, read the answer of a language model as untrusted data and say what was refused and why, and put a change in words. They call no model, and no value of a record is in the schema unless the app gives it. The language packs have their words.
+- Guides, each with an example that runs in React, Vue, Svelte, and Angular and the files to copy: [a table that changes by words](apps/site/src/content/docs/guides/view-words.mdx), and [a PDF viewer, a signature, a QR code, and a phone number](apps/site/src/content/docs/guides/documents.mdx) made with free libraries your app installs. None of them is a dependency of `flowact`.
 
 ## 1.3.0 (2027-01-01)
 

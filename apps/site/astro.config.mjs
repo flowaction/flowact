@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'Basic UI', link: '/guides/basic-ui/' },
             { label: 'Controls of other libraries', link: '/guides/outside-controls/' },
             { label: 'Streamed Markdown answers', link: '/guides/markdown/' },
+            { label: 'PDF, signature, QR code, phone number', link: '/guides/documents/' },
             { label: 'A table that changes by words', link: '/guides/view-words/' },
             { label: 'Theming', link: '/guides/theming/' },
             { label: 'Languages', link: '/guides/languages/' },
