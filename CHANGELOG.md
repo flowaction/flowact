@@ -20,6 +20,7 @@ The library is released as one package, `flowact`, with one version; the parts b
 - [`flowact/grid`](packages/grid/README.md#looks-by-value-in-a-sheet): `gridSheet` with `formatRules: sheetFormatRules` takes those looks to Excel, as conditional formats where it has the same rule.
 - [`flowact/export`](packages/export/README.md#conditional-formats): `conditionalFormats([...])` puts conditional formats in an XLSX sheet: comparisons, texts, formulas, largest and smallest, average, scales, and bars.
 - [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
+- The 200 blocks come into an app with one command, in React, Vue, Svelte, and Angular: [the site](https://flowact.vercel.app/blocks) has a registry of them and shows the command at each block. They now compile with the settings a new app of each framework has.
 
 ## 1.3.0 (2027-01-01)
 

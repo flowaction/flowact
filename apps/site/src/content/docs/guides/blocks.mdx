@@ -1,0 +1,60 @@
+---
+title: Adding a block
+description: How to put a block, such as a filter builder or a sign-in, into your app with one command, or by hand.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { repository, showcase } from '../../../../site.config.mjs';
+
+A block is a part of a page that already works: a table with bulk actions, a sign-in, a week plan. Its code becomes
+part of your app, and you change it as you like. <a href={`${showcase}/blocks`}>See all 200</a>.
+
+## With a command
+
+Run this in the folder of your app. Every block's page has the command with its own address in it.
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={`npx shadcn@latest add ${showcase}/r/react/filter-builder.json`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Vue"><Code code={`npx shadcn@latest add ${showcase}/r/vue/filter-builder.json`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Svelte"><Code code={`npx shadcn@latest add ${showcase}/r/svelte/filter-builder.json`} lang="sh" frame="none" /></TabItem>
+  <TabItem label="Angular"><Code code={`npx shadcn@latest add ${showcase}/r/angular/filter-builder.json`} lang="sh" frame="none" /></TabItem>
+</Tabs>
+
+[`shadcn`](https://ui.shadcn.com/docs/cli) is a free tool that copies code into an app. It needs no settings for this,
+adds no library but `flowact`, and is not part of your app afterwards.
+
+| Framework | Where the files go |
+|---|---|
+| React, Vue | `components/blocks` |
+| Svelte | `lib/blocks` |
+| Angular | `app/blocks` |
+
+An app with a `src` folder gets them under `src`. `--path src/features/orders` puts them in another folder, `--dry-run`
+lists them and writes nothing, and a file that is there already is not written over unless you say so.
+
+## Draw it
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={`import FilterBuilder from './components/blocks/filter-builder';\n\nexport default function Page() {\n  return <FilterBuilder />;\n}`} lang="tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={`<script setup lang="ts">\nimport FilterBuilder from './components/blocks/filter-builder.vue';\n</script>\n\n<template>\n  <FilterBuilder />\n</template>`} lang="vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={`<script lang="ts">\n  import FilterBuilder from './lib/blocks/filter-builder.svelte';\n</script>\n\n<FilterBuilder />`} lang="svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={`import { Component } from '@angular/core';\nimport { FilterBuilder } from './blocks/filter-builder';\n\n@Component({\n  selector: 'app-root',\n  imports: [FilterBuilder],\n  template: '<app-filter-builder />',\n})\nexport class App {}`} lang="ts" /></TabItem>
+</Tabs>
+
+The block shows sample records, so you see it at work at once. They are in the block, or in `orders.ts` or `plan.ts`
+next to it, which several blocks share. Put your own in their place.
+
+## By hand
+
+Each block's page has the code in all four frameworks. Copy every file it shows into one folder and run
+<code>npm install flowact</code>.
+
+## For tools
+
+Each framework has a list of its blocks with what they do, such as <code>{showcase}/r/vue/registry.json</code>. An app
+that has a `components.json` can give the blocks a short name in it:
+
+<Code code={`"registries": {\n  "@blocks": "${showcase}/r/vue/{name}.json"\n}`} lang="json" title="components.json" />
+
+Then `npx shadcn@latest add @blocks/filter-builder` adds a block, and `npx shadcn@latest search @blocks -q filter` looks
+for one. A coding agent can also ask <a href={`${repository}#with-a-coding-agent`}>the server that comes with the package</a>.

@@ -437,6 +437,16 @@ test('a block at the width of a phone, its code inside the page with its records
   // The code in another framework, and the choice stays on the next page.
   await block.getByRole('tab', { name: 'Angular' }).click();
   await block.getByText("from 'flowact/angular'").first().waitFor();
+  // The command names a file of this site, and that file holds the code on the page.
+  const command = await block.locator('.block-add code').innerText();
+  assert.ok(command.startsWith(`npx shadcn@latest add ${SITE}/r/angular/task-detail.json`), command);
+  const item = await (await fetch(`${address}/r/angular/task-detail.json`)).json();
+  assert.deepEqual(item.files.map(({ target, type }) => [target, type]), [['app/blocks/task-detail.ts', 'registry:file'], ['app/blocks/plan.ts', 'registry:file']]);
+  assert.match(item.dependencies.join(), /^flowact@\^\d+\.\d+\.\d+$/);
+  for (const framework of ['react', 'vue', 'svelte', 'angular']) {
+    const index = await (await fetch(`${address}/r/${framework}/registry.json`)).json();
+    assert.deepEqual(index.items.map(({ name }) => name), BLOCKS.map(([id]) => id));
+  }
   // Long lines scroll inside the code, or are none: the code is as wide as the block it belongs to.
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
