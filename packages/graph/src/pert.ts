@@ -34,7 +34,7 @@ import { formatLag, lagOf, parseLag, type DurationUnits, type Lag, type LagText 
 import { icon } from '@flowact/time-editor/icons';
 import { BADGE_CSS } from '@flowact/ui-css';
 import { addUnits, timeScale, unitStart, xOf, type TimeScale, type ZoomLevel } from '@flowact/timeline';
-import { edgeHomes, listEdgeId, listEdges, readGraph, type EdgeAccessor, type EdgeWrite, type GraphFields, type Point } from './contract.ts';
+import { edgeHomes, listEdgeId, listEdges, readGraph, type EdgeAccessor, type EdgeWrite, type GraphFields, type Point, type Size } from './contract.ts';
 import { adoptStyle } from './adopt-style.ts';
 import { containersOf, layered } from './layered.ts';
 import { rowPaths } from './rows.ts';
@@ -129,7 +129,7 @@ export interface PertGraph<R> {
    * `nodeText` is the task name and `messages.values`, so edge names carry the name alone; on a time axis `undrawn`
    * lists the undated tasks, so the table alternative has their rows and their edges say `not scheduled`.
    */
-  readonly options: Omit<GraphOptions<R>, 'node'>;
+  readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize'> & { readonly nodeSize?: Size };
   /** The default node template: a card with the name, a duration badge, and the start and end; named by the name and `messages.values`. */
   readonly node: NodeFactory<R>;
   values(id: Id): PertNode | undefined;

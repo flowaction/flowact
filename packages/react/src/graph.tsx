@@ -44,6 +44,7 @@ export const Graph = /* @__PURE__ */ takesRef(function Graph<R>(asked: GraphProp
       ...(latest.current.onMenu && { onMenu: (m) => latest.current.onMenu?.(m) }),
       node: (el) => ({
         update: (record, index) => portals.set(el, () => latest.current.renderNode(record, index)),
+        flush: portals.flush,
         destroy: () => portals.delete(el),
       }),
     });

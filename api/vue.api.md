@@ -706,6 +706,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
     };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -783,6 +786,12 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     reconnect: {
         type: PropType<Options["reconnect"]>;
+    };
+    snap: {
+        type: PropType<Options["snap"]>;
+    };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;
@@ -824,6 +833,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
     };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -901,6 +913,12 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     reconnect: {
         type: PropType<Options["reconnect"]>;
+    };
+    snap: {
+        type: PropType<Options["snap"]>;
+    };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;

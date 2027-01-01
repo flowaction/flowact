@@ -21,12 +21,15 @@
  * `?collapsed=2,12` starts with those groups collapsed, and `collapses` holds what `onCollapsedChange` was given.
  * `?edit` turns on undo, delete and copy by key; `&keep=5` refuses to delete those ids, and `&links` keeps the edges of the grid in a
  * store of their own, `window.links`, each with a `note` its copy gets too.
+ * `?toolbar` has the toolbar of a node; `?toolbar=own` takes duplicate out of it and adds a button.
+ * `?locked=5` makes those ids read only.
+ * `?snap` lines nodes up, with `&grid=25` to a grid too; `?snap=grid` has no guides.
  * `?reconnect` lets the ends of edges be moved, and `&deny=5` refuses every edge to those ids, or `&deny=out` to a port of that name.
  * `?minimap` adds the minimap, and `?resize` the resize handles, with a least size of 80 x 32 and no node wider than 400. `?box` turns `boxSelection` on, and `views` holds what `onViewChange` was given.
  */
 import { createStore, type Id, type Relation, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
-import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
+import { graphClipboard, graphHistory, graphMinimap, graphPorts, graphReconnect, graphSnap, graphToolbar, graphRemoval, graphResizeHandles, layered, listEdges, orthogonal, pert, PERT_MESSAGES, storeEdges, type CollapsedRows, type GraphLayout, type GraphMessages, type GraphOptions, type GraphView, type LayoutGraph } from '@flowact/graph';
 import { autoSchedule } from '@flowact/scheduling';
 import { ZOOM_LEVELS } from '@flowact/timeline';
 import { calendar, calendars, fields as taskFields, lagOf, makeTasks, PROJECT_START, type Task } from './gantt-scenario.ts';
@@ -57,13 +60,19 @@ const SIDE = 100;
 /** `?late` starts with no records; `window.arrive()` adds them, as an app whose data loads after the view does. */
 const late = params.has('late');
 
+/** `?size=auto` makes nodes as tall as their text, `?size=both` as wide too; `&most=100` is the tallest. `?long` gives every third node a long text. */
+const long = params.has('long');
+const size = params.get('size');
+const sizing = size ? { nodeSize: { width: size === 'both' ? 'auto' as const : 160, height: 'auto' as const }, ...(params.has('most') && { maxNodeSize: { height: Number(params.get('most')) } }) } : {};
+const titleOf = (i: number): string => `Node ${i}${long && i % 3 === 1 ? ' has a name so long that it needs more than one line to be read whole' : ''}`;
+
 function records(): GridNode[] {
   const out: GridNode[] = [];
   if (layeredPage) {
     for (let i = 0; i < 300; i++) {
       const inGroup = groups && i % 10 >= 3 && i % 10 <= 6;
       const lane = 300 + ((Math.floor(i / 10) + (i % 10 >= 5 ? 1 : 0)) % LANES);
-      out.push({ id: i, title: `Node ${i}`, after: i % 10 ? [{ source: i - 1, ...joint }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
+      out.push({ id: i, title: titleOf(i), after: i % 10 ? [{ source: i - 1, ...joint }] : [], ...(inGroup && { parent: i - (i % 10) + 2 }), ...(lanes && { parent: lane }) });
     }
     if (lanes) for (let k = 0; k < LANES; k++) out.push({ id: 300 + k, title: `Lane ${String.fromCharCode(65 + k)}`, after: [] });
     return out;
@@ -73,7 +82,7 @@ function records(): GridNode[] {
     const after: Relation[] = [];
     if (col > 0) after.push({ source: i - 1, ...joint });
     if (i >= SIDE) after.push({ source: i - SIDE, kind: 'up' });
-    out.push({ id: i, title: `Node ${i}`, x: col * 240, y: Math.floor(i / SIDE) * 120, after });
+    out.push({ id: i, title: titleOf(i), x: col * 240, y: Math.floor(i / SIDE) * 120, after });
   }
   return out;
 }
@@ -144,6 +153,13 @@ const readOnly = lock === null ? undefined : lock === 'all' ? true : ((r: Node) 
 const deny = params.get('deny')?.split(',');
 const joins = {
   ...(params.has('reconnect') && { reconnect: graphReconnect }),
+  ...(params.has('toolbar') && {
+    nodeToolbar: graphToolbar<GridNode>(params.get('toolbar') === 'own'
+      ? { actions: (own, records) => [...own.filter((a) => a.id !== 'duplicate'), { id: 'title', label: `Shout ${records.length}`, run: (ids) => grid!.transact((d) => ids.forEach((id) => d.update(id, (r) => ({ ...r, title: r.title.toUpperCase() }))), { origin: 'user' }) }] }
+      : {}),
+  }),
+  ...(params.has('locked') && { readOnly: (r: GridNode) => params.get('locked')!.split(',').includes(String(r.id)) }),
+  ...(params.has('snap') && { snap: graphSnap({ guides: params.get('snap') !== 'grid', ...(params.has('grid') && { grid: Number(params.get('grid')) }) }) }),
   ...(deny && { canConnect: (q: { target: Node; targetPort?: string }) => !deny.includes(String((q.target as GridNode).id)) && !deny.includes(q.targetPort ?? '') }),
 };
 /** What every page passes besides its own data: the texts, the selection and open signals, and the edit guard. */
@@ -161,6 +177,7 @@ const signals = {
   ...menuOption,
   ...(readOnly !== undefined && { readOnly }),
   ...joins,
+  ...sizing,
   // `?fit` leaves the fitting to the view, on the first draw and on every resize of the box.
   ...(params.has('fit') && { fit: true }),
 };

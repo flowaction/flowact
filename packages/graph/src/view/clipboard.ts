@@ -13,7 +13,7 @@ export interface GraphClipboardOptions<R> {
 }
 
 /** Copying nodes by key (`GraphOptions.clipboard`). */
-export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart;
+export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart & { duplicate(ids: readonly Id[]): void };
 
 /** Copied nodes, with the edges between them. */
 interface Copied {
@@ -78,6 +78,7 @@ export const graphClipboard = <R>({ copy }: GraphClipboardOptions<R>): GraphClip
     graph.settle(ids[0]);
     graph.select(ids);
   };
+  const duplicate = (ids: readonly Id[]): void => paste(take(ids));
   const onClipboard = (e: ClipboardEvent): void => {
     const at = activeIn(graph.root) as HTMLElement | null;
     // A control the app drew in a node keeps its own copy and paste.
@@ -102,10 +103,11 @@ export const graphClipboard = <R>({ copy }: GraphClipboardOptions<R>): GraphClip
   for (const type of ['copy', 'cut', 'paste'] as const) doc.addEventListener(type, onClipboard);
   return {
     help: msgs.clipboardHelp,
+    duplicate,
     key(e, at) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'd' || options.readOnly === true) return false;
       const ids = targets(graph, at);
-      if (ids.length) paste(take(ids));
+      if (ids.length) duplicate(ids);
       return ids.length > 0;
     },
     destroy() {

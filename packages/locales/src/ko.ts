@@ -849,6 +849,17 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '주공정' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: '연결할 노드를 누르세요',
+  parent: '새 상위 노드를 누르세요. 빈 곳을 누르면 상위 노드가 없어집니다',
+  end: '이 끝을 연결할 노드를 누르세요',
+  move: '노드를 놓을 곳을 누르세요',
+  resize: '이 변을 옮길 곳을 누르세요',
+} as const;
+/** The sides nodes line up at. */
+const SIDE = { left: '왼쪽', center: '가로 가운데', right: '오른쪽', top: '위쪽', middle: '세로 가운데', bottom: '아래쪽' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, 연결 ${edges}개` : '');
 const graph: LanguagePack['graph'] = {
@@ -908,6 +919,22 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: '연결에서 S로 시작점, T로 끝점 이동: 화살표 키로 노드 선택, Enter로 저장, Escape로 취소.',
   reconnecting: (edge, end) => `${end === 'source' ? '시작점' : '끝점'} 이동 중: ${edge}`,
   cannotConnect: (edge) => `연결할 수 없음: ${edge}`,
+  snapHelp: '노드를 이동하는 동안 Alt와 화살표 키로 1픽셀씩 이동. A로 선택한 노드를 맞추거나 같은 간격으로 배치.',
+  lined: (side, node) => `${SIDE[side]} 맞춤 위치: ${node}`,
+  align: '노드 맞춤',
+  alignTo: (side) => `${SIDE[side]} 맞춤`,
+  distribute: (axis) => `${axis === 'x' ? '가로' : '세로'} 간격을 같게`,
+  aligned: (nodes, side) => `${SIDE[side]} 맞춤됨: ${nodes}`,
+  distributed: (nodes, axis) => `${axis === 'x' ? '가로' : '세로'} 간격을 같게 배치됨: ${nodes}`,
+  alignFew: '이동할 수 있는 노드를 두 개 이상 선택하세요',
+  nodeToolbarHelp: '선택한 노드에서 Tab으로 작업 버튼으로 이동. 연결 또는 이동을 고른 뒤 대상을 누르거나 Enter로 완료, Escape로 취소.',
+  nodeToolbar: (node) => `${node} 작업`,
+  connectNode: '연결',
+  moveNode: '이동',
+  parentNode: '상위 노드 변경',
+  duplicateNode: '복제',
+  selectMore: '더 선택',
+  pressTarget: (kind) => PRESS[kind],
 };
 
 const pert: LanguagePack['pert'] = {
