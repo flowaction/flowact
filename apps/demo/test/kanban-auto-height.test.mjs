@@ -109,7 +109,7 @@ test('the cards being read stay still while cards above them are measured', { sk
 
 test('a changed text and a changed font move the cards below, and a write above the view moves nothing in it', { skip }, async () => {
   const page = await open();
-  const [a, b] = await cardsOf(page);
+  const [a] = await cardsOf(page);
   const write = (id, title) => page.evaluate(([id, title]) => window.store.transact((d) => d.update(id, { title })), [id, title]);
   await write(a.id, 'Long '.repeat(120));
   await settle(page);
@@ -120,9 +120,14 @@ test('a changed text and a changed font move the cards below, and a write above 
   await settle(page);
   stacked(await cardsOf(page), 'after a font change');
 
-  await scrollTo(page, grown[0].height + 60);
+  // Past the first card as the larger font made it, so the write is above the view.
+  await scrollTo(page, (await cardsOf(page))[0].height + 60);
   await settle(page);
-  const before = (await cardsOf(page)).find((c) => c.id !== a.id && c.id !== b.id);
+  const cell = await box(page, '.fs-kb-cell');
+  const view = await cardsOf(page);
+  const first = view.find((c) => c.id === a.id);
+  assert.ok(first.top + first.height < cell.y, 'the first card is above the view');
+  const before = view.find((c) => c.id !== a.id && c.top + c.height > cell.y);
   await write(a.id, 'Short');
   await settle(page);
   const after = (await cardsOf(page)).find((c) => c.id === before.id);

@@ -620,6 +620,8 @@ test('pointer drags report dragStart, then exactly one of move, moveRefused, or 
   await page.mouse.up();
   assert.deepEqual(withoutFocus(await takeEvents(page)), [['dragStart', { ids: [1], via: 'pointer' }], ['dragCancel', { ids: [1], via: 'pointer' }]]);
 
+  // The drags passed the edges that scroll the board, the further the longer they took, so the card can be under the header.
+  await page.evaluate(() => window.kanban.scrollToCard(1));
   const box = await (await card(page, 1)).boundingBox();
   await page.mouse.move(box.x + 30, box.y + 20);
   await page.mouse.down();
