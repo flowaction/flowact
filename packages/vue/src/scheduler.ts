@@ -80,6 +80,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
     maxLanes: { type: Number },
     maxAllDayLanes: { type: Number },
     agendaDays: { type: Number },
+    monthWeeks: { type: Number },
     gridView: { type: Function as PropType<Options['gridView']> },
     /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
     links: { type: Function as PropType<Options['links']> },

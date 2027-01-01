@@ -649,13 +649,14 @@ function dayCells(c: Ctx, rows: readonly { start: number; items: readonly DayIte
 
 /** Month weeks with every event: segments in lanes past the screen's "+K" are drawn too. */
 function month(c: Ctx): Body {
-  const [options, , , calendarSystem, fmt, , rangeOptions] = c.state;
+  const [options, , , calendarSystem, fmt, , rangeOptions, , , , shown] = c.state;
   const lane = c.state[20];
-  const m = calendarCell('month', c.date, calendarSystem);
-  const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart !== undefined && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
+  const weeksOf = rangeOptions.monthWeeks;
+  const m = weeksOf === undefined ? calendarCell('month', c.date, calendarSystem) : c.range;
+  const weeks = monthGrid(c.occs, { date: c.date, ...(weeksOf !== undefined && { weeks: weeksOf }), ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart !== undefined && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
   const text = (o: Occurrence) => (o.allDay || o.end - o.start >= DAY ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
   const rows = weeks.map((w) => ({ start: w.start, items: w.segments.map((s): DayItem => ({ o: s.occurrence, day: s.day, span: s.span, slot: s.lane, text: text(s.occurrence) })) }));
-  return dayCells(c, rows, { head: true, num: fmt.dayNumber, out: (day) => day < m.from || day >= m.to, inset: 2, trim: 4, pitch: lane, tall: lane - 2, blocked: blockedDays(c) });
+  return dayCells(c, rows, { head: true, num: (day) => (weeksOf === undefined ? fmt.dayNumber(day) : fmt.dayInWeeks(day, c.range.from + [0, 1, 2, 3, 4, 5, 6].find((d) => shown(c.range.from + d * DAY))! * DAY)), out: (day) => day < m.from || day >= m.to, inset: 2, trim: 4, pitch: lane, tall: lane - 2, blocked: blockedDays(c) });
 }
 
 /** The week agenda's day boxes, each listing every event of its day as the screen's list does, unscrolled. */

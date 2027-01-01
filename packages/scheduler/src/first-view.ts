@@ -32,6 +32,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
   const range = viewRange(view, options.date ?? options.now?.() ?? wallNow(zone), {
     weekStart: options.weekStart ?? 1,
     agendaDays: options.agendaDays ?? 12,
+    ...(options.monthWeeks !== undefined && { monthWeeks: options.monthWeeks }),
     ...(options.period && { period: options.period }),
     ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }),
     ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }),

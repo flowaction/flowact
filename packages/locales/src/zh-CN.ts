@@ -617,6 +617,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => step('上', view, days),
   next: (view, days) => step('下', view, days),
+  weeks: (count, part) => (part === 'previous' ? `上 ${count} 周` : part === 'next' ? `下 ${count} 周` : `${count} 周`),
+  weeksEdge: (side, count, title, when) => `已到 ${count} 周视图的${side === 'start' ? '开头' : '末尾'}。${title}，${when}`,
   viewShown: (view, title) => `${VIEWS[view]}视图，${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `在日程上按 Escape 键转到其时间段，在时间段上${arrows}${create ? '，按 Enter 键新建日程' : ''}，按 E 键或 Shift+E 键转到下一个或上一个日程。`;

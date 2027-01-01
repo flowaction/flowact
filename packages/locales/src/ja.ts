@@ -611,6 +611,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `前の${step(view, days)}`,
   next: (view, days) => `次の${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `前の${count}週間` : part === 'next' ? `次の${count}週間` : `${count}週間`),
+  weeksEdge: (side, count, title, when) => `${count}週間ビューの${side === 'start' ? '先頭' : '末尾'}です。${title}、${when}`,
   viewShown: (view, title) => `${VIEWS[view]}ビュー、${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `予定でEscapeキーを押すとその時間枠へ移動し、時間枠では${arrows}${create ? '、Enterキーで新しい予定を作成' : ''}、EキーまたはShift+Eキーで次または前の予定へ移動。`;

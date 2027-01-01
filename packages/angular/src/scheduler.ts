@@ -142,6 +142,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() maxLanes?: number | undefined;
   @Input() maxAllDayLanes?: number | undefined;
   @Input() agendaDays?: number | undefined;
+  @Input() monthWeeks?: number | undefined;
   @Input() gridView?: SchedulerOptions<R, U>['gridView'];
   /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
   @Input() links?: SchedulerOptions<R, U>['links'];

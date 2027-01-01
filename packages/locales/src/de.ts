@@ -641,6 +641,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => stepText(view, days, PREVIOUS, 'Vorherige'),
   next: (view, days) => stepText(view, days, NEXT, 'Nächste'),
+  weeks: (count, part) => (part === 'previous' ? (count === 1 ? 'Vorherige Woche' : `Vorherige ${count} Wochen`) : part === 'next' ? (count === 1 ? 'Nächste Woche' : `Nächste ${count} Wochen`) : count === 1 ? '1 Woche' : `${count} Wochen`),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Anfang' : 'Ende'} der Ansicht ${count === 1 ? '1 Woche' : `${count} Wochen`}. ${title}, ${when}`,
   viewShown: (view, title) => `Ansicht ${VIEWS[view]}, ${title}`,
   help(layout, snap, create) {
     const by = minutesText(snap);

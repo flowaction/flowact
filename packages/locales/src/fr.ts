@@ -622,6 +622,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => step(view, days, 'précédent'),
   next: (view, days) => step(view, days, 'suivant'),
+  weeks: (count, part) => (part === 'previous' ? (count === 1 ? 'Semaine précédente' : `${count} semaines précédentes`) : part === 'next' ? (count === 1 ? 'Semaine suivante' : `${count} semaines suivantes`) : count === 1 ? '1 semaine' : `${count} semaines`),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Début' : 'Fin'} de la vue ${count === 1 ? '1 semaine' : `${count} semaines`}. ${title}, ${when}`,
   viewShown: (view, title) => `Vue ${VIEWS[view]}, ${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `Échap sur un événement pour aller à son créneau\u00a0: ${arrows}${create ? ', Entrée pour créer un événement' : ''}, E ou Maj+E pour aller à l’événement suivant ou précédent.`;

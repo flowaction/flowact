@@ -619,6 +619,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `이전 ${step(view, days)}`,
   next: (view, days) => `다음 ${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `이전 ${count}주` : part === 'next' ? `다음 ${count}주` : `${count}주`),
+  weeksEdge: (side, count, title, when) => `${count}주 보기의 ${side === 'start' ? '시작' : '끝'}. ${title}, ${when}`,
   viewShown: (view, title) => `${VIEWS[view]} 보기, ${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `Escape를 누르면 일정의 시간 칸으로 이동하며, 칸에서는 ${arrows}${create ? ', Enter로 새 일정' : ''}, E 또는 Shift+E로 다음 또는 이전 일정으로 이동.`;

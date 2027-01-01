@@ -19,7 +19,7 @@ import { eventBuffers, heldAround, heldSpan, inWindow, eventOccurrences, showsIn
 import type { SchedulerGridView } from './grid-view.ts';
 import type { SchedulerLinkMessages } from './link-messages.ts';
 import type { SchedulerLinkPart, SchedulerLinkQuery, SchedulerLinks } from './links.ts';
-import { agenda, calendarCell, checkedWeekday, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
+import { agenda, calendarCell, checkedWeekday, checkedWeeks, columnShade, cutSides, cutTo, filled, gridViewOrder, monthGrid, offDay, resourceRows, shownDay, shownHours, startOfWeek, timeGrid, type DaySegment, type ResourceRow, type TimeGrid } from './layout.ts';
 import { resourceTree } from './resource-tree.ts';
 import { eventTimes, isoText, isoWall, localZone, originalZone } from './times.ts';
 import { byDays, drawsBuffers, laneCells, stepDate, viewRange, type RangeOptions, type SchedulerPeriod, type SchedulerResourcePeriod, type SchedulerUnitsPeriod, type SchedulerView } from './nav.ts';
@@ -423,6 +423,12 @@ export interface SchedulerOptions<R, U = unknown> {
   readonly maxAllDayLanes?: number;
   /** Days the agenda lists. Default 12. */
   readonly agendaDays?: number;
+  /**
+   * Weeks the month view shows, such as 2 or 6, from the week that holds the date, in place of the weeks of its month.
+   * Previous and next go that many weeks, the title is the days shown, a day that starts a month is marked with its
+   * name, and without `maxLanes` a week shows as many events as fit. A whole number from 1, else RangeError. The other views do not read it.
+   */
+  readonly monthWeeks?: number;
   /**
    * Adds the Grid view button and the `'grid'` view, the month's events as rows of an editable grid: pass
    * `schedulerGridView()` from this package. Without it the `'grid'` view throws a TypeError.
@@ -884,7 +890,7 @@ export function wallNow(zone: string | undefined): WallTime {
 }
 
 /** Formatters read wall times on the UTC axis, which is how WallTime is defined. */
-export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
+export function formats(text: Omit<DateTextOptions, 'timeZone'> & { readonly monthWeeks?: number }, repeats: SchedulerMessages['repeats'], calendarSystem: string | undefined) {
   const f = (o: DateFields) => dateText(text, o);
   const time = f({ hour: 'numeric', minute: '2-digit' });
   const hour = f({ hour: 'numeric' });
@@ -903,6 +909,8 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: Schedu
   const date = f({ month: 'long', day: 'numeric', year: 'numeric' });
   /** 1970-01-05 was a Monday. */
   const weekdayName = (d: Weekday) => weekdayLong.format(Date.UTC(1970, 0, 5 + WEEKDAY_INDEX[d]));
+  /** The number of a month view or year view day cell: its day part in the boundary `calendarSystem`, Gregorian without one. */
+  const dayNumber = (t: number) => (calendarSystem === undefined ? String(wallFields(t as WallTime).day) : (dayOfMonth.formatToParts(t).find((p) => p.type === 'day')?.value ?? ''));
   const rules = new Map<string, string>();
   return {
     time: (t: number) => time.format(t),
@@ -935,11 +943,12 @@ export function formats(text: Omit<DateTextOptions, 'timeZone'>, repeats: Schedu
     },
     /** The text of the cell over those, which says what they leave out. */
     upper: (u: UnitStep, from: number) => (u.unit === 'day' ? dayShort : u.unit === 'month' ? monthYear : yearOnly).format(from),
-    /** The number of a month view or year view day cell: its day part in the boundary `calendarSystem`, Gregorian without one. */
-    dayNumber: (t: number) => (calendarSystem === undefined ? String(wallFields(t as WallTime).day) : (dayOfMonth.formatToParts(t).find((p) => p.type === 'day')?.value ?? '')),
+    dayNumber,
+    /** `dayNumber`, with the month on the first day of a month view of weeks and on each first of a month. */
+    dayInWeeks: (t: number, first: number): string => (t === first || calendarCell('month', t as WallTime, calendarSystem).from === t ? monthDay.format(t) : dayNumber(t)),
     title(view: SchedulerView, r: WallRange): string {
       if (view === 'day' || view === 'resource-day' || view === 'units') return dayFull.format(r.from);
-      if (view === 'month' || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
+      if ((view === 'month' && text.monthWeeks === undefined) || view === 'grid' || view === 'resource-month') return monthYear.format(r.from + 15 * DAY);
       if (view === 'year') return yearOnly.format(r.from);
       return span.formatRange(r.from, r.to - DAY);
     },
@@ -1223,7 +1232,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** One calendar for text and month and year boundaries: the option, else the locale's default; Gregorian ones are undefined. */
   const textCalendar = options.calendarSystem ?? dateText(options, {}).resolvedOptions().calendar;
   const calendarSystem = textCalendar === 'gregory' || textCalendar === 'iso8601' ? undefined : textCalendar;
-  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.period && { period: options.period }), ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }), ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const rangeOptions = { weekStart: checkedWeekday('weekStart', options.weekStart ?? 1), agendaDays: options.agendaDays ?? 12, ...(options.monthWeeks !== undefined && { monthWeeks: checkedWeeks(options.monthWeeks) }), ...(options.period && { period: options.period }), ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }), ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }), ...(calendarSystem !== undefined && { calendarSystem }) } as const;
+  const { monthWeeks } = options;
   const zone = options.zone ?? localZone();
   const source: EventSource<R> = { records: store, fields, zone };
   /** Whether any event can hold time around itself, so the strip views read a wider window. */
@@ -1632,7 +1642,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   /** The longer resource views came later: without `views`, a screen that does not name one keeps the buttons it had. */
   const offered = (v: SchedulerView): boolean => (v !== 'resource-two-weeks' && v !== 'resource-month') || v === options.view || v === narrow?.view;
   const viewButtons = (listed ?? allViews.filter(offered)).map((v) => {
-    const b = button(msgs.view(v), () => navigate(date, v, true), undefined, undefined, '');
+    const b = button(monthWeeks !== undefined && v === 'month' ? msgs.weeks(monthWeeks, 'view') : msgs.view(v), () => navigate(date, v, true), undefined, undefined, '');
     b.className = 'fs-seg-item';
     b.dataset.view = v;
     // The pressed view's check, shown by interface styles that mark the selection with one (tonal).
@@ -2329,17 +2339,18 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    */
   /**
    * Lanes a month week shows: `maxLanes` when given; else the default, or fewer when a week row the pane's height gives
-   * does not hold that many lanes of `--fs-density` and its "+N more" line. At least one; a pane not laid out gets the default.
+   * does not hold that many lanes of `--fs-density` and its "+N more" line; with `monthWeeks` as many as fit. At least one; a pane not laid out gets the default.
    */
   function monthFit(): number {
     const head = main.querySelector<HTMLElement>('.fs-sched-month>.fs-sched-row');
     if (options.maxLanes !== undefined || !head || !main.clientHeight) return maxLanes;
     const row = (main.clientHeight - head.offsetHeight) / Math.round((range.to - range.from) / (7 * DAY));
-    return clamp(Math.floor((row - NUM_PX - MORE_PX) / laneH), 1, maxLanes);
+    return clamp(Math.floor((row - NUM_PX - MORE_PX) / laneH), 1, monthWeeks === undefined ? maxLanes : Infinity);
   }
 
   function renderMonth(occs: readonly Occurrence[]): HTMLElement {
-    const month = calendarCell('month', date, calendarSystem);
+    const month = monthWeeks === undefined ? calendarCell('month', date, calendarSystem) : range;
+    const firstDay = shown(range.from) ? range.from : stepShown(range.from, 1);
     const today = midnight(now());
     const grid = roleEl('grid', 'fs-sched-month');
     grid.setAttribute('aria-labelledby', titleEl.id);
@@ -2355,7 +2366,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     grid.append(headRow);
     main.replaceChildren(grid);
     monthLanes = monthFit();
-    const weeks = monthGrid(occs, { date, ...(calendarSystem !== undefined && { calendarSystem }), weekStart: rangeOptions.weekStart, maxLanes: monthLanes, hiddenWeekdays });
+    const weeks = monthGrid(occs, { date, ...(monthWeeks !== undefined && { weeks: monthWeeks }), ...(calendarSystem !== undefined && { calendarSystem }), weekStart: rangeOptions.weekStart, maxLanes: monthLanes, hiddenWeekdays });
     const blockedOn = blockedDays();
     navDays = Array.from({ length: weeks.length * 7 }, () => []);
     const body = roleEl('rowgroup', 'fs-sched-weeks');
@@ -2376,7 +2387,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           c.append(todayBand());
         }
         const num = el('div', 'fs-sched-num');
-        const n = el('span', undefined, fmt.dayNumber(day));
+        const n = el('span', undefined, monthWeeks === undefined ? fmt.dayNumber(day) : fmt.dayInWeeks(day, firstDay));
         n.setAttribute('aria-hidden', 'true');
         num.append(n, el('span', 'fs-sched-sr', fmt.dayLong(day)));
         c.append(num);
@@ -3481,8 +3492,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     hiddenIn = new Map();
     range = viewRange(view, date, rangeOptions);
     titleEl.textContent = fmt.title(view, range);
-    prevButton.setAttribute('aria-label', msgs.previous(view, rangeOptions.agendaDays));
-    nextButton.setAttribute('aria-label', msgs.next(view, rangeOptions.agendaDays));
+    const inWeeks = view === 'month' ? monthWeeks : undefined;
+    prevButton.setAttribute('aria-label', inWeeks === undefined ? msgs.previous(view, rangeOptions.agendaDays) : msgs.weeks(inWeeks, 'previous'));
+    nextButton.setAttribute('aria-label', inWeeks === undefined ? msgs.next(view, rangeOptions.agendaDays) : msgs.weeks(inWeeks, 'next'));
     // aria-disabled, not disabled, so a button pressed to the end keeps the focus.
     for (const [b, dir] of [[prevButton, -1], [nextButton, 1]] as const) {
       if (stepDate(view, date, dir, rangeOptions) === date) b.setAttribute('aria-disabled', 'true');
@@ -4150,7 +4162,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const from = Math.min(range.from, g.occ?.start ?? range.from);
       if (start < from || start >= range.to) {
         const r = keysRange(g);
-        announce(msgs.edge(start < from ? 'start' : 'end', view, who, when(r.start, r.end, allDay)));
+        const side = start < from ? 'start' : 'end';
+        const at = when(r.start, r.end, allDay);
+        announce(view === 'month' && monthWeeks !== undefined ? msgs.weeksEdge(side, monthWeeks, who, at) : msgs.edge(side, view, who, at));
         return;
       }
       const next: Keys = { ...g, start, end, ...(lane && { lane }) };
@@ -5445,6 +5459,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     );
   }
 
+  /** What is said of the view and the range it shows now. */
+  const shownText = (): string => {
+    const title = titleEl.textContent ?? '';
+    return view === 'month' && monthWeeks !== undefined ? `${msgs.weeks(monthWeeks, 'view')}, ${title}` : msgs.viewShown(view, title);
+  };
+
   /** One view length on; at the range end the date stays, so nothing redraws, loads, or announces again. */
   function stepView(dir: 1 | -1, byUser = false): void {
     const next = stepDate(view, date, dir, rangeOptions);
@@ -5469,7 +5489,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     blockMemo = null;
     render();
     loadRange();
-    announce(msgs.viewShown(view, titleEl.textContent ?? ''));
+    announce(shownText());
     if (!byUser) return;
     if (view !== was.view) options.onViewChange?.(view);
     if (date !== was.date) options.onDateChange?.(date);

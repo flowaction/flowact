@@ -55,6 +55,13 @@ export interface SchedulerMessages {
   view(view: SchedulerView): string;
   previous(view: SchedulerView, agendaDays: number): string;
   next(view: SchedulerView, agendaDays: number): string;
+  /**
+   * With `SchedulerOptions.monthWeeks`, in place of `view`, `previous` and `next` for the month view: the name of the
+   * view, its button's, or the name of the button that goes `count` weeks back or on.
+   */
+  weeks?(count: number, part: 'view' | 'previous' | 'next'): string;
+  /** With `monthWeeks`, in place of `edge` for the month view. */
+  weeksEdge?(side: 'start' | 'end', count: number, title: string, when: string): string;
   /** Announced after navigation; `title` is the shown range. */
   viewShown(view: SchedulerView, title: string): string;
   /** Keyboard help of the grid or the agenda list, by layout; `create` when Enter on a slot starts a new event. */
@@ -170,6 +177,7 @@ const FREQ: Record<Rule['freq'], readonly [string, string]> = {
 const ordinal = (n: number): string => (n === -1 ? 'last' : n < 0 ? `${-n}th last` : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`);
 const SCOPES: Record<EditScope, string> = { this: 'Only this event', following: 'This and following events', all: 'All events' };
 const SHIFT = ', with Shift they change the end';
+const weeks = (count: number): string => (count === 1 ? 'week' : `${count} weeks`);
 const events = (count: number): string => (count === 1 ? 'event' : 'events');
 const minutes = (count: number): string => (count === 1 ? 'minute' : 'minutes');
 
@@ -185,6 +193,8 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   view: (view) => VIEWS[view],
   previous: (view, agendaDays) => `Previous ${unit(view, agendaDays)}`,
   next: (view, agendaDays) => `Next ${unit(view, agendaDays)}`,
+  weeks: (count, part) => (part === 'previous' ? `Previous ${weeks(count)}` : part === 'next' ? `Next ${weeks(count)}` : count === 1 ? '1 week' : weeks(count)),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Start' : 'End'} of the ${weeks(count)}. ${title}, ${when}`,
   viewShown: (view, title) => `${VIEWS[view]} view, ${title}`,
   help(layout, snap, create) {
     switch (layout) {

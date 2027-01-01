@@ -623,6 +623,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => step(view, days, 'anterior'),
   next: (view, days) => step(view, days, 'siguiente'),
+  weeks: (count, part) => (part === 'previous' ? (count === 1 ? 'Semana anterior' : `${count} semanas anteriores`) : part === 'next' ? (count === 1 ? 'Semana siguiente' : `${count} semanas siguientes`) : count === 1 ? '1 semana' : `${count} semanas`),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Inicio' : 'Fin'} de la vista ${count === 1 ? '1 semana' : `${count} semanas`}. ${title}, ${when}`,
   viewShown: (view, title) => `Vista ${VIEWS[view]}, ${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `Esc en un evento para ir a su franja horaria: ${arrows}${create ? ', Enter para crear un evento' : ''}, E o Mayús+E para ir al evento siguiente o anterior.`;

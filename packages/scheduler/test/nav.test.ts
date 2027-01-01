@@ -21,6 +21,22 @@ test('month range covers exactly the weeks monthGrid lays out, for every month o
   }
 });
 
+test('a month view of weeks starts with the week of its date, is laid out by monthGrid, and steps by its own length', () => {
+  const rand = prng(11);
+  for (let i = 0; i < 500; i++) {
+    const date = (at('2026-01-01') + int(rand, -4000, 4000) * DAY + int(rand, 0, 23) * HOUR) as WallTime;
+    const o = { weekStart: pick(rand, WEEKDAYS), monthWeeks: int(rand, 1, 8) };
+    const r = viewRange('month', date, o);
+    const weeks = monthGrid([], { date, weeks: o.monthWeeks, weekStart: o.weekStart });
+    assert.equal(r.from, startOfWeek(date, o.weekStart));
+    assert.deepEqual([weeks[0]!.start, weeks.at(-1)!.start + 7 * DAY, weeks.length], [r.from, r.to, o.monthWeeks]);
+    assert.equal(viewRange('month', stepDate('month', date, 1, o), o).from, r.to);
+    assert.equal(viewRange('month', stepDate('month', date, -1, o), o).to, r.from);
+    assert.deepEqual(viewRange('grid', date, o), viewRange('grid', date), 'the grid view stays a month');
+  }
+  for (const monthWeeks of [0, -2, 1.5, NaN]) assert.throws(() => viewRange('month', at('2026-03-04'), { monthWeeks }), RangeError);
+});
+
 test('day, week, week agenda, day timeline, agenda, units, and resource ranges hold the date and have the view length', () => {
   const rand = prng(7);
   for (let i = 0; i < 2000; i++) {

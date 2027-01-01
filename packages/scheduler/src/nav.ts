@@ -1,6 +1,6 @@
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import type { UnitStep } from '@flowact/timeline';
-import { calendarCell, startOfWeek } from './layout.ts';
+import { calendarCell, checkedWeeks, startOfWeek } from './layout.ts';
 
 const DAY = 86_400_000;
 
@@ -60,6 +60,8 @@ export interface RangeOptions {
   readonly weekStart?: number;
   /** Days the agenda lists from the date. Default 12. */
   readonly agendaDays?: number;
+  /** Weeks the `month` view shows from the one holding the date, in place of the weeks of its month. */
+  readonly monthWeeks?: number;
   /** Required by the `period` view. */
   readonly period?: SchedulerPeriod;
   /** Required by the `resource-period` view. */
@@ -89,7 +91,7 @@ const END = new Date(0).setUTCFullYear(10000, 0, 1);
 
 /**
  * The wall-time window a view shows for `date`: its day (also for the units view), its week (also for the week agenda, day timeline and `resource-week`) or two, the whole weeks of its month grid
- * (the same weeks `monthGrid` lays out), its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period`, `unitsPeriod` or `resourcePeriod` gives.
+ * (the same weeks `monthGrid` lays out) or `monthWeeks` weeks from its own, its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period`, `unitsPeriod` or `resourcePeriod` gives.
  */
 export function viewRange(view: SchedulerView, date: WallTime, options: RangeOptions = {}): WallRange {
   const span = (from: number, days: number): WallRange => ({ from: from as WallTime, to: (from + days * DAY) as WallTime });
@@ -108,6 +110,7 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
     case 'agenda':
       return span(midnight(date), options.agendaDays ?? 12);
     case 'month': {
+      if (options.monthWeeks !== undefined) return span(startOfWeek(date, options.weekStart), 7 * checkedWeeks(options.monthWeeks));
       const m = calendarCell('month', date, options.calendarSystem);
       const from = startOfWeek(m.from, options.weekStart);
       const last = startOfWeek((m.to - DAY) as WallTime, options.weekStart);
@@ -127,7 +130,7 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
 
 /**
  * `date` moved one view length: a day, a week, two weeks, a calendar month or year (the same month of the year and day of the month,
- * clamped to the month's length; months and years in `calendarSystem`), or the agenda's days. A period goes to the next
+ * clamped to the month's length; months and years in `calendarSystem`), `monthWeeks` weeks, or the agenda's days. A period goes to the next
  * one's start, its `to`, or to the previous one's: the period holding the day before, when that one ends at this start,
  * else the same length back. A step that would leave the years 1 to 9999, or whose calendar month or year would leave the
  * contract range [0000-12-25, 10000-01-08) of `calendarCell`, returns `date`.
@@ -138,6 +141,7 @@ export function stepDate(view: SchedulerView, date: WallTime, dir: 1 | -1, optio
 }
 
 function step(view: SchedulerView, date: WallTime, dir: 1 | -1, options: RangeOptions): WallTime {
+  if (view === 'month' && options.monthWeeks !== undefined) return (date + dir * 7 * checkedWeeks(options.monthWeeks) * DAY) as WallTime;
   switch (view) {
     case 'day':
     case 'resource-day':

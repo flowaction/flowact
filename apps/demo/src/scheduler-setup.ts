@@ -269,6 +269,7 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
   }),
   ...(params.has('open') && { onOpen }),
   ...menuOption,
+  ...(params.has('weeks') && { monthWeeks: Number(params.get('weeks')) }),
   ...(params.has('narrow') && { narrow: { width: Number(params.get('narrow')!.split(',')[0]), view: params.get('narrow')!.split(',')[1] as SchedulerView } }),
   ...dragInOption(({ id, title }) => ({ id, title }) as Row),
   ...(params.has('grid') && { gridView: schedulerGridView<Row>(jira ? [{ id: 'key', header: 'Key', width: 100, value: (r) => ('key' in r ? r.key : r.id) }] : []) }),
