@@ -1,6 +1,6 @@
 /**
  * SpreadsheetML (ECMA-376 Part 1) writer: [Content_Types].xml, relationships, workbook, one
- * worksheet per sheet, styles, a shared string table, and drawing and image parts for pictures, zipped in-process.
+ * worksheet per sheet, styles, a shared string table, drawing and image parts for pictures, and comment parts for notes, zipped in-process.
  */
 import {
   cap,
@@ -18,6 +18,7 @@ import {
   type NumberFormat,
   type Sheet,
   type SheetImage,
+  type SheetNote,
   type Workbook,
 } from './sheet.ts';
 import { utf8, zip, type Compression } from './zip.ts';
@@ -236,7 +237,14 @@ function bands(sheet: Sheet): Sheet[] {
   return out;
 }
 
-function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, styles: Styles): string {
+/** A cell's note and where it is. */
+interface PlacedNote extends SheetNote {
+  readonly row: number;
+  readonly col: number;
+}
+
+/** The notes of the sheet's cells go into `notes`. */
+function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, styles: Styles, notes: PlacedNote[]): string {
   if (sheet.rows.length > MAX_ROWS) throw new RangeError(`sheet "${sheet.name}" has ${sheet.rows.length} rows; Excel allows ${MAX_ROWS}`);
   const columns = sheet.columns ?? [];
   const letters: string[] = [];
@@ -255,7 +263,11 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
     const hidden = level > collapsedAt;
     if (!hidden && collapsed) collapsedAt = level;
     let xml = '';
-    for (let c = 0; c < cells.length; c++) xml += cellXml(letter(c) + (r + 1), cells[c]!, columns[c]?.format, strings, styles);
+    for (let c = 0; c < cells.length; c++) {
+      const cell = cells[c]!;
+      xml += cellXml(letter(c) + (r + 1), cell, columns[c]?.format, strings, styles);
+      if (isStyled(cell) && cell.note?.text) notes.push({ ...cell.note, row: r, col: c });
+    }
     const attrs = `${level ? ` outlineLevel="${level}"` : ''}${hidden ? ' hidden="1"' : ''}${collapsed ? ' collapsed="1"' : ''}`;
     if (xml || attrs) rowsXml.push(`<row r="${r + 1}"${attrs}>${xml}</row>`);
   });
@@ -290,6 +302,7 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
       ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${ref(m.row, m.col)}:${ref(m.row + m.rows - 1, m.col + m.cols - 1)}"/>`).join('')}</mergeCells>`
       : '') +
     (sheet.images?.length ? '<drawing r:id="rId1"/>' : '') +
+    (notes.length ? `<legacyDrawing r:id="rId${sheet.images?.length ? 2 : 1}"/>` : '') +
     '</worksheet>'
   );
 }
@@ -308,6 +321,35 @@ function drawingXml(images: readonly SheetImage[]): string {
     );
   });
   return `${XML_HEAD}<xdr:wsDr xmlns:xdr="${XDR_NS}" xmlns:a="${A_NS}" xmlns:r="${REL_NS}">${anchors.join('')}</xdr:wsDr>`;
+}
+
+/** A comments part (ECMA-376 Part 1, 18.7): the text and the author of each note. */
+function commentsXml(notes: readonly PlacedNote[]): string {
+  const authors = new Map<string, number>();
+  const list = notes.map((n) => `<comment ref="${columnLetter(n.col)}${n.row + 1}" authorId="${intern(authors, n.author ?? '')}"><text><t xml:space="preserve">${xmlText(cap(n.text, MAX_TEXT))}</t></text></comment>`);
+  return `${XML_HEAD}<comments xmlns="${MAIN_NS}"><authors>${[...authors.keys()].map((a) => `<author>${xmlText(a)}</author>`).join('')}</authors><commentList>${list.join('')}</commentList></comments>`;
+}
+
+/** Shape ids come in blocks of this many, and a part names the blocks it takes. */
+const ID_BLOCK = 1024;
+
+/** The VML part (ECMA-376 Part 4, 19.4) that holds the box of each note: Excel shows no note without one. `block` is the first block of shape ids. */
+function notesVml(notes: readonly PlacedNote[], block: number): string {
+  const blocks = Array.from({ length: Math.ceil((notes.length + 1) / ID_BLOCK) }, (_, i) => block + i);
+  const shapes = notes.map(({ row, col }, i) => {
+    // The box stands beside its cell, and inside the sheet.
+    const [c, r] = [Math.min(col + 1, MAX_COLS - 4), Math.min(row, MAX_ROWS - 6)];
+    return (
+      `<v:shape id="_x0000_s${block * ID_BLOCK + i + 1}" type="#_x0000_t202" style="position:absolute;visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:textbox style="mso-direction-alt:auto"/>` +
+      `<x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>${c}, 15, ${r}, 2, ${c + 3}, 15, ${r + 5}, 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>${row}</x:Row><x:Column>${col}</x:Column></x:ClientData></v:shape>`
+    );
+  });
+  return (
+    '<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">' +
+    `<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${blocks.join(',')}"/></o:shapelayout>` +
+    '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>' +
+    `${shapes.join('')}</xml>`
+  );
 }
 
 const relsXml = (rels: readonly (readonly [type: string, target: string])[]) =>
@@ -340,20 +382,31 @@ export async function toXlsx(workbook: Workbook, options: XlsxOptions = {}): Pro
   const names = split.map((s) => s.name);
   const strings = new SharedStrings();
   const styles = new Styles();
-  const sheets = split.map(({ sheet }, i) => sheetXml(sheet, i === 0, strings, styles));
+  const notes = split.map((): PlacedNote[] => []);
+  const sheets = split.map(({ sheet }, i) => sheetXml(sheet, i === 0, strings, styles, notes[i]!));
   const n = sheets.length;
   const range = (f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i + 1)).join('');
 
-  // Each sheet with images gets drawing<k>.xml; images are numbered across the workbook.
+  // Each sheet with images gets drawing<k>.xml, and one with notes the comments and the VML part of its own number;
+  // images are numbered across the workbook.
   const drawings: [string, string | Uint8Array][] = [];
+  let block = 1;
   let drawingCount = 0;
   let imageCount = 0;
   split.forEach(({ sheet }, i) => {
     const images = sheet.images ?? [];
+    const own = notes[i]!;
+    const rels: [string, string][] = [];
+    if (images.length) rels.push(['drawing', `../drawings/drawing${drawingCount + 1}.xml`]);
+    if (own.length) {
+      rels.push(['vmlDrawing', `../drawings/vmlDrawing${i + 1}.vml`], ['comments', `../comments${i + 1}.xml`]);
+      drawings.push([`xl/comments${i + 1}.xml`, commentsXml(own)], [`xl/drawings/vmlDrawing${i + 1}.vml`, notesVml(own, block)]);
+      block += Math.ceil((own.length + 1) / ID_BLOCK);
+    }
+    if (rels.length) drawings.push([`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, relsXml(rels)]);
     if (!images.length) return;
     const k = ++drawingCount;
     drawings.push(
-      [`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, relsXml([['drawing', `../drawings/drawing${k}.xml`]])],
       [`xl/drawings/drawing${k}.xml`, drawingXml(images)],
       [`xl/drawings/_rels/drawing${k}.xml.rels`, relsXml(images.map((_, j) => ['image', `../media/image${imageCount + j + 1}.png`]))],
       ...images.map((image): [string, Uint8Array] => [`xl/media/image${++imageCount}.png`, image.png]),
@@ -367,11 +420,13 @@ export async function toXlsx(workbook: Workbook, options: XlsxOptions = {}): Pro
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
         (imageCount ? '<Default Extension="png" ContentType="image/png"/>' : '') +
+        (block > 1 ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : '') +
         `<Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/>` +
         range((i) => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${CT}.worksheet+xml"/>`) +
         `<Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/>` +
         `<Override PartName="/xl/sharedStrings.xml" ContentType="${CT}.sharedStrings+xml"/>` +
         Array.from({ length: drawingCount }, (_, k) => `<Override PartName="/xl/drawings/drawing${k + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') +
+        range((i) => (notes[i - 1]!.length ? `<Override PartName="/xl/comments${i}.xml" ContentType="${CT}.comments+xml"/>` : '')) +
         '</Types>',
     ],
     [

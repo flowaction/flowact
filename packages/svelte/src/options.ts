@@ -161,6 +161,7 @@ export const GRID = {
   rowEditing: 'recreate',
   rowNumbers: 'recreate',
   flashChanges: 'recreate',
+  notes: 'recreate',
   groupTotals: 'recreate',
   autoHeight: 'recreate',
   pinnedRows: 'setter',

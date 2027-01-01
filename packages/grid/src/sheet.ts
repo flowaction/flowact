@@ -5,7 +5,7 @@
  * aggregate as a typed value, or as a duration column's text where its cells carry text.
  */
 import type { AggregateFn, DerivedRows, GroupLevel, Id, Row, Scalar } from '@flowact/data';
-import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet } from '@flowact/export';
+import { dateSerial, type Cell, type CellStyle, type CellValue, type MergeRange, type NumberFormat, type Row as SheetRow, type Sheet, type SheetNote } from '@flowact/export';
 import { bandsOf, type Column, type ColumnSetting } from './columns.ts';
 import type { Layout, PlainGrid } from './grid.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
@@ -114,6 +114,9 @@ export function dateCell(s: string, format: SheetFormat): Cell {
   return { value: serial + (Number(h) * 3600 + Number(mi) * 60 + Number(sec)) / 86_400, style: { format: 'datetime' } };
 }
 
+const noted = (cell: Cell, note: SheetNote | undefined): Cell =>
+  note ? { ...(cell !== null && typeof cell === 'object' && 'value' in cell ? cell : { value: cell }), note: { text: note.text, ...(note.author && { author: note.author }) } } : cell;
+
 const styled = (cell: Cell, style: CellStyle): Cell =>
   cell !== null && typeof cell === 'object' && 'value' in cell ? { value: cell.value, style: { ...cell.style, ...style } } : { value: cell as CellValue, style };
 
@@ -134,6 +137,8 @@ export interface SheetView<R> {
   readonly get: (id: Id) => R;
   /** Whether a record is selected. */
   readonly picked?: (id: Id) => boolean;
+  /** The note of a record's cell (`GridOptions.notes`). */
+  readonly note?: ((record: R, col: string) => SheetNote | undefined) | undefined;
   /** The query's group levels, above every grouped record. */
   readonly groupBy: readonly GroupLevel<R>[] | undefined;
   readonly groupTotals?: GroupTotals | undefined;
@@ -222,7 +227,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
       while (covered[to] && heads![spots[to]!] === at) to++;
       if (to > d + 1) merges.push({ row: rows.length, col: d, rows: 1, cols: to - d });
     });
-    rows.push({ cells: out.map((o, d) => (covered[d] ? null : recordCell(o, d, record))), level: Math.min(level, MAX_LEVEL) });
+    rows.push({ cells: out.map((o, d) => (covered[d] ? null : format === 'csv' ? recordCell(o, d, record) : noted(recordCell(o, d, record), view.note?.(record, o.id)))), level: Math.min(level, MAX_LEVEL) });
   }
   if (!view.totalsOnTop) rows.push(...totals);
   return {
@@ -237,7 +242,7 @@ export function sheetOf<R>(view: SheetView<R>, format: SheetFormat, options: She
 /**
  * What the grid shows, as a `@flowact/export` sheet for `toCsv(sheet.rows)` or `toXlsx({ sheets: [sheet] })`:
  * a bold header row, every derived row in display order (sort, filter, and collapse applied, scrolled out or not)
- * over the visible columns, and the summary row. Record cells hold the value (the `format` text when the column has
+ * over the visible columns, and the summary row. For 'xlsx' a cell's note (`GridOptions.notes`) goes with it. Record cells hold the value (the `format` text when the column has
  * one); a date column's ISO value becomes ISO 8601 text for 'csv' and a date or date-time cell for 'xlsx', in the
  * grid's zone. A group row holds its label in the first cell and its outline level; the summary row holds each
  * aggregate as a value. The sheet is named after `label`, freezes the header row and the start-pinned columns, and

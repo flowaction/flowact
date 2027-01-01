@@ -1,4 +1,4 @@
-export type { Cell, CellStyle, CellValue, Column, DateParts, HexColor, ImportErrorCode, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetRow, StyledCell, Workbook } from './sheet.ts';
+export type { Cell, CellStyle, CellValue, Column, DateParts, HexColor, ImportErrorCode, MergeRange, NumberFormat, Row, Sheet, SheetImage, SheetNote, SheetRow, StyledCell, Workbook } from './sheet.ts';
 export { columnLetter, dateFromSerial, dateSerial, ImportError, sheetNames } from './sheet.ts';
 export type { CsvOptions, ParseCsvOptions, ParsedCsv, RaggedRow } from './csv.ts';
 export { parseCsv, toCsv } from './csv.ts';

@@ -2,6 +2,11 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/grid`](packages/grid/README.md#notes-on-cells): `notes: gridNotes({ read, write })` lets a user leave a note on a cell, by pointer, finger, and keys. The app keeps it in the record. Notes go into XLSX files, and their marks into PDF and pictures.
+- [`flowact/export`](packages/export/README.md): a cell of a `Sheet` takes a `note`, which `toXlsx` writes and `readXlsx` reads.
+
 ## 1.0.0 (2027-01-01)
 
 - The API is stable. From this version on, only a major release breaks it ([compatibility](docs/compatibility.md#versioning)). No export or option of 0.5 was removed on the way to 1.0. Some accessibility roles changed in 0.6.0, which a test that finds elements by role may notice.

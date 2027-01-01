@@ -952,6 +952,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     flashChanges: {
         type: BooleanConstructor;
     };
+    notes: {
+        type: PropType<GridOptions<AnyRecord>["notes"]>;
+    };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;
     };
@@ -1119,6 +1122,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     flashChanges: {
         type: BooleanConstructor;
+    };
+    notes: {
+        type: PropType<GridOptions<AnyRecord>["notes"]>;
     };
     groupTotals: {
         type: PropType<GridOptions<AnyRecord>["groupTotals"]>;

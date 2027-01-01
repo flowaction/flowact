@@ -56,7 +56,7 @@ export function createPopup(host: HTMLElement, rtl: boolean): Popup {
       el.style.top = `${r.bottom}px`;
       closed = done;
       el.showPopover();
-      el.querySelector<HTMLElement>('[role=menuitem], input, button')?.focus();
+      el.querySelector<HTMLElement>('[role=menuitem], input, textarea, button')?.focus();
     },
     close,
   };
