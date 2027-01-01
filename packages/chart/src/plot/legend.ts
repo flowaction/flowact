@@ -3,7 +3,7 @@
  * that hide and show, and a continuous color map's ramp. A plot without it draws the plain list of `parts/legend.ts`
  * and never carries this file. The plot owns the hidden state; this file draws it and asks the plot to change it.
  */
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { adoptStyle } from '../adopt-style.ts';
 import type { PlotItem } from './points.ts';
 import type { LegendItem } from './layout.ts';

@@ -1,4 +1,5 @@
-import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableItem, type SortableListMessages, type SortableListState } from '@flowact/ui';
+import type { SortableItem, SortableListMessages } from '@flowact/ui';
+import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, watch } from 'vue';
 import { given } from './given.ts';
 import { elementOf } from './input.ts';

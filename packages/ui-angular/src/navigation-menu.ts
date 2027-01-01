@@ -1,20 +1,5 @@
-import {
-  adoptWith,
-  hasPanel,
-  holdsPage,
-  mountChevron,
-  navigate,
-  NAVIGATION_CLASS,
-  NAVIGATION_MESSAGES,
-  NAVIGATION_STYLE,
-  navigationKey,
-  navigationTop,
-  watchNarrow,
-  type Attrs,
-  type NavigationLink as Link,
-  type NavigationMenuItem as Item,
-  type NavigationMenuMessages,
-} from '@flowact/ui';
+import { mountChevron, type Attrs, type NavigationLink as Link, type NavigationMenuItem as Item, type NavigationMenuMessages } from '@flowact/ui';
+import { adoptWith, hasPanel, holdsPage, navigate, NAVIGATION_CLASS, NAVIGATION_MESSAGES, NAVIGATION_STYLE, navigationKey, navigationTop, watchNarrow } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, forwardRef, inject, input, output, signal, type TemplateRef } from '@angular/core';
 import {

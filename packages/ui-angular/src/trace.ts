@@ -1,4 +1,5 @@
-import { mountChevron, mountTraceMark, traceOpen, traceStepClass, traceWord, type TraceMessages, type TraceState } from '@flowact/ui';
+import { mountChevron, type TraceMessages, type TraceState } from '@flowact/ui';
+import { mountTraceMark, traceOpen, traceStepClass, traceWord } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, contentChild, Directive, inject, input, output, signal, TemplateRef } from '@angular/core';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/angular/collapsible';

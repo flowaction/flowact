@@ -1,5 +1,5 @@
 import { bucketEnd, bucketStart, type BucketOptions } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { toWall, type Instant } from '@flowact/recurrence';
 import type { WorkCalendar } from '@flowact/scheduling';
 import { dateText, type DateTextOptions, type TimeValue, type WallTime } from '@flowact/time';

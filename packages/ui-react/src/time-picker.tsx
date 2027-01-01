@@ -1,6 +1,7 @@
 'use client';
 
-import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateTimePickerProps, type MonthPickerProps, type TimePickerProps } from '@flowact/ui';
+import type { DateTimePickerProps, MonthPickerProps, TimePickerProps } from '@flowact/ui';
+import { mountDateTimePicker, mountMonthPicker, mountTimePicker } from '@flowact/ui/internal';
 import { dateField, type DateNative } from './date-picker.tsx';
 
 /** A time of day, typed or picked. Values are `HH:mm`. */

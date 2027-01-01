@@ -1,6 +1,7 @@
 'use client';
 
-import { buttonAttrs, CLASS, mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster, type ToastApi, type ToasterProps } from '@flowact/ui';
+import { buttonAttrs, CLASS, type ToastApi, type ToasterProps } from '@flowact/ui';
+import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/react/toast';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 

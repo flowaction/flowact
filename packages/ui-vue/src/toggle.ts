@@ -1,4 +1,5 @@
-import { mountCheck, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { mountCheck, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/vue/toggle';
 import { defineComponent, h, type PropType } from 'vue';
 import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts';

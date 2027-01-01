@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, DIRECTION_CSS, type DirectionProps } from '@flowact/ui';
+  import type { DirectionProps } from '@flowact/ui';
+  import { adoptWith, DIRECTION_CSS } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import { shareDirection } from './use-direction.ts';
 

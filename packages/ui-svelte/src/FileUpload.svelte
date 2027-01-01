@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews, type FileUploadProps, type RefusedFile } from '@flowact/ui';
+  import type { FileUploadProps, RefusedFile } from '@flowact/ui';
+  import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
   import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
   import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/svelte/file-input';
   import type { HTMLAttributes } from 'svelte/elements';

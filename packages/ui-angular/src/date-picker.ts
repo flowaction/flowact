@@ -1,4 +1,5 @@
-import { mountCalendar, mountDatePicker, type Attrs, type DateHandle, type DateMessages, type DateState, type DateValue, type PickerPreset } from '@flowact/ui';
+import type { Attrs, DateMessages, DateValue, PickerPreset } from '@flowact/ui';
+import { mountCalendar, mountDatePicker, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { afterNextRender, booleanAttribute, Component, DestroyRef, Directive, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
 import { FormValue } from './form-control.ts';
 import { given } from './part.ts';

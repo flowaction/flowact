@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { safeHref, type TreeViewItem } from '@flowact/ui';
+  import type { TreeViewItem } from '@flowact/ui';
+  import { safeHref } from '@flowact/ui/internal';
   import { TreeGroup, TreeItem, TreeItemLabel } from '@ui-sdk/svelte/tree';
   import type { Component } from 'svelte';
   import TreeRow from './TreeRow.svelte';

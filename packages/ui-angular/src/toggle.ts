@@ -1,4 +1,5 @@
-import { adoptWith, mountCheck, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type Attrs, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { mountCheck, type Attrs, type ToggleGroupProps, type ToggleItem as Item, type ToggleSize, type ToggleVariant } from '@flowact/ui';
+import { adoptWith, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/angular/toggle';
 import { FsAttrs } from './attrs.ts';

@@ -1,4 +1,5 @@
-import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualController, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+import type { VirtualController, VirtualScrollerProps } from '@flowact/ui';
+import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, ref, shallowRef } from 'vue';
 import type { MaybeSlots } from './slots.ts';
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountChevron, mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS, type MenuItemContent, type SplitButtonProps } from '@flowact/ui';
+  import { mountChevron, type MenuItemContent, type SplitButtonProps } from '@flowact/ui';
+  import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Button from './Button.svelte';

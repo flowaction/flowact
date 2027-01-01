@@ -1,4 +1,5 @@
-import { mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateMessages, type DateState, type DateValue, type PickerPreset } from '@flowact/ui';
+import type { DateMessages, DateValue, PickerPreset } from '@flowact/ui';
+import { mountCalendar, mountDatePicker, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, type PropType } from 'vue';
 
 const shared = {

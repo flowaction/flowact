@@ -1,6 +1,7 @@
 'use client';
 
-import { PROGRESS_CSS, progressView, splitControl, type ProgressProps } from '@flowact/ui';
+import type { ProgressProps } from '@flowact/ui';
+import { PROGRESS_CSS, progressView, splitControl } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { useAdopt } from './part.tsx';
 

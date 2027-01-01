@@ -1,4 +1,5 @@
-import { maskAttrs, maskText, mountMask, type FieldSize } from '@flowact/ui';
+import { maskText, type FieldSize } from '@flowact/ui';
+import { maskAttrs, mountMask } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { flag, given, useMounted } from './given.ts';
 import { Input } from './input.ts';

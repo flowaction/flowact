@@ -4,7 +4,7 @@
  * tall as its cards need (at least the screen's lane height).
  */
 import type { Id } from '@flowact/data';
-import { sceneColor, screenTextWidth } from '@flowact/dom';
+import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type Font, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText } from '@flowact/export';
 import type { WipState } from './board.ts';
 import { STATE, type KanbanState } from './state.ts';

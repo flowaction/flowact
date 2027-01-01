@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountAlert, mountCheck, type StepItem } from '@flowact/ui';
+  import { mountCheck, type StepItem } from '@flowact/ui';
+  import { mountAlert } from '@flowact/ui/internal';
   import { StepperIndicator } from '@ui-sdk/svelte/stepper';
   import type { Component } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';

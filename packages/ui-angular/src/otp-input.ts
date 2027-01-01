@@ -1,4 +1,5 @@
-import { adoptWith, inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled, type FieldSize, type OtpInputProps } from '@flowact/ui';
+import type { FieldSize, OtpInputProps } from '@flowact/ui';
+import { adoptWith, inputAttrs, OTP_INPUT_CSS, otpChar, otpGroups, submitFilled } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/angular/otp-input';
 import { FsAttrs } from './attrs.ts';

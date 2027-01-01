@@ -1,4 +1,5 @@
-import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountCheck, mountClose, mountMinus, mountSvg, type Attrs, type CheckboxGroupMessages, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type SwitchIcons } from '@flowact/ui';
+import { mountCheck, type Attrs, type CheckboxGroupMessages, type ChoiceItem, type ChoiceSize, type ChoiceVariant, type SwitchIcons } from '@flowact/ui';
+import { CHECKBOX_GROUP_MESSAGES, CHOICE_STYLE, choiceClass, choicesClass, groupAttrs, idList, ownName, mountClose, mountMinus, mountSvg } from '@flowact/ui/internal';
 import { Checkbox as CheckboxRoot, CheckboxGroup as CheckboxGroupRoot } from '@ui-sdk/vue/checkbox';
 import { Radio, RadioGroup as RadioGroupRoot } from '@ui-sdk/vue/radio';
 import { Switch as SwitchRoot } from '@ui-sdk/vue/switch';

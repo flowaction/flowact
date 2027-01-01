@@ -1,4 +1,5 @@
-import { INDICATOR_STYLE, indicatorView, type IndicatorProps, type Tone } from '@flowact/ui';
+import type { IndicatorProps, Tone } from '@flowact/ui';
+import { INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 

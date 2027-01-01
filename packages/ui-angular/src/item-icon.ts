@@ -1,4 +1,4 @@
-import { mountSvg } from '@flowact/ui';
+import { mountSvg } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, type TemplateRef, viewChild } from '@angular/core';
 

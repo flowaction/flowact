@@ -1,4 +1,5 @@
-import { adoptWith, PROGRESS_CSS, progressView, type Attrs, type ProgressProps, type Tone } from '@flowact/ui';
+import type { Attrs, ProgressProps, Tone } from '@flowact/ui';
+import { adoptWith, PROGRESS_CSS, progressView } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { FsMount } from './mount.ts';

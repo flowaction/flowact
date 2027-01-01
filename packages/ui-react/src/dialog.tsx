@@ -1,6 +1,7 @@
 'use client';
 
-import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs, type AlertDialogProps, type DialogProps, type SheetProps } from '@flowact/ui';
+import type { AlertDialogProps, DialogProps, SheetProps } from '@flowact/ui';
+import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/react/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog';
 import { type ComponentPropsWithRef, type ReactElement, type ReactNode, useState } from 'react';

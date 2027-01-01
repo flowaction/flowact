@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { accordionClass, ACCORDION_CSS, adoptWith, type AccordionProps } from '@flowact/ui';
+  import type { AccordionProps } from '@flowact/ui';
+  import { accordionClass, ACCORDION_CSS, adoptWith } from '@flowact/ui/internal';
   import { Accordion } from '@ui-sdk/svelte/accordion';
   import { setContext, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

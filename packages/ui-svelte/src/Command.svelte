@@ -1,6 +1,7 @@
 <!-- A search field over a list of actions and pages that stays open. In a window of its own it is `CommandDialog`. -->
 <script lang="ts">
-  import { buttonAttrs, COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, mountCommand, mountPrevious, mountSearch, runCommand, type CommandItem, type CommandProps } from '@flowact/ui';
+  import { buttonAttrs, type CommandItem, type CommandProps } from '@flowact/ui';
+  import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, mountCommand, mountPrevious, mountSearch, runCommand } from '@flowact/ui/internal';
   import { Command, CommandEmpty, CommandInput, CommandList, CommandStatus, createCommandController } from '@ui-sdk/svelte/command';
   import type { Snippet } from 'svelte';
   import CommandRows from './CommandRows.svelte';

@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir, type Dir, type DirectionProps } from '@flowact/ui';
+import type { Dir, DirectionProps } from '@flowact/ui';
+import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, createContext, useContext, useSyncExternalStore } from 'react';
 
 const Context = createContext<Dir | undefined>(undefined);

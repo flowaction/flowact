@@ -1,32 +1,5 @@
-import {
-  entryKey,
-  flyoutEntries,
-  isCurrent,
-  isExpanded,
-  mountMore,
-  mountNext,
-  mountSidebar,
-  mountSvg,
-  pressSidebarItem,
-  railAttrs,
-  shellAttrs,
-  SIDEBAR_CLASS as CLASS,
-  SIDEBAR_ICON,
-  SIDEBAR_MESSAGES,
-  SIDEBAR_WIDTH,
-  sidebarName,
-  sidebarRowAttrs,
-  sidebarState,
-  SKELETON_ROWS,
-  type ButtonSize,
-  type ButtonVariant,
-  type SidebarAction,
-  type SidebarEntry as Entry,
-  type SidebarGroup as Group,
-  type SidebarItem as Item,
-  type SidebarMessages,
-  type SidebarState,
-} from '@flowact/ui';
+import type { ButtonSize, ButtonVariant, SidebarAction, SidebarEntry as Entry, SidebarGroup as Group, SidebarItem as Item, SidebarMessages, SidebarState } from '@flowact/ui';
+import { entryKey, flyoutEntries, isCurrent, isExpanded, mountMore, mountNext, mountSidebar, mountSvg, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_ICON, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
 import { type Component, computed, defineComponent, h, inject, type InjectionKey, onBeforeUnmount, onMounted, type PropType, provide, ref as box, useId, type VNodeChild } from 'vue';
 import type { MaybeSlots } from './slots.ts';

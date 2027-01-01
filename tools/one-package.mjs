@@ -174,7 +174,7 @@ export function assemble({ out, packages, version }) {
 		exportsMap[`./${fw}`] = { types: `./e/${fw}.d.ts`, ...(fw === 'svelte' ? { svelte: `./e/${fw}.js` } : {}), default: `./e/${fw}.js` };
 	}
 	// The optional stylesheet of the basic UI. It has types because TypeScript 6 checks a bare `import 'flowact/ui.css'`.
-	writeFileSync(join(out, 'e/ui.css'), run(process.execPath, [join(root, 'tools/ui-sheet.mjs'), join(out, 'p/ui/dist/index.js')], root));
+	writeFileSync(join(out, 'e/ui.css'), run(process.execPath, [join(root, 'tools/ui-sheet.mjs'), join(out, 'p/ui/dist/internal.js')], root));
 	writeFileSync(join(out, 'e/ui.css.d.ts'), 'export {};\n');
 	exportsMap['./ui.css'] = { types: './e/ui.css.d.ts', default: './e/ui.css' };
 	exportsMap['./package.json'] = './package.json';

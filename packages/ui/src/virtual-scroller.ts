@@ -1,7 +1,7 @@
 // VirtualScroller: thousands of rows of any height with only those in view in the page. The window arithmetic is
 // @flowact/virtual's, the one the grid and the Gantt scroll with. The list of @flowact/dom takes one height for
 // every row, so what is here measures rows. Each framework package draws the rows itself, so they stay in its tree.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { axisExtent, createScrollAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { adoptWith } from './style.ts';
 import type { Attrs } from './types.ts';

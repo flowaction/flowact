@@ -1,4 +1,5 @@
-import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass, type Attrs, type TabItem as Item, type TabNavItem as NavItem } from '@flowact/ui';
+import type { Attrs, TabItem as Item, TabNavItem as NavItem } from '@flowact/ui';
+import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, contentChildren, DestroyRef, Directive, ElementRef, inject, input, output, TemplateRef, viewChild } from '@angular/core';
 import { Tabs as TabsRoot, TabsList, TabsPanel, TabsTab } from '@ui-sdk/angular/tabs';

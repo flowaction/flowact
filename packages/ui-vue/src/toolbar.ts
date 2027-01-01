@@ -1,4 +1,5 @@
-import { TOOLBAR_CLASS as CLASS, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import type { ButtonProps, ButtonSize, ButtonVariant } from '@flowact/ui';
+import { TOOLBAR_CLASS as CLASS, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook } from '@flowact/ui/internal';
 import { Toolbar as Root, ToolbarButton as Item, ToolbarGroup as Group, ToolbarInput as Field, ToolbarLink as Anchor, ToolbarSeparator as Line } from '@ui-sdk/vue/toolbar';
 import { type Component, defineComponent, h, type PropType } from 'vue';
 import { Button } from './button.ts';

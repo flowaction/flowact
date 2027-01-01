@@ -25,7 +25,7 @@ export declare class AccordionItem {
 }
 
 export declare class Alert {
-    readonly tone: import("@angular/core").InputSignal<"success" | "warning" | "danger" | "info" | undefined>;
+    readonly tone: import("@angular/core").InputSignal<"info" | "success" | "warning" | "danger" | undefined>;
     readonly live: import("@angular/core").InputSignal<"polite" | "assertive" | undefined>;
     constructor();
 }
@@ -92,7 +92,7 @@ export declare class Attachment {
         href: string | undefined;
         messages: Partial<AttachmentMessages> | undefined;
     }>;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").AttachmentView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").AttachmentView>;
     protected readonly button: Readonly<Record<string, string | true | undefined>>;
     protected readonly cross: (el: Element | null | undefined) => void;
     constructor();
@@ -134,7 +134,7 @@ export declare class AvatarGroup {
 
 export declare class Badge {
     readonly tone: import("@angular/core").InputSignal<import("@flowact/ui").Tone | undefined>;
-    readonly look: import("@angular/core").InputSignal<"outline" | "solid" | "soft" | undefined>;
+    readonly look: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | undefined>;
     constructor();
 }
@@ -184,7 +184,7 @@ export declare class Button {
     readonly variant: import("@angular/core").InputSignal<ButtonVariant | undefined>;
     readonly size: import("@angular/core").InputSignal<ButtonSize | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | undefined>;
-    readonly type: import("@angular/core").InputSignal<"button" | "submit" | "reset" | undefined>;
+    readonly type: import("@angular/core").InputSignal<"reset" | "submit" | "button" | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly loading: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -260,7 +260,7 @@ export declare class Carousel<T> {
     readonly defaultPage: import("@angular/core").InputSignal<number | undefined>;
     readonly perView: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<1 | 2 | 3 | 6 | 5 | 4> | undefined>;
     readonly step: import("@angular/core").InputSignal<number | "auto">;
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "center">;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center">;
     readonly gap: import("@angular/core").InputSignal<Gap | undefined>;
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal">;
     readonly loop: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -346,7 +346,7 @@ export declare class CodeBlock {
     readonly copy: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<CodeBlockMessages> | undefined>;
     private readonly pre;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").CodeView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").CodeView>;
     constructor();
 }
 
@@ -500,7 +500,7 @@ export declare class Combobox<M extends boolean = false> extends FormValue {
         quiet: boolean;
         loading: boolean;
     };
-    protected readonly rows: (items: unknown) => import("@flowact/ui").ListRow[];
+    protected readonly rows: (items: unknown) => import("@flowact/ui/internal").ListRow[];
     protected readonly icons: (value: unknown) => string[];
     protected readonly iconOf: (item: Item) => string[];
     protected readonly asItems: (items: unknown) => readonly Item[];
@@ -705,7 +705,7 @@ export declare class EmptyTitle {
 
 export declare class EventTimeline {
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | undefined>;
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "alternate" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "alternate" | undefined>;
     constructor();
 }
 
@@ -747,7 +747,7 @@ export declare class Field {
     readonly orientation: import("@angular/core").InputSignal<"vertical" | "horizontal" | "responsive" | undefined>;
     readonly count: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<FieldMessages> | undefined>;
-    protected readonly found: import("@angular/core").WritableSignal<import("@flowact/ui").FieldState>;
+    protected readonly found: import("@angular/core").WritableSignal<import("@flowact/ui/internal").FieldState>;
     protected readonly errors: import("@angular/core").Signal<readonly string[]>;
     protected readonly css: Readonly<Record<string, string>>;
     protected readonly alert: (el: Element | null | undefined) => void;
@@ -806,7 +806,7 @@ export declare class FileUpload extends FormControlInputs {
     protected readonly key: (file: File) => string;
     constructor();
     protected picture(file: File): (el: Element | null | undefined) => void;
-    protected row(file: File): import("@flowact/ui").FileRow;
+    protected row(file: File): import("@flowact/ui/internal").FileRow;
     protected why(one: RefusedFile): string;
     protected take(files: File[]): void;
     protected leave(refused: RefusedFile[]): void;
@@ -815,10 +815,10 @@ export declare class FileUpload extends FormControlInputs {
 export declare class Form<Output = FormValues> {
     readonly schema: import("@angular/core").InputSignal<StandardSchema<unknown, Output> | undefined>;
     readonly errors: import("@angular/core").InputSignal<Readonly<Record<string, string | readonly string[] | undefined>> | undefined>;
-    readonly validateOn: import("@angular/core").InputSignal<"submit" | "blur" | "change" | undefined>;
+    readonly validateOn: import("@angular/core").InputSignal<"blur" | "change" | "submit" | undefined>;
     readonly onSubmit: import("@angular/core").InputSignal<((values: Output, submit: import("@flowact/ui").FormSubmit) => FormErrors | void | Promise<FormErrors | void>) | undefined>;
     readonly busyChange: import("@angular/core").OutputEmitterRef<boolean>;
-    protected readonly state: import("@angular/core").WritableSignal<import("@flowact/ui").FormState>;
+    protected readonly state: import("@angular/core").WritableSignal<import("@flowact/ui/internal").FormState>;
     constructor();
 }
 
@@ -890,7 +890,7 @@ export declare class Indicator {
     readonly placement: import("@angular/core").InputSignal<"top-start" | "top-end" | "bottom-start" | "bottom-end" | undefined>;
     readonly shape: import("@angular/core").InputSignal<"circle" | "square" | undefined>;
     readonly visible: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").IndicatorView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").IndicatorView>;
     constructor();
 }
 
@@ -1147,7 +1147,7 @@ export declare class NavigationMenu {
     readonly openOnHover: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly delay: import("@angular/core").InputSignal<number | undefined>;
     readonly closeDelay: import("@angular/core").InputSignal<number | undefined>;
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
     readonly indicator: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly messages: import("@angular/core").InputSignal<Partial<NavigationMenuMessages> | undefined>;
     readonly panelTemplate: import("@angular/core").InputSignal<TemplateRef<{
@@ -1157,7 +1157,7 @@ export declare class NavigationMenu {
     protected readonly narrow: import("@angular/core").WritableSignal<boolean>;
     protected readonly named: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly place: import("@angular/core").Signal<{
-        align?: "start" | "end" | "center" | undefined;
+        align?: "end" | "start" | "center" | undefined;
         sideOffset: number;
     }>;
     protected readonly css: Readonly<Record<string, string>>;
@@ -1369,7 +1369,7 @@ export declare class Progress {
     readonly showValue: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly formatValue: import("@angular/core").InputSignal<((value: number | null, max: number) => string) | undefined>;
     readonly aria: import("@angular/core").InputSignal<Readonly<Record<string, string | true | undefined>>>;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").ProgressView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").ProgressView>;
     protected readonly bar: import("@angular/core").Signal<{
         [x: string]: string | true | undefined;
     }>;
@@ -1385,7 +1385,7 @@ export declare class ProgressCircle {
     readonly thickness: import("@angular/core").InputSignal<number | undefined>;
     readonly showValue: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly formatValue: import("@angular/core").InputSignal<((value: number | null, max: number) => string) | undefined>;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").ProgressCircleView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").ProgressCircleView>;
     constructor();
 }
 
@@ -1441,7 +1441,7 @@ export declare class PromptInput {
         props: Loose<import("@flowact/ui").AttachmentProps> & {
             readonly preview: File | undefined;
         };
-        view: import("@flowact/ui").AttachmentView;
+        view: import("@flowact/ui/internal").AttachmentView;
     };
     protected type(value: string): void;
     protected hold(files: File[]): void;
@@ -1473,7 +1473,7 @@ export declare class Questionnaire {
     private readonly id;
     private readonly drawn;
     private readonly state;
-    protected readonly view: import("@angular/core").Signal<import("@flowact/ui").QuestionnaireView>;
+    protected readonly view: import("@angular/core").Signal<import("@flowact/ui/internal").QuestionnaireView>;
     protected readonly css: string;
     private handle;
     constructor();
@@ -1601,7 +1601,7 @@ export declare class Select<M extends boolean = false> extends FormValue {
         more: (count: number) => string;
     }>;
     protected readonly toLabel: import("@angular/core").Signal<((value: string) => string) | undefined>;
-    protected readonly rows: import("@angular/core").Signal<import("@flowact/ui").ListRow[]>;
+    protected readonly rows: import("@angular/core").Signal<import("@flowact/ui/internal").ListRow[]>;
     protected readonly attrs: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly listAttrs: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
     protected readonly icons: (value: unknown) => string[];
@@ -1640,7 +1640,7 @@ export declare class Sidebar {
         value: string;
         event: Event;
     }>;
-    readonly side: import("@angular/core").InputSignal<"start" | "end">;
+    readonly side: import("@angular/core").InputSignal<"end" | "start">;
     readonly variant: import("@angular/core").InputSignal<"plain" | "floating" | "inset" | undefined>;
     readonly collapse: import("@angular/core").InputSignal<"none" | "icon" | "hide" | undefined>;
     readonly open: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
@@ -1737,7 +1737,7 @@ export declare class SidebarHeader {
 export type SidebarItem = Item<IconSource>;
 
 export declare class SidebarTrigger {
-    readonly side: import("@angular/core").InputSignal<"start" | "end" | undefined>;
+    readonly side: import("@angular/core").InputSignal<"end" | "start" | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly variant: import("@angular/core").InputSignal<ButtonVariant>;
     readonly size: import("@angular/core").InputSignal<ButtonSize | undefined>;
@@ -1785,7 +1785,7 @@ export declare class Slider<V extends Value = number> extends FormControlInputs 
     protected readonly now: import("@angular/core").Signal<Value | undefined>;
     protected readonly first: import("@angular/core").Signal<number | V | undefined>;
     protected readonly thumbs: import("@angular/core").Signal<number[]>;
-    protected readonly drawn: import("@angular/core").Signal<import("@flowact/ui").DrawnMark[]>;
+    protected readonly drawn: import("@angular/core").Signal<import("@flowact/ui/internal").DrawnMark[]>;
     protected readonly bubble: import("@angular/core").Signal<boolean>;
     protected readonly part: (text: string, index: number) => string;
     protected readonly attrs: import("@angular/core").Signal<Readonly<Record<string, string | true | undefined>>>;
@@ -1822,7 +1822,7 @@ export declare class SplitButton {
     readonly variant: import("@angular/core").InputSignal<ButtonVariant | undefined>;
     readonly size: import("@angular/core").InputSignal<ButtonSize | undefined>;
     readonly tone: import("@angular/core").InputSignal<"danger" | undefined>;
-    readonly type: import("@angular/core").InputSignal<"button" | "submit" | "reset" | undefined>;
+    readonly type: import("@angular/core").InputSignal<"reset" | "submit" | "button" | undefined>;
     readonly disabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly loading: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly menuDisabled: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -1852,7 +1852,7 @@ export declare class SplitButton {
 export declare class Stack {
     readonly direction: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<"row" | "column"> | undefined>;
     readonly gap: import("@angular/core").InputSignal<import("@flowact/ui").Responsive<import("@flowact/ui").Gap> | undefined>;
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "center" | "baseline" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | "baseline" | undefined>;
     readonly justify: import("@angular/core").InputSignal<"end" | "center" | "between" | undefined>;
     readonly wrap: import("@angular/core").InputSignalWithTransform<boolean | undefined, boolean | "" | undefined>;
     constructor();
@@ -1975,7 +1975,7 @@ export declare class TableCaption {
 }
 
 export declare class TableCell {
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
     constructor();
 }
 
@@ -1984,7 +1984,7 @@ export declare class TableFooter {
 }
 
 export declare class TableHead {
-    readonly align: import("@angular/core").InputSignal<"start" | "end" | "center" | undefined>;
+    readonly align: import("@angular/core").InputSignal<"end" | "start" | "center" | undefined>;
     readonly sort: import("@angular/core").InputSignal<"none" | "ascending" | "descending" | undefined>;
     constructor();
 }
@@ -2023,7 +2023,7 @@ export declare class Tag {
     readonly label: import("@angular/core").InputSignal<string>;
     readonly icon: import("@angular/core").InputSignal<IconSource | undefined>;
     readonly tone: import("@angular/core").InputSignal<Tone | undefined>;
-    readonly look: import("@angular/core").InputSignal<"outline" | "solid" | "soft" | undefined>;
+    readonly look: import("@angular/core").InputSignal<"solid" | "outline" | "soft" | undefined>;
     readonly size: import("@angular/core").InputSignal<"sm" | "md" | "lg" | undefined>;
     readonly removable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly selectable: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
@@ -2199,7 +2199,7 @@ export declare class ToolbarSeparator {
 
 export declare class Tooltip extends Overlay {
     readonly text: import("@angular/core").InputSignal<string>;
-    readonly purpose: import("@angular/core").InputSignal<"description" | "name" | undefined>;
+    readonly purpose: import("@angular/core").InputSignal<"name" | "description" | undefined>;
     readonly side: import("@angular/core").InputSignal<OverlaySide | undefined>;
     readonly align: import("@angular/core").InputSignal<OverlayAlign | undefined>;
     readonly sideOffset: import("@angular/core").InputSignal<number | undefined>;
@@ -2268,7 +2268,7 @@ export declare class TreeSelect extends FormControlInputs {
     private readonly kept;
     protected readonly open: import("@angular/core").WritableSignal<boolean>;
     protected readonly query: import("@angular/core").WritableSignal<string>;
-    protected readonly found: import("@angular/core").Signal<import("@flowact/ui").TreeSearch<import("./item-icon.ts").IconSource> | undefined>;
+    protected readonly found: import("@angular/core").Signal<import("@flowact/ui/internal").TreeSearch<import("./item-icon.ts").IconSource> | undefined>;
     protected readonly merges: import("@angular/core").Signal<boolean>;
     protected readonly status: import("@angular/core").Signal<string>;
     protected readonly keys: typeof mountTreeSearch;

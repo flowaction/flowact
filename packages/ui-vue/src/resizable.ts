@@ -1,4 +1,5 @@
-import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, RESIZABLE_STYLE, type PanelSize } from '@flowact/ui';
+import type { PanelSize } from '@flowact/ui';
+import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, RESIZABLE_STYLE } from '@flowact/ui/internal';
 import { Resizable as Root, ResizableHandle as Handle, ResizablePanel as Panel } from '@ui-sdk/vue/resizable';
 import { defineComponent, h, type PropType } from 'vue';
 import { asRef } from './dialog.ts';

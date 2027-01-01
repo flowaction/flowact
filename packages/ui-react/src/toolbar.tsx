@@ -1,6 +1,7 @@
 'use client';
 
-import { TOOLBAR_CLASS as CLASS, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook, type ToolbarButtonProps, type ToolbarGroupProps, type ToolbarProps } from '@flowact/ui';
+import type { ToolbarButtonProps, ToolbarGroupProps, ToolbarProps } from '@flowact/ui';
+import { TOOLBAR_CLASS as CLASS, TOOLBAR_STYLE, toolbarAttrs, toolLinkAttrs, toolLook } from '@flowact/ui/internal';
 import { Toolbar as Root, ToolbarButton as Item, ToolbarGroup as Group, ToolbarInput as Field, ToolbarLink as Anchor, ToolbarSeparator as Line } from '@ui-sdk/react/toolbar';
 import { type ComponentPropsWithRef, createElement, type ElementType } from 'react';
 import { Button } from './button.tsx';

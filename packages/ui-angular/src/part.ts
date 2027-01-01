@@ -1,4 +1,5 @@
-import { adoptWith, partAttrs, type Attrs, type Part } from '@flowact/ui';
+import type { Attrs } from '@flowact/ui';
+import { adoptWith, partAttrs, type Part } from '@flowact/ui/internal';
 import { isPlatformBrowser } from '@angular/common';
 import { afterNextRender, effect, ElementRef, HostAttributeToken, inject, PLATFORM_ID, Renderer2 } from '@angular/core';
 

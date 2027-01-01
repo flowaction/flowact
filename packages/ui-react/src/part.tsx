@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, type Attrs, focusInside, type Part, partAttrs, partRest } from '@flowact/ui';
+import type { Attrs } from '@flowact/ui';
+import { adoptWith, focusInside, type Part, partAttrs, partRest } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, createElement, type ElementType, type Ref, useCallback } from 'react';
 
 type Data = { [prop: `data-${string}`]: unknown };

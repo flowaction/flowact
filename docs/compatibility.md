@@ -12,8 +12,19 @@
 - The library installs as one package with one version, `flowact`. The `@flowact/*` packages in this repository are its parts and share that version.
 - While the version is 0.x, a minor release (0.1 to 0.2) may break something and a patch release (0.1.0 to 0.1.1) only fixes. `^0.1.0` and `~0.1.0` both stay within 0.1.x.
 - `1.0.0` comes when the public API is declared stable. From then on, only a major release breaks.
-- The public API is recorded in `api/*.api.md` and checked by `node tools/check-api.mjs`. The [changelog](../CHANGELOG.md) lists what each version changes.
+- The public API is every entry of the package except the [internal ones](#internal-entries). It is recorded in `api/*.api.md` and checked by `node tools/check-api.mjs`. The [changelog](../CHANGELOG.md) lists what each version changes.
 - The lowest framework version rises only in a minor release while the version is 0.x. The highest rises only in a release that was built and run against that major, and a published range is never narrowed: that breaks installs it already allowed.
+
+## Internal entries
+
+`flowact/ui/internal` and `flowact/dom/internal` are for the parts of this library, not for apps. They hold what the
+framework packages and the views share: the parts a component is made of, its class names and rules, and its state.
+
+- The version promises nothing about them. Any release, a patch too, may rename, change, or remove a name there, and
+  neither `api/` nor the changelog says so.
+- They are in the exports map only because the package is checked and built in parts. A name is in one entry, so what
+  `flowact/ui` and `flowact/dom` export is public and what the internal entries export is not.
+- If an app needs something that is only there, open an issue and say what for.
 
 ## Growing unions
 

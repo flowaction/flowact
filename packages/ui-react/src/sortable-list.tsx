@@ -1,6 +1,7 @@
 'use client';
 
-import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableItem, type SortableListProps, type SortableListState } from '@flowact/ui';
+import type { SortableItem, SortableListProps } from '@flowact/ui';
+import { mountGrip, mountSortable, SORTABLE_LIST_CLASS as CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef } from 'react';
 
 type Native = Omit<ComponentPropsWithRef<'div'>, keyof SortableListProps | 'children' | 'onChange' | 'ref'>;

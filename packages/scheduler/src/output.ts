@@ -7,7 +7,7 @@
  */
 import { cssStripes, layoutText, paginate, textDirection, type Font, type MissingGlyph, type Scene, type SceneBands, type SceneItem, type SceneOptions, type SceneRepeat, type SceneText } from '@flowact/export';
 import type { Id } from '@flowact/data';
-import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom';
+import { paintedColor, sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { gridScene } from '@flowact/grid';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentField } from '@flowact/scheduling';

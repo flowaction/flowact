@@ -1,4 +1,4 @@
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 
 /**
  * The grid's one popover (column menu, set filter, columns panel). It uses the native `popover`

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, ariaLabel, chosenIcon, CLASS, controlAttrs, given, type Item, labelOf, listRows, mountCheck, mountChevron, mountSvg, mountSelect, mountClose, SELECT_CSS, SELECT_MESSAGES, type SelectManyProps } from '@flowact/ui';
+  import { ariaLabel, CLASS, type Item, mountCheck, mountChevron, mountSelect, SELECT_MESSAGES, type SelectManyProps } from '@flowact/ui';
+  import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
   import { Select, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/svelte/select';
   import { onMount } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';

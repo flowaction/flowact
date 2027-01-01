@@ -1,26 +1,7 @@
 <!-- The navigation of an app beside its content. `header` and `footer` stay in place, and `extra` scrolls after the last row. -->
 <script lang="ts">
-  import {
-    entryKey,
-    isCurrent,
-    isExpanded,
-    mountNext,
-    mountSidebar,
-    pressSidebarItem,
-    railAttrs,
-    shellAttrs,
-    SIDEBAR_CLASS as CLASS,
-    SIDEBAR_MESSAGES,
-    SIDEBAR_WIDTH,
-    sidebarName,
-    sidebarRowAttrs,
-    sidebarState,
-    SKELETON_ROWS,
-    type SidebarEntry,
-    type SidebarItem,
-    type SidebarProps,
-    type SidebarState,
-  } from '@flowact/ui';
+  import type { SidebarEntry, SidebarItem, SidebarProps, SidebarState } from '@flowact/ui';
+  import { entryKey, isCurrent, isExpanded, mountNext, mountSidebar, pressSidebarItem, railAttrs, shellAttrs, SIDEBAR_CLASS as CLASS, SIDEBAR_MESSAGES, SIDEBAR_WIDTH, sidebarName, sidebarRowAttrs, sidebarState, SKELETON_ROWS } from '@flowact/ui/internal';
   import { matchesShortcut } from '@ui-sdk/core';
   import { getContext, setContext, type Component, type Snippet, untrack } from 'svelte';
   import Button from './Button.svelte';

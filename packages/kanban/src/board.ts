@@ -3,7 +3,8 @@
  * WIP limits per column and per lane, and move plans that a store applies as one transaction.
  */
 import type { FieldOf, Id, RecordField, RowSource, Scalar, SortKey, Store, Transaction } from '@flowact/data';
-import { ORDER_KEYS, ranksBetween, type RankField, type RankOrder } from '@flowact/dom';
+import type { RankField, RankOrder } from '@flowact/dom';
+import { ORDER_KEYS, ranksBetween } from '@flowact/dom/internal';
 
 /** A field read, and turned into a patch: a key patches itself, an accessor the top-level keys its write changed. */
 export interface Access<R, V> {

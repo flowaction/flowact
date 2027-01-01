@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, mountCheck, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey, type TagProps } from '@flowact/ui';
+  import { mountCheck, type TagProps } from '@flowact/ui';
+  import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
   import { Toggle } from '@ui-sdk/svelte/toggle';
   import type { Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

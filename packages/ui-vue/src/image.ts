@@ -1,4 +1,5 @@
-import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage, type ImageProps } from '@flowact/ui';
+import type { ImageProps } from '@flowact/ui';
+import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from 'vue';
 
 /** The `placeholder` slot shows while the picture loads and the `fallback` slot when it fails, instead of a plain box and of the `alt` text. */

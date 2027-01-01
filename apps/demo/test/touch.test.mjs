@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test';
 import { browserSkip, cdpGate, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
-import { LONG_PRESS_MS } from '@flowact/dom';
+import { LONG_PRESS_MS } from '@flowact/dom/internal';
 import { ANCHOR } from '../src/scheduler-scenario.ts';
 
 const skip = browserSkip();

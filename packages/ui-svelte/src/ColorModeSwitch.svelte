@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type ColorMode, type ColorModeSwitchProps } from '@flowact/ui';
+  import type { ColorMode, ColorModeSwitchProps } from '@flowact/ui';
+  import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
   import { untrack } from 'svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 

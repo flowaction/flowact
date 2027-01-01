@@ -1,4 +1,5 @@
-import { chooseItem, MENU_CLASS as CLASS, menuKey, mountCheck, mountSvg, mountMenu, mountShortcut, mountNext, type MenuActionEntry, type MenuEntry, type MenuItemContent, safeHref } from '@flowact/ui';
+import { mountCheck, type MenuActionEntry, type MenuEntry, type MenuItemContent } from '@flowact/ui';
+import { chooseItem, MENU_CLASS as CLASS, menuKey, mountSvg, mountMenu, mountShortcut, mountNext, safeHref } from '@flowact/ui/internal';
 import { ariaKeyshortcuts, formatShortcut } from '@ui-sdk/core';
 import {
   Menu,

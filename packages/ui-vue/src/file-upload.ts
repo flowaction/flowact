@@ -1,4 +1,5 @@
-import { checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews, type FileStatus, type FileUploadMessages, type RefusedFile } from '@flowact/ui';
+import type { FileStatus, FileUploadMessages, RefusedFile } from '@flowact/ui';
+import { checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, splitControl, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';
 import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
 import { defineComponent, h, shallowRef, type PropType } from 'vue';

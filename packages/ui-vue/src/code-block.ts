@@ -1,4 +1,5 @@
-import { CODE_BLOCK_STYLE, codeView, fitCode, type CodeBlockMessages, type CodeLines, type CodeToken } from '@flowact/ui';
+import type { CodeBlockMessages, CodeLines, CodeToken } from '@flowact/ui';
+import { CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { CopyButton } from './copy-button.ts';
 import { ref, useStyle } from './item-icon.ts';

@@ -1,6 +1,7 @@
 'use client';
 
-import { INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle, type TreeSelectProps, type TreeSelectState } from '@flowact/ui';
+import { mountChevron, type TreeSelectProps } from '@flowact/ui';
+import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle, type TreeSelectState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/react/input';
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { given } from './given.ts';

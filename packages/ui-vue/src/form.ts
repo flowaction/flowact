@@ -1,4 +1,5 @@
-import { FORM_CLASS, FORM_START, mountForm, type FormErrors, type FormProps, type FormValues, type Mounted, type StandardSchema } from '@flowact/ui';
+import type { FormErrors, FormProps, FormValues, StandardSchema } from '@flowact/ui';
+import { FORM_CLASS, FORM_START, mountForm, type Mounted } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, type SlotsType, shallowRef, watch } from 'vue';
 
 /** `@submit` may return a promise: the form is busy until it settles, and errors it returns go to their fields. */

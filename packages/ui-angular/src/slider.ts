@@ -1,4 +1,5 @@
-import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText, type Attrs, type SliderMark, type SliderMessages, type SliderProps, type SliderValue as Value } from '@flowact/ui';
+import type { Attrs, SliderMark, SliderMessages, SliderProps, SliderValue as Value } from '@flowact/ui';
+import { adoptWith, inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Component, computed, input, output } from '@angular/core';
 import { Slider as UiSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from '@ui-sdk/angular/slider';
 import { FsAttrs } from './attrs.ts';

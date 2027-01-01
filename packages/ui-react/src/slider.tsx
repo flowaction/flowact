@@ -1,6 +1,7 @@
 'use client';
 
-import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText, type SliderProps, type SliderValue } from '@flowact/ui';
+import type { SliderProps, SliderValue } from '@flowact/ui';
+import { inputAttrs, SLIDER_CSS, sliderEntries, sliderMarks, submitAs, thumbLabel, thumbsOf, thumbText } from '@flowact/ui/internal';
 import { Slider as LibSlider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue as LibValue } from '@ui-sdk/react/slider';
 import { type ComponentPropsWithRef, type CSSProperties, useCallback } from 'react';
 import { given } from './given.ts';

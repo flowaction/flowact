@@ -1,4 +1,5 @@
-import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Attrs, type Loose, type PromptInputMessages, type PromptInputProps, type PromptFiles, type PromptMessage, type PromptText, type RejectedFile } from '@flowact/ui';
+import type { Attrs, PromptInputMessages, PromptInputProps, PromptMessage, RejectedFile } from '@flowact/ui';
+import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptFiles, type PromptText } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, linkedSignal, numberAttribute, output, signal } from '@angular/core';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/angular/file-input';
 import { createInputController, Textarea } from '@ui-sdk/angular/textarea';

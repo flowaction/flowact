@@ -1,4 +1,5 @@
-import { mountCheck, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey, type TagMessages, type Tone } from '@flowact/ui';
+import { mountCheck, type TagMessages, type Tone } from '@flowact/ui';
+import { mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { Toggle } from '@ui-sdk/vue/toggle';
 import { defineComponent, h, type PropType } from 'vue';
 import { type IconSource, itemIcon, maybe, ref, useStyle } from './item-icon.ts';

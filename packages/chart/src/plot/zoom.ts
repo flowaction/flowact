@@ -5,7 +5,7 @@
  * categories, and a number axis spreads `STEPS` steps over its domain as drawn, so a log, symlog, or sqrt axis zooms and
  * pans in even steps of its drawn length.
  */
-import { announce as sayIn } from '@flowact/dom';
+import { announce as sayIn } from '@flowact/dom/internal';
 import { placeBox, visibleKey, type Box } from '../parts/cursor.ts';
 import { PAN_KEYS, placeSlider, trackScale, zoomSlider, type Range as Span, type Slider } from '../parts/slider.ts';
 import { brushRange, edgeView, panView, zoomView } from '../zoom.ts';

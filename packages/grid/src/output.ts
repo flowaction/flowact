@@ -5,7 +5,7 @@
  * are left out. Cell text follows the screen: `screen`, then `format`, then the value as text.
  */
 import type { Row } from '@flowact/data';
-import { sceneColor, screenTextWidth } from '@flowact/dom';
+import { sceneColor, screenTextWidth } from '@flowact/dom/internal';
 import { layoutText, textDirection, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import type { PlainGrid } from './grid.ts';
 import { aggText, groupLabel, text } from './sheet.ts';

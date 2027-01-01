@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, fromTreeValue, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, type TreeViewProps } from '@flowact/ui';
+  import type { TreeViewProps } from '@flowact/ui';
+  import { adoptWith, fromTreeValue, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass } from '@flowact/ui/internal';
   import { createTreeController, Tree } from '@ui-sdk/svelte/tree';
   import { untrack, type Component } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

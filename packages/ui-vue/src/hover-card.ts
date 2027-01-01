@@ -1,4 +1,4 @@
-import { mountPopover, POPOVER_CLASS as CLASS } from '@flowact/ui';
+import { mountPopover, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
 import { HoverCard as HoverCardRoot, HoverCardArrow, HoverCardContent, HoverCardTrigger } from '@ui-sdk/vue/hover-card';
 import { defineComponent, h } from 'vue';
 import type { MaybeSlots } from './slots.ts';

@@ -1,4 +1,5 @@
-import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, adoptWith, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs, type FieldSize, type InputClearMessages, type PasswordInputMessages } from '@flowact/ui';
+import type { FieldSize, InputClearMessages, PasswordInputMessages } from '@flowact/ui';
+import { fitRows, INNER_BUTTON, INPUT_CLASS, INPUT_CLEAR_MESSAGES, INPUT_CSS, INPUT_GROUP_CSS, adoptWith, inputAttrs, mountClear, mountEye, PASSWORD_INPUT_MESSAGES, textareaAttrs } from '@flowact/ui/internal';
 import { Input as LibInput, InputClear as LibClear, InputGroup as LibGroup } from '@ui-sdk/vue/input';
 import { PasswordInput as LibPassword, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/vue/password-input';
 import { Textarea as LibTextarea } from '@ui-sdk/vue/textarea';

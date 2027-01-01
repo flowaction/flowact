@@ -1,4 +1,5 @@
-import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews, type FileStatus, type FileUploadMessages, type RefusedFile } from '@flowact/ui';
+import type { FileStatus, FileUploadMessages, RefusedFile } from '@flowact/ui';
+import { adoptWith, checkFile, FILE_UPLOAD_CSS, FILE_UPLOAD_MESSAGES, fileKey, fileRow, INNER_BUTTON, mountClose, mountThumbnail, mountUpload, refusalText, submitFilled, uploadButton, uploadNews } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, input, output, signal } from '@angular/core';
 import { createFileInputController, relativePath } from '@ui-sdk/core/file-input';

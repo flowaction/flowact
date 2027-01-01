@@ -1,4 +1,5 @@
-import { AVATAR_STYLE, adoptWith, avatarAttrs, avatarGroup, initialsOf, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarSize, type AvatarStatus } from '@flowact/ui';
+import type { AvatarGroupProps, AvatarItem, AvatarMessages, AvatarSize, AvatarStatus } from '@flowact/ui';
+import { AVATAR_STYLE, adoptWith, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@ui-sdk/angular/avatar';
 import { host } from './item-icon.ts';

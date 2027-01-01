@@ -1,6 +1,7 @@
 'use client';
 
-import { adoptWith, fromTreeValue, mountCheck, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, type TreeViewItem as Item, type TreeViewProps, safeHref } from '@flowact/ui';
+import { mountCheck, type TreeViewItem as Item, type TreeViewProps } from '@flowact/ui';
+import { adoptWith, fromTreeValue, mountMinus, mountNext, mountTreeForm, TREE_VIEW_MESSAGES, TREE_VIEW_STYLE, toTreeValue, treeAnnouncement, treeClass, safeHref } from '@flowact/ui/internal';
 import { createTreeController, Tree, TreeGroup, TreeItem, TreeItemCheckbox, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/react/tree';
 import { type ComponentPropsWithRef, type ReactNode, useState } from 'react';
 import { ItemIcon } from './item-icon.tsx';

@@ -1,4 +1,5 @@
-import { buttonAttrs, CLASS, mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster, type ToastApi, type ToastMessages, type ToastPosition } from '@flowact/ui';
+import { buttonAttrs, CLASS, type ToastApi, type ToastMessages, type ToastPosition } from '@flowact/ui';
+import { mountClose, mountToast, TOAST_CLASS, TOAST_MESSAGES, toastApi, toastIcon, toastIconClass, toastRegionClass, toastSide, toastTone, type LibraryToaster } from '@flowact/ui/internal';
 import { createToaster as createQueue, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as queue } from '@ui-sdk/vue/toast';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 

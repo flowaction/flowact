@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { browserName, browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { demoDist } from './demo-dist.mjs';
-import { LONG_PRESS_MS } from '@flowact/dom';
+import { LONG_PRESS_MS } from '@flowact/dom/internal';
 
 const skip = browserSkip();
 let server, browser, base;

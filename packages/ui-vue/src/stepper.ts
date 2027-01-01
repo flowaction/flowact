@@ -1,4 +1,5 @@
-import { buttonLook, mountAlert, mountCheck, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass, type StepItem as Item, type StepperMessages } from '@flowact/ui';
+import { mountCheck, type StepItem as Item, type StepperMessages } from '@flowact/ui';
+import { buttonLook, mountAlert, stepClass, stepNote, stepNumber, STEPPER_MESSAGES, STEPPER_STYLE, stepperAttrs, stepperClass } from '@flowact/ui/internal';
 import { Stepper as Root, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPanel, StepperPrevious, StepperSeparator, StepperTitle, StepperTrigger } from '@ui-sdk/vue/stepper';
 import { computed, defineComponent, h, inject, type InjectionKey, type PropType, provide, ref as box, type Ref } from 'vue';
 import { type IconSource, itemIcon, ref, useStyle } from './item-icon.ts';

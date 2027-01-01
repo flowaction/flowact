@@ -1,4 +1,5 @@
-import { mountSearch, SEARCH_MESSAGES, searcher, type Attrs, type FieldSize, type SearchMessages } from '@flowact/ui';
+import type { Attrs, FieldSize, SearchMessages } from '@flowact/ui';
+import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { FormValue } from './form-control.ts';

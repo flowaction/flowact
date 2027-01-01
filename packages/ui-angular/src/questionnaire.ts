@@ -1,4 +1,5 @@
-import { adoptWith, CLASS, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Attrs, type Loose, type Question, type QuestionnaireAnswers, type QuestionnaireHandle, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
+import { CLASS, type Attrs, type Question, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
+import { adoptWith, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Loose, type QuestionnaireHandle } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { host, nextId } from './item-icon.ts';

@@ -1,4 +1,5 @@
-import { adoptWith, ariaLabel, chosenIcon, CLASS, controlAttrs, given, type Item, labelOf, listRows, type ManyValues, mountCheck, mountChevron, mountSvg, mountSelect, mountClose, type OneValue, SELECT_CSS, SELECT_MESSAGES, type SelectManyProps, type SelectOneProps } from '@flowact/ui';
+import { ariaLabel, CLASS, type Item, type ManyValues, mountCheck, mountChevron, mountSelect, type OneValue, SELECT_MESSAGES, type SelectManyProps, type SelectOneProps } from '@flowact/ui';
+import { adoptWith, chosenIcon, controlAttrs, given, labelOf, listRows, mountSvg, mountClose, SELECT_CSS } from '@flowact/ui/internal';
 import { Select as SelectRoot, SelectClear, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/vue/select';
 import { type DefineSetupFnComponent, defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue';
 

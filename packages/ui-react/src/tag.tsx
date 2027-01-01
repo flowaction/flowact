@@ -1,6 +1,7 @@
 'use client';
 
-import { mountCheck, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey, type TagProps } from '@flowact/ui';
+import { mountCheck, type TagProps } from '@flowact/ui';
+import { mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { Toggle } from '@ui-sdk/react/toggle';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { ItemIcon } from './item-icon.tsx';

@@ -4,7 +4,8 @@
  * through editOccurrence after a scope dialog; every commit is one store transaction.
  */
 import { sameValue, type Connection, type Draft, type FieldOf, type Id, type RowSource, type Store } from '@flowact/data';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, onThemeChange, readDensity, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type EdgeScroll, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type RowView, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, reportFault, rootOf, LONG_PRESS_TOLERANCE_PX, watchMenu, type EdgeScroll, type Tooltip } from '@flowact/dom/internal';
 import type { ColumnState, Grid } from '@flowact/grid';
 import { parseRule, wallFields, type WallRange, type WallTime, type Weekday } from '@flowact/recurrence';
 import { assignmentField, freeRuns, loadItems, mergeCalendars, MINUTES_PER_DAY, overlapOf, OverlapRefusal, WorkCalendar, type Assignment, type AssignmentField, type LoadItem, type ResourceSource } from '@flowact/scheduling';

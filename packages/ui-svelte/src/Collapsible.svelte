@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ACCORDION_CSS, adoptWith, type CollapsibleProps } from '@flowact/ui';
+  import type { CollapsibleProps } from '@flowact/ui';
+  import { ACCORDION_CSS, adoptWith } from '@flowact/ui/internal';
   import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/svelte/collapsible';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

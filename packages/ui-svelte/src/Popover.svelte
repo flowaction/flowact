@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, type PlacementProps, type PopoverProps } from '@flowact/ui';
+  import type { PlacementProps, PopoverProps } from '@flowact/ui';
+  import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
   import { createPopoverController, Popover, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/svelte/popover';
   import type { Snippet } from 'svelte';
 

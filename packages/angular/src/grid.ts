@@ -6,7 +6,8 @@
  * outputs; the grid instance is `engine`.
  */
 import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, Scalar } from '@flowact/data';
-import { activeIn, type OpenInfo } from '@flowact/dom';
+import type { OpenInfo } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import {
   createGrid,
   createFilterPanel,

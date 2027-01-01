@@ -1,6 +1,7 @@
 'use client';
 
-import { mountCheck, TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass, type ToggleGroupProps, type ToggleItem as Item, type ToggleProps } from '@flowact/ui';
+import { mountCheck, type ToggleGroupProps, type ToggleItem as Item, type ToggleProps } from '@flowact/ui';
+import { TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupClass, toggleItemAttrs, toggleItemClass } from '@flowact/ui/internal';
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from '@ui-sdk/react/toggle';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { ItemIcon } from './item-icon.tsx';

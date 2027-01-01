@@ -3,7 +3,7 @@
  * an editor fills the element it is given and reads its draft, as a card view fills its card element.
  */
 import type { FieldOf, Id, Relation, RelationField, Scalar, Store } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { isFloating, type DurationField, type TimeField } from '@flowact/time';
 import { changedValue, createDurationEditor, createPlainRangeEditor, createPlainTimeEditor, type TimeEditorMessages, type TimeEditorOptions } from '@flowact/time-editor';
 import { access } from './board.ts';

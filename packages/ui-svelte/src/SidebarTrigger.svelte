@@ -1,6 +1,7 @@
 <!-- Opens and closes the Sidebar it stands in, from anywhere in its content. With one inside another, `side` says which. -->
 <script lang="ts">
-  import { mountSvg, SIDEBAR_ICON, type ButtonProps } from '@flowact/ui';
+  import type { ButtonProps } from '@flowact/ui';
+  import { mountSvg, SIDEBAR_ICON } from '@flowact/ui/internal';
   import { getContext, type Snippet } from 'svelte';
   import Button from './Button.svelte';
   import { SIDEBAR, type SidebarAround } from './use-sidebar.ts';

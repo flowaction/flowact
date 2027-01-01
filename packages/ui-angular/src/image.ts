@@ -1,4 +1,5 @@
-import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, type Attrs, type ImageProps } from '@flowact/ui';
+import type { Attrs, ImageProps } from '@flowact/ui';
+import { adoptWith, IMAGE_CSS, imageAttrs, mountImage } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, inject, input, type TemplateRef } from '@angular/core';
 import { FsAttrs } from './attrs.ts';

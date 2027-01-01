@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, AVATAR_STYLE, avatarAttrs, initialsOf, type AvatarProps } from '@flowact/ui';
+  import type { AvatarProps } from '@flowact/ui';
+  import { adoptWith, AVATAR_STYLE, avatarAttrs, initialsOf } from '@flowact/ui/internal';
   import { Avatar, AvatarFallback, AvatarImage } from '@ui-sdk/svelte/avatar';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';

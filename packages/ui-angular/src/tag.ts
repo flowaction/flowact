@@ -1,4 +1,5 @@
-import { adoptWith, mountCheck, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey, type TagMessages, type Tone } from '@flowact/ui';
+import { mountCheck, type TagMessages, type Tone } from '@flowact/ui';
+import { adoptWith, mountClose, removeName, removeTag, TAG_STYLE, tagAttrs, tagClass, tagKey } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { Toggle } from '@ui-sdk/angular/toggle';
 import { FsAttrs } from './attrs.ts';

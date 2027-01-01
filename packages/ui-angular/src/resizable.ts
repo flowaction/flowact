@@ -1,4 +1,4 @@
-import { adoptWith, handleAttrs, mountGrip, RESIZABLE_STYLE } from '@flowact/ui';
+import { adoptWith, handleAttrs, mountGrip, RESIZABLE_STYLE } from '@flowact/ui/internal';
 import { booleanAttribute, Component, Directive, inject, input, output } from '@angular/core';
 import { Resizable as Root, ResizableHandle as Handle, ResizablePanel as Panel } from '@ui-sdk/angular/resizable';
 import { host } from './item-icon.ts';

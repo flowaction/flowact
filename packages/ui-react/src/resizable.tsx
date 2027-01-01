@@ -1,6 +1,7 @@
 'use client';
 
-import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, RESIZABLE_STYLE, type ResizableHandleProps, type ResizablePanelProps, type ResizableProps } from '@flowact/ui';
+import type { ResizableHandleProps, ResizablePanelProps, ResizableProps } from '@flowact/ui';
+import { handleAttrs, mountGrip, RESIZABLE_CLASS as CLASS, RESIZABLE_STYLE } from '@flowact/ui/internal';
 import { Resizable as Root, ResizableHandle as Handle, ResizablePanel as Panel } from '@ui-sdk/react/resizable';
 import type { ComponentPropsWithRef } from 'react';
 import { classes } from './dialog.tsx';

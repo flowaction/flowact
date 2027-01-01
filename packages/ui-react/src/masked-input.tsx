@@ -1,6 +1,7 @@
 'use client';
 
-import { maskAttrs, maskText, mountMask, type MaskedInputProps } from '@flowact/ui';
+import { maskText, type MaskedInputProps } from '@flowact/ui';
+import { maskAttrs, mountMask } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, useCallback, useRef } from 'react';
 import { given } from './given.ts';
 import { Input } from './input.tsx';

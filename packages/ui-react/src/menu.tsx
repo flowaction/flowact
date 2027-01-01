@@ -1,6 +1,7 @@
 'use client';
 
-import { chooseItem, MENU_CLASS as CLASS, menuKey, mountCheck, mountSvg, mountMenu, mountShortcut, mountNext, placement, type MenuEntry, type MenuItemContent, type MenuProps, safeHref } from '@flowact/ui';
+import { mountCheck, type MenuEntry, type MenuItemContent, type MenuProps } from '@flowact/ui';
+import { chooseItem, MENU_CLASS as CLASS, menuKey, mountSvg, mountMenu, mountShortcut, mountNext, placement, safeHref } from '@flowact/ui/internal';
 import { ariaKeyshortcuts, formatShortcut } from '@ui-sdk/core';
 import {
   Menu,

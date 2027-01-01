@@ -582,8 +582,8 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<Options["barColor"]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onColumnStateChange?: (_: ColumnState) => any;
     onZoomChange?: (_: string) => any;
@@ -755,8 +755,8 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
         type: PropType<GraphView>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onViewChange?: (_: GraphView) => any;
 }>, {
@@ -1274,8 +1274,8 @@ export declare const Kanban: import("vue").DefineComponent<import("vue").Extract
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onMove?: (_: import("@flowact/kanban").DragInfo & {
         readonly from: readonly import("@flowact/kanban").CardPlace[];
         readonly to: import("@flowact/kanban").CardPlace;
@@ -1942,8 +1942,8 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onCollapsedChange?: (_: CollapsedRows) => any;
     onViewChange?: (_: SchedulerView) => any;
@@ -2477,8 +2477,8 @@ export declare const TimelineView: import("vue").DefineComponent<import("vue").E
         type: PropType<readonly Id[]>;
     };
 }>> & Readonly<{
-    onMenu?: (_: MenuInfo<any>) => any;
     onOpen?: (_: OpenInfo<any>) => any;
+    onMenu?: (_: MenuInfo<any>) => any;
     onSelectionChange?: (_: SelectionChange) => any;
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
     onPresetChange?: (_: TimelinePreset) => any;

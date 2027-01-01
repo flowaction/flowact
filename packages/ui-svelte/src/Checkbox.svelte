@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CHOICE_STYLE, idList, ownName, mountCheck, mountMinus, type CheckboxProps } from '@flowact/ui';
+  import { mountCheck, type CheckboxProps } from '@flowact/ui';
+  import { adoptWith, CHOICE_STYLE, idList, ownName, mountMinus } from '@flowact/ui/internal';
   import { Checkbox } from '@ui-sdk/svelte/checkbox';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';

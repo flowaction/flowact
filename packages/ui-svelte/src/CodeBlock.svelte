@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, CODE_BLOCK_STYLE, codeView, fitCode, type CodeBlockProps } from '@flowact/ui';
+  import type { CodeBlockProps } from '@flowact/ui';
+  import { adoptWith, CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import CopyButton from './CopyButton.svelte';

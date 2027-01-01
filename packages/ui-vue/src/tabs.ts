@@ -1,4 +1,5 @@
-import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass, type TabItem as Item, type TabNavItem as NavItem } from '@flowact/ui';
+import type { TabItem as Item, TabNavItem as NavItem } from '@flowact/ui';
+import { mountTabNav, pressTabLink, tabLinkAttrs, tabsAttrs, tabsClass } from '@flowact/ui/internal';
 import { Tabs as TabsRoot, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs';
 import { computed, defineComponent, h, inject, type InjectionKey, onBeforeUnmount, onMounted, type PropType, provide, ref as box, type Ref } from 'vue';
 import { type IconSource, itemIcon } from './item-icon.ts';

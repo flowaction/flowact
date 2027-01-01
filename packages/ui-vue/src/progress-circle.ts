@@ -1,4 +1,5 @@
-import { PROGRESS_CIRCLE_CSS, progressCircleView, type ProgressCircleProps, type Tone } from '@flowact/ui';
+import type { ProgressCircleProps, Tone } from '@flowact/ui';
+import { PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';
 

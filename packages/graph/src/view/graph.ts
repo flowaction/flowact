@@ -9,7 +9,8 @@
  * layers; the canvas around it has the zoomed size, so scrolling is panning and the overscan stays in screen px.
  */
 import type { Id, RowSource, Store } from '@flowact/data';
-import { activeIn, announce as sayIn, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type MenuInfo, type OpenInfo, type ReadOnly, type SelectionChange } from '@flowact/dom';
+import type { MenuInfo, OpenInfo, ReadOnly, SelectionChange } from '@flowact/dom';
+import { activeIn, announce as sayIn, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu } from '@flowact/dom/internal';
 import { parentLanes } from '@flowact/timeline';
 import { ROW_OVERSCAN_PX } from '@flowact/virtual';
 import { edgeRecords, readField, withPoint, withSize, type EdgeId, type EdgeWrite, type GraphEdge, type GraphFields, type GraphRefusal, type Point, type Size } from '../contract.ts';

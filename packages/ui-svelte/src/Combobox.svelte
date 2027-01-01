@@ -1,8 +1,6 @@
 <script lang="ts">
-  import {
-    adoptWith, ariaLabel, boxAnchor, chosenIcon, CLASS, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, type ComboboxManyProps, comboboxStatus,
-    controlAttrs, given, type Item, labelOf, type ListEntry, listRows, mountCheck, mountChevron, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter,
-  } from '@flowact/ui';
+  import { ariaLabel, CLASS, type ComboboxManyProps, type Item, type ListEntry, mountCheck, mountChevron } from '@flowact/ui';
+  import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
   import {
     Combobox, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
     ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,

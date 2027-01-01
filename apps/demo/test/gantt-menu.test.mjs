@@ -3,7 +3,7 @@
 // Builds the fixture into a temp dir. Needs Chrome.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { LONG_PRESS_MS } from '@flowact/dom';
+import { LONG_PRESS_MS } from '@flowact/dom/internal';
 import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';

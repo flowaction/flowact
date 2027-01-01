@@ -1,4 +1,5 @@
-import { toastApi, type LibraryToaster, type ToastApi } from '@flowact/ui';
+import type { ToastApi } from '@flowact/ui';
+import { toastApi, type LibraryToaster } from '@flowact/ui/internal';
 import { createToaster as createQueue, toast as queue } from '@ui-sdk/svelte/toast';
 import type { Snippet } from 'svelte';
 

@@ -1,4 +1,5 @@
-import { MENTION_CLASS, mountMention, type Item, type MentionHandle, type MentionMessages, type MentionState } from '@flowact/ui';
+import type { Item, MentionMessages } from '@flowact/ui';
+import { MENTION_CLASS, mountMention, type MentionHandle, type MentionState } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, watch } from 'vue';
 import { flag, given } from './given.ts';
 import { elementOf, Textarea } from './input.ts';

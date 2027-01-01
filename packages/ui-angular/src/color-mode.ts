@@ -1,4 +1,5 @@
-import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type ColorMode, type ColorModeMessages, type ToggleSize } from '@flowact/ui';
+import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
+import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
 import { afterRenderEffect, booleanAttribute, Component, computed, input, output, signal, untracked } from '@angular/core';
 import { given } from './part.ts';
 import { ToggleGroup } from './toggle.ts';

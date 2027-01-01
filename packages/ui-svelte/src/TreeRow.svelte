@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountCheck, mountMinus, mountNext, type TreeViewItem } from '@flowact/ui';
+  import { mountCheck, type TreeViewItem } from '@flowact/ui';
+  import { mountMinus, mountNext } from '@flowact/ui/internal';
   import { TreeItemCheckbox, TreeItemIndicator } from '@ui-sdk/svelte/tree';
   import type { Component } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';

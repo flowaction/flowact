@@ -1,4 +1,5 @@
-import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems, type ColorMode, type ColorModeMessages, type ToggleSize } from '@flowact/ui';
+import type { ColorMode, ColorModeMessages, ToggleSize } from '@flowact/ui';
+import { applyColorMode, COLOR_MODE_MESSAGES, colorModeItems } from '@flowact/ui/internal';
 import { computed, defineComponent, h, onMounted, type PropType, shallowRef, watch } from 'vue';
 import { ToggleGroup } from './toggle.ts';
 

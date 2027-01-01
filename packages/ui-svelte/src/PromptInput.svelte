@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type PromptInputProps } from '@flowact/ui';
+  import type { PromptInputProps } from '@flowact/ui';
+  import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from '@flowact/ui/internal';
   import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/svelte/file-input';
   import { createInputController, Textarea } from '@ui-sdk/svelte/textarea';
   import { untrack, type Snippet } from 'svelte';

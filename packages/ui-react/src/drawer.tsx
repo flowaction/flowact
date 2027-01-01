@@ -1,6 +1,7 @@
 'use client';
 
-import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails, type DrawerProps } from '@flowact/ui';
+import type { DrawerProps } from '@flowact/ui';
+import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
 import { createDrawerController, Drawer as DrawerRoot, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
 import { useState } from 'react';
 import { classes, type OverlayAttributes, type OverlayContent, shown, type TriggerProps } from './dialog.tsx';

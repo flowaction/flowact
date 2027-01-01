@@ -1,4 +1,5 @@
-import { adoptWith, fitRows, INPUT_CSS, MENTION_CLASS, mountMention, textareaAttrs, type Attrs, type Item, type MentionHandle, type MentionMessages, type MentionState, type TextareaProps } from '@flowact/ui';
+import type { Attrs, Item, MentionMessages, TextareaProps } from '@flowact/ui';
+import { adoptWith, fitRows, INPUT_CSS, MENTION_CLASS, mountMention, textareaAttrs, type MentionHandle, type MentionState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, untracked, viewChild } from '@angular/core';
 import { Textarea as UiTextarea } from '@ui-sdk/angular/textarea';
 import { FsAttrs } from './attrs.ts';

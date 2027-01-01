@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { mountSvg } from '@flowact/ui';
+  import { mountSvg } from '@flowact/ui/internal';
   import type { Component } from 'svelte';
 
   // The icon of a data item: SVG path data or trusted markup as text, or an icon component.

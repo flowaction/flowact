@@ -1,4 +1,5 @@
-import { mountScrollArea, scrollAxes, scrollViewAttrs, type ScrollAreaProps } from '@flowact/ui';
+import type { ScrollAreaProps } from '@flowact/ui';
+import { mountScrollArea, scrollAxes, scrollViewAttrs } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { ScrollArea as ScrollRoot, ScrollAreaContent, ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from '@ui-sdk/angular/scroll-area';
 import { FsAttrs } from './attrs.ts';

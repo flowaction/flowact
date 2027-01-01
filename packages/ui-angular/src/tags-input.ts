@@ -1,4 +1,5 @@
-import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type Attrs, type FieldSize, type TagsHandle, type TagsInputMessages, type TagsInputState } from '@flowact/ui';
+import type { Attrs, FieldSize, TagsInputMessages } from '@flowact/ui';
+import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Input as UiInput } from '@ui-sdk/angular/input';
 import { FsAttrs } from './attrs.ts';

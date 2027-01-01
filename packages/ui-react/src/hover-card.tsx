@@ -1,6 +1,7 @@
 'use client';
 
-import { mountPopover, placement, POPOVER_CLASS as CLASS, type HoverCardProps } from '@flowact/ui';
+import type { HoverCardProps } from '@flowact/ui';
+import { mountPopover, placement, POPOVER_CLASS as CLASS } from '@flowact/ui/internal';
 import { HoverCard as HoverCardRoot, HoverCardArrow, HoverCardContent, HoverCardTrigger } from '@ui-sdk/react/hover-card';
 import type { ReactElement, ReactNode } from 'react';
 import { classes, type OverlayAttributes } from './dialog.tsx';

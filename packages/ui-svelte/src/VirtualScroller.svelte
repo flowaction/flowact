@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+  import type { VirtualScrollerProps } from '@flowact/ui';
+  import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
   import { type Snippet, tick, untrack } from 'svelte';
 
   const { items, label, itemKey, estimate, gap, overscan, height, initialIndex, onEndReached, onRangeChange, controller, children, class: extra, ...rest }: VirtualScrollerProps<unknown> & { children: Snippet<[item: unknown, index: number]>; class?: string } & Record<string, unknown> = $props();

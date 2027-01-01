@@ -1,23 +1,7 @@
 'use client';
 
-import {
-  COMMAND_CLASS as CLASS,
-  COMMAND_MESSAGES,
-  buttonAttrs,
-  commandRows,
-  commandStatus,
-  listenShortcut,
-  MENU_CLASS,
-  mountCommand,
-  mountNext,
-  mountPrevious,
-  mountSearch,
-  mountSvg,
-  runCommand,
-  type CommandDialogProps,
-  type CommandEntry,
-  type CommandItem as Item,
-  type CommandProps, safeHref } from '@flowact/ui';
+import { buttonAttrs, type CommandDialogProps, type CommandEntry, type CommandItem as Item, type CommandProps } from '@flowact/ui';
+import { COMMAND_CLASS as CLASS, COMMAND_MESSAGES, commandRows, commandStatus, listenShortcut, MENU_CLASS, mountCommand, mountNext, mountPrevious, mountSearch, mountSvg, runCommand, safeHref } from '@flowact/ui/internal';
 import { matchesShortcut } from '@ui-sdk/core';
 import {
   Command as Root,

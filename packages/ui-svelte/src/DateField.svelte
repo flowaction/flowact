@@ -1,6 +1,7 @@
 <!-- What DatePicker and Calendar share: sorts the props and keeps the editor in step with them. -->
 <script lang="ts">
-  import { DATE_PROPS, splitControl, type DateHandle, type DateState, type DateValue } from '@flowact/ui';
+  import type { DateValue } from '@flowact/ui';
+  import { DATE_PROPS, splitControl, type DateHandle, type DateState } from '@flowact/ui/internal';
   import { tick, untrack } from 'svelte';
 
   let { value = $bindable(), props, mount, cls }: { value?: DateValue | undefined; props: { class?: string } & Record<string, unknown>; mount: (root: HTMLElement, state: DateState) => DateHandle; cls: string } = $props();

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, fitRows, INPUT_CLASS, INPUT_CSS, textareaAttrs, type TextareaProps } from '@flowact/ui';
+  import type { TextareaProps } from '@flowact/ui';
+  import { adoptWith, fitRows, INPUT_CLASS, INPUT_CSS, textareaAttrs } from '@flowact/ui/internal';
   import { Textarea } from '@ui-sdk/svelte/textarea';
   import type { HTMLTextareaAttributes } from 'svelte/elements';
   import { given } from './given.ts';

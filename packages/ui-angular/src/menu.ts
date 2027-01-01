@@ -1,20 +1,5 @@
-import {
-  chooseItem,
-  MENU_CLASS,
-  menuKey,
-  mountCheck,
-  mountSvg,
-  mountMenu,
-  mountShortcut,
-  mountNext,
-  placement,
-  type Attrs,
-  type MenuActionEntry,
-  type MenuEntry,
-  type MenuItemContent,
-  type OverlayAlign,
-  type OverlaySide,
-} from '@flowact/ui';
+import { mountCheck, type Attrs, type MenuActionEntry, type MenuEntry, type MenuItemContent, type OverlayAlign, type OverlaySide } from '@flowact/ui';
+import { chooseItem, MENU_CLASS, menuKey, mountSvg, mountMenu, mountShortcut, mountNext, placement } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, Directive, input, output, type Signal, type TemplateRef, viewChild } from '@angular/core';
 import {

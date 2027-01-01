@@ -1,4 +1,5 @@
-import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs, type SkipLinkMessages } from '@flowact/ui';
+import type { SkipLinkMessages } from '@flowact/ui';
+import { mountSkipLink, skip, SKIP_LINK_CLASS, SKIP_LINK_MESSAGES, skipLinkAttrs } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import { ref } from './item-icon.ts';
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose, type AttachmentProps } from '@flowact/ui';
+  import type { AttachmentProps } from '@flowact/ui';
+  import { adoptAttachment, attachmentView, INNER_BUTTON, mountClose } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import AttachmentBody from './AttachmentBody.svelte';

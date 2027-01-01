@@ -2,7 +2,7 @@
  * Event editors, in the shape of Kanban's card editors. The scheduler owns the dialog, the keys that open and close it,
  * the recurring scope, the write, and delete; an editor fills the element it is given and reads its draft.
  */
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { WallTime } from '@flowact/recurrence';
 import type { WorkCalendar } from '@flowact/scheduling';
 import { isFloating, readBound, type TimeValue } from '@flowact/time';

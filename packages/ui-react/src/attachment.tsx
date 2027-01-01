@@ -1,6 +1,7 @@
 'use client';
 
-import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type AttachmentProps, type Loose, safeHref } from '@flowact/ui';
+import type { AttachmentProps } from '@flowact/ui';
+import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose, safeHref } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useAdopt } from './part.tsx';
 

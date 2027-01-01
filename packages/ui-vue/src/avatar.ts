@@ -1,4 +1,5 @@
-import { AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf, type AvatarGroupProps, type AvatarItem, type AvatarMessages, type AvatarSize, type AvatarStatus } from '@flowact/ui';
+import type { AvatarGroupProps, AvatarItem, AvatarMessages, AvatarSize, AvatarStatus } from '@flowact/ui';
+import { AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf } from '@flowact/ui/internal';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@ui-sdk/vue/avatar';
 import { defineComponent, h, type PropType } from 'vue';
 import { useStyle } from './item-icon.ts';

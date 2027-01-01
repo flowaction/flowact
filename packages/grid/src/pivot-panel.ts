@@ -4,7 +4,7 @@
  * `createGrid` does not reference it, so a bundle without `createPivotPanel` holds none of it.
  */
 import { bucketStart, type BucketUnit, type ColumnFilter } from '@flowact/data';
-import { activeIn, announce as sayIn, rootOf } from '@flowact/dom';
+import { activeIn, announce as sayIn, rootOf } from '@flowact/dom/internal';
 import type { WallTime } from '@flowact/recurrence';
 import { filterOf, setFilter, type ColumnDef, type ColumnState } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';

@@ -1,4 +1,5 @@
-import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir, type Dir } from '@flowact/ui';
+import type { Dir } from '@flowact/ui';
+import { adoptWith, DIRECTION_CSS, pageDir, watchPageDir } from '@flowact/ui/internal';
 import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, type ComputedRef, type InjectionKey, type PropType } from 'vue';
 
 const KEY: InjectionKey<ComputedRef<Dir | undefined>> = Symbol('fs-direction');

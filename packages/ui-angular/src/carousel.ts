@@ -1,4 +1,5 @@
-import { ARROW_CLASS, ARROW_LOOK, adoptWith, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious, type Attrs, type CarouselMessages, type CarouselProps, type Gap } from '@flowact/ui';
+import type { Attrs, CarouselMessages, CarouselProps, Gap } from '@flowact/ui';
+import { ARROW_CLASS, ARROW_LOOK, adoptWith, CAROUSEL_MESSAGES, CAROUSEL_STYLE, carouselAttrs, carouselClass, carouselRow, mountNext, mountPause, mountPlay, mountPrevious } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, contentChild, Directive, inject, input, output, TemplateRef } from '@angular/core';
 import { Carousel as Root, CarouselContent, CarouselIndicator, CarouselIndicatorGroup, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselPrevious, CarouselViewport } from '@ui-sdk/angular/carousel';

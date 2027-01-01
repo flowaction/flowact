@@ -1,4 +1,4 @@
-import type { Part } from '@flowact/ui';
+import type { Part } from '@flowact/ui/internal';
 import type { Component, Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 import PartComponent from './Part.svelte';

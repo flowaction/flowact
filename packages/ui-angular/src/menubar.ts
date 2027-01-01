@@ -1,4 +1,5 @@
-import { adoptWith, MENU_CLASS, MENUBAR_STYLE, menubarTrigger, placement, type MenuActionEntry, type MenubarMenu, type MenuItemContent } from '@flowact/ui';
+import type { MenuActionEntry, MenubarMenu, MenuItemContent } from '@flowact/ui';
+import { adoptWith, MENU_CLASS, MENUBAR_STYLE, menubarTrigger, placement } from '@flowact/ui/internal';
 import { Component, input, output, type TemplateRef } from '@angular/core';
 import { Menu, MenuContent, MenuTrigger } from '@ui-sdk/angular/menu';
 import { Menubar as Root } from '@ui-sdk/angular/menubar';

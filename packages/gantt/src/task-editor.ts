@@ -4,7 +4,7 @@
  * fills the element it is handed and reads its draft. `taskEditor` is the one this package ships; it is a separate
  * export, so a Gantt that does not pass it leaves its code out of the bundle.
  */
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { ColumnDef } from '@flowact/grid';
 import { readField, writeField, type Constraint, type DatedConstraintType, type Minute, type TaskDates, type TaskKind } from '@flowact/scheduling';
 import { readBound, type TimeValue, type WallTime } from '@flowact/time';

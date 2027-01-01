@@ -1,4 +1,5 @@
-import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type MessageScrollerMessages, type Mounted, type ScrollApi } from '@flowact/ui';
+import type { MessageScrollerMessages } from '@flowact/ui';
+import { CHAT_CLASS, MESSAGE_SCROLLER_MESSAGES, mountMessageScroller, type Mounted, type ScrollApi } from '@flowact/ui/internal';
 import { afterNextRender, afterRenderEffect, booleanAttribute, Component, DestroyRef, inject, input, output } from '@angular/core';
 import { announce } from '@ui-sdk/core';
 import { createScrollAreaController, ScrollArea, ScrollAreaScrollToEnd, ScrollAreaViewport } from '@ui-sdk/angular/scroll-area';

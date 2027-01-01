@@ -1,4 +1,5 @@
-import { mountDateTimePicker, mountMonthPicker, mountTimePicker, type DateTimeMessages, type DateValue, type MonthMessages, type PickerPreset, type TimeMessages } from '@flowact/ui';
+import type { DateTimeMessages, DateValue, MonthMessages, PickerPreset, TimeMessages } from '@flowact/ui';
+import { mountDateTimePicker, mountMonthPicker, mountTimePicker } from '@flowact/ui/internal';
 import { defineComponent, type PropType } from 'vue';
 import { dateSetup } from './date-picker.ts';
 

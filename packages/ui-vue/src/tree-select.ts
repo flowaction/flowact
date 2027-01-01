@@ -1,4 +1,5 @@
-import { INNER_BUTTON, inputAttrs, mountChevron, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type FieldSize, type TreeSelectHandle, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { mountChevron, type FieldSize, type TreeSelectMessages, type TreeSelectProps } from '@flowact/ui';
+import { INNER_BUTTON, inputAttrs, mountClear, mountSearch, mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS as CLASS, TREE_SELECT_MESSAGES, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText, type TreeSelectHandle } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/vue/input';
 import { computed, defineComponent, h, type PropType, ref as signal, watch } from 'vue';
 import { flag, formProps, given, useMounted } from './given.ts';

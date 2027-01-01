@@ -1,7 +1,8 @@
 import { deriveBuckets, type Connection, type Id, type RowSource, type Store } from '@flowact/data';
 import type { WallRange, WallTime } from '@flowact/recurrence';
 import { assignmentSpan, freeRuns, loadItems, MINUTES_PER_DAY, overAllocated, overlapOf, OverlapRefusal, resourceLoad, WorkCalendar, type AssignmentField, type LoadItem, type Minute } from '@flowact/scheduling';
-import { activeIn, announce as sayIn, createTooltip, createVirtualList, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, onThemeChange, readDensity, reportFault, rootOf, watchMenu, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type Tooltip, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { createVirtualList, onThemeChange, readDensity, type DragItem, type DropIn, type DropPlace, type DropQuery, type MenuInfo, type OpenInfo, type OpenPart, type ReadOnly, type SelectionChange, type TooltipFactory, type VirtualList } from '@flowact/dom';
+import { activeIn, announce as sayIn, createTooltip, dropZone, edgeScroll, holdPan, LONG_PRESS_MS, LONG_PRESS_TOLERANCE_PX, reportFault, rootOf, watchMenu, type Tooltip } from '@flowact/dom/internal';
 import { adoptStyle, BASE_CSS, FIELD_CSS, MENU_CSS, SURFACE_CSS, TABS_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { axisExtent, createScrollAxis, fixedAxis, itemStart, measuredAxis, mountIndices, ROW_OVERSCAN_PX, type IndexRange } from '@flowact/virtual';
 import { AmbiguousTimeError, dateText, readBound, type DateFields, type DateTextOptions, type TimeField, type TimeValue } from '@flowact/time';

@@ -1,4 +1,5 @@
-import { adoptWith, firstValue, inputAttrs, isGroup, mountChevron, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS, type FieldSize, type Item, type NativeSelectProps } from '@flowact/ui';
+import { mountChevron, type FieldSize, type Item, type NativeSelectProps } from '@flowact/ui';
+import { adoptWith, firstValue, inputAttrs, isGroup, mountNativeSelect, NATIVE_SELECT_CLASS, NATIVE_SELECT_CSS } from '@flowact/ui/internal';
 import { FieldControl } from '@ui-sdk/vue/field';
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, watch } from 'vue';
 

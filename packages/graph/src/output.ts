@@ -1,5 +1,5 @@
 import type { Id } from '@flowact/data';
-import { sceneColor } from '@flowact/dom';
+import { sceneColor } from '@flowact/dom/internal';
 import { layoutText, type MissingGlyph, type Scene, type SceneItem, type SceneOptions, type SceneText, type TextLine } from '@flowact/export';
 import type { GraphEdge, Point } from './contract.ts';
 import type { NodeBox } from './layout.ts';

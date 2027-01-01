@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { mountSearch, SEARCH_MESSAGES, searcher, type SearchInputProps } from '@flowact/ui';
+  import type { SearchInputProps } from '@flowact/ui';
+  import { mountSearch, SEARCH_MESSAGES, searcher } from '@flowact/ui/internal';
   import { onDestroy } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Input from './Input.svelte';

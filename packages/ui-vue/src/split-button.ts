@@ -1,4 +1,5 @@
-import { mountChevron, mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS, type ButtonSize, type ButtonVariant, type MenuActionEntry, type MenuEntry, type MenuItemContent, type SplitButtonMessages } from '@flowact/ui';
+import { mountChevron, type ButtonSize, type ButtonVariant, type MenuActionEntry, type MenuEntry, type MenuItemContent, type SplitButtonMessages } from '@flowact/ui';
+import { mountSplit, SPLIT_BUTTON_MESSAGES, SPLIT_CLASS } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 import type { MaybeSlots } from './slots.ts';
 import { Button, IconButton } from './button.ts';

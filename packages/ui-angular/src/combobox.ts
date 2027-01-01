@@ -1,7 +1,5 @@
-import {
-  adoptWith, ariaLabel, type Attrs, boxAnchor, chosenIcon, CLASS, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, type ComboboxMessages, type ComboboxOptions, comboboxStatus,
-  controlAttrs, type Item, labelOf, type ListEntry, listRows, type ListStatus, mountCheck, mountChevron, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter, type SelectSize,
-} from '@flowact/ui';
+import { ariaLabel, type Attrs, CLASS, type ComboboxMessages, type ComboboxOptions, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron, type SelectSize } from '@flowact/ui';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, input, output, signal } from '@angular/core';
 import {

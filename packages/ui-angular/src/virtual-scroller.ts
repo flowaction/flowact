@@ -1,4 +1,5 @@
-import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type Attrs, type VirtualController, type VirtualHandle, type VirtualScrollerProps } from '@flowact/ui';
+import type { Attrs, VirtualController, VirtualScrollerProps } from '@flowact/ui';
+import { firstRows, mountVirtual, rowAttrs, rowKey, VIRTUAL_CLASS, virtualAttrs, type VirtualHandle } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, Component, computed, contentChild, DestroyRef, inject, input, output, signal, TemplateRef, untracked } from '@angular/core';
 import { FsAttrs } from './attrs.ts';

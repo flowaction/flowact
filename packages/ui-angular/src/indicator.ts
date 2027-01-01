@@ -1,4 +1,5 @@
-import { adoptWith, INDICATOR_STYLE, indicatorView, type IndicatorProps, type Tone } from '@flowact/ui';
+import type { IndicatorProps, Tone } from '@flowact/ui';
+import { adoptWith, INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { host } from './item-icon.ts';

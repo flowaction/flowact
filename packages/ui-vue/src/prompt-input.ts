@@ -1,4 +1,5 @@
-import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose, type PromptInputMessages, type PromptInputProps, type RejectedFile } from '@flowact/ui';
+import type { PromptInputMessages, PromptInputProps, RejectedFile } from '@flowact/ui';
+import { adoptPrompt, attachmentView, fitRows, INNER_BUTTON, INPUT_CLASS, keepFocus, mountClip, mountClose, mountSend, pressBox, pressSend, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt, type Loose } from '@flowact/ui/internal';
 import { createFileInputController, FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from '@ui-sdk/vue/file-input';
 import { createInputController, Textarea } from '@ui-sdk/vue/textarea';
 import { defineComponent, h, onMounted, onUpdated, type PropType, shallowRef } from 'vue';

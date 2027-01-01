@@ -1,4 +1,5 @@
-import { CLASS, mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Loose, type Question, type QuestionnaireAnswers, type QuestionnaireHandle, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
+import { CLASS, type Question, type QuestionnaireAnswers, type QuestionnaireMessages, type QuestionnaireProps } from '@flowact/ui';
+import { mountQuestionnaire, QUESTIONNAIRE_STYLE, questionnaireStart, questionnaireView, type Loose, type QuestionnaireHandle } from '@flowact/ui/internal';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, shallowRef, useId } from 'vue';
 import { elementOf } from './input.ts';
 import { useStyle } from './item-icon.ts';

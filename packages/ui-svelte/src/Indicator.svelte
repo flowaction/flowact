@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, INDICATOR_STYLE, indicatorView, type IndicatorProps } from '@flowact/ui';
+  import type { IndicatorProps } from '@flowact/ui';
+  import { adoptWith, INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 

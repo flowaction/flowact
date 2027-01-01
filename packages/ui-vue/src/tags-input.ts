@@ -1,4 +1,5 @@
-import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type FieldSize, type TagsHandle, type TagsInputMessages, type TagsInputState } from '@flowact/ui';
+import type { FieldSize, TagsInputMessages } from '@flowact/ui';
+import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/vue/input';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, type PropType } from 'vue';
 import { flag, formProps, given } from './given.ts';

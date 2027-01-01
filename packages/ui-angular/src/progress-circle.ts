@@ -1,4 +1,5 @@
-import { adoptWith, PROGRESS_CIRCLE_CSS, progressCircleView, type ProgressCircleProps, type Tone } from '@flowact/ui';
+import type { ProgressCircleProps, Tone } from '@flowact/ui';
+import { adoptWith, PROGRESS_CIRCLE_CSS, progressCircleView } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
 import { host } from './item-icon.ts';

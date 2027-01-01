@@ -1,6 +1,7 @@
 'use client';
 
-import { INDICATOR_STYLE, indicatorView, type IndicatorProps } from '@flowact/ui';
+import type { IndicatorProps } from '@flowact/ui';
+import { INDICATOR_STYLE, indicatorView } from '@flowact/ui/internal';
 import type { ComponentPropsWithRef } from 'react';
 import { useAdopt } from './part.tsx';
 

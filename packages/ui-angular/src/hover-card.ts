@@ -1,4 +1,5 @@
-import { mountPopover, placement, POPOVER_CLASS, type Attrs, type OverlayAlign, type OverlaySide } from '@flowact/ui';
+import type { Attrs, OverlayAlign, OverlaySide } from '@flowact/ui';
+import { mountPopover, placement, POPOVER_CLASS } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, type Signal, viewChild } from '@angular/core';
 import { HoverCard as HoverCardRoot, HoverCardArrow, HoverCardContent } from '@ui-sdk/angular/hover-card';
 import { FsAttrs } from './attrs.ts';

@@ -519,7 +519,7 @@ export declare const Carousel: import("vue").DefineComponent<import("vue").Extra
     drag: boolean;
     interval: number;
     orientation: "vertical" | "horizontal";
-    align: "start" | "end" | "center";
+    align: "end" | "start" | "center";
     page: number;
     step: number | "auto";
     loop: boolean;
@@ -1062,12 +1062,12 @@ export declare const CommandDialog: import("vue").DefineComponent<import("vue").
     "onUpdate:query"?: (_query: string) => any;
     "onUpdate:pages"?: (_pages: string[]) => any;
 }>, {
-    open: boolean;
-    defaultOpen: boolean;
     filter: NonNullable<false | "contains" | "startsWith" | "fuzzy" | ((item: {
         label: string;
         keywords?: readonly string[];
     }, query: string) => boolean | number) | undefined>;
+    open: boolean;
+    defaultOpen: boolean;
     loop: boolean;
     shortcut: string | false;
     closeOnSelect: boolean;
@@ -1826,8 +1826,8 @@ export declare const HoverCard: import("vue").DefineComponent<import("vue").Extr
     "onUpdate:open"?: (_open: boolean) => any;
 }>, {
     open: boolean;
-    defaultOpen: boolean;
     arrow: boolean;
+    defaultOpen: boolean;
     disabled: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
@@ -1908,7 +1908,7 @@ export declare const Indicator: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
         required: true;
     };
-    count: (NumberConstructor | StringConstructor)[];
+    count: (StringConstructor | NumberConstructor)[];
     max: NumberConstructor;
     showZero: BooleanConstructor;
     tone: PropType<Tone>;
@@ -1926,7 +1926,7 @@ export declare const Indicator: import("vue").DefineComponent<import("vue").Extr
         type: StringConstructor;
         required: true;
     };
-    count: (NumberConstructor | StringConstructor)[];
+    count: (StringConstructor | NumberConstructor)[];
     max: NumberConstructor;
     showZero: BooleanConstructor;
     tone: PropType<Tone>;
@@ -2917,10 +2917,10 @@ export declare const Popover: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:open"?: (_open: boolean, _details: OpenChangeDetails) => any;
 }>, {
     open: boolean;
+    arrow: boolean;
     defaultOpen: boolean;
     closeButton: boolean;
     modal: boolean;
-    arrow: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
     default: {
@@ -3613,10 +3613,10 @@ export declare const Sidebar: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:expanded"?: (_expanded: Record<string, boolean>) => any;
     "onUpdate:width"?: (_width: number) => any;
 }>, {
+    value: string | null;
     open: boolean;
     defaultOpen: boolean;
-    value: string | null;
-    side: "start" | "end";
+    side: "end" | "start";
     loading: boolean;
     shortcut: string | false;
     resizable: boolean;
@@ -4843,8 +4843,8 @@ export declare const Tooltip: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:open"?: (_open: boolean) => any;
 }>, {
     open: boolean;
-    defaultOpen: boolean;
     arrow: boolean;
+    defaultOpen: boolean;
 }, MaybeSlots<{
     trigger: TriggerSlot;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

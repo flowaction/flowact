@@ -1,4 +1,5 @@
-import { closeAttrs, mountClose, mountPopover, placement, POPOVER_CLASS, tooltipType, type Attrs, type CloseMessages, type OverlayAlign, type OverlayAnchor, type OverlaySide, type TooltipProps } from '@flowact/ui';
+import type { Attrs, CloseMessages, OverlayAlign, OverlayAnchor, OverlaySide, TooltipProps } from '@flowact/ui';
+import { closeAttrs, mountClose, mountPopover, placement, POPOVER_CLASS, tooltipType } from '@flowact/ui/internal';
 import { booleanAttribute, Component, computed, input, numberAttribute, type Signal, viewChild } from '@angular/core';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle } from '@ui-sdk/angular/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut } from '@ui-sdk/angular/tooltip';

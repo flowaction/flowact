@@ -1,4 +1,4 @@
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { icon, type IconMap } from './icons.ts';
 import type { TimePickerEnv } from './time-picker.ts';
 

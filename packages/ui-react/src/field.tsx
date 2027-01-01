@@ -1,6 +1,7 @@
 'use client';
 
-import { asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type FieldProps, type FieldSetProps, type Mounted } from '@flowact/ui';
+import type { FieldProps, FieldSetProps } from '@flowact/ui';
+import { asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
 import { Field as LibField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as LibSet } from '@ui-sdk/react/field';
 import { Label as LibLabel } from '@ui-sdk/react/label';
 import { type ComponentPropsWithRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';

@@ -1,5 +1,5 @@
 // SkipLink: the first link of a page, seen once it has focus, that takes the keyboard past the navigation.
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import { adoptWith } from './style.ts';
 import type { Attrs } from './types.ts';
 

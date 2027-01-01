@@ -1,4 +1,5 @@
-import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type AttachmentMessages, type AttachmentProps, type AttachmentSize, type AttachmentState, type Loose, safeHref } from '@flowact/ui';
+import type { AttachmentMessages, AttachmentProps, AttachmentSize, AttachmentState } from '@flowact/ui';
+import { ATTACHMENT_STYLE, attachmentView, INNER_BUTTON, mountClose, mountFileIcon, mountPreview, type Loose, safeHref } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 import { ref, useStyle } from './item-icon.ts';
 

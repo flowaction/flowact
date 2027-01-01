@@ -1,4 +1,5 @@
-import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType, type CloseMessages, type OpenChangeDetails, type OverlayAlign, type OverlayAnchor, type OverlaySide, type PlacementProps } from '@flowact/ui';
+import type { CloseMessages, OpenChangeDetails, OverlayAlign, OverlayAnchor, OverlaySide, PlacementProps } from '@flowact/ui';
+import { closeAttrs, mountClose, mountPopover, openDetails, placement, POPOVER_CLASS as CLASS, tooltipType } from '@flowact/ui/internal';
 import { createPopoverController, Popover as PopoverRoot, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ui-sdk/vue/popover';
 import { Tooltip as TooltipRoot, TooltipArrow, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/vue/tooltip';
 import { defineComponent, h, type PropType } from 'vue';

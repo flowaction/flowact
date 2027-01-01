@@ -1,6 +1,7 @@
 <!-- A Sheet that is dragged: shut, or from one size to the next. -->
 <script lang="ts">
-  import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails, type DrawerProps, type DrawerSnapPoint } from '@flowact/ui';
+  import type { DrawerProps, DrawerSnapPoint } from '@flowact/ui';
+  import { closeAttrs, DIALOG_CLASS as WINDOW, DRAWER_CLASS as CLASS, DRAWER_MESSAGES, drawerAttrs, handleMoves, mountClose, mountDrawer, openDetails } from '@flowact/ui/internal';
   import { createDrawerController, Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from '@ui-sdk/svelte/drawer';
   import type { Snippet } from 'svelte';
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, TAGS_INPUT_PROPS, type TagsHandle, type TagsInputProps, type TagsInputState } from '@flowact/ui';
+import type { TagsInputProps } from '@flowact/ui';
+import { inputAttrs, mountTagsInput, TAGS_INPUT_CLASS, TAGS_INPUT_PROPS, type TagsHandle, type TagsInputState } from '@flowact/ui/internal';
 import { Input as LibInput } from '@ui-sdk/react/input';
 import { type ComponentPropsWithRef, useEffect, useReducer, useRef } from 'react';
 

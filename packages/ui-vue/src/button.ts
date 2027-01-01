@@ -1,4 +1,5 @@
-import { buttonAttrs, CLASS, mountButton, pressButton, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { buttonAttrs, CLASS, pressButton, type ButtonProps, type ButtonSize, type ButtonVariant } from '@flowact/ui';
+import { mountButton } from '@flowact/ui/internal';
 import { defineComponent, h, type PropType } from 'vue';
 
 const base = {

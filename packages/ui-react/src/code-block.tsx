@@ -1,6 +1,7 @@
 'use client';
 
-import { CODE_BLOCK_STYLE, codeView, fitCode, type CodeBlockProps } from '@flowact/ui';
+import type { CodeBlockProps } from '@flowact/ui';
+import { CODE_BLOCK_STYLE, codeView, fitCode } from '@flowact/ui/internal';
 import { type ComponentPropsWithRef, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { CopyButton } from './copy-button.tsx';
 import { useAdopt } from './part.tsx';

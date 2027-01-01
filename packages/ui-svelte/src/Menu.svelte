@@ -1,6 +1,7 @@
 <!-- DropdownMenu, and ContextMenu when `context` says so. -->
 <script lang="ts">
-  import { MENU_CLASS as CLASS, placement, type MenuItemContent, type MenuProps, type PlacementProps } from '@flowact/ui';
+  import type { MenuItemContent, MenuProps, PlacementProps } from '@flowact/ui';
+  import { MENU_CLASS as CLASS, placement } from '@flowact/ui/internal';
   import { Menu, MenuContent, MenuContextTrigger, MenuTrigger } from '@ui-sdk/svelte/menu';
   import type { Snippet } from 'svelte';
   import MenuEntries from './MenuEntries.svelte';

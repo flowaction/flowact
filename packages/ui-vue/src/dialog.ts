@@ -1,18 +1,5 @@
-import {
-  ALERT_DIALOG_MESSAGES,
-  closeAttrs,
-  DIALOG_CLASS as CLASS,
-  mountClose,
-  mountDialog,
-  openDetails,
-  windowAttrs,
-  type AlertDialogMessages,
-  type CloseMessages,
-  type FocusTarget,
-  type OpenChangeDetails,
-  type OverlaySize,
-  type SheetSide,
-} from '@flowact/ui';
+import type { AlertDialogMessages, CloseMessages, FocusTarget, OpenChangeDetails, OverlaySize, SheetSide } from '@flowact/ui';
+import { ALERT_DIALOG_MESSAGES, closeAttrs, DIALOG_CLASS as CLASS, mountClose, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
 import { AlertDialog as AlertRoot, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/vue/alert-dialog';
 import { createDialogController, Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/vue/dialog';
 import { defineComponent, h, type PropType } from 'vue';

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage, type ImageProps } from '@flowact/ui';
+  import type { ImageProps } from '@flowact/ui';
+  import { adoptWith, IMAGE_CSS, imageAttrs, mountImage, splitImage } from '@flowact/ui/internal';
   import type { Snippet } from 'svelte';
 
   // `placeholder` shows while the picture loads and `fallback` when it fails, instead of a plain box and of the `alt` text.

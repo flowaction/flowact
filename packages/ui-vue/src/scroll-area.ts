@@ -1,4 +1,5 @@
-import { mountScrollArea, scrollAxes, scrollViewAttrs, type ScrollAreaProps } from '@flowact/ui';
+import type { ScrollAreaProps } from '@flowact/ui';
+import { mountScrollArea, scrollAxes, scrollViewAttrs } from '@flowact/ui/internal';
 import { ScrollArea as ScrollRoot, ScrollAreaContent, ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from '@ui-sdk/vue/scroll-area';
 import { defineComponent, h, type PropType } from 'vue';
 import { asRef } from './dialog.ts';

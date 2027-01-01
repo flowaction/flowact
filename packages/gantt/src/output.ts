@@ -6,7 +6,7 @@
  * then the load panel of a Gantt with resources. Selection, focus, edit previews, badges, handles, and consumer layers are left out, and `barContent` is drawn by the `bar` option.
  */
 import type { Id } from '@flowact/data';
-import { paintedColor, sceneColor } from '@flowact/dom';
+import { paintedColor, sceneColor } from '@flowact/dom/internal';
 import { cssStripes, layoutText, type LegendEntry, type MissingGlyph, type Scene, type SceneGroup, type SceneItem, type SceneOptions, type SceneRole, type SceneText } from '@flowact/export';
 import type { LegendPart } from './messages.ts';
 import { gridScene } from '@flowact/grid';

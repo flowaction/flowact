@@ -1,4 +1,5 @@
-import { pageDir, watchPageDir, type Dir } from '@flowact/ui';
+import type { Dir } from '@flowact/ui';
+import { pageDir, watchPageDir } from '@flowact/ui/internal';
 import { getContext, setContext } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 

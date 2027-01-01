@@ -4,7 +4,7 @@
  * Kanban board and the scheduler.
  */
 import type { Scalar } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory } from '@flowact/grid';
 import { flushSync, mount, unmount, type Component, type Snippet } from 'svelte';
 import Cell from './Cell.svelte';

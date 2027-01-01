@@ -1,4 +1,5 @@
-import { inputAttrs, RATING_CSS, ratingNames, STAR, type RatingMessages } from '@flowact/ui';
+import type { RatingMessages } from '@flowact/ui';
+import { inputAttrs, RATING_CSS, ratingNames, STAR } from '@flowact/ui/internal';
 import { Rating as LibRating, RatingItem } from '@ui-sdk/vue/rating';
 import { defineComponent, h, type PropType } from 'vue';
 import { flag, formProps, given } from './given.ts';

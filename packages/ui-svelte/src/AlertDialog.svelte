@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ALERT_DIALOG_MESSAGES, DIALOG_CLASS as CLASS, mountDialog, openDetails, windowAttrs, type AlertDialogProps } from '@flowact/ui';
+  import type { AlertDialogProps } from '@flowact/ui';
+  import { ALERT_DIALOG_MESSAGES, DIALOG_CLASS as CLASS, mountDialog, openDetails, windowAttrs } from '@flowact/ui/internal';
   import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/svelte/alert-dialog';
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';

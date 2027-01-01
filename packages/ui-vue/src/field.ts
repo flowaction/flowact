@@ -1,4 +1,5 @@
-import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type FieldMessages, type FieldProps, type Mounted } from '@flowact/ui';
+import type { FieldMessages, FieldProps } from '@flowact/ui';
+import { adoptWith, asList, FIELD_CLASS, FIELD_START, fieldError, FORM_FIELD_CSS, LABEL_CSS, mountAlert, mountField, type Mounted } from '@flowact/ui/internal';
 import { Field as LibField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet as LibSet } from '@ui-sdk/vue/field';
 import { Label as LibLabel } from '@ui-sdk/vue/label';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, type PropType, shallowRef, watch } from 'vue';

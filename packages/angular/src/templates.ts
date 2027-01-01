@@ -1,7 +1,7 @@
 // What the wrappers draw templates and components of the app with. Apart from grid.ts, so a view does not bring the
 // Grid along.
 import type { Scalar } from '@flowact/data';
-import { activeIn } from '@flowact/dom';
+import { activeIn } from '@flowact/dom/internal';
 import type { CellContext, ColumnDef } from '@flowact/grid';
 import {
   ApplicationRef,

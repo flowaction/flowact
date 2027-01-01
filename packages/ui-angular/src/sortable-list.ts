@@ -1,4 +1,5 @@
-import { mountGrip, mountSortable, SORTABLE_LIST_CLASS, sortableHandleAttrs, type Attrs, type SortableHandle, type SortableItem, type SortableListMessages, type SortableListState } from '@flowact/ui';
+import type { Attrs, SortableItem, SortableListMessages } from '@flowact/ui';
+import { mountGrip, mountSortable, SORTABLE_LIST_CLASS, sortableHandleAttrs, type SortableHandle, type SortableListState } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, booleanAttribute, Component, contentChild, DestroyRef, ElementRef, inject, input, output, TemplateRef, untracked, viewChild } from '@angular/core';
 import { FsAttrs } from './attrs.ts';
