@@ -61,6 +61,8 @@ test('the keyboard reaches and edits every value, and the detail reads them out'
   await tab.keyboard.type('5000');
   await tab.keyboard.press('Enter');
   assert.deepEqual(await tab.evaluate(() => [document.activeElement.getAttribute('aria-invalid'), document.querySelector('.fs-grid-edit-msg').textContent, window.store.get('t1').cost]), ['true', 'Too much', 10]);
+  // The message lies over the value under it.
+  assert.ok(await tab.$eval('.fs-grid-edit-msg', (m) => { const b = m.getBoundingClientRect(); return m.contains(document.elementFromPoint(b.left + 12, b.top + b.height / 2)); }));
   await tab.keyboard.press('Escape');
   assert.deepEqual([await active(tab), await tab.evaluate(() => window.store.get('t1').cost)], ['Edit Cost', 10]);
   await tab.keyboard.press('Escape');
@@ -105,7 +107,7 @@ test('the search finds a value left out, and the sheet has every column', { skip
   assert.equal(await tab.evaluate(() => window.grid.findNext()), true);
   await frames(tab);
   assert.deepEqual(await list(tab), [['Owner', 'Bob'], ['Cost', '$390'], ['Done', 'Yes']]);
-  assert.deepEqual(await tab.evaluate(() => window.gridSheet(window.grid).rows[0].cells.map((c) => c?.value ?? c)), ['Id', 'Name', 'Owner', 'Cost', 'Done']);
+  assert.deepEqual(await tab.evaluate(() => window.gridSheet(window.grid).rows.map((r) => r.cells ?? r)[0].map((c) => c?.value ?? c)), ['Id', 'Name', 'Owner', 'Cost', 'Done']);
   assert.deepEqual(tab.errors, []);
   await tab.close();
 });
