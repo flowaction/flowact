@@ -275,3 +275,55 @@ for (const wrapper of WRAPPERS.slice(1))
     assert.deepEqual(await tab.evaluate(() => window.states.at(-1).calculated.map((c) => c.header)), ['Each', '[Each] * 10']);
     await closed(tab);
   });
+
+/** Each formula of a sheet with the row it stands in, and what the row holds. */
+const formulas = (sheet) => sheet.flatMap((cells, i) => cells.flatMap((c) => (c?.formula ? [{ row: i + 1, text: c.formula, value: c.value, cells: cells.map((x) => x?.value ?? x) }] : [])));
+const RATIO = (n) => `IF(OR(D${n}="",E${n}=""),"",IF(E${n}=0,"",D${n}/E${n}))`;
+
+test('a sheet has a calculated column as formulas that name their own row, sorted, filtered, grouped and collapsed', { skip }, async () => {
+  const tab = await open('calc', 'ratio');
+  const made = async (change) => {
+    await tab.evaluate((c) => window.grid.setColumnState({ ...window.grid.getColumnState(), ...c }), change);
+    return formulas(await tab.evaluate(() => window.sheet()));
+  };
+  const check = (list, count) => {
+    assert.equal(list.length, count);
+    for (const f of list) {
+      assert.equal(f.text, RATIO(f.row));
+      const [price, qty] = f.cells.slice(3, 5);
+      assert.equal(f.value, price === null || !qty ? '' : Number((price / qty).toPrecision(15)), JSON.stringify(f));
+    }
+  };
+  check(await made({}), 40);
+  check(await made({ sort: [{ col: 'price', dir: 'desc' }] }), 40);
+  check(await made({ filters: { qty: { kind: 'number', min: 2 } } }), 20);
+  check(await made({ group: [{ col: 'region' }] }), 20);
+  await tab.locator('[role=row][aria-expanded] [role=gridcell]').first().click();
+  await tab.keyboard.press('Enter');
+  await frames(tab);
+  check(await made({}), 10);
+  await closed(tab);
+});
+
+test('the rows of a server read for a file have them too', { skip }, async () => {
+  const tab = await open('calc', 'ratio&server');
+  const list = formulas(await tab.evaluate(async () => window.sheet(await window.loadAllRows(window.grid))));
+  assert.equal(list.length, 20);
+  assert.ok(list.every((f) => f.text === RATIO(f.row)));
+  await closed(tab);
+});
+
+test('the sheet of a Gantt counts the rows it leaves out, under bands too', { skip }, async () => {
+  const tab = await open('calc');
+  const column = { kind: 'column', id: 'cost' };
+  const sheet = await tab.evaluate(async (e) => {
+    const read = await window.gantt({
+      columnState: { columns: [], sort: [], filters: {}, calculated: [{ id: 'twice', header: 'Twice', expression: { kind: 'call', fn: 'add', args: [e, e] } }] },
+      columns: [{ id: 'name', header: 'Name', value: (r) => r.name ?? null }, { id: 'cost', header: 'Cost', type: 'number', headerBands: ['Money'], value: (r) => r.cost ?? null }],
+      create: (r) => ({ id: 9, name: 'New', ...r }),
+    });
+    return read();
+  }, column);
+  assert.deepEqual(sheet.map((r) => r.map((c) => c?.formula ?? c?.value ?? c)), [[null, 'Money', null], ['Name', 'Cost', 'Twice'], ['Draw', 10, 'IF(B3="","",B3+B3)'], ['Build', 4, 'IF(B4="","",B4+B4)']]);
+  await closed(tab);
+});

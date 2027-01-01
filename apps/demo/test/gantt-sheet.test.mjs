@@ -222,11 +222,14 @@ test('the style callback skips the loading row of an expanding summary', { skip,
   const out = await tab.evaluate(() => {
     const { gantt, ganttSheet, store } = window;
     const seen = [];
-    const sheet = ganttSheet(gantt, { style: (c) => void seen.push(c.record) });
-    return { rows: sheet.rows.length - 1, cols: sheet.columns.length, tasks: store.ids().length, calls: seen.length, inStore: seen.every((r) => store.get(r.id) === r) };
+    // In place of `sheetFormulas()`, to see the row number each task's formulas would name.
+    let at = [];
+    const sheet = ganttSheet(gantt, { style: (c) => void seen.push(c.record), formulas: (lines) => (at = lines.map((l) => l.at)) });
+    return { at, rows: sheet.rows.length - 1, cols: sheet.columns.length, tasks: store.ids().length, calls: seen.length, inStore: seen.every((r) => store.get(r.id) === r) };
   });
   assert.ok(out.tasks > 0);
   assert.equal(out.rows, out.tasks, 'one sheet row per task in the store, the loading row left out');
+  assert.deepEqual(out.at, Array.from({ length: out.rows }, (_, i) => i + 2), 'the rows after the loading row move up');
   assert.equal(out.calls, out.rows * out.cols, 'one call per task cell');
   assert.ok(out.inStore, 'the style callback sees task records only, not the loading row');
   await context.close();
