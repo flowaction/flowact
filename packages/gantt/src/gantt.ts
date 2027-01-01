@@ -47,6 +47,7 @@ import { BASELINE_DIM, baselineBarHeight, baselineHeight, baselineLimit, baselin
 import { EditRefused, type WorkDay } from './predecessors.ts';
 import { STATE, type GanttState } from './state.ts';
 import type { TaskEditor, TaskEditorFactory, TaskEditorIo } from './task-editor.ts';
+import type { TaskClipboard, TaskClipboardPart, TaskCopy, TaskPlace } from './clipboard.ts';
 import { clampSpan, dragSegments, dropIndex, fillX, isWithin, shareAt, type GanttRefusal, type RowPlace, type SegmentBox, type SegmentHold, type Span } from './edit.ts';
 import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from '@flowact/time';
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
@@ -613,6 +614,19 @@ export interface GanttOptions<R, U = unknown> {
    */
   readonly create?: (values: Partial<R>) => R | null;
   /**
+   * Copy, cut and paste of whole tasks: pass `taskClipboard` from this package. Ctrl/Cmd+C, X and V then act on the
+   * focused bar or the selected tasks, with everything under them and the links between them, and `copyTasks`,
+   * `pasteTasks` and `duplicateTasks` do the same from a menu. Without it the code stays out of the bundle, and the
+   * task table copies and pastes cell text alone. Read when the Gantt is created.
+   */
+  readonly clipboard?: TaskClipboard<R>;
+  /**
+   * The record a paste of `clipboard` adds for a copied one: `{ ...task, id: <a new id> }`, with what a copy should
+   * not keep, such as an assignment or the progress, taken out. The Gantt then writes its parent and the links to the
+   * other pasted tasks into it, and drops the rest. Null for one task pastes none. Without it only a cut pastes.
+   */
+  readonly createCopy?: (task: R) => R | null;
+  /**
    * Branch loading, with `fields.hasUnloadedChildren`, `fields.parent` and a provider with `loadRows`. A record
    * whose flag is true starts collapsed, over a row that says its subtasks are loading. Expanding it asks
    * `connection.rows` for the filter `parent: { kind: 'set', values: [id] }`, every page, and once it arrived never asks
@@ -691,6 +705,19 @@ export interface Gantt<R = unknown> {
    * record is refused.
    */
   dropIn(item: DragItem): boolean;
+  /**
+   * Copies tasks as Ctrl/Cmd+C does, or cuts them as Ctrl/Cmd+X does, for a menu of the app. The system clipboard gets
+   * their names and dates where the browser allows it. How many it took, the ones under them included; 0 without `clipboard`.
+   */
+  copyTasks(copy?: TaskCopy): number;
+  /**
+   * Pastes the last copy or cut made on this page over the same store, as Ctrl/Cmd+V does, in one undo step: at `at`,
+   * else after the focused task, else after the last selected one, else at the end. How many it added or moved; 0
+   * without `clipboard` and when it is refused, which the live region says.
+   */
+  pasteTasks(at?: TaskPlace): number;
+  /** Adds a copy of `ids`, the tasks `copyTasks` takes by default, after them, in one undo step, and leaves the clipboard as it is. How many it added. */
+  duplicateTasks(ids?: readonly Id[]): number;
   /** Timeline content x of `t`, and its inverse. */
   xOf(t: Minute): number;
   timeAt(x: number): number;
@@ -888,6 +915,7 @@ const STYLE = `
 .fs-gantt-bar[data-kind=summary]>.fs-gantt-progress{border-radius:0}
 .fs-gantt-bar[data-critical][data-kind=milestone]{--_cf:var(--fs-time-critical-fill,var(--fs-gantt-critical,var(--fs-time-critical,#dc2626)));background-color:var(--fs-gantt-milestone,var(--fs-time-milestone,#7c3aed));background-image:var(--_cl)}
 .fs-gantt-bar[data-critical][data-kind=summary]{--_s:var(--fs-gantt-critical,var(--fs-time-critical,#dc2626))}
+.fs-gantt-bar[data-cut],.fs-gantt-bar[data-cut]~.fs-gantt-segment{opacity:.5}
 .fs-gantt-bar[data-inactive],.fs-gantt-bar[data-inactive]~.fs-gantt-segment{--_x:var(--fs-gantt-inactive,var(--fs-fg,#1f2328));--_h:repeating-linear-gradient(-45deg,var(--_x) 0 1.5px,transparent 1.5px 6px);filter:opacity(.4)}
 .fs-gantt-bar[data-inactive]:not([data-split]),.fs-gantt-bar[data-inactive]~.fs-gantt-segment,.fs-gantt .fs-gantt-bar[data-inactive][data-single]:not([data-split]){background-image:var(--_h),var(--_cl),var(--_g,none)}
 .fs-gantt-bar[data-inactive][data-kind=summary]{background:var(--_h),linear-gradient(var(--_s),var(--_s)) left bottom/100% var(--_sb) no-repeat,linear-gradient(var(--_s),var(--_s)) left bottom/var(--_sc) 100% no-repeat,linear-gradient(var(--_s),var(--_s)) right bottom/var(--_sc) 100% no-repeat}
@@ -2589,6 +2617,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     setAttr(el, 'data-load', loadTasks.has(id) ? '' : null);
     setAttr(el, 'data-editing', session?.id === id ? '' : null);
     setAttr(el, 'data-locked', locked(id) ? '' : null);
+    setAttr(el, 'data-cut', clip?.isCut(id) ? '' : null);
     setAttr(el, 'data-refused', session?.kind === 'item' && session.id === id && (session.shown?.result.ok === false || refusesDrop(id, session.at) || pushesLock(session) !== undefined) ? '' : null);
     place(el, span.kind, span.start, span.end, y, span.single);
     const { progress } = info;
@@ -2623,6 +2652,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
 
   /** The description box, only with `tooltip`; built once the panes are mounted, below. */
   let tip: Tooltip | null = null;
+  let clip: TaskClipboardPart | undefined;
 
   const paint = (): void => {
     if (destroyed) return;
@@ -5256,6 +5286,33 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       draw: tooltip,
     });
   }
+  clip = options.clipboard?.({
+    root,
+    bars: layer.bars,
+    gridEl,
+    store,
+    reader,
+    msg,
+    options: () => options as unknown as GanttOptions<R, never>,
+    announce,
+    busy: () => session !== null || Boolean(editing || asking) || destroyed,
+    editable,
+    sayLocked,
+    refuse,
+    notify,
+    refusesParent,
+    parentIdOf,
+    nameOf,
+    spanOf,
+    barInfo,
+    save,
+    selected: () => [...selected],
+    barId: () => focusId,
+    rowId: (el) => idAt(bodyRowIndex(el)),
+    grid,
+    focusBar,
+    later,
+  });
   readView();
   paint();
   computeCritical();
@@ -5376,6 +5433,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       });
       return stored;
     },
+    copyTasks: (copy) => clip?.copy(copy) ?? 0,
+    pasteTasks: (at) => clip?.paste(at) ?? 0,
+    duplicateTasks: (ids) => clip?.duplicate(ids) ?? 0,
     xOf: (t) => xOf(scale, t),
     timeAt: (x) => minuteAt(scale, x),
     scrollToTime(t) {
@@ -5511,6 +5571,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       destroyed = true;
       clearInterval(tick);
       offMenu?.();
+      clip?.destroy();
       offDrop?.();
       hoverScroll?.stop();
       editing?.close();

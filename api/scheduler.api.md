@@ -153,6 +153,7 @@ export interface MoveKeys {
     readonly resize: boolean;
     readonly rows: boolean;
     readonly units: boolean;
+    readonly columns?: boolean;
     readonly days: boolean;
 }
 
@@ -184,6 +185,7 @@ export interface RangeOptions {
     readonly agendaDays?: number;
     readonly period?: SchedulerPeriod;
     readonly resourcePeriod?: SchedulerResourcePeriod;
+    readonly unitsPeriod?: SchedulerUnitsPeriod;
     readonly calendarSystem?: string;
 }
 
@@ -331,7 +333,7 @@ export interface SchedulerMessages {
     previous(view: SchedulerView, agendaDays: number): string;
     next(view: SchedulerView, agendaDays: number): string;
     viewShown(view: SchedulerView, title: string): string;
-    help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
+    help(layout: 'time' | 'month' | 'year' | 'timeline' | 'units' | 'units-period' | 'day-timeline' | 'agenda', snap: number, create: boolean): string;
     readonly time: string;
     readonly times: string;
     readonly allDay: string;
@@ -422,6 +424,7 @@ export interface SchedulerOptions<R, U = unknown> {
     readonly hiddenWeekdays?: readonly number[];
     readonly period?: SchedulerPeriod;
     readonly resourcePeriod?: SchedulerResourcePeriod;
+    readonly unitsPeriod?: SchedulerUnitsPeriod;
     readonly zone?: string;
     readonly now?: () => WallTime;
     readonly snapMinutes?: number;
@@ -541,7 +544,15 @@ export interface SchedulerTooltipContext<R> extends EventContentContext<R> {
     readonly anchor: HTMLElement;
 }
 
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'period';
+export interface SchedulerUnitsPeriod {
+    readonly range?: SchedulerPeriod;
+    readonly showDay?: (day: WallTime) => boolean;
+    readonly order?: 'date' | 'resource';
+    readonly hideEmpty?: boolean;
+    readonly minColumnWidth?: number;
+}
+
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
 
 export interface TimeGrid {
     readonly allDay: readonly DaySegment[];

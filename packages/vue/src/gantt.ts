@@ -99,6 +99,9 @@ export const Gantt = /* @__PURE__ */ defineComponent({
     inheritCalendar: { type: Boolean },
     defaultDuration: { type: Number },
     create: { type: Function as PropType<Options['create']> },
+    /** Copy, cut and paste of whole tasks: `taskClipboard`. See `GanttOptions.clipboard`. */
+    clipboard: { type: Function as PropType<Options['clipboard']> },
+    createCopy: { type: Function as PropType<Options['createCopy']> },
     /** Branch loading when its provider has `loadRows`. See `GanttOptions.connection`. */
     connection: { type: Object as PropType<Options['connection']> },
     barColor: { type: Function as PropType<Options['barColor']> },

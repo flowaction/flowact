@@ -3,7 +3,7 @@
  * show the same Gantt from this module.
  */
 import { connect, createStore, type Id, type RowRequest, type Store } from '@flowact/data';
-import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
+import { assignmentColumn, baselineColumn, durationColumn, predecessorColumn, taskClipboard, taskEditor, wbsColumn, type CollapsedRows, type GanttBaseline, type LoadSelection, type GanttLayer, type GanttLayerContext, type GanttLayerName, type GanttMarker, type GanttMessages, type GanttOptions, type GanttPreviewer, type GanttResources, type GanttTooltipContext, type UnloadedTask } from '@flowact/gantt';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import { dragInOption } from './drag-in-demo.ts';
 import { menuOption } from './menu-demo.ts';
@@ -51,6 +51,7 @@ const create = (values: Partial<Row>): Row | null => {
   return values.name === 'Refused' ? null : ({ id: `new${created.length}`, kind: 'task', ...values } as Row);
 };
 Object.assign(globalThis, { created });
+let copies = 0;
 const asked: unknown[] = [];
 Object.assign(globalThis, { asked });
 const named = (c: ColumnDef<Row>): ColumnDef<Row> => (creating && c.id === 'name' ? { ...c, value: (r) => r.name ?? null, set: (r, v) => (typeof v === 'string' && v !== '' ? { ...r, name: v } : r) } : c);
@@ -421,6 +422,11 @@ export const options: GanttOptions<Row, Resource> & { readonly zoom: string } = 
   ...(params.has('links') && { linkSelection: true, loadSelection: true }),
   ...menuOption,
   ...(creating && { create }),
+  /** `?clip` copies and pastes tasks: a copy is `copy1` and on, and one of the task `?nocopy=` names is refused. */
+  ...(params.has('clip') && {
+    clipboard: taskClipboard,
+    createCopy: (task: Row) => (task.id === params.get('nocopy') ? null : ({ ...task, id: `copy${++copies}`, name: `${task.name} copy` } as Row)),
+  }),
   // `?dragin`: every place the page was asked about is in `asked`; `?noparent` refuses a parent, `?lock=` a job.
   ...dragInOption(({ id, title }) => ({ id, name: title, kind: 'task' }) as Row, asked),
   ...(params.has('noparent') && { canDrop: ({ to }) => !to.parent }),

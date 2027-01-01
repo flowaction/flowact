@@ -154,7 +154,9 @@ const COMPONENTS = [
   // +1,411 B: the plain grid's places and texts above.
   // +130 B: half of it the plain grid's part above, half from before it.
   // +166 B: the plain grid's places for notes.
-  ['createGantt', 'gantt', 84_308, 135_201],
+  // +362 B: `clipboard`, its three methods, and its messages. What does the copying is a separate export,
+  // `taskClipboard` (about 1,760 B), so only a Gantt that passes it has it.
+  ['createGantt', 'gantt', 84_308, 135_563],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -201,7 +203,9 @@ const COMPONENTS = [
   // +31 B: the room under the sticky head is a margin on the events, not a padding on the pane.
   // +266 B: the places where `links` hooks in. The links themselves come with `schedulerLinks`.
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
-  ['createScheduler', 'scheduler', 57_511, 85_534],
+  // +1,861 B: `unitsPeriod`, the time grid with a column for each resource on each day, its header rows, and the keys
+  // that go through them. Every Scheduler carries it.
+  ['createScheduler', 'scheduler', 57_511, 87_395],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

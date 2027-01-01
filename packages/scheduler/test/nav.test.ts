@@ -122,8 +122,8 @@ test('a step that would leave the years 1 to 9999 keeps the date in every view; 
   // wallTime() maps years 0-99 to 1900-1999, so build the edge years with setUTCFullYear.
   const ymd = (y: number, m: number, d: number) => (new Date(0).setUTCFullYear(y, m - 1, d) + 10 * HOUR) as WallTime;
   const fourDays: SchedulerPeriod = (d) => ({ from: (Math.floor(d / DAY / 4) * 4 * DAY) as WallTime, to: ((Math.floor(d / DAY / 4) + 1) * 4 * DAY) as WallTime });
-  const views: SchedulerView[] = ['day', 'week', 'week-agenda', 'day-timeline', 'month', 'grid', 'year', 'agenda', 'resource-day', 'resource-week', 'units', 'period'];
-  const o = { period: fourDays };
+  const views: SchedulerView[] = ['day', 'week', 'week-agenda', 'day-timeline', 'month', 'grid', 'year', 'agenda', 'resource-day', 'resource-week', 'units', 'units-period', 'period'];
+  const o = { period: fourDays, unitsPeriod: { range: fourDays } };
   for (const view of views) {
     for (const [date, dir] of [[ymd(9999, 12, 31), 1], [ymd(1, 1, 1), -1]] as const) {
       assert.equal(fmt(stepDate(view, date, dir, o)), fmt(date), `${view} ${dir === 1 ? 'next' : 'previous'} at ${fmt(date)}`);
@@ -208,4 +208,15 @@ test('a lane view has a header row over its cells only where their own labels le
   assert.deepEqual(rows('resource-period', 90, { unit: 'day' }, 24), ['month', 'day', 24]);
   assert.deepEqual(rows('resource-period', 90, { unit: 'week' }), ['month', 'week', 48]);
   assert.deepEqual(rows('resource-period', 365, { unit: 'month' }), ['year', 'month', 48]);
+});
+
+test('units-period takes the days of its range, and the week without one', () => {
+  const twoDays: SchedulerPeriod = (d) => ({ from: (Math.floor(d / DAY / 2) * 2 * DAY) as WallTime, to: ((Math.floor(d / DAY / 2) + 1) * 2 * DAY) as WallTime });
+  const date = at('2026-03-18');
+  assert.deepEqual(viewRange('units-period', date), viewRange('week', date));
+  const o = { unitsPeriod: { range: twoDays } };
+  const r = viewRange('units-period', date, o);
+  assert.equal(r.to - r.from, 2 * DAY);
+  assert.equal(viewRange('units-period', stepDate('units-period', date, 1, o), o).from, r.to);
+  assert.equal(viewRange('units-period', stepDate('units-period', date, -1, o), o).to, r.from);
 });

@@ -114,6 +114,9 @@ export interface Gantt<R = unknown> {
     scrollToRecord(id: Id): boolean;
     openEditor(id: Id): boolean;
     dropIn(item: DragItem): boolean;
+    copyTasks(copy?: TaskCopy): number;
+    pasteTasks(at?: TaskPlace): number;
+    duplicateTasks(ids?: readonly Id[]): number;
     xOf(t: Minute): number;
     timeAt(x: number): number;
     scrollToTime(t: Minute): void;
@@ -231,6 +234,10 @@ export interface GanttMessages {
     progressAt?(progress: number): string;
     progressSaved?(name: string, progress: number): string;
     moved?(name: string, place: RowPlace, target: string): string;
+    copied?(count: number): string;
+    cut?(count: number): string;
+    pasted?(count: number, links: number): string;
+    readonly pasteNothing?: string;
     history?(kind: 'undo' | 'redo'): string;
     zoom?(level: string): string;
     cannotSplit?(name: string): string;
@@ -362,6 +369,8 @@ export interface GanttOptions<R, U = unknown> {
     readonly defaultDuration?: number;
     readonly groupBy?: readonly GroupLevel<R>[];
     readonly create?: (values: Partial<R>) => R | null;
+    readonly clipboard?: TaskClipboard<R>;
+    readonly createCopy?: (task: R) => R | null;
     readonly connection?: Connection<R>;
 }
 
@@ -487,6 +496,13 @@ export interface TaskBaseline {
     readonly end: Minute;
 }
 
+export type TaskClipboard<R> = (context: TaskClipboardContext<R>) => TaskClipboardPart;
+
+export interface TaskCopy {
+    readonly ids?: readonly Id[];
+    readonly cut?: boolean;
+}
+
 export interface TaskEditor<R> {
     read(): Partial<R>;
     destroy?(): void;
@@ -498,6 +514,11 @@ export interface TaskEditorContext<R> {
 }
 
 export type TaskEditorFactory<R> = (el: HTMLElement, ctx: TaskEditorContext<R>) => TaskEditor<R>;
+
+export interface TaskPlace {
+    readonly id: Id;
+    readonly place: RowPlace;
+}
 
 export interface TaskSpan {
     readonly kind: TaskKind;
@@ -553,6 +574,8 @@ export declare function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOption
 export declare function ganttSheet<R>(gantt: Gantt<R>, options?: SheetOptions<R>): Sheet;
 
 export declare function predecessorColumn<R>(store: Store<R>, fields: Pick<GanttFields<R>, 'predecessors' | 'parent'>, options?: PredecessorColumnOptions): ColumnDef<R>;
+
+export declare function taskClipboard<R>(core: TaskClipboardContext<R>): TaskClipboardPart;
 
 export declare function taskEditor<R>(el: HTMLElement, ctx: TaskEditorContext<R>): TaskEditor<R>;
 

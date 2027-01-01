@@ -380,6 +380,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `Guardado: ${name}, progreso ${percent(p)}`,
   moved: (name, place, target) => `Movido: ${name}, ${placed(place)} ${target}`,
+  copied: (count) => n(count, 'tarea copiada', 'tareas copiadas'),
+  cut: (count) => `${n(count, 'tarea cortada', 'tareas cortadas')}. Al pegar se ${count === 1 ? 'mueve' : 'mueven'}`,
+  pasted: (count, links) => `${n(count, 'tarea pegada', 'tareas pegadas')}${links ? `, ${n(links, 'vínculo')}` : ''}`,
+  pasteNothing: 'Nada que pegar',
   history,
   zoom: (level) => `Nivel de zoom ${level}`,
   cannotSplit: (name) => `No se dividió: ${name} no tiene trabajo a un lado de esa hora`,
@@ -466,6 +470,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'Mes por recurso',
   'resource-period': 'Período por recurso',
   units: 'Recursos en columnas',
+  'units-period': 'Recursos por día',
   period: 'Período',
 };
 /** A step of a view with `anterior` or `siguiente`. */
@@ -507,6 +512,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `${SIDEWAYS} para pasar de un evento a otro de un recurso, ${UPRIGHT} para ir al evento más cercano de otro recurso. ${pick(`${SIDEWAYS} para moverlo en el tiempo${SHIFT}, ${UPRIGHT} para pasarlo a otro recurso`)} ${slot('teclas de flecha para avanzar un paso o un recurso')}`;
       case 'units':
         return `${UPRIGHT} para pasar de un evento a otro de un recurso y a la fila de todo el día, ${SIDEWAYS} para ir al evento más cercano de otro recurso. ${pick(`${UPRIGHT} para moverlo ${snap} minutos${SHIFT}, ${SIDEWAYS} para pasarlo a otro recurso`)} ${slot(`${UPRIGHT} para avanzar ${snap} minutos, ${SIDEWAYS} para cambiar de recurso`)}`;
+      case 'units-period':
+        return `Cada columna es un recurso en un día. ${UPRIGHT} para pasar de un evento a otro de una columna y a la fila de todo el día, ${SIDEWAYS} para ir al evento más cercano de otra columna, con Ctrl o Cmd a la misma columna del día o recurso siguiente. ${pick(`${UPRIGHT} para moverlo ${snap} minutos${SHIFT}, ${SIDEWAYS} para pasarlo a otra columna`)} ${slot(`${UPRIGHT} para avanzar ${snap} minutos, ${SIDEWAYS} para cambiar de columna`)}`;
       case 'day-timeline':
         return `${SIDEWAYS} para pasar de un evento a otro de un día, ${UPRIGHT} para ir al evento más cercano de otro día. ${pick(`${SIDEWAYS} para moverlo ${snap} minutos${SHIFT}, ${UPRIGHT} para moverlo un día`)} ${slot(`${SIDEWAYS} para avanzar ${snap} minutos, ${UPRIGHT} para avanzar un día`)}`;
       case 'agenda':
@@ -546,7 +553,7 @@ const scheduler: LanguagePack['scheduler'] = {
   keys(k) {
     const shift = k.resize ? SHIFT : '';
     if (k.units) {
-      const across = k.rows ? `${SIDEWAYS} para pasar a otro recurso` : '';
+      const across = k.rows ? `${SIDEWAYS} para pasar a ${k.columns ? 'la columna siguiente, con Ctrl o Cmd a la misma columna del día o recurso siguiente' : 'otro recurso'}` : '';
       if (k.layout !== 'time') return across || 'Las teclas de flecha no lo mueven';
       return `${UPRIGHT} para mover ${k.snap} minutos${shift}${across ? `, ${across}` : ''}`;
     }

@@ -125,6 +125,8 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     groupBy?: GanttOptions<R, U>['groupBy'];
     defaultDuration?: number | undefined;
     create?: GanttOptions<R, U>['create'];
+    clipboard?: GanttOptions<R, U>['clipboard'];
+    createCopy?: GanttOptions<R, U>['createCopy'];
     connection?: GanttOptions<R, U>['connection'];
     readonly columnStateChange: EventEmitter<ColumnState>;
     readonly zoomChange: EventEmitter<string>;
@@ -511,6 +513,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     hiddenWeekdays?: SchedulerOptions<R, U>['hiddenWeekdays'];
     period?: SchedulerOptions<R, U>['period'];
     resourcePeriod?: SchedulerOptions<R, U>['resourcePeriod'];
+    unitsPeriod?: SchedulerOptions<R, U>['unitsPeriod'];
     zone?: string | undefined;
     now?: SchedulerOptions<R, U>['now'];
     snapMinutes?: number | undefined;

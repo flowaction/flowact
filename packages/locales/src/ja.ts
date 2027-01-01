@@ -371,6 +371,10 @@ const gantt: LanguagePack['gantt'] = {
   progressAt: percent,
   progressSaved: (name, p) => `「${name}」を保存しました、進捗率 ${percent(p)}`,
   moved: (name, place, target) => `「${name}」を「${target}」の${placeOf(place)}へ移動しました`,
+  copied: (count) => `${count}件のタスクをコピーしました`,
+  cut: (count) => `${count}件のタスクを切り取りました。貼り付けると移動します`,
+  pasted: (count, links) => `${count}件のタスク${links ? `と${links}件のリンク` : ''}を貼り付けました`,
+  pasteNothing: '貼り付けるタスクがありません',
   history,
   zoom: (level) => `ズームレベル：${level}`,
   cannotSplit: (name) => `分割できませんでした：その時点の片側に「${name}」の作業がありません`,
@@ -458,6 +462,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   'resource-month': 'リソース別（月）',
   'resource-period': 'リソース別（期間）',
   units: 'リソース列',
+  'units-period': '日別のリソース列',
   period: '期間',
 };
 /** The length a step of a view goes by. */
@@ -495,6 +500,8 @@ const scheduler: LanguagePack['scheduler'] = {
         return `左右の矢印キーで同じリソースの予定の間、上下の矢印キーで別のリソースの最も近い予定へ移動。${pick('左右の矢印キーで時間を移動、Shift+同じ矢印キーで終了を変更、上下の矢印キーで別のリソースへ移動')}${slot('矢印キーで1目盛りまたは1リソースずつ移動')}`;
       case 'units':
         return `上下の矢印キーで同じリソースの予定の間と終日の行、左右の矢印キーで別のリソースの最も近い予定へ移動。${pick(`上下の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、左右の矢印キーで別のリソースへ移動`)}${slot(`上下の矢印キーで${snap}分ずつ、左右の矢印キーで別のリソースへ移動`)}`;
+      case 'units-period':
+        return `各列は1日の1つのリソースです。上下の矢印キーで同じ列の予定の間と終日の行、左右の矢印キーで別の列の最も近い予定へ、CtrlキーまたはCmdキーを押しながらだと次の日付またはリソースの同じ列へ移動。${pick(`上下の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、左右の矢印キーで別の列へ移動`)}${slot(`上下の矢印キーで${snap}分ずつ、左右の矢印キーで別の列へ移動`)}`;
       case 'day-timeline':
         return `左右の矢印キーで同じ日の予定の間、上下の矢印キーで別の日の最も近い予定へ移動。${pick(`左右の矢印キーで${snap}分ずつ移動、Shift+同じ矢印キーで終了を変更、上下の矢印キーで1日ずつ移動`)}${slot(`左右の矢印キーで${snap}分ずつ、上下の矢印キーで1日ずつ移動`)}`;
       case 'agenda':
@@ -537,7 +544,7 @@ const scheduler: LanguagePack['scheduler'] = {
     const sideways = '左右の矢印キーで';
     const upright = '上下の矢印キーで';
     if (k.units) {
-      const across = k.rows ? `${sideways}別のリソースへ移動` : '';
+      const across = k.rows ? `${sideways}${k.columns ? '次の列へ移動、CtrlキーまたはCmdキーを押しながらだと次の日付またはリソースの同じ列へ移動' : '別のリソースへ移動'}` : '';
       if (k.layout !== 'time') return across || '矢印キーでは移動できません';
       return `${upright}${k.snap}分ずつ移動${shift}${across ? `、${across}` : ''}`;
     }

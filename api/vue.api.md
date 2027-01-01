@@ -414,6 +414,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     create: {
         type: PropType<Options["create"]>;
     };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    createCopy: {
+        type: PropType<Options["createCopy"]>;
+    };
     connection: {
         type: PropType<Options["connection"]>;
     };
@@ -625,6 +631,12 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     };
     create: {
         type: PropType<Options["create"]>;
+    };
+    clipboard: {
+        type: PropType<Options["clipboard"]>;
+    };
+    createCopy: {
+        type: PropType<Options["createCopy"]>;
     };
     connection: {
         type: PropType<Options["connection"]>;
@@ -1901,6 +1913,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     resourcePeriod: {
         type: PropType<Options["resourcePeriod"]>;
     };
+    unitsPeriod: {
+        type: PropType<Options["unitsPeriod"]>;
+    };
     zone: {
         type: StringConstructor;
     };
@@ -2074,6 +2089,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     resourcePeriod: {
         type: PropType<Options["resourcePeriod"]>;
+    };
+    unitsPeriod: {
+        type: PropType<Options["unitsPeriod"]>;
     };
     zone: {
         type: StringConstructor;

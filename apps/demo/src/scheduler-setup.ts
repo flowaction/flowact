@@ -5,6 +5,8 @@
  * `?calendar=1` shades the non-working time of `LUNCH`, `?blocked=1` blocks the `afternoons` (`?blocked=other` on the
  * `?between` page's second scheduler only). `?hours=8-18` shows those hours of each day. `?toolbar=0` leaves the
  * built-in toolbar out, as an app that draws its own does.
+ * `?columns=date,3,80,hide` (order, days, least column width, hide empty) turns on the `units-period` view and
+ * `?only=16,20` keeps those days of the month in it.
  * `?filter=<text>` shows only the events whose title holds it, which `demo.filter(text)` replaces later.
  * `?readonly` fixes every event through a read-only group, in place of the `?groups` list: the group rule, which
  * came first. `?lock=a,b` locks those records through the `readOnly` option and `?lock=all` passes `readOnly: true`,
@@ -15,7 +17,7 @@
 import { createStore, type Id, type Store } from '@flowact/data';
 import type { OpenInfo, OpenPart, SelectionChange } from '@flowact/dom';
 import type { WallTime } from '@flowact/recurrence';
-import { schedulerGridView, schedulerLinks, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
+import { schedulerGridView, schedulerLinks, type CollapsedRows, type EventContentFactory, type EventEditorFactory, type EventFields, type EventRange, type EventWriter, type SchedulerMessages, type SchedulerOptions, type SchedulerResourceContentFactory, type SchedulerResourcePeriod, type SchedulerUnitsPeriod, type SchedulerTooltipContext, type SchedulerView } from '@flowact/scheduler';
 import { newTooltipLog, tooltipDemo } from './tooltip-demo.ts';
 import { assignmentField, refuseOverlap, WorkCalendar, type AssignmentField, type CalendarSpec, type Minute } from '@flowact/scheduling';
 import { valueLanes, type LaneField } from '@flowact/timeline';
@@ -213,6 +215,24 @@ export const options: SchedulerOptions<Row> & { readonly view: SchedulerView; re
           return { from: from as WallTime, to: (from + Number(days) * 86_400_000) as WallTime };
         },
         step: { unit: unit as SchedulerResourcePeriod['step']['unit'], step: Number(step ?? 1) },
+      };
+    })(),
+  }),
+  ...(params.has('columns') && {
+    unitsPeriod: ((): SchedulerUnitsPeriod => {
+      const [order, days, px, empty] = params.get('columns')!.split(',');
+      const only = params.get('only')?.split(',').map(Number);
+      return {
+        order: order as 'date' | 'resource',
+        ...(Number(days) > 0 && {
+          range: (d) => {
+            const from = Math.floor(d / 86_400_000) * 86_400_000;
+            return { from: from as WallTime, to: (from + Number(days) * 86_400_000) as WallTime };
+          },
+        }),
+        ...(Number(px) > 0 && { minColumnWidth: Number(px) }),
+        ...(empty === 'hide' && { hideEmpty: true }),
+        ...(only && { showDay: (d) => only.includes(new Date(d).getUTCDate()) }),
       };
     })(),
   }),

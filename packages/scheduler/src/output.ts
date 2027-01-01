@@ -22,8 +22,6 @@ import type { EventContentContext, Scheduler, SchedulerResourceContext, Schedule
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
-/** The screen's sizes (view.ts) that its CSS holds as numbers. Lane height and gutter width come from its state. */
-const UNIT_PX = 120;
 const NAME_PX = 160;
 const TICKS_PX = 28;
 const MORE_PX = 18;
@@ -161,11 +159,11 @@ interface Body {
  * CSS inset-inline-start puts it, mirrored in an RTL scene, and text anchors at its inline start edge.
  */
 function painter(c: Ctx, width: number) {
-  const rtl = c.state[16];
+  const rtl = c.state[18];
   const [font] = c.options.fonts as [Font];
   const x = (at: number, w = 0): number => (rtl ? width - at - w : at);
   /** Text widths in the screen's font: an `auto` line the screen cuts starts at the start of its own direction. */
-  const screenWidth = screenTextWidth(c.state[17]);
+  const screenWidth = screenTextWidth(c.state[19]);
   const rect = (at: number, y: number, w: number, h: number, fill: string, more: { radius?: number; stroke?: string; opacity?: number } = {}): SceneItem => ({ kind: 'rect', x: x(at, w), y, width: w, height: h, fill, ...more });
   /** Lines of `s` from `top`, each `line` px tall, the baseline centred as CSS centres the font's ascent and descent. */
   const text = (s: string, at: number, top: number, st: TextStyle): SceneText[] => {
@@ -241,22 +239,23 @@ function painter(c: Ctx, width: number) {
 }
 
 /**
- * Time grid columns: day, week and period (a column per day) and units (a column per resource on one day). Header row,
+ * Time grid columns: day, week and period (a column per day), units (a column per resource on one day) and units-period
+ * (one per resource on each day, under its own header rows). Header row,
  * all-day row and the shown hours, the widths of the screen's last draw: its column width, or the units view's fixed column
  * width once its columns overflow the pane.
  */
 function timeColumns(c: Ctx): Body {
-  const [options, , , , fmt, msgs, , hh, , , shown, minDuration, fit, , unitRows, now, , , lane, gutter] = c.state;
+  const [options, , , , fmt, msgs, , hh, , , shown, minDuration, fit, , unitRows, over, unit, now, , , lane, gutter] = c.state;
   const { range, occs } = c;
   const days = (range.to - range.from) / DAY;
   const cols = unitRows?.length ?? days;
-  const colDay = (d: number): number => (unitRows ? range.from : range.from + d * DAY);
+  const colDay = (d: number): number => (unitRows ? (unitRows[d]?.day ?? range.from) : range.from + d * DAY);
   const tg = paneOf(c, '.fs-sched-tg');
   const pane = tg.clientWidth;
-  const wide = unitRows !== null && cols * UNIT_PX > pane - gutter;
+  const wide = unitRows !== null && cols * unit > pane - gutter;
   const drawn = Array.from({ length: cols }, (_, d) => d).filter((d) => shown(colDay(d)));
-  const width = wide ? gutter + cols * UNIT_PX : pane;
-  const colW = wide ? UNIT_PX : (width - gutter) / drawn.length;
+  const width = wide ? gutter + cols * unit : pane;
+  const colW = wide ? unit : (width - gutter) / drawn.length;
   const left = new Map(drawn.map((d, i) => [d, gutter + i * colW]));
   const hours = shownHours(options.hours);
   const [lo, hi] = hours;
@@ -269,7 +268,13 @@ function timeColumns(c: Ctx): Body {
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
   // A head the app draws is as high as on screen.
-  const headH = (unitRows && options.resourceContent && tg.querySelector<HTMLElement>('.fs-sched-dayhead')?.offsetHeight) || 8 + 12 * NORMAL_LINE + 1;
+  const headPx = [...tg.querySelectorAll<HTMLElement>('.fs-sched-head>.fs-sched-row:not(.fs-sched-allday)')].map((row) => (unitRows && options.resourceContent && row.offsetHeight) || 8 + 12 * NORMAL_LINE + 1);
+  /** Where each header row starts, the last one's bottom included. */
+  const headY = [0];
+  for (const px of headPx) headY.push(headY.at(-1)! + px);
+  const headH = headY.at(-1)!;
+  const leafY = headY.at(-2)!;
+  const first = c.token('--fs-muted-fg', MUTED);
   const allH = Math.max(1, Math.min(layout.allDayLanes, maxAllDay)) * lane + (layout.allDayMore.some(Boolean) ? MORE_PX : 0) + 2;
   const top = headH + allH + 2;
   const height = top + rows * hh;
@@ -280,10 +285,10 @@ function timeColumns(c: Ctx): Body {
   for (let h = 0; h < rows; h++) decor.push(p.rect(gutter, top + h * hh, width - gutter, 1, lineColor));
   for (const d of drawn) {
     const at = left.get(d)!;
-    decor.push(p.rect(at, 0, 1, height, lineColor));
+    decor.push(unitRows?.[d]?.first ? p.rect(at, 0, 1, height, first) : p.rect(at, leafY, 1, height - leafY, lineColor));
     const shade = unitRows ? unitRows[d]?.shade : options.calendar && columnShade(options.calendar, colDay(d), hours, hh, { unit: 'minute', step: options.snapMinutes ?? 15 });
     for (const s of shade ?? []) decor.push(...p.shade(at + 1, top + s.x, colW - 1, s.width));
-    if (!unitRows && colDay(d) === today) decor.push(...p.today(at + 1, top, colW - 1, rows * hh));
+    if (c.view !== 'units' && colDay(d) === today) decor.push(...p.today(at + 1, top, colW - 1, rows * hh));
     for (const r of unitRows?.[d]?.free?.() ?? []) {
       const a = Math.max(r.start * MINUTE - colDay(d), lo);
       const b = Math.min(r.end * MINUTE - colDay(d), hi);
@@ -301,13 +306,26 @@ function timeColumns(c: Ctx): Body {
     }
   }
   const t = now();
-  if (t >= range.from && t < range.to && t - today >= lo && t - today < hi) for (const d of drawn) if (unitRows || colDay(d) === today) decor.push(p.rect(left.get(d)! + 1, top + yAt(t - today), colW - 1, parseFloat(c.token('--fs-time-today-width', '2')), c.token('--fs-time-today', NOW)));
+  if (t >= range.from && t < range.to && t - today >= lo && t - today < hi) for (const d of drawn) if (colDay(d) === today) decor.push(p.rect(left.get(d)! + 1, top + yAt(t - today), colW - 1, parseFloat(c.token('--fs-time-today-width', '2')), c.token('--fs-time-today', NOW)));
 
   const heads: SceneItem[] = drawn.map((d) => {
-    const name = unitRows?.[d]?.name;
-    const current = name === undefined && colDay(d) === today;
-    return { kind: 'group', role: 'header', name: name ?? fmt.dayFull(colDay(d)), items: p.resource(unitRows?.[d]?.key, 'units', { x: left.get(d)! + 5, y: 6, width: colW - 9, height: headH - 13 }, () => p.text(name ?? fmt.dayHead(colDay(d)), left.get(d)! + colW / 2, 4, { size: 12, weight: current ? 700 : 400, fill: current ? c.color('--fs-sched-ev-line') : fg, anchor: 'middle', maxWidth: colW - 8 })) };
+    const row = unitRows?.[d];
+    const own = row?.head ?? { text: row?.name ?? fmt.dayHead(colDay(d)), label: row ? undefined : fmt.dayFull(colDay(d)), today: !row && colDay(d) === today };
+    const current = own.today === true;
+    return { kind: 'group', role: 'header', name: own.label ?? own.text, items: p.resource(own.today === undefined || !row?.head ? row?.key : undefined, 'units', { x: left.get(d)! + 5, y: leafY + 6, width: colW - 9, height: headH - leafY - 13 }, () => p.text(own.text, left.get(d)! + colW / 2, leafY + 4, { size: 12, weight: current ? 700 : 400, fill: current ? c.color('--fs-sched-ev-line') : fg, anchor: 'middle', maxWidth: colW - 8 })) };
   });
+
+  /** The header rows over the columns, each head at the start of its columns. */
+  const overs = over.map((row, i): SceneItem => ({
+    kind: 'group',
+    role: 'row',
+    items: row.map((g): SceneItem => {
+      const [at, w] = [gutter + g.from * colW, (g.to - g.from) * colW];
+      decor.push(p.rect(at, headY[i]!, 1, headPx[i]!, unitRows![g.from]!.first ? first : lineColor), p.rect(at, headY[i + 1]! - 1, w, 1, lineColor));
+      const box = { x: at + 5, y: headY[i]! + 6, width: w - 9, height: headPx[i]! - 13 };
+      return { kind: 'group', role: 'header', name: g.label ?? g.text, items: p.resource(g.key, 'units', box, () => p.text(g.text, at + 5, headY[i]! + 4, { size: 12, weight: g.today ? 700 : 400, fill: g.today ? c.color('--fs-sched-ev-line') : fg, maxWidth: w - 9 })) };
+    }),
+  }));
 
   /** Whole-day segments by the column of their first day, `span` columns wide as the screen's `spanStyle`. */
   const allDay = new Map<number, SceneItem[]>();
@@ -350,7 +368,7 @@ function timeColumns(c: Ctx): Body {
       const span = msgs.period(fmt.time(m.start), fmt.time(m.end));
       items.push(p.more(m.items.length, box(m), msgs.moreEvents(m.items.length, `${name === undefined ? '' : `${name}, `}${fmt.dayLong(dayStart)}, ${span}`)));
     }
-    return { kind: 'group', role: 'cell', name: name ?? fmt.dayFull(dayStart), items };
+    return { kind: 'group', role: 'cell', name: unitRows?.[d]?.head?.label ?? name ?? fmt.dayFull(dayStart), items };
   });
 
   const muted = { size: 11, fill: c.token('--fs-muted-fg', MUTED), anchor: 'end' } as const;
@@ -361,6 +379,7 @@ function timeColumns(c: Ctx): Body {
     role: 'table',
     name: fmt.title(c.view, range),
     items: [
+      ...overs,
       { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', name: msgs.time, items: [] }, ...heads] },
       { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', items: p.text(msgs.allDay, gutter - 6, headH, muted) }, ...drawn.map((d): SceneItem => ({ kind: 'group', role: 'cell', items: allDay.get(d) ?? [] }))] },
       { kind: 'group', role: 'row', items: [{ kind: 'group', role: 'header', name: msgs.times, items: labels }, ...columns] },
@@ -407,14 +426,19 @@ function timedText(c: Ctx, p: ReturnType<typeof painter>, o: Occurrence, box: Sc
 function unitsGrid(c: Ctx, rows: readonly LaneRow[], fit: number): TimeGrid {
   const [options, source, , , , , , , , , , minDuration] = c.state;
   const lanes = options.resources && assignmentLanes(assignmentField(options.resources.assignments));
-  const at = new Map<Id | null, number>(rows.map((r, i) => [r.key, i]));
+  const at = new Map<Id | null, number[]>();
+  rows.forEach((r, i) => void (at.get(r.key)?.push(i) ?? at.set(r.key, [i])));
   const byCol: Occurrence[][] = rows.map(() => []);
   for (const o of c.occs) {
     const r = source.records.get(o.id);
-    const cols = r === undefined || !lanes ? [] : lanes.read(r).flatMap((k) => at.get(k) ?? []);
-    for (const i of cols.length ? cols : [0]) byCol[i]?.push(o);
+    const keys = r === undefined || !lanes ? [] : lanes.read(r);
+    const cols = keys.flatMap((k) => at.get(k) ?? []);
+    // `hideEmpty` leaves out the column of a resource whose events are all on days not shown.
+    if (!cols.length && keys.some((k) => options.resources!.records.get(k) !== undefined)) continue;
+    // `timeGrid` takes the events of the column's own day.
+    for (const i of cols.length ? cols : (at.get(null) ?? [])) byCol[i]?.push(o);
   }
-  const grids = byCol.map((list) => timeGrid(list, { start: c.range.from, days: 1, minDuration, maxColumns: fit, maxAllDayLanes: options.maxAllDayLanes ?? Infinity, ...(options.hours && { hours: options.hours }) }));
+  const grids = byCol.map((list, i) => timeGrid(list, { start: (rows[i]!.day ?? c.range.from) as WallTime, days: 1, minDuration, maxColumns: fit, maxAllDayLanes: options.maxAllDayLanes ?? Infinity, ...(options.hours && { hours: options.hours }) }));
   return {
     allDay: grids.flatMap((g, i) => g.allDay.map((s): DaySegment => ({ ...s, day: i }))),
     allDayLanes: Math.max(0, ...grids.map((g) => g.allDayLanes)),
@@ -432,7 +456,7 @@ function unitsGrid(c: Ctx, rows: readonly LaneRow[], fit: number): TimeGrid {
 function laneRows(c: Ctx): Body {
   const [, , , , fmt, msgs] = c.state;
   const tl = c.state[13];
-  const lane = c.state[18];
+  const lane = c.state[20];
   const days = c.view === 'day-timeline';
   if (!tl || !tl.days !== !days) throw new RangeError('schedulerScene needs the timeline drawn on screen');
   const { range } = c;
@@ -506,7 +530,7 @@ function laneRows(c: Ctx): Body {
     items: [{ kind: 'group', role: 'artifact', items: decor }, { kind: 'group', role: 'table', name: fmt.title(c.view, range), items: [headRow, ...rows] }],
     bands: { rows: tl.rows.map((_, i) => head + itemStart(tl.axis, i + 1)).slice(0, -1), columns: ticks.slice(1).map((t) => p.x(lead + t.x)) },
     repeat: { top: head, start: lead },
-    pane: [c.state[17].querySelector('.fs-sched-lhead')!.parentElement!, head],
+    pane: [c.state[19].querySelector('.fs-sched-lhead')!.parentElement!, head],
   };
 }
 
@@ -525,7 +549,7 @@ function when(c: Ctx, start: number, end: number, allDay: boolean): string {
 
 /** The view element `sel` of the last draw, whose width the scene takes. */
 function paneOf(c: Ctx, sel: string): HTMLElement {
-  const el = c.state[17].querySelector<HTMLElement>(sel);
+  const el = c.state[19].querySelector<HTMLElement>(sel);
   if (!el?.clientWidth) throw new RangeError('schedulerScene needs the scheduler shown on screen, with a width');
   return el;
 }
@@ -565,7 +589,7 @@ function blockedDays(c: Ctx): Set<number> {
  */
 function dayCells(c: Ctx, rows: readonly { start: number; items: readonly DayItem[] }[], cell: DayCells): Body {
   const [{ calendar }, , , , fmt, , , , , , shown] = c.state;
-  const root = c.state[17];
+  const root = c.state[19];
   const pane = paneOf(c, '.fs-sched-month');
   const width = pane.clientWidth;
   const drawn = [0, 1, 2, 3, 4, 5, 6].filter((d) => shown(c.range.from + d * DAY));
@@ -576,7 +600,7 @@ function dayCells(c: Ctx, rows: readonly { start: number; items: readonly DayIte
   const heights = rows.map((r, i) => Math.max(screen[i]?.height ?? 0, NUM_PX + Math.max(0, ...r.items.map((t) => t.slot + 1)) * cell.pitch + 3));
   const tops = heights.map((_, i) => headH + heights.slice(0, i).reduce((a, b) => a + b, 0));
   const height = headH + heights.reduce((a, b) => a + b, 0);
-  const today = Math.floor(c.state[15]() / DAY) * DAY;
+  const today = Math.floor(c.state[17]() / DAY) * DAY;
   const p = painter(c, width);
   const fg = c.color('--fs-sched-fg');
   const lineColor = c.color('--fs-sched-line');
@@ -626,7 +650,7 @@ function dayCells(c: Ctx, rows: readonly { start: number; items: readonly DayIte
 /** Month weeks with every event: segments in lanes past the screen's "+K" are drawn too. */
 function month(c: Ctx): Body {
   const [options, , , calendarSystem, fmt, , rangeOptions] = c.state;
-  const lane = c.state[18];
+  const lane = c.state[20];
   const m = calendarCell('month', c.date, calendarSystem);
   const weeks = monthGrid(c.occs, { date: c.date, ...(calendarSystem !== undefined && { calendarSystem }), ...(rangeOptions.weekStart !== undefined && { weekStart: rangeOptions.weekStart }), ...(options.hiddenWeekdays && { hiddenWeekdays: options.hiddenWeekdays }) });
   const text = (o: Occurrence) => (o.allDay || o.end - o.start >= DAY ? c.title(o) : `${fmt.time(o.start)} ${c.title(o)}`);
@@ -650,8 +674,8 @@ function weekAgenda(c: Ctx): Body {
  * day cells. A day an event overlaps is a figure named as the screen names it, with its event count.
  */
 function year(c: Ctx): Body {
-  const [, , , calendarSystem, fmt, msgs, rangeOptions, , , , shown, , , , , now] = c.state;
-  const root = c.state[17];
+  const [, , , calendarSystem, fmt, msgs, rangeOptions, , , , shown, , , , , , , now] = c.state;
+  const root = c.state[19];
   const pane = paneOf(c, '.fs-sched-year');
   const width = pane.clientWidth;
   const headH = root.querySelector('.fs-sched-yhead')!.getBoundingClientRect().height;
@@ -771,7 +795,7 @@ function agendaRows(c: Ctx): Body {
 
 /** The grid view: the scene `gridScene` draws of the grid `schedulerGridView` put in it, `visible` included. */
 function gridRows(c: Ctx): Body {
-  const box = c.state[17].querySelector<HTMLElement>('.fs-sched-gridview');
+  const box = c.state[19].querySelector<HTMLElement>('.fs-sched-gridview');
   const grid = box && gridViews.get(box);
   if (!grid) throw new RangeError('schedulerScene draws the grid view of schedulerGridView only');
   const { fonts, theme, visible } = c.options;
@@ -787,6 +811,7 @@ const DRAW: Record<SchedulerView, (c: Ctx) => Body> = {
   week: timeColumns,
   period: timeColumns,
   units: timeColumns,
+  'units-period': timeColumns,
   'resource-day': laneRows,
   'resource-week': laneRows,
   'resource-two-weeks': laneRows,
@@ -855,7 +880,7 @@ export function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSce
   const state = schedulerState.get(scheduler)?.();
   if (!state) throw new TypeError('schedulerScene needs a scheduler made by createScheduler');
   if (!options.fonts.length) throw new RangeError('schedulerScene needs at least one font');
-  const [opts, source, shows, , fmt, , , , , , , , , , , , rtl, root] = state;
+  const [opts, source, shows, , fmt, , , , , , , , , , , , , , rtl, root] = state;
   const view = scheduler.getView();
   const { groups } = opts;
   const store = source.records;

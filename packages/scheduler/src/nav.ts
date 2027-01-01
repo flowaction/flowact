@@ -8,11 +8,12 @@ const DAY = 86_400_000;
  * `resource-day`, `resource-week`, `resource-two-weeks` and `resource-month` are the resource timeline over a day by hours
  * and over a week, two weeks and a calendar month by days; `resource-period` is it over the range and the cells of a
  * `SchedulerResourcePeriod`. `units` is a
- * day's time grid with a column per resource. `period` is the days a `SchedulerPeriod` gives. `grid` lists a calendar month's
+ * day's time grid with a column per resource, and `units-period` the time grid of several days with a column for each
+ * resource on each of them (`SchedulerUnitsPeriod`). `period` is the days a `SchedulerPeriod` gives. `grid` lists a calendar month's
  * events as rows of an editable grid. `week-agenda` is the week as seven day boxes listing the events of each day.
  * `day-timeline` is the week as day rows on one day's time axis.
  */
-export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'period';
+export type SchedulerView = 'day' | 'week' | 'week-agenda' | 'day-timeline' | 'month' | 'year' | 'agenda' | 'grid' | 'resource-day' | 'resource-week' | 'resource-two-weeks' | 'resource-month' | 'resource-period' | 'units' | 'units-period' | 'period';
 
 /**
  * Whether `view` draws the time an event holds around itself, so it is also given the events the window holds through
@@ -40,6 +41,20 @@ export interface SchedulerResourcePeriod {
   readonly minCellWidth?: number;
 }
 
+/** The days and the columns of the `units-period` view. */
+export interface SchedulerUnitsPeriod {
+  /** The days shown for a date, as `SchedulerOptions.period` gives them. Default the week. */
+  readonly range?: SchedulerPeriod;
+  /** Days of the range to draw, such as the two days of a fair, given each one's midnight. Default every day `hiddenWeekdays` leaves. */
+  readonly showDay?: (day: WallTime) => boolean;
+  /** What the upper header row holds: each day over its resources (`date`), or each resource over its days. Default `date`. */
+  readonly order?: 'date' | 'resource';
+  /** Leaves out the resources with no event on the shown days, and "Unassigned" too while another column is drawn. Default false. */
+  readonly hideEmpty?: boolean;
+  /** The narrowest a column is drawn, in px; the view scrolls across past it and draws the columns in sight. Default 120. */
+  readonly minColumnWidth?: number;
+}
+
 export interface RangeOptions {
   /** First day of a week, 0 Sunday to 6 Saturday. Default 1, Monday. */
   readonly weekStart?: number;
@@ -49,12 +64,17 @@ export interface RangeOptions {
   readonly period?: SchedulerPeriod;
   /** Required by the `resource-period` view. */
   readonly resourcePeriod?: SchedulerResourcePeriod;
+  /** The days of the `units-period` view. Default the week. */
+  readonly unitsPeriod?: SchedulerUnitsPeriod;
   /** `Intl` calendar id of the month, grid and year views' months and years, such as `persian`. Default Gregorian. */
   readonly calendarSystem?: string;
 }
 
+/** The week holding `date`. */
+const week: SchedulerPeriod = (date, weekStart) => viewRange('week', date, { weekStart });
+
 function periodOf(view: SchedulerView, date: WallTime, options: RangeOptions): WallRange {
-  const of = view === 'period' ? options.period : options.resourcePeriod?.range;
+  const of = view === 'period' ? options.period : view === 'units-period' ? (options.unitsPeriod?.range ?? week) : options.resourcePeriod?.range;
   if (!of) throw new TypeError(view === 'period' ? "the 'period' view needs a period function" : "the 'resource-period' view needs resourcePeriod");
   const r = of(date, options.weekStart ?? 1);
   if (!(r.from <= date && date < r.to) || r.from % DAY !== 0 || r.to % DAY !== 0) throw new RangeError('a period must be whole days holding its date');
@@ -69,7 +89,7 @@ const END = new Date(0).setUTCFullYear(10000, 0, 1);
 
 /**
  * The wall-time window a view shows for `date`: its day (also for the units view), its week (also for the week agenda, day timeline and `resource-week`) or two, the whole weeks of its month grid
- * (the same weeks `monthGrid` lays out), its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period` or `resourcePeriod` gives.
+ * (the same weeks `monthGrid` lays out), its calendar month (grid, `resource-month`), its calendar year (months and years in `calendarSystem`), `agendaDays` days from it, or the range `period`, `unitsPeriod` or `resourcePeriod` gives.
  */
 export function viewRange(view: SchedulerView, date: WallTime, options: RangeOptions = {}): WallRange {
   const span = (from: number, days: number): WallRange => ({ from: from as WallTime, to: (from + days * DAY) as WallTime });
@@ -99,6 +119,7 @@ export function viewRange(view: SchedulerView, date: WallTime, options: RangeOpt
     case 'year':
       return calendarCell('year', date, options.calendarSystem);
     case 'period':
+    case 'units-period':
     case 'resource-period':
       return periodOf(view, date, options);
   }
@@ -157,6 +178,7 @@ function step(view: SchedulerView, date: WallTime, dir: 1 | -1, options: RangeOp
       }
     }
     case 'period':
+    case 'units-period':
     case 'resource-period': {
       const r = periodOf(view, date, options);
       if (dir === 1) return r.to;
