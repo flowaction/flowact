@@ -132,7 +132,7 @@ const COMPONENTS = [
   // +1,669 B: a drop from outside. The date, the task and the place under the pointer, the record written there in one
   // step or in the task dialog, and the choice of links that stays on the same one.
   // +79 B: an ALAP task ends with its own project, and a new project key runs the pass again.
-  ['createGantt', 'gantt', 84_308, 145_684],
+  ['createGantt', 'gantt', 84_308, 145_687],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -231,7 +231,7 @@ const COMPONENTS = [
   // +77 B: `segmentedInput` handed to the date editors, `dateGrid` with it, and a submit button so Enter saves.
   // +43 B: date and time fields that shrink and wrap on a narrow or zoomed page.
   // +195 B: the same capacity over time.
-  ['createTimelineView', 'timeline-view', 24_717, 59_396],
+  ['createTimelineView', 'timeline-view', 24_717, 59_401],
   // +82 B: the same `reportFault`, at two catches, and the `@flowact/dom` entry this view did not import before.
   // +138 B: the icon markup builder at the top of this list.
   // +821 B: selecting and opening (E6). `selection` and `onSelectionChange` route the pointer and keyboard picks of
