@@ -2,13 +2,15 @@
 // answers a branch at a time; `window.calls` lists the parent, start and count of each request. Otherwise six orders
 // in the page, with columns that offer grouping, and `make(view)` to create the grid again from a saved view.
 import { connect, createStore } from '@flowact/data';
-import { createGrid, gridPivot } from '@flowact/grid';
+import { createGrid, gridPivot, gridSheet, loadAllRows } from '@flowact/grid';
 
 const root = document.getElementById('root');
 
 const REGIONS = ['EU', 'JP', 'KR', 'US'];
-const TEAMS = 250;
-const PER_TEAM = 1000;
+// `?teams=` and `?rows=` make the server smaller, for a test that reads all of it.
+const size = (name, all) => Number(new URLSearchParams(location.search).get(name) ?? all);
+const TEAMS = size('teams', 250);
+const PER_TEAM = size('rows', 1000);
 
 function server() {
   const calls = [];
@@ -36,7 +38,7 @@ function server() {
   ];
   const support = { sort: [], maxSort: 0, filter: {}, group: { keys: { region: ['value'], team: ['value'] }, depth: 2 } };
   const grid = createGrid(root, { source: store, connection, support, columns, label: 'Orders', columnState: { columns: [], sort: [], filters: {}, group: [{ col: 'region' }] } });
-  return { grid, store, calls };
+  return { grid, store, calls, loadAllRows, gridSheet };
 }
 
 function local() {
