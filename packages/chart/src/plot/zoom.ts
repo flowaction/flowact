@@ -477,7 +477,8 @@ export function zoomControl(h: ZoomHost): ZoomControl {
         const a = find(key);
         placeSlider(s, a?.zoom && area ? drawnSpan(a, a.extent) : undefined, a?.view ? drawnSpan(a, a.view) : null, rtl, (v) => msgs.shown(...a!.ends(valueSpan(a!, v))));
         if (!a || !area) continue;
-        s.track.style.marginLeft = `${rtl ? w - area.x - area.width : area.x}px`;
+        // `area` is before the mirror, so its x is from the inline start in both directions.
+        s.track.style.marginInlineStart = `${area.x}px`;
         s.track.style.width = `${area.width}px`;
       }
       placeBrush(w);
