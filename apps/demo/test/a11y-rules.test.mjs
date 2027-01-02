@@ -401,6 +401,8 @@ async function byColorAlone(page, themes = [['', null]], seen = []) {
         return { name: `${part.state} of ${rules.name(part.el)} .${part.el.className}`, clip: { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: Math.min(box.width + 12, 600), height: Math.min(box.height + 12, 200) } };
       }, [i, tokens]);
       const shot = async () => (await page.screenshot({ clip })).toString('base64');
+      const weights = () => page.evaluate((i) => [window.parts[i].el, ...window.parts[i].el.querySelectorAll('*')].map((el) => Number(getComputedStyle(el).fontWeight)), i);
+      const before = await weights();
       const on = await shot();
       await page.evaluate((i) => {
         const { el, state } = window.parts[i];
@@ -410,6 +412,7 @@ async function byColorAlone(page, themes = [['', null]], seen = []) {
       }, i);
       await settle(page);
       const off = await shot();
+      const heavier = BY_WEIGHT.test(name) && (await weights()).some((weight, n) => before[n] > weight);
       const { most, far } = await page.evaluate(async ([i, shots]) => {
         const { el, state } = window.parts[i];
         el.setAttribute(state, window.was[0]);
@@ -430,13 +433,13 @@ async function byColorAlone(page, themes = [['', null]], seen = []) {
         }
         return { most, far };
       }, [i, [on, off]]);
-      if (far < 8) found.set(name, [...(found.get(name) ?? []), `${theme} ${far} pixels, at most ${most.toFixed(2)} to 1`.trim()]);
+      if (far < 8 && !heavier) found.set(name, [...(found.get(name) ?? []), `${theme} ${far} pixels, at most ${most.toFixed(2)} to 1`.trim()]);
     }
   return [...found].map(([name, why]) => `${name}: ${why.join('; ')}`);
 }
 /** Told outside the element that carries the state: by the filled stars, the bold title of a step, the text of an error, and a text that is no link. */
 const TOLD_BESIDE = /aria-checked of radio ".* stars?"|aria-current of button .* \.fs-step-press$|aria-invalid of fieldset |aria-current of p /;
-/** Today is told by a heavier number. In a preset with light lines, too few pixels of it change that much to count. */
+/** Today is told by a heavier number. How many pixels that changes goes by the digits of the day, so its weight is what counts. */
 const BY_WEIGHT = /^aria-current of (td|columnheader|gridcell) /;
 /** Opens a page with one record of a view chosen, and the focus off it so that its ring does not count as a mark. */
 async function withChoice(name) {
@@ -466,7 +469,7 @@ test('no state is told by color alone in any built-in preset, light and dark', {
     const [found, seen] = [[], []];
     for (const name of [...VIEWS, ...KIT]) {
       const page = await withChoice(name);
-      found.push(...faults(await byColorAlone(page, own, seen)).filter((one) => !BY_WEIGHT.test(one)).map((one) => `${name}: ${one}`));
+      found.push(...faults(await byColorAlone(page, own, seen)).map((one) => `${name}: ${one}`));
       await page.close();
     }
     assert.ok(seen.length > 20, `${seen.length} kinds of part`);

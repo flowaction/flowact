@@ -76,7 +76,8 @@ const COMPONENTS = [
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
   // +288 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
-  ['createGrid', 'grid', 41_265, 89_068],
+  // +38 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
+  ['createGrid', 'grid', 41_265, 89_106],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
@@ -86,7 +87,8 @@ const COMPONENTS = [
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
   // +319 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
-  ['createPlainGrid', 'grid', 41_265, 67_905],
+  // +22 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
+  ['createPlainGrid', 'grid', 41_265, 67_927],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -168,7 +170,11 @@ const COMPONENTS = [
   // called from. What computes and edits them comes with `gridCalculated`, about 9,400 B.
   // +431 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
-  ['createGantt', 'gantt', 84_308, 140_803],
+  // +421 B: the texts of the task dialog's sections and of the hours grid, and a save that writes other tasks too. The
+  // sections come with `taskSections`, about 9,300 B with all four, and the hours with `workGrid`, about 3,600 B.
+  // +594 B: the places the totals rows, the overview strip and the buttons to bars out of view are called from, and
+  // `stickyContent`. What draws them comes with `ganttTotals`, `ganttOverview` and `ganttBarJumps`.
+  ['createGantt', 'gantt', 84_308, 141_818],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -217,7 +223,10 @@ const COMPONENTS = [
   // +89 B: a Scheduler made in a closed tab starts at `scrollHour` when that opens.
   // +1,861 B: `unitsPeriod`, the time grid with a column for each resource on each day, its header rows, and the keys
   // that go through them. Every Scheduler carries it.
-  ['createScheduler', 'scheduler', 57_511, 87_395],
+  // +2,247 B: `monthWeeks`, its title and texts, and a gesture that goes over the edge of the month (`turnAtEdge`), which
+  // is in the pointer and key paths; and the places the small month is called from, over the agenda's list. The small
+  // month comes with `schedulerMonthList`, about 1,800 B. Every Scheduler carries these.
+  ['createScheduler', 'scheduler', 57_511, 89_642],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
@@ -358,14 +367,15 @@ test('each component alone stays at its recorded gzip and holds no theme module'
   }
 });
 
-test('a view of a framework adds at most 4 KiB to its createX and brings no other view', { skip }, async (t) => {
+// 4 KiB until 1.4. A wrapper holds the name of every option, and that list grows with the view: nothing else of it did.
+test('a view of a framework adds at most 4.5 KiB to its createX and brings no other view', { skip }, async (t) => {
   const external = ['react', 'react-dom', 'react-dom/client', 'vue', 'svelte', 'svelte/*', '@angular/*', 'rxjs', 'rxjs/*'];
   for (const [view, pkg] of [['Gantt', 'gantt'], ['Scheduler', 'scheduler'], ['Kanban', 'kanban'], ['TimelineView', 'timeline-view'], ['Graph', 'graph']]) {
     const alone = (await bundle(`export { create${view} } from '@flowact/${pkg}';`)).gzip;
     for (const framework of ['react', 'vue', 'svelte', 'angular']) {
       const { gzip, modules } = await bundle(`export { ${view} } from '@flowact/${framework}';`, undefined, { external });
       t.diagnostic(`${framework} ${view} ${gzip} B gzip, +${gzip - alone} B`);
-      assert.ok(gzip - alone <= 4096, `${framework} ${view} adds ${gzip - alone} B`);
+      assert.ok(gzip - alone <= 4608, `${framework} ${view} adds ${gzip - alone} B`);
       assert.deepEqual(modules.filter((m) => OPTIONAL.test(m)), [], `${framework} ${view}`);
     }
   }

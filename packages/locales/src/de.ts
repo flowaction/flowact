@@ -369,6 +369,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: 'Ende-Start', SS: 'Start-Start', FF: 'Ende-Ende', SF: 'Start-Ende' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` und ${names.length - 3} weitere` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 const CONSTRAINTS: Readonly<Record<ConstraintType, string>> = {
   ASAP: 'so früh wie möglich',
@@ -541,6 +543,67 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: 'Zweiter Einschränkungstermin',
   constraintName: (type) => upper(CONSTRAINTS[type]),
   editSaved: (name, n) => `${name} gespeichert${others(n, true)}`,
+  generalSection: 'Allgemein',
+  assignmentSection: 'Zuordnungen',
+  linkSection: 'Abhängigkeiten',
+  calendarSection: 'Kalender und Einschränkungen',
+  unitsField: 'Einheiten (%)',
+  workField: 'Arbeit',
+  totalWork: 'Gesamtarbeit',
+  taskField: 'Vorgang',
+  linkTypeField: 'Typ',
+  lagField: 'Zeitabstand',
+  linkTypeName: (type) => LINKS[type],
+  successorField: 'Nachfolger',
+  addAssignment: 'Ressource hinzufügen',
+  addPredecessor: 'Vorgänger hinzufügen',
+  addSuccessor: 'Nachfolger hinzufügen',
+  removeRow: (name) => `${name} entfernen`,
+  calendarField: 'Kalender',
+  ownCalendarNone: 'Standardkalender',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `Nach dem Speichern: Anfang ${dates.start}, Ende ${dates.end}.`, moves.length > 0 && `Verschiebt ${someOf(moves)}.`, finish && `Verschiebt das Projektende von ${finish.before} auf ${finish.after}.`, writes.length > 0 && `Ändert die Verknüpfungen von ${someOf(writes)}.`].filter(Boolean).join(' '),
+  notHours: (text) => `${text} ist keine Stundenangabe wie 4 oder 4h 30m`,
+  planChange: (kind) => ({ added: 'Hinzugefügt', removed: 'Entfernt', moved: 'Verschoben', changed: 'Geändert' })[kind],
+  planColumn: (column) => ({ change: 'Änderung', before: 'Vorher', after: 'Nachher' })[column],
+  planField: (field) =>
+    ({ name: 'Name', kind: 'Art', parent: 'Sammelvorgang', dates: 'Termine', duration: 'Dauer', segments: 'Segmente', progress: 'Fortschritt', constraint: 'Einschränkung', secondConstraint: 'Zweite Einschränkung', calendar: 'Kalender', deadline: 'Stichtag', manual: 'Manuell geplant', active: 'Aktiv', actualStart: 'Tatsächlicher Anfang', actualEnd: 'Tatsächliches Ende', remaining: 'Verbleibende Arbeit', work: 'Arbeit', fixed: 'Fester Wert', projectKey: 'Projekt', predecessors: 'Vorgänger', assignments: 'Ressource' })[field],
+  planFlag: (on) => (on ? 'Ja' : 'Nein'),
+  planRestored: (count, moved, left) => `${count ? `${tasks(count)} wiederhergestellt` : 'Nichts wiederhergestellt'}${others(moved, true)}${left ? `, ${left} ${left === 1 ? 'Angabe' : 'Angaben'} nicht wiederherstellbar` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}: keine Verknüpfung von ${other}, der Vorgang fehlt`,
+      assignment: `${task}: nicht ${other} zugeordnet, die Ressource fehlt`,
+      parent: `${task}: kein Sammelvorgang, weil ${other} fehlt`,
+      loop: `${task}: nicht nach ${other} verschoben, weil das ein eigener Teilvorgang ist`,
+      children: `${task}: nicht entfernt, weil Teilvorgänge bleiben`,
+      locked: `${task} ist schreibgeschützt`,
+      schedule: `${task}: die automatische Planung ergab andere Werte: ${fields?.join(', ')}`,
+    })[kind],
+  levelReason: (reason, task) =>
+    `${task} ${{
+      started: 'hat begonnen',
+      pinned: 'hat ein festes Datum',
+      split: 'ist geteilt',
+      early: 'beginnt vor dem abgeglichenen Zeitraum',
+      capacity: 'braucht mehr, als im abgeglichenen Zeitraum je verfügbar ist',
+      slack: 'hat nicht genug Puffer für einen freien Platz',
+      schedule: 'würde auf einem freien Platz eine Einschränkung verletzen',
+      range: 'findet im abgeglichenen Zeitraum keinen freien Platz',
+      pushed: 'endet jetzt nach dem abgeglichenen Zeitraum',
+    }[reason]}`,
+  totals: 'Summen',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` bis ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` von ${t.need}` : ''}${t.short ? `, ${t.short} fehlen` : ''}`,
+  totalFrom: 'Von',
+  totalTo: 'Bis',
+  totalNeed: (label) => `${label}, Bedarf`,
+  shownRange: 'Angezeigter Bereich',
+  shown: (from, to) => `${from} bis ${to}`,
+  zoomIn: 'Vergrößern',
+  zoomOut: 'Verkleinern',
+  jumpTo: (name, from) => `Zu ${name}, ${from}`,
+  jumped: (name, from, to) => `${name}, ${from} bis ${to}, sichtbar`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
@@ -548,6 +611,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: 'Tag',
   week: 'Woche',
   'week-agenda': 'Wochenagenda',
+  'month-list': 'Monatsliste',
   'day-timeline': 'Tageszeitachse',
   month: 'Monat',
   year: 'Jahr',
@@ -568,7 +632,7 @@ const NEXT = { day: 'Nächster Tag', week: 'Nächste Woche', month: 'Nächster M
 const stepText = (view: View, days: number, names: Readonly<Record<keyof typeof NEXT, string>>, some: string): string => {
   if (view === 'agenda') return days === 1 ? names.day : `${some} ${days} Tage`;
   if (view === 'resource-two-weeks') return `${some} 2 Wochen`;
-  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|units-|-agenda/, '') as keyof typeof NEXT)];
+  return names[view === 'units' ? 'day' : view === 'grid' ? 'month' : view === 'day-timeline' ? 'week' : (view.replace(/resource-|units-|-agenda|-list/, '') as keyof typeof NEXT)];
 };
 const nth = (n: number): string => (n === -1 ? 'letzten' : n === -2 ? 'vorletzten' : n < 0 ? `${-n}.-letzten` : `${n}.`);
 const events = (count: number): string => counted(count, 'Termin', 'Termine');
@@ -589,6 +653,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => stepText(view, days, PREVIOUS, 'Vorherige'),
   next: (view, days) => stepText(view, days, NEXT, 'Nächste'),
+  weeks: (count, part) => (part === 'previous' ? (count === 1 ? 'Vorherige Woche' : `Vorherige ${count} Wochen`) : part === 'next' ? (count === 1 ? 'Nächste Woche' : `Nächste ${count} Wochen`) : count === 1 ? '1 Woche' : `${count} Wochen`),
+  weeksEdge: (side, count, title, when) => `${side === 'start' ? 'Anfang' : 'Ende'} der Ansicht ${count === 1 ? '1 Woche' : `${count} Wochen`}. ${title}, ${when}`,
   viewShown: (view, title) => `Ansicht ${VIEWS[view]}, ${title}`,
   help(layout, snap, create) {
     const by = minutesText(snap);
@@ -627,6 +693,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${moreEvents(count)}, ${when}`,
   moreOnDay: (count, day) => `${moreEvents(count)} am ${day}`,
   yearDay: (day, count) => `${day}, ${events(count)}`,
+  monthListKeys: 'Pfeiltasten wählen einen Tag, Pos1 und Ende den ersten und letzten Tag seiner Woche, Bild auf und Bild ab denselben Tag eines anderen Monats. Eingabetaste wechselt zu den Terminen des Tages, Esc zurück.',
+  noEvents: 'Keine Termine',
   until: (end) => `Bis ${end}`,
   continues: (day, before, after) => `Abschnitt ${day}, ${before && after ? 'Fortsetzung vom Vortag, geht am Folgetag weiter' : before ? 'Fortsetzung vom Vortag' : 'geht am Folgetag weiter'}`,
   ends: (day) => `Endet am ${day}`,

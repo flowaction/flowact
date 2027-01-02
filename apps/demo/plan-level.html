@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="fs-budget-ms" content="200">
+<title>leveling and its reasons, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<link rel="stylesheet" href="/src/plan-compare.css">
+<main>
+<h1>Too much at once</h1>
+<div class="bar">
+<button id="level" type="button">Level</button>
+<label><input id="slack" type="checkbox" checked> Keep the finish date</label>
+<button id="undo" type="button">Undo</button>
+</div>
+<p id="said" role="status"></p>
+<ul id="left"></ul>
+<div id="root"></div>
+<h2 id="whose">Who could take it over</h2>
+<ol id="who" aria-labelledby="whose"></ol>
+</main>
+<script type="module" src="/src/plan-level.ts"></script>
+</html>

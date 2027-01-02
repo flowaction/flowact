@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="fs-budget-ms" content="200">
+<title>plan versions, vanilla</title>
+<link rel="stylesheet" href="/src/demo.css">
+<link rel="stylesheet" href="/src/plan-compare.css">
+<main>
+<h1>Versions of a plan</h1>
+<div class="bar">
+<label>Compare with <select id="version"></select></label>
+<button id="keep" type="button">Keep this version</button>
+<button id="some" type="button">Put back selected</button>
+<button id="all" type="button">Put back all</button>
+<button id="undo" type="button">Undo</button>
+</div>
+<p id="said" role="status"></p>
+<ul id="left"></ul>
+<div id="root"></div>
+<div id="changes"></div>
+</main>
+<script type="module" src="/src/plan-compare.ts"></script>
+</html>

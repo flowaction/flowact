@@ -368,6 +368,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '완료 후 시작', SS: '동시에 시작', FF: '동시에 완료', SF: '시작 후 완료' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` 외 ${names.length - 3}개` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -526,6 +528,67 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '두 번째 제약 날짜',
   constraintName: (type) => constraintText(type, '지정일'),
   editSaved: (name, n) => `${name} 저장됨${others(n)}`,
+  generalSection: '일반',
+  assignmentSection: '할당',
+  linkSection: '의존 관계',
+  calendarSection: '달력과 제약 조건',
+  unitsField: '할당률 (%)',
+  workField: '작업량',
+  totalWork: '총 작업량',
+  taskField: '작업',
+  linkTypeField: '유형',
+  lagField: '지연',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '후행 작업',
+  addAssignment: '자원 추가',
+  addPredecessor: '선행 작업 추가',
+  addSuccessor: '후행 작업 추가',
+  removeRow: (name) => `${name} 제거`,
+  calendarField: '달력',
+  ownCalendarNone: '기본 달력',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `저장 후 시작 ${dates.start}, 완료 ${dates.end}.`, moves.length > 0 && `함께 이동: ${someOf(moves)}.`, finish && `프로젝트 완료 ${finish.before}에서 ${toward(finish.after)} 변경.`, writes.length > 0 && `연결 변경: ${someOf(writes)}.`].filter(Boolean).join(' '),
+  notHours: (text) => `${text}: 4, 4시간 30분 같은 시간이 아님`,
+  planChange: (kind) => ({ added: '추가됨', removed: '삭제됨', moved: '이동됨', changed: '변경됨' })[kind],
+  planColumn: (column) => ({ change: '변경', before: '이전', after: '이후' })[column],
+  planField: (field) =>
+    ({ name: '이름', kind: '종류', parent: '요약 작업', dates: '날짜', duration: '기간', segments: '분할', progress: '진행률', constraint: '제약 조건', secondConstraint: '두 번째 제약 조건', calendar: '달력', deadline: '기한', manual: '수동 일정', active: '활성', actualStart: '실제 시작', actualEnd: '실제 종료', remaining: '남은 작업량', work: '작업량', fixed: '고정 값', projectKey: '프로젝트', predecessors: '선행 작업', assignments: '자원' })[field],
+  planFlag: (on) => (on ? '예' : '아니요'),
+  planRestored: (count, moved, left) => `${count ? `작업 ${count}개 되살림` : '되살린 작업 없음'}${others(moved)}${left ? `, ${left}건은 되살리지 못함` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `${task}: ${other} 작업이 없어 연결을 뺌`,
+      assignment: `${task}: ${other} 자원이 없어 배정을 뺌`,
+      parent: `${task}: ${other} 작업이 없어 요약 작업 없음`,
+      loop: `${task}: ${other} 작업이 자신의 하위 작업이라 그리로 옮기지 않음`,
+      children: `${task}: 남는 하위 작업이 있어 삭제하지 않음`,
+      locked: `${task}: 읽기 전용`,
+      schedule: `${task}: 자동 일정으로 다른 값이 됨: ${fields?.join(', ')}`,
+    })[kind],
+  levelReason: (reason, task) =>
+    `${task}: ${{
+      started: '이미 시작함',
+      pinned: '날짜가 고정됨',
+      split: '나뉘어 있음',
+      early: '평준화 기간보다 먼저 시작함',
+      capacity: '평준화 기간 어디에서도 가용량을 넘음',
+      slack: '빈자리까지 옮길 여유가 없음',
+      schedule: '빈자리로 옮기면 제약을 어김',
+      range: '평준화 기간에 빈자리가 없음',
+      pushed: '이제 평준화 기간보다 늦게 끝남',
+    }[reason]}`,
+  totals: '합계',
+  total: (t) => `${t.label}, ${t.from}${t.to ? ` ~ ${t.to}` : ''}${t.value && `: ${t.value}`}${t.need ? ` / 필요 ${t.need}` : ''}${t.short ? `, ${t.short} 부족` : ''}`,
+  totalFrom: '시작',
+  totalTo: '끝',
+  totalNeed: (label) => `${label} 필요량`,
+  shownRange: '표시 범위',
+  shown: (from, to) => `${from} ~ ${to}`,
+  zoomIn: '확대',
+  zoomOut: '축소',
+  jumpTo: (name, from) => `${name}(${from}) 작업으로 이동`,
+  jumped: (name, from, to) => `${name}, ${from} ~ ${to}, 화면에 표시됨`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
@@ -533,6 +596,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '일',
   week: '주',
   'week-agenda': '주간 목록',
+  'month-list': '월간 목록',
   'day-timeline': '일별 타임라인',
   month: '월',
   year: '연도',
@@ -549,7 +613,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** The length a step of a view goes by. */
 const step = (view: View, days: number): string =>
-  view === 'agenda' ? `${days}일` : view === 'units' || view.endsWith('day') ? '날' : view === 'grid' || view.endsWith('month') ? '달' : view === 'resource-two-weeks' ? '2주' : view === 'year' ? '해' : view.endsWith('period') ? '기간' : '주';
+  view === 'agenda' ? `${days}일` : view === 'units' || view.endsWith('day') ? '날' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '달' : view === 'resource-two-weeks' ? '2주' : view === 'year' ? '해' : view.endsWith('period') ? '기간' : '주';
 const nth = (n: number): string => (n === -1 ? '마지막' : n < 0 ? `끝에서 ${-n}번째` : `${n}번째`);
 const SHIFT = ', Shift와 함께 누르면 종료 변경';
 const EVENT_KEYS = 'F2로 편집, Delete로 삭제.';
@@ -567,6 +631,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `이전 ${step(view, days)}`,
   next: (view, days) => `다음 ${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `이전 ${count}주` : part === 'next' ? `다음 ${count}주` : `${count}주`),
+  weeksEdge: (side, count, title, when) => `${count}주 보기의 ${side === 'start' ? '시작' : '끝'}. ${title}, ${when}`,
   viewShown: (view, title) => `${VIEWS[view]} 보기, ${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `Escape를 누르면 일정의 시간 칸으로 이동하며, 칸에서는 ${arrows}${create ? ', Enter로 새 일정' : ''}, E 또는 Shift+E로 다음 또는 이전 일정으로 이동.`;
@@ -604,6 +670,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `+${count}개 일정 더 보기, ${when}`,
   moreOnDay: (count, day) => `${day} 일정 ${count}개 더 보기`,
   yearDay: (day, count) => `${day}, 일정 ${count}개`,
+  monthListKeys: '화살표 키로 날짜를 선택하고, Home과 End로 그 주의 첫날과 마지막 날을, Page Up과 Page Down으로 다른 달의 같은 날을 선택합니다. Enter로 그날의 일정으로 이동하고 Esc로 돌아옵니다.',
+  noEvents: '일정 없음',
   until: (at) => `${at}까지`,
   continues: (day, before, after) => `${day} 부분, ${before && after ? '전날부터 다음 날까지' : before ? '전날부터' : '다음 날까지'} 이어짐`,
   ends: (day) => `${day} 종료`,

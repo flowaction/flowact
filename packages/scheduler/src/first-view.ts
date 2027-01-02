@@ -13,7 +13,7 @@ import { formats, wallNow, type SchedulerOptions } from './view.ts';
 
 const DAY = 86_400_000;
 const midnight = (t: number): number => Math.floor(t / DAY) * DAY;
-const WEEKDAYS_HIDE: ReadonlySet<SchedulerView> = new Set<SchedulerView>(['week', 'week-agenda', 'day-timeline', 'month', 'year', 'period', 'units-period']);
+const WEEKDAYS_HIDE: ReadonlySet<SchedulerView> = new Set<SchedulerView>(['week', 'week-agenda', 'day-timeline', 'month', 'month-list', 'year', 'period', 'units-period']);
 
 /**
  * The events of the range `createScheduler` shows first with these options, as HTML: a table by day with the texts of
@@ -32,6 +32,7 @@ export function schedulerFirstView<R, U = unknown>(options: Omit<SchedulerOption
   const range = viewRange(view, options.date ?? options.now?.() ?? wallNow(zone), {
     weekStart: options.weekStart ?? 1,
     agendaDays: options.agendaDays ?? 12,
+    ...(options.monthWeeks !== undefined && { monthWeeks: options.monthWeeks }),
     ...(options.period && { period: options.period }),
     ...(options.unitsPeriod && { unitsPeriod: options.unitsPeriod }),
     ...(options.resourcePeriod && { resourcePeriod: options.resourcePeriod }),

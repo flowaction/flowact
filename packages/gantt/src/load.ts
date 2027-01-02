@@ -125,7 +125,7 @@ interface Item {
 /** Why an item of assignment text does not read, with the text that did not: no resource has that name, or its units are not a number. */
 type ItemError = { readonly kind: 'resource' | 'units'; readonly text: string };
 
-const UNITS = (u: number): string => (u === 1 ? '' : ` ${Math.round(u * 1e6) / 1e4}%`);
+export const UNITS = (u: number): string => (u === 1 ? '' : ` ${Math.round(u * 1e6) / 1e4}%`);
 
 /**
  * One item read: a resource name, then optionally `*` (a mark the format writes, not a value), then optionally units

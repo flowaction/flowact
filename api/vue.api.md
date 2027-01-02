@@ -431,6 +431,18 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     editor: {
         type: PropType<Options["editor"]>;
     };
+    barJumps: {
+        type: PropType<Options["barJumps"]>;
+    };
+    stickyContent: {
+        type: BooleanConstructor;
+    };
+    overview: {
+        type: PropType<Options["overview"]>;
+    };
+    totals: {
+        type: PropType<Options["totals"]>;
+    };
     clipboard: {
         type: PropType<Options["clipboard"]>;
     };
@@ -658,6 +670,18 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     editor: {
         type: PropType<Options["editor"]>;
     };
+    barJumps: {
+        type: PropType<Options["barJumps"]>;
+    };
+    stickyContent: {
+        type: BooleanConstructor;
+    };
+    overview: {
+        type: PropType<Options["overview"]>;
+    };
+    totals: {
+        type: PropType<Options["totals"]>;
+    };
     clipboard: {
         type: PropType<Options["clipboard"]>;
     };
@@ -692,6 +716,7 @@ export declare const Gantt: import("vue").DefineComponent<import("vue").ExtractP
     loadSelection: boolean;
     inheritCalendar: boolean;
     stickyParents: boolean;
+    stickyContent: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -2099,8 +2124,18 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     agendaDays: {
         type: NumberConstructor;
     };
+    monthWeeks: {
+        type: NumberConstructor;
+    };
+    turnAtEdge: {
+        type: PropType<Options["turnAtEdge"]>;
+        default: undefined;
+    };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    monthList: {
+        type: PropType<Options["monthList"]>;
     };
     links: {
         type: PropType<Options["links"]>;
@@ -2276,8 +2311,18 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     agendaDays: {
         type: NumberConstructor;
     };
+    monthWeeks: {
+        type: NumberConstructor;
+    };
+    turnAtEdge: {
+        type: PropType<Options["turnAtEdge"]>;
+        default: undefined;
+    };
     gridView: {
         type: PropType<Options["gridView"]>;
+    };
+    monthList: {
+        type: PropType<Options["monthList"]>;
     };
     links: {
         type: PropType<Options["links"]>;
@@ -2352,6 +2397,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     onDateChange?: (_: import("@flowact/recurrence").WallTime) => any;
 }>, {
     toolbar: boolean | undefined;
+    turnAtEdge: boolean | {
+        readonly delay?: number;
+    } | undefined;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const TimeEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

@@ -110,6 +110,10 @@ const gantt = createGantt(container, {
   summaryDates: 'stored',                 // summary bars with start and end. 'stored' uses the stored dates, 'rollup' the descendant span. Default is 'stored' with a scheduler, 'rollup' without
   groupBy: [{ value: (r) => r.team ?? null }], // optional. Groups rows in the same form as Grid `query.groupBy`. Read only
   create: (values) => ({ id: newId(), ...values }), // optional. Builds a record from values typed in the input row at the end of the task grid (New task input row section)
+  totals: ganttTotals([{ label: 'Tasks', value: (list) => list.length }]), // optional. A value per day, week, or month under the chart (Totals under the chart section)
+  overview: ganttOverview(),              // optional. The whole plan small over the chart (Overview strip section)
+  barJumps: ganttBarJumps,                // optional. Buttons to the bars out of view (Bars out of view section)
+  stickyContent: true,                    // optional. Keeps barContent in the part of a bar in view. Default false
   clipboard: taskClipboard,               // optional. Copies, cuts, pastes, and duplicates tasks (Copying and moving tasks section)
   createCopy: (task) => ({ ...task, id: newId() }), // the record a paste of `clipboard` adds for a copied one
   connection,                             // optional. Result of flowact/data connect. If the provider has loadRows, children load on expand (Branch loading section)
@@ -415,6 +419,81 @@ gantt.setStatusDate(nextStatusDate); // moves the line. null removes it
 - The colors are `--fs-gantt-actual` and `--fs-gantt-status`, and `--fs-gantt-status-width` is the width of the line. The outputs draw both.
 - `progressLine: true` also draws the progress line. It runs down the status date, and in the row of each task it goes out to where the work has reached: back to the left for a task that is behind, on to the right for one that is ahead (mirrored right to left). It reads `fields.progress`, or the actual dates of a task with no progress. A task that is due to start and has not is behind from its start. A finished task that was due, a task not due yet, a summary, and an inactive task leave the line straight. The color is `--fs-gantt-progress-line`, and every output draws the same line.
 
+## Versions of a plan
+
+A version is the list of your own records as they were, as plain data. Keep it where you like: the library stores none. Four functions read one.
+
+```ts
+import { createGantt, planRestore, planSpans, planTable } from 'flowact/gantt';
+import { createGrid } from 'flowact/grid';
+
+const plan = { fields, getId: (r) => r.id, calendar, calendars, resources }; // once, for all four
+const kept = JSON.parse(saved);                                              // records, as they were
+const now = store.ids().map((id) => store.get(id));
+
+const { source, query, columns } = planTable(kept, now, plan);
+createGrid(container, { source, query, columns, checkboxSelection: true });  // what changed since
+
+const result = planRestore(store, kept, { ...plan, ids: ['glass'] });        // one task back; without ids all
+status.textContent = result.text;                                            // 'Put back 1 task, 2 other tasks moved'
+```
+
+Give them the `fields`, `calendar`, `calendars`, `inheritCalendar`, `resources`, `zone`, and `locale` of the Gantt, and the `getId` of the store. `columns` adds values of your own to compare, such as a cost, as columns with an `id`, a `header`, a `value`, and a `format`.
+
+### What changed
+
+`planDiff(before, after, plan)` returns one `PlanChange` for each task that differs, in the order of `after`, with the removed tasks where they were.
+
+| `kind` | Means | Holds |
+|---|---|---|
+| `'added'`, `'removed'` | Only one version has the task | `after` or `before`, its record |
+| `'moved'` | It starts or ends at another time | Both records, its dates in `from` and `to`, and what else differs in `fields` |
+| `'changed'` | Its dates are the same and something else is not | Both records, and `fields` |
+
+- Each entry of `fields` names a mapped field, or the `id` of a column of yours, with the values `before` and `after`. An entry with no `before` is new, and one with no `after` is gone.
+- Every link and every resource that differs is an entry of its own: `{ field: 'predecessors', before: { source: 'frames' } }` is a link that was taken away.
+- A missing value is the same as the value it stands for, and as `undefined`, so a version read back from JSON equals the plan it was kept from. Baselines, fields nobody mapped, and the order of the tasks are not compared.
+- `planTable(before, after, plan)` has the same list in `changes`, and its `rows`, `source`, `query`, and `columns` put it in a [`flowact/grid`](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md): a row for each task, over a row for each value, in words. Every row says its `task`, so a selection of rows is a selection of tasks. The table is made once. Make another for another version or after an edit.
+- To go from a row to its bar, call `gantt.focusBar(record.task)` in the grid's `onOpen`, and `event.preventDefault()` so that the row stays as open as it is.
+
+### A version under the bars
+
+`planSpans(version, plan)` gives the dates of every task of a version, which the Gantt draws as a [baseline](#several-baselines). The name of the version is then in the name of every bar. A task that is gone has no row to draw it on, so the table is where to read it.
+
+```ts
+const spans = planSpans(kept, plan);
+const gantt = createGantt(container, {
+  ...options,
+  fields: { ...fields, baselines: (r) => (spans.has(r.id) ? [{ key: 'agreed', ...spans.get(r.id) }] : []) },
+  baselines: [{ key: 'agreed', name: 'As agreed' }],
+});
+```
+
+Give each version a `key` of its own: `setBaselines` with the same list draws nothing again. For a look that needs no mapping, `gantt.setAlternative(spans)` takes the dates as they are.
+
+### Putting a version back
+
+`planRestore(store, version, options)` writes the records of the version in one transaction, which is one undo step. With `ids` it writes only those tasks: a task that is gone comes back to its place, and one that the version does not have is removed.
+
+**An `autoSchedule` on the store schedules the result as it does any edit.** So the tasks that wait for a restored one move, and a restored task that waits for one that now ends later starts later than it did. What is not as it was in the version is in `left`, each with its reason and a `text` to show:
+
+| `kind` | What happened |
+|---|---|
+| `'link'` | The task the link came from is gone. The link is left out. |
+| `'assignment'` | The resource is not in `resources`. The assignment is left out. |
+| `'parent'` | The summary task is gone. The task has none. |
+| `'loop'` | The summary task is now a subtask of this one. The task keeps the one it has. |
+| `'children'` | The version does not have the task, but it has subtasks that stay. It stays too. |
+| `'locked'` | `readOnly` locks the task. |
+| `'schedule'` | The automatic schedule gave it other values, named in `fields`. |
+
+- `restored` are the tasks it wrote, added, or removed, and `moved` the other tasks that changed with them. `text` says it in one sentence, for a live region.
+- `ok: false` means that nothing was written. `refusal` and `text` say why: a cycle or a broken constraint the schedule refuses, an overlap `refuseOverlap` refuses, or a task a `readOnly` function locks that the schedule would move.
+- A record goes back whole. An app that keeps more in it than the plan takes that from the record as it is: `merge: (kept, now) => ({ ...kept, comments: now.comments })`.
+- A task that comes back stands where it was. The order of the other tasks is not put back.
+
+The words are in `DEFAULT_PLAN_MESSAGES` (`PlanMessages`), and the `gantt` set of a [language pack](https://github.com/flowaction/flowact/blob/main/packages/locales/README.md) has them: give it as `messages`. A Gantt that does not import these functions does not bundle them or their words.
+
 ## What-if
 
 `alternative` (`ReadonlyMap<Id, { start, end }>`) is an alternative schedule to view over the current one. It is not written to the store and has no storage format. The value shape is the same as `Preview.tasks` and `AutoScheduler.planLevel(request).tasks` in `flowact/scheduling`, so pass those results as is.
@@ -499,6 +578,178 @@ const columns = [...taskColumns, assignmentColumn(fields, resources)];
 ```ts
 const columns = [...taskColumns, assignmentListColumn(fields, resources, { messages })];
 ```
+
+## Planned hours over time
+
+`workGrid` shows the hours each person is planned for on each task, by day, week, or month, and takes typed ones. It gives a [`flowact/grid`](https://github.com/flowaction/flowact/blob/main/packages/grid/README.md) its rows and columns, so keys, paste, fill, undo, and the wrappers are the grid's.
+
+```ts
+import { workGrid } from 'flowact/gantt';
+import { createGrid } from 'flowact/grid';
+
+const plan = workGrid({ store, fields, calendar, calendars, resources, scheduler });
+const grid = createGrid(container, {
+  source: plan.source,
+  query: plan.query,
+  columns: plan.columns({ unit: 'week', from, to }),
+  cellSelection: true,
+});
+grid.setColumns(plan.columns({ unit: 'day', from, to })); // another unit, or other dates
+```
+
+Give it the `store`, `fields`, `calendar`, `calendars`, `inheritCalendar`, `resources`, `readOnly`, and `scheduler` of the Gantt. It writes the assignments of the task and nothing of its own, so a Gantt with its load, a Scheduler by person, and this grid on one store agree after every edit.
+
+- A row for each task, with a row under it for each person. The task's cell is the sum of its people, and a summary's the sum of its tasks.
+- A cell is empty where the task does not work, and `0` where it works with no hours planned. Hours are typed as `4`, `4.5`, `4,5`, `4h 30m`, or `1d`. Anything else is refused in the cell.
+- An exclamation mark and its text name a period in which the person is booked past the capacity, over all tasks.
+- One edit, paste, or fill is one transaction and one undo step, and runs the schedule once. When the paste holds a task's row and the rows of its people, the later ones in the paste stand.
+
+### Typed hours and the automatic schedule
+
+**Typed hours win over the spread, and the schedule wins over the dates.** The schedule never changes hours someone typed in a cell. It decides when the task starts, and the hours follow the task when it moves.
+
+| Typed | What happens |
+|---|---|
+| A cell of a person | That period holds those hours. The other periods stay. Inside a week or month the hours keep the shape they had, or are even where there were none. |
+| A cell of a task | Its people share the hours in the proportion they have there, or by their units where they have none. |
+| A total | Its days share the hours in the proportion they have, or evenly where they have none. |
+| A cell after the end | The task gets longer, up to the end of that period's work. Everyone has `0` in between, and the successors move. |
+| A cell before the start | Takes nothing. The start belongs to the schedule: move the task, or change its links or constraint. |
+| `0`, or a cleared cell | No hours in that period. |
+
+What `fields.fixed` says of the task still holds:
+
+- **No value, or `'duration'`:** the length stands when hours are taken away. With `'duration'` no cell after the end takes hours.
+- **`'units'` or `'work'`:** the task ends where its last hours do, so a `0` in its last days makes it shorter.
+- `fields.work`, where mapped, is the sum of the cells after every edit. On a `'work'` task too: typed hours are a new amount of work.
+
+A split task, a finished task, and an assignment with a length of its own take hours inside their time only. An edit that the schedule refuses, or that would move a task locked by a `readOnly` function, writes none of its cells, and the grid says why.
+
+Saving the store saves the hours: they are in `phases` and `units` of each [`Assignment`](https://github.com/flowaction/flowact/blob/main/packages/scheduling/README.md), as plain data.
+
+## Totals under the chart
+
+`totals: ganttTotals(rows)` puts rows under the chart with one value per cell of the time scale: how many people work on each day, how many hours each week takes. The rows stay in view while the chart scrolls. Without the option the code stays out of the bundle.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttTotals } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const calendar = new WorkCalendar({ week: [[], day, day, day, day, day, []] });
+const at = (d: number, hour: number) => minuteFromCivil({ year: 2027, month: 3, day: d, hour });
+const tasks = [
+  { id: 'floor', name: 'Floor', start: at(1, 8), end: at(3, 17), people: 2 },
+  { id: 'walls', name: 'Walls', start: at(3, 8), end: at(4, 17), people: 3 },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', start: 'start', end: 'end' },
+  calendar,
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  totals: ganttTotals([
+    {
+      label: 'People',
+      value: (list) => list.reduce((sum, task) => sum + task.people, 0),
+      // Four people on a working day, and nothing to reach on the others.
+      need: ({ start, end }) => (calendar.workBetween(start, end) > 0 ? 4 : null),
+    },
+  ]),
+});
+```
+
+- `value(records, { start, end })` gets the tasks and milestones with a bar in the period, in the order of the store. Summaries and inactive tasks are left out, and a split task counts only where it has a segment. It returns a number, a text, or null for an empty cell. Numbers follow `locale`, and `format` writes them another way.
+- `need` is what a period needs. The cell then shows `3/4`. A number below it is a shortage: bold, striped, and underlined on the screen, and `People, 2027-03-02: 2 of 4, 2 short` for a screen reader.
+- The periods are the cells of the last row of the scale, so a zoom changes days to weeks or months. A value is counted again when a record, a filter, or the zoom changes. For a value that depends on something else, call `gantt.update()`.
+- The filters of the table apply, those in a collapsed branch still count, and `ganttTotals(rows, { all: true })` counts every task whatever the filters hide.
+- For a screen reader the rows are the last rows of the table. ArrowDown goes from the last row of the table to the label of the first one, and from the last bar to the period the bar starts in. From there the arrow keys go between the periods and the rows, Home goes to the label, End to the last period, and ArrowUp goes back. They add no Tab stop.
+- `ganttScene` draws the rows at the end of the picture, and a PDF or a print repeats them on every page (`repeat.bottom`). `ganttTotalsSheet(gantt)` gives a sheet with one line per period, to put beside the one of the tasks: `toXlsx({ sheets: [ganttSheet(gantt), ganttTotalsSheet(gantt)] })`.
+- The texts are `DEFAULT_TOTAL_MESSAGES`. Give others in `messages`; the language packs have them.
+
+## Overview strip
+
+`overview: ganttOverview()` puts a strip over the chart with the whole plan in it. A box is around the part on the screen, so a planner sees where that is in a long plan. Moving the box scrolls the chart, and resizing it zooms. Without the option the code stays out of the bundle.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttOverview } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const at = (month: number, d: number, hour: number) => minuteFromCivil({ year: 2027, month, day: d, hour });
+const tasks = [
+  { id: 'design', name: 'Design', kind: 'task', start: at(1, 4, 8), end: at(2, 26, 17) },
+  { id: 'permit', name: 'Permit', kind: 'milestone', start: at(3, 1, 8), end: at(3, 1, 8) },
+  { id: 'build', name: 'Build', kind: 'task', start: at(3, 1, 8), end: at(9, 30, 17) },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', kind: (task) => task.kind as 'task' | 'milestone', start: 'start', end: 'end' },
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  overview: ganttOverview({
+    marks: (task) => task.kind === 'milestone',
+    bars: (list) => list.length,
+  }),
+});
+```
+
+- `marks(record)` picks what is marked at its dates: true for the color of a milestone, or a CSS color. `bars(records, { start, end })` gives the height of one bar per period, from the tasks with a bar in it. The strip takes days, weeks, months, or years, whichever it has room for. Both follow the filters of the table. Without them the strip shows the periods and today.
+- `height` is the height of the strip in px, 48 by default. The color of the box is `--fs-gantt-overview`, else `--fs-primary`.
+- The strip covers the dates of the plan, inside `timeRange`.
+- Drag the box to move it, or one of its ends to resize it. A press beside the box centers it there, and two buttons zoom in and out, so nothing needs a drag.
+- The box is a slider named `Shown range`, with the days on the screen as its value. Its keys are those of the zoom slider of `flowact/chart`:
+
+| Key on the box | Action |
+|---|---|
+| ArrowLeft, ArrowRight | Moves it by a tenth of its width |
+| PageUp, PageDown | Moves it by its width, later or earlier |
+| Home, End | Goes to the start or the end of the plan |
+| `+`, `-` | Zooms in or out around the middle |
+| `0` | Shows the whole plan |
+
+- A resize gives the zoom level a density of its own, as `gantt.fit` does, and `onZoomChange` reports a level it lands on.
+- `gantt.update()` draws the strip again when `marks` or `bars` depend on something else than the store. The texts are `DEFAULT_OVERVIEW_MESSAGES`, and the language packs have them. The strip is for the screen and is in no output.
+
+## Bars out of view
+
+`barJumps: ganttBarJumps` gives each row whose bar is out of view a button at the edge of the timeline that the bar is past. A press goes to the bar and gives it the focus. `stickyContent: true` keeps what `barContent` draws in the part of a long bar that is in view.
+
+```ts
+import { createStore } from 'flowact/data';
+import { createGantt, ganttBarJumps } from 'flowact/gantt';
+import { minuteFromCivil, WorkCalendar } from 'flowact/scheduling';
+
+const day = [[8 * 60, 17 * 60]] as const;
+const at = (month: number, d: number, hour: number) => minuteFromCivil({ year: 2027, month, day: d, hour });
+const tasks = [
+  { id: 'design', name: 'Design', start: at(1, 4, 8), end: at(2, 26, 17) },
+  { id: 'build', name: 'Build', start: at(3, 1, 8), end: at(9, 30, 17) },
+];
+
+createGantt(document.querySelector<HTMLElement>('#app')!, {
+  store: createStore<(typeof tasks)[number]>({ getId: (task) => task.id, records: tasks }),
+  fields: { name: 'name', start: 'start', end: 'end' },
+  calendar: new WorkCalendar({ week: [[], day, day, day, day, day, []] }),
+  columns: [{ id: 'name', header: 'Task', value: (task) => task.name }],
+  barJumps: ganttBarJumps,
+  stickyContent: true,
+  barContent: (el) => ({
+    update: ({ record }) => {
+      el.textContent = record.name;
+    },
+    destroy: () => {},
+  }),
+});
+```
+
+- Alt+G does the same for the row with the focus, in the table or on a bar. The focus stays where it is, and the bar's name and dates are announced. The buttons are no Tab stops, so a long plan does not fill the Tab order.
+- A button is named after the task and its first day. The texts are `DEFAULT_JUMP_MESSAGES`, and the language packs have them. Without `barJumps` the code stays out of the bundle.
+- A task whose dates are outside `timeRange` has no button, since no scroll gets to its bar.
+- With `stickyContent` the content is as wide as what is in it, up to the bar. Where less of the bar is in view than that, the content ends with the bar. A milestone is not changed.
 
 ## WBS numbers
 
@@ -899,7 +1150,50 @@ gantt.openEditor('task-1'); // also reaches a task with no dates and no bar
 - Opening. F2 on a bar, a double click (two taps on a finger) on one, or `openEditor(id)`. With `fields.segments` a double click splits the task, so F2 is the way in. The double click calls `onOpen` first, and `preventDefault()` keeps the dialog shut. A locked task opens none, and F2 says why.
 - Fields. Name, dates, length, progress, constraint, the second constraint when `fields.secondConstraint` maps it, and the predecessors when `columns` holds a `predecessorColumn`. Only fields that `fields` maps to something it can write are shown. A summary shows no dates, length or progress, as those come from its children.
 - Saving. The same path as a drag, so one transaction and one undo step cover the task and everything the scheduler moved with it. Only what was typed is written, and an emptied field is removed from the record. A refusal keeps the dialog open and shows the reason. The dialog does not clear a date; the grid's date cell does.
-- Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message.
+- Your own factory. `(el, { record, bar }) => ({ read, destroy })`. `read()` returns a patch: a missing key is unchanged, a key given as `undefined` is cleared, and a throw refuses the save with its message. An optional `related()` names other records the save changes, in the same transaction.
+
+### A dialog in sections
+
+`taskSections` is an `editor` whose dialog changes everything about a task: its dates, who works on it, its links both ways, and its calendar.
+
+```ts
+import { assignmentSection, calendarSection, createGantt, generalSection, linkSection, taskSections } from 'flowact/gantt';
+
+const gantt = createGantt(container, {
+  ...options,
+  editor: taskSections([generalSection, assignmentSection, linkSection, calendarSection]),
+});
+```
+
+- The list is the dialog. Leave a section out, or put your own between them. The first is open and the others open on their titles, where a few words say what each holds. A section shows only where `fields` maps something it can write and the task has a use for it: a milestone has no assignments.
+- `generalSection` has the fields of `taskEditor`: name, dates, length, and progress.
+- `assignmentSection` needs `resources` and `fields.assignments`. Each person has units (`50` and `50%` are the same) and work. Typed units change the work and typed work changes the units. On a task with a `fields.fixed` value, the save is the edit of units or work that the schedule answers with the third value, and the section also shows the total work where `fields.work` maps it. A change of both the length and the units is two of the three, so it gives the work.
+- `linkSection` needs `fields.predecessors`. It lists the links into the task and out of it, each with its type and lag. A task is picked by its name, with its id where two tasks share one. A link out is written on the successor, in the same save.
+- `calendarSection` has the task's calendar, where `fields.calendar` and `calendars` give a choice, and its constraints.
+- **Before the save**, a line in the section that changed says what the schedule would do: the new dates, the tasks that would move, the project finish, and the tasks whose links change. It says a refusal the same way. It needs the `scheduler`, and a screen reader hears it.
+- **At the save**, what is refused is said at its field, which takes the focus: units that do not read, an unknown task, a repeated link, a dependency cycle. Nothing is written until all of it holds. One save runs the schedule once and is one undo step, the successors' links included.
+- A locked successor shows its link and cannot change it. A save that would move a locked task is refused with the name of that task.
+
+Your own section fills an element and answers what it holds:
+
+```ts
+import { TaskFieldError, type TaskSection } from 'flowact/gantt';
+
+const noteSection: TaskSection<Task> = (el, { record }) => {
+  const note = el.appendChild(document.createElement('textarea'));
+  note.setAttribute('aria-label', 'Note');
+  note.value = record.note ?? '';
+  return {
+    title: 'Note',
+    write(task) {
+      if (note.value.length > 500) throw new TaskFieldError('Keep the note under 500 letters', note);
+      return note.value === (record.note ?? '') ? task : { ...task, note: note.value };
+    },
+  };
+};
+```
+
+`write` runs at every pause in the typing and at the save, so it changes nothing but the record it answers. Answer the record itself when nothing changed, and `null` in place of a section to leave it out for this task.
 
 ## Collapsed rows
 
@@ -1013,7 +1307,10 @@ At 10,000 tasks, one `autoSchedule` preview can take about 32ms, and longer on a
 | Grid to bar | | ArrowRight in the last column of a row (ArrowLeft in RTL) |
 | Between bars | | ArrowUp, ArrowDown. Goes to the bar of the neighboring row, scrolling if needed |
 | Bar to grid | | ArrowLeft (ArrowRight in RTL). The last column of the same row |
+| Totals, with `totals` | Click a cell | ArrowDown on the last row or the last bar (Totals under the chart section) |
 | Zoom | Ctrl+wheel (touchpad pinch). Pins the time under the pointer | On the timeline (a bar or the timeline pane), `+` or `=` zooms in and `-` zooms out. Pins the start of the focused bar if any (the segment start if a split task segment has focus), else the timeline center time. The live region gets `messages.zoom` (default `Zoom level week`). Ignored during keyboard edit mode, and passed to browser zoom with Ctrl, Cmd, or Alt. Keys in the grid pane are handled by the grid (including characters inside cell editors) |
+| Move and zoom in the whole plan, with `overview` | Drag the box of the strip or its ends, press beside it, or press the two buttons | The keys of the box (Overview strip section) |
+| Go to a bar out of view, with `barJumps` | The button at the edge of its row | Alt+G in the table or on a bar |
 | Pane width | Drag the splitter | ArrowLeft, ArrowRight on the splitter (16px, the splitter moves toward the pressed side), Home, End |
 
 - Bars are `role="button"`, named with the task name, start, end, duration, baseline (`baseline 2026-11-18 08:00 to 2026-11-24 17:00` when both `baselineStart` and `baselineEnd` exist), deadline, whether it is inactive (`inactive`) or manual (`manual`), and whether the task is critical. If the end is after the deadline, `late` is added to the name and a strip (`data-late`) appears below the bar. The deadline is drawn as a vertical line in that row. It is display only and does not change scheduling (the engine has no deadline concept. To constrain the schedule, use an `FNLT` constraint). Times are `YYYY-MM-DD HH:mm`, and durations are `2d 4h` based on 480 working minutes a day. A milestone has one time. `aria-describedby` reads the predecessor and successor tasks with link type and lag.

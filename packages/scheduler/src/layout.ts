@@ -36,6 +36,12 @@ export function calendarCell(unit: 'month' | 'year', t: WallTime, calendarSystem
   return { from: bucketStart(unit, t, o), to: bucketEnd(unit, t, o) };
 }
 
+/** `weeks`; RangeError unless it is a whole number from 1. */
+export function checkedWeeks(weeks: number): number {
+  if (!Number.isInteger(weeks) || weeks < 1) throw new RangeError(`the weeks of a month view must be a whole number from 1: ${weeks}`);
+  return weeks;
+}
+
 /** `hours` as ms after midnight; RangeError unless whole hours with `0 <= from < to <= 24`. */
 export function shownHours(hours: TimeGridOptions['hours'] = { from: 0, to: 24 }): readonly [number, number] {
   const { from, to } = hours;
@@ -336,6 +342,8 @@ export type MonthGridOptions = {
       readonly date: WallTime;
       /** An `Intl` calendar id such as `persian`. Default Gregorian. */
       readonly calendarSystem?: string;
+      /** This many weeks from the one holding `date`, in place of the weeks of its month. */
+      readonly weeks?: number;
     }
 );
 
@@ -349,15 +357,16 @@ export interface MonthWeek {
 }
 
 /**
- * Month view layout: whole weeks from the one holding the month's first day to the one holding its last day. Each
+ * Month view layout: whole weeks from the one holding the month's first day to the one holding its last day, or `weeks` of them. Each
  * occurrence becomes one segment per week it touches, packed into lanes within the week.
  */
 export function monthGrid(occs: readonly Occurrence[], options: MonthGridOptions): MonthWeek[] {
+  const weeks = 'date' in options ? options.weeks : undefined;
   const m = 'date' in options ? calendarCell('month', options.date, options.calendarSystem) : { from: new Date(0).setUTCFullYear(options.year, options.month - 1, 1), to: new Date(0).setUTCFullYear(options.year, options.month, 1) };
-  const first = m.from / DAY;
+  const first = weeks === undefined || !('date' in options) ? m.from : options.date;
   const last = m.to / DAY - 1;
-  const gridStart = Math.floor(startOfWeek((first * DAY) as WallTime, options.weekStart) / DAY);
-  const count = Math.ceil((last - gridStart + 1) / 7);
+  const gridStart = Math.floor(startOfWeek(first as WallTime, options.weekStart) / DAY);
+  const count = weeks === undefined ? Math.ceil((last - gridStart + 1) / 7) : checkedWeeks(weeks);
   const byWeek: Occurrence[][] = Array.from({ length: count }, () => []);
   for (const o of occs) {
     const [a, b] = days(o);

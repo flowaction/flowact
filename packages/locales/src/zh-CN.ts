@@ -358,6 +358,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '完成-开始', SS: '开始-开始', FF: '完成-完成', SF: '开始-完成' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join('、')}${names.length > 3 ? ` 等 ${names.length} 项` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -520,6 +522,67 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '第二个限制日期',
   constraintName: (type) => constraintText(type, '指定日期'),
   editSaved: (name, n) => `已保存“${name}”${others(n)}`,
+  generalSection: '常规',
+  assignmentSection: '分配',
+  linkSection: '依赖关系',
+  calendarSection: '日历和限制条件',
+  unitsField: '单位 (%)',
+  workField: '工时',
+  totalWork: '总工时',
+  taskField: '任务',
+  linkTypeField: '类型',
+  lagField: '延隔时间',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '后续任务',
+  addAssignment: '添加资源',
+  addPredecessor: '添加前置任务',
+  addSuccessor: '添加后续任务',
+  removeRow: (name) => `移除“${name}”`,
+  calendarField: '日历',
+  ownCalendarNone: '默认日历',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `保存后开始时间为 ${dates.start}，完成时间为 ${dates.end}。`, moves.length > 0 && `将移动 ${someOf(moves)}。`, finish && `项目完成时间从 ${finish.before} 变为 ${finish.after}。`, writes.length > 0 && `将更改 ${someOf(writes)} 的链接。`].filter(Boolean).join(''),
+  notHours: (text) => `“${text}”不是有效的小时数，正确示例：“4”或“4小时 30分钟”`,
+  planChange: (kind) => ({ added: '已添加', removed: '已移除', moved: '已移动', changed: '已更改' })[kind],
+  planColumn: (column) => ({ change: '更改', before: '之前', after: '之后' })[column],
+  planField: (field) =>
+    ({ name: '名称', kind: '类型', parent: '摘要任务', dates: '日期', duration: '工期', segments: '分段', progress: '进度', constraint: '限制条件', secondConstraint: '第二个限制条件', calendar: '日历', deadline: '截止日期', manual: '手动排程', active: '启用', actualStart: '实际开始', actualEnd: '实际完成', remaining: '剩余工时', work: '工时', fixed: '固定值', projectKey: '项目', predecessors: '前置任务', assignments: '资源' })[field],
+  planFlag: (on) => (on ? '是' : '否'),
+  planRestored: (count, moved, left) => `${count ? `已恢复 ${count} 个任务` : '未恢复任何内容'}${others(moved)}${left ? `，${left} 项无法恢复` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `“${task}”：“${other}”已不存在，未恢复链接`,
+      assignment: `“${task}”：“${other}”已不存在，未恢复分配`,
+      parent: `“${task}”：“${other}”已不存在，因此没有摘要任务`,
+      loop: `“${task}”：“${other}”是其子任务，未移入其中`,
+      children: `“${task}”：仍有子任务保留，未移除`,
+      locked: `“${task}”为只读`,
+      schedule: `“${task}”：自动排程得出了其他值：${fields?.join('、')}`,
+    })[kind],
+  levelReason: (reason, task) =>
+    `${task}：${{
+      started: '已开始',
+      pinned: '日期已固定',
+      split: '已拆分',
+      early: '开始时间早于平衡的时间范围',
+      capacity: '在平衡的时间范围内任何位置都超出可用量',
+      slack: '没有足够的时差移到空闲位置',
+      schedule: '移到空闲位置会违反限制',
+      range: '在平衡的时间范围内没有空闲位置',
+      pushed: '现在的结束时间晚于平衡的时间范围',
+    }[reason]}`,
+  totals: '合计',
+  total: (t) => `${t.label}，${t.from}${t.to ? ` 至 ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 需要 ${t.need}` : ''}${t.short ? `，缺 ${t.short}` : ''}`,
+  totalFrom: '开始',
+  totalTo: '结束',
+  totalNeed: (label) => `${label}（需要）`,
+  shownRange: '显示范围',
+  shown: (from, to) => `${from} 至 ${to}`,
+  zoomIn: '放大',
+  zoomOut: '缩小',
+  jumpTo: (name, from) => `转到 ${name}，${from}`,
+  jumped: (name, from, to) => `${name}，${from} 至 ${to}，已显示`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
@@ -527,6 +590,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '日',
   week: '周',
   'week-agenda': '周列表',
+  'month-list': '月列表',
   'day-timeline': '日时间线',
   month: '月',
   year: '年',
@@ -546,7 +610,7 @@ const step = (word: '上' | '下', view: View, days: number): string => {
   const side = word === '上' ? '前' : '后';
   if (view === 'agenda') return `${side} ${days} 天`;
   if (view === 'resource-two-weeks') return `${side} 2 周`;
-  return `${word}${view === 'units' || view.endsWith('day') ? '一天' : view === 'grid' || view.endsWith('month') ? '个月' : view === 'year' ? '一年' : view.endsWith('period') ? '一时段' : '一周'}`;
+  return `${word}${view === 'units' || view.endsWith('day') ? '一天' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '个月' : view === 'year' ? '一年' : view.endsWith('period') ? '一时段' : '一周'}`;
 };
 const nth = (n: number): string => (n === -1 ? '最后一个' : n < 0 ? `倒数第 ${-n} 个` : `第 ${n} 个`);
 const SHIFT = '，同时按住 Shift 键可更改结束时间';
@@ -565,6 +629,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => step('上', view, days),
   next: (view, days) => step('下', view, days),
+  weeks: (count, part) => (part === 'previous' ? `上 ${count} 周` : part === 'next' ? `下 ${count} 周` : `${count} 周`),
+  weeksEdge: (side, count, title, when) => `已到 ${count} 周视图的${side === 'start' ? '开头' : '末尾'}。${title}，${when}`,
   viewShown: (view, title) => `${VIEWS[view]}视图，${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `在日程上按 Escape 键转到其时间段，在时间段上${arrows}${create ? '，按 Enter 键新建日程' : ''}，按 E 键或 Shift+E 键转到下一个或上一个日程。`;
@@ -602,6 +668,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `另外 ${count} 个日程，${when}`,
   moreOnDay: (count, day) => `${day}另外 ${count} 个日程`,
   yearDay: (day, count) => `${day}，${count} 个日程`,
+  monthListKeys: '方向键选择日期，Home 和 End 选择该周的第一天和最后一天，Page Up 和 Page Down 选择其他月份的同一天。Enter 转到当天的日程，Esc 返回。',
+  noEvents: '没有日程',
   until: (when) => `至 ${when}`,
   continues: (day, before, after) => `${day}部分，${before && after ? '从前一天延续并持续到后一天' : before ? '从前一天延续' : '持续到后一天'}`,
   ends: (day) => `${day}结束`,

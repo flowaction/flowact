@@ -129,6 +129,10 @@ export declare class Gantt<R = unknown, U = unknown> implements AfterViewInit, O
     defaultDuration?: number | undefined;
     create?: GanttOptions<R, U>['create'];
     editor?: GanttOptions<R, U>['editor'];
+    barJumps?: GanttOptions<R, U>['barJumps'];
+    stickyContent?: boolean | undefined;
+    overview?: GanttOptions<R, U>['overview'];
+    totals?: GanttOptions<R, U>['totals'];
     clipboard?: GanttOptions<R, U>['clipboard'];
     createCopy?: GanttOptions<R, U>['createCopy'];
     connection?: GanttOptions<R, U>['connection'];
@@ -554,7 +558,10 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     maxLanes?: number | undefined;
     maxAllDayLanes?: number | undefined;
     agendaDays?: number | undefined;
+    monthWeeks?: number | undefined;
+    turnAtEdge?: SchedulerOptions<R, U>['turnAtEdge'];
     gridView?: SchedulerOptions<R, U>['gridView'];
+    monthList?: SchedulerOptions<R, U>['monthList'];
     links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];

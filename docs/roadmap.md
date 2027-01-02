@@ -11,10 +11,11 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **Deeper task editing in the Gantt.** One dialog for the people, the links, and the calendar of a task, and hours per person over time.
-- **Long plans in the Gantt.** Totals under the time axis, a small picture of the whole span to move in, two versions of a plan compared, and the reason for each overload that leveling leaves.
-- **Month on a phone.** Months of several weeks, and a small month with the list of a day under it.
-- **Grid: what stands out.** Conditional formatting a user sets up, and the top members of a pivot.
+- **Grid: what stands out.** Conditional formatting a user sets up, the top members of a pivot, and pivot columns that fold.
+- **Blocks and tools.** Blocks installed into your code with one command, design tokens for design tools, and functions an assistant of your own can call to sort, filter, and edit a view. The package itself sends nothing.
+- **Documents.** Examples that show a PDF, take a signature, draw a QR code, and read a phone number.
+- **A month that goes on.** A calendar that scrolls from month to month.
+- **Columns and imports.** A panel to show, order, and pin columns, and a screen that brings in an Excel or CSV file and shows its errors before anything is saved.
 
 ## Have a say
 

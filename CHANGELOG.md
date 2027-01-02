@@ -2,6 +2,22 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.4.0 (2027-01-01)
+
+- [`flowact/gantt`](packages/gantt/README.md#versions-of-a-plan): `planDiff` and `planTable` compare two versions of a plan, as data and as rows of a Grid: added, removed, and moved tasks, and every other value, link, and resource that differs. `planSpans` draws a version under the bars, and `planRestore` puts all of one or chosen tasks back, in one undo step and through the automatic schedule, and says what it could not put back and why. The language packs have their words.
+- [`flowact/scheduling`](packages/scheduling/README.md#why-an-overload-is-left): with `explain: explainLevel`, leveling says which overloads are left and why each task stays: it has started, has a fixed date, has too little slack, needs more than there is, and so on. `withinSlack: true` levels without moving the finish of the project.
+- [`flowact/scheduling`](packages/scheduling/README.md#who-could-take-a-task-over): `suggestAssignees` lists who could take over a task of someone with too much, in order, with the dates and the load each would give. The app says who can do it and who comes first.
+- [`flowact/gantt`](packages/gantt/README.md#a-dialog-in-sections): `editor: taskSections([...])` is a task dialog with sections for assignments, links both ways, and the calendar and constraints. It says what a save would move before the save, and a refusal at its field. A page leaves sections out and adds its own. The language packs have its words.
+- [`flowact/gantt`](packages/gantt/README.md#planned-hours-over-time): `workGrid` gives a Grid the planned hours of every person on every task, by day, week, or month. Typed, pasted, and filled hours, and a total spread over its days, keep the work, the end of the task, the resource load, and the schedule in step.
+- [`flowact/gantt`](packages/gantt/README.md#task-detail-editor): an editor of your own can change other records in its save, with `related()`.
+- [`flowact/gantt`](packages/gantt/README.md#totals-under-the-chart): `totals: ganttTotals(rows)` shows a value per day, week, or month under the chart, such as the people at work, and marks a shortage. The rows follow the zoom and the filters, take the arrow keys as the last rows of the table, and are in the picture, on every page of a PDF or a print, and with `ganttTotalsSheet` in Excel. In all four wrappers and the language packs.
+- [`flowact/gantt`](packages/gantt/README.md#overview-strip): `overview: ganttOverview()` puts the whole plan small over the chart, with a box around the part on the screen that a drag, a press, keys, and two buttons move and resize. It marks the tasks the app picks and draws bars from a function. In all four wrappers and the language packs.
+- [`flowact/gantt`](packages/gantt/README.md#bars-out-of-view): `barJumps: ganttBarJumps` gives a row whose bar is out of view a button that goes to it, with Alt+G for the row with the focus. `stickyContent` keeps the content of a long bar in view. In all four wrappers and the language packs.
+- [`flowact/export`](packages/export/README.md): `repeat.bottom` of a `Scene` is a band every page shows under its rows.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-number-of-weeks): `monthWeeks` makes the month view any number of weeks, such as two or six. Previous and next go as many weeks, and the title, the exports, and the loaded range are those weeks.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-drag-over-the-edge): with `turnAtEdge`, an event held at the edge of the month view goes on to the next or previous range while the drag goes on, by mouse, finger, or keys. Escape brings everything back.
+- [`flowact/scheduler`](packages/scheduler/README.md#a-month-for-a-phone): `monthList: schedulerMonthList()` adds a month for a phone, whose days show dots, a count, or a shade, over the events of the chosen day. With `narrow` it shows only where there is little room. In all four wrappers, and the language packs have the words.
+
 ## 1.3.0 (2027-01-01)
 
 - [`flowact/graph`](packages/graph/README.md#putting-a-node-into-an-edge): `insert: graphInsert` puts a node into the middle of an edge, by a button on the edge or with `N`, in one undo step. The edge keeps its values and a second one goes on from the new node.

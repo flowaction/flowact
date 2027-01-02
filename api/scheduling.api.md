@@ -13,6 +13,33 @@ export type Actual = {
     readonly remaining?: number;
 };
 
+export interface Assignee {
+    readonly resource: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly over: number;
+    readonly free: number;
+    readonly moved: readonly Id[];
+}
+
+export interface AssigneeRequest<R, U> {
+    readonly store: Store<R>;
+    readonly fields: TaskFieldMap<R>;
+    readonly scheduler: AutoScheduler<R>;
+    readonly resources: ResourceSource<U>;
+    readonly calendar: WorkCalendar;
+    readonly calendars?: ReadonlyMap<string, WorkCalendar>;
+    readonly zone?: string;
+    readonly task: Id;
+    readonly from: Id;
+    readonly periods: readonly {
+        readonly start: Minute;
+        readonly end: Minute;
+    }[];
+    readonly eligible?: (resource: U, task: R) => boolean;
+    readonly score?: (assignee: Assignee, resource: U, task: R) => number;
+}
+
 export type Assignment = TaskAssignment | LengthAssignment | DatesAssignment;
 
 export interface AssignmentBase {
@@ -194,14 +221,30 @@ export interface LengthAssignment extends AssignmentBase {
     readonly end?: never;
 }
 
-export type LevelPlan = {
+export interface LevelLeft {
+    readonly overloads: readonly LevelOverload[];
+    readonly reasons: ReadonlyMap<Id, LevelReason>;
+}
+
+export interface LevelOverload {
+    readonly resource: Id;
+    readonly start: Minute;
+    readonly end: Minute;
+    readonly load: number;
+    readonly available: number;
+    readonly tasks: readonly Id[];
+}
+
+export type LevelPlan = ({
     readonly ok: true;
     readonly tasks: ReadonlyMap<Id, Span>;
     readonly unresolved: readonly Id[];
-} | {
+} & Partial<LevelLeft>) | {
     readonly ok: false;
     readonly refusal: LevelRefusal;
 };
+
+export type LevelReason = 'started' | 'pinned' | 'split' | 'early' | 'capacity' | 'slack' | 'schedule' | 'range' | 'pushed';
 
 export type LevelRefusal = {
     readonly kind: 'partial-data';
@@ -225,16 +268,22 @@ export interface LevelRequest<R> {
     readonly connection?: {
         readonly complete: boolean;
     };
+    readonly withinSlack?: boolean;
+    readonly explain?: (run: LevelRun) => LevelLeft;
 }
 
-export type LevelResult = {
+export type LevelResult = ({
     readonly ok: true;
     readonly moved: readonly Id[];
     readonly unresolved: readonly Id[];
-} | {
+} & Partial<LevelLeft>) | {
     readonly ok: false;
     readonly refusal: LevelRefusal;
 };
+
+export interface LevelRun {
+    readonly facts: unknown;
+}
 
 export type LinkType = 'FS' | 'SS' | 'FF' | 'SF';
 
@@ -551,6 +600,8 @@ export declare function expandCalendar(rule: CalendarRule, period: {
     readonly end: Minute;
 }): CalendarSpec;
 
+export declare function explainLevel(run: LevelRun): LevelLeft;
+
 export declare function freeRuns(items: readonly LoadItem[], calendar: WorkCalendar, capacity: Capacity, need: number, range: Span): readonly Span[];
 
 export declare function fromWorkMinutes(minutes: number, unit: DurationUnit, minutesPerDay?: number): number;
@@ -605,6 +656,8 @@ export declare function shiftSegments(cal: WorkCalendar, list: readonly Segment[
 export declare function splitSegment(cal: WorkCalendar, list: readonly Segment[], at: Minute, rearStart: Minute): SegmentWrite | null;
 
 export declare function startOfEpochDay(day: number): Minute;
+
+export declare function suggestAssignees<R, U>(request: AssigneeRequest<R, U>): readonly Assignee[];
 
 export declare function taskCalendars<U>(calendar: WorkCalendar, calendars?: ReadonlyMap<string, WorkCalendar>, resources?: ResourceSource<U>): TaskCalendars;
 

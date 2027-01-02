@@ -1086,6 +1086,9 @@ const ROW_CAP = Symbol.for('flowact.grid.rowCap');
 /** The key of another option for the Gantt alone, not public API: its own rows that stay at the top, in place of `stickyGroups`. */
 const STICKY = Symbol.for('flowact.grid.sticky');
 
+/** The key of a third one: how many rows the Gantt adds after the grid's own (`aria-owns`), for `aria-rowcount`. */
+const ROWS_AFTER = Symbol.for('flowact.grid.rowsAfter');
+
 /** Rows kept at the top of the others. `drawStuck(true)` after the column window alone moved. */
 interface StickyRows {
   readonly stuckOver: (i: number) => number;
@@ -2616,7 +2619,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
    * attribute is for. In range mode the window's length is one empty block more than the rows received until then,
    * and a reader told that number reads it as the end of the table.
    */
-  const rowCount = (): string => (range && !range.win.counted ? '-1' : String(whole.rows.length + (details?.openAt().length ?? 0) + top + foot));
+  const rowCount = (): string => (range && !range.win.counted ? '-1' : String(whole.rows.length + (details?.openAt().length ?? 0) + top + foot + ((options as { readonly [ROWS_AFTER]?: number })[ROWS_AFTER] ?? 0)));
 
   /**
    * 1 while a visible column has an aggregate and the summary row shows (in range mode, once the server sent totals), or
@@ -4642,6 +4645,8 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   };
   // A Gantt conflict question that saves a refused cell edit ends its editor; not public API.
   Object.defineProperty(api, Symbol.for('flowact.grid.cancelEdit'), { value: cancelEdit });
+  // The filters in force as one test of a record, for the totals of the Gantt.
+  Object.defineProperty(api, Symbol.for('flowact.grid.filter'), { value: () => derivedQuery.filter });
   /** What `gridSheet` writes: a pivot's own sheet, or the rows and columns to write. */
   const sheetNow = (format: SheetFormat, all?: boolean): Sheet | SheetView<R> => {
     if (open && !all) throw new Error('gridSheet is not available in range mode: the grid holds only the loaded rows. Read them with loadAllRows and pass them as `rows`');

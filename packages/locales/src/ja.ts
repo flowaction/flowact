@@ -358,6 +358,8 @@ const shared: LanguagePack['timeEditor'] = {
 };
 
 const LINKS = { FS: '終了-開始', SS: '開始-開始', FF: '終了-終了', SF: '開始-終了' } as const;
+/** Up to three names, and how many more. */
+const someOf = (names: readonly string[]): string => `${names.slice(0, 3).join('、')}${names.length > 3 ? `、ほか${names.length - 3}件` : ''}`;
 type ConstraintType = Parameters<LanguagePack['gantt']['constraintName']>[0];
 /** A constraint, on the date `on` names. */
 const constraintText = (type: ConstraintType, on: string): string =>
@@ -518,6 +520,67 @@ const gantt: LanguagePack['gantt'] = {
   secondConstraintDate: '2つ目の制約の指定日',
   constraintName: (type) => constraintText(type, '指定日'),
   editSaved: (name, n) => `「${name}」を保存しました${others(n)}`,
+  generalSection: '全般',
+  assignmentSection: '割り当て',
+  linkSection: '依存関係',
+  calendarSection: 'カレンダーと制約',
+  unitsField: '単位（%）',
+  workField: '作業時間',
+  totalWork: '総作業時間',
+  taskField: 'タスク',
+  linkTypeField: '種類',
+  lagField: 'ラグ',
+  linkTypeName: (type) => LINKS[type],
+  successorField: '後続タスク',
+  addAssignment: 'リソースを追加',
+  addPredecessor: '先行タスクを追加',
+  addSuccessor: '後続タスクを追加',
+  removeRow: (name) => `「${name}」を削除`,
+  calendarField: 'カレンダー',
+  ownCalendarNone: '既定のカレンダー',
+  calendarName: (key) => key,
+  saveEffect: ({ dates, finish, moves, writes }) =>
+    [dates && `保存後の開始は${dates.start}、終了は${dates.end}です。`, moves.length > 0 && `${someOf(moves)}が移動します。`, finish && `プロジェクトの終了が${finish.before}から${finish.after}に変わります。`, writes.length > 0 && `${someOf(writes)}のリンクが変わります。`].filter(Boolean).join(''),
+  notHours: (text) => `「${text}」は「4」や「4時間 30分」のような時間ではありません`,
+  planChange: (kind) => ({ added: '追加', removed: '削除', moved: '移動', changed: '変更' })[kind],
+  planColumn: (column) => ({ change: '変更内容', before: '変更前', after: '変更後' })[column],
+  planField: (field) =>
+    ({ name: '名前', kind: '種類', parent: 'サマリータスク', dates: '日付', duration: '期間', segments: '分割', progress: '進捗率', constraint: '制約', secondConstraint: '2つ目の制約', calendar: 'カレンダー', deadline: '期限', manual: '手動スケジュール', active: '有効', actualStart: '実際の開始日', actualEnd: '実際の終了日', remaining: '残りの作業時間', work: '作業時間', fixed: '固定する値', projectKey: 'プロジェクト', predecessors: '先行タスク', assignments: 'リソース' })[field],
+  planFlag: (on) => (on ? 'はい' : 'いいえ'),
+  planRestored: (count, moved, left) => `${count ? `${count}件のタスクを元に戻しました` : '元に戻したものはありません'}${others(moved)}${left ? `、${left}件は元に戻せませんでした` : ''}`,
+  planLeft: ({ kind, task, other, fields }) =>
+    ({
+      link: `「${task}」：「${other}」がないため、リンクを除きました`,
+      assignment: `「${task}」：「${other}」がないため、割り当てを除きました`,
+      parent: `「${task}」：「${other}」がないため、サマリータスクはありません`,
+      loop: `「${task}」：「${other}」は自身のサブタスクのため、そこへは移動しませんでした`,
+      children: `「${task}」：サブタスクが残るため、削除しませんでした`,
+      locked: `「${task}」は読み取り専用です`,
+      schedule: `「${task}」：自動スケジュールにより別の値になりました：${fields?.join('、')}`,
+    })[kind],
+  levelReason: (reason, task) =>
+    `${task}: ${{
+      started: 'すでに開始しています',
+      pinned: '日付が固定されています',
+      split: '分割されています',
+      early: '平準化の期間より前に始まります',
+      capacity: '平準化の期間のどこでも使える量を超えます',
+      slack: '空きのある位置まで動かす余裕がありません',
+      schedule: '空きのある位置では制約に反します',
+      range: '平準化の期間に空きがありません',
+      pushed: '平準化の期間より後に終わるようになりました',
+    }[reason]}`,
+  totals: '合計',
+  total: (t) => `${t.label}、${t.from}${t.to ? ` から ${t.to}` : ''}${t.value && `：${t.value}`}${t.need ? ` / 必要 ${t.need}` : ''}${t.short ? `、${t.short} 不足` : ''}`,
+  totalFrom: '開始',
+  totalTo: '終了',
+  totalNeed: (label) => `${label}（必要数）`,
+  shownRange: '表示範囲',
+  shown: (from, to) => `${from} から ${to}`,
+  zoomIn: '拡大',
+  zoomOut: '縮小',
+  jumpTo: (name, from) => `${name}（${from}）へ移動`,
+  jumped: (name, from, to) => `${name}、${from} から ${to}、表示中`,
 };
 
 type View = Parameters<LanguagePack['scheduler']['view']>[0];
@@ -525,6 +588,7 @@ const VIEWS: Readonly<Record<View, string>> = {
   day: '日',
   week: '週',
   'week-agenda': '週間リスト',
+  'month-list': '月間リスト',
   'day-timeline': '日別タイムライン',
   month: '月',
   year: '年',
@@ -541,7 +605,7 @@ const VIEWS: Readonly<Record<View, string>> = {
 };
 /** The length a step of a view goes by. */
 const step = (view: View, days: number): string =>
-  view === 'agenda' ? `${days}日間` : view === 'units' || view.endsWith('day') ? '日' : view === 'grid' || view.endsWith('month') ? '月' : view === 'resource-two-weeks' ? '2週間' : view === 'year' ? '年' : view.endsWith('period') ? '期間' : '週';
+  view === 'agenda' ? `${days}日間` : view === 'units' || view.endsWith('day') ? '日' : view === 'grid' || view === 'month-list' || view.endsWith('month') ? '月' : view === 'resource-two-weeks' ? '2週間' : view === 'year' ? '年' : view.endsWith('period') ? '期間' : '週';
 const nth = (n: number): string => (n === -1 ? '最終' : n < 0 ? `最後から${-n}番目の` : `第${n}`);
 const SHIFT = '、Shift+同じ矢印キーで終了を変更';
 const EVENT_KEYS = 'F2キーで編集、Deleteキーで削除。';
@@ -559,6 +623,8 @@ const scheduler: LanguagePack['scheduler'] = {
   view: (view) => VIEWS[view],
   previous: (view, days) => `前の${step(view, days)}`,
   next: (view, days) => `次の${step(view, days)}`,
+  weeks: (count, part) => (part === 'previous' ? `前の${count}週間` : part === 'next' ? `次の${count}週間` : `${count}週間`),
+  weeksEdge: (side, count, title, when) => `${count}週間ビューの${side === 'start' ? '先頭' : '末尾'}です。${title}、${when}`,
   viewShown: (view, title) => `${VIEWS[view]}ビュー、${title}`,
   help(layout, snap, create) {
     const slot = (arrows: string): string => `予定でEscapeキーを押すとその時間枠へ移動し、時間枠では${arrows}${create ? '、Enterキーで新しい予定を作成' : ''}、EキーまたはShift+Eキーで次または前の予定へ移動。`;
@@ -596,6 +662,8 @@ const scheduler: LanguagePack['scheduler'] = {
   moreEvents: (count, when) => `ほか${count}件の予定、${when}`,
   moreOnDay: (count, day) => `${day}のほか${count}件の予定`,
   yearDay: (day, count) => `${day}、予定${count}件`,
+  monthListKeys: '矢印キーで日を選択し、HomeとEndでその週の最初と最後の日、Page UpとPage Downで別の月の同じ日を選択します。Enterでその日の予定に移動し、Escで戻ります。',
+  noEvents: '予定はありません',
   until: (when) => `${when}まで`,
   continues: (day, before, after) => `${day}の部分、${before && after ? '前日から翌日へ' : before ? '前日から' : '翌日へ'}継続`,
   ends: (day) => `${day}に終了`,

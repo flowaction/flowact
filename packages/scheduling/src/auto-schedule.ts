@@ -1185,7 +1185,7 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
         engine = built;
         const result = built.result(true, !byProject());
         if (!result.ok) return { kind: 'cycle', cycles: result.cycles };
-        return new Map([...result.tasks].map(([id, t]) => [id, t.totalSlack]));
+        return result.tasks;
       },
       resources: pool,
       move: (id, start) => session().move(id, start),
@@ -1293,15 +1293,15 @@ export function autoSchedule<R, U = unknown>(store: Store<R>, fields: TaskFieldM
     },
     planLevel(request) {
       const p = leveling(request);
-      return p.ok ? { ok: true, tasks: p.tasks, unresolved: p.unresolved } : p;
+      return p.ok ? { ok: true, tasks: p.tasks, unresolved: p.unresolved, ...p.left } : p;
     },
     level(request) {
       const p = leveling(request);
       if (!p.ok) return p;
-      if (p.starts.size === 0) return { ok: true, moved: [], unresolved: p.unresolved };
+      if (p.starts.size === 0) return { ok: true, moved: [], unresolved: p.unresolved, ...p.left };
       try {
         const tx = store.transact((d) => p.starts.forEach((start, id) => d.update(id, (r) => moveTo(r, start))));
-        return { ok: true, moved: tx?.changes.map((c) => c.id) ?? [], unresolved: p.unresolved };
+        return { ok: true, moved: tx?.changes.map((c) => c.id) ?? [], unresolved: p.unresolved, ...p.left };
       } catch (error) {
         if (error instanceof ScheduleRefusal) return { ok: false, refusal: { kind: 'schedule', refusal: error.refusal } };
         throw error;

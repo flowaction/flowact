@@ -1,8 +1,11 @@
 import type { Id } from '@flowact/data';
-import type { Sheet, SheetRange } from '@flowact/export';
+import { dateSerial, type Cell, type Sheet, type SheetRange } from '@flowact/export';
 import { gridSheet, type SheetCellContext, type SheetOptions } from '@flowact/grid';
+import { scaleWidth, ticks } from '@flowact/timeline';
 import type { Gantt } from './gantt.ts';
+import { DEFAULT_TOTAL_MESSAGES } from './strip-messages.ts';
 import { STATE } from './state.ts';
+import { formatMinute } from './tasks.ts';
 
 /** A record's row as the `formulas` option gets it. */
 interface Line {
@@ -62,5 +65,50 @@ export function ganttSheet<R>(gantt: Gantt<R>, options: SheetOptions<R> = {}): S
     rows: kept,
     ...(sheet.autoFilter && { autoFilter: shorter(sheet.autoFilter)[0]! }),
     ...(sheet.validations && { validations: sheet.validations.flatMap(shorter) }),
+  };
+}
+
+const DAY = 1440;
+
+/**
+ * The totals rows of the Gantt (`GanttOptions.totals`) as a `@flowact/export` sheet to put beside `ganttSheet`, in
+ * `toXlsx({ sheets: [ganttSheet(gantt), ganttTotalsSheet(gantt)] })`. One row per period of the zoom the Gantt shows,
+ * over its whole scale: the first day and, for a period longer than a day, the last one, then per total its value and,
+ * with `need`, what the period needs. A value below that is bold on a tint. Throws for a Gantt without `totals`.
+ */
+export function ganttTotalsSheet<R>(gantt: Gantt<R>): Sheet {
+  const state = STATE.get(gantt)?.();
+  const totals = state?.[36];
+  if (!totals) throw new TypeError('ganttTotalsSheet takes a Gantt that createGantt made with totals');
+  const scale = state![10];
+  const msg = { ...DEFAULT_TOTAL_MESSAGES, ...state![31].messages };
+  const cells = ticks(scale, 0, scaleWidth(scale)).at(-1)?.cells ?? [];
+  const rows = totals.read(cells);
+  const whole = cells.every((c) => c.start % DAY === 0 && c.end % DAY === 0);
+  const long = whole && cells.some((c) => c.end - c.start > DAY);
+  const needs = rows.map((r) => r.cells.some((c) => c.need !== null));
+  const date = (t: number): Cell => {
+    const iso = formatMinute(t as typeof scale.origin);
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+    const serial = dateSerial({ y, m, d });
+    if (serial === null) return whole ? iso.slice(0, 10) : iso;
+    return whole ? { y, m, d } : { value: serial + (((t % DAY) + DAY) % DAY) / DAY, style: { format: 'datetime' } };
+  };
+  const head = [msg.totalFrom, ...(long ? [msg.totalTo] : []), ...rows.flatMap((r, i) => [r.label, ...(needs[i] ? [msg.totalNeed(r.label)] : [])])];
+  return {
+    name: msg.totals,
+    rows: [
+      head.map((value): Cell => ({ value, style: { bold: true } })),
+      ...cells.map((c, k): Cell[] => [
+        date(c.start),
+        ...(long ? [date(c.end - DAY)] : []),
+        ...rows.flatMap((r, i): Cell[] => {
+          const { value, need, short } = r.cells[k]!;
+          return [short ? { value, style: { bold: true, fill: '#fee2e2' } } : value, ...(needs[i] ? [need] : [])];
+        }),
+      ]),
+    ],
+    columns: head.map((h, i) => ({ width: Math.max(i < (long ? 2 : 1) ? 18 : 12, h.length + 2) })),
+    freeze: { rows: 1 },
   };
 }
