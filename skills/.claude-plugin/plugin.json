@@ -1,0 +1,14 @@
+{
+  "name": "flowact",
+  "version": "1.6.1",
+  "description": "Skills for building with flowact in React, Vue, Svelte, and Angular, and the MCP server with the documentation of the installed version.",
+  "author": { "name": "myflowaction", "url": "https://github.com/flowaction" },
+  "homepage": "https://flowact-docs.vercel.app/guides/coding-agents/",
+  "repository": "https://github.com/flowaction/flowact",
+  "license": "Apache-2.0",
+  "keywords": ["ui", "components", "gantt", "scheduler", "data-grid", "kanban", "charts"],
+  "skills": "./",
+  "mcpServers": {
+    "flowact": { "command": "npx", "args": ["--no", "flowact", "mcp"] }
+  }
+}

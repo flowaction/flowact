@@ -1,0 +1,12 @@
+{
+  "name": "flowact",
+  "description": "The plugin of flowact, the open source UI kit for apps that run on plans.",
+  "owner": { "name": "myflowaction", "url": "https://github.com/flowaction" },
+  "plugins": [
+    {
+      "name": "flowact",
+      "source": "./skills",
+      "description": "Skills for building with flowact in React, Vue, Svelte, and Angular, and the MCP server with the documentation of the installed version."
+    }
+  ]
+}
