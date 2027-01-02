@@ -39,7 +39,7 @@ async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700]
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
-  await page.setContent(`<body style="margin:0"><div id="c" dir="${dir}" style="height:${size[1]}px;font:14px sans-serif"></div>`);
+  await page.setContent(`<!doctype html><body style="margin:0"><div id="c" dir="${dir}" style="height:${size[1]}px;font:14px sans-serif"></div>`);
   await page.addScriptTag({ content: bundle });
   await page.evaluate(
     ({ events, options, served, slow, scroll, busy, blockedDay, H }) => {
