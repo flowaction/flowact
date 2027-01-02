@@ -130,6 +130,11 @@ test('sets, yes and no, needed cells, errors of the file, and the rule of the ap
   assert.deepEqual(checked, { row: 9, values: { start: '2026-03-04', end: null }, problems: [{ row: 9, column: 1, key: 'end', code: 'invalid', message: 'Ends before it starts' }] });
 });
 
+test('the problems of a row are in the order of the fields', () => {
+  const fields: ImportField[] = [{ key: 'a', label: 'A', validate: () => 'no' }, { key: 'b', label: 'B', type: 'number' }];
+  assert.deepEqual(checkRow({ row: 2, cells: ['x', 'x'] }, { fields, match: { a: 0, b: 1 } }).problems.map((p) => p.code), ['invalid', 'number']);
+});
+
 test('a needed field without a column is a problem of every row, and names of fields are only names', () => {
   const fields: ImportField[] = [{ key: '__proto__', label: 'P' }, { key: 'toString', label: 'T', required: true }];
   const { values, problems } = checkRow({ row: 2, cells: ['x'] }, { fields, match: matchColumns(['p'], fields) });

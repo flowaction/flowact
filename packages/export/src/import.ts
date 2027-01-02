@@ -301,7 +301,7 @@ export interface CheckedRow {
   readonly row: number;
   /** A value for every field, null for an empty cell and for one with a problem. */
   readonly values: Readonly<Record<string, ImportValue>>;
-  /** None for a row that can be imported. */
+  /** In the order of the fields. None for a row that can be imported. */
   readonly problems: readonly ImportProblem[];
 }
 
@@ -435,7 +435,7 @@ function checker({ fields, match, readings = {}, messages }: ImportPlan): (row: 
       if (said) report(field.key, column, ['invalid', said]);
     }
     for (const { key, code } of problems) if (code === 'invalid') all[key] = null;
-    return { row, values: all, problems };
+    return { row, values: all, problems: problems.length < 2 ? problems : parts.flatMap(({ field }) => problems.filter((p) => p.key === field.key)) };
   };
 }
 
