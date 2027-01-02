@@ -9,6 +9,8 @@ export type { ConditionalFormat, ConditionalStyle } from './conditional.ts';
 export { conditionalFormats } from './conditional.ts';
 export type { ReadXlsxOptions } from './xlsx-read.ts';
 export { readXlsx } from './xlsx-read.ts';
+export type { CheckedRow, CheckRowsOptions, ImportField, ImportFieldType, ImportMatch, ImportMessages, ImportPlan, ImportProblem, ImportProblemCode, ImportQuestion, ImportReading, ImportReadings, ImportRefusalReason, ImportRow, ImportTable, ImportValue, ReadTableOptions } from './import.ts';
+export { checkRow, checkRows, DEFAULT_IMPORT_MESSAGES, importQuestions, importRefusal, matchColumns, readTable } from './import.ts';
 export type { Compression, UnzipOptions, ZipArchive, ZipEntry } from './zip.ts';
 export { crc32, unzip, zip } from './zip.ts';
 export type { Font, FontOutline, FontSubset, OutputErrorCode, ReadFontOptions, RefusedTextLine } from './font.ts';
