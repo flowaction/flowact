@@ -231,11 +231,12 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
     if (kind === 'set') {
       const box = doc.createElement('select');
       box.multiple = true;
-      box.size = Math.min(4, def.options?.length ?? 1);
       box.className = 'fs-field';
       box.setAttribute('aria-label', msgs.values(def.header));
       const chosen = new Set<Scalar>(cond.filter.kind === 'set' ? cond.filter.values : []);
-      const values = def.options ?? [];
+      // A saved condition may name a value the column no longer offers. It stays until the user takes it out.
+      const values = [...new Set([...(def.options ?? []), ...chosen])];
+      box.size = Math.min(4, values.length);
       // The labels the editor and the header set filter show, so one column reads the same in all three.
       for (const v of values) box.add(new Option(optionText(def, v), String(v), false, chosen.has(v)));
       box.addEventListener('change', () => {

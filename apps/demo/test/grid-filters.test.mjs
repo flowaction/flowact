@@ -94,6 +94,23 @@ test('the list searches, and its first checkbox ticks what the search shows', { 
   await tab.done();
 });
 
+test('a saved choice no record has now stays until it is taken out', { skip }, async () => {
+  const tab = await open(`?state=${encodeURIComponent(JSON.stringify({ columns: [], sort: [], filters: { city: { kind: 'set', values: ['Oslo', 'Zagreb'] } } }))}`);
+  const press = (name) => tab.locator('.fs-grid-values [role=listitem] label', { hasText: name }).click();
+  await openList(tab);
+  assert.deepEqual((await list(tab)).filter((l) => l.endsWith('*')), ['Oslo*', 'Zagreb*']);
+  await press('Lima');
+  assert.deepEqual(await filters(tab), { city: { kind: 'set', values: ['Lima', 'Oslo', 'Zagreb'] } });
+  await press('Oslo');
+  for (const name of ['Osaka', 'Oslo', 'Paris', 'Quito', 'Porto', 'Turin', '(empty)']) await press(name);
+  assert.equal((await filters(tab)).city.values.length, 9, 'with every city of the data chosen it is still a filter');
+  await press('Zagreb');
+  assert.equal((await filters(tab)).city.values.includes('Zagreb'), false);
+  await tab.click('.fs-grid-values > label');
+  assert.deepEqual(await filters(tab), {}, 'all of them is no filter');
+  await tab.done();
+});
+
 test('the list by keys: one tab stop, arrows, Home and End, and Space', { skip }, async () => {
   const tab = await open();
   await tab.focus('.fs-grid [aria-label^="City filter"]');

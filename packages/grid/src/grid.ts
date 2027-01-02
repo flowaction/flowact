@@ -3872,12 +3872,14 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
         if (!seen.has(v)) seen.set(v, screenText(def, v, r));
       }
     }
+    const f = filterOf(state, def.id);
+    const gone = new Set(f?.kind === 'set' ? f.values.filter((v) => !seen.has(v)) : []);
+    for (const v of gone) seen.set(v, optionText(def, v));
     // Names are listed in the order of the names. A value the locale writes (a number, a date, a time) keeps the
     // order of the value, which its text does not hold: `16.11.2026` comes before `19.10.2026` as text.
     const values = [...seen.keys()].sort(def.screen ? byText : (a, b) => byText(seen.get(a) ?? null, seen.get(b) ?? null));
-    const f = filterOf(state, def.id);
     const labels = values.map((v) => seen.get(v) || msgs.empty);
-    const list = setFilterList(doc, def.header, values, labels, f?.kind === 'set' ? f.values : values, msgs, (chosen) => {
+    const list = setFilterList(doc, def.header, values, labels, f?.kind === 'set' ? f.values : values, gone, msgs, (chosen) => {
       const next = chosen && { kind: 'set' as const, values: chosen };
       commit(setFilter(state, def.id, next));
       labelSetButton(button, def.header, next ?? undefined, msgs);
