@@ -42,6 +42,8 @@ const QUESTIONS: readonly Question[] = [
 
 const answers = ref<QuestionnaireAnswers>();
 const done = ref(false);
+const chose = (question: string, choice: string) =>
+  answers.value?.[question]?.choices.includes(choice);
 watchEffect(
   (onCleanup) => {
     if (!answers.value || done.value) return;
@@ -87,12 +89,12 @@ watchEffect(
         <Bubble>
           The offer is ready:
           {{
-            answers['glass']?.choices.includes('triple')
+            chose('glass', 'triple')
               ? 'three panes, 14,200 euros'
               : 'two panes, 12,600 euros'
           }}.
           {{
-            answers['days']?.choices.includes('saturday')
+            chose('days', 'saturday')
               ? 'It takes five days, with a Saturday.'
               : 'It takes six days.'
           }}

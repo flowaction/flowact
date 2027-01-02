@@ -41,6 +41,8 @@
 
   let answers = $state<QuestionnaireAnswers>();
   let done = $state(false);
+  const chose = (question: string, choice: string) =>
+    answers?.[question]?.choices.includes(choice);
   $effect(() => {
     if (!answers || done) return;
     const timer = setTimeout(() => {
@@ -78,9 +80,9 @@
     <Message side="start">
       <MessageContent>
         <Bubble>
-          The offer is ready: {answers['glass']?.choices.includes('triple')
+          The offer is ready: {chose('glass', 'triple')
             ? 'three panes, 14,200 euros'
-            : 'two panes, 12,600 euros'}. {answers['days']?.choices.includes('saturday')
+            : 'two panes, 12,600 euros'}. {chose('days', 'saturday')
             ? 'It takes five days, with a Saturday.'
             : 'It takes six days.'}
         </Bubble>
