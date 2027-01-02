@@ -2,6 +2,25 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.6.1 (2027-01-02)
+
+Fixes only, in parts that came with 1.5.0 and 1.6.0.
+
+- Importing a file (`readTable`, `checkRows`):
+  - A cell with an elapsed time, such as `36:00`, came in as its 1.5 days, and a number field took it without a word. It is now the text `36:00:00`, which a number field reports. Check hours you imported from such cells with 1.6.0.
+  - A date cell that also holds a time came in as a serial number, such as `45000.5`. It is now the date with its time.
+  - A cell of many thousand spaces could stop the page for seconds. A text of more than 100 characters is now no date and no number.
+  - Fractions of 16 or 17 digits and small numbers such as `1e-7`, as programs write them, are numbers.
+  - `maxCells` raises the limit of 2,097,152 cells, which was there and had no option.
+  - A hidden sheet is no longer read before one the user sees.
+- Scheduler, `monthScroll`: another view, or a date step, right after a scroll left `onDateChange` out, so the app kept the old date.
+- Grid, formatting rules:
+  - A rule on a moving date, such as today, moves on at midnight.
+  - A column of equal decimals is no longer marked as under or over its own average.
+  - In a sheet, a rule with a text of more than 255 characters is a plain look. A spreadsheet takes no longer text in a formula.
+- Grid, column panel: Reset leaves calculated columns last. They went to the front.
+- Types: [growing unions](docs/compatibility.md#growing-unions) names `GridPivotLevel`, which got a member in 1.5.0. Code that takes every object level without `ranges` for one with a `unit` has to check for `unit`.
+
 ## 1.6.0 (2027-01-01)
 
 - [`flowact/scheduler`](packages/scheduler/README.md#a-month-that-goes-on): `monthScroll: schedulerMonthScroll()` makes the month view scroll on from month to month without an end. The title and the date follow the view, a drag at the edge carries an event into another month in one undo step, the keys reach every day, and only the weeks near the view are in the page. In all four wrappers, and the language packs have the words.
