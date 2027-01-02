@@ -79,7 +79,9 @@ const COMPONENTS = [
   // +38 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
   // +219 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
-  ['createGrid', 'grid', 41_265, 89_325],
+  // +66 B: a saved state without a column the grid adds gets that column at the front, whichever it is. The column panel
+  // leaves these columns out. It is an export of its own, `createColumnPanel`, about 5,100 B.
+  ['createGrid', 'grid', 41_265, 89_391],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
@@ -92,7 +94,7 @@ const COMPONENTS = [
   // +22 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
   // +229 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
-  ['createPlainGrid', 'grid', 41_265, 68_156],
+  ['createPlainGrid', 'grid', 41_265, 68_215],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -180,7 +182,7 @@ const COMPONENTS = [
   // `stickyContent`. What draws them comes with `ganttTotals`, `ganttOverview` and `ganttBarJumps`.
   // +204 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
-  ['createGantt', 'gantt', 84_308, 142_022],
+  ['createGantt', 'gantt', 84_308, 142_071],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
