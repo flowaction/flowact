@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.6.0 (2027-01-01)
 
 - [`flowact/scheduler`](packages/scheduler/README.md#a-month-that-goes-on): `monthScroll: schedulerMonthScroll()` makes the month view scroll on from month to month without an end. The title and the date follow the view, a drag at the edge carries an event into another month in one undo step, the keys reach every day, and only the weeks near the view are in the page. In all four wrappers, and the language packs have the words.
 - Fixed: dragging an event of several days to the edge of a month higher than its room did not scroll the month.
