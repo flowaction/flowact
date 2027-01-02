@@ -1,5 +1,6 @@
-// Films the README film into docs/video: flowact.mp4 (1920x1080, 30 frames a second), and flowact-still.png,
-// a picture of it with a play button. The README shows the picture, and a press on it opens the film.
+// Films the README film into docs/video: flowact.mp4 (1920x1080, 30 frames a second), which the README plays.
+// GitHub gives a player only to a film attached to an issue or a pull request, so attach the new one (`gh pr edit <number>
+// --attach docs/video/flowact.mp4`) and put its address in the README.
 // Usage: FFMPEG=<path of ffmpeg> node tools/readme-video.mjs [--draft]
 // The repository has no ffmpeg of its own: `npm install ffmpeg-static` in a folder outside it brings one.
 // readme-video/frame.jsx holds the scenes, which are the real components, blocks, and templates, and stage.html the
@@ -9,7 +10,7 @@
 // error fails the run. FLOWACT_VIDEO_FRAMES names the folder of the frames and contact sheets; `--draft` takes two
 // frames a second and stops at the sheet.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -105,17 +106,6 @@ async function film(stage) {
 		await stage.screenshot({ path: file });
 		if (!draft && n % 150 === 0) console.log(`${t} s, ${statSync(file).size >> 10} KB a frame`);
 	}
-	return { T };
-}
-
-/** Writes the picture that stands for the film: one of its frames, with a play button. */
-async function still(browser, frame) {
-	mkdirSync(out, { recursive: true });
-	const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-	await page.setContent(`<body style="margin:0"><img src="data:image/png;base64,${readFileSync(frame, 'base64')}" style="display:block;width:100%">
-		<svg viewBox="0 0 96 96" style="position:fixed;left:50%;top:82%;width:112px;translate:-50% -50%"><circle cx="48" cy="48" r="46" fill="#fff"/><path d="M39 30v36l30-18z" fill="#1740c8"/></svg>`);
-	await page.screenshot({ path: join(out, 'flowact-still.png') });
-	await page.close();
 }
 
 const run = (...args) => execFileSync(ffmpeg, ['-v', 'error', '-y', ...args], { stdio: 'inherit', timeout: 600_000, killSignal: 'SIGKILL' });
@@ -141,8 +131,7 @@ try {
 	await stage.evaluate(() => document.fonts.ready);
 	await stage.waitForTimeout(3000);
 	await stage.clock.pauseAt(new Date('2027-01-27T09:05:00Z'));
-	const { T } = await film(stage);
-	if (!draft) await still(browser, join(frames, `${String(Math.round((T.parts - 0.6) * FPS)).padStart(4, '0')}.png`));
+	await film(stage);
 } finally {
 	await browser.close();
 	server.close();
@@ -156,6 +145,6 @@ if (!draft) {
 	mkdirSync(out, { recursive: true });
 	const input = ['-framerate', String(FPS), '-i', join(frames, '%04d.png')];
 	run(...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-movflags', '+faststart', join(out, 'flowact.mp4'));
-	for (const name of ['flowact.mp4', 'flowact-still.png']) console.log(`docs/video/${name}: ${(statSync(join(out, name)).size / 1e6).toFixed(2)} MB`);
+	console.log(`docs/video/flowact.mp4: ${(statSync(join(out, 'flowact.mp4')).size / 1e6).toFixed(2)} MB`);
 }
 console.log(`frames and sheet: ${work}`);

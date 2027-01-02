@@ -27,4 +27,3 @@ apps/showcase/.next/
 apps/showcase/next-env.d.ts
 *.tsbuildinfo
 apps/showcase/.generated/
-apps/showcase/public/video/

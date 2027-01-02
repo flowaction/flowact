@@ -1,11 +1,8 @@
 // Writes the rules of the basic UI as one stylesheet, what an app gets as `flowact/ui.css`, so the pages are styled
 // before any script runs, and the example of every component. Made from the sources at every build; git does not hold it.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { catalogue, nest, plan, sections, slug } from '../../site/tools/reference.mjs';
-
-// The README film. GitHub plays no video file of a repository, so the README links to this copy.
-cpSync(new URL('../../../docs/video/flowact.mp4', import.meta.url), new URL('../public/video/flowact.mp4', import.meta.url));
 
 const root = new URL('../../../', import.meta.url).pathname;
 const out = new URL('../.generated/', import.meta.url);

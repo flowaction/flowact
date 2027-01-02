@@ -12,9 +12,9 @@ Free under Apache 2.0. No paid tier, no license key, no telemetry.
 
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
 
-<a href="https://flowact.vercel.app/video/flowact.mp4"><img src="docs/video/flowact-still.png" width="100%" alt="Play the film. A 35 second film without sound. Forms, dialogs, charts, and tables fill the screen. Then a date is picked, more than thirty basic components move side by side, blocks become a dashboard, a grid turns into a pivot table, a task is made longer in a Gantt and the tasks after it move, files open, one screen changes from light to dark, and a calendar is in Japanese and a Gantt runs from right to left."></a>
+https://github.com/user-attachments/assets/3632fe2f-2253-4292-aa7d-9fc77c426faf
 
-Press play for the film: 35 seconds, no sound.
+The kit in 35 seconds, without sound: components, blocks, a grid with a pivot, charts, calendars, boards, a Gantt that moves its tasks along, files in and out, themes, and languages.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/showcase-dark.png">
