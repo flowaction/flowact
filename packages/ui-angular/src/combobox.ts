@@ -1,6 +1,6 @@
 import { useMessages } from '@flowact/angular/in-language';
 import { ariaLabel, type Attrs, CLASS, type ComboboxMessages, type ComboboxOptions, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron, type SelectSize } from '@flowact/ui';
-import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxHighlight, comboboxStatus, controlAttrs, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, input, output, signal } from '@angular/core';
 import {
@@ -28,7 +28,7 @@ import { controlOwn, type Flag, toFlag, type ValueIn, type ValueOut } from './se
       [itemToLabel]="$any(toLabel())" [disabled]="disabled()" [readOnly]="readOnly()" [required]="required()" [name]="$any(name())" [form]="$any(form())"
       [open]="open()" [defaultOpen]="defaultOpen()" (openChange)="opened($event)" [query]="$any(query())" (queryChange)="queryChange.emit($event)" (beforeQueryChange)="search_.changed($event.value, $event)"
       [filter]="$any(filter())" [status]="$any(status())" (loadMore)="loadMore.emit()" [maxSelected]="maxSelected()" [keepQuery]="keepQuery()"
-      [autoHighlight]="!freeText()" [allowCustomValue]="freeText() === true" [announcement]="$any(announcement())" [pendingAnnouncement]="words().creating" [loop]="false">
+      [autoHighlight]="highlight()" [allowCustomValue]="freeText() === true" [announcement]="$any(announcement())" [pendingAnnouncement]="words().creating" [loop]="false">
     <span [class]="css.box" [attr.data-size]="size()">
       @if (multiple()) {
         <span uiComboboxChips [class]="css.chips">
@@ -155,6 +155,7 @@ export class Combobox<M extends boolean = false> extends FormValue {
   }));
   protected readonly listAttrs = computed<Attrs>(() => given({ 'aria-label': ariaLabel(this.aria()) ?? this.label() }) as Attrs);
   protected readonly announcement = computed(() => comboboxAnnouncement(this.told()));
+  protected readonly highlight = computed(() => comboboxHighlight(this.freeText(), this.multiple()));
   protected readonly search_ = searchReporter((text) => this.search.emit(text));
   protected readonly statusLine = (state: { status: ListStatus; count: number }) => comboboxStatus(state, this.freeText(), this.told());
   protected readonly rows = (items: unknown) => listRows(items as readonly ListEntry[]);

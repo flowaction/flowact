@@ -2,7 +2,7 @@
 
 import { useMessages } from '@flowact/react/language';
 import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxProps, type Item, type ListEntry, mountCheck, mountChevron } from '@flowact/ui';
-import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxHighlight, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountSvg, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
   ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxSeparator, ComboboxStatus, ComboboxTrigger, ComboboxValue,
@@ -70,7 +70,7 @@ export const Combobox = /* @__PURE__ */ takesRef(function Combobox(props: Combob
           onQueryChange?.(next);
           search.changed(next, details);
         }}
-        autoHighlight={!freeText}
+        autoHighlight={comboboxHighlight(freeText, multiple)}
         allowCustomValue={freeText === true}
         announcement={comboboxAnnouncement(messages) as never}
         pendingAnnouncement={words.creating}
