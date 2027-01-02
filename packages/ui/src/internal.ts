@@ -28,7 +28,7 @@ export { TOGGLE_CLASS, TOGGLE_STYLE, toggleAttrs, toggleGroupAttrs, toggleGroupC
 export { mountTabNav, pressTabLink, tabLinkAttrs, TABS_STYLE, tabsAttrs, tabsClass } from './tabs.ts';
 export { ACCORDION_CSS, accordionClass, triggerIcons } from './accordion.ts';
 export { AVATAR_GROUP_MESSAGES, AVATAR_MESSAGES, AVATAR_STYLE, avatarAttrs, avatarGroup, initialsOf } from './avatar.ts';
-export { boxAnchor, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, mountCombobox, searchReporter } from './combobox.ts';
+export { boxAnchor, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxHighlight, comboboxStatus, mountCombobox, searchReporter } from './combobox.ts';
 export { openDetails } from './types.ts';
 export type { Loose } from './types.ts';
 export { ALERT_DIALOG_MESSAGES, CLOSE_MESSAGES, closeAttrs, DIALOG_CLASS, mountDialog, windowAttrs } from './dialog.ts';

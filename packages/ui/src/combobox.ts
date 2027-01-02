@@ -108,6 +108,13 @@ export function comboboxStatus(state: { status: ListStatus; count: number }, fre
   return { text: freeText ? '' : words.empty, quiet: false, loading: false };
 }
 
+/**
+ * What the library marks without an arrow key: the first match once text is typed and, with one value, the chosen
+ * option when the list opens. Several values mark none there, as Enter would take a chosen one out. Free text marks
+ * nothing, so Enter takes the text.
+ */
+export const comboboxHighlight = (freeText: boolean | undefined, multiple: boolean | undefined): boolean | 'selected' => !freeText && (multiple || 'selected');
+
 /** What is read out by itself. The status line speaks for the results, so only a removed chip is left. */
 export const comboboxAnnouncement =
   (messages: Partial<ComboboxMessages> | undefined) =>

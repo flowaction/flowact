@@ -1,5 +1,5 @@
 import { ariaLabel, CLASS, type ComboboxManyProps, type ComboboxOneProps, type Item, type ListEntry, type ListStatus, mountCheck, mountChevron } from '@flowact/ui';
-import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
+import { adoptWith, boxAnchor, chosenIcon, COMBOBOX_CSS, COMBOBOX_MESSAGES, comboboxAnnouncement, comboboxClass, comboboxHighlight, comboboxStatus, controlAttrs, given, labelOf, listRows, mountCombobox, mountPlus, mountClose, searchReporter } from '@flowact/ui/internal';
 import { useInLanguage } from '@flowact/vue/language';
 import {
   Combobox as ComboboxRoot, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxClear, ComboboxContent, ComboboxCreate, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem,
@@ -83,7 +83,7 @@ export const Combobox = /* @__PURE__ */ defineComponent({
               search.changed(query, details);
             },
             onLoadMore: () => emit('loadMore'),
-            autoHighlight: !freeText,
+            autoHighlight: comboboxHighlight(freeText, props.multiple),
             allowCustomValue: freeText === true,
             announcement: comboboxAnnouncement(messages),
             pendingAnnouncement: words.creating,

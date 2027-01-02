@@ -705,7 +705,7 @@ All times are wall time. Times that do not exist or occur twice due to DST stay 
 `readOnly` locks the whole view when `true`, or one record at a time when a function. A locked event draws no resize
 handle and takes no move, resize, delete or editor, by pointer, touch or keyboard, and the live region reads why.
 Selecting, opening and reading out are unchanged, and it is not announced as `disabled` to a screen reader. With
-`readOnly: true` no new event is made either: a function answers about a record, and a new event has none yet. A record group's `readOnly` still works, and both apply.
+`readOnly: true` no new event is made either, and the New event button is left out: a function answers about a record, and a new event has none yet. A record group's `readOnly` still works, and both apply.
 
 `canDrop({ record, to })` asks whether the record may go there. It is asked while a drag runs and at each keyboard
 step, and only when the place changes. A refused place turns the preview box dashed and writes its reason, and a

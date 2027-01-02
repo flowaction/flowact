@@ -156,6 +156,33 @@ export const SCENARIOS = {
     assert.equal(await focused(page), 'Country');
   },
 
+  async 'combobox: opened again by key or by press, the list is on the chosen option'(page) {
+    const inSight = () =>
+      option(page, 'Item 150').evaluate((el) => {
+        const at = el.getBoundingClientRect();
+        const list = el.closest('.fs-pop').getBoundingClientRect();
+        return el.getAttribute('aria-selected') === 'true' && el.classList.contains('is-active') && at.top >= list.top && at.bottom <= list.bottom;
+      });
+    await search(page, 'Long search', 'Item 150');
+    await page.keyboard.press('Enter');
+    await isClosed(page);
+    for (const by of [() => page.keyboard.press('ArrowDown'), () => page.keyboard.press('ArrowUp'), () => box(page, 'Long search').click()]) {
+      await by();
+      await list(page).waitFor();
+      await eventually(inSight, true, 'the chosen option is out of sight');
+      await page.keyboard.press('Escape');
+      await isClosed(page);
+    }
+    // The next key goes on from there, and typing starts at the first match.
+    await page.keyboard.press('ArrowDown');
+    await eventually(inSight, true);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await eventually(() => value(page, 'Long search'), 'Item 151');
+    await box(page, 'Long search').fill('Item 7');
+    await eventually(() => option(page, /^Item 7$/).evaluate((el) => el.classList.contains('is-active')), true, 'the first match is not marked');
+  },
+
   async 'combobox: no match says so, Escape puts the chosen label back'(page) {
     await box(page, 'Own country').fill('zzz');
     await page.getByRole('status').filter({ hasText: 'No results' }).first().waitFor();
