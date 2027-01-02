@@ -355,6 +355,25 @@ const columnPanel: LanguagePack['columnPanel'] = {
   lastColumn: (column) => `无法隐藏“${column}”：至少要显示一列。`,
 };
 
+const refusals = {
+  large: '文件太大，无法导入。',
+  locked: '文件有密码。请保存一份没有密码的副本再选择。',
+  kind: '这不是 Excel (.xlsx) 或 CSV 文件。',
+  damaged: '文件已损坏，无法读取。',
+  empty: '文件没有任何行。',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: '需要填写值',
+  number: (text) => `“${text}”不是数字`,
+  date: (text) => `“${text}”不是日期`,
+  option: (text, options, more) => `“${text}”不是以下值之一：${options.join('、')}${more ? `，还有 ${more} 个` : ''}`,
+  boolean: (text) => `“${text}”既不是“是”也不是“否”`,
+  reading: (text) => `“${text}”有两种读法`,
+  cell: (text) => `文件的这个单元格有错误 ${text}`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `此时间在 ${zone} 时区出现两次，此字段只能保存较早的一次`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name}（UTC${offset}）`,
@@ -1299,6 +1318,7 @@ export const zhCN: LanguagePack = {
   pivotPanel,
   filterPanel,
   columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

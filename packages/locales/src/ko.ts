@@ -365,6 +365,25 @@ const columnPanel: LanguagePack['columnPanel'] = {
   lastColumn: (column) => `${column} 숨길 수 없음. 열 하나는 표시되어야 함.`,
 };
 
+const refusals = {
+  large: '파일이 너무 커서 가져올 수 없음',
+  locked: '비밀번호가 있는 파일. 비밀번호 없는 사본을 저장해서 선택',
+  kind: '엑셀(.xlsx) 또는 CSV 파일이 아님',
+  damaged: '파일이 손상되어 읽을 수 없음',
+  empty: '파일에 행이 없음',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: '값이 필요함',
+  number: (text) => `“${text}”: 숫자가 아님`,
+  date: (text) => `“${text}”: 날짜가 아님`,
+  option: (text, options, more) => `“${text}”: 다음 값 중 하나가 아님: ${options.join(', ')}${more ? ` 외 ${more}개` : ''}`,
+  boolean: (text) => `“${text}”: 예도 아니요도 아님`,
+  reading: (text) => `“${text}”: 두 가지로 읽을 수 있음`,
+  cell: (text) => `파일의 이 셀에 ${text} 오류가 있음`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `${zone} 시간대에서 이 시각은 두 번 있으며, 이 필드에는 앞의 시각만 저장할 수 있음`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name} (UTC${offset})`,
@@ -1301,6 +1320,7 @@ export const ko: LanguagePack = {
   pivotPanel,
   filterPanel,
   columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

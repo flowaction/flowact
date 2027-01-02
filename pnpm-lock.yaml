@@ -796,6 +796,9 @@ importers:
       '@flowact/chart':
         specifier: workspace:*
         version: link:../chart
+      '@flowact/export':
+        specifier: workspace:*
+        version: link:../export
       '@flowact/gantt':
         specifier: workspace:*
         version: link:../gantt

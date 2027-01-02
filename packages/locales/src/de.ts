@@ -366,6 +366,25 @@ const columnPanel: LanguagePack['columnPanel'] = {
   lastColumn: (column) => `${column} bleibt: Eine Spalte muss sichtbar sein.`,
 };
 
+const refusals = {
+  large: 'Diese Datei ist zu groß für den Import.',
+  locked: 'Diese Datei hat ein Passwort. Speichern Sie eine Kopie ohne Passwort und wählen Sie diese.',
+  kind: 'Das ist keine Excel-Datei (.xlsx) und keine CSV-Datei.',
+  damaged: 'Diese Datei ist beschädigt und kann nicht gelesen werden.',
+  empty: 'Diese Datei hat keine Zeilen.',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: 'Ein Wert ist nötig',
+  number: (text) => `„${text}“ ist keine Zahl`,
+  date: (text) => `„${text}“ ist kein Datum`,
+  option: (text, options, more) => `„${text}“ ist keiner dieser Werte: ${options.join(', ')}${more ? ` und ${more} weitere` : ''}`,
+  boolean: (text) => `„${text}“ ist weder Ja noch Nein`,
+  reading: (text) => `„${text}“ lässt sich auf zwei Arten lesen`,
+  cell: (text) => `Die Datei hat hier den Fehler ${text}`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `Diese Uhrzeit kommt in ${zone} zweimal vor, und dieses Feld kann nur die frühere speichern`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name} (UTC${offset})`,
@@ -1327,6 +1346,7 @@ export const de: LanguagePack = {
   pivotPanel,
   filterPanel,
   columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

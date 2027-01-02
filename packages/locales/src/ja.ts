@@ -355,6 +355,25 @@ const columnPanel: LanguagePack['columnPanel'] = {
   lastColumn: (column) => `「${column}」は非表示にできません。列を 1 つは表示する必要があります。`,
 };
 
+const refusals = {
+  large: 'このファイルは大きすぎて取り込めません。',
+  locked: 'このファイルにはパスワードがあります。パスワードなしのコピーを保存して選んでください。',
+  kind: 'Excel (.xlsx) または CSV のファイルではありません。',
+  damaged: 'このファイルは壊れていて読み取れません。',
+  empty: 'このファイルには行がありません。',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: '値が必要です',
+  number: (text) => `「${text}」は数値ではありません`,
+  date: (text) => `「${text}」は日付ではありません`,
+  option: (text, options, more) => `「${text}」は次の値のどれでもありません: ${options.join('、')}${more ? `、ほか ${more} 件` : ''}`,
+  boolean: (text) => `「${text}」は「はい」でも「いいえ」でもありません`,
+  reading: (text) => `「${text}」は 2 通りに読めます`,
+  cell: (text) => `ファイルのこのセルはエラー ${text} です`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `この時刻は${zone}で2回あり、このフィールドには早い方しか保存できません`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name}（UTC${offset}）`,
@@ -1292,6 +1311,7 @@ export const ja: LanguagePack = {
   pivotPanel,
   filterPanel,
   columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,
