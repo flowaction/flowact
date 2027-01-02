@@ -85,6 +85,14 @@ export const SCENARIOS = {
     assert.equal(await count(page, 'page'), before, 'a disabled page was opened');
   },
 
+  async 'sidebar: on paper the page inside is not cut to one screen'(page) {
+    const main = page.locator('.fs-shell-main').first();
+    await page.emulateMedia({ media: 'print' });
+    assert.deepEqual(await main.evaluate((el) => [el, el.parentElement].map((one) => getComputedStyle(one).overflowY)), ['visible', 'visible']);
+    await page.emulateMedia({ media: null });
+    assert.equal(await main.evaluate((el) => getComputedStyle(el).overflowY), 'auto');
+  },
+
   async 'sidebar: rows and groups fold by keyboard, and the page inside keeps its parents open'(page) {
     const files = shell(page).getByRole('button', { name: 'Pages in Files' });
     assert.equal(await files.getAttribute('aria-expanded'), 'true', 'the row above the page is folded');

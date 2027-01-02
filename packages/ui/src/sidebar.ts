@@ -175,6 +175,8 @@ const CSS =
   '.fs-side-loading{display:flex;flex-direction:column;gap:1px}.fs-side-loading > div{display:flex;align-items:center;height:var(--fs-control-md);padding-inline:8px}' +
   // Until the script has measured the window, a phone would draw the whole sidebar beside a page it leaves no room.
   '@media (width < 768px){.fs-shell[data-sheet] > .fs-side{display:none}}' +
+  // Paper does not scroll: what the box cuts off on screen goes on to the next page.
+  '@media print{.fs-shell,.fs-shell-main{height:auto;overflow:visible}}' +
   // In a sheet the sidebar is all there is, so its own paddings stand.
   '.fs-window:has(> .fs-window-body > .fs-side) > .fs-window-body{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}.fs-window:has(> .fs-window-body > .fs-side) > .fs-window-head{padding:0}.fs-window:has(> .fs-window-body > .fs-side) .fs-side{flex:1;width:100%;border:0;background:none}.fs-window:has(> .fs-window-body > .fs-side):has(> .fs-window-close) .fs-side-head{padding-inline-end:48px}' +
   '@media (prefers-reduced-motion:reduce){.fs-side,.fs-side-chev{transition:none}}' +
