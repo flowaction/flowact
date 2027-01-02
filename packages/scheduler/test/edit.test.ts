@@ -75,7 +75,7 @@ test('a timed series with a DATE UNTIL (against RFC 5545 3.3.10) keeps it on a w
   assert.deepEqual(eventOccurrences(src, win).map((o) => fmt(o.start)), ['2026-03-03 09:00', '2026-03-04 09:00', '2026-03-05 09:00', '2026-03-06 09:00', '2026-03-07 09:00']);
 });
 
-test('a removed instance stays removed after "all" and "following" moves: its override turns into an EXDATE that moves with the series', () => {
+test('a removed instance stays removed after "all" and "following" moves: its override moves with the series', () => {
   const removed = { ...fields, instanceRemoved: (r: Ev) => r.title === 'cancelled' };
   const day = (d: number, h = 9) => at(`2026-11-0${d} ${String(h).padStart(2, '0')}:00`);
   const win = { from: at('2026-10-30'), to: at('2026-11-10') };
@@ -97,6 +97,59 @@ test('a removed instance stays removed after "all" and "following" moves: its ov
       assert.deepEqual(got, expected, `${scope}, EXDATE ${exdate ? 'on 11-02' : 'none'}`);
     }
   }
+});
+
+/** A Wednesday series with the 13 Jan visit moved to Thursday, the 20 Jan one with another title, and the 27 Jan one cancelled. */
+function visits() {
+  const s = store([
+    { id: 's', title: 'Visit', start: at('2027-01-06 17:00'), end: at('2027-01-06 18:00'), rrule: 'FREQ=WEEKLY;COUNT=5' },
+    { id: 'moved', title: 'Visit', start: at('2027-01-14 17:00'), end: at('2027-01-14 18:00'), rid: { series: 's', start: at('2027-01-13 17:00') } },
+    { id: 'named', title: 'Bring papers', start: at('2027-01-20 17:00'), end: at('2027-01-20 18:00'), rid: { series: 's', start: at('2027-01-20 17:00') } },
+    { id: 'off', title: 'cancelled', start: at('2027-01-27 17:00'), end: at('2027-01-27 18:00'), rid: { series: 's', start: at('2027-01-27 17:00') } },
+  ]);
+  const src = { records: s, fields: { ...fields, instanceRemoved: (r: Ev) => r.title === 'cancelled' } };
+  const win = { from: at('2027-01-01'), to: at('2027-03-01') };
+  const shown = () => eventOccurrences(src, win).map((o) => `${fmt(o.start).slice(5)} ${s.get(o.id)?.title}`);
+  const edit = (id: string, scope: EditScope, change: (r: Ev) => Ev, repeat?: { rrule: string | null; exdate: WallTime[] }) =>
+    s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), eventOccurrences(src, win).find((o) => o.id === id)!, scope, change, repeat))));
+  return { s, shown, edit };
+}
+const rename = (r: Ev): Ev => ({ ...r, title: 'Checkup' });
+const later = (r: Ev): Ev => retime(r.start + HOUR, r.end + HOUR)(r);
+
+test('"all" and "following" keep the exceptions of a renamed series, and give the new title to those that had the old one', () => {
+  for (const scope of ['all', 'following'] as const) {
+    for (const id of ['s', 'moved']) {
+      const { s, shown, edit } = visits();
+      const before = shown();
+      assert.deepEqual(before, ['01-06 17:00 Visit', '01-14 17:00 Visit', '01-20 17:00 Bring papers', '02-03 17:00 Visit']);
+      edit(id, scope, rename);
+      const kept = scope === 'following' && id === 'moved' ? 'Visit' : 'Checkup';
+      assert.deepEqual(shown(), [`01-06 17:00 ${kept}`, '01-14 17:00 Checkup', '01-20 17:00 Bring papers', '02-03 17:00 Checkup'], `${scope} from ${id}`);
+      s.undo();
+      assert.deepEqual(shown(), before, 'one undo step');
+    }
+  }
+});
+
+test('"all" and "following" that move a series take along the exceptions at their original start and leave those at a time of their own', () => {
+  for (const [scope, first] of [['all', 's'], ['following', 'moved']] as const) {
+    const { shown, edit } = visits();
+    edit(first, scope, first === 's' ? later : (r) => later({ ...r, start: at('2027-01-13 17:00'), end: at('2027-01-13 18:00') }));
+    assert.deepEqual(shown(), first === 's' ? ['01-06 18:00 Visit', '01-14 17:00 Visit', '01-20 18:00 Bring papers', '02-03 18:00 Visit'] : ['01-06 17:00 Visit', '01-13 18:00 Visit', '01-20 18:00 Bring papers', '02-03 18:00 Visit'], scope);
+  }
+});
+
+test('a new rule keeps the exceptions of the instances it still has and removes the others', () => {
+  const run = (rrule: string | null, exdate: WallTime[] = []) => {
+    const { s, shown, edit } = visits();
+    edit('s', 'all', (r) => r, { rrule, exdate });
+    return [s.ids(), shown()];
+  };
+  assert.deepEqual(run('FREQ=WEEKLY;COUNT=2'), [['s', 'moved'], ['01-06 17:00 Visit', '01-14 17:00 Visit']]);
+  assert.deepEqual(run('FREQ=WEEKLY;INTERVAL=2;COUNT=2'), [['s', 'named'], ['01-06 17:00 Visit', '01-20 17:00 Bring papers']]);
+  assert.deepEqual(run('FREQ=WEEKLY;COUNT=3', [at('2027-01-13 17:00')]), [['s', 'named'], ['01-06 17:00 Visit', '01-20 17:00 Bring papers']]);
+  assert.deepEqual(run(null), [['s'], ['01-06 17:00 Visit']]);
 });
 
 test('a new rule from the event editor: "all" gives the series that rule and its exceptions as of its start', () => {
@@ -195,8 +248,8 @@ test('an RDATE instance: "this" adds an exception or an EXDATE at its start; a s
   const later = eventOccurrences(src, win)[0] as Occurrence;
   s.transact((d) => applyPatch(d, applied(editOccurrence(src, writer(), later, 'all', retime(later.start + 7 * DAY, later.end + 7 * DAY)))));
   assert.deepEqual(s.get('s'), { ...series, start: at('2026-03-09 09:00'), end: at('2026-03-09 10:00'), exdate: [at('2026-03-13 09:00')], rdate: [at('2026-03-11 13:00'), at('2026-03-13 09:00')] });
-  assert.equal(s.size, 1, 'the exception is dropped');
-  assert.deepEqual(shown(), ['s 2026-03-09 09:00', 's 2026-03-11 13:00']);
+  assert.deepEqual(s.get('n0')?.rid, { series: 's', start: at('2026-03-11 13:00') }, 'the exception stands for the moved instance, at its own time');
+  assert.deepEqual(shown(), ['n0 2026-03-04 15:00', 's 2026-03-09 09:00']);
 });
 
 test('instanceEnd: an RDATE that outlasts the series length draws in a window it starts before; an "all" move that keeps the length reads the new end on the moved series', () => {
@@ -430,15 +483,20 @@ test('recurring edits: patches then expansion equal the edit applied to the expa
         else if (ops.length) {
           moves.applied++;
           if (Math.floor(start / DAY) !== Math.floor(inst.start / DAY)) moves.appliedDayMoves++;
-          const delta = start - inst.start;
+          const was = o.id === inst.series ? { start: inst.start, end: inst.start + slot.dur } : slot.override!;
+          const delta = start === was.start ? 0 : start - inst.start;
+          const length = dur === was.end - was.start ? undefined : dur;
           const target = scope === 'all' ? series : nextSeries++;
           for (const x of slots.filter(inScope)) {
+            // An exception at its original start goes along, with its own length if it has one; any other stays.
+            const own = x.override;
+            if (own && x === slot) x.override = { start, end: start + dur };
+            else if (own?.start === x.base) x.override = { start: x.base + delta, end: x.base + delta + (own.end - own.start === x.dur ? (length ?? x.dur) : own.end - own.start) };
             x.series = target;
             x.base += delta;
-            x.dur = dur;
-            delete x.override;
+            x.dur = length ?? x.dur;
           }
-          const added = ops.find((p) => p.op === 'add');
+          const added = ops.at(-1);
           refSeries.set(added?.op === 'add' ? added.record.id : inst.series, target);
         }
       }

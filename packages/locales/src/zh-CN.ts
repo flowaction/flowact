@@ -815,6 +815,7 @@ const scheduler: LanguagePack['scheduler'] = {
   scope: (scope) => ({ this: '仅此日程', following: '此日程及后续日程', all: '所有日程' })[scope],
   scopeRefused: (label) => `无法应用“${label}”：重复规则无法表示此移动，例如将第二个星期二推后一天。请选择其他选项或取消。`,
   rdateRefused: (label) => `无法应用“${label}”：该系列还在额外添加的日期重复，此选项无法更改这些日期。请选择其他选项或取消。`,
+  exceptionsLost: (label, n) => `应用“${label}”会删除 ${n} 个单独修改过且不在新规则中的日程。要继续，请再次选择。`,
   editEvent: (title) => `编辑“${title}”`,
   saved: (title) => `已保存“${title}”`,
   deleted: (title) => `已删除“${title}”`,

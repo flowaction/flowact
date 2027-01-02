@@ -87,7 +87,7 @@ export const FIELD_CSS: string = `.fs-form-item{display:grid;gap:6px;width:264px
 .fs-select-root{display:inline-block;max-width:100%}
 .fs-select-root > .fs-select{width:auto;max-width:100%}`;
 
-// `align-content:start` on `.fs-menu` and `.fs-dialog-layer`: without it WebKit stretches a grid in the top layer from
+// `align-content:start` on `.fs-menu` and `.fs-dialog`: without it WebKit stretches a grid in the top layer from
 // `height:fit-content` to the whole screen.
 /** Menu, listbox, and combobox: `.fs-menu`, `.fs-item` with hint, kbd, end check or chevron, group label. */
 export const MENU_CSS: string = `.fs-menu{display:grid;align-content:start;gap:1px}
@@ -140,13 +140,13 @@ export const SURFACE_CSS: string = `.fs-card{border:var(--fs-card-border-width) 
 .fs-pop-actions{display:flex;justify-content:flex-end;gap:8px}
 .fs-tooltip{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--fs-radius-tooltip);background:var(--fs-fg);color:var(--fs-bg);font-size:12px;font-weight:500;line-height:1;box-shadow:var(--fs-elev-popover)}
 .fs-tooltip .fs-kbd{border-color:transparent;background:color-mix(in oklab,var(--fs-bg) 18%,var(--fs-fg));color:var(--fs-bg);box-shadow:none;height:18px;min-width:18px}
-.fs-dialog{display:grid;gap:16px;width:400px;max-width:100%;padding:calc(var(--fs-card-pad) + 4px);border:var(--fs-pop-border-width) solid var(--fs-border);border-radius:var(--fs-radius-card);background:var(--fs-pop-bg);box-shadow:var(--fs-elev-dialog)}
+.fs-dialog{display:grid;align-content:start;gap:16px;width:400px;max-width:100%;padding:calc(var(--fs-card-pad) + 4px);border:var(--fs-pop-border-width) solid var(--fs-border);border-radius:var(--fs-radius-card);background:var(--fs-pop-bg);box-shadow:var(--fs-elev-dialog)}
 .fs-dialog .fs-card-desc{margin-top:-8px}
 .fs-dialog .fs-form-item{width:100%}
 .fs-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .fs-dialog-head .fs-btn{margin:-6px -8px 0 0}
 .fs-dialog-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-.fs-dialog-layer{box-sizing:border-box;align-content:start;inset:0;margin:auto;width:min(400px,calc(100vw - 2rem));height:fit-content;max-height:calc(100dvh - 2rem);overflow:auto}
+.fs-dialog-layer{box-sizing:border-box;inset:0;margin:auto;width:min(400px,calc(100vw - 2rem));height:fit-content;max-height:calc(100dvh - 2rem);overflow:auto}
 .fs-dialog-layer::backdrop{background:rgb(0 0 0/.32)}`;
 
 /** Segmented control, tabs, and toolbar: `.fs-seg`, `.fs-tabs`, `.fs-tab`, `.fs-toolbar`. */

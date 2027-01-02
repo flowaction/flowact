@@ -384,6 +384,24 @@ test('a DURATION:P1D series draws 25 hours over the autumn change and 23 over th
   assert.deepEqual(moved.properties.filter((l) => /^(DTSTART|DURATION)/.test(l)), ['DTSTART;TZID=Europe/Berlin:20261023T103000', 'DURATION:P1D']);
 });
 
+test('a move of an imported series keeps its override: RECURRENCE-ID and the record id follow "All events", the UID too with "This and following events"', () => {
+  const win = { from: Date.UTC(2026, 9, 1), to: Date.UTC(2026, 11, 1) };
+  for (const scope of ['all', 'following']) {
+    const file = readIcs(raw('events.ics'));
+    const store = createStore({ getId: (r) => r.id, records: file.records });
+    const source = { records: store, fields: icsFields, zone: 'UTC' };
+    const before = store.get(`${id('weekly-review')} 20261104T093000`);
+    const o = eventOccurrences(source, win).find((x) => x.id === id('weekly-review') && x.start === Date.UTC(2026, 9, 21, 7, 30));
+    store.transact((d) => applyPatch(d, editOccurrence(source, icsWriter, o, scope, shiftBy(3_600_000))));
+    const uid = scope === 'all' ? id('weekly-review') : store.ids().find((x) => !file.records.some((r) => r.id === x) && !x.includes(' '));
+    const after = store.get(`${uid} 20261104T103000`);
+    assert.deepEqual(after.properties, before.properties.map((l) => l.replace(/^UID:.*/, `UID:${uid}`).replace(/^(RECURRENCE-ID.*)T093000$/, '$1T103000')), scope);
+    assert.equal(store.ids().filter((x) => x.includes(' ')).length, 1);
+    store.undo();
+    assert.deepEqual(store.ids(), file.records.map((r) => r.id), 'one undo step');
+  }
+});
+
 test('the store exported with no edit gives back both files line for line', { skip }, async () => {
   const tab = await open();
   assert.deepEqual(lines(await tab.evaluate(() => window.exportIcs())), [...unfolded(raw('events.ics')), ...unfolded(raw('todos.ics'))]);
@@ -486,7 +504,7 @@ test('the Scheduler draws DATE, DATE-TIME and PERIOD RDATE instances, each PERIO
   await tab.done();
 });
 
-test('a keyboard move of the RDATE instance of an imported weekly series: "This and following events" shows the refusal; "All events" moves DTSTART, RRULE, EXDATE and RDATE by a day and drops the override', { skip }, async () => {
+test('a keyboard move of the RDATE instance of an imported weekly series: "This and following events" shows the refusal; "All events" moves DTSTART, RRULE, EXDATE and RDATE by a day and keeps the override at its own time', { skip }, async () => {
   const tab = await open();
   const rdate = 'RDATE;TZID=Europe/Berlin:20261126T093000';
   await tab.evaluate(([x, line]) => window.store.transact((d) => d.update(x, (r) => ({ ...r, properties: [...r.properties, line] }))), [id('weekly-review'), rdate]);
@@ -510,7 +528,11 @@ test('a keyboard move of the RDATE instance of an imported weekly series: "This 
   );
   const override = kept.indexOf('RECURRENCE-ID;TZID=Europe/Berlin:20261104T093000');
   assert.deepEqual(kept.slice(override - 3, override + 6), ['BEGIN:VEVENT', `UID:${id('weekly-review')}`, 'DTSTAMP:20261101T080000Z', 'RECURRENCE-ID;TZID=Europe/Berlin:20261104T093000', 'DTSTART;TZID=Europe/Berlin:20261105T140000', 'DTEND;TZID=Europe/Berlin:20261105T150000', 'SEQUENCE:1', 'SUMMARY:Weekly design review (moved to Thursday)', 'END:VEVENT']);
-  assert.deepEqual(lines(await exported(tab)), kept.toSpliced(override - 3, 9));
+  // The override goes on standing for its instance, now a day later. Its record is added again, so it is the last one.
+  const out = lines(await exported(tab));
+  const moved = out.indexOf('RECURRENCE-ID;TZID=Europe/Berlin:20261105T093000');
+  assert.deepEqual(out.slice(moved - 3, moved + 6), kept.slice(override - 3, override + 6).with(3, out[moved]));
+  assert.deepEqual(out.toSpliced(moved - 3, 9), kept.toSpliced(override - 3, 9));
   await tab.done();
 });
 

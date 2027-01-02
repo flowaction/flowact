@@ -136,6 +136,8 @@ export interface SchedulerMessages {
   scopeRefused(label: string): string;
   /** A "This and following events" or "All events" choice refused on a series with added dates (RDATE). */
   rdateRefused(label: string): string;
+  /** Shown in the scope dialog when the choice `label` would remove `count` occurrences edited on their own, as a new repeat rule leaves them out. The same choice again goes on. */
+  exceptionsLost(label: string, count: number): string;
   editEvent(title: string): string;
   saved(title: string): string;
   deleted(title: string): string;
@@ -288,6 +290,7 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   scope: (scope) => SCOPES[scope],
   scopeRefused: (label) => `"${label}" can't be applied: the repeat rule can't express this move, for example the second Tuesday moved by one day. Choose another option or cancel.`,
   rdateRefused: (label) => `"${label}" can't be applied: the series also repeats on added dates, which this option can't change. Choose another option or cancel.`,
+  exceptionsLost: (label, n) => `"${label}" removes ${n === 1 ? '1 event you changed on its own, which' : `${n} events you changed on their own, which`} the new rule leaves out. Choose it again to go on.`,
   editEvent: (title) => `Edit ${title}`,
   saved: (title) => `Saved ${title}`,
   deleted: (title) => `Deleted ${title}`,

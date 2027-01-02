@@ -817,6 +817,7 @@ const scheduler: LanguagePack['scheduler'] = {
   scope: (scope) => ({ this: 'Cet événement seulement', following: 'Cet événement et les suivants', all: 'Tous les événements' })[scope],
   scopeRefused: (label) => `L’option «\u00a0${label}\u00a0» ne peut pas être appliquée\u00a0: la règle de répétition ne peut pas exprimer ce déplacement, par exemple le deuxième mardi décalé d’un jour. Choisissez une autre option ou annulez.`,
   rdateRefused: (label) => `L’option «\u00a0${label}\u00a0» ne peut pas être appliquée\u00a0: la série se répète aussi à des dates ajoutées, que cette option ne peut pas modifier. Choisissez une autre option ou annulez.`,
+  exceptionsLost: (label, n) => `L’option «\u00a0${label}\u00a0» supprime ${n === 1 ? 'un événement modifié séparément que la nouvelle règle ne contient plus' : `${n} événements modifiés séparément que la nouvelle règle ne contient plus`}. Choisissez-la à nouveau pour continuer.`,
   editEvent: (title) => `Modifier ${title}`,
   saved: (title) => `Enregistré\u00a0: ${title}`,
   deleted: (title) => `Supprimé\u00a0: ${title}`,

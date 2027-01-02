@@ -1,5 +1,5 @@
 // An agenda for scheduler-fixture.test.mjs: event "a" carries a Date and an array of objects, the custom editor
-// reads them back as new objects, and `?events=N` adds N generated events behind it.
+// reads them back as new objects with what the test put in `window.draft`, and `?events=N` adds N generated events behind it.
 import { createStore } from '@flowact/data';
 import { createScheduler } from '@flowact/scheduler';
 import { ANCHOR, fields, makeEvents, writer } from '../../src/scheduler-scenario.ts';
@@ -21,7 +21,7 @@ const editor = (el, { record }) => {
   title.setAttribute('aria-label', 'Title');
   title.value = record.title;
   el.append(title);
-  return { read: () => ({ title: title.value, ...(record.due && { due: new Date(record.due.getTime()) }), ...(record.owners && { owners: record.owners.map((o) => ({ ...o })) }) }) };
+  return { read: () => ({ title: title.value, ...(record.due && { due: new Date(record.due.getTime()) }), ...(record.owners && { owners: record.owners.map((o) => ({ ...o })) }), ...window.draft }) };
 };
 
 const scheduler = createScheduler(document.getElementById('root'), {

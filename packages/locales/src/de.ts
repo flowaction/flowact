@@ -837,6 +837,7 @@ const scheduler: LanguagePack['scheduler'] = {
   scope: (scope) => ({ this: 'Nur diesen Termin', following: 'Diesen und alle folgenden Termine', all: 'Alle Termine' })[scope],
   scopeRefused: (label) => `„${label}“ ist nicht möglich: Die Wiederholungsregel kann diese Verschiebung nicht abbilden, zum Beispiel den zweiten Dienstag um einen Tag verschoben. Wählen Sie eine andere Option oder brechen Sie ab.`,
   rdateRefused: (label) => `„${label}“ ist nicht möglich: Die Serie enthält auch zusätzliche Termine, die diese Option nicht ändern kann. Wählen Sie eine andere Option oder brechen Sie ab.`,
+  exceptionsLost: (label, n) => `„${label}“ entfernt ${n === 1 ? 'einen einzeln geänderten Termin, den' : `${n} einzeln geänderte Termine, die`} die neue Regel nicht mehr enthält. Wählen Sie die Option noch einmal, um fortzufahren.`,
   editEvent: edit,
   saved: (title) => `${title} gespeichert`,
   deleted: (title) => `${title} gelöscht`,

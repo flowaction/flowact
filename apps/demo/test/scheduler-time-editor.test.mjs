@@ -199,11 +199,8 @@ test('a new rule on a series instance asks only "This and following" or "All eve
   await tabTo(tab, 'All events');
   await tab.keyboard.press('Enter');
   assert.equal(await editorOpen(tab), false);
-  // "All events" drops the series' exceptions, as for a time edit.
-  const moved = ORIGINAL.indexOf('RECURRENCE-ID;TZID=Europe/Berlin:20261104T093000');
-  const expected = swap(['RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261118T083000Z', 'RRULE:FREQ=WEEKLY;UNTIL=20261118T083000Z;BYDAY=MO,WE,FR']);
-  expected.splice(moved - 3, 9);
-  assert.deepEqual(await exported(tab), expected);
+  // The new rule still has the moved 11-04 instance, so its override stays.
+  assert.deepEqual(await exported(tab), swap(['RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261118T083000Z', 'RRULE:FREQ=WEEKLY;UNTIL=20261118T083000Z;BYDAY=MO,WE,FR']));
   await tab.done();
 });
 
@@ -335,6 +332,9 @@ test('"Does not repeat" with "All events" removes only the RRULE and EXDATE line
   await tab.keyboard.type('D');
   await save(tab);
   await tabTo(tab, 'All events');
+  await tab.keyboard.press('Enter');
+  assert.equal(await tab.locator(`${SCOPE} [role=alert]`).textContent(), '"All events" removes 1 event you changed on its own, which the new rule leaves out. Choose it again to go on.');
+  assert.deepEqual(await exported(tab), plain, 'nothing is written yet');
   await tab.keyboard.press('Enter');
   const expected = swapIn(plain, ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261118T083000Z', null], ['EXDATE;TZID=Europe/Berlin:20261028T093000,20261111T093000', null]);
   // The moved 11-04 instance is no longer in the series, so its override goes with the rule.

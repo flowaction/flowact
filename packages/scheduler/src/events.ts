@@ -59,7 +59,7 @@ export interface EventFields<R> {
   /**
    * Read only on a record `recurrenceId` makes an override. True when the override removes its instance (an iCalendar
    * STATUS:CANCELLED override): the instance leaves the series and nothing is drawn for it. An `all` or `following` edit
-   * that drops the override writes its original start as an EXDATE instead.
+   * keeps the override for the same instance of the edited series.
    */
   instanceRemoved?(record: R): boolean;
   /**

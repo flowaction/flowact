@@ -809,6 +809,7 @@ const scheduler: LanguagePack['scheduler'] = {
   scope: (scope) => ({ this: 'この予定のみ', following: 'これ以降のすべての予定', all: 'すべての予定' })[scope],
   scopeRefused: (label) => `「${label}」には適用できません：第2火曜日を1日ずらす場合のように、繰り返しルールで表せない移動です。別の範囲を選択するか、キャンセルしてください。`,
   rdateRefused: (label) => `「${label}」には適用できません：個別に追加した日付にも繰り返され、この範囲ではその日付を変更できません。別の範囲を選択するか、キャンセルしてください。`,
+  exceptionsLost: (label, n) => `「${label}」を適用すると、個別に変更した予定のうち新しいルールに含まれない${n}件が削除されます。続行するにはもう一度選択してください。`,
   editEvent: (title) => `「${title}」を編集`,
   saved: (title) => `「${title}」を保存しました`,
   deleted: (title) => `「${title}」を削除しました`,
