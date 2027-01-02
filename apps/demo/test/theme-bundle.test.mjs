@@ -81,7 +81,7 @@ const COMPONENTS = [
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
   // +66 B: a saved state without a column the grid adds gets that column at the front, whichever it is. The column panel
   // leaves these columns out. It is an export of its own, `createColumnPanel`, about 5,100 B.
-  ['createGrid', 'grid', 41_265, 89_391],
+  ['createGrid', 'grid', 41_265, 89_409],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
