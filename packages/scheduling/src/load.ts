@@ -305,7 +305,8 @@ export class OverlapRefusal extends Error {
 
 /**
  * Refuses, from a `beforeCommit` hook on `store`, a user transaction that books a resource past its capacity at an
- * instant (`overlapOf`), whatever component or API call wrote it: `transact` throws `OverlapRefusal`. Only the
+ * instant (`overlapOf`), whatever component or API call wrote it: `transact` throws `OverlapRefusal`. A recurring
+ * record is not expanded: it books only its `span`, so a booking over a later occurrence is saved. Only the
  * resources whose bookings a changed record changes are checked, so an overlap the store already holds does not block
  * an unrelated edit. Loads are not checked. Returns a function that removes the hook.
  */

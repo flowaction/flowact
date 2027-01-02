@@ -424,6 +424,8 @@ overlapOf(items, added, resourceCalendar, capacity);              // first span 
 
 `refuseOverlap(store, options)` attaches a `beforeCommit` hook to the store and refuses any user transaction that books a resource beyond `capacity` at some instant, whichever component or API writes it. It is off by default and on only for the caller that calls it. The returned function detaches the hook.
 
+**It does not see the repeats of a recurring event.** A recurring record books only the span `span` returns, its first occurrence, so a booking over a later occurrence is saved. Do not rely on it alone where bookings repeat. `SchedulerResources.refuseOverlap` counts every occurrence, but it checks moves and resizes only, not a create or an editor save. To refuse those too, add a `beforeCommit` hook of your own that expands the records with `eventOccurrences` of `flowact/scheduler` over the dates you take bookings for, and throws `OverlapRefusal`.
+
 ```ts
 const stop = refuseOverlap(store, {
   resources,                          // ResourceSource: capacity (default 1, a number or intervals), calendar key
@@ -439,7 +441,6 @@ store.transact((d) => d.update('b', { start, end })); // on overlap throws Overl
 - `OverlapRefusal` (`code: 'overlap'`, `record`, `resource`, `start` and `end` of the first overlap). The message is developer-facing English (`edit books resource p past its capacity at once from 2026-03-02T10:00 to 2026-03-02T11:00`). Gantt, Scheduler, and Timeline view recognize this error and notify with their own `messages.overlap`. Grid and Kanban notify with `messages.writeFailed(error)` (default: the error message), so user-facing wording replaces that message.
 - Transactions whose `origin` is `load` (server loading) are not checked. Undo and redo do not go through `beforeCommit` (data README).
 - All-day default. Without `calendar`, a record books its whole time. So an all-day event (00:00 to 00:00 the next day) books 24 hours of that day, and with a resource calendar it overlaps only within those working hours. This is the same as event booking in Scheduler `SchedulerResources.refuseOverlap`.
-- Recurring records are not expanded. Only the span that `span` returns is booked. Per-occurrence refusal of Scheduler recurring events is done by `SchedulerResources.refuseOverlap` (move and resize).
 - Hook order. Attached after `autoSchedule`, it also sees the follow-on tasks the auto scheduler moved in the same transaction.
 - Cost. Each commit with changed bookings to check reads the bookings of every record in the store once (O(record count)). Without changed bookings, it reads nothing.
 
