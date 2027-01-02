@@ -49,7 +49,8 @@ export const SCENARIOS = {
   async 'phone: a digit put in the middle keeps the caret, and the caret keys work'(page) {
     await number(page).click();
     await page.keyboard.type('0101234567');
-    await page.keyboard.press('Home');
+    // Home does not move the caret in Firefox and Safari on a Mac.
+    await number(page).evaluate((el) => el.setSelectionRange(0, 0));
     for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowRight');
     await page.keyboard.type('99');
     await becomes(async () => (await number(page).inputValue()).replace(/\D/g, ''), '010991234567');
