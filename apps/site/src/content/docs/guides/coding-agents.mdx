@@ -1,0 +1,72 @@
+---
+title: With a coding agent
+description: How to give a coding agent the documentation of the flowact version you installed, and skills that tell it which part to use and what is easy to get wrong.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { href, repository } from '../../../../site.config.mjs';
+
+A coding agent writes better code when it reads the props instead of guessing them. flowact has two things for that. Both
+are free, with no key and no account.
+
+- **A documentation server** answers questions about the version in your app: props, examples, and the code of the blocks.
+- **Skills** are short texts the agent loads when a task fits. They hold the decisions and the mistakes that are easy to
+  make, and send the agent to the server for the rest.
+
+## In Claude Code
+
+One plugin brings both. Run this in your app, where `flowact` is installed:
+
+<Code code={`claude plugin marketplace add flowaction/flowact --sparse .claude-plugin skills\nclaude plugin install flowact@flowact --scope project`} lang="sh" frame="none" />
+
+`--sparse` fetches the two folders the plugin needs and not the whole repository. `--scope project` turns the plugin on
+for this app only, and for everyone who works on it. Start a new session, or run `/reload-plugins`.
+
+The plugin starts the server of the flowact version your app has. In a folder without flowact it downloads nothing, and
+Claude Code shows the server as failed. Install flowact, then connect it again under `/mcp`.
+
+## In other agents
+
+The skills have the open [Agent Skills](https://agentskills.io) format, which many agents read. This copies them into your
+app:
+
+<Code code={`npx skills add flowaction/flowact`} lang="sh" frame="none" />
+
+`skills` is a tool of its own, not a part of flowact. It reports its use to its makers unless you set
+`DISABLE_TELEMETRY=1`.
+
+Add the server to the MCP settings of the agent:
+
+<Code code={`{ "mcpServers": { "flowact": { "command": "npx", "args": ["flowact", "mcp"] } } }`} lang="json" />
+
+It runs on your machine, reads only the installed package, and makes no network request.
+
+## The skills
+
+| Skill | When an agent loads it |
+|---|---|
+| `flowact-setup` | Adding flowact, a first screen in any framework, a view that shows nothing, a theme |
+| `flowact-choose-component` | Before a new page, form, or table, and when two parts look alike |
+| `flowact-schedule-views` | The same records in several views, editing, undo, automatic scheduling, server data |
+| `flowact-migrate` | Moving a screen from another library |
+
+<a href={`${repository}/tree/main/skills`}>Read them in the repository</a>. Each is one page of text, and its code is compiled
+against the library.
+
+## The tools of the server
+
+| Tool | What it gives |
+|---|---|
+| `search_docs` | The sections that fit some words |
+| `get_props` | The props, events, and types of a component or view |
+| `get_example` | A whole example, with its imports |
+| `get_block` | The code of a <a href={href('/guides/blocks/')}>block</a>, by its name or by what it does |
+
+Without the server, the same pages are Markdown files in `node_modules/flowact/docs`.
+
+## Ask for it by name
+
+An agent chooses a skill by its description. If it writes a table by hand, say that the app uses flowact, or name the skill.
+A line in the file your agent reads at the start, such as `AGENTS.md`, does this for everyone:
+
+<Code code={`The UI of this app is flowact. Look for a part with get_block and get_props before you write one.`} lang="md" frame="none" />

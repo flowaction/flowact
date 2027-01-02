@@ -149,6 +149,15 @@ The package brings its own documentation: the guide to each part, every prop, an
 
 It has four tools: `search_docs`, `get_props`, `get_example`, and `get_block`, which finds a block by what it does. The same pages are Markdown files in `node_modules/flowact/docs`.
 
+Four [skills](skills) tell an agent what is easy to get wrong: [setup and a first screen](skills/flowact-setup/SKILL.md), [choosing a component](skills/flowact-choose-component/SKILL.md), [several views over one store](skills/flowact-schedule-views/SKILL.md), and [moving from another library](skills/flowact-migrate/SKILL.md). In Claude Code, a plugin brings the skills and the server together:
+
+```sh
+claude plugin marketplace add flowaction/flowact --sparse .claude-plugin skills
+claude plugin install flowact@flowact
+```
+
+For other agents, `npx skills add flowaction/flowact` copies the skills into the app. [More in the guide](https://flowact-docs.vercel.app/guides/coding-agents/).
+
 ### From a starter
 
 [`examples`](examples) has a small app for [React](examples/react), [Vue](examples/vue), [Svelte](examples/svelte), and [Angular](examples/angular): a Gantt and a Grid over one store, a dialog that adds a task, undo, and dark mode. Copy the folder, then run `npm install` and `npm run dev`.
