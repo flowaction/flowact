@@ -103,7 +103,7 @@ A preset, and app CSS more specific than the rules of the kit, win just as they 
 
 ### CSP
 
-The rules of the kit go in through `adoptedStyleSheets`, so `style-src 'self'` does not block them. The `<style>` elements of the behaviour library need a nonce. They take the one in `<meta property="csp-nonce" content="...">` on the page.
+The rules of the kit go in through `adoptedStyleSheets`, so `style-src 'self'` does not block them. The behaviour library adds `<style>` elements unless the `<head>` of the page has `<meta property="csp-nonce">`. With that tag and no value, its rules go in through `adoptedStyleSheets` as well, so a page that is a plain file passes. To keep `<style>` elements with a nonce, write it in the `nonce` attribute: `<meta property="csp-nonce" nonce="...">`.
 
 The kit also works on a page that enforces Trusted Types (`require-trusted-types-for 'script'`), with one exception: the `html` of `CodeBlock`. There, pass `tokens`, or let a `default` policy of the app allow that markup.
 

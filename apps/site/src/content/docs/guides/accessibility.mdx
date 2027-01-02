@@ -34,9 +34,10 @@ screen reader, and where the verification stops.
 | Diagrams | The graph root is the stop; arrows move between nodes in reading order | Space collapses and expands a group node |
 | Time editors | Each section of the field takes digits, arrows step a section, and Alt+ArrowDown opens the date grid | The grid is a dialog: arrows move by day and week, Escape closes it |
 
-The grid, the Gantt, the scheduler, the board, the timeline view, the graph, and the time editors describe their
-own keys through `aria-describedby`, so the key map is available inside the app. The charts do not: their name is
-a summary of what is drawn, and the data table under them is the other way through.
+The scheduler, the board, the timeline view, and the graph describe their own keys through `aria-describedby`, so
+the key map is available inside the app. The grid and the Gantt do not, so put the keys your users need in your
+own help. The charts do not either: their name is a summary of what is drawn, and the data table under them is the
+other way through.
 
 ## What a screen reader is told
 
