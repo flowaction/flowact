@@ -1,5 +1,5 @@
-// Films the README film into docs/video: flowact.mp4 (1920x1080, 30 frames a second), flowact.webp (the same film for the
-// README, which GitHub plays in place), and flowact-still.png (what a reader who asked for less motion gets).
+// Films the README film into docs/video: flowact.mp4 (1920x1080, 30 frames a second), and flowact-still.png,
+// a picture of it with a play button. The README shows the picture, and a press on it opens the film.
 // Usage: FFMPEG=<path of ffmpeg> node tools/readme-video.mjs [--draft]
 // The repository has no ffmpeg of its own: `npm install ffmpeg-static` in a folder outside it brings one.
 // readme-video/frame.jsx holds the scenes, which are the real components, blocks, and templates, and stage.html the
@@ -9,7 +9,7 @@
 // error fails the run. FLOWACT_VIDEO_FRAMES names the folder of the frames and contact sheets; `--draft` takes two
 // frames a second and stops at the sheet.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ const out = join(root, 'docs/video');
 const FPS = 30;
 const draft = process.argv.includes('--draft');
 const ffmpeg = process.env.FFMPEG;
-if (!ffmpeg) throw new Error('set FFMPEG to the path of an ffmpeg with libx264 and libwebp_anim');
+if (!ffmpeg) throw new Error('set FFMPEG to the path of an ffmpeg with libx264');
 const work = process.env.FLOWACT_VIDEO_FRAMES ?? mkdtempSync(join(tmpdir(), 'flowact-video-'));
 const frames = join(work, draft ? 'draft' : 'frames');
 
@@ -108,6 +108,16 @@ async function film(stage) {
 	return { T };
 }
 
+/** Writes the picture that stands for the film: one of its frames, with a play button. */
+async function still(browser, frame) {
+	mkdirSync(out, { recursive: true });
+	const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+	await page.setContent(`<body style="margin:0"><img src="data:image/png;base64,${readFileSync(frame, 'base64')}" style="display:block;width:100%">
+		<svg viewBox="0 0 96 96" style="position:fixed;left:50%;top:82%;width:112px;translate:-50% -50%"><circle cx="48" cy="48" r="46" fill="#fff"/><path d="M39 30v36l30-18z" fill="#1740c8"/></svg>`);
+	await page.screenshot({ path: join(out, 'flowact-still.png') });
+	await page.close();
+}
+
 const run = (...args) => execFileSync(ffmpeg, ['-v', 'error', '-y', ...args], { stdio: 'inherit', timeout: 600_000, killSignal: 'SIGKILL' });
 /** One frame a second, or every frame of a draft, on one picture. */
 const sheet = (rate) => run('-framerate', rate, '-i', join(frames, '%04d.png'), '-vf', `fps=${draft ? rate : 1},scale=640:-1,tile=${draft ? '5x15' : '5x8'}:padding=8`, '-frames:v', '1', join(work, draft ? 'draft.png' : 'sheet.png'));
@@ -120,7 +130,6 @@ await build(dist);
 const server = await serve(dist);
 const browser = await launch({ args: ['--disable-gpu'] });
 const errors = [];
-let T;
 try {
 	const stage = await browser.newPage({ viewport: { width: 1920, height: 1080 }, locale: 'en-US', timezoneId: 'UTC', colorScheme: 'light' });
 	stage.on('pageerror', (e) => errors.push(e.message));
@@ -132,7 +141,8 @@ try {
 	await stage.evaluate(() => document.fonts.ready);
 	await stage.waitForTimeout(3000);
 	await stage.clock.pauseAt(new Date('2027-01-27T09:05:00Z'));
-	({ T } = await film(stage));
+	const { T } = await film(stage);
+	if (!draft) await still(browser, join(frames, `${String(Math.round((T.parts - 0.6) * FPS)).padStart(4, '0')}.png`));
 } finally {
 	await browser.close();
 	server.close();
@@ -146,8 +156,6 @@ if (!draft) {
 	mkdirSync(out, { recursive: true });
 	const input = ['-framerate', String(FPS), '-i', join(frames, '%04d.png')];
 	run(...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-movflags', '+faststart', join(out, 'flowact.mp4'));
-	run(...input, '-vf', 'fps=20,scale=960:-1:flags=lanczos', '-c:v', 'libwebp_anim', '-quality', '82', '-compression_level', '6', '-loop', '0', join(out, 'flowact.webp'));
-	run('-i', join(frames, `${String(Math.round((T.parts - 0.6) * FPS)).padStart(4, '0')}.png`), '-vf', 'scale=960:-1:flags=lanczos', join(out, 'flowact-still.png'));
-	for (const name of ['flowact.mp4', 'flowact.webp', 'flowact-still.png']) console.log(`docs/video/${name}: ${(statSync(join(out, name)).size / 1e6).toFixed(2)} MB`);
+	for (const name of ['flowact.mp4', 'flowact-still.png']) console.log(`docs/video/${name}: ${(statSync(join(out, name)).size / 1e6).toFixed(2)} MB`);
 }
 console.log(`frames and sheet: ${work}`);

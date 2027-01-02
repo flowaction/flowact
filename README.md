@@ -12,12 +12,9 @@ Free under Apache 2.0. No paid tier, no license key, no telemetry.
 
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
 
-<a href="docs/video/flowact.mp4"><picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/video/flowact-still.png">
-  <img src="docs/video/flowact.webp" width="100%" alt="A 35 second film without sound. Forms, dialogs, charts, and tables fill the screen. Then a date is picked, more than thirty basic components move side by side, blocks become a dashboard, a grid turns into a pivot table, a task is made longer in a Gantt and the tasks after it move, files open, one screen changes from light to dark, and a calendar is in Japanese and a Gantt runs from right to left.">
-</picture></a>
+<a href="docs/video/flowact.mp4"><img src="docs/video/flowact-still.png" width="100%" alt="Play the film. A 35 second film without sound. Forms, dialogs, charts, and tables fill the screen. Then a date is picked, more than thirty basic components move side by side, blocks become a dashboard, a grid turns into a pivot table, a task is made longer in a Gantt and the tasks after it move, files open, one screen changes from light to dark, and a calendar is in Japanese and a Gantt runs from right to left."></a>
 
-[Watch it as a video](docs/video/flowact.mp4), 35 seconds, no sound.
+Press play for the film: 35 seconds, no sound.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/showcase-dark.png">
