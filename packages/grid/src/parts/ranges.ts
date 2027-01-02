@@ -92,6 +92,13 @@ export function cellRanges<R>(core: Core<R>) {
     return row >= 0 && col >= 0 ? { row, col } : core.focus;
   };
 
+  /** The cell a typed key edits: where the range that ends at the focus was started, as in a spreadsheet, else the focused one. */
+  const editCell = (): CellFocus => {
+    const { focus } = core;
+    const r = core.sel.ranges.at(-1);
+    return r && core.derived.indexOf(r.rows.at(-1)!) === focus.row && pos.col(r.cols.at(-1)!) === focus.col ? anchorCell() : focus;
+  };
+
   /**
    * Follows a pointer drag over body cells, auto-scrolling near the edges. `onCell` gets each new
    * cell under the pointer; `onEnd` the last one when the button is released; `onCancel` nothing, when the browser
@@ -271,7 +278,7 @@ export function cellRanges<R>(core: Core<R>) {
   });
 
   return {
-    anchorCell, startRange, clearRange, cancelFill,
+    anchorCell, editCell, startRange, clearRange, cancelFill,
     /** Draws a cell's part of the selection, and the fill handle at the corner of `on`. */
     draw(c: HTMLElement, i: number, d: number, on: Rect | null): void {
       drawRangeCell(c, i, d);

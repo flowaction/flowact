@@ -388,3 +388,18 @@ test('a number is typed the way the locale writes it, in a cell and in a filter'
   assert.equal(await low.getAttribute('aria-invalid'), 'true');
   await tab.done();
 });
+
+test('typing over several selected cells edits the one the selection started from', { skip }, async () => {
+  const tab = await open();
+  const cell = (row, col) => `.fs-grid-body [aria-rowindex="${row + 1 + HEAD}"] [aria-colindex="${ORDER.indexOf(col) + 1}"]`;
+  for (const [from, to, text] of [[1, 3, '77'], [4, 2, '88']]) {
+    await tab.click(cell(from, 'qty'));
+    await tab.click(cell(to, 'qty'), { modifiers: ['Shift'] });
+    const before = await records(tab);
+    await tab.keyboard.type(text);
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    assert.deepEqual(await records(tab), before.map((r, i) => (i === from ? { ...r, qty: Number(text) } : r)));
+  }
+  await tab.done();
+});

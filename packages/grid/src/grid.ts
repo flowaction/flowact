@@ -3506,15 +3506,15 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /**
    * Opens the editor on the focused cell. `typed` is the key that started it (it replaces the
    * value); `value` overrides the starting value (a checkbox toggle). False when the cell is not
-   * editable. With a session already open, focus goes back to it instead.
+   * editable. With a session already open, focus goes back to it instead. `at` is another cell to edit, which gets the focus.
    */
-  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>): boolean => {
+  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>, at: CellFocus = focus): boolean => {
     if (session) {
       reopen();
       return true;
     }
-    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[focus.row];
-    const def = spot ? spot.def : lay.cols[focus.col];
+    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[at.row];
+    const def = spot ? spot.def : lay.cols[at.col];
     if (row?.kind !== 'record') return false;
     const takes = opens(def, row.id);
     // Enter on a cell that takes no edit still opens the row's others; a typed key has no cell to go to.
@@ -3529,7 +3529,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (spot) {
       spot.box.dataset.editing = '';
       spot.box.append(wrap);
-    } else setFocus(focus, true);
+    } else setFocus(at, true);
     focusEditor(control);
     const el = control.el;
     if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === 'text')) el.setSelectionRange(el.value.length, el.value.length);
@@ -4028,13 +4028,13 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       apply(e.shiftKey ? shiftRows(focus.row, focus.row, false) : flipRow(row.id));
     } else if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
-    } else if ((e.key === 'Enter' || e.key === 'F2') && startEdit(null)) {
+    } else if ((e.key === 'Enter' || e.key === 'F2') && startEdit(null, undefined, undefined, ranges?.editCell())) {
       e.preventDefault();
     } else if ((e.key === 'Backspace' || e.key === 'Delete') && (ranges?.clearRange() || startEdit(''))) {
       e.preventDefault();
     } else if ([...e.key].length === 1) {
       const open = session;
-      if (!startEdit(e.key)) return;
+      if (!startEdit(e.key, undefined, undefined, ranges?.editCell())) return;
       // A script cannot type into the sections of a date, so the browser does: the editor has the focus by now.
       const at = focused();
       const section = !open && at?.matches(DATE_SECTION);
