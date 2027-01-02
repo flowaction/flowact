@@ -2,6 +2,15 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.6.0 (2027-01-01)
+
+- [`flowact/scheduler`](packages/scheduler/README.md#a-month-that-goes-on): `monthScroll: schedulerMonthScroll()` makes the month view scroll on from month to month without an end. The title and the date follow the view, a drag at the edge carries an event into another month in one undo step, the keys reach every day, and only the weeks near the view are in the page. In all four wrappers, and the language packs have the words.
+- Fixed: dragging an event of several days to the edge of a month higher than its room did not scroll the month.
+- [`flowact/grid`](packages/grid/README.md#column-panel): `createColumnPanel` is a list of the grid's columns beside it, to find, show, hide, order by drag or keys, and pin, and to bring back their first state. The grid and the panel share one column state, so a saved state holds it all. In all four wrappers as `ColumnPanel`, and the language packs have its words.
+- [`flowact/export`](packages/export/README.md#import-from-a-file): functions that bring in an Excel or CSV file with its errors shown first. `readTable` reads it within limits, `matchColumns` finds the column of each field, `importQuestions` asks once about dates and numbers that can be read in two ways, and `checkRows` gives typed values and every problem with its row and column. The language packs have their words.
+- A guide, [importing Excel and CSV files](apps/site/src/content/docs/guides/import-file.mdx), with a screen for React, Vue, Svelte, and Angular to copy: choose a file, match its columns, put right the cells with problems, and import as one undo step.
+- [`flowact/grid`](packages/grid/README.md#column-state): a column the grid adds itself, such as the checkboxes, stands before the pinned columns also when a saved state does not know it.
+
 ## 1.5.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#the-largest-members-of-a-level): a level of a pivot shows its largest or smallest members (`keep`), with the others in one line, hidden, or left out of the totals, and the header and the totals say so. It comes with `pivotEngine: gridPivotWith(gridPivotTop)`, the panel sets it with `topMembers: pivotTopSettings`, and a server gets it as data. In all four wrappers and the language packs.

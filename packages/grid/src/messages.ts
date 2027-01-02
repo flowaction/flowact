@@ -581,6 +581,50 @@ export const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, k
 };
 
 /**
+ * Replaceable texts of the column panel (`createColumnPanel`), English by default. `column` is a column's header. The
+ * words the grid's column menu has for the same acts are the grid's, so `DEFAULT_COLUMN_PANEL_MESSAGES` holds the rest.
+ */
+export interface ColumnPanelMessages extends Pick<GridMessages, 'columns' | 'moveDown' | 'moveUp' | 'pinLeft' | 'pinRight'> {
+  /** Name and placeholder of the search field. */
+  readonly findColumn: string;
+  /** How many columns the search finds, announced, and shown in place of the list for 0. */
+  columnsFound(count: number): string;
+  /** Name of the buttons that move and pin the chosen column. */
+  placeOf(column: string): string;
+  /** Beside the name of a pinned column: the side of the screen it stays on. */
+  pinnedSide(side: 'left' | 'right'): string;
+  readonly showAllColumns: string;
+  /** The button that brings back the first order, sides, widths, and hidden columns. */
+  readonly resetColumns: string;
+  /** Announced after each change. `position` is the 1-based place in the list of `count` columns. */
+  columnShown(column: string): string;
+  columnHidden(column: string): string;
+  columnMoved(column: string, up: boolean, position: number, count: number): string;
+  /** `side` is null for a column that is pinned no more. */
+  columnPinned(column: string, side: 'left' | 'right' | null): string;
+  readonly allColumnsShown: string;
+  readonly columnsReset: string;
+  /** Announced in place of hiding the only column that shows. */
+  lastColumn(column: string): string;
+}
+
+export const DEFAULT_COLUMN_PANEL_MESSAGES: Required<Omit<ColumnPanelMessages, keyof GridMessages>> = {
+  findColumn: 'Find a column',
+  columnsFound: (count) => (count === 0 ? 'No column found' : `${counted(count, 'column')} found`),
+  placeOf: (column) => `Place of ${column}`,
+  pinnedSide: (side) => `Pinned ${side}`,
+  showAllColumns: 'Show all',
+  resetColumns: 'Reset',
+  columnShown: (column) => `${column} shown.`,
+  columnHidden: (column) => `${column} hidden.`,
+  columnMoved: (column, up, position, count) => `${column} moved ${up ? 'up' : 'down'}, ${position} of ${count}.`,
+  columnPinned: (column, side) => (side ? `${column} pinned to the ${side}.` : `${column} unpinned.`),
+  allColumnsShown: 'All columns shown.',
+  columnsReset: 'Columns reset.',
+  lastColumn: (column) => `${column} stays: one column has to show.`,
+};
+
+/**
  * Replaceable texts of calculated columns (`gridCalculated`), English by default. Give them in the grid's `messages`,
  * and in the pivot panel's for a calculated value.
  */

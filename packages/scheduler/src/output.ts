@@ -596,7 +596,7 @@ function dayCells(c: Ctx, rows: readonly { start: number; items: readonly DayIte
   const colW = width / drawn.length;
   const left = new Map(drawn.map((d, i) => [d, i * colW]));
   const screen = [...root.querySelectorAll('.fs-sched-week')].map((r) => r.getBoundingClientRect());
-  const headH = cell.head ? screen[0]!.top - root.querySelector('.fs-sched-month')!.getBoundingClientRect().top : 0;
+  const headH = cell.head ? root.querySelector('.fs-sched-month>.fs-sched-row')!.getBoundingClientRect().height : 0;
   const heights = rows.map((r, i) => Math.max(screen[i]?.height ?? 0, NUM_PX + Math.max(0, ...r.items.map((t) => t.slot + 1)) * cell.pitch + 3));
   const tops = heights.map((_, i) => headH + heights.slice(0, i).reduce((a, b) => a + b, 0));
   const height = headH + heights.reduce((a, b) => a + b, 0);

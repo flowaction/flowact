@@ -1,6 +1,6 @@
 {
   "name": "@flowact/locales",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@flowact/chart": "workspace:*",
+    "@flowact/export": "workspace:*",
     "@flowact/gantt": "workspace:*",
     "@flowact/graph": "workspace:*",
     "@flowact/grid": "workspace:*",
@@ -48,6 +49,7 @@
   "flowact": {
     "allow": [
       "@flowact/chart",
+      "@flowact/export",
       "@flowact/gantt",
       "@flowact/graph",
       "@flowact/grid",

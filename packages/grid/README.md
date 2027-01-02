@@ -470,6 +470,41 @@ panel.destroy();
 - Wrappers. React `FilterPanel`, Vue `FilterPanel` (a `whereChange` event), Svelte `FilterPanel`, Angular `fs-filter-panel` (`[(where)]`). `columns` and `where` are setters, so the panel and its focus stay, while `support`, `apply`, `messages`, and `icons` recreate the panel on change, so do not pass a new object for them on every render.
 - Bundle size (minified, gzip). `createGrid` alone is 88,371 B. Importing `createFilterPanel` as well makes it 91,457 B (+3,086 B).
 
+## Column panel
+
+```ts
+import { createColumnPanel, createGrid } from 'flowact/grid';
+
+const grid = createGrid(gridEl, { ...options, onColumnStateChange: (state) => panel.setColumnState(state) });
+const panel = createColumnPanel(panelEl, {
+  columns: options.columns,                 // the grid's columns, each one a row of the list
+  columnState: grid.getColumnState(),       // what the panel shows first. Without it: every column, in their order
+  onColumnStateChange: (state) => grid.setColumnState(state),   // on each change
+  firstState: saved,                        // optional. What Reset goes back to. Default: the columns as they are defined
+});
+panel.setColumnState(state);                // does not call onColumnStateChange
+panel.setColumns(columns);
+panel.destroy();
+```
+
+- Shape. A component drawn beside the grid, placed by the consumer. `createGrid` does not reference the panel, so a bundle that does not import `createColumnPanel` holds neither its code nor `DEFAULT_COLUMN_PANEL_MESSAGES`. The grid and the panel share one `ColumnState`: a change in either is given to the other, and a saved state holds it all with no field of its own. Sorting, filters, groups, and the rest of the state pass through the panel as they came.
+- List. Every column of `columns`, hidden ones too, in the order of the grid, with a checkbox that shows or hides it. The side of a pinned column and the names of its header bands stand beside it, and are its description for a screen reader. A column the grid adds itself, such as the checkboxes, is not in the list and keeps its place.
+- Search. Finds by header and by band name. A move then goes past the next row on screen.
+- Order. Drag a row by its grip, by mouse, pen, or finger. Near the edge of the list it scrolls, and Escape leaves the order as it was. Columns stay on their pinned side, and with [`bands`](#collapsing-and-moving-bands) a column goes past the whole of a collapsed band and out of one only with the band, as in the grid.
+- Buttons. Move up, Move down, Pin to left, and Pin to right act on the chosen row, and a pin button pressed again unpins. In a right-to-left page each name is the side on screen. Show all shows every column. Reset brings back the order, sides, widths, and hidden columns of `firstState`, and leaves sorting and filters alone.
+- The last column. At least one column of the list shows. Unchecking the last one leaves it checked and says so.
+- Announcements. The panel's live region (`role="status"`) reads each result, such as `City hidden.` or `City moved up, 2 of 7.`. The texts are `ColumnPanelMessages`, and the language packs have them as `columnPanel`.
+
+| Key | In the list |
+|---|---|
+| Up and down arrows, Home, End | Go through the columns. The list is one tab stop |
+| Space | Shows or hides the column |
+| Alt+up arrow, Alt+down arrow | Moves the column. The focus stays on it |
+
+- Wrappers. React `ColumnPanel`, Vue `ColumnPanel` (a `columnStateChange` event), Svelte `ColumnPanel`, Angular `fs-column-panel` (`[(columnState)]`). Hold one `columnState` and give it, and the handler, to the panel and the grid. `columns` and `columnState` are setters, so the panel and its focus stay, while `firstState`, `messages`, and `icons` recreate the panel on change.
+- Not for a grid with a `pivot`, whose columns come from the pivot. Its settings are in the [pivot configuration panel](#pivot-configuration-panel).
+- Bundle size (minified, gzip). `createGrid` alone is 89,391 B. Importing `createColumnPanel` as well makes it 94,532 B (+5,141 B).
+
 ## Search and find
 
 ```ts
@@ -1152,7 +1187,7 @@ createGrid(container, {
 - `expression` is data, a tree that names columns by id, so a formula survives a new header or another language. `formulaText(expression, columns)` writes it as the user reads it, and `parseFormula(text, columns)` returns `{ expression }` or `{ error }`, the error with its `kind` and the part of the text it is about, from `from` to `to`.
 - The column may use other calculated columns. One that leads back to itself is refused in the dialog.
 - `total` is what group rows and the summary row show: `'sum'`, `'avg'`, `'min'`, `'max'` or `'count'` of the values, or `'totals'`, the formula over the sums of its columns. Use `'totals'` for a ratio: a margin of a group is its profit by its revenue, not the sum of the margins.
-- Panels beside the grid take `calculatedColumns(columns, state, { zone })`, the columns with the calculated ones after them: `createFilterPanel`, `createPivotPanel`, `queryOf` and `selectedSeries`.
+- Panels beside the grid take `calculatedColumns(columns, state, { zone })`, the columns with the calculated ones after them: `createFilterPanel`, `createColumnPanel`, `createPivotPanel`, `queryOf` and `selectedSeries`.
 - Make `gridCalculated()` once, outside the render of a component: a new one makes a new grid. In [`flowact/gantt`](https://github.com/flowaction/flowact/blob/main/packages/gantt/README.md) the option of the same name does this for the task table.
 
 ### Formulas
@@ -1402,7 +1437,7 @@ Buttons, inputs, and popups are the `flowact/ui-css` primitives and follow the i
 - Selection. Row selection and range background are `--fs-selection`, and the 2px range edge is `--fs-grid-focus`.
 - The retry button is an xs outline `.fs-btn`.
 - Pivot panel. Area titles use the label font; an area is a well on a `--fs-muted` background holding chips (grip icon and name, 1px border, card shadow). A chosen chip is `--fs-selected-bg`, and an area with focus has a primary border. The toolbar has xs ghost icon buttons (0.4 opacity when not applicable). The settings popup has action `.fs-item` rows, choices are a label and a `.fs-field` select, and the date filter is the filter group above.
-- Default tokens. `createGrid`, `createPivotPanel`, and `createFilterPanel` attach `TOKENS_CSS` to the document and the primitive sets (`BASE_CSS`, `FIELD_CSS`, `MENU_CSS`, `SURFACE_CSS`) to the container root with `adoptStyle`. The same text goes once per root.
+- Default tokens. `createGrid`, `createPivotPanel`, `createFilterPanel`, and `createColumnPanel` attach `TOKENS_CSS` to the document and the primitive sets (`BASE_CSS`, `FIELD_CSS`, `MENU_CSS`, `SURFACE_CSS`) to the container root with `adoptStyle`. The same text goes once per root.
 
 ## Rows in the first HTML
 

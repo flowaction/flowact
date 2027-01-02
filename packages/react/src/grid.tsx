@@ -8,12 +8,15 @@
 import type { Id, Scalar } from '@flowact/data';
 import { gridFirstView } from '@flowact/first-view';
 import {
+  createColumnPanel,
   createFilterPanel,
   createGrid,
   createPivotPanel,
   type CellContext,
   type CellEditor,
   type ColumnDef,
+  type ColumnPanel as ColumnPanelEngine,
+  type ColumnPanelOptions,
   type EditorContext,
   type EditorFactory,
   type FilterPanel as FilterPanelEngine,
@@ -28,7 +31,7 @@ import {
 import { createElement, useImperativeHandle, useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { hostContent } from './first-view.ts';
 import { useInLanguage } from './language.tsx';
-import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
+import { COLUMN_PANEL, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { useRecreate } from './recreate.ts';
 import { usePortals, type Portals } from './portals.ts';
 import { takesRef, useLayoutEffect } from './ref.ts';
@@ -307,6 +310,53 @@ export const FilterPanel = /* @__PURE__ */ takesRef(function FilterPanel<R>(aske
     if (props.columns !== a.columns) panel.setColumns(props.columns);
     if (props.where !== a.where) panel.setWhere(props.where);
     applied.current = { columns: props.columns, where: props.where };
+  });
+
+  return <div ref={host} className={props.className} style={props.style} />;
+});
+
+export interface ColumnPanelProps<R> extends ColumnPanelOptions<R> {
+  readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly ref?: Ref<ColumnPanelEngine<R>>;
+}
+
+const COLUMN_CREATE = keysOf(COLUMN_PANEL, 'recreate');
+
+/**
+ * The grid's column panel (`createColumnPanel`). `columns` and `columnState` go through its setters, so the panel and
+ * its focus survive them; give the grid the same `columnState`, and take back what `onColumnStateChange` of both gives.
+ */
+export const ColumnPanel = /* @__PURE__ */ takesRef(function ColumnPanel<R>(asked: ColumnPanelProps<R>): ReactNode {
+  const props = useInLanguage('columnPanel', asked);
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<ColumnPanelEngine<R> | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const applied = useRef({ columns: props.columns, columnState: props.columnState });
+  const recreate = useRecreate(COLUMN_CREATE.map((k) => props[k]));
+
+  useLayoutEffect(() => {
+    const p = latest.current;
+    const { className: _c, style: _s, ref: _r, ...options } = p;
+    const panel = createColumnPanel<R>(host.current as HTMLDivElement, { ...options, onColumnStateChange: (s) => latest.current.onColumnStateChange?.(s) });
+    applied.current = { columns: p.columns, columnState: p.columnState };
+    engine.current = panel;
+    return () => {
+      engine.current = null;
+      panel.destroy();
+    };
+  }, recreate);
+
+  useImperativeHandle(props.ref, () => engine.current as ColumnPanelEngine<R>, recreate);
+
+  useLayoutEffect(() => {
+    const panel = engine.current;
+    const a = applied.current;
+    if (!panel) return;
+    if (props.columns !== a.columns) panel.setColumns(props.columns);
+    if (props.columnState !== a.columnState && props.columnState) panel.setColumnState(props.columnState);
+    applied.current = { columns: props.columns, columnState: props.columnState };
   });
 
   return <div ref={host} className={props.className} style={props.style} />;

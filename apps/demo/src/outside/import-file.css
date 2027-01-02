@@ -1,0 +1,8 @@
+.import-file { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.import-file h2 { margin: 0; font-size: 1.1em; }
+.import-file h2:focus { outline: none; }
+.import-file .import-rows { height: 380px; }
+.import-file .import-line { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+/* The line under the text says it without color. The column of problems says it in words. */
+.import-wrong { --fs-grid-cell-bg: color-mix(in srgb, var(--fs-danger) 12%, var(--fs-bg)); text-decoration: underline wavy var(--fs-danger); box-shadow: inset 3px 0 0 var(--fs-danger); }
+.import-wrong:dir(rtl) { box-shadow: inset -3px 0 0 var(--fs-danger); }

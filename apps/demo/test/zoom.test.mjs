@@ -14,7 +14,7 @@ import { demoDist } from './demo-dist.mjs';
 import { settle } from './ui-basics-page.mjs';
 
 const skip = browserSkip();
-const VIEWS = ['grid', 'grid-pivot-panel', 'grid-filter-panel', 'gantt', 'scheduler', 'kanban', 'timeline-view', 'graph', 'chart', 'chart-plot', 'time-editor', 'work-calendar'];
+const VIEWS = ['grid', 'grid-pivot-panel', 'grid-filter-panel', 'grid-column-panel', 'gantt', 'scheduler', 'kanban', 'timeline-view', 'graph', 'chart', 'chart-plot', 'time-editor', 'work-calendar'];
 const KIT = ['basics', 'parts', 'choices', 'inputs', 'fields', 'select', 'overlays', 'display', 'feedback', 'links', 'shell', 'times', 'chat'].map((name) => `ui-${name}-react`);
 const SIZES = { '200% zoom': { width: 640, height: 400 }, '320 CSS pixels': { width: 320, height: 640 } };
 const SPACING = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-block-end:2em!important}';

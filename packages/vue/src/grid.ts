@@ -8,12 +8,15 @@ import type { Connection, DerivedRows, FilterNode, Id, QuerySupport, RowQuery, S
 import type { MenuInfo, OpenInfo } from '@flowact/dom';
 import { gridFirstView } from '@flowact/first-view';
 import {
+  createColumnPanel,
   createFilterPanel,
   createGrid,
   createPivotPanel,
   type CellContext,
   type CellEditor,
   type ColumnDef,
+  type ColumnPanel as ColumnPanelEngine,
+  type ColumnPanelMessages,
   type ColumnState,
   type EditorContext,
   type EditorFactory,
@@ -41,7 +44,7 @@ import {
 import { defineComponent, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type Slots } from 'vue';
 import { hostNode } from './first-view.ts';
 import { useInLanguage } from './language.ts';
-import { defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
+import { COLUMN_PANEL, defined, FILTER_PANEL, GRID, keep, keysOf, PIVOT_PANEL } from './options.ts';
 import { createTeleports, type AnyRecord, type Teleports } from './teleports.ts';
 
 export const FOCUSABLE = 'input, select, textarea, button, [contenteditable], [tabindex]';
@@ -418,6 +421,63 @@ export const FilterPanel = /* @__PURE__ */ defineComponent({
     );
     watch(() => props.columns, (c) => engine.value?.setColumns(c));
     watch(() => props.where, (w) => engine.value?.setWhere(w));
+    return { engine, host };
+  },
+  expose: ['engine'],
+  render() {
+    return h('div', { ref: 'host' });
+  },
+});
+
+const COLUMN_CREATE = keysOf(COLUMN_PANEL, 'recreate');
+const COLUMN_OPTIONS = keysOf(COLUMN_PANEL, 'recreate', 'setter');
+
+/**
+ * The grid's column panel (`createColumnPanel`). `columns` and `columnState` go through its setters, so the panel and
+ * its focus survive them. Emits `columnStateChange`: bind the grid's `columnState` to the same value, and take what the
+ * grid emits too. The panel instance is exposed as `engine`.
+ */
+export const ColumnPanel = /* @__PURE__ */ defineComponent({
+  name: 'FsColumnPanel',
+  props: {
+    columns: { type: Array as PropType<readonly ColumnDef<AnyRecord>[]>, required: true },
+    columnState: { type: Object as PropType<ColumnState> },
+    /** What Reset goes back to. See `ColumnPanelOptions.firstState`. A change recreates the panel. */
+    firstState: { type: Object as PropType<ColumnState> },
+    /** Replaces some or all of `DEFAULT_COLUMN_PANEL_MESSAGES`. A change recreates the panel. */
+    messages: { type: Object as PropType<Partial<ColumnPanelMessages>> },
+    icons: { type: Object as PropType<IconMap> },
+  },
+  emits: {
+    columnStateChange: (_: ColumnState) => true,
+  },
+  setup(asked, { emit }) {
+    const props = useInLanguage('columnPanel', asked);
+    const host = ref<HTMLElement | null>(null);
+    const engine = shallowRef<ColumnPanelEngine<AnyRecord> | null>(null);
+    const create = (): void => {
+      engine.value = createColumnPanel(host.value as HTMLElement, {
+        ...defined(props, COLUMN_OPTIONS),
+        onColumnStateChange: (s) => emit('columnStateChange', s),
+      });
+    };
+    const destroy = (): void => {
+      engine.value?.destroy();
+      engine.value = null;
+    };
+    onMounted(create);
+    onBeforeUnmount(destroy);
+    /** The list the view was made from: a render that built one of these options again with the content it had is no change. */
+    let kept: readonly unknown[] = [];
+    watch(
+      () => (kept = keep(kept, COLUMN_CREATE.map((k) => props[k]))),
+      () => {
+        destroy();
+        create();
+      },
+    );
+    watch(() => props.columns, (c) => engine.value?.setColumns(c));
+    watch(() => props.columnState, (s) => s && engine.value?.setColumnState(s));
     return { engine, host };
   },
   expose: ['engine'],

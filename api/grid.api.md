@@ -146,6 +146,37 @@ export interface ColumnGroup {
     readonly unit?: BucketUnit;
 }
 
+export interface ColumnPanel<R> {
+    setColumnState(state: ColumnState): void;
+    setColumns(columns: readonly ColumnDef<R>[]): void;
+    destroy(): void;
+}
+
+export interface ColumnPanelMessages extends Pick<GridMessages, 'columns' | 'moveDown' | 'moveUp' | 'pinLeft' | 'pinRight'> {
+    readonly findColumn: string;
+    columnsFound(count: number): string;
+    placeOf(column: string): string;
+    pinnedSide(side: 'left' | 'right'): string;
+    readonly showAllColumns: string;
+    readonly resetColumns: string;
+    columnShown(column: string): string;
+    columnHidden(column: string): string;
+    columnMoved(column: string, up: boolean, position: number, count: number): string;
+    columnPinned(column: string, side: 'left' | 'right' | null): string;
+    readonly allColumnsShown: string;
+    readonly columnsReset: string;
+    lastColumn(column: string): string;
+}
+
+export interface ColumnPanelOptions<R> {
+    readonly columns: readonly ColumnDef<R>[];
+    readonly columnState?: ColumnState;
+    readonly onColumnStateChange?: (state: ColumnState) => void;
+    readonly firstState?: ColumnState;
+    readonly messages?: Partial<ColumnPanelMessages>;
+    readonly icons?: IconMap;
+}
+
 export interface ColumnSetting {
     readonly id: string;
     readonly width: number;
@@ -170,6 +201,8 @@ export type ColumnType = 'text' | 'number' | 'date' | 'set';
 export declare const DEFAULT_BAND_MESSAGES: BandMessages;
 
 export declare const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages;
+
+export declare const DEFAULT_COLUMN_PANEL_MESSAGES: Required<Omit<ColumnPanelMessages, keyof GridMessages>>;
 
 export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>>;
 
@@ -1000,6 +1033,8 @@ export declare function calculatedColumns<R>(columns: readonly ColumnDef<R>[], s
     readonly zone?: string;
     readonly locale?: string;
 }): readonly ColumnDef<R>[];
+
+export declare function createColumnPanel<R>(container: HTMLElement, options: ColumnPanelOptions<R>): ColumnPanel<R>;
 
 export declare function createFilterPanel<R>(container: HTMLElement, options: FilterPanelOptions<R>): FilterPanel<R>;
 

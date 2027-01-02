@@ -5,10 +5,10 @@
  */
 import type { Scalar } from '@flowact/data';
 import { activeIn } from '@flowact/dom/internal';
-import type { CellContext, CellEditor, ColumnDef, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory, FirstViewOptions } from '@flowact/grid';
+import type { CellContext, CellEditor, ColumnDef, ColumnPanel as ColumnPanelEngine, ColumnPanelOptions, EditorContext, EditorFactory, FilterPanel as FilterPanelEngine, FilterPanelOptions, Grid as GridEngine, GridOptions, PivotPanel as PivotPanelEngine, PivotPanelOptions, RowDetailContext, RowDetailFactory, FirstViewOptions } from '@flowact/grid';
 import { flushSync, mount, unmount, type Component, type Snippet } from 'svelte';
 import Cell from './Cell.svelte';
-import { FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
+import { COLUMN_PANEL, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 
 /**
  * Any record: what a props type written without its record type takes, and what the code below, which only passes
@@ -77,6 +77,16 @@ export interface FilterPanelExports<R = AnyRecord> {
 
 export const FILTER_CREATE = keysOf(FILTER_PANEL, 'recreate');
 export const FILTER_OPTIONS = keysOf(FILTER_PANEL, 'recreate', 'setter');
+
+export type ColumnPanelProps<R = AnyRecord> = Props<ColumnPanelOptions<R>>;
+
+export interface ColumnPanelExports<R = AnyRecord> {
+  /** The panel instance, from the first effect run until destroy. */
+  engine(): ColumnPanelEngine<R> | null;
+}
+
+export const COLUMN_CREATE = keysOf(COLUMN_PANEL, 'recreate');
+export const COLUMN_OPTIONS = keysOf(COLUMN_PANEL, 'recreate', 'setter');
 
 /** Mounts `snippet` with `args`, or `component` with `args` as props, into `el` under `context`; `set` gives a snippet the next arguments. */
 function mountCell<T extends object>(el: HTMLElement, props: { snippet: Snippet<[T]>; args: T } | { component: Component<any>; args: T }, context: Map<unknown, unknown>): { set(next: T): void; unmount(): void } {

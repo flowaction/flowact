@@ -1,18 +1,17 @@
 # Roadmap
 
-What comes next in `flowact`, in this order. There are no dates. What has shipped is in the [changelog](../CHANGELOG.md).
+What comes next in `flowact`. There are no dates. What has shipped is in the [changelog](../CHANGELOG.md).
 
-Every feature below arrives the same way as the ones you have:
+Every feature arrives the same way as the ones you have:
 
 - the same name and behavior in React, Vue, Svelte, and Angular, and in plain JavaScript for the views
 - pointer, touch, and keyboard, with one undo step for each edit
 - off until you turn it on, so an update does not change a screen you already have
 - free, with no license key and no new runtime dependency
 
-## After 1.0
+## Next
 
-- **A month that goes on.** A calendar that scrolls from month to month.
-- **Columns and imports.** A panel to show, order, and pin columns, and a screen that brings in an Excel or CSV file and shows its errors before anything is saved.
+Nothing new is planned yet. What comes next is what people who use it ask for.
 
 ## Have a say
 

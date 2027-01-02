@@ -145,6 +145,7 @@ export class Scheduler<R = unknown, U = unknown> implements AfterViewInit, OnCha
   @Input() turnAtEdge?: SchedulerOptions<R, U>['turnAtEdge'];
   @Input() gridView?: SchedulerOptions<R, U>['gridView'];
   @Input() monthList?: SchedulerOptions<R, U>['monthList'];
+  @Input() monthScroll?: SchedulerOptions<R, U>['monthScroll'];
   /** Links between events. See `SchedulerOptions.links`. A change recreates the scheduler. */
   @Input() links?: SchedulerOptions<R, U>['links'];
   @Input() locale?: string | undefined;

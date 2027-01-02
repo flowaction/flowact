@@ -3,7 +3,7 @@ export { Gantt, GanttBar, type GanttBarContext, GanttTooltip, type GanttTooltipT
 export type { GraphNodeContext } from './graph.ts';
 export { Graph, GraphNode } from './graph.ts';
 export type { GridCellContext, GridDetailContext, GridEditor } from './grid.ts';
-export { FilterPanel, Grid, GridCell, GridDetail, PivotPanel } from './grid.ts';
+export { ColumnPanel, FilterPanel, Grid, GridCell, GridDetail, PivotPanel } from './grid.ts';
 export type { KanbanCardContext } from './kanban.ts';
 export { Kanban, KanbanCard } from './kanban.ts';
 export { Language } from './language.ts';

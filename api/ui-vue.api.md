@@ -390,10 +390,10 @@ export declare const Calendar: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:modelValue"?: (_value: never) => any;
 }>, {
     range: boolean;
+    required: boolean;
     defaultValue: DateValue;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     weekNumbers: boolean;
     unbroken: boolean;
     modelValue: DateValue;
@@ -580,9 +580,9 @@ export declare const Checkbox: import("vue").DefineComponent<import("vue").Extra
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_checked: boolean) => any;
 }>, {
+    required: boolean;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     defaultChecked: boolean;
     indeterminate: boolean;
     modelValue: boolean;
@@ -643,10 +643,10 @@ export declare const CheckboxGroup: import("vue").DefineComponent<import("vue").
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string[]) => any;
 }>, {
+    required: boolean;
     defaultValue: readonly string[];
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     selectAll: boolean;
     modelValue: readonly string[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -874,10 +874,10 @@ export declare const ColorPicker: import("vue").DefineComponent<import("vue").Ex
     onChangeEnd?: (_value: string | null) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     defaultValue: string | null;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     inline: boolean;
     clearable: boolean;
     alpha: boolean;
@@ -1240,10 +1240,10 @@ export declare const DatePicker: import("vue").DefineComponent<import("vue").Ext
     "onUpdate:modelValue"?: (_value: never) => any;
 }>, {
     range: boolean;
+    required: boolean;
     defaultValue: DateValue;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     clearable: boolean;
     weekNumbers: boolean;
     unbroken: boolean;
@@ -1325,10 +1325,10 @@ export declare const DateTimePicker: import("vue").DefineComponent<import("vue")
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string | null) => any;
 }>, {
+    required: boolean;
     defaultValue: string | null;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     clearable: boolean;
     weekNumbers: boolean;
     picker: false | "list" | "clock";
@@ -1639,8 +1639,8 @@ export declare const Field: import("vue").DefineComponent<import("vue").ExtractP
 }>> & Readonly<{}>, {
     invalid: boolean;
     count: boolean;
-    disabled: boolean;
     required: boolean;
+    disabled: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export declare const FieldGroup: import("./part.ts").PartComponent<object>;
@@ -1759,9 +1759,9 @@ export declare const FileUpload: import("vue").DefineComponent<import("vue").Ext
     onReject?: (_rejected: readonly RejectedFile[]) => any;
 }>, {
     list: boolean;
+    required: boolean | undefined;
     defaultValue: readonly File[];
     disabled: boolean | undefined;
-    required: boolean | undefined;
     variant: "button" | "dropzone";
     multiple: boolean;
     preview: boolean;
@@ -2058,10 +2058,10 @@ export declare const Input: import("vue").DefineComponent<import("vue").ExtractP
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     defaultValue: string | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     modelValue: string | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -2199,10 +2199,10 @@ export declare const MaskedInput: import("vue").DefineComponent<import("vue").Ex
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     defaultValue: string | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     modelValue: string | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -2284,11 +2284,11 @@ export declare const Mention: import("vue").DefineComponent<import("vue").Extrac
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     autoResize: boolean;
     defaultValue: string | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     loading: boolean;
     modelValue: string | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -2452,10 +2452,10 @@ export declare const MonthPicker: import("vue").DefineComponent<import("vue").Ex
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string | null) => any;
 }>, {
+    required: boolean;
     defaultValue: string | null;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     clearable: boolean;
     modelValue: string | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -2492,8 +2492,8 @@ export declare const NativeSelect: import("vue").DefineComponent<import("vue").E
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
-    disabled: boolean;
     required: boolean;
+    disabled: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 export type NavigationLink = Link<IconSource>;
@@ -2699,10 +2699,10 @@ export declare const NumberInput: import("vue").DefineComponent<import("vue").Ex
 }>, {
     invalid: boolean;
     wheel: boolean;
+    required: boolean | undefined;
     defaultValue: number | null;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     stepper: NonNullable<"none" | "stacked" | "sides" | undefined>;
     modelValue: number | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -2769,9 +2769,9 @@ export declare const OtpInput: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     masked: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -2918,12 +2918,12 @@ export declare const PasswordInput: import("vue").DefineComponent<import("vue").
     "onUpdate:visible"?: (_visible: boolean) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     visible: boolean | undefined;
     defaultVisible: boolean | undefined;
     defaultValue: string | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     modelValue: string | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -3223,9 +3223,9 @@ export declare const RadioGroup: import("vue").DefineComponent<import("vue").Ext
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
+    required: boolean;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     modelValue: string | null;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -3300,10 +3300,10 @@ export declare const Rating: import("vue").DefineComponent<import("vue").Extract
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: number | null) => any;
 }>, {
+    required: boolean | undefined;
     defaultValue: number | null;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     icon: IconSource;
     clearable: boolean;
     modelValue: number | null;
@@ -3473,10 +3473,10 @@ export declare const SearchInput: import("vue").DefineComponent<import("vue").Ex
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean;
     defaultValue: string;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     loading: boolean;
     clearable: boolean;
     modelValue: string;
@@ -4117,9 +4117,9 @@ export declare const Switch: import("vue").DefineComponent<import("vue").Extract
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_checked: boolean) => any;
 }>, {
+    required: boolean;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     loading: boolean;
     icons: boolean | SwitchIcons;
     defaultChecked: boolean;
@@ -4445,10 +4445,10 @@ export declare const TagsInput: import("vue").DefineComponent<import("vue").Extr
     "onUpdate:modelValue"?: (_value: string[]) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     defaultValue: readonly string[];
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     clearable: boolean;
     duplicates: boolean;
     addOnBlur: boolean;
@@ -4522,11 +4522,11 @@ export declare const Textarea: import("vue").DefineComponent<import("vue").Extra
     "onUpdate:modelValue"?: (_value: string) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     autoResize: boolean;
     defaultValue: string | undefined;
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     modelValue: string | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -4643,10 +4643,10 @@ export declare const TimePicker: import("vue").DefineComponent<import("vue").Ext
 }>> & Readonly<{
     "onUpdate:modelValue"?: (_value: string | null) => any;
 }>, {
+    required: boolean;
     defaultValue: string | null;
     disabled: boolean;
     readOnly: boolean;
-    required: boolean;
     clearable: boolean;
     picker: false | "list" | "clock";
     seconds: boolean;
@@ -5177,10 +5177,10 @@ export declare const TreeSelect: import("vue").DefineComponent<import("vue").Ext
     "onUpdate:modelValue"?: (_value: string[]) => any;
 }>, {
     invalid: boolean;
+    required: boolean | undefined;
     defaultValue: readonly string[];
     disabled: boolean | undefined;
     readOnly: boolean | undefined;
-    required: boolean | undefined;
     clearable: boolean;
     multiple: boolean;
     defaultExpanded: readonly string[];

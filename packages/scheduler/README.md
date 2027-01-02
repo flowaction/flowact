@@ -134,6 +134,7 @@ const scheduler = createScheduler(container, {
   views: ['day', 'week', 'month'],      // view buttons to show and their order. Without it, all views. A view not chosen throws TypeError in view and setView
   monthWeeks: 2,                   // the month view as 2 weeks (Months of any length, and a month for a phone section)
   turnAtEdge: true,                // in the month view, a drag held at the edge goes on to the next range (the same section)
+  monthScroll: schedulerMonthScroll(), // the month view scrolls on from month to month, without monthWeeks (the same section)
   monthList: schedulerMonthList(), // enables the 'month-list' view, a month for a phone (the same section)
   narrow: { width: 600, view: 'agenda' }, // the view below 600 px of the scheduler's own width
   hours: { from: 7, to: 20 },             // hours the time grid shows [from, to). Whole hours. Without it, 0 to 24
@@ -347,7 +348,7 @@ createScheduler(document.querySelector<HTMLElement>('#app')!, {
 
 ## Months of any length, and a month for a phone
 
-All three are options of their own. A scheduler without them looks and works as before.
+Each is an option of its own. A scheduler without them looks and works as before.
 
 ### A number of weeks
 
@@ -371,6 +372,43 @@ With `turnAtEdge: true`, an event dragged in the month view and held at the bott
 - Escape brings back the range from before, its scroll, and the focus. So does a drop that is refused, and the Cancel of the dialog for a repeating event.
 - `onDateChange` is called once, after the drop, and not after a cancel. Ranges on the way are loaded with `connection` as if they were navigated to.
 - An event dragged in from outside the scheduler does not turn the range.
+
+### A month that goes on
+
+`monthScroll: schedulerMonthScroll()` makes the month view one calendar that scrolls: the weeks follow each other up and down without an end, and an event is dragged from one month into another by scrolling on.
+
+```ts
+import { createScheduler, schedulerMonthScroll } from 'flowact/scheduler';
+
+createScheduler(container, {
+  ...options,
+  view: 'month',
+  monthScroll: schedulerMonthScroll(),
+});
+```
+
+- `schedulerMonthScroll({ weeks: 4 })` sets how many weeks fill the height, a whole number from 1. The default is 6. A week stays high enough for one event, or for `maxLanes` of them when that is given; without it, as many as fit are shown.
+- In a wrapper, call `schedulerMonthScroll()` once outside the component, as its result is a function.
+- The title and `getDate()` follow the month in the middle of the view. Once the scroll comes to rest, the live region says the month and `onDateChange` is called with its first day. Previous, next, Today, and `setDate` scroll to the month they name, and a date that is set stays the date until another month is in the middle.
+- The date is the only state to save: pass it back as `date`, and the view opens on that month from its first week.
+- A line stands over the first days of each month, and its first day shown has the month's name. A screen reader hears the month and the year with that day.
+- Keys are those of the month view, and go on past every week. Page Up and Page Down go to the same day of another month. E, and Left and Right on an event, look up to a year ahead for the next event. When the week with the focus is scrolled out of the page, the calendar itself keeps the focus, and an arrow key goes back to where it was.
+- A drag, a resize, or a new event held near the top or bottom edge scrolls on, and a step by keys takes the view along. It is one undo step, and Escape brings back the view, its scroll, and the focus. `onDateChange` is called after the drop. `turnAtEdge` is not needed and does nothing here.
+- Several selected events move or are deleted together when their weeks are in view or within about four weeks of it. As in the month view, one that is not drawn is left out.
+- `connection` is asked for the months in view and one on each side, once for each such range. Months that only fly by are left out.
+- `getRange()`, print, `schedulerScene`, `schedulerSheet`, and `schedulerFirstView` have one month: the one in the title, in whole weeks, as in a month view that does not scroll. For a longer picture, draw the months one after the other with `setDate`.
+- `monthWeeks` cannot be given with it and throws TypeError.
+
+Only the weeks in view and about four on each side are in the page, so its size does not grow with the scroll. With 10,000 events in the store, five years were scrolled at 60 px a frame:
+
+| | Chrome | Firefox | WebKit |
+|---|---|---|---|
+| Longest draw, script and layout | 6 ms | 18 ms | 14 ms |
+| Longest frame | 17 ms | 50 ms | 34 ms |
+| Frames at or under | 17 ms in 95 of 100 | 17 ms in 95 of 100 | 19 ms in 95 of 100 |
+| DOM elements before, and after five years | 1,538 and 1,644 | 1,644 and 1,644 | 2,169 and 2,169 |
+
+How it was measured: `10,000 events: the frames and the DOM of five years` in `apps/demo/test/scheduler-month-scroll.test.mjs`, on an Apple M1 Pro that ran other work at the same time, with a headless browser, a view of 1,000 by 700 px, and about 32 events a week. A frame is the time between two animation frames, and a draw is the scroll handler with the layout it leads to. Firefox without the other work had no frame over 18 ms.
 
 ### A month for a phone
 

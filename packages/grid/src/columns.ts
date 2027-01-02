@@ -515,6 +515,8 @@ const isDateColumn = <R>(def: ColumnDef<R>): boolean => def.time !== undefined |
 export const groupings = <R>(def: ColumnDef<R>): readonly (BucketUnit | undefined)[] =>
   !def.groupable ? [] : !isDateColumn(def) ? [undefined] : def.groupable === true ? ['month'] : def.groupable;
 
+/** The columns the grid adds (`TOOLS` in grid.ts). */
+const TOOL_IDS: ReadonlySet<string> = new Set(['fs-number', 'fs-move', 'fs-select', 'fs-detail']);
 const SIDE: Readonly<Record<string, number>> = { start: 0, null: 1, end: 2 };
 /** The sides a saved state names. Before 0.5 they were `left` and `right`. */
 const PINS: ReadonlyMap<unknown, Pin> = new Map([['start', 'start'], ['end', 'end'], ['left', 'start'], ['right', 'end']]);
@@ -670,10 +672,16 @@ export function normalizeState<R>(defs: readonly ColumnDef<R>[], state?: ColumnS
     seen.add(id);
     columns.push({ id, width: clampWidth(def, finite(c.width) ?? initialWidth(def)), pin: PINS.get(c.pin) ?? null, hidden: c.hidden === true });
   }
+  // The grid's own columns, such as the checkboxes, come first in `defs`. One a state lacks goes where a new grid has it,
+  // before the columns pinned at the start.
+  let front = 0;
   for (const def of defs) {
-    if (seen.has(def.id)) continue;
-    // A state saved before the row numbers were turned on has columns pinned at the start, which the numbers stand before.
-    columns[def.id === 'fs-number' ? 'unshift' : 'push']({ id: def.id, width: clampWidth(def, initialWidth(def)), pin: def.pin ?? null, hidden: false });
+    const tool = TOOL_IDS.has(def.id);
+    if (seen.has(def.id)) {
+      if (tool) front = columns.findIndex((c) => c.id === def.id) + 1;
+      continue;
+    }
+    columns.splice(tool ? front++ : columns.length, 0, { id: def.id, width: clampWidth(def, initialWidth(def)), pin: def.pin ?? null, hidden: false });
   }
   columns.sort((a, b) => sideOf(a) - sideOf(b));
   if (columns.length && columns.every((c) => c.hidden)) columns[0] = { ...(columns[0] as ColumnSetting), hidden: false };

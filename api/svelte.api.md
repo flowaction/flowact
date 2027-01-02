@@ -17,6 +17,20 @@ export interface ChartExports<R = AnyRecord> {
 
 export type ChartProps<R = AnyRecord> = Props<ChartOptions<R>>;
 
+export declare const ColumnPanel: ColumnPanelComponent;
+
+export interface ColumnPanelComponent {
+    new <R>(options: ComponentConstructorOptions<ColumnPanelProps<R>>): Instance<ColumnPanelProps<R>, ColumnPanelExports<R>>;
+    <R>(this: void, internals: Internals, props: ColumnPanelProps<R>): ColumnPanelExports<R>;
+    (this: void, internals: Internals, props: ColumnPanelProps): ColumnPanelExports;
+}
+
+export interface ColumnPanelExports<R = AnyRecord> {
+    engine(): ColumnPanelEngine<R> | null;
+}
+
+export type ColumnPanelProps<R = AnyRecord> = Props<ColumnPanelOptions<R>>;
+
 export declare const DurationEditor: Component<DurationEditorProps, EditorExports<DurationEngine>, "value">;
 
 export type DurationEditorProps = Props<DurationEditorOptions>;

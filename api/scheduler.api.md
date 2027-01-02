@@ -353,6 +353,7 @@ export interface SchedulerMessages {
     moreOnDay(count: number, day: string): string;
     yearDay(day: string, count: number): string;
     monthListKeys?: string;
+    monthScrollKeys?: string;
     noEvents?: string;
     until(time: string): string;
     continues(day: string, before: boolean, after: boolean): string;
@@ -441,6 +442,59 @@ export interface SchedulerMonthListOptions {
     readonly steps?: readonly number[];
 }
 
+export type SchedulerMonthScroll = (context: SchedulerMonthScrollContext) => SchedulerMonthScroller;
+
+export interface SchedulerMonthScrollContext {
+    readonly root: HTMLElement;
+    readonly options: RangeOptions;
+    date(): number;
+    shown(t: number): boolean;
+    stepShown(t: number, dir: 1 | -1): number;
+    readonly text: {
+        dayNumber(day: number): string;
+        dayInWeeks(day: number, first: number): string;
+        title(view: 'month', month: WallRange): string;
+    };
+    events(range: WallRange): readonly Occurrence[];
+    least(): number;
+    moving(): void;
+    follow(date: number): void;
+    draw(): void;
+    load(range: WallRange): void;
+    busy(): boolean;
+    rest(changed: boolean): void;
+}
+
+export interface SchedulerMonthScrollOptions {
+    readonly weeks?: number;
+}
+
+export interface SchedulerMonthScrollWeek {
+    readonly first: number;
+    readonly el: HTMLElement;
+    readonly contents: readonly {
+        destroy(): void;
+    }[];
+}
+
+export interface SchedulerMonthScroller {
+    readonly element: HTMLElement;
+    row(): number;
+    top(): number;
+    window(): WallRange;
+    shown(): WallRange;
+    ask(): WallRange;
+    go(date: number): void;
+    reveal(day: number): void;
+    beyond(dir: number): boolean;
+    restore(top: number): void;
+    told(): void;
+    measure(): boolean;
+    weeks<W extends SchedulerMonthScrollWeek>(weeks: readonly MonthWeek[], lanes: number, draw: (week: MonthWeek, tag: number, label: (day: number, cell: HTMLElement) => string) => W): W[];
+    clear(): void;
+    destroy(): void;
+}
+
 export interface SchedulerOptions<R, U = unknown> {
     readonly store: Store<R>;
     readonly fields: EventFields<R>;
@@ -488,6 +542,7 @@ export interface SchedulerOptions<R, U = unknown> {
     };
     readonly gridView?: SchedulerGridView<R>;
     readonly monthList?: SchedulerMonthList;
+    readonly monthScroll?: SchedulerMonthScroll;
     readonly links?: SchedulerLinks<R>;
     readonly canLink?: (link: SchedulerLinkQuery<R>) => boolean;
     readonly onLinkSelectionChange?: (change: {
@@ -675,6 +730,8 @@ export declare function schedulerGridView<R>(columns?: readonly ColumnDef<R>[]):
 export declare function schedulerLinks<R>(core: SchedulerLinksContext<R>): SchedulerLinkPart;
 
 export declare function schedulerMonthList(options?: SchedulerMonthListOptions): SchedulerMonthList;
+
+export declare function schedulerMonthScroll(options?: SchedulerMonthScrollOptions): SchedulerMonthScroll;
 
 export declare function schedulerScene<R>(scheduler: Scheduler<R>, options: SchedulerSceneOptions<R>): Scene;
 

@@ -338,6 +338,42 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: '无法在此处编辑',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: '查找列',
+  columnsFound: (count) => (count === 0 ? '未找到列' : `找到 ${count} 列`),
+  placeOf: (column) => `“${column}”的位置`,
+  pinnedSide: (side) => (side === 'left' ? '已固定到左侧' : '已固定到右侧'),
+  showAllColumns: '全部显示',
+  resetColumns: '恢复初始状态',
+  columnShown: (column) => `已显示“${column}”。`,
+  columnHidden: (column) => `已隐藏“${column}”。`,
+  columnMoved: (column, up, position, count) => `已${up ? '上移' : '下移'}“${column}”，${at(position, count)}。`,
+  columnPinned: (column, side) => (side ? `已将“${column}”固定到${side === 'left' ? '左侧' : '右侧'}。` : `已取消固定“${column}”。`),
+  allColumnsShown: '已显示所有列。',
+  columnsReset: '列已恢复初始状态。',
+  lastColumn: (column) => `无法隐藏“${column}”：至少要显示一列。`,
+};
+
+const refusals = {
+  large: '文件太大，无法导入。',
+  locked: '文件有密码。请保存一份没有密码的副本再选择。',
+  kind: '这不是 Excel (.xlsx) 或 CSV 文件。',
+  damaged: '文件已损坏，无法读取。',
+  empty: '文件没有任何行。',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: '需要填写值',
+  number: (text) => `“${text}”不是数字`,
+  date: (text) => `“${text}”不是日期`,
+  option: (text, options, more) => `“${text}”不是以下值之一：${options.join('、')}${more ? `，还有 ${more} 个` : ''}`,
+  boolean: (text) => `“${text}”既不是“是”也不是“否”`,
+  reading: (text) => `“${text}”有两种读法`,
+  cell: (text) => `文件的这个单元格有错误 ${text}`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `此时间在 ${zone} 时区出现两次，此字段只能保存较早的一次`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name}（UTC${offset}）`,
@@ -725,6 +761,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${day}另外 ${count} 个日程`,
   yearDay: (day, count) => `${day}，${count} 个日程`,
   monthListKeys: '方向键选择日期，Home 和 End 选择该周的第一天和最后一天，Page Up 和 Page Down 选择其他月份的同一天。Enter 转到当天的日程，Esc 返回。',
+  monthScrollKeys: 'Page Up 和 Page Down 转到其他月份的同一天。各周会一直延续下去。',
   noEvents: '没有日程',
   until: (when) => `至 ${when}`,
   continues: (day, before, after) => `${day}部分，${before && after ? '从前一天延续并持续到后一天' : before ? '从前一天延续' : '持续到后一天'}`,
@@ -1281,6 +1318,8 @@ export const zhCN: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

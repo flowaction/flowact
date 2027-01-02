@@ -87,6 +87,8 @@ async function open(name, fw) {
   await page.goto(url);
   await page.waitForFunction(drawn, null, { timeout: 8000 });
   await settle(page);
+  // pdf.js names its pages a moment after it draws them.
+  if (name === 'pdf') await page.waitForFunction(() => document.querySelector('.pdfViewer .page') && !document.querySelector('.pdfViewer .page:not([aria-label])'));
   return { page, errors };
 }
 

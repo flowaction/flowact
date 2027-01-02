@@ -1,0 +1,96 @@
+---
+title: Importing Excel and CSV files
+description: How a user brings in an Excel or CSV file, matches its columns, puts right what is wrong, and only then saves it.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+import { outside } from '../../../outside-examples.ts';
+import { href } from '../../../../site.config.mjs';
+
+A user chooses a file, says which column goes to which field, and sees every problem in its cell before anything is
+saved. Rows with a problem stay out unless the user says otherwise, and the whole import is one undo step.
+
+<Example
+  page="ui-import"
+  title="Orders from a file, with the problems in it"
+  height={900}
+  note="Press Try it, answer the two questions, and put a cell right with a double-click or Enter. Nothing leaves the page."
+/>
+
+`flowact/export` reads and checks. It draws nothing and saves nothing:
+
+| Function | What it gives |
+|---|---|
+| `readTable` | The names and rows of an XLSX, CSV, or TSV file, within limits |
+| `matchColumns` | Which column goes to which field, by name |
+| `importQuestions` | The columns whose dates or numbers can be read in two ways, each once |
+| `checkRows`, `checkRow` | The value of each field, or what is wrong with the cell |
+| `importRefusal` | Why a file was refused, in words |
+
+<a href={href('/reference/export/')}>The reference</a> has their options, under "Import from a file".
+
+## The steps
+
+This file keeps where the user is, and writes to your store at the end:
+
+<Code code={outside.importFile.shared} lang="ts" title="import-file.ts" />
+
+It reads the file in a worker, so a large workbook does not hold the page:
+
+<Code code={outside.importFile.worker} lang="ts" title="import-worker.ts" />
+
+## The screen
+
+<Tabs syncKey="framework">
+  <TabItem label="React"><Code code={outside.importFile.react} lang="tsx" title="FileImport.tsx" /></TabItem>
+  <TabItem label="Vue"><Code code={outside.importFile.vue} lang="vue" title="FileImport.vue" /></TabItem>
+  <TabItem label="Svelte"><Code code={outside.importFile.svelte} lang="svelte" title="FileImport.svelte" /></TabItem>
+  <TabItem label="Angular"><Code code={outside.importFile.angular} lang="ts" title="import-file-angular.ts" /></TabItem>
+</Tabs>
+
+<Code code={outside.importFile.css} lang="css" title="import-file.css" />
+
+## Your fields and your store
+
+```ts
+const flow = createFileImport({
+  store,
+  worker: () => new Worker(new URL('./import-worker.ts', import.meta.url), { type: 'module' }),
+  fields: [
+    { key: 'order', label: 'Order', names: ['Order number', 'No.'], required: true },
+    { key: 'due', label: 'Due', type: 'date' },
+    { key: 'total', label: 'Total', type: 'number', validate: (total) => (Number(total) < 0 ? 'Use 0 or more' : null) },
+    { key: 'state', label: 'Status', type: 'set', options: [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }] },
+    { key: 'paid', label: 'Paid', type: 'boolean' },
+  ],
+  toRecord: (values) => ({ id: crypto.randomUUID(), ...values }),
+});
+```
+
+- Make `flow` once, outside the render of a component.
+- `toRecord` gets null for an empty cell, and for a cell with a problem in a row the user lets in anyway.
+- If `toRecord` or the store throws, nothing is saved and the screen says why.
+- A page that enforces Trusted Types takes the address of a worker only from a policy of yours.
+- `messages` takes the `fileImport` texts of a <a href={href('/guides/languages/')}>language pack</a>. The words of the
+  screen itself are in the files above, for you to change.
+
+## What a file cannot do
+
+The file comes from outside, so it is read as data. No formula in it runs: a cell has the result the file holds. Markup
+in a cell shows as text. `readTable` refuses a file over 32 MiB, 100,000 rows, or 200 columns, unless you set other
+limits. Check the records again on your server, as with every form.
+
+## Large files
+
+With 50,000 rows of 8 columns, in Chrome 159 on an Apple M1 Pro:
+
+| File | Read and matched | Checked | Longest time the page was held |
+|---|---|---|---|
+| CSV, 4.1 MB | 0.14 s | 0.12 s | 93 ms |
+| XLSX, 2.2 MB | 0.67 s | 0.10 s | 85 ms |
+
+Each number is the median of 7 runs, each in a new page, while other programs ran on the computer.
+`apps/demo/bench/import-file.mjs` in the repository measures them: "read" goes from the chosen file to the matched
+columns, "checked" from the button to the rows on screen, and the longest time is the longest task Chrome reports.
+Without the worker the workbook held the page for 0.6 s.

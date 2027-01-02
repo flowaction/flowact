@@ -264,6 +264,26 @@ test('a drag pressed at the edge does not go over it, and none does without the 
   await done(off);
 });
 
+test('a drag held at the edge of a month higher than the view scrolls it, for an event of one day and of several', { skip }, async () => {
+  for (const days of [1, 3]) {
+    const page = await open({ events: [['a', 3, 3, null, days]], size: [1000, 300], options: { maxLanes: 3 } });
+    const pane = page.locator('.fs-sched-weeks');
+    assert.ok(await pane.evaluate((el) => el.scrollHeight > el.clientHeight), 'the month is higher than its room');
+    await pane.evaluate((el) => (el.scrollTop = 0));
+    const box = await page.locator('.fs-sched-ev').first().boundingBox();
+    const room = await pane.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30, box.y + 30, { steps: 3 });
+    await page.mouse.move(box.x + 30, room.y + room.height - 4, { steps: 4 });
+    await page.waitForFunction(() => document.querySelector('.fs-sched-weeks').scrollTop > 40, null, { timeout: 3000 }).catch(() => assert.fail(`${days} days: the month did not scroll`));
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
+});
+
 test('a new event and a longer one go over the edge as well', { skip }, async () => {
   const page = await open({ options: TURN, events: [['trip', 3, 27, null, 2]] });
   await page.mouse.move(...(await cell(page, 'Monday, March 30')));
