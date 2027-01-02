@@ -323,6 +323,7 @@ export interface ReadTableOptions {
     readonly maxBytes?: number;
     readonly maxRows?: number;
     readonly maxColumns?: number;
+    readonly maxCells?: number;
     readonly sheet?: string;
     readonly encoding?: string;
 }

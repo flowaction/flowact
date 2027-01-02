@@ -7,7 +7,7 @@ import { activeIn, announce as sayIn, edgeScroll, rootOf } from '@flowact/dom/in
 import { icon, ICON_STYLE, type DrawnIcon, type IconMap } from '@flowact/time-editor/icons';
 import { BASE_CSS, FIELD_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
-import { normalizeState, setHidden, setPin, type ColumnDef, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
+import { normalizeState, setHidden, setPin, TOOL_IDS, type ColumnDef, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
 import { DEFAULT_COLUMN_PANEL_MESSAGES, DEFAULT_MESSAGES, type ColumnPanelMessages, type GridMessages } from './messages.ts';
 import { moveColumn } from './parts/bands.ts';
 
@@ -269,8 +269,9 @@ export function createColumnPanel<R>(container: HTMLElement, options: ColumnPane
   const reset = button(msgs.resetColumns, () => {
     const first = settingsIn(defs, options.firstState);
     const given = new Set(first.map((c) => c.id));
-    // What the grid added since, such as its checkboxes, stays in front of its side.
-    const columns = [...state.columns.filter((c) => !given.has(c.id)), ...first];
+    const added = state.columns.filter((c) => !given.has(c.id));
+    // The grid's own, such as its checkboxes, stay in front, and those the user made come last.
+    const columns = [...added.filter((c) => TOOL_IDS.has(c.id)), ...first, ...added.filter((c) => !TOOL_IDS.has(c.id))];
     commit({ ...state, columns: settingsIn(defs, { ...state, columns }) }, msgs.columnsReset);
   });
   whole.append(showAll, reset);

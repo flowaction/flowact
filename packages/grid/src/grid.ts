@@ -2758,13 +2758,14 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     followDay();
   };
 
-  /** Derives the rows again within a minute of the day changing, while a filter moves with it. */
+  /** Derives the rows again within a minute of the day changing, while a filter or a formatting rule moves with it. */
   let dayTimer: ReturnType<typeof setInterval> | undefined;
   const followDay = (): void => {
     clearInterval(dayTimer);
     const datesNow = (): string => {
       const now = dated();
-      return now === state ? '' : JSON.stringify([now.filters, now.where]);
+      const marked = formats?.moving() ?? [];
+      return now === state && !marked.length ? '' : JSON.stringify([now.filters, now.where, marked]);
     };
     const was = datesNow();
     if (was && !destroyed) dayTimer = setInterval(() => datesNow() !== was && refresh(), 60_000);

@@ -190,7 +190,8 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
   const budget = { cells: maxCells, max: maxCells };
   const sheets: Sheet[] = [];
   const sources: (readonly ListSource[])[] = [];
-  for (const [i, { name, id }] of sheetList.entries()) {
+  const covered: boolean[] = [];
+  for (const [i, { name, id, hidden }] of sheetList.entries()) {
     const rel = workbookRels.get(id);
     if (!rel?.type.endsWith('/worksheet')) continue;
     const head = await archive.head(rel.target, HEAD_BYTES);
@@ -207,6 +208,7 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
     const print = kept<SheetPrint>({ ...sheet.print, titles: titles.get(i) });
     sheets.push({ ...sheet, rows, ...(images.length && { images }), ...(print && { print }) });
     sources.push(lists);
+    covered.push(hidden);
   }
   // A list may be the cells of a sheet further on, so the lists are read last.
   const byName = new Map(sheets.map((s) => [s.name.toLowerCase(), s]));
@@ -227,7 +229,9 @@ export async function readXlsx(bytes: Uint8Array, options: ReadXlsxOptions = {})
         const values = list;
         return values.length ? ranges.map((range) => ({ ...range, list: values })) : [];
       });
-      return [validations.length ? { ...sheet, validations } : sheet];
+      const whole = validations.length ? { ...sheet, validations } : sheet;
+      if (covered[i]) hiddenSheets.add(whole);
+      return [whole];
     }),
   };
 }
@@ -437,6 +441,10 @@ function resolve(dir: string, target: string): string | null {
   return segments.join('/');
 }
 
+const hiddenSheets = new WeakSet<Sheet>();
+/** Whether the workbook `sheet` was read from hides it. */
+export const isHidden = (sheet: Sheet): boolean => hiddenSheets.has(sheet);
+
 interface SheetEntry {
   readonly name: string;
   readonly id: string;
@@ -469,7 +477,7 @@ function parseWorkbook(xml: string): { sheets: SheetEntry[]; date1904: boolean; 
     }
     if (token !== 'open') continue;
     if (scanner.name === 'workbookPr') date1904 = flag(scanner.attr('date1904'));
-    else if (scanner.name === 'sheet') sheets.push({ name: unescapeOoxml(scanner.attr('name') ?? ''), id: scanner.attr('id') ?? '', hidden: scanner.attr('state') === 'hidden' });
+    else if (scanner.name === 'sheet') sheets.push({ name: unescapeOoxml(scanner.attr('name') ?? ''), id: scanner.attr('id') ?? '', hidden: /^(h|veryH)idden$/.test(scanner.attr('state') ?? '') });
   }
   return { sheets, date1904, titles };
 }

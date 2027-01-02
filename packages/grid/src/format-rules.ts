@@ -12,7 +12,7 @@
  *
  * Nothing here is in a grid that does not pass `gridFormatRules`: the grid only calls the function it is given.
  */
-import { relativeDates, type ColumnFilter, type Id, type Scalar } from '@flowact/data';
+import { relativeDates, type ColumnFilter, type Id, type RelativeFilter, type Scalar } from '@flowact/data';
 import type { SceneItem } from '@flowact/export';
 import { adoptStyle } from './adopt-style.ts';
 import { cellTest, isActive, optionText, parseFilter, type Column } from './columns.ts';
@@ -141,10 +141,12 @@ export function markOf<R>(rule: FormatRule, col: Pick<Column<R>, 'value' | 'valu
     if (!all.length) return () => null;
     const up = rule.kind === 'average' ? rule.side === 'over' : rule.pick !== 'smallest';
     const rank = rule.kind === 'rank' ? Math.min(rule.count, all.length) : 0;
-    const limit = rank ? all.slice().sort()[up ? all.length - rank : rank - 1]! : all.reduce((a, b) => a + b, 0) / all.length;
+    const limit = rank ? all.slice().sort()[up ? all.length - rank : rank - 1]! : all.reduce((a, b) => a + b / all.length, 0);
+    // The sum of decimals is off in the last digits, so the average of equal numbers is not quite theirs.
+    const off = rank ? 0 : Math.abs(limit) * 1e-12;
     return (r) => {
       const v = number(r);
-      return v !== null && ((rank > 0 && v === limit) || (up ? v > limit : v < limit)) ? mark : null;
+      return v !== null && ((rank > 0 && v === limit) || (up ? v > limit + off : v < limit - off)) ? mark : null;
     };
   }
   // A name alone would say the same of every number.
@@ -197,6 +199,8 @@ export interface FormatPart<R> {
   readonly rules: readonly FormatRule[];
   /** Takes the rules of a state, as untrusted data. */
   take(input: unknown): void;
+  /** The days the rules on a moving date stand for now. */
+  moving(): readonly unknown[];
   /** What a state keeps of them. */
   saved(): { readonly formatRules?: readonly FormatRule[] };
   start(core: Core<R>): void;
@@ -302,6 +306,7 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
     return all;
   };
   const msgsNow = (): Required<GridMessages> & FormatMessages => ({ ...DEFAULT_FORMAT_MESSAGES, ...core.msgs });
+  const daysOf = (f: RelativeFilter) => relativeDates(f, { zone: core.zone, ...datesOf(core.groupText) });
   const marksOf = (col: Column<R>): readonly ((record: R) => Mark | null)[] => {
     fresh();
     let own = marks.get(col.id);
@@ -312,7 +317,7 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
         // The grid holds only some rows of a server, so none of them is known to be the largest.
         .filter((r) => r.col === key && (r.kind === 'match' || !core.open || core.pivot !== undefined))
         .map((r) => {
-          const rule = r.kind === 'match' && r.filter.kind === 'relative' ? { ...r, filter: relativeDates(r.filter, { zone: core.zone, ...datesOf(core.groupText) }) } : r;
+          const rule = r.kind === 'match' && r.filter.kind === 'relative' ? { ...r, filter: daysOf(r.filter) } : r;
           return markOf(rule, col, () => numbersOf(r.col), ruleText(r, col, msgs), msgs);
         });
       marks.set(col.id, own);
@@ -333,6 +338,7 @@ function formatsPart<R>(dialog: FormatDialog | undefined): FormatPart<R> {
       given = input;
       rules = parseRules(input);
     },
+    moving: () => rules.flatMap((r) => (r.kind === 'match' && r.filter.kind === 'relative' ? [daysOf(r.filter)] : [])),
     saved: () => (rules.length ? { formatRules: rules } : {}),
     start(own) {
       core = own;
