@@ -389,6 +389,19 @@ test('a number is typed the way the locale writes it, in a cell and in a filter'
   await tab.done();
 });
 
+test('Shift+Space and Space leave the number of a cell as it is', { skip }, async () => {
+  const tab = await open();
+  const before = await records(tab);
+  for (const key of ['Shift+Space', 'Space']) {
+    await focusOn(tab, 1, 'price');
+    await tab.keyboard.press(key);
+    await tab.click(`.fs-grid-body [aria-rowindex="${3 + HEAD}"] [aria-colindex="1"]`);
+    await frames(tab);
+    assert.deepEqual(await records(tab), before, key);
+  }
+  await tab.done();
+});
+
 test('typing over several selected cells edits the one the selection started from', { skip }, async () => {
   const tab = await open();
   const cell = (row, col) => `.fs-grid-body [aria-rowindex="${row + 1 + HEAD}"] [aria-colindex="${ORDER.indexOf(col) + 1}"]`;

@@ -4028,6 +4028,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       apply(e.shiftKey ? shiftRows(focus.row, focus.row, false) : flipRow(row.id));
     } else if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
+    } else if (e.key === ' ' && row?.kind === 'record' && opens(lay.cols[focus.col], row.id) && (e.shiftKey || lay.cols[focus.col]?.type === 'number')) {
+      // Shift+Space selects in a spreadsheet and types nothing. A space alone is no number: as the draft it would empty
+      // the cell as soon as the focus goes, so it opens the editor on the value.
+      e.preventDefault();
+      if (!e.shiftKey) startEdit(null, undefined, undefined, ranges?.editCell());
     } else if ((e.key === 'Enter' || e.key === 'F2') && startEdit(null, undefined, undefined, ranges?.editCell())) {
       e.preventDefault();
     } else if ((e.key === 'Backspace' || e.key === 'Delete') && (ranges?.clearRange() || startEdit(''))) {

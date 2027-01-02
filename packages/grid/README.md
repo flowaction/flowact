@@ -1696,7 +1696,7 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 
 | Action | Keyboard | Pointer |
 |---|---|---|
-| Start | Enter, F2 (keeps the value, caret at end). A character key replaces the value with that character, and in a date cell a digit goes into the first section of the date. Firefox gives no such key to its date input, so a digit opens nothing there; use Enter or F2, or `segmentedInput`. With a range selected, the cell the range was started from is edited. Backspace or Delete starts from an empty value (with two or more cells in a range they are cleared instead). On an expandable tree column cell, Enter collapses | Double-click |
+| Start | Enter, F2 (keeps the value, caret at end). A character key replaces the value with that character, and in a date cell a digit goes into the first section of the date. Firefox gives no such key to its date input, so a digit opens nothing there; use Enter or F2, or `segmentedInput`. Space opens a number cell and keeps its value. With a range selected, the cell the range was started from is edited. Backspace or Delete starts from an empty value (with two or more cells in a range they are cleared instead). On an expandable tree column cell, Enter collapses | Double-click |
 | End | Escape cancels. Enter commits and moves down, Shift+Enter up, Tab right, Shift+Tab left | Clicking another cell commits and moves to that cell. Focus leaving to the header, filter, or outside the grid also commits |
 | Checkbox | Space toggles and writes directly without an editor. After Enter or F2 opens the editor, Space toggles the draft | Double-click |
 | Multiline | Shift+Enter inserts a line break | |
