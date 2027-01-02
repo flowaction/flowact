@@ -49,6 +49,7 @@ test('each kind marks its cells', () => {
   assert.deepEqual(cells({ kind: 'rank', count: 1000 }, rows).length, 6, 'fewer numbers than asked for');
   assert.deepEqual(cells({ kind: 'average', side: 'over' }, [1, 2, 3, null]), [3]);
   assert.deepEqual(cells({ kind: 'average', side: 'under' }, [1, 2, 3, null]), [1]);
+  for (const side of ['over', 'under']) for (const n of [0.1, 0.7, -0.1, 1e308]) assert.deepEqual(cells({ kind: 'average', side }, Array(6).fill(n)), [], `${n} is not ${side} itself`);
   assert.deepEqual(cells({ kind: 'scale', colors: ['none', 'info'] }, rows).length, 6);
   for (const kind of ['rank', 'average', 'bar', 'scale']) assert.deepEqual(cells({ kind, count: 1, side: 'over', colors: ['none', 'info'] }, [null, 'x']), [], `${kind} without a number`);
   const all = Array.from({ length: 200_000 }, (_, i) => i);

@@ -23,6 +23,8 @@ export type WriteFormatRules = <R>(sheet: Sheet, root: Element, part: FormatPart
 
 /** Blocks a conditional format may name. More, as with a total after every few rows, and the cells take plain looks. */
 const MAX_RANGES = 500;
+/** A longer text has no place in a formula of a spreadsheet, which takes such a file for a damaged one. */
+const MAX_TEXT = 255;
 const WHITE = '#ffffff';
 
 const valueOf = (cell: Cell | undefined): CellValue => (cell !== null && typeof cell === 'object' && 'value' in cell ? cell.value : (cell ?? null));
@@ -72,6 +74,7 @@ const write: WriteFormatRules = (sheet, root, part, given, cols) => {
       const f = rule.filter;
       // A comparison takes an empty cell for 0, where the grid finds no number.
       const compares = !blank && same && linear;
+      if ('value' in f && typeof f.value === 'string' && f.value.replace(/[~?*]/g, '~$&').length > MAX_TEXT) return null;
       if (f.kind === 'compare') return compares ? { kind: 'compare', op: f.op, value: f.value, ranges, style } : null;
       const within = (min: number | undefined, max: number | undefined): ConditionalFormat | null =>
         min !== undefined && max !== undefined ? { kind: 'compare', op: 'between', value: min, to: max, ranges, style } : min !== undefined ? { kind: 'compare', op: 'atLeast', value: min, ranges, style } : max !== undefined ? { kind: 'compare', op: 'atMost', value: max, ranges, style } : null;

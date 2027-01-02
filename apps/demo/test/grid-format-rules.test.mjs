@@ -249,6 +249,38 @@ test('a sheet has a conditional format where the spreadsheet has the rule, and e
   await closed(tab);
 });
 
+test('a text longer than a formula takes is a plain look in a sheet', { skip }, async () => {
+  const tab = await open('formatRules');
+  const made = (length) =>
+    tab.evaluate((length) => {
+      const col = window.grid.getColumnState().formatRules.find((r) => r.filter?.kind === 'text').col;
+      window.grid.setColumnState({ ...window.grid.getColumnState(), formatRules: [{ col, kind: 'match', filter: { kind: 'text', op: 'notContains', value: 'x'.repeat(length) }, color: 'info' }] });
+      const sheet = window.gridSheet(window.grid, { formatRules: window.sheetFormatRules });
+      return [!!sheet.conditionalFormats, !!(sheet.rows[1].cells ?? sheet.rows[1])[0]?.style?.fill];
+    }, length);
+  assert.deepEqual(await made(255), [true, false]);
+  assert.deepEqual(await made(256), [false, true]);
+  await closed(tab);
+});
+
+test('a rule on today moves on at midnight', { skip }, async () => {
+  const tab = await open('formatRules');
+  await tab.clock.install({ time: new Date('2026-05-10T12:00:00Z') });
+  const marked = () => looks(tab, 'Due').then((all) => all.map((l) => l.split('|')[0]));
+  await tab.evaluate(() => {
+    window.store.transact((d) => ['s0', 's1'].forEach((id, i) => d.update(id, (r) => ({ ...r, due: `2026-05-1${i}` }))));
+    window.grid.setColumnState({ ...window.grid.getColumnState(), formatRules: [{ col: 'due', kind: 'match', filter: { kind: 'relative', unit: 'day', from: 0, to: 0 }, color: 'info' }] });
+  });
+  await tab.clock.runFor(1000);
+  const first = await marked();
+  await tab.clock.runFor(16 * 3_600_000);
+  const next = await marked();
+  assert.deepEqual([first.length, next.length], [1, 1]);
+  assert.match(first[0], /\b10\b/);
+  assert.match(next[0], /\b11\b/);
+  await closed(tab);
+});
+
 test('a picture has the looks, in the colors of the screen', { skip }, async () => {
   const tab = await open('formatRules', 'mode=dark');
   const got = await tab.evaluate((font) => {

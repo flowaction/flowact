@@ -516,7 +516,8 @@ export const groupings = <R>(def: ColumnDef<R>): readonly (BucketUnit | undefine
   !def.groupable ? [] : !isDateColumn(def) ? [undefined] : def.groupable === true ? ['month'] : def.groupable;
 
 /** The columns the grid adds (`TOOLS` in grid.ts). */
-const TOOL_IDS: ReadonlySet<string> = new Set(['fs-number', 'fs-move', 'fs-select', 'fs-detail']);
+/** The columns the grid adds itself. */
+export const TOOL_IDS: ReadonlySet<string> = new Set(['fs-number', 'fs-move', 'fs-select', 'fs-detail']);
 const SIDE: Readonly<Record<string, number>> = { start: 0, null: 1, end: 2 };
 /** The sides a saved state names. Before 0.5 they were `left` and `right`. */
 const PINS: ReadonlyMap<unknown, Pin> = new Map([['start', 'start'], ['end', 'end'], ['left', 'start'], ['right', 'end']]);

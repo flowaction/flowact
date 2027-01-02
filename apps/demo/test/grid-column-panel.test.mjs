@@ -216,6 +216,19 @@ test('a saved state comes back, JSON and all, and Reset goes to it', { skip }, a
   await tab.done();
 });
 
+test('Reset keeps a column the user made last, and the checkboxes of the grid first', { skip }, async () => {
+  const tab = await open('?saved');
+  const ids = () => tab.evaluate(() => window.demo.current().columns.map((c) => c.id));
+  await tab.evaluate(() => {
+    const now = window.grid.getColumnState();
+    window.panel.setColumnState({ ...now, columns: [...now.columns, { id: 'made' }] });
+  });
+  await button(tab, 'Reset').click();
+  const after = await ids();
+  assert.deepEqual([after[0], after.at(-1)], ['fs-select', 'made']);
+  await tab.done();
+});
+
 test('right to left: the start side is on the right, in words and in place', { skip }, async () => {
   const tab = await open('?rtl');
   await tab.focus(box('amount'));
