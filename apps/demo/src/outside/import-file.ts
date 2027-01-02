@@ -230,15 +230,18 @@ export function createFileImport<R>({ fields, store, toRecord, worker, locale = 
     save() {
       const rows = state.rows!;
       const chosen = rows.ids().map((id: Id) => rows.get(id)!.checked).filter((r) => state.withWrong || !r.problems.length);
+      let added: readonly Id[] = [];
       try {
-        store.transact((to) => chosen.forEach(({ values }) => to.add(toRecord(values))));
+        store.transact((to) => void (added = chosen.map(({ values }) => to.add(toRecord(values)))));
       } catch (error) {
         // The store took none of them.
         return set({ refused: `Nothing was imported. ${(error as Error).message}` });
       }
       set({ ...START, step: 'done', name: state.name, saved: chosen.length, canUndo: true });
-      // After another change the last step is not this one.
-      unwatch = store.subscribe(() => {
+      // After another change the last step is not this one. What a server sends is no step, but it may take all of the
+      // records out, and the step goes with them.
+      unwatch = store.subscribe(({ origin }) => {
+        if (origin === 'load' && added.some((id) => store.has(id))) return;
         unwatch();
         set({ canUndo: false });
       });

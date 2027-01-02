@@ -111,6 +111,28 @@ export const SCENARIOS = {
     await button(page, 'Undo').waitFor({ state: 'detached' });
   },
 
+  async 'the answer of a server leaves the undo of the import, until it takes the records out'(page) {
+    const load = (write) => page.evaluate((code) => window.store.transact(new Function('draft', code), { origin: 'load' }), write);
+    const run = async () => {
+      await sample(page);
+      await answer(page);
+      await check(page);
+      await button(page, 'Import 2 rows').click();
+      await button(page, 'Undo').waitFor();
+    };
+    await run();
+    await load("for (const id of window.store.ids().slice(2)) draft.update(id, { customer: 'From the server' })");
+    await settle(page);
+    await button(page, 'Undo').click({ timeout: 5000 });
+    await heading(page, 'The import was taken back').waitFor();
+    assert.deepEqual(await records(page), []);
+    await button(page, 'Import another file').click();
+    await run();
+    // The step is gone with its records, so Undo would take back something older.
+    await load('for (const id of window.store.ids().slice(2)) draft.remove(id)');
+    await button(page, 'Undo').waitFor({ state: 'detached' });
+  },
+
   async 'a column is chosen by hand, and a needed field without one holds the import'(page) {
     await give(page, 'plain.csv', 'Ref,Customer\nB-1,Ada\n');
     await page.getByText('Choose the column for Order.').waitFor();
