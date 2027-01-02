@@ -338,6 +338,23 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: '无法在此处编辑',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: '查找列',
+  columnsFound: (count) => (count === 0 ? '未找到列' : `找到 ${count} 列`),
+  placeOf: (column) => `“${column}”的位置`,
+  pinnedSide: (side) => (side === 'left' ? '已固定到左侧' : '已固定到右侧'),
+  showAllColumns: '全部显示',
+  resetColumns: '恢复初始状态',
+  columnShown: (column) => `已显示“${column}”。`,
+  columnHidden: (column) => `已隐藏“${column}”。`,
+  columnMoved: (column, up, position, count) => `已${up ? '上移' : '下移'}“${column}”，${at(position, count)}。`,
+  columnPinned: (column, side) => (side ? `已将“${column}”固定到${side === 'left' ? '左侧' : '右侧'}。` : `已取消固定“${column}”。`),
+  allColumnsShown: '已显示所有列。',
+  columnsReset: '列已恢复初始状态。',
+  lastColumn: (column) => `无法隐藏“${column}”：至少要显示一列。`,
+};
+
 const ambiguousTime = (zone: string): string => `此时间在 ${zone} 时区出现两次，此字段只能保存较早的一次`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name}（UTC${offset}）`,
@@ -1281,6 +1298,7 @@ export const zhCN: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
   gantt,
   scheduler,
   kanban,

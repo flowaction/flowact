@@ -349,6 +349,23 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: 'kann hier nicht bearbeitet werden',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: 'Spalte suchen',
+  columnsFound: (count) => (count === 0 ? 'Keine Spalte gefunden' : count === 1 ? '1 Spalte gefunden' : `${count} Spalten gefunden`),
+  placeOf: (column) => `Position von ${column}`,
+  pinnedSide: (side) => (side === 'left' ? 'Links fixiert' : 'Rechts fixiert'),
+  showAllColumns: 'Alle einblenden',
+  resetColumns: 'Zurücksetzen',
+  columnShown: (column) => `${column} eingeblendet.`,
+  columnHidden: (column) => `${column} ausgeblendet.`,
+  columnMoved: (column, up, position, count) => `${column} nach ${up ? 'oben' : 'unten'} verschoben, ${position} von ${count}.`,
+  columnPinned: (column, side) => (side ? `${column} ${side === 'left' ? 'links' : 'rechts'} fixiert.` : `Fixierung von ${column} aufgehoben.`),
+  allColumnsShown: 'Alle Spalten eingeblendet.',
+  columnsReset: 'Spalten zurückgesetzt.',
+  lastColumn: (column) => `${column} bleibt: Eine Spalte muss sichtbar sein.`,
+};
+
 const ambiguousTime = (zone: string): string => `Diese Uhrzeit kommt in ${zone} zweimal vor, und dieses Feld kann nur die frühere speichern`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name} (UTC${offset})`,
@@ -1309,6 +1326,7 @@ export const de: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
   gantt,
   scheduler,
   kanban,

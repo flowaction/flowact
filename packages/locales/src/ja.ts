@@ -338,6 +338,23 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: 'ここでは編集できません',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: '列を検索',
+  columnsFound: (count) => (count === 0 ? '該当する列はありません' : `${count} 列が見つかりました`),
+  placeOf: (column) => `「${column}」の位置`,
+  pinnedSide: (side) => (side === 'left' ? '左に固定中' : '右に固定中'),
+  showAllColumns: 'すべて表示',
+  resetColumns: '最初の状態に戻す',
+  columnShown: (column) => `「${column}」を表示しました。`,
+  columnHidden: (column) => `「${column}」を非表示にしました。`,
+  columnMoved: (column, up, position, count) => `「${column}」を${up ? '上' : '下'}へ移動しました、${at(position, count)}。`,
+  columnPinned: (column, side) => (side ? `「${column}」を${side === 'left' ? '左' : '右'}に固定しました。` : `「${column}」の固定を解除しました。`),
+  allColumnsShown: 'すべての列を表示しました。',
+  columnsReset: '列を最初の状態に戻しました。',
+  lastColumn: (column) => `「${column}」は非表示にできません。列を 1 つは表示する必要があります。`,
+};
+
 const ambiguousTime = (zone: string): string => `この時刻は${zone}で2回あり、このフィールドには早い方しか保存できません`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name}（UTC${offset}）`,
@@ -1274,6 +1291,7 @@ export const ja: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
   gantt,
   scheduler,
   kanban,
