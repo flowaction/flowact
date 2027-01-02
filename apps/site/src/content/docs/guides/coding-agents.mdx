@@ -20,7 +20,8 @@ One plugin brings both. Run this in your app, where `flowact` is installed:
 <Code code={`claude plugin marketplace add flowaction/flowact --sparse .claude-plugin skills\nclaude plugin install flowact@flowact --scope project`} lang="sh" frame="none" />
 
 `--sparse` fetches the two folders the plugin needs and not the whole repository. `--scope project` turns the plugin on
-for this app only, and for everyone who works on it. Start a new session, or run `/reload-plugins`.
+for this app only. It writes that to `.claude/settings.json`, and each person who works on the app runs the two commands
+once. Start a new session, or run `/reload-plugins`.
 
 The plugin starts the server of the flowact version your app has. In a folder without flowact it downloads nothing, and
 Claude Code shows the server as failed. Install flowact, then connect it again under `/mcp`.
