@@ -388,3 +388,12 @@ test('flex shares the free width in whole pixels, until a user sets a width', ()
   const s = setWidth(normalizeState(defs, undefined), defs[0]!, 100);
   assert.deepEqual(flexed(defs, s.columns.map((c) => c.width), 400), [101, 100, 199]);
 });
+
+test('the columns the grid adds stand where a new grid has them in a state that lacks some', () => {
+  const tool = (id: string): ColumnDef<never> => ({ id, header: '', value: () => null, pin: 'start' });
+  const defs = [tool('fs-number'), tool('fs-select'), tool('fs-detail'), { id: 'a', header: 'A', value: () => null }, { id: 'b', header: 'B', value: () => null }] as const;
+  const ids = (columns: readonly { readonly id: string; readonly pin?: string | null }[]) => normalizeState(defs, { columns, sort: [], filters: {} } as unknown as ColumnState).columns.map((c) => c.id).join(' ');
+  assert.equal(ids([{ id: 'b', pin: 'start' }, { id: 'a' }]), 'fs-number fs-select fs-detail b a');
+  assert.equal(ids([{ id: 'fs-select', pin: 'start' }, { id: 'b', pin: 'start' }, { id: 'a' }]), 'fs-number fs-select fs-detail b a');
+  assert.equal(ids([{ id: 'b', pin: 'start' }, { id: 'fs-select', pin: 'start' }]), 'fs-number b fs-select fs-detail a', 'one the user moved stays there');
+});
