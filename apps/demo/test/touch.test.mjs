@@ -1093,3 +1093,26 @@ test(`Gantt: a second finger ${place} during the long press drops it, since two 
     await tab.close();
   }
 });
+
+test('Kanban: a swipe over a column that is at its end scrolls the page', { skip }, async (t) => {
+  if (!cdpGate(t)) return;
+  const tab = await browser.newPage({ viewport: { width: 412, height: 800 } });
+  await tab.goto(`${base}/kanban.html`);
+  await until(tab, () => window.kanban && document.querySelector('.fs-kb-card'));
+  const cdp = await coarse(tab);
+  await tab.addStyleTag({ content: 'html,body{height:auto;overflow:visible}body{display:block;min-height:3000px}#board{height:500px}' });
+  await tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const at = await tab.evaluate(() => {
+    const root = document.querySelector('.fs-kb');
+    root.scrollTop = root.scrollHeight;
+    for (const c of document.querySelectorAll('.fs-kb-cell')) c.scrollTop = c.scrollHeight;
+    const [b, r] = [root.getBoundingClientRect(), [...document.querySelectorAll('.fs-kb-cell')].at(-1).getBoundingClientRect()];
+    const x = Math.min(b.right, 400) - 60;
+    const y = Math.min(r.bottom, b.bottom) - 30;
+    return { x, y, over: document.elementFromPoint(x, y)?.closest('.fs-kb-cell') !== null };
+  });
+  assert.ok(at.over, 'the finger lands on a column');
+  await cdp.send('Input.synthesizeScrollGesture', { x: at.x, y: at.y, yDistance: -300, gestureSourceType: 'touch', preventFling: true });
+  await until(tab, () => scrollY > 100, 5000);
+  await tab.close();
+});
