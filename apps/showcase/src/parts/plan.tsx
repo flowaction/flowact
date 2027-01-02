@@ -20,7 +20,7 @@ const FIRST_DATE = TASKS.find((task) => task.id === LAUNCH)!.end!;
 const long = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const VIEWS = [{ value: 'gantt', label: 'Gantt' }, { value: 'grid', label: 'Grid' }, { value: 'board', label: 'Board' }];
 
-export function Plan({ parts }: { parts: number }) {
+export function Plan({ parts, blocks }: { parts: number; blocks: number }) {
   useSyncExternalStore((changed) => store.subscribe(changed), () => store.version, () => 0);
   const [view, setView] = useState('gantt');
   const stage = useRef<HTMLDivElement>(null);
@@ -38,9 +38,9 @@ export function Plan({ parts }: { parts: number }) {
   return (
     <section className="hero">
       <div className="hero-say">
-        <h1>The UI kit for apps that run on plans</h1>
+        <h1>One UI kit for the whole app</h1>
         <div>
-          <p>Gantt, grid, scheduler, board, timeline, and charts over one set of records, with {parts} components around them. Open source, for React, Vue, Svelte, and Angular.</p>
+          <p>{parts} components, {blocks} blocks, and a Gantt, grid, scheduler, board, timeline, and charts over one set of records. Open source, for React, Vue, Svelte, and Angular.</p>
           <div className="hero-act">
             <div className="install"><code>npm install {PRODUCT}</code><CopyButton value={`npm install ${PRODUCT}`} messages={{ copy: 'Copy the install command' }} size="sm" /></div>
             <ButtonLink href={`${DOCS}/start/`} size="lg" variant="primary" className="on-field">Get started</ButtonLink>

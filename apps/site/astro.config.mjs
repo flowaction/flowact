@@ -14,7 +14,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'flowact',
-      description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
+      description: 'One UI kit for the whole app, from a button to a Gantt, in React, Vue, Svelte, and Angular.',
       components: {
         MarkdownContent: './src/components/Content.astro',
         Header: './src/components/Header.astro',

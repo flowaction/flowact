@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="84" alt="myflowaction"></picture>
 
-**The open source UI kit for apps that run on plans.** 117 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
+**One open source UI kit for the whole app, from a button to a Gantt.** 118 basic components, 200 blocks made of them, and a Gantt, grid, scheduler, board, timeline, charts, and diagrams that read the same records. One package, one design, four frameworks.
 
 The parts of a plan that other kits often sell are free here too: automatic scheduling, the critical path, baselines, split tasks, and the load of each resource.
 
@@ -11,6 +11,13 @@ Free under Apache 2.0. No paid tier, no license key, no telemetry.
 **[Components](https://flowact.vercel.app/components) · [Blocks](https://flowact.vercel.app/blocks) · [Templates](https://flowact.vercel.app/screens) · [Charts](https://flowact.vercel.app/charts) · [Themes](https://flowact.vercel.app/themes) · [Docs](https://flowact-docs.vercel.app)**
 
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
+
+<a href="docs/video/flowact.mp4"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/video/flowact-still.png">
+  <img src="docs/video/flowact.webp" width="100%" alt="A 35 second film without sound. Forms, dialogs, charts, and tables fill the screen. Then a date is picked, more than thirty basic components move side by side, blocks become a dashboard, a grid turns into a pivot table, a task is made longer in a Gantt and the tasks after it move, files open, one screen changes from light to dark, and a calendar is in Japanese and a Gantt runs from right to left.">
+</picture></a>
+
+[Watch it as a video](docs/video/flowact.mp4), 35 seconds, no sound.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/showcase-dark.png">
@@ -23,7 +30,7 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | --- | --- |
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
 | **31 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
-| **117 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
+| **118 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
 | **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy or to [add with one command](https://flowact-docs.vercel.app/guides/blocks/), such as a table with bulk actions, a sign-in, a pricing table, or a week plan, in React, Vue, Svelte, or Angular |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, TypeScript"></picture> | the same names in each framework; the views also run without one, in TypeScript or JavaScript |
