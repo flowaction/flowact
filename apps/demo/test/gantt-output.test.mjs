@@ -502,7 +502,7 @@ test('an inactive bar and one-date mark carry the screen hatch in the scene, fad
   await context.close();
 });
 
-test('new-task and loading rows carry the screen text', { skip, timeout: 180_000 }, async () => {
+test('loading rows carry the screen text, and the new-task row is left out', { skip, timeout: 180_000 }, async () => {
   for (const query of ['tasks=200&branch&create', 'tasks=200&branch&create&rtl']) {
     const { tab, context } = await open(query);
     await tab.evaluate(() => {
@@ -532,7 +532,8 @@ test('new-task and loading rows carry the screen text', { skip, timeout: 180_000
     const sceneRef = got.texts.find((t) => t.text === 'Greenhouse retrofit');
     assert.ok(ref && sceneRef, `${query}: Greenhouse retrofit is on screen and in the scene`);
     const [dx, dy] = [sceneRef.x - ref.x, sceneRef.y - ref.y];
-    for (const text of ['New task', 'Loading subtasks']) {
+    assert.ok(got.screen.some((t) => t.text === 'New task') && !got.texts.some((t) => t.text === 'New task'), `${query}: the input row is on the screen only`);
+    for (const text of ['Loading subtasks']) {
       const s = got.screen.find((t) => t.text === text);
       assert.ok(s, `${query}: the screen shows "${text}"`);
       const t = got.texts.find((u) => u.text === text);
@@ -1138,6 +1139,21 @@ test('the load panel is under the rows as on screen: names, buckets, their fill 
     }
     assert.ok(got.screen.length > 10, `${got.screen.length} buckets compared`);
     assert.deepEqual([fills.over.size, fills.within.size, fills.over.isDisjointFrom(fills.within)], [1, 1, true], 'an over-allocated bucket has a fill of its own');
+    await context.close();
+  }
+});
+
+test('every page of a day plan names its month', { skip, timeout: 180_000 }, async () => {
+  for (const query of ['tasks=80', 'tasks=80&rtl']) {
+    const { tab, context } = await open(query);
+    const months = await tab.evaluate(() => {
+      const texts = (items) => items.flatMap((i) => (i.kind === 'text' ? [i.text] : i.items ? texts(i.items) : []));
+      const pages = window.output.paginate(window.output.ganttScene(window.gantt, { fonts: window.fonts, zoom: 'day' }), { orientation: 'landscape' });
+      // The region over the body: the corner and the axis are the first two.
+      return pages.map((p) => texts([p.items[1]]).filter((t) => /^\d{4}-\d\d$/.test(t)));
+    });
+    assert.ok(months.length > 3, `${query}: ${months.length} pages`);
+    for (const [i, names] of months.entries()) assert.ok(names.length > 0, `${query}: page ${i + 1} names no month`);
     await context.close();
   }
 });

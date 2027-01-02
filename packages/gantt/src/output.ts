@@ -775,7 +775,7 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   const read = STATE.get(gantt);
   if (!read) throw new TypeError('ganttScene takes a Gantt that createGantt made');
   const state = read();
-  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomShown, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view, , totals] = state;
+  const [grid, rows, store, , reader, spans, , , , , screen, headH, levels, zoomShown, , headText, , msgs, , , , , , rh, , , , ms, loads, rtl, root, settings, , , view, , totals, inputRow] = state;
   const { fonts, theme = 'screen' } = options;
   const font = fonts[0];
   if (!font) throw new RangeError('ganttScene needs at least one font');
@@ -818,7 +818,10 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   };
 
   let from = options.rows?.from ?? 0;
-  let to = options.rows?.to ?? rows.rows.length;
+  // The input row is the last one and nothing to read on paper.
+  const last = rows.rows.at(-1);
+  const count = rows.rows.length - (last?.kind === 'record' && last.id === inputRow ? 1 : 0);
+  let to = options.rows?.to ?? count;
   let time = options.time;
   if (options.visible) {
     // Content px, which past the length a browser lays out is not what the pane's `scrollTop` and `scrollLeft` read.
@@ -837,7 +840,7 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
     ]),
   );
   from = Math.max(0, from);
-  to = Math.min(rows.rows.length, Math.max(from, to));
+  to = Math.min(count, Math.max(from, to));
   const { weekStart, calendarSystem } = screen;
   const scaleOf = (start: Minute, end: Minute, direction?: 'rtl') =>
     timeScale({
@@ -908,8 +911,8 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
   };
 
   // The task grid. The screen's grid header is the axis height less the pad above it; the scene grid leaves out the filter row.
-  // The input row and a branch's loading row are no store records: the screen's tree cell shows the Gantt's own text in
-  // them, where the grid puts a cell's text, past the padding, the tree indent, and the toggle.
+  // A branch's loading row is no store record: the screen's tree cell shows the Gantt's own text in
+  // it, where the grid puts a cell's text, past the padding, the tree indent, and the toggle.
   const gridRoot = root.querySelector<HTMLElement>('.fs-grid')!;
   const gridSize = (theme === 'screen' && parseFloat(root.ownerDocument.defaultView?.getComputedStyle(gridRoot).fontSize ?? '')) || 16;
   const toggle = gridRoot.getAttribute('role') === 'treegrid' ? 1 : 0;
@@ -923,13 +926,11 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
     rows: { from, to },
     ...(tree !== undefined && ownText && {
       cells: {
-        [tree]: (row, record, box) => {
+        [tree]: (row, _record, box) => {
           if (store.has(row.id)) return undefined;
           const u = CELL_PAD + ((row.group === null ? 0 : (settings.groupBy?.length ?? 0)) + row.level + toggle) * INDENT;
-          // The loading row is the Gantt's `Pending`, which holds its branch as `parent`; the input row is an empty object.
-          const s = 'parent' in (record as object) ? msgs.branchLoading : msgs.newTask;
           const room = box.width - u - CELL_PAD;
-          const t = room > 0 ? text(s, rtl ? box.x + box.width - u : box.x + u, box.y, rh - 1, color('--fs-gantt-new'), gridSize, room) : undefined;
+          const t = room > 0 ? text(msgs.branchLoading, rtl ? box.x + box.width - u : box.x + u, box.y, rh - 1, color('--fs-gantt-new'), gridSize, room) : undefined;
           return t ? [t] : [];
         },
       },
@@ -975,8 +976,8 @@ export function ganttScene<R>(gantt: Gantt<R>, options: GanttSceneOptions<R>): S
       // The two-tier head: the upper rows' periods in 600, the bottom row's units muted.
       const t = laid && upper ? { ...laid, weight: 600 as const } : laid;
       if (!t || (w < c.width && t.width > w - 1 - 2 * PAD)) continue;
-      // Past the padding the cell clips, without an ellipsis.
-      texts.push(t.width > w - 1 - 2 * PAD ? { kind: 'clip', x: x + (rtl ? 0 : 1), y, width: w - 1, height: rowH - 1, items: [t] } : t);
+      // Past the padding the cell clips, without an ellipsis. A period cut by a page keeps its name on the next one.
+      texts.push(upper || t.width > w - 1 - 2 * PAD ? { ...(upper && { held: true }), kind: 'clip', x: x + (rtl ? 0 : 1), y, width: w - 1, height: rowH - 1, items: [t] } : t);
     }
     return group('header', texts);
   });

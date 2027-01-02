@@ -67,6 +67,8 @@ export type GanttState<R> = readonly [
   status: { of(id: Id): Minute | null; runs(from: number, to: number): readonly StatusRun[] },
   /** The rows of `options.totals`. */
   totals: GanttTotalsPart | undefined,
+  /** The id of the input row (`create`), which no output shows. */
+  inputRow: Id,
 ];
 
 /** Registered by `createGantt`. The records read as unknown: one map holds every Gantt. */
