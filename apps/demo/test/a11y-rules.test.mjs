@@ -15,7 +15,7 @@ import { settle } from './ui-basics-page.mjs';
 
 // One browser answers these: they ask what the code does, and the other files run the same controls in all three.
 const skip = browserSkip() || (browserName() !== 'chromium' && 'asked in Chrome only');
-const VIEWS = ['grid', 'grid-range', 'grid-pivot-panel', 'grid-filter-panel', 'grid-column-panel', 'gantt', 'scheduler', 'scheduler?view=month', 'scheduler?view=agenda', 'scheduler?view=resource-week&resources=12', 'kanban', 'timeline-view', 'graph', 'chart', 'chart-plot', 'chart-plot-zoom', 'time-editor', 'work-calendar'];
+const VIEWS = ['grid', 'grid-range', 'grid-pivot-panel', 'grid-filter-panel', 'grid-column-panel?plain', 'gantt', 'scheduler', 'scheduler?view=month', 'scheduler?view=agenda', 'scheduler?view=resource-week&resources=12', 'kanban', 'timeline-view', 'graph', 'chart', 'chart-plot', 'chart-plot-zoom', 'time-editor', 'work-calendar'];
 const KIT = ['ui-basics', 'ui-parts', 'ui-choices', 'ui-inputs', 'ui-fields', 'ui-select', 'ui-overlays', 'ui-display', 'ui-feedback', 'ui-links', 'ui-shell', 'ui-times', 'ui-chat', 'ui-entry'];
 const FRAMEWORKS = ['react', 'vue', 'svelte', 'angular'];
 const WIDE = { width: 1280, height: 800 };

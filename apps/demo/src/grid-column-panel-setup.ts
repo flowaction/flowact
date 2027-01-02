@@ -1,7 +1,7 @@
 /**
  * The column panel pages: 200 orders under two header bands, checkboxes the grid adds, and one column state the grid and
  * the panel share. `?saved` starts both from a saved state that is also what Reset goes back to, `?rtl` lays the page out
- * right to left, `?messages=custom` replaces a text of the panel.
+ * right to left, `?messages=custom` replaces a text of the panel, and `?plain` leaves the checkboxes out.
  */
 import { createStore } from '@flowact/data';
 import { gridBands, type ColumnDef, type ColumnPanelMessages, type ColumnState, type GridOptions } from '@flowact/grid';
@@ -41,7 +41,7 @@ export const saved: ColumnState | undefined = params.has('saved')
   ? { columns: [at('id', 'start', false, 90), at('amount'), at('customer'), at('city', null, true), at('day'), at('due'), at('note', null, true)], sort: [{ col: 'amount', dir: 'desc' }], filters: {} }
   : undefined;
 
-export const options = { source: store, columns, label: 'Orders', checkboxSelection: true, bands: gridBands(), ...LOCALE } satisfies GridOptions<Order>;
+export const options = { source: store, columns, label: 'Orders', checkboxSelection: !params.has('plain'), bands: gridBands(), ...LOCALE } satisfies GridOptions<Order>;
 export const panelOptions = {
   columns,
   ...(saved && { firstState: saved }),

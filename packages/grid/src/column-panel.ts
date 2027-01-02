@@ -50,7 +50,7 @@ const STYLE = `
 .fs-column-row[data-drop=after]{box-shadow:0 3px 0 -1px var(--fs-grid-focus,var(--fs-ring,#2563eb))}
 @media (forced-colors:active){.fs-column-row[data-active]{outline:1px solid Highlight}.fs-column-row[data-drop=before]{border-top:2px solid Highlight}.fs-column-row[data-drop=after]{border-bottom:2px solid Highlight}}
 .fs-column-row>label{display:flex;flex:1;align-items:center;gap:8px;min-width:0;min-height:24px;cursor:pointer}
-.fs-column-row>label>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-column-row>label>span{min-width:0;overflow-wrap:anywhere}
 .fs-column-row input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--fs-primary,#2563eb);cursor:inherit}
 .fs-column-row input:focus-visible{outline:2px solid var(--fs-ring,#2563eb);outline-offset:2px}
 .fs-column-grip{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;color:var(--fs-muted-fg,#6b6b73);touch-action:none;cursor:grab}
