@@ -108,8 +108,8 @@ export interface SchedulerMonthScroller {
   beyond(dir: number): boolean;
   /** Puts the top of the view back to what `top` gave. */
   restore(top: number): void;
-  /** Counts the date as said. */
-  told(): void;
+  /** Counts the date as said, and returns whether it was not yet. */
+  told(): boolean;
   /** Reads the height of the pane; whether that changed the height of a week or the view. */
   measure(): boolean;
   /** Puts `weeks` into the DOM in `lanes` lanes. A week that is there keeps its element, and `draw` makes the others. */
@@ -208,6 +208,7 @@ export function schedulerMonthScroll(options: SchedulerMonthScrollOptions = {}):
 
     /** The date last said: one that was set, or one the view came to rest on. */
     let told = 0;
+    const say = (): boolean => told !== (told = c.date());
     let timer = 0;
     let still = true;
     const tick = (): void => {
@@ -216,9 +217,7 @@ export function schedulerMonthScroll(options: SchedulerMonthScrollOptions = {}):
       const now = ask();
       if (was?.from !== now.from || was.to !== now.to) c.load(now);
       if (still && !c.busy()) {
-        const changed = told !== c.date();
-        told = c.date();
-        return c.rest(changed);
+        return c.rest(say());
       }
       still = true;
       timer = win.setTimeout(tick, REST_MS);
@@ -308,7 +307,7 @@ export function schedulerMonthScroll(options: SchedulerMonthScrollOptions = {}):
         put();
         return changed;
       },
-      told: () => void (told = c.date()),
+      told: say,
       weeks<W extends SchedulerMonthScrollWeek>(list: readonly MonthWeek[], lanes: number, draw: (week: MonthWeek, tag: number, label: (day: number, cell: HTMLElement) => string) => W): W[] {
         canvas.style.setProperty('--fs-sched-mlanes', String(lanes));
         const rows = list.map((w) => (drawnWeeks.get(w.start) as W | undefined) ?? draw(w, w.start / WEEK, label));

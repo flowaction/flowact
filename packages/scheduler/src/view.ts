@@ -5862,6 +5862,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     // Throws before any state changes, so a refused view leaves the shown one intact.
     viewOk(nextView);
     viewRange(nextView, next, rangeOptions);
+    // A month still scrolling has gone to a date the app has not heard of.
+    const unsaid = scrolls() && scroll!.told();
     // The range asked for now shows, not the one a drag over the edge began in.
     home = null;
     cancelGesture(false);
@@ -5881,9 +5883,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       loadRange();
       announce(shownText());
     }
-    if (!byUser) return;
-    if (view !== was.view) options.onViewChange?.(view);
-    if (date !== was.date) options.onDateChange?.(date);
+    if (byUser && view !== was.view) options.onViewChange?.(view);
+    if (date === was.date ? unsaid : byUser) options.onDateChange?.(date);
   }
 
   /** The views that draw a calendar. The year, agenda, month list and grid views read none, so a change there waits for the next draw. */

@@ -213,6 +213,30 @@ test('the title, the date and the range follow the view, and the date is reporte
   await done(page);
 });
 
+test('another view before the scroll rests still reports the date it went to, once', { skip }, async () => {
+  const page = await open();
+  const go = (then) =>
+    page.evaluate(async (then) => {
+      const weeks = document.querySelector('.fs-sched-weeks');
+      weeks.scrollTop += weeks.clientHeight * 1.5;
+      const was = globalThis.scheduler.getDate();
+      // In the task in which the view has followed: the scroll rests 150 ms later.
+      while (globalThis.scheduler.getDate() === was) await new Promise((done) => requestAnimationFrame(done));
+      if (then === 'week') document.querySelector('[data-view=week]').click();
+      else globalThis.scheduler.setDate(then);
+    }, then);
+  await go('week');
+  const went = await date(page);
+  assert.notEqual(went, day(3, 25) + 10 * H);
+  await page.waitForTimeout(400);
+  assert.deepEqual(await dates(page), [went]);
+  await page.click('[data-view=month]');
+  await go(day(7, 9, 2031));
+  await page.waitForTimeout(400);
+  assert.deepEqual(await dates(page), [went], 'a date the app sets is not reported');
+  await done(page);
+});
+
 test('the date that was saved brings the month back, and another view and back does too', { skip }, async () => {
   const page = await open();
   await roll(page, 14);
