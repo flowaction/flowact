@@ -47,7 +47,7 @@ try {
 - Images are the `images` list. Each entry has PNG bytes, the cell where the top-left corner sits (`row`, `col`, from 0), the displayed size (`width`, `height`, integer pixels at 96 dpi), and an `alt` that screen readers read. The image is stretched or shrunk to the given size regardless of the PNG's original size. A later image in the list is drawn on top of an earlier one.
 - A cell `{ value, note: { text, author? } }` has a note, which `toXlsx` writes as a cell note and `readXlsx` reads back. An empty cell takes one with `value: null`. `toCsv` leaves notes out.
 - Group and tree rows become an Excel outline through `level` (0 to 7). Deeper rows below a row with `collapsed: true` are written as hidden. To match the grid shape where the summary row is on top, it writes `summaryBelow="0"`.
-- Every read error is an `ImportError`, distinguished by `code`. `max-bytes`, `max-rows`, `max-cells`, and `max-uncompressed` are the names of the exceeded option. The others are `unterminated-quote`, `corrupt-zip`, `zip64`, `encrypted`, `unsupported-compression`, `not-xlsx`, `doctype`, and `bad-xml`.
+- Every read error is an `ImportError`, distinguished by `code`. `max-bytes`, `max-rows`, `max-cells`, and `max-uncompressed` are the names of the exceeded option. The others are `unterminated-quote`, `corrupt-zip`, `zip64`, `encrypted`, `unsupported-compression`, `not-xlsx`, `doctype`, `bad-xml`, and from `readTable` also `max-columns`, `not-table`, and `no-rows`.
 - Helper functions. `columnLetter(0) === 'A'`, `dateSerial({ y, m, d })`, `dateFromSerial(serial)`, `sheetNames(names)`, `crc32(bytes)`, `zip(entries)`, `unzip(bytes)`.
 
 | type | Shape |
@@ -71,6 +71,49 @@ try {
 | `ReadXlsxOptions` | `{ maxUncompressedBytes?, maxCells?, full? }` of `readXlsx` |
 | `ImportErrorCode` | The values of `ImportError.code`. The list above |
 | `ZipEntry`, `ZipArchive`, `UnzipOptions` | The input `{ name, data }` of `zip`, and the result `{ names, read(name) }` of `unzip(bytes, { maxUncompressedBytes? })` |
+
+## Import from a file
+
+Six functions take a file of a user to values your records hold. They draw nothing and save nothing, and an app that does not import them carries none of them. [The guide](https://flowact-docs.vercel.app/guides/import-file/) has a screen on them for React, Vue, Svelte, and Angular.
+
+```ts
+import { checkRows, importQuestions, importRefusal, matchColumns, readTable, type ImportField } from 'flowact/export';
+
+const fields: ImportField[] = [
+  { key: 'name', label: 'Customer', names: ['Client'], required: true },
+  { key: 'due', label: 'Due', type: 'date' },
+  { key: 'total', label: 'Total', type: 'number', validate: (total) => (Number(total) < 0 ? 'Use 0 or more' : null) },
+  { key: 'state', label: 'Status', type: 'set', options: ['Open', { value: 'done', label: 'Done' }] },
+  { key: 'paid', label: 'Paid', type: 'boolean' },
+];
+const table = await readTable(file);                            // a File or its bytes. importRefusal(error) says why it was refused
+const match = matchColumns(table.columns, fields);              // { name: 0, due: 2 }: the index of the column of each field
+const questions = importQuestions(table.rows, fields, match);   // ask the user, and keep the answers by field
+const readings = { due: 'dmy', total: 'comma' } as const;
+const rows = await checkRows(table.rows, { fields, match, readings }, { onProgress, signal });
+rows[0]; // { row: 2, values: { name: 'Ada', due: null, ... }, problems: [{ row: 2, column: 2, key: 'due', code: 'date', message: '"soon" is not a date' }] }
+```
+
+- `readTable(file, { maxBytes?, maxRows?, maxColumns?, sheet?, encoding? })` tells XLSX from text by content. The first row that is not empty has the names, and empty rows are left out, while `row` stays the number a spreadsheet shows. The limits are 32 MiB, 100,000 rows, and 200 columns, and a file past one is refused with `max-bytes`, `max-rows`, or `max-columns`. A picture or another file that is no table gives `not-table`, and an empty one `no-rows`.
+- No formula runs. A cell with a formula has the result the file holds, or its text where the file holds none. Dates of a workbook come as ISO text.
+- Text is read as UTF-8 or UTF-16. What is neither is read as `encoding`, `windows-1252` unless you say another, and the result names the one used.
+- `matchColumns` compares the label, the key, and `names` of a field with the names in the file. Case, spaces, and signs do not count. No column goes to two fields.
+- `importQuestions` gives one question for a column with a date or a number that can be read in two ways, such as `03/04/2026` or `1.234`. Each has the first such cell, what it is under each answer, and how many cells each answer cannot read. `suggested` is there when only one answer reads every cell. Show it as chosen and let the user change it. A year of two digits is always asked about, and is read as 1950 to 2049.
+- `checkRows` works in slices of about 16 ms with room between them, so the page stays in use. `checkRow` checks one row again after an edit. A cell that needs an answer and has none is a problem with the code `reading`, so nothing is guessed.
+- Dates are read with the year first or last, in digits, with `-`, `/`, or `.` between, and with a time after them. Names of months are not read. A number has an optional currency sign and group separators. Percent signs, exponents, and numbers past 15 digits are problems and not silently changed.
+- The codes of a problem are `required`, `number`, `date`, `option`, `boolean`, `reading`, `cell` (an error of the spreadsheet such as `#REF!`), and `invalid` (your `validate`). `messages` in the plan replaces their words, and each language pack of `flowact/locales` has them as `fileImport`.
+- All of it runs in a worker too, except the functions you pass in `validate`. Reading a workbook is one long task, so a page that takes large ones reads them there.
+
+| type | Shape |
+|---|---|
+| `ImportField`, `ImportFieldType` | `{ key, label, names?, type?, required?, options?, yes?, no?, validate? }`. type is `'text' \| 'number' \| 'date' \| 'set' \| 'boolean'` |
+| `ImportTable`, `ImportRow`, `ImportValue` | `{ columns, rows, sheets, encoding? }`, `{ row, cells }`, and `string \| number \| boolean \| null` |
+| `ReadTableOptions` | The limits, the sheet, and the encoding of `readTable` |
+| `ImportMatch`, `ImportReadings`, `ImportReading` | The column and the answer of each field by key. An answer is `'dmy' \| 'mdy' \| 'ymd' \| 'point' \| 'comma'` |
+| `ImportQuestion` | `{ key, column, type, text, row, choices: { reading, value, problems }[], suggested? }` |
+| `ImportPlan`, `CheckRowsOptions` | `{ fields, match, readings?, messages? }` and `{ onProgress?, signal? }` |
+| `CheckedRow`, `ImportProblem`, `ImportProblemCode` | `{ row, values, problems }` and `{ row, column?, key, code, message }` |
+| `ImportMessages`, `ImportRefusalReason` | The words, English in `DEFAULT_IMPORT_MESSAGES`, and why a file is refused: `'large' \| 'locked' \| 'kind' \| 'damaged' \| 'empty'` |
 
 ## Looks, formulas, and page setup
 
