@@ -118,8 +118,8 @@ for (const dir of ['ltr', 'rtl']) {
     assert.ok(Math.abs(now.w - was.w - 300) < 6, `${now.w - was.w}`);
     assert.equal((await shown(tab)).split(' to ')[0], from, 'the other edge stays');
     assert.deepEqual([(await edges(tab))[0], await tab.evaluate(() => window.zooms.at(-1))], [from, 'week']);
-    // Past the other edge the box stays as wide as the finest zoom shows.
-    await drag(tab, { x: dir === 'rtl' ? now.x : now.x + now.w, y: now.y }, -2000 * s);
+    // Past the other edge, and inside the window, out of which Firefox gives no place, the box stays as wide as the finest zoom shows.
+    await drag(tab, { x: dir === 'rtl' ? now.x : now.x + now.w, y: now.y }, -(now.w + 150) * s);
     assert.ok((await box(tab)).w >= 4);
     assert.equal(await tab.evaluate(() => window.zooms.at(-1)), 'hour');
     await close(tab);
