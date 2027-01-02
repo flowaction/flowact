@@ -41,7 +41,11 @@ export function dataTables(doc: Document, marker: SVGSVGElement, toggleText: str
     }
     return el('table', el('caption', el('bdi', caption)), el('thead', el('tr', ...head.map((h) => cell('th', h, 'col')))), tbody);
   };
-  const fill = (): void => details.replaceChildren(toggle, ...(details.open ? tables().map(tableOf) : []));
+  const fill = (): void => {
+    // The toggle stays in the page: one taken out and put back loses the focus.
+    while (toggle.nextSibling) toggle.nextSibling.remove();
+    if (details.open) details.append(...tables().map(tableOf));
+  };
   details.addEventListener('toggle', fill);
   return { details, fill };
 }
