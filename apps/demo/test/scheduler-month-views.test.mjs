@@ -39,7 +39,7 @@ async function open({ events = [], options = {}, dir = 'ltr', size = [1000, 700]
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
-  await page.setContent(`<body style="margin:0"><div id="c" dir="${dir}" style="height:${size[1]}px;font:14px sans-serif"></div>`);
+  await page.setContent(`<!doctype html><body style="margin:0"><div id="c" dir="${dir}" style="height:${size[1]}px;font:14px sans-serif"></div>`);
   await page.addScriptTag({ content: bundle });
   await page.evaluate(
     ({ events, options, served, list, H }) => {
@@ -502,7 +502,7 @@ test('the marks as a count and as a shade', { skip }, async () => {
   assert.equal(new Set(colors.map(([, c]) => c)).size, 4);
   assert.equal(await shade.locator('.fs-sched-marks').first().isVisible(), false);
   await shade.emulateMedia({ forcedColors: 'active' });
-  assert.equal(await shade.locator('.fs-sched-marks').first().isVisible(), browserName() === 'chromium', 'where colors are the system\'s, the count shows');
+  assert.equal(await shade.locator('.fs-sched-marks').first().isVisible(), true, 'where colors are the system\'s, the count shows');
   await done(shade);
   const own = await open({ list: { marks: 'shade', steps: [2, 7] }, events });
   assert.deepEqual(await own.$$eval('.fs-sched-mday[data-shade]', (all) => all.map((c) => c.dataset.shade)), ['1', '1', '2']);
@@ -570,10 +570,10 @@ test('a provider of ranges is asked for a month once, not for each day chosen in
 for (const fw of ['react', 'vue', 'svelte', 'angular'])
   test(`${fw}: the wrapper passes the options`, { skip }, async () => {
     if (!server) server = await serve(demoDist());
-    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    const page = await browser.newPage({ viewport: { width: 1000, height: 760 } });
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2&turn=50&monthlist=count`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/scheduler-${fw}.html?events=20&view=month&weeks=2&turn=400&monthlist=count`);
     await page.waitForFunction(() => window.scheduler?.getRange());
     assert.deepEqual(await range(page), [day(3, 16), day(3, 30)]);
     assert.equal(await page.locator('.fs-sched-week').count(), 2);

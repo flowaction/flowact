@@ -148,6 +148,8 @@ test('assignments by key alone: units, work, one more person, one less, and one 
   await tab.keyboard.press('Enter');
   assert.equal(await bo.getByRole('combobox', { name: 'Resource', exact: true }).evaluate((e) => e === document.activeElement), true, 'and to the row after one that went');
   assert.equal(await box.locator('.fs-gantt-held').textContent(), 'Cy, Bo');
+  // Firefox opens the list of a select with Enter, so it is pressed in the field after it.
+  await tab.keyboard.press('Tab');
   await tab.keyboard.press('Enter');
   await gone(tab);
   const r = await record(tab, 'wire');
