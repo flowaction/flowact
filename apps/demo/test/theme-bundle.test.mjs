@@ -339,7 +339,7 @@ const COMPONENTS = [
 ];
 
 /** What only an option of the full grid, the `picker` of a time editor or a key field needs. */
-const OPTIONAL = /packages\/(grid\/src\/(parts\/|pivot-panel|filter-panel)|time-editor\/src\/time-picker|time\/src\/tz-aliases)/;
+const OPTIONAL = /packages\/(grid\/src\/(parts\/|pivot-panel|filter-panel|column-panel)|time-editor\/src\/time-picker|time\/src\/tz-aliases)/;
 const FULL = ['createGrid', 'createTimeEditor'];
 
 const setModules = (modules) => modules.filter((m) => SET_MODULE.test(m)).map((m) => m.replace(/.*theme\/src\/(.*)\.ts$/, '$1')).sort();
