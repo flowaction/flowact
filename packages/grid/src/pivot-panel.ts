@@ -7,7 +7,7 @@ import { bucketStart, type BucketUnit, type ColumnFilter } from '@flowact/data';
 import { activeIn, announce as sayIn, rootOf } from '@flowact/dom/internal';
 import type { WallTime } from '@flowact/recurrence';
 import type { Calculate } from './calculated.ts';
-import { filterOf, setFilter, type ColumnDef, type ColumnState } from './columns.ts';
+import { filterOf, localRead, setFilter, type ColumnDef, type ColumnState } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';
 import { DEFAULT_MESSAGES, DEFAULT_PIVOT_PANEL_MESSAGES, type CalculatedMessages, type PivotPanelMessages, type PivotPanelZone, type PivotTopPanelMessages } from './messages.ts';
 import type { PivotTopSettings, TopSettings } from './pivot-top-settings.ts';
@@ -512,7 +512,7 @@ export function createPivotPanel<R>(container: HTMLElement, options: PivotPanelO
         if (next === state) return;
         state = next;
         options.onColumnStateChange?.(state);
-      }, () => {}, filterMsgs, ['date'], options.icons);
+      }, () => {}, filterMsgs, localRead({}), ['date'], options.icons);
       for (const el of editors) for (const c of el.querySelectorAll<HTMLElement>('.fs-grid-fedit')) c.tabIndex = 0;
       children.push(...editors);
     }

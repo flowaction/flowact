@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mountChevron, type NumberInputProps } from '@flowact/ui';
-  import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
+  import { adoptWith, inputAttrs, keepTyped, mountMinus, mountNumber, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat } from '@flowact/ui/internal';
   import { useLocale, useMessages } from '@flowact/svelte/language';
   import { pageLocale } from '@ui-sdk/core';
   import { parseNumber } from '@ui-sdk/core/number';
@@ -32,7 +32,7 @@
   data-stepper={stepper}
   class={['fs-number', extra]}
   {@attach adoptWith(NUMBER_INPUT_CSS)}
-  {@attach submitFilled}
+  {@attach (el: HTMLElement) => mountNumber(el, () => own, parseNumber, pageLocale)}
 >
   <NumberInputGroup {...inputAttrs({ size })} class="fs-field fs-input-group">
     {#if sides}{@render less()}{/if}

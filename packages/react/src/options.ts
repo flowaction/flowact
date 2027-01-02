@@ -218,6 +218,7 @@ export const FILTER_PANEL = {
   onWhereChange: 'callback',
   support: 'recreate',
   apply: 'recreate',
+  locale: 'recreate',
   messages: 'recreate',
   icons: 'recreate',
 } as const satisfies Table<FilterPanelOptions<unknown>>;

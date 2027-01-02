@@ -9,7 +9,7 @@ import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
 import { HOSTS, shownGrid } from './host-date-grid.mjs';
-import { sectionKeys, sections, typeSections } from './native-sections.mjs';
+import { BROWSER, sectionKeys, sections, typeSections } from './native-sections.mjs';
 
 const skip = browserSkip();
 const ORDER = ['name', 'due', 'created', 'start', 'meet', 'local', 'estimate', 'spent'];
@@ -168,14 +168,42 @@ test('a printable key starts the edit in every editor without a page error, and 
     await frames(tab);
   };
   await type(0, 'name', 'Zed');
-  await type(0, 'due', '1');
-  await type(0, 'created', '1');
+  await type(0, 'due', 'x');
+  await type(0, 'created', 'x');
   await type(0, 'estimate', '3h');
   await type(0, 'spent', '2h');
   await type(1, 'spent', '4h');
   assert.deepEqual(tab.errors, []);
-  assert.deepEqual(await records(tab), [changed(0, { name: 'Zed', estimate: '3h', spent: 7200 }), changed(1, { spent: '14400' })], 'a date key keeps the value');
+  assert.deepEqual(await records(tab), [changed(0, { name: 'Zed', estimate: '3h', spent: 7200 }), changed(1, { spent: '14400' })], 'a letter is no part of a date');
   await tab.done();
+});
+
+test('a date typed over a selected cell is the one saved, and a year of two digits is refused', { skip }, async () => {
+  for (const search of ['', '?segments']) {
+    const tab = await open(search);
+    const native = search === '' && BROWSER === 'firefox';
+    const type = async (text) => {
+      await focusOn(tab, 0, 'due');
+      // Firefox drops the key that opens its own date input, so the cell opens with F2 only.
+      if (native) {
+        await tab.keyboard.type(text);
+        assert.equal(await editor(tab), null);
+        await tab.keyboard.press('F2');
+      }
+      await tab.keyboard.type(text);
+      await tab.keyboard.press('Enter');
+      await frames(tab);
+    };
+    await type('2/15/2027');
+    assert.deepEqual(await records(tab), [changed(0, { due: '2027-02-15' }), START[1]], search);
+    await type('3/16/27');
+    if (native) assert.equal((await records(tab))[0].due, '2027-03-16', 'Firefox reads the century itself');
+    else {
+      assert.equal((await records(tab))[0].due, '2027-02-15');
+      assert.match((await editor(tab)).description, /complete/);
+    }
+    await tab.done();
+  }
 });
 
 test('elapsed duration: typed in hours and minutes, written as seconds of the raw type the record had', { skip }, async () => {

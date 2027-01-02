@@ -113,7 +113,7 @@ test('the dialog adds, orders and deletes rules by key, and says each change', {
   assert.match(await said(tab), /Enter a value to look for\./);
   assert.match(await d.innerText(), /Enter a value to look for\./);
   await d.getByLabel('Cost filter operator').selectOption('Greater than');
-  await d.locator('input[type=number]').first().fill('350');
+  await d.locator('input[inputmode=decimal]').first().fill('350');
   await d.getByLabel('Meaning').selectOption('Warning');
   await d.getByLabel('Name (optional)').focus();
   await tab.keyboard.type('High');

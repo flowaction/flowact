@@ -1,6 +1,7 @@
 // A Grid whose columns refuse a wrong value, for grid-paste-validate.test.mjs, with a filter panel beside it.
 // Qty takes 0 or more and shows its number grouped, so a copied cell reads `1,000`; Status is a closed list of ids
-// shown by name; Limit is checked asynchronously against 100, after `?check=` ms (default 60); Due is a date. The grid
+// shown by name; Limit is checked asynchronously against 100, after `?check=` ms (default 60); Due is a date, Price
+// is shown as euros, with more decimals in the record than on screen. The grid
 // is in `?locale=` (default `en-US`). `window.pasteLog` holds each onPaste result.
 import { createStore } from '@flowact/data';
 import { createFilterPanel, createGrid } from '@flowact/grid';
@@ -15,7 +16,7 @@ const STATUS = { todo: 'To do', doing: 'In progress', done: 'Done' };
 const QTY = [-5, 10, 5, 1000, 2000, 3000];
 const store = createStore({
   getId: (r) => r.id,
-  records: ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, name: `Row ${id}`, qty: QTY[i], status: 'todo', limit: 10, due: `2026-03-0${i + 1}` })),
+  records: ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, name: `Row ${id}`, qty: QTY[i], status: 'todo', limit: 10, due: `2026-03-0${i + 1}`, price: 2000.004 + i })),
 });
 const pasteLog = [];
 const columns = [
@@ -41,6 +42,7 @@ const columns = [
     set: (r, v) => ({ ...r, limit: v }),
   },
   { id: 'due', header: 'Due', type: 'date', width: 140, value: (r) => r.due, set: (r, v) => ({ ...r, due: v ?? '' }) },
+  { id: 'price', header: 'Price', type: 'number', width: 120, value: (r) => r.price, format: (v) => (typeof v === 'number' ? v.toLocaleString(locale, { style: 'currency', currency: 'EUR' }) : ''), set: (r, v) => ({ ...r, price: v }) },
 ];
 const grid = createGrid(document.getElementById('root'), {
   source: store,

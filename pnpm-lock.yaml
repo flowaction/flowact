@@ -1064,6 +1064,9 @@ importers:
       '@flowact/dom':
         specifier: workspace:*
         version: link:../dom
+      '@flowact/export':
+        specifier: workspace:*
+        version: link:../export
       '@flowact/theme':
         specifier: workspace:*
         version: link:../theme

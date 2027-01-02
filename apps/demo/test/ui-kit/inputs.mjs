@@ -534,6 +534,26 @@ export const SCENARIOS = {
     await soon(() => lastTold(page, 'guests'), '7');
   },
 
+  async 'number: the press that changes what was typed does not send the form'(page) {
+    const seats = box(form(page), 'Seats');
+    const error = (text) => soon(() => form(page).getByText(text, { exact: true }).count(), 1, text);
+    await seats.fill('0');
+    await page.keyboard.press('Enter');
+    await error('Must be 1 or more.');
+    assert.equal(await seats.inputValue(), '1');
+    await seats.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('1,5');
+    await button(page, 'Send').click();
+    await error('Enter a valid value.');
+    assert.equal(await seats.inputValue(), '', 'not 15');
+    await button(page, 'Send').click();
+    await soon(() => form(page).getByText('Enter a valid value.', { exact: true }).count(), 0, 'the next press is another matter');
+    await seats.fill('1,500');
+    await page.keyboard.press('Tab');
+    await soon(async () => (await entries(page)).find((one) => one.startsWith('seats')), 'seats=1500');
+  },
+
   async 'number: without a step the typed number stays, and a press adds one'(page) {
     const cost = number(page, 'Cost');
     const start = await cost.inputValue();

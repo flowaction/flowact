@@ -4,6 +4,7 @@
  * grid can tell a layout change from a row change by identity.
  */
 import { relativeDates, type ColumnFilter, type FilterNode, type RelativeDatesOptions, type SortItem } from '@flowact/data';
+import { numberReader } from '@flowact/export';
 import type { FormatRule } from './format-rules.ts';
 import type { AggregateFn, BucketAggregate, BucketUnit, Expression, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
@@ -235,13 +236,18 @@ export interface LocalText {
 }
 
 /**
- * Reading back the text a locale writes, so a number or a day copied from a cell, a spreadsheet, or anywhere else
- * that writes the locale's form pastes as the value it shows. Only that form: text shaped any other way is left for
- * the caller to refuse rather than guessed at.
+ * Reading text a person wrote: a number or a day as the grid shows it. Only that form: text shaped any other way, or
+ * one that can be read in two ways, is left for the caller to refuse rather than guessed at.
  */
 export interface LocalRead {
-  /** `1,234.5` in `en-US` as 1234.5. Undefined for text the locale does not write as a number. */
-  number(text: string): number | undefined;
+  /**
+   * The number in `text` for a column, which says what a unit in it means: `12 %` is 0.12 where the column writes 1 as
+   * `100 %`, and `5 €` is none where it writes dollars. With `pasted`, a text the column itself would write for a
+   * number is that number, whatever its locale. Undefined for text that is no number here.
+   */
+  number(text: string, column?: Pick<ColumnDef<never>, 'format'>, record?: unknown, pasted?: boolean): number | undefined;
+  /** What an editor starts with and a copy takes: every digit, no groups, and the decimal sign the cells show. `number` reads it back. */
+  write(n: number): string;
   /** `12/25/2026` in `en-US` as `2026-12-25`. Undefined for text not shaped that way, or a locale whose days this does not read. The caller still checks it is a real day. */
   day(text: string): string | undefined;
 }
@@ -251,25 +257,44 @@ const DAY = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
 const TIME_PARTS = new Set(['hour', 'minute', 'second', 'timeStyle']);
 const quoted = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Sign, digits with at most one point, exponent: a number as a program writes it. `Number` alone also takes 0x10, 0b1, and 0o7. */
+const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+/** The number in a plain text, in whatever locale. */
+export const plainNumber = (s: string): number | undefined => (DECIMAL.test(s) ? numberReader('en-US').read(s)?.value : undefined);
+const SIGN = /^\p{Sc}$/u;
+/** True when the cells follow a locale. Without one they show plain numbers, `1234.5`. */
+const shown = (o: DateTextOptions): boolean => o.locale !== undefined || o.hourCycle !== undefined || o.calendarSystem !== undefined;
+
 /**
- * The grid's readers for `o`, the counterpart of `localText`. Latin digits only, and days only in the Gregorian
- * calendar: a locale that writes its numbers or days another way reads nothing here, and the plain forms (a decimal,
- * an ISO day) stand on their own as they always do.
+ * The grid's readers for `o`, the counterpart of `localText`. Days only in the Gregorian calendar and in Latin digits:
+ * a locale that writes them another way reads nothing here, and the ISO day stands on its own as it always does.
  */
 export function localRead(o: DateTextOptions): LocalRead {
-  const nf = new Intl.NumberFormat(o.locale);
-  const parts = nf.formatToParts(-12_345.6);
-  const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
-  const sign = `[+-${quoted(part('minusSign'))}]?`;
-  const decimal = quoted(part('decimal') || '.');
-  const group = part('group');
-  const grouped = group ? `|^${sign}\\d{1,3}(?:${quoted(group)}\\d{3})+(?:${decimal}\\d+)?$` : '';
-  const written = new RegExp(`^${sign}\\d+(?:${decimal}\\d+)?$${grouped}`);
-  const latin = nf.resolvedOptions().numberingSystem === 'latn';
-  const reads = (text: string): number | undefined => {
-    if (!latin || !written.test(text)) return undefined;
-    const n = Number((group ? text.replaceAll(group, '') : text).replace(part('decimal') || '.', '.').replace(part('minusSign'), '-'));
-    return Number.isFinite(n) ? n : undefined;
+  const reader = numberReader(o.locale);
+  const point = shown(o) ? undefined : numberReader('en-US');
+  const write = (n: number): string => (point ?? reader).write(n);
+  const number: LocalRead['number'] = (text, column, record, pasted) => {
+    const s = text.trim();
+    const found = reader.read(s);
+    if (!found) return undefined;
+    const { unit } = found;
+    const of = (n: number): string => (column?.format ? optionText(column as ColumnDef<unknown>, n, record) : write(n)).trim();
+    const one = unit === '' || !column?.format ? undefined : reader.read(of(1));
+    const own = one?.unit ?? '';
+    // What the column writes for 1 says how much one of its unit is. Any other scale, such as thousands, is not read.
+    const scale = unit === '' || (own === '' && SIGN.test(unit)) ? 1 : unit !== own ? undefined : one!.ways.includes(1) ? 1 : unit === '%' && one!.ways.includes(100) ? 100 : undefined;
+    // 7.1 / 100 is 0.071 and not 0.07099999999999999.
+    const scaled = (n: number): number => (scale === 100 ? Number((n / 100).toPrecision(15)) : n);
+    if (scale === undefined) return undefined;
+    if (pasted && column?.format) {
+      const same = found.ways.map(scaled).find((n) => of(n) === s);
+      if (same !== undefined) return same;
+    }
+    const local = found.value === undefined ? undefined : scaled(found.value);
+    if (!point || !DECIMAL.test(s)) return local;
+    // The cells show plain numbers, so a plain one is what it says. A paste that the locale of the page reads as another number is not guessed at, unless the column writes its numbers plain too.
+    const n = point.read(s)?.value;
+    return pasted && column?.format && local !== undefined && local !== n ? undefined : n;
   };
   // The parts of a sample day give the locale's field order and separators; a field is read in the digits it is written in, the day and month also unpadded as a spreadsheet writes them.
   const f = dateText(o, DAY);
@@ -285,7 +310,8 @@ export function localRead(o: DateTextOptions): LocalRead {
   const gregorian = fields.length === 3 && numberingSystem === 'latn' && (calendar === 'gregory' || calendar === 'iso8601');
   const shape = new RegExp(`${source}$`);
   return {
-    number: reads,
+    number,
+    write,
     day(text) {
       const m = gregorian ? shape.exec(text) : null;
       if (!m) return undefined;

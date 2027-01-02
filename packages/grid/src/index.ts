@@ -1,6 +1,6 @@
 export type { ColumnFilter, FilterCondition, FilterGroup, FilterNode, SortItem } from '@flowact/data';
 export type { CellContext, CellView, ColumnDef, ColumnGroup, ColumnSetting, ColumnState, ColumnType, Pin } from './columns.ts';
-export type { CellEditor, EditorContext, EditorFactory, TimeEditing } from './editors.ts';
+export type { CellEditor, EditorContext, EditorFactory, NumberEditing, TimeEditing } from './editors.ts';
 export { EDITORS } from './editors.ts';
 export type { CellError, Grid, GridDraft, GridFocus, GridOptions, GridSearch, GridSource, PasteResult, PlainGrid, PlainGridOptions, RowDetailContext, RowDetailFactory, RowHeights } from './grid.ts';
 export { DETAIL_COLUMN, MOVE_COLUMN, NUMBER_COLUMN, SELECT_COLUMN, createGrid, createPlainGrid } from './grid.ts';

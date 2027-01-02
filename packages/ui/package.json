@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@flowact/dom": "workspace:*",
+    "@flowact/export": "workspace:*",
     "@flowact/theme": "workspace:*",
     "@flowact/time-editor": "workspace:*",
     "@flowact/ui-css": "workspace:*",
@@ -39,6 +40,7 @@
   "flowact": {
     "allow": [
       "@flowact/dom",
+      "@flowact/export",
       "@flowact/theme",
       "@flowact/time-editor",
       "@flowact/ui-css",

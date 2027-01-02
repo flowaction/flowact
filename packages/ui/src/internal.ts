@@ -67,7 +67,7 @@ export type { ChoiceView, QuestionnaireHandle, QuestionnaireState, Questionnaire
 export { adoptPrompt, keepFocus, mountClip, mountSend, pressBox, pressSend, PROMPT_INPUT_MESSAGES, PROMPT_INPUT_STYLE, promptBlocked, promptChanged, promptFile, promptSend, promptWords, sendPrompt } from './prompt-input.ts';
 export type { PromptFiles, PromptText } from './prompt-input.ts';
 export { createStore, fillStore, keepsFocus, onReset, STORE_CSS, submitAs, submitFilled } from './submit.ts';
-export { keepTyped, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat } from './number-input.ts';
+export { keepTyped, mountNumber, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat } from './number-input.ts';
 export { SLIDER_CSS, SLIDER_MESSAGES, sliderEntries, sliderMarks, thumbLabel, thumbsOf, thumbText } from './slider.ts';
 export type { DrawnMark } from './slider.ts';
 export { OTP_INPUT_CSS, otpChar, otpGroups } from './otp-input.ts';

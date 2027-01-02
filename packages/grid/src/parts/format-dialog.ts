@@ -2,7 +2,7 @@
 import type { ColumnFilter, Scalar } from '@flowact/data';
 import { icon } from '@flowact/time-editor/icons';
 import { adoptStyle } from '../adopt-style.ts';
-import { isActive, optionText } from '../columns.ts';
+import { isActive, localRead, optionText } from '../columns.ts';
 import { filterEditors } from '../filters.ts';
 import { MAX_RULES, paintCss, TONE_NAMES, type FormatColor, type FormatDialog, type FormatDialogHost, type FormatRule, type FormatRulesDialog, type FormatTone } from '../format-rules.ts';
 import { DEFAULT_FORMAT_DIALOG_MESSAGES, DEFAULT_FORMAT_MESSAGES } from '../messages.ts';
@@ -159,7 +159,7 @@ function open<R>({ core, part, key, def, anchor, text }: FormatDialogHost<R>): v
       box.addEventListener('change', () => (filter = { kind: 'set', values: values.filter((_, i) => box.options[i]?.selected === true) }));
       what.replaceChildren(field(core.msgs.filter(def.header), box));
     } else if (kind === 'match') {
-      what.replaceChildren(...filterEditors(container, def, undefined, (f) => (filter = f), () => {}, core.msgs, undefined, core.options.icons, undefined, true));
+      what.replaceChildren(...filterEditors(container, def, undefined, (f) => (filter = f), () => {}, core.msgs, localRead(core.options), undefined, core.options.icons, undefined, true));
       // In a header filter cell the grid moves the focus between them; here they are tab stops of their own.
       for (const c of what.querySelectorAll<HTMLElement>('.fs-grid-fedit')) c.tabIndex = 0;
     } else what.replaceChildren(...(kind === 'largest' || kind === 'smallest' ? [field(msgs.formatCount, count)] : []));

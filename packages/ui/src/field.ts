@@ -103,11 +103,15 @@ const controls = (root: Element): Control[] => {
 };
 const CHECKS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput'] as const;
 
+export type Refusal = (typeof CHECKS)[number];
+/** On a text input whose value the kit refused itself: which of the browser's checks that is, as no script can set those. */
+export const REFUSED = 'data-refused';
+
 /** What the browser has against a control, in the kit's words. Undefined while it is fine. */
 export function controlError(el: Control, messages: Partial<FieldMessages> | undefined): string | undefined {
   if (!el.willValidate || el.validity.valid) return undefined;
   // A text the app set itself through setCustomValidity goes first.
-  const check = el.validity.customError ? undefined : CHECKS.find((one) => el.validity[one]);
+  const check = CHECKS.find((one) => (el.validity.customError ? el.getAttribute(REFUSED) === one : el.validity[one]));
   if (!check) return el.validationMessage;
   const text = messages?.[check] ?? FIELD_MESSAGES[check];
   return typeof text === 'string' ? text : text(el);

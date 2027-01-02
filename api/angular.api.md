@@ -66,6 +66,7 @@ export declare class FilterPanel<R = unknown> implements AfterViewInit, OnChange
     where?: FilterNode | undefined;
     support?: QuerySupport | undefined;
     apply?: boolean | undefined;
+    locale?: string | undefined;
     messages?: Partial<FilterPanelMessages> | undefined;
     icons?: FilterPanelOptions<R>['icons'];
     readonly whereChange: EventEmitter<FilterNode | undefined>;

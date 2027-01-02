@@ -14,7 +14,7 @@ import { DEFAULT_MESSAGES as TIME_MESSAGES, type TimeEditorMessages, type TimeEd
 import { MAX_EXTENT_PX, ROW_OVERSCAN_PX, axisExtent, createScrollAxis, createScrollCap, fixedAxis, itemAt, itemStart, measuredAxis, mountIndices, moveFocus, type Axis, type CellFocus, type NavKey, type ScrollAxis, type ScrollCap } from '@flowact/virtual';
 import type { Branches } from './branches.ts';
 import type { Calculate, Calculation, GridCalculated } from './calculated.ts';
-import { bandDepth, bandsOf, cycleSort, datedState, filterOf, flexed, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, queryOf, resolveColumn, screenText, putWidth, setFilter, setHidden, setPin, setWidth, TEXT_OPS, whereRefusal, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
+import { bandDepth, bandsOf, cycleSort, datedState, filterOf, flexed, groupings, localRead, localText, moveBeside, moveStep, normalizeState, optionText, plainNumber, queryOf, resolveColumn, screenText, putWidth, setFilter, setHidden, setPin, setWidth, TEXT_OPS, whereRefusal, type CellView, type Column, type ColumnDef, type ColumnGroup, type ColumnSetting, type ColumnState, type Pin } from './columns.ts';
 import { IDLE, transition, type EditEvent, type EditState } from './edit.ts';
 import { DEFAULT_EDITOR, EDITORS, type CellEditor, type EditorFactory } from './editors.ts';
 import { FILTER_STYLE, filterEditors, labelSetButton } from './filters.ts';
@@ -674,6 +674,10 @@ const NAV: Readonly<Record<string, NavKey>> = {
 };
 /** Keys that move within a row; a group row has one cell, so they do nothing there. */
 const ACROSS: ReadonlySet<NavKey> = new Set<NavKey>(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const NATIVE_DATE = 'input:is([type=date],[type=datetime-local])';
+/** What digits of a date are typed into: the browser's own date input, or a section of `segmentedInput`. */
+const DATE_SECTION = `${NATIVE_DATE},.fs-segments>input`;
+
 /** A modifier pressed on its own keeps the keyboard resize mode, so Shift+Arrow reaches it. */
 export const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 /** In a right-to-left grid the horizontal arrows swap, so each key moves the way it points on screen. */
@@ -841,6 +845,14 @@ export function partOf(root: Element, el: Element | null, owns?: (el: Element) =
 
 export const sameRow = (a: Row | undefined, b: Row | undefined): boolean =>
   a === b || (a?.kind === 'record' && b?.kind === 'record' && a.id === b.id) || (a?.kind === 'group' && b?.kind === 'group' && a.key === b.key && a.footer === b.footer);
+/**
+ * The values of the last copy from a grid of this page, by the text it put on the clipboard. A `format` leaves out digits
+ * (`€2,001.00` for 2001.004), so the text alone does not hold the value. Only the last one, and only the cells copied.
+ */
+let lastCopy: { readonly text: string; readonly values: readonly (readonly Scalar[])[] } | undefined;
+/** Windows gives a copied text back with its own line ends. */
+const sameLines = (text: string): string => text.replace(/\r\n?/g, '\n');
+
 /** One collator: `localeCompare` with options takes ten times as long over 10,000 values. */
 const collator = new Intl.Collator(undefined, { numeric: true });
 const byText = (a: Scalar, b: Scalar): number => collator.compare(text(a), text(b));
@@ -1972,11 +1984,11 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       // The row header holds the date filter of each row date level's column.
       for (const id of new Set(pivot.rows.flatMap((l) => (typeof l !== 'string' && ('unit' in l || 'ranges' in l) ? [l.column] : [])))) {
         const col = defOf(id);
-        if (col && col.filterable !== false) c.append(...filterEditors(container, col, filterOf(state, id), (f) => commit(setFilter(state, id, f)), () => {}, msgs, ['date'], options.icons, dates));
+        if (col && col.filterable !== false) c.append(...filterEditors(container, col, filterOf(state, id), (f) => commit(setFilter(state, id, f)), () => {}, msgs, read, ['date'], options.icons, dates));
       }
     } else if (def.filterable !== false) {
       const change = (f: Parameters<typeof setFilter>[2]): void => commit(setFilter(state, def.id, f));
-      c.append(...filterEditors(container, def, filterOf(state, def.id), change, (b) => openSetFilter(def, b), msgs, open && served(def.id), options.icons, dates, choosing.has(def.id)));
+      c.append(...filterEditors(container, def, filterOf(state, def.id), change, (b) => openSetFilter(def, b), msgs, read, open && served(def.id), options.icons, dates, choosing.has(def.id)));
     } else if (def.unserved?.filter) {
       const why = doc.createElement('span');
       why.className = 'fs-grid-why';
@@ -3227,35 +3239,37 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     });
   };
 
+  /** What a copy takes. A number without a `format` is in the grid's locale, so what reads it there, this grid too, takes it for the same number. */
   const display = (def: Column<R>, r: R): string => {
     const v = def.value(r);
-    return def.format ? def.format(v, r) : text(v);
+    return def.format ? def.format(v, r) : typeof v === 'number' && def.type === 'number' && !def.parse && !def.options ? read.write(v) : text(v);
   };
 
   /**
    * Pasted (`pasted`) or typed text as the cell's value, or an Error naming why it is refused: the column's `parse`,
    * else one of its `options` by the label the editor shows and then by the value's own text, else the default for its
-   * `type`, which reads the grid's locale form of a number or a day as well as the plain one. Empty text clears the
-   * cell whatever the type, an `options` column included, so a copied block with an empty cell pastes back.
+   * `type`, which reads numbers and days as the grid shows them (`LocalRead`). Empty text clears the cell whatever the
+   * type, an `options` column included, so a copied block with an empty cell pastes back. Typed text of a number comes
+   * from an editor of the app, which hands over the plain form, such as the value of a native number input; the built-in
+   * editor gives the number itself.
    */
   const valueOf = (def: Column<R>, t: string, record: R, pasted = false): Scalar | Error => {
     if (def.parse) return def.parse(t, record);
-    const s = t.trim();
     if (def.options) {
+      const s = t.trim();
       const byLabel = def.options.findIndex((v) => optionText(def, v, record) === s);
       const at = byLabel >= 0 ? byLabel : def.options.findIndex((v) => text(v) === s);
       if (at >= 0) return def.options[at] as Scalar;
       return s === '' ? null : new Error(msgs.notOption(t));
     }
-    const v = parseByType(def.type ?? 'text', t, msgs, read);
-    if (!pasted || typeof v !== 'number') return v;
-    const other = read.number(s);
-    if (other === undefined || other === v) return v;
-    // Two readings of the same text (`1.234` in a locale that groups with a point): the one the column itself would
-    // write as this text is the one it came from. Neither, and the text is refused rather than guessed at. The editor
-    // needs none of this: a number editor hands over the plain form.
-    for (const n of [v, other]) if (optionText(def, n, record) === s) return n;
-    return new Error(msgs.notNumber(t));
+    return parseByType(def.type ?? 'text', t, msgs, read, (s) => (pasted ? undefined : plainNumber(s)) ?? read.number(s, def, record, pasted));
+  };
+
+  /** The value a cell of this page was copied from, where this column holds such values and shows it as the same text. */
+  const copiedValue = (def: Column<R>, t: string, record: R, v: Scalar | undefined): Scalar | undefined => {
+    if (def.parse || def.options || v === undefined || v === null) return undefined;
+    const fits = def.type === 'number' ? typeof v === 'number' : def.type === 'date' && typeof v === 'string' && !(parseByType('date', v, msgs) instanceof Error);
+    return fits && (def.format ? def.format(v, record) : typeof v === 'number' ? read.write(v) : v) === t ? v : undefined;
   };
 
   /** The ranges (Excel's multiple-selection rule), else the selected rows, else the focused cell. */
@@ -3287,7 +3301,10 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       const record = source.get(id) as R;
       return taken.map((c) => (spans?.covered(id, c.id) ? '' : display(c, record)));
     });
-    return { rows, cols: taken, cells: headers ? [taken.map((c) => c.header), ...cells] : cells };
+    const block = { rows, cols: taken, cells: headers ? [taken.map((c) => c.header), ...cells] : cells };
+    const values = rows.map((id) => taken.map((c) => (spans?.covered(id, c.id) ? null : c.value(source.get(id) as R))));
+    lastCopy = { text: sameLines(toTsv(block.cells)), values: headers ? [[], ...values] : values };
+    return block;
   };
 
   /**
@@ -3317,12 +3334,13 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     const cols = dataCols(rect.left).slice(0, tile ? inCols : w);
     const cells: Pasted<R>[] = [];
     const errors: CellError[] = [];
+    const held = lastCopy?.text === sameLines(tsv) ? lastCopy.values : undefined;
     rows.forEach((id, i) => {
       const record = source.get(id) as R;
       cols.forEach((def, j) => {
         const t = block[i % h]?.[j % w];
         if (t === undefined || !def.set || spans?.covered(id, def.id)) return;
-        const value = valueOf(def, t, record, true);
+        const value = copiedValue(def, t, record, held?.[i % h]?.[j % w]) ?? valueOf(def, t, record, true);
         if (value instanceof Error) errors.push({ row: id, col: def.id, text: t, message: value.message });
         else cells.push({ id, def, value, record, text: t });
       });
@@ -3462,6 +3480,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       value,
       typed,
       changed,
+      numbers: { write: read.write, read: (t) => parseByType('number', t, msgs, read, (s) => read.number(s, def, record)) },
       time: { zone, calendar: options.calendar, messages: options.timeEditorMessages ?? {}, floating: def.floating?.(record) ?? false, recordZone: def.recordZone?.(record), duration: def.basis, dateGrid, segmentedInput: options.segmentedInput, locale, hourCycle, calendarSystem, weekStart },
     });
     if (!control.aria && !control.el.hasAttribute('aria-label')) control.el.setAttribute('aria-label', def.header);
@@ -3487,15 +3506,15 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
   /**
    * Opens the editor on the focused cell. `typed` is the key that started it (it replaces the
    * value); `value` overrides the starting value (a checkbox toggle). False when the cell is not
-   * editable. With a session already open, focus goes back to it instead.
+   * editable. With a session already open, focus goes back to it instead. `at` is another cell to edit, which gets the focus.
    */
-  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>): boolean => {
+  const startEdit = (typed: string | null, value?: Scalar, spot?: Spot<R>, at: CellFocus = focus): boolean => {
     if (session) {
       reopen();
       return true;
     }
-    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[focus.row];
-    const def = spot ? spot.def : lay.cols[focus.col];
+    const row = spot ? derived.rows[derived.indexOf(spot.id)] : derived.rows[at.row];
+    const def = spot ? spot.def : lay.cols[at.col];
     if (row?.kind !== 'record') return false;
     const takes = opens(def, row.id);
     // Enter on a cell that takes no edit still opens the row's others; a typed key has no cell to go to.
@@ -3510,7 +3529,7 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
     if (spot) {
       spot.box.dataset.editing = '';
       spot.box.append(wrap);
-    } else setFocus(focus, true);
+    } else setFocus(at, true);
     focusEditor(control);
     const el = control.el;
     if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === 'text')) el.setSelectionRange(el.value.length, el.value.length);
@@ -3853,12 +3872,14 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
         if (!seen.has(v)) seen.set(v, screenText(def, v, r));
       }
     }
+    const f = filterOf(state, def.id);
+    const gone = new Set(f?.kind === 'set' ? f.values.filter((v) => !seen.has(v)) : []);
+    for (const v of gone) seen.set(v, optionText(def, v));
     // Names are listed in the order of the names. A value the locale writes (a number, a date, a time) keeps the
     // order of the value, which its text does not hold: `16.11.2026` comes before `19.10.2026` as text.
     const values = [...seen.keys()].sort(def.screen ? byText : (a, b) => byText(seen.get(a) ?? null, seen.get(b) ?? null));
-    const f = filterOf(state, def.id);
     const labels = values.map((v) => seen.get(v) || msgs.empty);
-    const list = setFilterList(doc, def.header, values, labels, f?.kind === 'set' ? f.values : values, msgs, (chosen) => {
+    const list = setFilterList(doc, def.header, values, labels, f?.kind === 'set' ? f.values : values, gone, msgs, (chosen) => {
       const next = chosen && { kind: 'set' as const, values: chosen };
       commit(setFilter(state, def.id, next));
       labelSetButton(button, def.header, next ?? undefined, msgs);
@@ -4009,12 +4030,25 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       apply(e.shiftKey ? shiftRows(focus.row, focus.row, false) : flipRow(row.id));
     } else if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
-    } else if ((e.key === 'Enter' || e.key === 'F2') && startEdit(null)) {
+    } else if (e.key === ' ' && row?.kind === 'record' && opens(lay.cols[focus.col], row.id) && (e.shiftKey || lay.cols[focus.col]?.type === 'number')) {
+      // Shift+Space selects in a spreadsheet and types nothing. A space alone is no number: as the draft it would empty
+      // the cell as soon as the focus goes, so it opens the editor on the value.
+      e.preventDefault();
+      if (!e.shiftKey) startEdit(null, undefined, undefined, ranges?.editCell());
+    } else if ((e.key === 'Enter' || e.key === 'F2') && startEdit(null, undefined, undefined, ranges?.editCell())) {
       e.preventDefault();
     } else if ((e.key === 'Backspace' || e.key === 'Delete') && (ranges?.clearRange() || startEdit(''))) {
       e.preventDefault();
-    } else if ([...e.key].length === 1 && startEdit(e.key)) {
-      e.preventDefault();
+    } else if ([...e.key].length === 1) {
+      const open = session;
+      if (!startEdit(e.key, undefined, undefined, ranges?.editCell())) return;
+      // A script cannot type into the sections of a date, so the browser does: the editor has the focus by now.
+      const at = focused();
+      const section = !open && at?.matches(DATE_SECTION);
+      if (!section || !/^\p{Nd}$/u.test(e.key)) e.preventDefault();
+      // Firefox has sent the key to the cell alone. What follows would fill the wrong sections, `15` the month, so the
+      // cell opens with Enter or F2 only.
+      if (section && at!.matches(NATIVE_DATE) && CSS.supports('-moz-appearance', 'none')) dispatch({ type: 'cancel' });
     }
   });
 

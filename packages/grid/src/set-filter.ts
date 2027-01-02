@@ -24,6 +24,8 @@ export interface SetFilterList {
 
 /**
  * `labels` names the values of `values`, in order. `change` gets the values chosen after each press, null for all.
+ * `gone` are those of a filter that no record has now. They stay chosen until the user takes them out, and with any of
+ * them only the checkbox over the whole list stands for all.
  * `say` announces. The search takes the text as it reads on screen, case ignored.
  */
 export function setFilterList(
@@ -32,6 +34,7 @@ export function setFilterList(
   values: readonly Scalar[],
   labels: readonly string[],
   given: Iterable<Scalar>,
+  gone: ReadonlySet<Scalar>,
   msgs: Required<GridMessages>,
   change: (chosen: readonly Scalar[] | null) => void,
   say: (text: string) => void,
@@ -93,9 +96,9 @@ export function setFilterList(
     none.hidden = shown.length > 0;
     host.hidden = shown.length === 0;
   };
-  const commit = (): void => {
+  const commit = (any = gone.size === 0): void => {
     drawAll();
-    change(values.every((v) => chosen.has(v)) ? null : values.filter((v) => chosen.has(v)));
+    change(any && values.every((v) => chosen.has(v)) ? null : values.filter((v) => chosen.has(v)));
   };
   const size = (): void => {
     host.style.height = `${Math.min(shown.length * height, MAX_HEIGHT)}px`;
@@ -122,7 +125,7 @@ export function setFilterList(
       else chosen.delete(values[i]!);
     }
     list?.refresh();
-    commit();
+    commit(gone.size === 0 || shown.length === values.length);
   });
   find.addEventListener('input', () => {
     const q = find.value.trim().toLowerCase();

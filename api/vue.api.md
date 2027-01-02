@@ -236,6 +236,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     apply: {
         type: BooleanConstructor;
     };
+    locale: {
+        type: StringConstructor;
+    };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;
     };
@@ -260,6 +263,9 @@ export declare const FilterPanel: import("vue").DefineComponent<import("vue").Ex
     };
     apply: {
         type: BooleanConstructor;
+    };
+    locale: {
+        type: StringConstructor;
     };
     messages: {
         type: PropType<Partial<FilterPanelMessages>>;

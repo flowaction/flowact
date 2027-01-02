@@ -444,6 +444,8 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
   @Input() support?: QuerySupport | undefined;
   /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
   @Input() apply?: boolean | undefined;
+  /** The grid's `locale`, which says how a number is typed. See `FilterPanelOptions.locale`. A change recreates the panel. */
+  @Input() locale?: string | undefined;
   /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
   @Input() messages?: Partial<FilterPanelMessages> | undefined;
   @Input() icons?: FilterPanelOptions<R>['icons'];
