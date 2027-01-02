@@ -5,7 +5,7 @@
  */
 import { parseCsv } from './csv.ts';
 import { cellsOf, columnLetter, dateFromSerial, ImportError, isoDate, isStyled, valueOf, type Cell } from './sheet.ts';
-import { readXlsx } from './xlsx-read.ts';
+import { isHidden, readXlsx } from './xlsx-read.ts';
 
 /** A cell of a file, and the value of a field. Dates are ISO 8601 text: `2026-03-04`, or `2026-03-04T13:30:00` with a time, and the zone after it where the file says one. */
 export type ImportValue = string | number | boolean | null;
@@ -35,7 +35,9 @@ export interface ReadTableOptions {
   readonly maxRows?: number;
   /** Most columns. Default 200. */
   readonly maxColumns?: number;
-  /** The sheet of a workbook to read. Default the first one that is not empty. */
+  /** Most cells, over all sheets of a workbook. Default 2,097,152. */
+  readonly maxCells?: number;
+  /** The sheet of a workbook to read. Default the first one that is not empty, and not hidden unless all of those are. */
   readonly sheet?: string;
   /** The encoding of a CSV file that is neither UTF-8 nor says what it is. Default `windows-1252`. */
   readonly encoding?: string;
@@ -57,8 +59,11 @@ function plain(cell: Cell): ImportValue {
   if (value === null) return isStyled(cell) && cell.formula ? `=${cell.formula}` : null;
   if (typeof value === 'object') return isoDate(value);
   const format = isStyled(cell) ? cell.style?.format : undefined;
-  if (typeof value !== 'number' || (format !== 'datetime' && format !== 'time')) return value;
+  // A date that is still a number has a time the cell does not show.
+  if (typeof value !== 'number' || (format !== 'date' && format !== 'datetime' && format !== 'time' && format !== 'duration')) return value;
   const seconds = Math.round(value * SECONDS);
+  // `36:00:00`, and not the 1.5 days the file holds: no field can tell those from 1.5 hours.
+  if (format === 'duration') return `${seconds < 0 ? '-' : ''}${clock(Math.abs(seconds))}`;
   if (format === 'time') return clock(seconds % SECONDS);
   const day = dateFromSerial(Math.floor(seconds / SECONDS));
   return day ? `${isoDate(day)}${seconds % SECONDS ? `T${clock(seconds % SECONDS)}` : ''}` : value;
@@ -84,7 +89,8 @@ const isEmpty = (value: ImportValue): boolean => value === null || (typeof value
  * refused; `importRefusal` puts it in words. It touches no page, so it runs in a worker too.
  */
 export async function readTable(file: Uint8Array | { readonly size: number; arrayBuffer(): Promise<ArrayBuffer> }, options: ReadTableOptions = {}): Promise<ImportTable> {
-  const { maxBytes = 32 * MiB, maxRows = 100_000, maxColumns = 200 } = options;
+  const { maxBytes = 32 * MiB, maxRows = 100_000, maxColumns = 200, maxCells } = options;
+  const cells = maxCells === undefined ? {} : { maxCells };
   if ((file instanceof Uint8Array ? file.length : file.size) > maxBytes) throw new ImportError('max-bytes', `the file is larger than maxBytes (${maxBytes} bytes)`);
   const bytes = file instanceof Uint8Array ? file : new Uint8Array(await file.arrayBuffer());
   let sheets: readonly string[] = [];
@@ -92,16 +98,16 @@ export async function readTable(file: Uint8Array | { readonly size: number; arra
   let rows: readonly (readonly ImportValue[])[];
   const zipped = bytes[0] === 0x50 && bytes[1] === 0x4b;
   if (zipped || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) {
-    const book = (await readXlsx(bytes, { full: true })).sheets;
+    const book = (await readXlsx(bytes, { full: true, ...cells })).sheets;
     sheets = book.map((s) => s.name);
     const filled = (s: (typeof book)[number]): boolean => s.rows.some((row) => cellsOf(row).some((c) => !isEmpty(plain(c))));
-    const chosen = options.sheet === undefined ? book.find(filled) : book.find((s) => s.name === options.sheet);
+    const chosen = options.sheet === undefined ? (book.find((s) => !isHidden(s) && filled(s)) ?? book.find(filled)) : book.find((s) => s.name === options.sheet);
     if (options.sheet !== undefined && !chosen) throw new RangeError(`there is no sheet ${JSON.stringify(options.sheet)}`);
     rows = (chosen?.rows ?? []).map((row) => cellsOf(row).map(plain));
   } else {
     const read = textOf(bytes, options.encoding ?? 'windows-1252');
     encoding = read.encoding;
-    rows = parseCsv(read.text, { maxBytes: Infinity }).rows;
+    rows = parseCsv(read.text, { maxBytes: Infinity, ...cells }).rows;
   }
   const kept: ImportRow[] = [];
   let width = 0;
@@ -229,18 +235,35 @@ const POINT = /^[+-]?(?:[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}|\d+)?(?:\.\d+)?$/;
 const COMMA = /^[+-]?(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)?(?:,\d+)?$/;
 const SPACED = /^([+-]?\d{1,3}(?:[\s'’]\d{3})+)([.,]\d+)?$/;
 
+const SMALL = /^[+-]?\d(?:\.\d{1,16})?e-\d{1,3}$/i;
+
+/** The number a text with a decimal point stands for, or undefined where a number cannot hold all of its digits, as with that of a card. */
+function held(text: string): number | undefined {
+  const value = Number(text);
+  const [whole = '', part = ''] = text.replace(/^[+-]?0*/, '').split('.');
+  const rest = part.replace(/0+$/, '');
+  if ((whole + rest).replace(/^0+/, '').length <= 15) return value;
+  // A program writes a fraction with up to 17 digits, and those come back as they were.
+  return whole.length <= 15 && String(Math.abs(value)) === `${whole || '0'}.${rest}` ? value : undefined;
+}
+
 function numberWays(given: string): Ways<number> {
+  if (SMALL.test(given)) return { ways: { point: Number(given), ...(!given.includes('.') && { comma: Number(given) }) }, asks: false };
   const text = given.replace(/^([+\-−]?)\s*\p{Sc}\s*|\s*\p{Sc}$/gu, '$1').replace('−', '-').replace(SPACED, (_, whole: string, rest = '') => whole.replace(/[\s'’]/g, '') + rest);
-  const digits = text.replace(/\D/g, '');
-  // A number past 15 digits, such as that of a card, would change as it is read.
-  if (digits === '' || digits.replace(/^0+/, '').length > 15) return { ways: {}, asks: false };
+  if (!/\d/.test(text)) return { ways: {}, asks: false };
   const ways: Partial<Record<ImportReading, number>> = {};
-  if (POINT.test(text)) ways.point = Number(text.replaceAll(',', ''));
-  if (COMMA.test(text)) ways.comma = Number(text.replaceAll('.', '').replace(',', '.'));
+  const put = (reading: 'point' | 'comma', plain: string): void => {
+    const value = held(plain);
+    if (value !== undefined) ways[reading] = value;
+  };
+  if (POINT.test(text)) put('point', text.replaceAll(',', ''));
+  if (COMMA.test(text)) put('comma', text.replaceAll('.', '').replace(',', '.'));
   return { ways, asks: ways.point !== undefined && ways.comma !== undefined && ways.point !== ways.comma };
 }
 
-const waysOf = (type: 'date' | 'number', text: string): Ways<string | number> => (type === 'date' ? dateWays(text) : numberWays(text));
+/** No date or number is longer, and the patterns above take seconds on a cell of many thousand spaces. */
+const MAX_VALUE = 100;
+const waysOf = (type: 'date' | 'number', text: string): Ways<string | number> => (text.length > MAX_VALUE ? { ways: {}, asks: false } : type === 'date' ? dateWays(text) : numberWays(text));
 
 /** A column whose dates or numbers can be read in more than one way. Ask the user once, and give the answer as its `ImportReadings`. */
 export interface ImportQuestion {

@@ -8,6 +8,7 @@ import {
   dateFromSerial,
   dateSerial,
   ImportError,
+  readTable,
   readXlsx,
   sheetNames,
   toXlsx,
@@ -568,4 +569,14 @@ test('readXlsx: 100,000 rows x 20 columns', { timeout: 120_000 }, async (t) => {
   const read = await readXlsx(bytes);
   t.diagnostic(`read 100000 x 20 (${(bytes.length / 1e6).toFixed(1)} MB deflated): ${(performance.now() - start).toFixed(0)} ms`);
   assert.deepEqual(read, { sheets: [expectedSheet(workbook.sheets[0]!, 'Big')] });
+});
+
+test('readTable: a hidden sheet is read only when it is asked for, or when no other has rows', async () => {
+  const book = { sheets: [{ name: 'Codes', rows: [['Code'], ['x']] }, { name: 'Orders', rows: [['Order'], [7]] }] };
+  const hide = (...names: string[]) =>
+    rebuild((e) => (e.name === 'xl/workbook.xml' ? stored(e.name, names.reduce((xml, n) => xml.replace(`name="${n}"`, `name="${n}" state="${n === 'Codes' ? 'veryHidden' : 'hidden'}"`), new TextDecoder().decode(e.body))) : e), [], book);
+  assert.deepEqual((await readTable(await hide('Codes'))).columns, ['Order']);
+  assert.deepEqual((await readTable(await hide('Codes'))).sheets, ['Codes', 'Orders']);
+  assert.deepEqual((await readTable(await hide('Codes'), { sheet: 'Codes' })).columns, ['Code']);
+  assert.deepEqual((await readTable(await hide('Codes', 'Orders'))).columns, ['Code']);
 });

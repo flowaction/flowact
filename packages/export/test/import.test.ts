@@ -151,3 +151,28 @@ test('many rows are checked in slices, with progress, and can be stopped', async
   const stop = new AbortController();
   await assert.rejects(checkRows(rows, { ...plan, fields: [{ key: 'v', label: 'V', validate: () => { const until = performance.now() + 0.1; while (performance.now() < until); return null; } }] }, { signal: stop.signal, onProgress: () => stop.abort() }), { name: 'AbortError' });
 });
+
+test('a cell keeps the time its date format hides, and an elapsed time reads as the user sees it', async () => {
+  const file = await toXlsx({
+    sheets: [{ name: 'Plan', rows: [['Day', 'Hours', 'Under'], [{ value: 45000.5, style: { format: 'date' } }, { value: 1.5, style: { format: 'duration' } }, { value: -0.25, style: { format: 'duration' } }]] }],
+  });
+  const [row] = (await readTable(file)).rows;
+  assert.deepEqual(row?.cells, ['2023-03-15T12:00:00', '36:00:00', '-06:00:00']);
+  assert.equal(value({ type: 'number' }, row!.cells[1]!), 'number');
+});
+
+test('fractions a program writes are numbers, and a number that would change is none', () => {
+  const same = (...texts: string[]) => texts.forEach((text) => assert.equal(value({ type: 'number' }, text), Number(text), text));
+  same('0.30000000000000004', '0.6666666666666666', '51.50735091234567', '-51.507350912345670', '1e-7', '1.5E-07', '123456789012345');
+  for (const text of ['4111111111111111', '0.123456789012345678901', '1234567890123.456789', '1.23E+11']) assert.equal(value({ type: 'number' }, text), 'number', text);
+  assert.equal(value({ type: 'number' }, '0,6666666666666666', { v: 'comma' }), 0.6666666666666666);
+});
+
+test('a cell of many spaces takes no time, and more cells than the limit can be allowed', async () => {
+  const from = performance.now();
+  for (const type of ['number', 'date'] as const) for (const text of [`1${' '.repeat(200_000)}x`, `2024-01-01${' '.repeat(200_000)}\nx\ny`]) assert.equal(value({ type }, text), type);
+  assert.ok(performance.now() - from < 1000);
+  const file = bytes('a,b\n1,2\n3,4\n');
+  await assert.rejects(readTable(file, { maxCells: 5 }), (e) => e instanceof ImportError && e.code === 'max-cells');
+  assert.equal((await readTable(file, { maxCells: 6 })).rows.length, 2);
+});
