@@ -14,6 +14,13 @@ import richTextSvelte from '../../demo/src/outside/RichText.svelte?raw';
 import richTextVue from '../../demo/src/outside/RichText.vue?raw';
 import safeHtml from '../../demo/src/outside/safe-html.ts?raw';
 import viewTalk from '../../demo/src/outside/view-talk.ts?raw';
+import importFile from '../../demo/src/outside/import-file.ts?raw';
+import importCss from '../../demo/src/outside/import-file.css?raw';
+import importWorker from '../../demo/src/outside/import-worker.ts?raw';
+import importReact from '../../demo/src/outside/FileImport.tsx?raw';
+import importVue from '../../demo/src/outside/FileImport.vue?raw';
+import importSvelte from '../../demo/src/outside/FileImport.svelte?raw';
+import importAngular from '../../demo/src/outside/import-file-angular.ts?raw';
 import qr from '../../demo/src/outside/qr.ts?raw';
 import pdf from '../../demo/src/outside/pdf.ts?raw';
 import pdfCss from '../../demo/src/outside/pdf.css?raw';
@@ -43,6 +50,7 @@ export const outside = {
   viewTalk: app(viewTalk),
   richText: { shared: app(richText), css: richTextCss, react: app(richTextReact), vue: app(richTextVue), svelte: app(richTextSvelte), angular: app(richTextAngular) },
   answer: { shared: app(answer), css: answerCss, react: app(answerReact), vue: app(answerVue), svelte: app(answerSvelte), angular: app(answerAngular) },
+  importFile: { shared: app(importFile), worker: app(importWorker), css: importCss, react: app(importReact), vue: app(importVue), svelte: app(importSvelte), angular: app(importAngular) },
   qr: app(qr),
   pdf: { shared: app(pdf), css: pdfCss, react: app(pdfReact), vue: app(pdfVue), svelte: app(pdfSvelte), angular: app(pdfAngular) },
   signature: { shared: app(signature), css: signatureCss, react: app(signatureReact), vue: app(signatureVue), svelte: app(signatureSvelte), angular: app(signatureAngular) },

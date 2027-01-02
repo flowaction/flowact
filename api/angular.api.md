@@ -32,6 +32,23 @@ export declare class Chart<R = unknown> implements AfterViewInit, OnChanges, OnD
     private make;
 }
 
+export declare class ColumnPanel<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+    columns: readonly ColumnDef<R>[];
+    columnState?: ColumnState | undefined;
+    firstState?: ColumnState | undefined;
+    messages?: Partial<ColumnPanelMessages> | undefined;
+    icons?: ColumnPanelOptions<R>['icons'];
+    readonly columnStateChange: EventEmitter<ColumnState>;
+    engine: ColumnPanelEngine<R> | null;
+    private readonly host;
+    private readonly browser;
+    private readonly filled;
+    ngAfterViewInit(): void;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    private create;
+}
+
 export declare class DurationEditor extends EditorHost<DurationEditorOptions['value'], DurationEngine> {
     value: DurationEditorOptions['value'];
     label: string;

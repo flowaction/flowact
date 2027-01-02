@@ -341,6 +341,42 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: 'non modifiable ici',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: 'Rechercher une colonne',
+  columnsFound: (count) => (count === 0 ? 'Aucune colonne trouvée' : count === 1 ? '1 colonne trouvée' : `${count} colonnes trouvées`),
+  placeOf: (column) => `Position de ${column}`,
+  pinnedSide: (side) => (side === 'left' ? 'Figée à gauche' : 'Figée à droite'),
+  showAllColumns: 'Tout afficher',
+  resetColumns: 'Réinitialiser',
+  columnShown: (column) => `${column} : affichée.`,
+  columnHidden: (column) => `${column} : masquée.`,
+  columnMoved: (column, up, position, count) => `${column}, déplacement vers le ${up ? 'haut' : 'bas'}, position ${position} sur ${count}.`,
+  columnPinned: (column, side) => (side ? `${column} : figée à ${side === 'left' ? 'gauche' : 'droite'}.` : `${column} : libérée.`),
+  allColumnsShown: 'Toutes les colonnes sont affichées.',
+  columnsReset: 'Colonnes réinitialisées.',
+  lastColumn: (column) => `${column} reste affichée : il faut au moins une colonne.`,
+};
+
+const refusals = {
+  large: 'Ce fichier est trop volumineux pour être importé.',
+  locked: 'Ce fichier a un mot de passe. Enregistrez une copie sans mot de passe et choisissez-la.',
+  kind: 'Ce n’est ni un fichier Excel (.xlsx) ni un fichier CSV.',
+  damaged: 'Ce fichier est endommagé et ne peut pas être lu.',
+  empty: 'Ce fichier n’a aucune ligne.',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: 'Une valeur est nécessaire',
+  number: (text) => `« ${text} » n’est pas un nombre`,
+  date: (text) => `« ${text} » n’est pas une date`,
+  option: (text, options, more) => `« ${text} » ne fait pas partie de ces valeurs : ${options.join(', ')}${more ? ` et ${more} de plus` : ''}`,
+  boolean: (text) => `« ${text} » n’est ni oui ni non`,
+  reading: (text) => `« ${text} » peut se lire de deux façons`,
+  cell: (text) => `Le fichier contient ici l’erreur ${text}`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `Cette heure existe deux fois (${zone}) et ce champ ne peut enregistrer que la première`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name} (UTC${offset})`,
@@ -1290,6 +1326,8 @@ export const fr: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

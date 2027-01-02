@@ -6,7 +6,7 @@
 import type { ChartOptions, PlotOptions } from '@flowact/chart';
 import type { GanttOptions } from '@flowact/gantt';
 import type { GraphOptions } from '@flowact/graph';
-import type { FilterPanelOptions, GridOptions, PivotPanelOptions } from '@flowact/grid';
+import type { ColumnPanelOptions, FilterPanelOptions, GridOptions, PivotPanelOptions } from '@flowact/grid';
 import type { KanbanOptions } from '@flowact/kanban';
 import type { SchedulerOptions } from '@flowact/scheduler';
 import type { DurationEditorOptions, RecurrenceEditorOptions, TimeEditorOptions, TimeRangeEditorOptions, WorkCalendarEditorOptions } from '@flowact/time-editor';
@@ -221,6 +221,15 @@ export const FILTER_PANEL = {
   messages: 'recreate',
   icons: 'recreate',
 } as const satisfies Table<FilterPanelOptions<unknown>>;
+
+export const COLUMN_PANEL = {
+  columns: 'setter',
+  columnState: 'setter',
+  onColumnStateChange: 'callback',
+  firstState: 'recreate',
+  messages: 'recreate',
+  icons: 'recreate',
+} as const satisfies Table<ColumnPanelOptions<unknown>>;
 
 export const GANTT = {
   store: 'recreate',

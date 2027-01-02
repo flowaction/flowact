@@ -32,6 +32,7 @@ const PAGES = [
   ['grid-selection.html', '.fs-grid-row:not(.fs-grid-head)'],
   ['grid-pivot.html', '.fs-grid-row:not(.fs-grid-head)'],
   ['grid-filter-panel.html', '.fs-grid-row:not(.fs-grid-head)'],
+  ['grid-column-panel.html', '.fs-grid-row:not(.fs-grid-head)'],
   ['grid-time.html', '.fs-grid-row:not(.fs-grid-head)'],
   ['multi-project.html', '.fs-grid-row:not(.fs-grid-head)'],
   ['gantt.html', '.fs-gantt-bar'],

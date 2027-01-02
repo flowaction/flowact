@@ -293,7 +293,10 @@ export type ImportErrorCode =
   | 'unsupported-compression'
   | 'not-xlsx'
   | 'doctype'
-  | 'bad-xml';
+  | 'bad-xml'
+  | 'max-columns'
+  | 'not-table'
+  | 'no-rows';
 
 export class ImportError extends Error {
   override readonly name = 'ImportError';

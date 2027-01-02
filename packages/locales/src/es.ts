@@ -341,6 +341,42 @@ const filterPanel: LanguagePack['filterPanel'] = {
   notEditable: 'no se puede editar aquí',
 };
 
+const columnPanel: LanguagePack['columnPanel'] = {
+  ...grid,
+  findColumn: 'Buscar una columna',
+  columnsFound: (count) => (count === 0 ? 'No se encontró ninguna columna' : count === 1 ? '1 columna encontrada' : `${count} columnas encontradas`),
+  placeOf: (column) => `Posición de ${column}`,
+  pinnedSide: (side) => (side === 'left' ? 'Fija a la izquierda' : 'Fija a la derecha'),
+  showAllColumns: 'Mostrar todo',
+  resetColumns: 'Restablecer',
+  columnShown: (column) => `${column}: visible.`,
+  columnHidden: (column) => `${column}: oculta.`,
+  columnMoved: (column, up, position, count) => `${column}: movida hacia ${up ? 'arriba' : 'abajo'}, ${position} de ${count}.`,
+  columnPinned: (column, side) => (side ? `${column}: fijada a la ${side === 'left' ? 'izquierda' : 'derecha'}.` : `${column}: ya no está fija.`),
+  allColumnsShown: 'Se muestran todas las columnas.',
+  columnsReset: 'Columnas restablecidas.',
+  lastColumn: (column) => `${column} sigue visible: debe quedar una columna.`,
+};
+
+const refusals = {
+  large: 'Este archivo es demasiado grande para importarlo.',
+  locked: 'Este archivo tiene contraseña. Guarde una copia sin ella y elija esa copia.',
+  kind: 'No es un archivo de Excel (.xlsx) ni CSV.',
+  damaged: 'Este archivo está dañado y no se puede leer.',
+  empty: 'Este archivo no tiene filas.',
+};
+
+const fileImport: LanguagePack['fileImport'] = {
+  required: 'Falta un valor',
+  number: (text) => `«${text}» no es un número`,
+  date: (text) => `«${text}» no es una fecha`,
+  option: (text, options, more) => `«${text}» no es ninguno de estos valores: ${options.join(', ')}${more ? ` y ${more} más` : ''}`,
+  boolean: (text) => `«${text}» no es ni sí ni no`,
+  reading: (text) => `«${text}» se puede leer de dos maneras`,
+  cell: (text) => `El archivo tiene aquí el error ${text}`,
+  refused: (why) => refusals[why],
+};
+
 const ambiguousTime = (zone: string): string => `Esta hora se repite en ${zone} y este campo solo puede guardar la primera`;
 const shared: LanguagePack['timeEditor'] = {
   zone: (name, offset) => `${name} (UTC${offset})`,
@@ -1290,6 +1326,8 @@ export const es: LanguagePack = {
   grid,
   pivotPanel,
   filterPanel,
+  columnPanel,
+  fileImport,
   gantt,
   scheduler,
   kanban,

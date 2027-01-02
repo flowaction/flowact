@@ -47,6 +47,7 @@ Without a framework, pass the sets as options. The keys are the same.
 | Grid, Scheduler, Kanban, Timeline view | `messages` with the set of its name (`ko.grid`), and `timeEditorMessages: ko.timeEditor` |
 | Gantt | `messages: ko.gantt`, `timeEditorMessages: ko.timeEditor`, and `gridMessages: ko.grid` for its table |
 | Graph, Chart | `messages` with the set of its name |
+| `checkRows`, `importRefusal` of `flowact/export` | `messages: ko.fileImport` |
 | Plot | `messages: ko.plot`, and `partMessages: ko.plotParts` for its series |
 
 ```ts

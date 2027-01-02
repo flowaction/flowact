@@ -32,6 +32,19 @@ export interface CellStyle {
 
 export type CellValue = string | number | boolean | DateParts | null;
 
+export interface CheckRowsOptions {
+    readonly onProgress?: (done: number, total: number) => void;
+    readonly signal?: {
+        throwIfAborted(): void;
+    };
+}
+
+export interface CheckedRow {
+    readonly row: number;
+    readonly values: Readonly<Record<string, ImportValue>>;
+    readonly problems: readonly ImportProblem[];
+}
+
 export interface Column {
     readonly width?: number;
     readonly format?: NumberFormat;
@@ -93,6 +106,8 @@ export interface CsvOptions {
     readonly escapeFormulas?: boolean;
 }
 
+export declare const DEFAULT_IMPORT_MESSAGES: ImportMessages;
+
 export interface DateParts {
     readonly y: number;
     readonly m: number;
@@ -127,7 +142,88 @@ export declare class ImportError extends Error {
     constructor(code: ImportErrorCode, message: string);
 }
 
-export type ImportErrorCode = 'max-bytes' | 'max-rows' | 'max-cells' | 'max-uncompressed' | 'unterminated-quote' | 'corrupt-zip' | 'zip64' | 'encrypted' | 'unsupported-compression' | 'not-xlsx' | 'doctype' | 'bad-xml';
+export type ImportErrorCode = 'max-bytes' | 'max-rows' | 'max-cells' | 'max-uncompressed' | 'unterminated-quote' | 'corrupt-zip' | 'zip64' | 'encrypted' | 'unsupported-compression' | 'not-xlsx' | 'doctype' | 'bad-xml' | 'max-columns' | 'not-table' | 'no-rows';
+
+export interface ImportField {
+    readonly key: string;
+    readonly label: string;
+    readonly names?: readonly string[];
+    readonly type?: ImportFieldType;
+    readonly required?: boolean;
+    readonly options?: readonly (string | {
+        readonly value: string;
+        readonly label: string;
+    })[];
+    readonly yes?: readonly string[];
+    readonly no?: readonly string[];
+    readonly validate?: (value: Exclude<ImportValue, null>, values: Readonly<Record<string, ImportValue>>) => string | null;
+}
+
+export type ImportFieldType = 'text' | 'number' | 'date' | 'set' | 'boolean';
+
+export type ImportMatch = Readonly<Record<string, number>>;
+
+export interface ImportMessages {
+    readonly required: string;
+    number(text: string): string;
+    date(text: string): string;
+    option(text: string, options: readonly string[], more: number): string;
+    boolean(text: string): string;
+    reading(text: string): string;
+    cell(text: string): string;
+    refused(why: ImportRefusalReason): string;
+}
+
+export interface ImportPlan {
+    readonly fields: readonly ImportField[];
+    readonly match: ImportMatch;
+    readonly readings?: ImportReadings;
+    readonly messages?: Partial<ImportMessages>;
+}
+
+export interface ImportProblem {
+    readonly row: number;
+    readonly column?: number;
+    readonly key: string;
+    readonly code: ImportProblemCode;
+    readonly message: string;
+}
+
+export type ImportProblemCode = 'required' | 'number' | 'date' | 'option' | 'boolean' | 'reading' | 'cell' | 'invalid';
+
+export interface ImportQuestion {
+    readonly key: string;
+    readonly column: number;
+    readonly type: 'date' | 'number';
+    readonly text: string;
+    readonly row: number;
+    readonly choices: readonly {
+        readonly reading: ImportReading;
+        readonly value: string | number | null;
+        readonly problems: number;
+    }[];
+    readonly suggested?: ImportReading;
+}
+
+export type ImportReading = 'dmy' | 'mdy' | 'ymd' | 'point' | 'comma';
+
+export type ImportReadings = Readonly<Record<string, ImportReading>>;
+
+export type ImportRefusalReason = 'large' | 'locked' | 'kind' | 'damaged' | 'empty';
+
+export interface ImportRow {
+    readonly row: number;
+    readonly cells: readonly ImportValue[];
+}
+
+export interface ImportTable {
+    readonly columns: readonly string[];
+    readonly rows: readonly ImportRow[];
+    readonly sheets: readonly string[];
+    readonly encoding?: string;
+}
+
+export type ImportValue = string | number | boolean | null;
 
 export interface LegendEntry {
     readonly label: string;
@@ -221,6 +317,14 @@ export interface RaggedRow {
 
 export interface ReadFontOptions {
     readonly face?: number;
+}
+
+export interface ReadTableOptions {
+    readonly maxBytes?: number;
+    readonly maxRows?: number;
+    readonly maxColumns?: number;
+    readonly sheet?: string;
+    readonly encoding?: string;
 }
 
 export interface ReadXlsxOptions {
@@ -485,6 +589,10 @@ export interface ZipEntry {
     readonly data: Uint8Array;
 }
 
+export declare const checkRow: (row: ImportRow, plan: ImportPlan) => CheckedRow;
+
+export declare function checkRows(rows: readonly ImportRow[], plan: ImportPlan, { onProgress, signal }?: CheckRowsOptions): Promise<readonly CheckedRow[]>;
+
 export declare function columnLetter(index: number): string;
 
 export declare function conditionalFormats(formats: readonly ConditionalFormat[]): ConditionalFormats;
@@ -506,7 +614,13 @@ export declare function dateSerial(date: DateParts): number | null;
 
 export declare function decodeXml(s: string): string;
 
+export declare function importQuestions(rows: readonly ImportRow[], fields: readonly ImportField[], match: ImportMatch): readonly ImportQuestion[];
+
+export declare function importRefusal(error: unknown, messages?: Partial<ImportMessages>): string;
+
 export declare function layoutText(text: string, fonts: readonly Font[], options: TextOptions): TextLayout;
+
+export declare function matchColumns(columns: readonly string[], fields: readonly ImportField[]): ImportMatch;
 
 export declare function pageFrame({ title, pageNumber, legend }: PageFrameOptions): PageFrame;
 
@@ -515,6 +629,11 @@ export declare function paginate(scene: Scene, options?: PageOptions): Scene[];
 export declare function parseCsv(text: string, options?: ParseCsvOptions): ParsedCsv;
 
 export declare function readFont(bytes: Uint8Array, options?: ReadFontOptions): Font;
+
+export declare function readTable(file: Uint8Array | {
+    readonly size: number;
+    arrayBuffer(): Promise<ArrayBuffer>;
+}, options?: ReadTableOptions): Promise<ImportTable>;
 
 export declare function readXlsx(bytes: Uint8Array, options?: ReadXlsxOptions): Promise<Workbook>;
 

@@ -116,6 +116,49 @@ export declare const Chart: import("vue").DefineComponent<import("vue").ExtractP
     brush: boolean;
 }, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
 
+export declare const ColumnPanel: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    firstState: {
+        type: PropType<ColumnState>;
+    };
+    messages: {
+        type: PropType<Partial<ColumnPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>, {
+    engine: import("vue").ShallowRef<ColumnPanelEngine<any> | null, ColumnPanelEngine<any> | null>;
+    host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    columnStateChange: (_: ColumnState) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    columns: {
+        type: PropType<readonly ColumnDef<AnyRecord>[]>;
+        required: true;
+    };
+    columnState: {
+        type: PropType<ColumnState>;
+    };
+    firstState: {
+        type: PropType<ColumnState>;
+    };
+    messages: {
+        type: PropType<Partial<ColumnPanelMessages>>;
+    };
+    icons: {
+        type: PropType<IconMap>;
+    };
+}>> & Readonly<{
+    onColumnStateChange?: (_: ColumnState) => any;
+}>, {}, {}, {}, {}, "engine", import("vue").ComponentProvideOptions, true, {}, any>;
+
 export declare const DurationEditor: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     modelValue: {
         type: PropType<DurationEditorOptions["value"]>;

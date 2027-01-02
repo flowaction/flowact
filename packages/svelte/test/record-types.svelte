@@ -4,8 +4,8 @@
   the mistake under it passes.
 -->
 <script lang="ts">
-  import { Chart, FilterPanel, Gantt, Graph, Grid, Kanban, PivotPanel, Plot, Scheduler, TimelineView } from '../src/index.ts';
-  import type { ChartProps, FilterPanelProps, GanttProps, GraphNodeArgs, GraphProps, GridCellArgs, GridProps, KanbanCardArgs, KanbanProps, PivotPanelProps, PlotProps, SchedulerProps, TimelineViewProps } from '../src/index.ts';
+  import { Chart, ColumnPanel, FilterPanel, Gantt, Graph, Grid, Kanban, PivotPanel, Plot, Scheduler, TimelineView } from '../src/index.ts';
+  import type { ChartProps, ColumnPanelProps, FilterPanelProps, GanttProps, GraphNodeArgs, GraphProps, GridCellArgs, GridProps, KanbanCardArgs, KanbanProps, PivotPanelProps, PlotProps, SchedulerProps, TimelineViewProps } from '../src/index.ts';
 
   interface Task {
     readonly id: string;
@@ -18,6 +18,7 @@
   interface Props {
     source: GridProps<Task>['source'];
     chart: ChartProps<Task>;
+    columnPanel: ColumnPanelProps<Task>;
     filterPanel: FilterPanelProps<Task>;
     gantt: GanttProps<Task>;
     graph: GraphProps<Task>;
@@ -27,7 +28,7 @@
     scheduler: SchedulerProps<Task>;
     timeline: TimelineViewProps<Task>;
   }
-  const { source, chart, filterPanel, gantt, graph, kanban, pivotPanel, plot, scheduler, timeline }: Props = $props();
+  const { source, chart, columnPanel, filterPanel, gantt, graph, kanban, pivotPanel, plot, scheduler, timeline }: Props = $props();
 
   let grid: ReturnType<typeof Grid<Task>> | undefined = $state();
   export const engine = () => grid?.engine()?.focusCell(0, 0);
@@ -76,5 +77,6 @@
 
 <Chart {...chart} onPress={(p) => p.row?.name} />
 <Plot {...plot} onPress={(p) => p.row?.name} />
+<ColumnPanel {...columnPanel} />
 <FilterPanel {...filterPanel} />
 <PivotPanel {...pivotPanel} />

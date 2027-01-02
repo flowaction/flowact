@@ -56,7 +56,7 @@ function build(type: ts.Type, path: string, choose: Choose, depth = 0): unknown 
 
 /** What is a name in every language: keys, and codes the kit reads and writes. */
 const KEYS = new Set('Enter Escape Esc Space Tab Shift Alt Control Ctrl Home End Delete Page Up Down PageUp PageDown'.split(' '));
-const CODES = new Set('WBS UTC YYYY MM DD FS SS FF SF KB MB GB PDF pdf https example com true false null undefined Infinity sum'.split(' '));
+const CODES = new Set('WBS UTC YYYY MM DD FS SS FF SF KB MB GB PDF pdf Excel xlsx CSV https example com true false null undefined Infinity sum'.split(' '));
 const words = (text: string, known: readonly ReadonlySet<string>[]): string[] => (text.replace(/⟦[^⟦⟧]*(?:⟦[^⟦⟧]*⟧[^⟦⟧]*)*⟧/g, ' ').match(/[A-Za-z]{2,}/g) ?? []).filter((word) => !known.some((set) => set.has(word)));
 
 /** What is wrong with `text` where English says `english`, or nothing. */
@@ -142,7 +142,7 @@ test('every message table of the kit is in the pack', async () => {
   const { plotParts, ...sets } = en;
   const all = [...Object.values(sets), ...Object.values(plotParts)] as Table[];
   let count = 0;
-  for (const file of [...globSync('*/src/index.ts', { cwd: root }), 'ui/src/internal.ts'].filter((f) => /^(chart|gantt|graph|grid|kanban|scheduler|time-editor|timeline-view|ui)\//.test(f)))
+  for (const file of [...globSync('*/src/index.ts', { cwd: root }), 'ui/src/internal.ts'].filter((f) => /^(chart|export|gantt|graph|grid|kanban|scheduler|time-editor|timeline-view|ui)\//.test(f)))
     for (const [name, table] of Object.entries((await import(root + file)) as Record<string, Table>))
       if (/MESSAGES$/.test(name)) {
         count++;
@@ -169,7 +169,7 @@ test('a pack of an app may miss a set or a text, and an own text that is undefin
 test('the names an app imports and the sets it changes stay', () => {
   // Public from 1.0.0 on. Add a name here with the language or the set; never rename or remove one.
   const tags = ['de', 'es', 'fr', 'ja', 'ko', 'zh-CN'];
-  const sets = `locale grid pivotPanel filterPanel gantt scheduler kanban timelineView timeEditor workCalendar graph pert chart plot plotParts labels alertDialog attachment avatar avatarGroup carousel checkboxGroup close codeBlock colorMode colorPicker combobox command copyButton datePicker dateTimePicker drawer field fileUpload floatingPanel inputClear mention messageScroller monthPicker quarterPicker navigationMenu numberInput pagination passwordInput promptInput questionnaire rating search select sidebar skipLink slider sortableList splitButton stepper tag tagsInput tileLayout timePicker toast tour trace treeSelect treeView`.split(' ');
+  const sets = `locale grid pivotPanel filterPanel columnPanel fileImport gantt scheduler kanban timelineView timeEditor workCalendar graph pert chart plot plotParts labels alertDialog attachment avatar avatarGroup carousel checkboxGroup close codeBlock colorMode colorPicker combobox command copyButton datePicker dateTimePicker drawer field fileUpload floatingPanel inputClear mention messageScroller monthPicker quarterPicker navigationMenu numberInput pagination passwordInput promptInput questionnaire rating search select sidebar skipLink slider sortableList splitButton stepper tag tagsInput tileLayout timePicker toast tour trace treeSelect treeView`.split(' ');
   const missing = (names: readonly string[], all: readonly string[]): string[] => names.filter((n) => !all.includes(n));
   assert.deepEqual(missing(tags.map((t) => `${t}.ts`), [...packs.keys()]), []);
   assert.deepEqual(missing(sets, Object.keys(en)), []);

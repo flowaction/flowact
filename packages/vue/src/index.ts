@@ -2,7 +2,7 @@ export { Chart } from './chart.ts';
 export { Gantt } from './gantt.ts';
 export { Graph } from './graph.ts';
 export type { GridEditor } from './grid.ts';
-export { FilterPanel, Grid, PivotPanel } from './grid.ts';
+export { ColumnPanel, FilterPanel, Grid, PivotPanel } from './grid.ts';
 export { Kanban } from './kanban.ts';
 export { Language } from './language.ts';
 export { Plot } from './plot.ts';
