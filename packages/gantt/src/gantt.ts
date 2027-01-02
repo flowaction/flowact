@@ -3327,17 +3327,21 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     });
   }
 
+  /** The time the last zoom kept in place, where in the pane, and the time it left at the pane's left edge. */
+  let zoomed: { readonly t: number; readonly vx: number; readonly left: number } | undefined;
   /** Zooms to level `i`, clamped; `byUser` reports the level it lands on through `onZoomChange`, as the Scheduler's `navigate` does. */
   const setZoomAt = (i: number, clientX?: number, byUser = false): void => {
     const next = Math.min(Math.max(i, 0), levels.length - 1);
     if (next === zoomAt && fitted === undefined) return;
     const vx = clientX === undefined ? right.clientWidth / 2 : clientX - right.getBoundingClientRect().left - right.clientLeft;
-    const t = minuteAt(scale, viewX() + vx);
+    // An end of the axis can keep `t` off its place. Until the pane is scrolled, the next zoom goes by the same time.
+    const t = zoomed?.vx === vx && Math.abs(xOf(scale, zoomed.left) - viewX()) < 2 ? zoomed.t : minuteAt(scale, viewX() + vx);
     zoomAt = next;
     fitted = undefined;
     buildScale();
     scrollToX(xOf(scale, t) - vx);
     readView();
+    zoomed = { t, vx, left: minuteAt(scale, viewX()) };
     paint();
     if (byUser) options.onZoomChange?.(levels[zoomAt]!.name);
   };
@@ -5389,6 +5393,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = fitZoom(levels, { start, end, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }) }, room);
     zoomAt = at.level;
     fitted = at.pxPerDay;
+    zoomed = undefined;
     buildScale();
     scrollToX((xOf(scale, start) + xOf(scale, end) - right.clientWidth) / 2);
     return true;

@@ -2757,16 +2757,20 @@ export function createTimelineView<R, L = unknown, P = unknown>(container: HTMLE
     if (byUser) options.onDateChange?.(date);
   }
 
+  /** The time the last preset change kept in the middle, and the view it left. */
+  let kept: { readonly center: Minute; readonly date: WallTime; readonly left: Minute } | undefined;
   /** Shows `p`, the time at the middle of the viewport staying in the middle; `byUser` reports what changed. */
   function showPreset(p: TimelinePreset, byUser = false): void {
     if (checked(p) === preset) return;
     const visible = Math.max(0, grid.clientWidth - headWidth);
-    const center = timeAt(scale, viewLeft() + visible / 2);
+    // A range that fits the pane has its own middle. Until the view moves, the next preset goes by the same time.
+    const center = kept?.date === date && Math.abs(xOf(scale, kept.left) - viewLeft()) < 2 ? kept.center : timeAt(scale, viewLeft() + visible / 2);
     preset = p;
     const before = date;
     date = (center * MINUTE) as WallTime;
     render();
     scrollToX(xOf(scale, center) - visible / 2);
+    kept = { center, date, left: timeAt(scale, viewLeft()) };
     onScroll();
     loadRange();
     if (!byUser) return;

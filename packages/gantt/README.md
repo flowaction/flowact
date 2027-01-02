@@ -121,7 +121,7 @@ const gantt = createGantt(container, {
   canDrop: ({ record, to }) => true,      // whether the dragged record may take that place (locking edits section)
   dropIn: ({ data, to, row }) => record,   // the record for an element dragged in from outside, or null
 });
-gantt.setZoom('week', clientX);           // keeps the time at clientX in place. If omitted, the timeline center
+gantt.setZoom('week', clientX);           // keeps the time at clientX in place. If omitted, the timeline center. Until the pane is scrolled, the next zoom goes by the same time, so out and back shows the same dates
 gantt.zoomIn(); gantt.zoomOut();           // given clientX, pins the time at that point like setZoom
 gantt.getZoom();                          // current zoom level name
 gantt.fit(); gantt.fit(ids);              // the whole plan, or these tasks, across the whole timeline (Zoom to fit section)

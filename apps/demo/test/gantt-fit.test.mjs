@@ -67,3 +67,23 @@ for (const dir of ['ltr', 'rtl']) {
     await tab.close();
   });
 }
+
+for (const dir of ['ltr', 'rtl']) {
+  test(`zooming out and back keeps the plan where it was, ${dir}`, { skip }, async () => {
+    const tab = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await tab.goto(base);
+    await tab.waitForFunction(() => window.gantt);
+    await tab.evaluate((dir) => {
+      document.getElementById('root').style.direction = dir;
+      window.make({ zoom: 'day', timeRange: { from: window.at(1, 0), to: window.at(1, 0) + 400 * 1440 } });
+    }, dir);
+    const settled = () => tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const was = await sides(tab, ['A', 'C']);
+    for (const level of ['quarter', 'month', 'day']) {
+      await tab.evaluate((level) => window.gantt.setZoom(level), level);
+      await settled();
+    }
+    (await sides(tab, ['A', 'C'])).forEach((px, i) => assert.ok(Math.abs(px - was[i]) <= 2, `${px} px from the side, was ${was[i]}`));
+    await tab.close();
+  });
+}
