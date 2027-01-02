@@ -79,6 +79,8 @@ export { MENTION_CLASS, MENTION_CSS, MENTION_MESSAGES, mentionAt, mentionsFor, m
 export type { MentionHandle, MentionState } from './mention.ts';
 export { mountSortable, moveItem, SORTABLE_LIST_CLASS, SORTABLE_LIST_CSS, SORTABLE_LIST_MESSAGES, sortableHandleAttrs } from './sortable-list.ts';
 export type { SortableHandle, SortableListState } from './sortable-list.ts';
+export { mountTiles, TILE_LAYOUT_CLASS, TILE_LAYOUT_CSS, TILE_LAYOUT_MESSAGES, tileHandleAttrs, tileListStyle, tileMenu, tilesOf, tileStyle } from './tile-layout.ts';
+export type { TileLayoutHandle, TileLayoutState } from './tile-layout.ts';
 export { mountTreeSearch, mountTreeSelect, TREE_SELECT_CLASS, TREE_SELECT_CSS, TREE_SELECT_MESSAGES, treeItemOf, treeSearch, treeSearchStatus, treeSelectAttrs, treeSelectExpanded, treeSelectMerge, treeSelectTakes, treeSelectText } from './tree-select.ts';
 export type { TreeSearch, TreeSelectHandle, TreeSelectState } from './tree-select.ts';
 export { mountTour, TOUR_CLASS, TOUR_MESSAGES, tourStays, tourView } from './tour.ts';

@@ -130,6 +130,9 @@ Throughput and processing time. Throughput is a bar chart (`shape: 'bar'`) of th
 | `brush` | Drag over the time axis to select whole buckets (`changes`) or whole lower-row tick cells (`records`) (Brush section below). Changing it recreates the chart | `false` |
 | `onBrush` | Called with the selected range (`WallRange`, half-open [from, to) on the `zone` wall clock) on each selection, and with null when cleared. In Vue and Angular, the `brush` event | none |
 | `onPress` | Called with `PressInfo<R>` (`{ index, row?, event }`) on a press on a point and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
+| `drill` | A `PlotDrill<R>` made by `plotDrill({ into, load })`: a press on a mark opens the level under it ([Drill down](#drill-down-plotdrill)) | none, and no drill down code in the bundle |
+| `drilled` | `readonly DrillStep[]` (`{ id, label }`). The path to the level shown | `[]`, the first level |
+| `onDrillChange` | `(path) => void`. Called when the reader opens a level or goes back; not by `setDrill`. In Vue the `drillChange` event, in Angular `[(drilled)]` | none |
 
 ## Design
 
@@ -616,11 +619,11 @@ plot.destroy();
 | `cursor` | `plotCursor()`, the same one in several plots: see [One cursor over several plots](#one-cursor-over-several-plots) | none |
 | `onPress` | Called with `PressInfo<R>` (`{ series?, index, row?, event }`) on a press on a mark and on Enter on the keyboard cursor. In Vue and Angular, the `press` event (pressing section below) | none |
 
-`plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is 16,567 B minified and gzipped.
+`plotLegend` in `legend`, `renderer`, `references`, `toolbar`, `zoom`, `highlight`, and `animation` take factory values, so their code enters only the bundles that call the factory. `createPlot` with `bar` is about 20 KiB minified and gzipped.
 
 | member | Meaning |
 |---|---|
-| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
+| `update(options)` | Applies a `PlotUpdate<R>` (any of `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `loading`, `hidden`, `animation`, `references`, `highlighted`, `zoomed`, `tooltipItem`, `cursor`, `drilled`) as one change: checks the next series, rows, and axes together, then draws once. An axis and the series on it can be added or removed together. A key given as undefined goes back to its default. A series list of the same kinds with shallowly equal options keeps the old list, and an update with nothing else draws nothing new |
 | `setDataset(rows)` | Draws new rows with the same series and axes |
 | `setSeries(series)` | Replaces the series list. A list of the same kinds with shallowly equal options draws nothing new (the image stays when a wrapper passes a new array each render) |
 | `setAxes({ x?, y?, rotation?, radius? })` | Replaces only the axis lists given |
@@ -629,6 +632,7 @@ plot.destroy();
 | `setHighlight(item)` | `update({ highlighted: item })`. With `highlight`, highlights the point, or clears it for null. Does not call `onHighlightChange` |
 | `setZoom(zoom)` | `update({ zoomed: zoom })`. Zooms as the `zoomed` option does, without calling `onZoomChange` |
 | `setTooltipItem(item)` | `update({ tooltipItem: item })`. With `tooltip`, shows the tooltip of that point, or hides it for null. Draws nothing new. Does not call `onTooltipItemChange` |
+| `setDrill(path)` | Shows the level at `path`, loaded anew even when it shows now. Does not call `onDrillChange` |
 | `layout()` | The last draw's `PlotLayout` (`area`, `center`, `rtl`, `x(id?)` and `y(id?)` giving each axis's value-to-px function, `rotation(id?)` giving a value's angle in degrees, and `radius(id?)` giving its px from the center). Null before a draw or at size 0. The px and angles are left to right, before the mirror |
 | `destroy()` | Removes the root and the table and disconnects the `ResizeObserver`. Calling it twice is fine |
 
@@ -796,7 +800,7 @@ createPlot(container, {
 
 | Rule | Behavior |
 |---|---|
-| Turning it on | The plot option `zoom: plotZoom()`, plus `zoom: true \| PlotAxisZoom` and `brush: true` on an x or y axis (`PlotAxis`, `timeAxis`). An axis with `zoom` or `brush` and no `plotZoom()` makes `createPlot`, `update`, and the setters throw `RangeError` before drawing. Polar axes have neither. `PlotAxisZoom` is `min` (narrowest view in axis values; default 1 category, 2 on a point axis, an hour on a time axis, a hundredth of a number axis's drawn length; 0 or less is the default), `slider` (zoom slider under an x axis, default `true`), and `filter` (`keep` by default, or `discard`) |
+| Turning it on | The plot option `zoom: plotZoom()`, plus `zoom: true \| PlotAxisZoom` and `brush: true` on an x or y axis (`PlotAxis`, `timeAxis`). An axis with `zoom` or `brush` and no `plotZoom()` makes `createPlot`, `update`, and the setters throw `RangeError` before drawing. Polar axes have neither. `PlotAxisZoom` is `min` (narrowest view in axis values; default 1 category, 2 on a point axis, an hour on a time axis, a hundredth of a number axis's drawn length; 0 or less is the default), `slider` (zoom slider under an x axis, default `true`; `plotOverview()` draws the whole plot small in it, see below), and `filter` (`keep` by default, or `discard`) |
 | Values (`PlotRange`) | `{ axis, from, to }`. `axis` is an x axis id, else a y axis id. Category places, half-open `[from, to)`, on a band or point axis; wall-clock ms on a time axis; numbers on a number axis. A range of an axis without zoom is ignored. A range outside the axis or narrower than `min` moves in and widens |
 | Controlled state | The `zoomed` option, `setZoom(zoom)` (the same as `update({ zoomed: zoom })`), and `onZoomChange(zoom)`. The event fires only on user actions and gives every zoomed axis's view; `[]` when back at `0` or the whole axis |
 | Keys | On the focused image, `+` (`=`) halves the visible width, `-` doubles it, `0` shows the whole axis. Every zoomable axis changes around its middle, and the first axis's view is announced with `messages.shown` |
@@ -809,6 +813,36 @@ createPlot(container, {
 | `discard` | Rows outside the view are left out and the rest read again, so other axes' domains (a value axis fits the values in view), the table, the keyboard path, and the image's name count only rows in view. A row's place is its band or point category, its number axis `field` number, or its time; rows without one stay. The zoomed axis keeps its categories and range. A field function's `index` is the row's place among the rows kept |
 | Brush | A drag over the plot of more than 3px, or Shift with an arrow, Home, or End. One axis brushes: the first x axis with brush, else the first y axis. A band or point axis selects whole categories, a time axis whole tick cells, a number axis the values dragged. `onBrush(range)`, null when cleared; one call per drag. A click or Escape clears it. The selection (`--fs-chart-brush`) stays on the same values across zoom and new data. With the keyboard it runs from the value of the point where the Shift moves began to the new point's value, announced after the point with `messages.brushed`. On touch the image has `touch-action: pan-y`, so a horizontal drag brushes |
 | Output | `plotScene` draws the same view and `discard` rows as the screen, with the series marks in the same clip |
+
+#### Overview strip (`plotOverview`)
+
+A zoom slider with the whole plot drawn small in it, so the reader sees what is outside the part shown.
+
+```ts
+import { createPlot, line, plotOverview, plotZoom, timeAxis } from 'flowact/chart';
+
+createPlot(container, {
+  dataset: days,
+  x: [timeAxis({ time: keyField('on', isoDate), zoom: { slider: plotOverview() } })],
+  series: [line({ value: 'orders', label: 'Orders' })],
+  zoom: plotZoom(),
+  zoomed: [{ axis: 'x', from: april, to: july }],
+});
+```
+
+| Rule | Content |
+|---|---|
+| Turning it on | `slider: plotOverview(options?)` in the `zoom` of an x axis, in place of `true`. It is a zoom slider, so the keys, `zoomed`, `onZoomChange`, `setZoom`, `min`, and `discard` are as above, and it follows a zoom from the plot, the app, or another plot. An axis without it has the plain slider or none |
+| Picture | The marks of every series on that axis over the whole of it, with the plot's y axes fitted to the values, without axes, labels, or references. Hidden series are not in it. It is drawn again for new rows, series, axes, or width, not for a zoom |
+| Moving | A drag of the window with a pointer or a finger, its keys (arrows, PageUp, PageDown, Home, End), or a press on the strip beside it, which centers the window there |
+| Resizing | A drag of an edge, `+`, `-`, and `0` on the window, or the two buttons, which halve and double the part shown. So no one has to drag |
+| Buttons | Beside the strip, under the y axis, where that axis is at least 48px wide, else under the strip's end. 24px by 24px |
+| Screen reader | The window is the slider above with its name and its range as the value. The picture is hidden from it, since the table has the values. A press and a button announce the range |
+| Height | 40px, and 28px more with the buttons underneath, out of the plot's height |
+| Output | `plotScene` has the strip and its window under the image, without the buttons |
+| Messages | `OverviewMessages` (`zoomIn`, `zoomOut`), defaults `DEFAULT_OVERVIEW_MESSAGES`, as `messages` of `plotOverview` or `partMessages.overview` |
+
+Limit. The picture is SVG even with `plotCanvas`, so an axis with more than about 10,000 bars or points has as many small elements in its strip. Use the plain slider there.
 
 ### Canvas renderer (`plotCanvas`)
 
@@ -909,6 +943,56 @@ createPlot(container, {
 | Accessibility | The tooltip is `aria-hidden="true"`. Screen readers hear the same point from the keyboard navigation's live region; the tooltip repeats what the screen shows. Color is not the only cue (series name text) |
 | CSS | `.fs-chart-tooltip` (border `--fs-chart-axis`, background `--fs-chart-surface`, text `--fs-chart-text`). It uses only the adopted stylesheet and CSSOM (`style.left`, `style.top`, swatch `style.background`), so it works under a strict CSP |
 | Wrappers | React `renderTooltip` (portal), the Vue `tooltip` slot, Angular `<ng-template fsPlotTooltip let-tip>`, and the Svelte `tooltipContent` snippet render the content as framework components in the caller's tree (each wrapper README). `tooltip` recreates, `tooltipItem` is a setter, `onTooltipItemChange` a callback |
+
+### Drill down (`plotDrill`)
+
+A press on a bar, a slice, or another mark, or Enter on it, opens the level under it. A path above the plot goes back to any level, and Backspace goes back one.
+
+```ts
+import { bar, createPlot, plotDrill } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Orders',
+  dataset: regions, // [{ name: 'North', orders: 44, cities: [{ name: 'Oslo', orders: 35 }, ...] }, ...]
+  x: [{ field: 'name' }],
+  series: [bar({ value: 'orders', label: 'Orders' })],
+  drill: plotDrill<Region>({
+    into: ({ row }) => (row?.cities ? { id: row.name, label: row.name } : null),
+    load: ([region], { rows }) => ({ dataset: rows.find((r) => r.name === region.id)?.cities ?? [] }),
+  }),
+});
+```
+
+A level from a server, with axes and series of its own:
+
+```ts
+load: async (path, { signal }) => ({
+  dataset: await (await fetch(`/orders?in=${path.map((step) => step.id).join('/')}`, { signal })).json(),
+  x: [timeAxis({ time: keyField('day', isoDate) })],
+  series: [line({ value: 'orders', label: 'Orders' })],
+}),
+```
+
+The path is plain data. Save what `onDrillChange` gives and pass it as `drilled` the next time:
+
+```ts
+createPlot(container, { ...options, drilled: JSON.parse(saved), onDrillChange: (path) => save(JSON.stringify(path)) });
+```
+
+| Rule | Content |
+|---|---|
+| `into(mark, path)` | Gets what `onPress` gets of the mark, without the event, and the path it is on. Gives the step the mark opens, or null for a mark with nothing under it, whose press goes to `onPress`. A press that opens a level does not. It is asked for each mark the pointer or the keyboard comes to, so keep it quick |
+| `load(path, { rows, signal })` | Gives the level at `path` (`DrillLevel`: `series`, `dataset`, `x`, `y`, `rotation`, `radius`, `references`), or a Promise of it. An option left out is the plot's own, so an empty list, such as `rotation: []`, takes one away. `rows` is the plot's own `dataset`. `signal` aborts when the reader goes elsewhere before the level has come, and what comes late is not drawn |
+| Loading | The plot shows its loading state, and the path and Backspace already go back |
+| Failure | A Promise that fails, or a level that cannot be drawn, shows `messages.failed` with a button that calls `load` again. The message is announced. A `TypeError`, `ReferenceError`, or `SyntaxError`, which is a mistake in code, also goes to the page as an uncaught error |
+| `drilled`, `setDrill`, `onDrillChange` | The reader's moves are reported, before a level that loads has come. `update({ drilled })` with the path shown does nothing, so an app may give back the path it got; `setDrill` loads it again, for a level whose server data changed |
+| New rows | `update` of `dataset`, `series`, or an axis changes the first level. A level `load` gave at once is made again from a new `dataset`; one that came from a Promise stays |
+| Other state | A zoom, a highlight, a tooltip, and hidden slices end with their level, and their change events say so. A hidden series stays hidden on levels that have its id |
+| Keyboard | The focus stays on the plot. On a new level the first arrow key goes to its first point; back on the level above, the cursor is on the mark that was opened. Backspace on the first level does nothing |
+| Screen reader | A mark with a level under it is read with `messages.opens`, such as "Oslo, Orders: 35. Enter opens it". The level that shows is announced, as "Oslo, level 3". The path is a `nav` named `messages.path` |
+| Name, table, output | The plot's name has the path in it ("Orders, North, Oslo"): the image, the table's caption, the title of `plotScene`, and the sheet of `plotSheet` are of the level shown. The path's buttons and a failure's message are not in an output |
+| Marks without an element | As for `onPress`, a pointer finds no mark in points drawn in bulk or on a canvas; the keyboard does |
+| Messages | `DrillMessages` (`path`, `name`, `opened`, `opens`, `failed`, `retry`), defaults `DEFAULT_DRILL_MESSAGES`, as `messages` of `plotDrill` or `partMessages.drill` |
 
 ### One cursor over several plots
 
@@ -1293,6 +1377,44 @@ Lines and areas. On a band or point x axis one value per category; on a number x
 
 On band axes a step runs from the first point to the last and does not extend to the band edges.
 
+#### trendLine
+
+Where the values of a series are heading: a straight line through them, or with `window` their moving average.
+
+```ts
+import { bar, createPlot, trendLine } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Orders per month',
+  dataset: months, // [{ month: 'January', orders: 10 }, ...]
+  x: [{ field: 'month' }],
+  series: [
+    bar({ value: 'orders', label: 'Orders' }),
+    trendLine({ value: 'orders', label: 'Trend' }),
+    trendLine({ value: 'orders', label: 'Three-month average', window: 3 }),
+  ],
+});
+```
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The `value` of the series the line goes with | required |
+| `window` | How many places in a row each point is the mean of, the point's own included. A whole number above 1. A place is a category of a band or point axis, else a row in x order | none: one straight line, the least squares fit |
+| `connectNulls` | Joins the points on either side of an empty value | `false` |
+| `messages` | `LineMessages` (`describe`) | `DEFAULT_LINE_MESSAGES` |
+
+The axes are those of line, and so are the legend entry, the keys, the table column and the name.
+
+| Rule | Content |
+|---|---|
+| Empty values | No value, no point: the line breaks there, or passes over it with `connectNulls`. An empty value in a window is left out of its mean |
+| Start of a moving average | The first point is at the first full window |
+| Too few values | A straight line needs values at two places on x. With fewer the series is empty |
+| Log y axis | A straight line ends where it would reach 0 |
+| Zoom | It is worked out from every row. With `filter: 'discard'` it is worked out from the rows in view |
+| Press | `onPress` and `onMenu` get no `row`, since a point comes from several |
+| Errors | `RangeError`: a `window` that is not a whole number above 1, a y axis that is not a number axis, two rows for one category |
+
 #### pie
 
 Pie and donut. A kind without axes: it takes no `x` or `y` and uses the whole plot area. Mixing another kind into the same plot throws `RangeError`. Several pie series are rings (see rings below).
@@ -1335,6 +1457,46 @@ createPlot(container, {
 | Table | One table per ring (caption: the series name). Columns: category (`messages.category`), the series name (value), `messages.share` (share). A series whose total is 0 draws as empty data |
 | Name | `messages.describe(series, rows with a value, total, largest slice, its share)`, for example "This sprint: 5 slices, total 72, largest Build at 47.2%" |
 | RTL | The RTL mirror turns the angles counter-clockwise. Arrow keys follow the visible direction |
+
+#### histogram
+
+How many rows have a value in each range of numbers. For lengths of time between two dates, use [`createChart` with `kind: 'durations'`](#histogram-kind-durations).
+
+```ts
+import { createPlot, histogram } from 'flowact/chart';
+
+createPlot(container, {
+  label: 'Order values',
+  dataset: orders, // [{ euros: 34 }, ...]
+  x: [{ scale: 'linear', label: 'Euros' }],
+  y: [{ label: 'Orders' }],
+  series: [histogram({ value: 'euros', label: 'Orders', binWidth: 10, labels: 'value' })],
+});
+```
+
+The x axis is `linear` and the y axis a number axis.
+
+| option | Meaning | Default |
+|---|---|---|
+| `value` | The number each row puts in a bin. A value that is not a finite number is not counted | required |
+| `bins` | About how many bins. Their width is 1, 2, or 5 times a power of ten, so the edges are short numbers. Bins over whole numbers are at least 1 wide | by how many values there are |
+| `binWidth` | The width of a bin. The edges are its multiples. Not with `bins` | none |
+| `labels` | `'value'` writes each count past its bar's end, a function its own text | none |
+| `stack`, `labelPlacement`, `radius`, `minSize` | As for bar. `labelPlacement` starts as `'outside'` here | none, `'outside'`, `0`, `0` |
+| `messages` | `HistogramMessages` (`describe`, `range`, `bin`) | `DEFAULT_HISTOGRAM_MESSAGES` |
+
+| Rule | Content |
+|---|---|
+| Edges | A bin holds values from its first edge up to, but not including, its second. A highest value on an edge gets a bin of its own |
+| Empty bins | A bin between others with no value counts 0. It has a point and a table row |
+| Several histograms | On one x axis they share their bins, which the first `bins` or `binWidth` among them sets, and their bars stand side by side, or stack |
+| Points and keyboard | One per bin, as for bar. Announced as "10 to under 20, Orders: 2", with the numbers as the x axis writes them |
+| Table | A table per series: the range of each bin, headed by the x axis `label` or `messages.bin`, and its count |
+| Press | `onPress` and `onMenu` get no `row`, since a bin counts several |
+| Name | `messages.describe(series, values, bins, from, to, most)`. Default "Orders: 15 values in 8 bins from 0 to 80, most from 20 to 30: 4" |
+| Errors | `RangeError`: another x axis than `linear`, a y axis that is not a number axis, `bins` and `binWidth` together, two histograms on one x axis that ask for other bins, more than 10,000 bins |
+
+Few counts can put ticks between whole numbers. `tickInterval: 1` on the y axis avoids that.
 
 #### rangeArea
 
@@ -1831,7 +1993,7 @@ createPlot(container, {
 | Draw order | Series list order. In one band, a later series draws over an earlier one |
 | Band sharing | Only bar and rangeBar split a band into slots. Candle bodies and line points sit at the band middle, whatever the bar slot count. A single bar series fills the band |
 | Amount bars at the bottom | An amount axis `max` of three times the largest amount with `domainLimit: 'strict'` makes the largest bar 1/3 of the height. A lower value axis `min` lifts the candles. There is no separate pane or axis split option |
-| Moving average | A dataset value, not a kind. Add the three-day mean of `end` to each row from the third day and `null` to the first two (no line point, `noValue` in the table). A field function works too |
+| Moving average | A dataset value here: the three-day mean of `end` on each row from the third day, and `null` on the first two (no line point, `noValue` in the table). [`trendLine`](#trendline) works it out from the rows |
 | Grid | Drawn at the first y axis's ticks only. The second axis's ticks may not line up with it |
 | Table | Every series gives categories on the same band axis, so one wide table. Columns follow series order (four for a candlestick, such as "Value: Start") |
 | Keyboard | ArrowDown and ArrowUp move between bars, candles, and line at the same category. A series without a point there (the average's first two days) takes the nearest category |
@@ -1866,7 +2028,7 @@ createPlot(host, { series, dataset: rows, onMenu: ({ row, x, y, event }) => (eve
 
 ## Icons
 
-Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button carries the name). The names drawn are `chevron-right` (table `summary`), and `zoom-in`, `zoom-out`, `reset`, `download` (the `icon` of a `plotToolbar` tool; given, the button becomes an icon and `label` becomes `aria-label` and `title`). The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names; a name it leaves out comes from the preset icon set that `applyPreset` put on an ancestor root, and failing that the default `line`. Size `--fs-icon-size`, stroke width `--fs-icon-stroke`. Changing the preset redraws the attached icons. The option is read at creation, so changing it in a wrapper creates the chart again.
+Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols (`aria-hidden`; the button carries the name). The names drawn are `chevron-right` (table `summary`), and `zoom-in`, `zoom-out`, `reset`, `download` (the `icon` of a `plotToolbar` tool; given, the button becomes an icon and `label` becomes `aria-label` and `title`). `plotDrill` draws `chevron-right` in its path, and `plotOverview` `zoom-in` and `zoom-out`. The `icons` option (`Partial<Record<IconName, string>>`, SVG path data or an SVG fragment) overrides some names; a name it leaves out comes from the preset icon set that `applyPreset` put on an ancestor root, and failing that the default `line`. Size `--fs-icon-size`, stroke width `--fs-icon-stroke`. Changing the preset redraws the attached icons. The option is read at creation, so changing it in a wrapper creates the chart again.
 
 ## Current scope
 
@@ -1888,10 +2050,12 @@ Buttons and toggles draw `currentColor` inline SVG icons instead of text symbols
 - Output scenes of the screen chart and sparklines (`chartScene`, `sparklineScene`).
 - An Excel sheet holding the table fallback rows and the chart PNG (`chartSheet`).
 - The general chart scales (band, point, linear, log, symlog, sqrt, time), ticks, stacking, and color maps.
-- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
+- The general chart container `createPlot` (dataset and fields, several axes by axis id, time axis `timeAxis`, palette, empty data and loading, `layout()` and overlay, point keyboard navigation with up and down series moves, a wide table or a table per series, live region, RTL mirror, adopted stylesheet) and the kinds bar, rangeBar, bullet, boxPlot, waterfall, line, trendLine, histogram, rangeArea, pie, scatter, gauge, radar, radialBar, radialLine, heatmap, funnel, sankey, treemap, sunburst, and candlestick.
 - General chart polar coordinates (band, point, and number rotation axes, radius axes, start and end angles, circle and polygon grids, RTL angle mirror).
 - The general chart canvas renderer (`plotCanvas`: the series layer on one canvas past its limits, repainted on media changes).
 - General chart animation (`plotAnimation`: motion and fade-in on the first draw and on changes, reduced motion, and off).
+- General chart overview strip (`plotOverview`: the whole plot small in the zoom slider).
+- General chart drill down (`plotDrill`: levels from rows at hand or a Promise, a path back, saved state, failure and retry).
 - General chart tooltip (`plotTooltip`: axis, item, and none triggers, pointer, item, and plot positions with edge flipping, sorting and excluded series, a content function and wrapper templates, the keyboard point and Escape, controlled state and its change event).
 
 ## Source notice

@@ -3,8 +3,8 @@
  * together, so axes and the series on them change as one; `overlay` calls the latest prop on each draw; `hidden-change`
  * and `legend-click` are emitted, the latter only with a listener at creation, since it makes the legend items buttons;
  * `press` is emitted with each press on a mark, also only with a listener at creation;
- * the plot's `onHighlightChange` emits `highlightChange`, and its `onZoomChange` and `onBrush` emit `zoomChange` and
- * `brush`; a change of any other prop recreates the plot. The scoped slot `tooltip` (`TooltipContext`) renders the
+ * the plot's `onHighlightChange` emits `highlightChange`, and its `onZoomChange`, `onBrush` and
+ * `onDrillChange` emit `zoomChange`, `brush` and `drillChange`; a change of any other prop recreates the plot. The scoped slot `tooltip` (`TooltipContext`) renders the
  * tooltip's content as a Teleport child of this component, and `tooltipItemChange` is emitted with each item the user
  * shows. Series come from the kind factories of `@flowact/chart`. The plot instance is exposed as `engine`.
  */
@@ -61,6 +61,10 @@ export const Plot = /* @__PURE__ */ defineComponent({
     tooltipItem: { type: Object as PropType<Options['tooltipItem']> },
     /** `plotCursor()`: the same one in several plots shows where the reader is in all of them. */
     cursor: { type: Object as PropType<Options['cursor']> },
+    /** `plotDrill(options)`: a press on a mark opens the level under it. A change recreates the plot. */
+    drill: { type: Object as PropType<Options['drill']> },
+    /** The path to the level shown. */
+    drilled: { type: Array as PropType<Options['drilled']> },
   },
   emits: {
     'hidden-change': (_: readonly (string | PlotItem)[]) => true,
@@ -69,6 +73,7 @@ export const Plot = /* @__PURE__ */ defineComponent({
     brush: (_: Parameters<NonNullable<Options['onBrush']>>[0]) => true,
     highlightChange: (_: PlotItem | null) => true,
     tooltipItemChange: (_: PlotItem | null) => true,
+    drillChange: (_: Parameters<NonNullable<Options['onDrillChange']>>[0]) => true,
     press: (_: Parameters<NonNullable<Options['onPress']>>[0]) => true,
     menu: (_: Parameters<NonNullable<Options['onMenu']>>[0]) => true,
   },
@@ -91,6 +96,7 @@ export const Plot = /* @__PURE__ */ defineComponent({
         onBrush: (range) => emit('brush', range),
         onHighlightChange: (item) => emit('highlightChange', item),
         onTooltipItemChange: (item) => emit('tooltipItemChange', item),
+        onDrillChange: (path) => emit('drillChange', path),
         ...(instance?.vnode.props?.['onPress'] && { onPress: (press: Parameters<NonNullable<Options['onPress']>>[0]) => emit('press', press) }),
         ...(instance?.vnode.props?.['onMenu'] && { onMenu: (menu: Parameters<NonNullable<Options['onMenu']>>[0]) => emit('menu', menu) }),
         ...(slots.tooltip && {

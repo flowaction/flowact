@@ -854,6 +854,18 @@ const workCalendar: LanguagePack['workCalendar'] = {
 const mark = (name: string): string => (name === 'critical' ? 'crítico' : name);
 const node = (count: number | string): string => n(count, 'nodo');
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: 'Pulse el nodo con el que vincular',
+  parent: 'Pulse el nuevo elemento superior, o un lugar vacío para ninguno',
+  end: 'Pulse el nodo al que va este extremo',
+  move: 'Pulse el lugar al que va el nodo',
+  resize: 'Pulse el lugar al que va este lado',
+} as const;
+/** The sides nodes line up at. */
+const SIDE = { left: 'Borde izquierdo', center: 'Centro horizontal', right: 'Borde derecho', top: 'Borde superior', middle: 'Centro vertical', bottom: 'Borde inferior' } as const;
+const ALIGN = { left: 'a la izquierda', center: 'al centro en horizontal', right: 'a la derecha', top: 'arriba', middle: 'al centro en vertical', bottom: 'abajo' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, ${n(edges, 'vínculo')}` : '');
 const graph: LanguagePack['graph'] = {
@@ -913,6 +925,30 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'En un vínculo, S para mover su inicio y T para mover su final: teclas de flecha para elegir el nodo, Enter para guardar, Esc para cancelar.',
   reconnecting: (edge, end) => `Moviendo el ${end === 'source' ? 'inicio' : 'final'}: ${edge}`,
   cannotConnect: (edge) => `No se puede vincular: ${edge}`,
+  snapHelp: 'Mientras se mueve un nodo, Alt con una tecla de flecha lo mueve un píxel. A alinea o distribuye los nodos seleccionados.',
+  lined: (side, name) => `${SIDE[side]} en línea con ${name}`,
+  align: 'Alinear nodos',
+  alignTo: (side) => `Alinear ${ALIGN[side]}`,
+  distribute: (axis) => `Distribuir en ${axis === 'x' ? 'horizontal' : 'vertical'}`,
+  aligned: (nodes, side) => `Alineado ${ALIGN[side]}: ${nodes}`,
+  distributed: (nodes, axis) => `Distribuido en ${axis === 'x' ? 'horizontal' : 'vertical'}: ${nodes}`,
+  alignFew: 'Seleccione dos o más nodos que se puedan mover',
+  nodeToolbarHelp: 'Tab en un nodo seleccionado lleva a sus acciones. Después de Vincular o Mover, una pulsación en el destino termina, igual que Enter, y Esc cancela.',
+  nodeToolbar: (node) => `Acciones de ${node}`,
+  connectNode: 'Vincular',
+  moveNode: 'Mover',
+  parentNode: 'Cambiar elemento superior',
+  duplicateNode: 'Duplicar',
+  selectMore: 'Seleccionar más',
+  pressTarget: (kind) => PRESS[kind],
+  insertHelp: 'N en un vínculo inserta un nodo en él.',
+  insertNode: (edge) => `Insertar un nodo en ${edge}`,
+  insertKind: 'Tipo del vínculo al nodo siguiente',
+  inserted: (node, source, target) => `${node} insertado entre ${source} y ${target}`,
+  arranging: 'Organizando el grafo…',
+  arranged: 'El grafo está organizado',
+  arrangeFailed: (error) => `No se pudo organizar el grafo: ${reason(error)}`,
+  retry: 'Reintentar',
 };
 
 const pert: LanguagePack['pert'] = {
@@ -1018,6 +1054,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, a la baja`,
     describe: (series, count, first, last, low, high) => described(series, count, `${n(count, 'vela')}, primer inicio ${first}, último fin ${last}, mínimo ${low}, máximo ${high}`),
   },
+  drill: {
+    path: 'Niveles',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, nivel ${level}`,
+    opens: (point) => `${point}. Enter abre el nivel siguiente`,
+    failed: (label, error) => `No se pudo cargar ${label}: ${reason(error)}`,
+    retry: 'Reintentar',
+  },
   errorBars: {
     value: 'Valor',
     low: 'Inferior',
@@ -1037,6 +1081,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}: ${n(cells, 'celda')}, ${count === 0 ? 'sin valores' : `${count} con valor, mínimo ${low}, máximo ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${n(all, 'valor', 'valores')} en ${n(bins, 'intervalo')} de ${range(from, to)}, la mayoría de ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `de ${from} a menos de ${to}`,
+    bin: 'Intervalo',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${n(count, 'sector', 'sectores')}, total ${total}, el mayor ${largest} con ${share}`), share: 'Porcentaje' },
@@ -1065,6 +1114,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: 'Valor de color',
     point: (series, parts) => `${series}: ${parts.map(([head, text]) => `${head} ${text}`).join(', ')}`,
   },
+  overview: { zoomIn: 'Acercar', zoomOut: 'Alejar' },
   toolbar: { toolbar: (name) => `Herramientas de ${name}` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: ${n(leaves, 'elemento')} de último nivel, total ${total}, el mayor ${largest}`, trail: (names) => names.join(' / '), path: 'Ruta' },
   waterfall: {
@@ -1253,6 +1303,25 @@ export const es: LanguagePack = {
   stepper: { completed: 'Completado', invalid: 'Error', optional: 'Opcional', loading, previous, next },
   tag: { remove },
   tagsInput: { tags: 'Etiquetas', remove, clear: 'Borrar todo', added: (tag) => `Agregado: ${tag}`, removed, duplicate: (tag) => `${tag} ya está en la lista`, full: (max) => `${max} como máximo`, refused: (tag) => `${tag} no se admite` },
+  tileLayout: {
+    move: (label) => `Mover ${label}`,
+    hint: 'Presione Intro para tomar la tarjeta, las teclas de flecha para moverla, Mayús y las teclas de flecha para cambiar el tamaño, Intro para soltarla y Esc para cancelar.',
+    arrange: (label) => `Organizar ${label}`,
+    moveLeft: 'Mover a la izquierda',
+    moveRight: 'Mover a la derecha',
+    moveUp: 'Mover hacia arriba',
+    moveDown: 'Mover hacia abajo',
+    wider: 'Más ancho',
+    narrower: 'Más estrecho',
+    taller: 'Más alto',
+    shorter: 'Más bajo',
+    lifted: (label, { row, column, columns }) => `Moviendo ${label}, fila ${row}, columna ${column} de ${columns}`,
+    moved: (label, { row, column, columns }) => `${label}, fila ${row}, columna ${column} de ${columns}`,
+    resized: (label, { width, height }) => `${label}, columnas: ${width}, filas: ${height}`,
+    dropped: (label, { row, column, columns }) => `Se soltó ${label} en la fila ${row}, columna ${column} de ${columns}`,
+    canceled: (label) => `${label} vuelve a su posición original`,
+    blocked: (label) => `${label} no puede ir más allá`,
+  },
   timePicker: { ...shared, ...unzoned, pickTime: (label) => `Elegir ${label}`, time: 'Hora', unavailable: 'Esta hora no está disponible' },
   toast: { region: 'Notificaciones', close, pending: 'Todavía en curso' },
   tour: { previous, next, done: 'Listo', close, progress: (at, count) => `${at} de ${count}` },

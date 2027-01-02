@@ -30,7 +30,7 @@ export const ALSO: Readonly<Record<string, string>> = {
   Item: 'list row', Kbd: 'keyboard shortcut hotkey', Marker: 'divider', MaskedInput: 'input mask format phone number', Mention: 'at mention autocomplete tag people', NavigationMenu: 'navbar mega menu', NativeSelect: 'dropdown', NumberInput: 'stepper spinner quantity',
   OtpInput: 'pin code verification', Popover: 'popup', Progress: 'progress bar loading', Prose: 'typography blockquote markdown', Rating: 'stars', Resizable: 'splitter split pane',
   Select: 'dropdown', Separator: 'divider line', Sheet: 'side panel offcanvas drawer', Skeleton: 'loading placeholder', SortableList: 'drag and drop reorder', Spinner: 'loader loading', Stack: 'flex row group', Stat: 'kpi metric',
-  Stepper: 'wizard steps', Switch: 'toggle', TableOfContents: 'on this page anchor scrollspy', Tag: 'chip', TagsInput: 'chips', Toaster: 'toast snackbar notification', ToggleGroup: 'segmented control', Tour: 'onboarding walkthrough product tour coach mark', TreeSelect: 'tree dropdown category cascader', TreeView: 'file tree', VirtualScroller: 'virtual list infinite scroll',
+  Stepper: 'wizard steps', Switch: 'toggle', TableOfContents: 'on this page anchor scrollspy', Tag: 'chip', TileLayout: 'dashboard widgets cards drag resize grid', TagsInput: 'chips', Toaster: 'toast snackbar notification', ToggleGroup: 'segmented control', Tour: 'onboarding walkthrough product tour coach mark', TreeSelect: 'tree dropdown category cascader', TreeView: 'file tree', VirtualScroller: 'virtual list infinite scroll',
 };
 
 /** The code of a variant in the frameworks beside React. */

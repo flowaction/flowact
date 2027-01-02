@@ -1,9 +1,9 @@
 // The plot bundle budgets: esbuild (vite's) minified ESM bundles of named exports
 // of packages/chart/src/index.ts, workspace packages resolved to their src/index.ts, gzipped with node zlib. Fails when
-// `createPlot` with `bar` passes 20 KiB (17 KiB before the icons, +855 B; 18 KiB before the scene colors, +378 B;
+// `createPlot` with `bar` passes 20.5 KiB (17 KiB before the icons, +855 B; 18 KiB before the scene colors, +378 B;
 // 18.5 KiB before `onPress`, +351 B of the press on a mark: the element under the pointer read back to its point, the
-// row its kind read it from, and Enter on the keyboard cursor; 19 KiB before `onMenu`, the menu gestures the views hold) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet`, `boxPlot` or
-// `waterfall`, which draw on `bar`, adds more than 2 KiB to `createPlot` with `bar`, a
+// row its kind read it from, and Enter on the keyboard cursor; 19 KiB before `onMenu`, the menu gestures the views hold; 20 KiB before `drill`, whose calls are in every plot and whose code is not) or holds a plug's module, a kind adds more than 5 KiB to `createPlot` alone, `bullet`, `boxPlot`,
+// `waterfall` or `histogram`, which draw on `bar`, adds more than 2 KiB to `createPlot` with `bar`, a
 // plug (a factory value for a plot option, such as `plotZoom`) adds more than 5 KiB to `createPlot` with `bar`, a kind's
 // or a plug's bundle holds a time module (time, timeline, data, recurrence, scheduling), or `createChart` alone moves
 // past 8 B over 26,112 B (21,503 B before the theme tokens, +283 B of `var()` text, +512 B of the input
@@ -18,7 +18,7 @@ import { browserName } from '../../../tools/browser-gate.mjs';
 import { bundle as gzipBundle, slack } from './bundle-gzip.mjs';
 
 const skip = browserName() === 'chromium' ? false : 'node only: runs in the Chrome pass';
-const PLOT_WITH_BAR = 20 * 1024;
+const PLOT_WITH_BAR = 20.5 * 1024;
 const PER_KIND = 5 * 1024;
 const PER_BAR_KIND = 2 * 1024;
 const PER_PLUG = 5 * 1024;
@@ -28,17 +28,17 @@ const PER_PLUG = 5 * 1024;
 // +850 B: `onMenu`, the menu gestures the views hold, on a point.
 // +584 B: two fingers that zoom and pan, and one that pans a zoomed chart.
 const CHART = 25_505;
-const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall'];
-const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
-const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
+const BAR_KINDS = ['bullet', 'boxPlot', 'waterfall', 'histogram'];
+const KINDS = ['bar', 'rangeBar', 'sunburst', 'line', 'trendLine', 'rangeArea', 'scatter', 'pie', 'heatmap', 'treemap', 'sankey', 'candlestick', 'funnel', 'gauge', 'radar', 'radialBar', 'radialLine'];
+const PLUGS = ['plotLegend', 'plotZoom', 'plotHighlight', 'plotAnimation', 'plotTooltip', 'plotCanvas', 'plotToolbar', 'plotCursor', 'plotDrill', 'plotOverview', 'errorBars', 'referenceLine', 'referenceArea', 'referencePoint'];
 /** Modules only a plug brings: none may be in a plot that does not pass the plug. */
-const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference)\.ts|parts\/(slider|pinch)\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
+const PLUG_MODULES = /chart\/src\/(plot\/(legend|zoom|highlight|hit|animate|cursor|tooltip|pointer|canvas|toolbar|reference|drill|overview)\.ts|parts\/(slider|pinch)\.ts|kinds\/error-bars\.ts|zoom\.ts)$/;
 const TIME = /packages\/(time|timeline|data|recurrence|scheduling)\//;
 
 /** gzip bytes of a bundle of `names`, and the modules that put bytes in it. */
 const bundle = (names) => gzipBundle(`export { ${names.join(', ')} } from './packages/chart/src/index.ts';`);
 
-test('createPlot with bar stays within 20 KiB gzip and has no time or plug module', { skip }, async (t) => {
+test('createPlot with bar stays within 20.5 KiB gzip and has no time or plug module', { skip }, async (t) => {
   const { gzip, modules } = await bundle(['createPlot', 'bar']);
   t.diagnostic(`createPlot + bar ${gzip} B gzip, budget ${PLOT_WITH_BAR} B`);
   assert.ok(gzip <= PLOT_WITH_BAR, `createPlot + bar ${gzip} B over ${PLOT_WITH_BAR} B`);

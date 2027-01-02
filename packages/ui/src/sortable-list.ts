@@ -1,6 +1,7 @@
 // SortableList: rows put in order by a handle, dragged, tapped or moved with the arrow keys. The frameworks draw the rows
 // and own their order; this moves them on screen meanwhile and hands over the new order at the end.
 import { activeIn } from '@flowact/dom/internal';
+import { edgeScroll } from './edge-scroll.ts';
 import { INNER_BUTTON } from './input.ts';
 import { adoptWith } from './style.ts';
 import { STORE_CSS } from './submit.ts';
@@ -73,9 +74,6 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
-/** How near the edge of what scrolls a drag starts to scroll it, and how far each frame. */
-const EDGE = 40;
-const STEP = 10;
 let count = 0;
 
 /** `box` holds the list, and room beside it for what is only read out. */
@@ -83,7 +81,6 @@ export function mountSortable(box: HTMLElement, first: SortableListState): Sorta
   adopt(box);
   const root = box.firstElementChild as HTMLElement;
   const doc = root.ownerDocument;
-  const view = doc.defaultView as Window;
   const hint = doc.createElement('span');
   hint.id = `fs-sortable-${++count}`;
   hint.hidden = true;
@@ -95,7 +92,7 @@ export function mountSortable(box: HTMLElement, first: SortableListState): Sorta
   let state = first;
   let lifted: { from: number; to: number; value: string; label: string } | undefined;
   /** The pointer that drags, with where it took hold of the row. */
-  let drag: { id: number; handle: HTMLElement; startX: number; startY: number; grip: number; y: number; moved: boolean; frame: number } | undefined;
+  let drag: { id: number; handle: HTMLElement; startX: number; startY: number; grip: number; y: number; moved: boolean; stop: () => void } | undefined;
   /** The click that ends a drag is not a tap. */
   let dragged = false;
   let refocus: string | undefined;
@@ -136,7 +133,7 @@ export function mountSortable(box: HTMLElement, first: SortableListState): Sorta
       row.style.transform = '';
       row.classList.remove('is-lifted');
     }
-    if (drag) view.cancelAnimationFrame(drag.frame);
+    drag?.stop();
     drag = undefined;
     lifted = undefined;
   }
@@ -183,29 +180,13 @@ export function mountSortable(box: HTMLElement, first: SortableListState): Sorta
     const bottom = top + (all[from] as HTMLElement).offsetHeight;
     moveTo(all.filter((row, at) => at !== from && (at < from ? top : bottom) > row.offsetTop + row.offsetHeight / 2).length);
   }
-  const scroller = (): Element => {
-    for (let el = root.parentElement; el; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(view.getComputedStyle(el).overflowY)) return el;
-    return doc.scrollingElement ?? doc.documentElement;
-  };
-  /** Scrolls while the pointer rests near an edge. */
-  function roll(pane: Element) {
-    if (!drag) return;
-    const page = pane === doc.scrollingElement;
-    const rect = pane.getBoundingClientRect();
-    const [top, bottom] = page ? [0, view.innerHeight] : [Math.max(rect.top, 0), Math.min(rect.bottom, view.innerHeight)];
-    const by = drag.y < top + EDGE ? -STEP : drag.y > bottom - EDGE ? STEP : 0;
-    const was = pane.scrollTop;
-    if (by) pane.scrollTop += by;
-    if (pane.scrollTop !== was) aim();
-    drag.frame = view.requestAnimationFrame(() => roll(pane));
-  }
 
   const onDown = (e: PointerEvent) => {
     dragged = false;
     const hit = rowOf(e.target);
     if (!hit || e.button !== 0 || !e.isPrimary || state.disabled) return;
     const row = rows()[hit.at] as HTMLElement;
-    drag = { id: e.pointerId, handle: hit.handle, startX: e.clientX, startY: e.clientY, grip: e.clientY - row.getBoundingClientRect().top, y: e.clientY, moved: false, frame: 0 };
+    drag = { id: e.pointerId, handle: hit.handle, startX: e.clientX, startY: e.clientY, grip: e.clientY - row.getBoundingClientRect().top, y: e.clientY, moved: false, stop: () => {} };
     hit.handle.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
@@ -224,7 +205,8 @@ export function mountSortable(box: HTMLElement, first: SortableListState): Sorta
       }
       lift(at);
       root.classList.add('is-dragging');
-      roll(scroller());
+      const own = drag;
+      own.stop = edgeScroll(root, () => own.y, aim);
     }
     aim();
   };

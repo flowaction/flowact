@@ -1,11 +1,15 @@
 /// <reference lib="dom" />
 import type { Draft, Id, Store } from '@flowact/data';
-import type { MovedEnd } from './reconnect.ts';
-import { edgeHomes, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge, type Point } from '../contract.ts';
+import type { MovedEdge, MovedEnd } from './reconnect.ts';
+import { edgeHomes, portsOf, readField, readGraph, writeField, type EdgeHome, type EdgeId, type GraphEdge, type Point, type Size } from '../contract.ts';
 import { DEFAULT_EDIT_MESSAGES, type GraphEditMessages } from '../edit-messages.ts';
 import type { GraphMessages } from '../messages.ts';
+import type { GraphPressKind } from '../toolbar-messages.ts';
+import type { GraphClipboard } from './clipboard.ts';
 import type { GraphOptions } from './graph.ts';
-import type { Scene } from './scene.ts';
+import type { GraphRemoval } from './removal.ts';
+import type { Rect, Scene } from './scene.ts';
+import type { GraphSnap } from './snap.ts';
 
 /** What the graph hands an editing part. Called by the graph, not by apps: it may gain and lose members in any release. */
 export interface GraphPartContext<R> {
@@ -33,7 +37,7 @@ export interface GraphPartContext<R> {
   /** Runs `write`, the stores' transactions in it being one undo step for `history`. */
   step(write: () => void): void;
   /** What has focus in the graph. */
-  focused(): { readonly node: Id } | { readonly edge: EdgeId } | null;
+  focused(): { readonly node: Id } | { readonly edge: EdgeId; readonly from: Id; readonly dir: 'out' | 'in' } | null;
   /** What an announcement calls edge `id`, as it is stored. */
   edgeName(id: EdgeId): string;
   /** Starts the gesture that chooses another node for an end of an edge: by keys from the node `to`, or without one by the pointer `pointer`. */
@@ -41,8 +45,37 @@ export interface GraphPartContext<R> {
   /** Gives focus to a drawn edge, as reached from the node `from`. */
   focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
   focusNode(id: Id): void;
+  /** Whether the gesture `kind` can start at node `id`, and for a connect whether it could end anywhere. */
+  canStart(kind: 'connect' | 'move' | 'parent', id: Id): boolean;
+  /** Starts a gesture that the next press, or the keys, finish. */
+  start(kind: 'connect' | 'move' | 'parent', id: Id): void;
+  /** The running gesture and the node it is at. `tap`: it waits for a press. */
+  gesture(): { readonly id: Id; readonly kind: GraphPressKind; readonly tap: boolean } | null;
+  cancel(): void;
+  /** Whether a press on a node adds it to the selection or drops it, as with Ctrl or Cmd; given `on`, sets it. */
+  adding(on?: boolean): boolean;
+  /** Whether node `id` can be moved. */
+  movable(id: Id): boolean;
+  /** What of the layout the scrollport shows. */
+  view(): Rect;
+  zoom(): number;
+  /** The layout point under the client point `client`. */
+  at(client: Point): Point;
+  /** The size of a node without one of its own; of an `'auto'` side, an estimate. */
+  nodeSize(): Size;
+  /** The middle of the text drawn on edge `id`, and half its width, in layout coordinates. */
+  label(id: EdgeId): (Point & { readonly half: number }) | undefined;
+  /** Holds the drawn nodes, in layout coordinates from the scene's `origin` on. */
+  readonly stage: HTMLElement;
+  /** The side a start is at. */
+  readonly side: 'left' | 'right';
+  /** Asks in a dialog which of `choices` to do. Focus goes back to node `back`, or to the graph, or where a function puts it. `more` stands over the choices. */
+  choose(title: string, choices: readonly (readonly [text: string, run: () => void])[], back: Id | undefined | (() => void), more?: HTMLElement): void;
   /** Deletes `ids`, with `removal`. */
   readonly remove: ((ids: readonly Id[]) => void) | undefined;
+  readonly removal: ReturnType<GraphRemoval<R>> | undefined;
+  readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
+  readonly snap: ReturnType<GraphSnap<R>> | undefined;
 }
 
 /** What the graph keeps of an editing part. */
@@ -55,6 +88,8 @@ export interface GraphPart {
   edge?(el: HTMLElement, ends: readonly Point[]): void;
   /** A press no gesture took. Whether it was one of the part's. */
   press?(e: PointerEvent): boolean;
+  /** The graph was drawn, or another node has focus. */
+  place?(): void;
   destroy?(): void;
 }
 
@@ -108,6 +143,34 @@ export function writeBoth<R>(g: GraphPartContext<R>, nodes: (draft: Draft<R>) =>
       throw err;
     }
   });
+}
+
+/** Gives edge `was` the ends of `next`, its other values kept. A list entry goes to the list of its new owner. */
+export function moveEdge(home: EdgeHome, d: Draft<unknown>, was: GraphEdge, next: MovedEdge): void {
+  const { owner, index } = home.at().get(was.id)!;
+  const { list, fields, out } = home;
+  if (!list) {
+    return d.update(owner, (r) => {
+      for (const key of ['source', 'target', 'sourcePort', 'targetPort'] as const) {
+        const field = fields![key];
+        if (field !== undefined && next[key] !== was[key]) r = writeField<unknown, unknown>(r, field as never, next[key]);
+      }
+      return r;
+    });
+  }
+  const [to, source] = out ? [next.source, next.target] : [next.target, next.source];
+  const { sourcePort: _, targetPort: __, ...entry } = list.read(d.get(owner))[index] as GraphEdge;
+  const moved = { ...entry, source, ...portsOf(next) };
+  if (to === owner) return d.update(owner, (r) => list.write(r, list.read(r).map((rel, i) => (i === index ? moved : rel))));
+  d.update(owner, (r) => list.write(r, list.read(r).filter((___, i) => i !== index)));
+  d.update(to, (r) => list.write(r, [...list.read(r), moved]));
+}
+
+/** Adds the edge `next`, as `connect` of its accessor does. */
+export function addEdge({ list, fields, out }: EdgeHome, d: Draft<unknown>, next: MovedEdge): void {
+  if (!list) return void d.add(fields!.create!(next));
+  const { source, target, kind } = next;
+  d.update(out ? source : target, (r) => list.write(r, [...list.read(r), { source: out ? target : source, ...(kind !== undefined && { kind }), ...portsOf(next) }]));
 }
 
 /** Takes the edges `ids` out of `home`. Lists of a node the same write removed went with it. */

@@ -12,6 +12,7 @@ import { errorBars } from '../../src/kinds/error-bars.ts';
 import { funnel } from '../../src/kinds/funnel.ts';
 import { gauge } from '../../src/kinds/gauge.ts';
 import { heatmap } from '../../src/kinds/heatmap.ts';
+import { histogram } from '../../src/kinds/histogram.ts';
 import { line } from '../../src/kinds/line.ts';
 import { pie } from '../../src/kinds/pie.ts';
 import { radar } from '../../src/kinds/radar.ts';
@@ -22,6 +23,7 @@ import { scatter } from '../../src/kinds/scatter.ts';
 import { boxPlot } from '../../src/kinds/box-plot.ts';
 import { bullet } from '../../src/kinds/bullet.ts';
 import { sunburst } from '../../src/kinds/sunburst.ts';
+import { trendLine } from '../../src/kinds/trend-line.ts';
 import { treemap } from '../../src/kinds/treemap.ts';
 import { waterfall } from '../../src/kinds/waterfall.ts';
 import type { Table } from '../../src/parts/tables.ts';
@@ -78,6 +80,8 @@ const KINDS: Readonly<Record<string, readonly [readonly Series<never>[], readonl
   bullet: [[bullet({ value: 'a', target: 'b', ranges: [{ to: 'c', label: 'Fair' }], label: 'A' })], weeks, {}],
   boxPlot: [[boxPlot({ low: 'l', q1: 'o', median: 'e', q3: 'h', high: (r: Row) => Number(r.h) + 2, outliers: () => [1, 30.5], label: 'Spread' } as never)], weeks, { x: [{ field: 'k' }] } as never],
   rangeArea: [[rangeArea({ low: 'l', high: 'h', label: 'Range' }), line({ value: 'e', label: 'End' })], weeks, {}],
+  trendLine: [[line({ value: 'c', label: 'C' }), trendLine({ value: 'c', label: 'Trend' }), trendLine({ value: 'a', label: 'Mean', window: 2 })], weeks, {}],
+  histogram: [[histogram({ value: 'a', label: 'A', bins: 4, labels: 'value' }), histogram({ value: 'b', label: 'B' })], weeks, { x: [{ scale: 'linear' }] } as never],
   errorBar: [[bar({ value: 'a', label: 'A', error: errorBars({ margin: 'b' }) }), line({ value: 'e', label: 'End', error: errorBars({ low: 'l', high: 'c' }) })], weeks, {}],
   errorScatter: [[scatter({ xValue: 'a', yValue: 'b', label: 'A', error: errorBars({ low: 'l', high: 'c' }) })], weeks, { x: [{ scale: 'linear' }], y: [{}] } as never],
   treemap: [[treemap({ node: 'id', parent: 'up', value: 'h', category: 'name', label: 'Hours' })], tree, {}],

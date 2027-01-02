@@ -8,7 +8,7 @@
     "build": "vue-tsc && vite build"
   },
   "dependencies": {
-    "flowact": "1.2.0",
+    "flowact": "1.3.0",
     "vue": "3.5.44"
   },
   "devDependencies": {

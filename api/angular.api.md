@@ -174,6 +174,7 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     store: Store<R>;
     fields: GraphOptions<R>['fields'];
     nodeSize?: GraphOptions<R>['nodeSize'];
+    maxNodeSize?: GraphOptions<R>['maxNodeSize'];
     label?: string | undefined;
     fit?: boolean | undefined;
     readOnly?: GraphOptions<R>['readOnly'];
@@ -200,6 +201,10 @@ export declare class Graph<R = unknown> implements AfterViewInit, OnChanges, OnD
     canRemove?: GraphOptions<R>['canRemove'];
     clipboard?: GraphOptions<R>['clipboard'];
     reconnect?: GraphOptions<R>['reconnect'];
+    snap?: GraphOptions<R>['snap'];
+    nodeToolbar?: GraphOptions<R>['nodeToolbar'];
+    insert?: GraphOptions<R>['insert'];
+    animation?: GraphOptions<R>['animation'];
     canConnect?: GraphOptions<R>['canConnect'];
     selection?: readonly Id[] | undefined;
     collapsed?: CollapsedRows | undefined;
@@ -471,6 +476,9 @@ export declare class Plot<R = unknown> implements AfterViewInit, OnChanges, OnDe
     tooltip?: PlotOptions<R>['tooltip'];
     tooltipItem?: PlotItem | null | undefined;
     cursor?: PlotOptions<R>['cursor'];
+    drill?: PlotOptions<R>['drill'];
+    drilled?: PlotOptions<R>['drilled'];
+    readonly drilledChange: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onDrillChange']>>[0]>;
     readonly tooltipItemChange: EventEmitter<PlotItem | null>;
     readonly press: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onPress']>>[0]>;
     readonly menu: EventEmitter<Parameters<NonNullable<PlotOptions<R>['onMenu']>>[0]>;

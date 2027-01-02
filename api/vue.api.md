@@ -706,6 +706,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
     };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -783,6 +786,18 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     reconnect: {
         type: PropType<Options["reconnect"]>;
+    };
+    snap: {
+        type: PropType<Options["snap"]>;
+    };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
+    };
+    insert: {
+        type: PropType<Options["insert"]>;
+    };
+    animation: {
+        type: PropType<Options["animation"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;
@@ -824,6 +839,9 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     nodeSize: {
         type: PropType<Options["nodeSize"]>;
     };
+    maxNodeSize: {
+        type: PropType<Options["maxNodeSize"]>;
+    };
     label: {
         type: StringConstructor;
     };
@@ -901,6 +919,18 @@ export declare const Graph: import("vue").DefineComponent<import("vue").ExtractP
     };
     reconnect: {
         type: PropType<Options["reconnect"]>;
+    };
+    snap: {
+        type: PropType<Options["snap"]>;
+    };
+    nodeToolbar: {
+        type: PropType<Options["nodeToolbar"]>;
+    };
+    insert: {
+        type: PropType<Options["insert"]>;
+    };
+    animation: {
+        type: PropType<Options["animation"]>;
     };
     canConnect: {
         type: PropType<Options["canConnect"]>;
@@ -1744,6 +1774,12 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     cursor: {
         type: PropType<Options["cursor"]>;
     };
+    drill: {
+        type: PropType<Options["drill"]>;
+    };
+    drilled: {
+        type: PropType<Options["drilled"]>;
+    };
 }>, {
     engine: import("vue").ShallowRef<PlotEngine<any> | null, PlotEngine<any> | null>;
     host: import("vue").Ref<HTMLElement | null, HTMLElement | null>;
@@ -1755,6 +1791,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     brush: (_: Parameters<NonNullable<Options["onBrush"]>>[0]) => true;
     highlightChange: (_: PlotItem | null) => true;
     tooltipItemChange: (_: PlotItem | null) => true;
+    drillChange: (_: Parameters<NonNullable<Options["onDrillChange"]>>[0]) => true;
     press: (_: Parameters<NonNullable<Options["onPress"]>>[0]) => true;
     menu: (_: Parameters<NonNullable<Options["onMenu"]>>[0]) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -1838,6 +1875,12 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     cursor: {
         type: PropType<Options["cursor"]>;
     };
+    drill: {
+        type: PropType<Options["drill"]>;
+    };
+    drilled: {
+        type: PropType<Options["drilled"]>;
+    };
 }>> & Readonly<{
     onMenu?: (_: import("@flowact/chart").MarkMenuInfo<any>) => any;
     onBrush?: (_: import("@flowact/chart").PlotRange | null) => any;
@@ -1847,6 +1890,7 @@ export declare const Plot: import("vue").DefineComponent<import("vue").ExtractPr
     "onLegend-click"?: (_: PlotLegendClick) => any;
     onHighlightChange?: (_: PlotItem | null) => any;
     onTooltipItemChange?: (_: PlotItem | null) => any;
+    onDrillChange?: (_: readonly import("@flowact/chart").DrillStep[]) => any;
 }>, {
     legend: boolean | PlotLegend;
     loading: boolean;

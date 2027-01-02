@@ -11,10 +11,10 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **A graph without dragging.** A way to move and connect nodes with single presses.
-- **A graph that lines up by itself.** Nodes as large as their content, guides while you drag, and a step put into the middle of an edge.
-- **Dashboards your users arrange.** Tiles to move and resize by pointer and by key, with a layout your app saves.
 - **Deeper task editing in the Gantt.** One dialog for the people, the links, and the calendar of a task, and hours per person over time.
+- **Long plans in the Gantt.** Totals under the time axis, a small picture of the whole span to move in, two versions of a plan compared, and the reason for each overload that leveling leaves.
+- **Month on a phone.** Months of several weeks, and a small month with the list of a day under it.
+- **Grid: what stands out.** Conditional formatting a user sets up, and the top members of a pivot.
 
 ## Have a say
 

@@ -840,6 +840,17 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? 'クリティカル' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: '接続先のノードを押してください',
+  parent: '新しい親を押してください。親をなくすには空いている場所を押します',
+  end: 'この端の接続先のノードを押してください',
+  move: 'ノードの移動先を押してください',
+  resize: 'この辺の移動先を押してください',
+} as const;
+/** The sides nodes line up at. */
+const SIDE = { left: '左端', center: '左右中央', right: '右端', top: '上端', middle: '上下中央', bottom: '下端' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `、リンク${edges}件` : '');
 const graph: LanguagePack['graph'] = {
@@ -899,6 +910,30 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: 'リンクではSキーで始点、Tキーで終点を移動：矢印キーでノードを選択、Enterキーで保存、Escapeキーでキャンセル。',
   reconnecting: (edge, end) => `${end === 'source' ? '始点' : '終点'}を移動中：${edge}`,
   cannotConnect: (edge) => `接続できません：${edge}`,
+  snapHelp: 'ノードの移動中は、Altキーと矢印キーで1ピクセルずつ移動。Aキーで選択したノードを整列または等間隔に配置。',
+  lined: (side, node) => `${SIDE[side]}が${node}と揃っています`,
+  align: 'ノードの整列',
+  alignTo: (side) => `${SIDE[side]}で揃える`,
+  distribute: (axis) => `${axis === 'x' ? '左右' : '上下'}に等間隔で配置`,
+  aligned: (nodes, side) => `${SIDE[side]}で揃えました：${nodes}`,
+  distributed: (nodes, axis) => `${axis === 'x' ? '左右' : '上下'}に等間隔で配置しました：${nodes}`,
+  alignFew: '移動できるノードを2つ以上選択してください',
+  nodeToolbarHelp: '選択したノードでTabキーを押すと操作に移動。「接続」または「移動」の後は、目的の場所を押すかEnterキーで完了、Escapeキーでキャンセル。',
+  nodeToolbar: (node) => `${node}の操作`,
+  connectNode: '接続',
+  moveNode: '移動',
+  parentNode: '親を変更',
+  duplicateNode: '複製',
+  selectMore: '追加で選択',
+  pressTarget: (kind) => PRESS[kind],
+  insertHelp: '接続でNキーを押すと、その間にノードを追加。',
+  insertNode: (edge) => `${edge}の間にノードを追加`,
+  insertKind: '次のノードへの接続の種類',
+  inserted: (node, source, target) => `${source}と${target}の間に${node}を追加しました`,
+  arranging: 'グラフを配置中…',
+  arranged: 'グラフの配置が完了しました',
+  arrangeFailed: (error) => `グラフを配置できませんでした：${reason(error)}`,
+  retry: '再試行',
 };
 
 const pert: LanguagePack['pert'] = {
@@ -1003,6 +1038,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}、下降`,
     describe: (series, count, first, last, low, high) => described(series, count, `ローソク足${count}本、最初の開始 ${first}、最後の終了 ${last}、最小 ${low}、最大 ${high}`),
   },
+  drill: {
+    path: '階層',
+    name: (plot, labels) => [plot, ...labels].join('、'),
+    opened: (label, level) => `${label}、階層${level}`,
+    opens: (point) => `${point}。Enterキーで次の階層を開きます`,
+    failed: (label, error) => `${label}を読み込めませんでした：${reason(error)}`,
+    retry: '再試行',
+  },
   errorBars: {
     value: '値',
     low: '下限',
@@ -1022,6 +1065,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}：セル${cells}個、${count === 0 ? '値なし' : `値のあるセル${count}個、最小 ${low}、最大 ${high}`}`,
     cell: (x, y) => `${y}、${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)}の${bins}区間に${all}個の値、最多は${range(most.from, most.to)}で${most.count}`),
+    range: (from, to) => `${from}以上${to}未満`,
+    bin: '範囲',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `スライス${count}個、合計 ${total}、最大は${largest}で${share}`), share: '構成比' },
@@ -1050,6 +1098,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '色の値',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('、')}`,
   },
+  overview: { zoomIn: '拡大', zoomOut: '縮小' },
   toolbar: { toolbar: (name) => `${name}のツール` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：末端の項目${leaves}件、合計 ${total}、最大の項目 ${largest}`, trail: (names) => names.join(' / '), path: 'パス' },
   waterfall: {
@@ -1239,6 +1288,25 @@ export const ja: LanguagePack = {
   stepper: { completed: '完了', invalid: 'エラー', optional: '任意', loading, previous, next },
   tag: { remove },
   tagsInput: { tags: 'タグ', remove, clear: 'すべてクリア', added: (tag) => `「${tag}」を追加しました`, removed, duplicate: (tag) => `「${tag}」は既にあります`, full: (max) => `最大${max}件です`, refused: (tag) => `「${tag}」は使用できません` },
+  tileLayout: {
+    move: (label) => `「${label}」を移動`,
+    hint: 'Enterキーで持ち上げ、矢印キーで移動、Shift+矢印キーでサイズ変更、Enterキーでドロップ、Escapeキーでキャンセル。',
+    arrange: (label) => `「${label}」の配置`,
+    moveLeft: '左へ移動',
+    moveRight: '右へ移動',
+    moveUp: '上へ移動',
+    moveDown: '下へ移動',
+    wider: '幅を広げる',
+    narrower: '幅を狭める',
+    taller: '高くする',
+    shorter: '低くする',
+    lifted: (label, { row, column, columns }) => `「${label}」を持ち上げました、${row}行目、${columns}列中${column}列目`,
+    moved: (label, { row, column, columns }) => `${label}、${row}行目、${columns}列中${column}列目`,
+    resized: (label, { width, height }) => `${label}、幅${width}列、高さ${height}行`,
+    dropped: (label, { row, column, columns }) => `「${label}」をドロップしました、${row}行目、${columns}列中${column}列目`,
+    canceled: (label) => `「${label}」を元の位置に戻しました`,
+    blocked: (label) => `「${label}」はこれ以上動かせません`,
+  },
   timePicker: { ...shared, ...unzoned, pickTime: (label) => `${label}を選択`, time: '時刻', unavailable: unavailable('時刻') },
   toast: { region: '通知', close, pending: 'まだ処理中です' },
   tour: { previous, next, done: '完了', close, progress: (step, count) => `${step} / ${count}` },

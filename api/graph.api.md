@@ -11,7 +11,15 @@ export interface CollapsedRows {
 
 export declare const DEFAULT_EDIT_MESSAGES: GraphEditMessages;
 
+export declare const DEFAULT_INSERT_MESSAGES: GraphInsertMessages;
+
+export declare const DEFAULT_LAYOUT_MESSAGES: GraphLayoutMessages;
+
 export declare const DEFAULT_MESSAGES: GraphMessages;
+
+export declare const DEFAULT_NODE_TOOLBAR_MESSAGES: GraphToolbarMessages;
+
+export declare const DEFAULT_SNAP_MESSAGES: GraphSnapMessages;
 
 export interface EdgeAccessor {
     read(): readonly GraphEdge[];
@@ -72,6 +80,8 @@ export interface Graph<R> {
     focusNode(id: Id): boolean;
     getSelection(): readonly Id[];
     setSelection(ids: readonly Id[]): void;
+    align(ids: readonly Id[], to: GraphAlign): void;
+    distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
     setCollapsed(id: Id, collapsed: boolean): void;
     setCollapsed(rows: CollapsedRows): void;
     isCollapsed(id: Id): boolean;
@@ -81,7 +91,13 @@ export interface Graph<R> {
     destroy(): void;
 }
 
-export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart;
+export type GraphAlign = 'start' | 'center' | 'end' | 'top' | 'middle' | 'bottom';
+
+export type GraphAnimation = (graph: GraphMotionContext) => GraphMotion;
+
+export type GraphClipboard<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    duplicate(ids: readonly Id[]): void;
+};
 
 export interface GraphClipboardOptions<R> {
     readonly copy: (record: R) => R | null;
@@ -132,12 +148,28 @@ export type GraphHistory<R> = (graph: GraphPartContext<R>) => GraphPart & {
     step(write: () => void): void;
 };
 
+export type GraphInsert<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphInsertMessages {
+    readonly insertHelp: string;
+    insertNode(edge: string): string;
+    readonly insertKind: string;
+    inserted(node: string, source: string, target: string): string;
+}
+
 export interface GraphLayout {
     readonly nodes: ReadonlyMap<Id, NodeBox>;
     readonly edges: ReadonlyMap<EdgeId, EdgePath>;
     readonly parents: ReadonlyMap<Id, EdgePath>;
     readonly width: number;
     readonly height: number;
+}
+
+export interface GraphLayoutMessages {
+    readonly arranging: string;
+    readonly arranged: string;
+    arrangeFailed(error: unknown): string;
+    readonly retry: string;
 }
 
 export interface GraphMarks {
@@ -191,16 +223,44 @@ export interface GraphMessages {
 
 export type GraphMinimap = (root: HTMLElement, go: (x: number, y: number) => void) => MinimapView;
 
+export interface GraphMotion {
+    readonly on: boolean;
+    box(id: Id, to: NodeBox): NodeBox;
+    points(id: EdgeId, to: readonly Point[]): readonly Point[];
+    readonly nodes: Iterable<Id>;
+    readonly edges: Iterable<EdgeId>;
+    from(rest: boolean): () => void;
+    scrolled(dx: number, dy: number): void;
+    end(): void;
+    destroy(): void;
+}
+
+export interface GraphMotionContext {
+    readonly root: HTMLElement;
+    scene(): Scene;
+    view(): Rect;
+    zoom(): number;
+    readonly nodes: ReadonlyMap<Id, {
+        readonly el: HTMLElement;
+    }>;
+    readonly edges: ReadonlyMap<EdgeId, SVGPathElement>;
+    near(): readonly Id[];
+    boxOf(id: Id): NodeBox;
+    pointsOf(id: EdgeId): readonly Point[];
+    draw(): void;
+}
+
 export interface GraphOptions<R> {
     readonly store: Store<R>;
     readonly fields: GraphFields<R>;
     readonly node: NodeFactory<R>;
-    readonly nodeSize?: Size;
+    readonly nodeSize?: NodeSize;
+    readonly maxNodeSize?: Partial<Size>;
     readonly label?: string;
     readonly fit?: boolean;
     readonly readOnly?: ReadOnly<R>;
     readonly locale?: string;
-    readonly messages?: Partial<GraphMessages & GraphEditMessages>;
+    readonly messages?: Partial<GraphMessages & GraphEditMessages & GraphSnapMessages & GraphToolbarMessages & GraphInsertMessages & GraphLayoutMessages>;
     readonly icons?: IconMap;
     readonly kinds?: readonly string[];
     readonly marks?: GraphMarks;
@@ -210,7 +270,7 @@ export interface GraphOptions<R> {
     readonly nodeEditor?: NodeEditorFactory<R>;
     readonly palette?: readonly PaletteEntry<R>[];
     readonly container?: (id: Id) => 'group' | 'lane' | undefined;
-    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+    readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout | Promise<GraphLayout>;
     readonly edgeLabel?: (edge: GraphEdge) => string | undefined;
     readonly selection?: readonly Id[];
     readonly boxSelection?: boolean;
@@ -227,6 +287,10 @@ export interface GraphOptions<R> {
     readonly canRemove?: (removal: NodeRemoval<R>) => boolean;
     readonly clipboard?: GraphClipboard<R>;
     readonly reconnect?: GraphReconnect<R>;
+    readonly snap?: GraphSnap<R>;
+    readonly nodeToolbar?: GraphToolbar<R>;
+    readonly insert?: GraphInsert<R>;
+    readonly animation?: GraphAnimation;
     readonly canConnect?: (edge: GraphConnectQuery<R>) => boolean;
     readonly view?: GraphView;
     readonly onViewChange?: (view: GraphView) => void;
@@ -240,6 +304,7 @@ export interface GraphPart {
     key(e: KeyboardEvent, at: Element): boolean;
     edge?(el: HTMLElement, ends: readonly Point[]): void;
     press?(e: PointerEvent): boolean;
+    place?(): void;
     destroy?(): void;
 }
 
@@ -264,6 +329,8 @@ export interface GraphPartContext<R> {
         readonly node: Id;
     } | {
         readonly edge: EdgeId;
+        readonly from: Id;
+        readonly dir: 'out' | 'in';
     } | null;
     edgeName(id: EdgeId): string;
     moveEnd(at: {
@@ -275,7 +342,33 @@ export interface GraphPartContext<R> {
     }, pointer?: number): void;
     focusEdge(id: EdgeId, from: Id, dir: 'out' | 'in'): void;
     focusNode(id: Id): void;
+    canStart(kind: 'connect' | 'move' | 'parent', id: Id): boolean;
+    start(kind: 'connect' | 'move' | 'parent', id: Id): void;
+    gesture(): {
+        readonly id: Id;
+        readonly kind: GraphPressKind;
+        readonly tap: boolean;
+    } | null;
+    cancel(): void;
+    adding(on?: boolean): boolean;
+    movable(id: Id): boolean;
+    view(): Rect;
+    zoom(): number;
+    at(client: Point): Point;
+    nodeSize(): Size;
+    label(id: EdgeId): (Point & {
+        readonly half: number;
+    }) | undefined;
+    readonly stage: HTMLElement;
+    readonly side: 'left' | 'right';
+    choose(title: string, choices: readonly (readonly [
+        text: string,
+        run: () => void
+    ])[], back: Id | undefined | (() => void), more?: HTMLElement): void;
     readonly remove: ((ids: readonly Id[]) => void) | undefined;
+    readonly removal: ReturnType<GraphRemoval<R>> | undefined;
+    readonly clipboard: ReturnType<GraphClipboard<R>> | undefined;
+    readonly snap: ReturnType<GraphSnap<R>> | undefined;
 }
 
 export interface GraphPorts<R> {
@@ -284,6 +377,8 @@ export interface GraphPorts<R> {
     readonly path: typeof portPath;
     readonly view: (root: HTMLElement) => PortView;
 }
+
+export type GraphPressKind = 'connect' | 'parent' | 'end' | 'move' | 'resize';
 
 export interface GraphRead {
     readonly nodes: readonly Id[];
@@ -307,12 +402,68 @@ export type GraphRefusal = {
 
 export type GraphRemoval<R> = (graph: GraphPartContext<R>) => GraphPart & {
     remove(ids: readonly Id[]): void;
+    can(ids: readonly Id[]): boolean;
 };
 
 export type GraphResizeHandles = (root: HTMLElement) => ResizeView;
 
 export interface GraphSceneOptions<R = unknown> extends SceneOptions {
     readonly node?: (id: Id, record: R, box: NodeBox) => readonly SceneItem[];
+}
+
+export type GraphSideName = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+
+export type GraphSnap<R> = (graph: GraphPartContext<R>) => GraphPart & {
+    drag(id: Id, moving: ReadonlyMap<Id, NodeBox>, b: NodeBox): NodeBox;
+    step(id: Id, moving: ReadonlyMap<Id, NodeBox>, b: NodeBox, dx: number, dy: number, step: number): NodeBox;
+    lined(): string;
+    clear(): void;
+    align(ids: readonly Id[], to: GraphAlign): void;
+    distribute(ids: readonly Id[], axis: 'x' | 'y'): void;
+    readonly title: string;
+    ask(ids: readonly Id[], back: Id | undefined): void;
+    able(ids: readonly Id[]): readonly Id[];
+};
+
+export interface GraphSnapMessages {
+    readonly snapHelp: string;
+    lined(side: GraphSideName, node: string): string;
+    readonly align: string;
+    alignTo(side: GraphSideName): string;
+    distribute(axis: 'x' | 'y'): string;
+    aligned(nodes: string, side: GraphSideName): string;
+    distributed(nodes: string, axis: 'x' | 'y'): string;
+    readonly alignFew: string;
+}
+
+export interface GraphSnapOptions {
+    readonly guides?: boolean;
+    readonly grid?: number;
+    readonly distance?: number;
+}
+
+export type GraphToolbar<R> = (graph: GraphPartContext<R>) => GraphPart;
+
+export interface GraphToolbarAction {
+    readonly id: string;
+    readonly label: string;
+    readonly pressed?: boolean;
+    run(ids: readonly Id[]): void;
+}
+
+export interface GraphToolbarMessages {
+    readonly nodeToolbarHelp: string;
+    nodeToolbar(node: string): string;
+    readonly connectNode: string;
+    readonly moveNode: string;
+    readonly parentNode: string;
+    readonly duplicateNode: string;
+    readonly selectMore: string;
+    pressTarget(kind: GraphPressKind): string;
+}
+
+export interface GraphToolbarOptions<R> {
+    actions?(own: readonly GraphToolbarAction[], records: readonly R[]): readonly GraphToolbarAction[];
 }
 
 export interface GraphView {
@@ -398,6 +549,11 @@ export interface NodeResize<R> {
     readonly size: Size;
 }
 
+export interface NodeSize {
+    readonly width: number | 'auto';
+    readonly height: number | 'auto';
+}
+
 export interface NodeText {
     readonly name: string;
     readonly values?: string;
@@ -405,6 +561,7 @@ export interface NodeText {
 
 export interface NodeView<R> {
     update(record: R, index: number): void;
+    flush?(): void;
     destroy(): void;
 }
 
@@ -425,7 +582,10 @@ export type PertFields<R> = TaskFieldMap<R> & {
 };
 
 export interface PertGraph<R> {
-    readonly options: Omit<GraphOptions<R>, 'node'>;
+    readonly options: Omit<GraphOptions<R>, 'node' | 'nodeSize' | 'layout'> & {
+        readonly nodeSize?: Size;
+        readonly layout?: (graph: LayoutGraph, previous: GraphLayout | null) => GraphLayout;
+    };
     readonly node: NodeFactory<R>;
     values(id: Id): PertNode | undefined;
     text(id: Id): PertText | undefined;
@@ -552,9 +712,13 @@ export declare function attachPorts(graph: LayoutGraph, layout: GraphLayout): Gr
 
 export declare function createGraph<R>(container: HTMLElement, options: GraphOptions<R>): Graph<R>;
 
+export declare const graphAnimation: () => GraphAnimation;
+
 export declare const graphClipboard: <R>({ copy }: GraphClipboardOptions<R>) => GraphClipboard<R>;
 
 export declare const graphHistory: <R>(graph: GraphPartContext<R>) => ReturnType<GraphHistory<R>>;
+
+export declare const graphInsert: <R>(graph: GraphPartContext<R>) => GraphPart;
 
 export declare const graphMinimap: GraphMinimap;
 
@@ -567,6 +731,10 @@ export declare const graphRemoval: <R>(graph: GraphPartContext<R>) => ReturnType
 export declare const graphResizeHandles: GraphResizeHandles;
 
 export declare function graphScene<R>(graph: Graph<R>, options: GraphSceneOptions<R>): Scene;
+
+export declare const graphSnap: ({ guides, grid, distance }?: GraphSnapOptions) => <R>(graph: GraphPartContext<R>) => ReturnType<GraphSnap<R>>;
+
+export declare const graphToolbar: <R>({ actions }?: GraphToolbarOptions<R>) => GraphToolbar<R>;
 
 export declare function layered(graph: LayoutGraph, options?: LayeredOptions): GraphLayout;
 

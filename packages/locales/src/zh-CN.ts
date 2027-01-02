@@ -847,6 +847,17 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '关键' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: '请点按要连接到的节点',
+  parent: '请点按新的父节点，点按空白处则没有父节点',
+  end: '请点按此端要连接的节点',
+  move: '请点按节点要移到的位置',
+  resize: '请点按此边要移到的位置',
+} as const;
+/** The sides nodes line up at. */
+const SIDE = { left: '左边缘', center: '水平中心', right: '右边缘', top: '上边缘', middle: '垂直中心', bottom: '下边缘' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `，${edges} 个链接` : '');
 const graph: LanguagePack['graph'] = {
@@ -906,6 +917,30 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: '在链接上，按 S 键移动起点，按 T 键移动终点：按方向键选择节点，按 Enter 键保存，按 Escape 键取消。',
   reconnecting: (edge, end) => `正在移动${end === 'source' ? '起点' : '终点'}：${edge}`,
   cannotConnect: (edge) => `无法连接：${edge}`,
+  snapHelp: '移动节点时，按 Alt 键加方向键每次移动一个像素。按 A 键对齐或均匀分布所选节点。',
+  lined: (side, node) => `${SIDE[side]}与 ${node} 对齐`,
+  align: '对齐节点',
+  alignTo: (side) => `按${SIDE[side]}对齐`,
+  distribute: (axis) => `${axis === 'x' ? '水平' : '垂直'}均匀分布`,
+  aligned: (nodes, side) => `已按${SIDE[side]}对齐：${nodes}`,
+  distributed: (nodes, axis) => `已${axis === 'x' ? '水平' : '垂直'}均匀分布：${nodes}`,
+  alignFew: '请选择两个或更多可移动的节点',
+  nodeToolbarHelp: '在所选节点上按 Tab 键转到其操作。选择“连接”或“移动”后，点按目标或按 Enter 键完成，按 Escape 键取消。',
+  nodeToolbar: (node) => `${node} 的操作`,
+  connectNode: '连接',
+  moveNode: '移动',
+  parentNode: '更改父节点',
+  duplicateNode: '复制一份',
+  selectMore: '选择更多',
+  pressTarget: (kind) => PRESS[kind],
+  insertHelp: '在连接上按 N 键可在其中插入节点。',
+  insertNode: (edge) => `在 ${edge} 中插入节点`,
+  insertKind: '到下一个节点的连接类型',
+  inserted: (node, source, target) => `已在 ${source} 和 ${target} 之间插入 ${node}`,
+  arranging: '正在排列关系图…',
+  arranged: '关系图已排列完成',
+  arrangeFailed: (error) => `无法排列关系图：${reason(error)}`,
+  retry: '重试',
 };
 
 const pert: LanguagePack['pert'] = {
@@ -1010,6 +1045,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}，下跌`,
     describe: (series, count, first, last, low, high) => described(series, count, `${count} 根蜡烛线，首个开始 ${first}，末个结束 ${last}，最低 ${low}，最高 ${high}`),
   },
+  drill: {
+    path: '层级',
+    name: (plot, labels) => [plot, ...labels].join('，'),
+    opened: (label, level) => `${label}，第 ${level} 层`,
+    opens: (point) => `${point}。按 Enter 键打开下一层`,
+    failed: (label, error) => `无法加载“${label}”：${reason(error)}`,
+    retry: '重试',
+  },
   errorBars: {
     value: '值',
     low: '下限',
@@ -1029,6 +1072,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}：${cells} 个单元格，${count === 0 ? '无值' : `${count} 个有值，最低 ${low}，最高 ${high}`}`,
     cell: (x, y) => `${y}，${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)} 的 ${bins} 个区间中共 ${all} 个值，最多的区间为 ${range(most.from, most.to)}：${most.count}`),
+    range: (from, to) => `${from} 至不足 ${to}`,
+    bin: '范围',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `${count} 个扇区，总计 ${total}，最大扇区 ${largest}，占 ${share}`), share: '占比' },
@@ -1057,6 +1105,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '颜色值',
     point: (series, parts) => `${series}：${parts.map(([head, value]) => `${head} ${value}`).join('，')}`,
   },
+  overview: { zoomIn: '放大', zoomOut: '缩小' },
   toolbar: { toolbar: (name) => `“${name}”工具` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}：${leaves} 个末级项，总计 ${total}，最大项 ${largest}`, trail: (names) => names.join(' / '), path: '路径' },
   waterfall: {
@@ -1246,6 +1295,25 @@ export const zhCN: LanguagePack = {
   stepper: { completed: '已完成', invalid: '错误', optional: '可选', loading, previous, next },
   tag: { remove },
   tagsInput: { tags: '标签', remove, clear: '全部清除', added: (tag) => `已添加“${tag}”`, removed, duplicate: (tag) => `“${tag}”已存在`, full: (max) => `最多 ${max} 个`, refused: (tag) => `不允许使用“${tag}”` },
+  tileLayout: {
+    move: (label) => `移动“${label}”`,
+    hint: '按 Enter 键拿起，按方向键移动，按住 Shift 键并按方向键调整大小，按 Enter 键放下，按 Escape 键取消。',
+    arrange: (label) => `排列“${label}”`,
+    moveLeft: '左移',
+    moveRight: '右移',
+    moveUp: '上移',
+    moveDown: '下移',
+    wider: '加宽',
+    narrower: '收窄',
+    taller: '加高',
+    shorter: '降低',
+    lifted: (label, { row, column, columns }) => `已拿起“${label}”，第 ${row} 行，第 ${column} 列，共 ${columns} 列`,
+    moved: (label, { row, column, columns }) => `${label}，第 ${row} 行，第 ${column} 列，共 ${columns} 列`,
+    resized: (label, { width, height }) => `${label}，宽 ${width} 列，高 ${height} 行`,
+    dropped: (label, { row, column, columns }) => `已放下“${label}”，第 ${row} 行，第 ${column} 列，共 ${columns} 列`,
+    canceled: (label) => `“${label}”已回到原位`,
+    blocked: (label) => `“${label}”无法再调整`,
+  },
   timePicker: { ...shared, ...unzoned, pickTime: (label) => `选择${label}`, time: '时间', unavailable: unavailable('时间') },
   toast: { region: '通知', close, pending: '仍在处理' },
   tour: { previous, next, done: '完成', close, progress: (step, count) => `${step} / ${count}` },

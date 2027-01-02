@@ -60,6 +60,8 @@ export { maskText, unmaskText } from './masked-input.ts';
 export type { MaskedInputProps } from './masked-input.ts';
 export type { MentionEvents, MentionMessages, MentionProps } from './mention.ts';
 export type { SortableItem, SortableListMessages, SortableListProps } from './sortable-list.ts';
+export type { TileLayoutMessages, TileLayoutProps, TileSpot } from './tile-layout.ts';
+export type { TileItem, TilePlace } from './tile-places.ts';
 export type { TreeSelectMessages, TreeSelectProps } from './tree-select.ts';
 export type { TourMessages, TourProps, TourStep } from './tour.ts';
 export type { ContentsItem, TableOfContentsProps } from './table-of-contents.ts';

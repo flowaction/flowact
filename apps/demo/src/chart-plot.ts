@@ -19,6 +19,7 @@ const demo: PlotDemo = {
   radius: () => plot.setAxes({ radius: next.radius }),
   tooltipItem: () => plot.setTooltipItem(next.tooltipItem),
   cursor: () => plot.update({ cursor: next.cursor }),
+  drilled: () => plot.setDrill(next.drilled),
   loading: () => plot.setLoading(true),
   hidden: () => plot.setHidden(next.hidden),
   zoomed: () => plot.setZoom(next.zoomed),

@@ -14,6 +14,9 @@ import { axisKey, scaleOf, type AxisModel } from './axes.ts';
 import { mirrorBox, numericScale, type AxisScale, type Dir } from './draw.ts';
 import type { Drawn, PlotAxes, Prepared } from './layout.ts';
 import type { PlotMessages } from './messages.ts';
+import type { OverviewControl, OverviewPlug, OverviewStrip, PlotOverview } from './overview.ts';
+import type { PlotPartMessages } from './part-messages.ts';
+import type { IconMap } from '../icons.ts';
 import { bandScale, pointScale, scaleSpace, type Range } from './scale.ts';
 
 /**
@@ -34,8 +37,8 @@ export interface PlotAxisZoom {
    * end. A value not above 0 is the default.
    */
   readonly min?: number;
-  /** Shows a zoom slider under an x axis. Default true. */
-  readonly slider?: boolean;
+  /** Shows a zoom slider under an x axis: `true`, or `plotOverview()` for one with the whole plot drawn small in it. Default true. */
+  readonly slider?: boolean | PlotOverview;
   /**
    * `discard` leaves the rows outside the view out of the other axes' domains, the table, and the keyboard path. A row's
    * place is its category, its `field` number, or its time on the axis; an axis without one keeps every row. Default `keep`.
@@ -142,7 +145,7 @@ export function zoomAxes(p: Prepared, base: Prepared, area: Box, views: Readonly
     const fallback = categorical ? 1 : whole.type === 'time' ? HOUR : (s1 - s0) / 100;
     const asked = given.min !== undefined && given.min > 0 && numericScale(whole) && whole.type !== 'linear' ? space.to(extent.from + given.min) - s0 : given.min;
     const min = Math.max(whole.type === 'point' ? 2 : 0, asked !== undefined && asked > 0 ? asked : fallback);
-    const z = zoom ? { min, slider: given.slider ?? true, filter: given.filter ?? 'keep' } : undefined;
+    const z = zoom ? { min, slider: given.slider !== false, filter: given.filter ?? 'keep' } : undefined;
     const want = z && views?.get(key);
     const draft: ZoomAxis = { key, id: a.info.id, dir: a.dir, zoom: z, brush, categorical, extent, view: null, scale: whole, at: () => 0, px: () => 0, cell: (v) => ({ from: v, to: v }), ends: () => ['', ''], space, grid };
     // A view inside the extent and at least `min` wide stays as given; factor 1 moves another one in and widens it to `min`.
@@ -250,6 +253,8 @@ export interface ZoomHost {
   readonly options: {
     readonly onZoomChange?: ((zoom: readonly PlotRange[]) => void) | undefined;
     readonly onBrush?: ((range: PlotRange | null) => void) | undefined;
+    readonly icons?: IconMap | undefined;
+    readonly partMessages?: PlotPartMessages | undefined;
   };
   drawn(): Drawn | undefined;
   /** The views asked for: the `zoom` option, `setZoom`, or the reader's last change. */
@@ -263,6 +268,8 @@ export interface ZoomControl {
   views(p: Prepared): ReadonlyMap<string, Span>;
   /** After a draw `width` px wide: places the sliders and the selection. */
   place(width: number): void;
+  /** The overview strips, top to bottom, as an output draws them. */
+  strips(): readonly OverviewStrip[];
   /** Runs `+` (`=`), `-`, `0`, and Escape on the focused plot; true when it took the key. */
   key(e: KeyboardEvent): boolean;
   /**
@@ -278,13 +285,18 @@ type Drag =
   | { readonly kind: 'slide'; readonly axis: ZoomAxis; readonly slider: Slider; readonly x: number }
   | { readonly kind: 'from' | 'to'; readonly axis: ZoomAxis; readonly slider: Slider };
 
+/** The overview in the axis's `zoom.slider`. */
+const overOf = ({ option: { zoom } }: AxisModel): OverviewPlug | undefined => (typeof zoom === 'object' && typeof zoom.slider === 'object' ? (zoom.slider as unknown as OverviewPlug) : undefined);
+
 /** The zoom and brush state of a plot and the controls that change it. */
 export function zoomControl(h: ZoomHost): ZoomControl {
   const { doc, svg, rtl, msgs, options } = h;
   let brushed: { readonly key: string; readonly range: Span } | null = null;
   /** The value a run of Shift moves started from. */
   let anchor: number | null = null;
-  const sliders = new Map<string, Slider>();
+  const sliders = new Map<string, Slider & { readonly over: OverviewControl | undefined }>();
+  /** The plot the last draw was of, unzoomed. */
+  let whole: Prepared;
   const brushEl = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
   const paint = { class: 'fs-plot-brush', fill: 'var(--fs-chart-brush,var(--fs-primary,#257de0))', 'fill-opacity': '0.2', stroke: 'var(--fs-chart-brush,var(--fs-primary,#257de0))', 'pointer-events': 'none' };
   for (const [k, v] of Object.entries(paint)) brushEl.setAttribute(k, v);
@@ -406,8 +418,9 @@ export function zoomControl(h: ZoomHost): ZoomControl {
       })));
   };
 
+  const say = (a: ZoomAxis | undefined): void => a && sayIn(h.live, msgs.shown(...a.ends(a.view ?? a.extent)));
   /** A slider for the x axis `key`: its window pans with arrow keys and a drag, its grips move one edge. */
-  const slider = (key: string, label: string | undefined): Slider => {
+  const slider = (key: string, label: string | undefined, plug: OverviewPlug | undefined) => {
     const s = zoomSlider(doc, msgs.zoom(label));
     s.thumb.addEventListener('keydown', (e) => {
       const step = PAN_KEYS[visibleKey(e.key, rtl)];
@@ -427,7 +440,7 @@ export function zoomControl(h: ZoomHost): ZoomControl {
     draggable(s.thumb, begin('slide'));
     draggable(s.grips[0], begin('from'));
     draggable(s.grips[1], begin('to'));
-    return s;
+    return { ...s, over: plug?.mount(h, s, () => find(key), (view) => apply(new Map([[key, view]])) && say(find(key))) };
   };
 
   let pend = { zoom: 0, pan: 0 };
@@ -455,16 +468,18 @@ export function zoomControl(h: ZoomHost): ZoomControl {
 
   return {
     views(p) {
+      whole = p;
       const want = p.axes.filter((a) => a.dir === 'x' && a.option.zoom && (typeof a.option.zoom !== 'object' || a.option.zoom.slider !== false));
-      for (const [key, s] of sliders) if (!want.some((a) => axisKey(a.dir, a.info.id) === key)) {
+      for (const [key, s] of sliders) if (!want.some((a) => axisKey(a.dir, a.info.id) === key && !overOf(a) === !s.over)) {
         s.track.remove();
         sliders.delete(key);
       }
       for (const a of want) {
         const key = axisKey(a.dir, a.info.id);
-        const s = sliders.get(key) ?? slider(key, a.option.label);
+        const s = sliders.get(key) ?? slider(key, a.option.label, overOf(a));
         sliders.set(key, s);
         s.track.hidden = false;
+        s.over?.room(p);
         // Moved only when new: moving the focused window would blur it.
         if (!s.track.isConnected) h.root.insertBefore(s.track, h.live);
       }
@@ -477,8 +492,10 @@ export function zoomControl(h: ZoomHost): ZoomControl {
         const a = find(key);
         placeSlider(s, a?.zoom && area ? drawnSpan(a, a.extent) : undefined, a?.view ? drawnSpan(a, a.view) : null, rtl, (v) => msgs.shown(...a!.ends(valueSpan(a!, v))));
         if (!a || !area) continue;
-        s.track.style.marginLeft = `${rtl ? w - area.x - area.width : area.x}px`;
+        // `area` is before the mirror, so its x is from the inline start in both directions.
+        s.track.style.marginInlineStart = `${area.x}px`;
         s.track.style.width = `${area.width}px`;
+        s.over?.draw(whole, a, w, area);
       }
       placeBrush(w);
       const brushing = axes().some((a) => a.brush);
@@ -493,6 +510,7 @@ export function zoomControl(h: ZoomHost): ZoomControl {
         watchPinch(svg.parentElement!, pinch);
       }
     },
+    strips: () => [...sliders.values()].flatMap(({ over }) => over?.strip() ?? []),
     key(e) {
       if (e.key === 'Escape' && brushed) {
         e.preventDefault();
@@ -505,8 +523,7 @@ export function zoomControl(h: ZoomHost): ZoomControl {
       if (factor === undefined || list.length === 0) return false;
       e.preventDefault();
       apply(new Map(list.map((a) => [a.key, factor === 0 ? null : zoomed(a, factor)])));
-      const a = find(list[0]!.key);
-      if (a) sayIn(h.live, msgs.shown(...a.ends(a.view ?? a.extent)));
+      say(find(list[0]!.key));
       return true;
     },
     moved(shift, from, to, said) {

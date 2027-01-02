@@ -849,6 +849,17 @@ const workCalendar: LanguagePack['workCalendar'] = {
 /** The one mark a view of the kit sets itself. Any other, and every kind, is the app's own text. */
 const mark = (name: string): string => (name === 'critical' ? '주공정' : name);
 
+/** What the graph waits for a press on. */
+const PRESS = {
+  connect: '연결할 노드를 누르세요',
+  parent: '새 상위 노드를 누르세요. 빈 곳을 누르면 상위 노드가 없어집니다',
+  end: '이 끝을 연결할 노드를 누르세요',
+  move: '노드를 놓을 곳을 누르세요',
+  resize: '이 변을 옮길 곳을 누르세요',
+} as const;
+/** The sides nodes line up at. */
+const SIDE = { left: '왼쪽', center: '가로 가운데', right: '오른쪽', top: '위쪽', middle: '세로 가운데', bottom: '아래쪽' } as const;
+
 /** The edges that went along with the nodes of an edit. */
 const links = (edges: number): string => (edges ? `, 연결 ${edges}개` : '');
 const graph: LanguagePack['graph'] = {
@@ -908,6 +919,30 @@ const graph: LanguagePack['graph'] = {
   reconnectHelp: '연결에서 S로 시작점, T로 끝점 이동: 화살표 키로 노드 선택, Enter로 저장, Escape로 취소.',
   reconnecting: (edge, end) => `${end === 'source' ? '시작점' : '끝점'} 이동 중: ${edge}`,
   cannotConnect: (edge) => `연결할 수 없음: ${edge}`,
+  snapHelp: '노드를 이동하는 동안 Alt와 화살표 키로 1픽셀씩 이동. A로 선택한 노드를 맞추거나 같은 간격으로 배치.',
+  lined: (side, node) => `${SIDE[side]} 맞춤 위치: ${node}`,
+  align: '노드 맞춤',
+  alignTo: (side) => `${SIDE[side]} 맞춤`,
+  distribute: (axis) => `${axis === 'x' ? '가로' : '세로'} 간격을 같게`,
+  aligned: (nodes, side) => `${SIDE[side]} 맞춤됨: ${nodes}`,
+  distributed: (nodes, axis) => `${axis === 'x' ? '가로' : '세로'} 간격을 같게 배치됨: ${nodes}`,
+  alignFew: '이동할 수 있는 노드를 두 개 이상 선택하세요',
+  nodeToolbarHelp: '선택한 노드에서 Tab으로 작업 버튼으로 이동. 연결 또는 이동을 고른 뒤 대상을 누르거나 Enter로 완료, Escape로 취소.',
+  nodeToolbar: (node) => `${node} 작업`,
+  connectNode: '연결',
+  moveNode: '이동',
+  parentNode: '상위 노드 변경',
+  duplicateNode: '복제',
+  selectMore: '더 선택',
+  pressTarget: (kind) => PRESS[kind],
+  insertHelp: '연결에서 N으로 그 사이에 노드 추가.',
+  insertNode: (edge) => `${edge} 사이에 노드 추가`,
+  insertKind: '다음 노드로 가는 연결의 종류',
+  inserted: (node, source, target) => `추가됨: ${node} (${source}, ${target} 사이)`,
+  arranging: '그래프 배치 중…',
+  arranged: '그래프 배치 완료',
+  arrangeFailed: (error) => `그래프를 배치할 수 없음: ${reason(error)}`,
+  retry: '다시 시도',
 };
 
 const pert: LanguagePack['pert'] = {
@@ -1012,6 +1047,14 @@ const plotParts: LanguagePack['plotParts'] = {
     fall: (series) => `${series}, 하락`,
     describe: (series, count, first, last, low, high) => described(series, count, `캔들 ${count}개, 첫 시작 ${first}, 마지막 종료 ${last}, 최소 ${low}, 최대 ${high}`),
   },
+  drill: {
+    path: '단계',
+    name: (plot, labels) => [plot, ...labels].join(', '),
+    opened: (label, level) => `${label}, ${level}단계`,
+    opens: (point) => `${point}. Enter를 누르면 다음 단계가 열립니다`,
+    failed: (label, error) => `${label}: 불러오지 못했습니다. ${reason(error)}`,
+    retry: '다시 시도',
+  },
   errorBars: {
     value: '값',
     low: '하한',
@@ -1031,6 +1074,11 @@ const plotParts: LanguagePack['plotParts'] = {
     ...steps,
     describe: (series, cells, count, low, high) => `${series}: 셀 ${cells}개, ${count === 0 ? '값 없음' : `값 있는 셀 ${count}개, 최소 ${low}, 최대 ${high}`}`,
     cell: (x, y) => `${y}, ${x}`,
+  },
+  histogram: {
+    describe: (series, all, bins, from, to, most) => described(series, all, `${range(from, to)} 구간 ${bins}개에 값 ${all}개, 가장 많은 구간 ${range(most.from, most.to)}: ${most.count}`),
+    range: (from, to) => `${from} 이상 ${to} 미만`,
+    bin: '범위',
   },
   line: { describe: describeLine },
   pie: { describe: (series, count, total, largest, share) => described(series, count, `조각 ${count}개, 합계 ${total}, 가장 큰 조각 ${largest} ${share}`), share: '비율' },
@@ -1059,6 +1107,7 @@ const plotParts: LanguagePack['plotParts'] = {
     color: '색상 값',
     point: (series, parts) => `${series}: ${parts.map(([head, value]) => `${head} ${value}`).join(', ')}`,
   },
+  overview: { zoomIn: '확대', zoomOut: '축소' },
   toolbar: { toolbar: (name) => `${name} 도구` },
   treemap: { ...steps, describe: (series, leaves, total, largest) => `${series}: 최하위 항목 ${leaves}개, 합계 ${total}, 가장 큰 항목 ${largest}`, trail: (names) => names.join(' / '), path: '경로' },
   waterfall: {
@@ -1248,6 +1297,25 @@ export const ko: LanguagePack = {
   stepper: { completed: '완료', invalid: '오류', optional: '선택 사항', loading, previous, next },
   tag: { remove },
   tagsInput: { tags: '태그', remove, clear: '모두 지우기', added: (tag) => `${tag} 추가됨`, removed, duplicate: (tag) => `${tag}: 이미 있음`, full: (max) => `최대 ${max}개`, refused: (tag) => `${tag}: 허용되지 않음` },
+  tileLayout: {
+    move: (label) => `${label} 이동`,
+    hint: 'Enter로 잡기, 화살표 키로 이동, Shift+화살표 키로 크기 조절, Enter로 놓기, Escape로 취소.',
+    arrange: (label) => `${label} 배치`,
+    moveLeft: '왼쪽으로 이동',
+    moveRight: '오른쪽으로 이동',
+    moveUp: '위로 이동',
+    moveDown: '아래로 이동',
+    wider: '넓게',
+    narrower: '좁게',
+    taller: '높게',
+    shorter: '낮게',
+    lifted: (label, { row, column, columns }) => `${label} 잡음, ${row}행, ${columns}열 중 ${column}열`,
+    moved: (label, { row, column, columns }) => `${label}, ${row}행, ${columns}열 중 ${column}열`,
+    resized: (label, { width, height }) => `${label}, 너비 ${width}열, 높이 ${height}행`,
+    dropped: (label, { row, column, columns }) => `${label} 놓음, ${row}행, ${columns}열 중 ${column}열`,
+    canceled: (label) => `${topic(label)} 원래 위치로 돌아감`,
+    blocked: (label) => `${topic(label)} 더 이상 바꿀 수 없음`,
+  },
   timePicker: { ...shared, ...unzoned, pickTime: (label) => `${label} 선택`, time: '시각', unavailable: `${UNAVAILABLE} 시각` },
   toast: { region: '알림', close, pending: '아직 처리 중' },
   tour: { previous, next, done: '완료', close, progress: (step, count) => `${step} / ${count}` },

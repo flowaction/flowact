@@ -156,7 +156,9 @@ export function stateScene(state: PlotState, options: PlotSceneOptions): Scene {
   const top = ly;
   const dx = rtl ? W - width : 0;
   const X = (x: number): number => dx + at2(x);
-  const Y = (y: number): number => top + at2(y);
+  /** Where the image's top is: the strips under it go on from its bottom. */
+  let dy = top;
+  const Y = (y: number): number => dy + at2(y);
   const d = (path: PathData): string => {
     let n = 0;
     return path.map((v) => (typeof v === 'string' ? ((n = 0), v) : at2(n++ % 2 === 0 ? X(v) : Y(v)))).join(' ');
@@ -202,7 +204,13 @@ export function stateScene(state: PlotState, options: PlotSceneOptions): Scene {
     }
   };
   const figure = drawn ? drawn.marks.flatMap(items) : [];
-  const figureBottom = top + height;
+  let figureBottom = top + height;
+  // The overview strips, under the image as on screen. They repeat what it shows, so a reader skips them.
+  const strips = (drawn && !drawn.empty ? (state.strips?.() ?? []) : []).map((s): SceneItem => {
+    dy = figureBottom + PAD_PX - s.y;
+    figureBottom += PAD_PX + s.height;
+    return { kind: 'group', role: 'artifact', items: s.marks.flatMap(items) };
+  });
 
   // Each table under the figure, as the screen's data tables: a caption, the head, then a row per point.
   let y = figureBottom;
@@ -249,6 +257,7 @@ export function stateScene(state: PlotState, options: PlotSceneOptions): Scene {
     items: [
       ...(legend.length > 0 ? [{ kind: 'group', role: 'paragraph', items: legend } as const] : []),
       { kind: 'group', role: 'figure', name: state.summary, items: figure },
+      ...strips,
       ...after,
     ],
     bands: { rows: [...(top > 0 ? [top] : []), figureBottom, ...rowBottoms], columns: [...columnEdges].filter((x) => x > 0 && x < W).sort((a, b) => a - b) },

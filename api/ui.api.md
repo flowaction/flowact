@@ -1782,6 +1782,62 @@ export interface TextareaProps extends TextProps {
     resize?: 'none' | 'vertical';
 }
 
+export interface TileItem {
+    readonly id: string;
+    readonly label: string;
+    readonly fixed?: boolean;
+    readonly minWidth?: number;
+    readonly minHeight?: number;
+}
+
+export interface TileLayoutMessages {
+    move: (label: string) => string;
+    hint: string;
+    arrange: (label: string) => string;
+    moveLeft: string;
+    moveRight: string;
+    moveUp: string;
+    moveDown: string;
+    wider: string;
+    narrower: string;
+    taller: string;
+    shorter: string;
+    lifted: (label: string, at: TileSpot) => string;
+    moved: (label: string, at: TileSpot) => string;
+    resized: (label: string, at: TileSpot) => string;
+    dropped: (label: string, at: TileSpot) => string;
+    canceled: (label: string) => string;
+    blocked: (label: string) => string;
+}
+
+export interface TileLayoutProps<T extends TileItem = TileItem> {
+    items: readonly T[];
+    label: string;
+    layout?: readonly TilePlace[];
+    defaultLayout?: readonly TilePlace[];
+    onLayoutChange?: (layout: TilePlace[]) => void;
+    columns?: number;
+    rowHeight?: number;
+    readOnly?: boolean;
+    messages?: Partial<TileLayoutMessages>;
+}
+
+export interface TilePlace {
+    readonly id: string;
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface TileSpot {
+    readonly column: number;
+    readonly row: number;
+    readonly width: number;
+    readonly height: number;
+    readonly columns: number;
+}
+
 export type TimeMessages = Pick<TimeEditorMessages, 'incomplete' | 'emptySegment' | 'clear' | 'pickTime' | 'hours' | 'minutes' | 'dayPeriod' | 'setTime' | 'shortcuts'> & {
     time: string;
     unavailable: string;

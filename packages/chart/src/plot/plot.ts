@@ -11,6 +11,7 @@ import type { PlotAxis } from './axes.ts';
 import type { PlotRenderer, Renderer } from './canvas.ts';
 import type { CursorLink, CursorPlug, PlotCursor } from './cursor.ts';
 import { made, mirrorBox, mirrorPath, type Mark, type PlotMark, type Series } from './draw.ts';
+import type { DrillPlug, DrillStep, PlotDrill } from './drill.ts';
 import type { HighlightPlug, PlotHighlight } from './highlight.ts';
 import { drawPlot, prepare, type Drawn, type PlotAxes, type PlotLayout, type Prepared } from './layout.ts';
 import type { LegendPlug, PlotLegend } from './legend.ts';
@@ -107,6 +108,15 @@ export interface PlotOptions<R> {
    * keyboard cursor, once per gesture. It is found as `onPress` finds it. The app draws the menu at `x` and `y`.
    */
   readonly onMenu?: (menu: MarkMenuInfo<R>) => void;
+  /**
+   * `plotDrill(options)`: a press on a mark, or Enter, opens the level under it, and a path above the plot or Backspace
+   * goes back. A press that opens a level does not go to `onPress`. Default none.
+   */
+  readonly drill?: PlotDrill<R>;
+  /** The path to the level shown under `drill`, such as one `onDrillChange` gave. Default none: the first level, which is the plot's own options. */
+  readonly drilled?: readonly DrillStep[];
+  /** Called with the new path when the reader opens a level or goes back, before a level that loads has come; not by `setDrill`. */
+  readonly onDrillChange?: (path: readonly DrillStep[]) => void;
 }
 
 /** A pressed legend item. */
@@ -120,7 +130,7 @@ export interface PlotLegendClick {
 
 /** The options `update` takes, each optional. A key given as undefined goes back to its default, as if left out at creation. */
 // A new key is its name here and its line in PREPARES; `update` merges it into the state that draw reads.
-export type PlotUpdate<R> = { readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor']?: PlotOptions<R>[K] | undefined };
+export type PlotUpdate<R> = { readonly [K in 'series' | 'dataset' | 'x' | 'y' | 'rotation' | 'radius' | 'loading' | 'hidden' | 'references' | 'animation' | 'highlighted' | 'zoomed' | 'tooltipItem' | 'cursor' | 'drilled']?: PlotOptions<R>[K] | undefined };
 
 export interface Plot<R> {
   /**
@@ -149,6 +159,8 @@ export interface Plot<R> {
   setHighlight(item: PlotItem | null): void;
   /** Shows the tooltip of `item`, or hides it with null, as `tooltipItem` does. An item the plot does not show hides it. */
   setTooltipItem(item: PlotItem | null): void;
+  /** Shows the level at `path`, loaded anew even when it shows now, without calling `onDrillChange`. Without `drill` it does nothing. */
+  setDrill(path: readonly DrillStep[]): void;
   /** The last draw's area and scales, or null before a draw with a size. */
   layout(): PlotLayout | null;
   /** Removes the plot and its table. Calling it again does nothing. */
@@ -177,7 +189,7 @@ const shallow = (a: object, b: object): boolean => {
   });
 };
 /** Whether a change of each `update` key reads the series, rows, and axes again, or only draws. */
-const PREPARES: Readonly<Record<keyof PlotUpdate<unknown>, boolean>> = { series: true, dataset: true, x: true, y: true, rotation: true, radius: true, loading: false, hidden: true, references: true, animation: false, highlighted: false, zoomed: false, tooltipItem: false, cursor: false };
+const PREPARES: Readonly<Record<keyof PlotUpdate<unknown>, boolean>> = { series: true, dataset: true, x: true, y: true, rotation: true, radius: true, loading: false, hidden: true, references: true, animation: false, highlighted: false, zoomed: false, tooltipItem: false, cursor: false, drilled: false };
 const refsOf = (s: { readonly references?: readonly PlotReference[] | undefined }): readonly ReferencePlug[] => (s.references ?? []) as unknown as readonly ReferencePlug[];
 const sameSeries = (a: readonly Series<never>[], b: readonly Series<never>[]): boolean =>
   a.length === b.length && a.every((s, i) => made(s).kind === made(b[i]!).kind && shallow(made(s).options, made(b[i]!).options));
@@ -192,6 +204,8 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   const rtl = doc.defaultView?.getComputedStyle(container).direction === 'rtl';
   const msgs = { ...DEFAULT_PLOT_MESSAGES, ...options.messages };
   const name = options.label ?? msgs.plot;
+  /** The name with the path of a drill down. */
+  const title = (): string => drill?.name() ?? name;
   const number = new Intl.NumberFormat(options.locale);
   let state: PlotUpdate<R> = options;
   const zoomPlug = options.zoom as unknown as ZoomPlug | undefined;
@@ -246,7 +260,8 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   let drawn: Drawn | undefined;
   let size = { width: 0, height: 0 };
   /** Outside the root, whose fixed height would clip it open. */
-  const table = dataTables(doc, icon(container, 'chevron-right', options.icons), msgs.table, () => tablesOf(drawn?.empty === false ? drawn.shown : [], name, msgs));
+  const table = dataTables(doc, icon(container, 'chevron-right', options.icons), msgs.table, () => tables());
+  const tables = () => tablesOf(drawn?.empty === false ? drawn.shown : [], title(), msgs);
   container.append(root, table.details);
 
   const context = doc.createElement('canvas').getContext('2d');
@@ -362,7 +377,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   };
   const pressed = (at: At, e: Event): void => {
     const point = pointOf(at);
-    if (point) options.onPress!({ ...point, event: e });
+    if (point && !drill?.press(point as never)) options.onPress?.({ ...point, event: e });
   };
 
   let last: Drawing = { marks: [], shown: [] };
@@ -402,7 +417,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     const valued = { 'aria-valuenow': now, 'aria-valuemin': min, 'aria-valuemax': max, 'aria-valuetext': meter?.text(0)[0] };
     for (const [k, v] of Object.entries(valued)) if (v === undefined || v === null) svg.removeAttribute(k);
     else svg.setAttribute(k, String(v));
-    svg.setAttribute('aria-label', loading ? msgs.loading(name) : shown.length === 0 ? msgs.empty(name) : msgs.summary(name, shown.map((s) => s.entry.kind.describe(s.entry.state))));
+    svg.setAttribute('aria-label', loading ? msgs.loading(title()) : shown.length === 0 ? msgs.empty(title()) : msgs.summary(title(), shown.map((s) => s.entry.kind.describe(s.entry.state))));
     cursor = cursor && keepAt(cursor, before, shown);
     zoom?.place(size.width);
     placeCursor();
@@ -418,12 +433,13 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   };
 
   svg.addEventListener('keydown', (e) => {
+    if (drill?.key(e)) return;
     // One Escape closes an open tooltip and clears a brush; either takes the key.
     const closed = e.key === 'Escape' && tip?.close();
     const ctrl = e.ctrlKey && (e.key === 'Home' || e.key === 'End');
     if (e.altKey || e.metaKey || (e.ctrlKey && !ctrl) || !drawn || drawn.empty || (!ctrl && zoom?.key(e)) || closed) return void (closed && e.preventDefault());
     // Enter presses the point the cursor is on; nothing else in the plot takes it.
-    if (e.key === 'Enter') return void (cursor && options.onPress && pressed(cursor, e));
+    if (e.key === 'Enter') return void (cursor && pressed(cursor, e));
     const key = ctrl ? `Ctrl+${e.key}` : visibleKey(e.key, rtl);
     const lists = drawn.shown.map((s) => s.points);
     const at = cursor && drawn.shown[cursor.series];
@@ -435,13 +451,14 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     cursor = to;
     placeCursor();
     userHighlight(to);
-    const said = lists[to.series]!.say(to.index);
+    let said = lists[to.series]!.say(to.index);
+    if (drill) said = drill.say(pointOf(to) as never, said);
     sayIn(live, zoom ? zoom.moved(e.shiftKey, from ?? undefined, lists[to.series]!.box(to.index), said) : said);
     tip?.focus(to);
     link?.focus(to);
   });
 
-  if (options.onPress) {
+  if (options.onPress || options.drill) {
     /** The point a press went down on, with where it started: a drag that brushes or pans is not a press on a mark. */
     let from: { readonly x: number; readonly y: number; readonly at: At | null } | null = null;
     // Read at the press, not at the click: a capture the zoom plug takes retargets the click to the svg itself.
@@ -451,12 +468,42 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     });
   }
 
+  const drill = (options.drill as unknown as DrillPlug | undefined)?.mount({
+    ...{ container, root, box, svg, live, name, icons: options.icons, messages: options.partMessages?.drill, loading: msgs.loading, options },
+    state: () => state as never,
+    apply: (change) => apply(change as PlotUpdate<R>),
+    point(is) {
+      cursor = (drawn?.shown ?? []).flatMap(({ points }, series) => Array.from({ length: points.length }, (_, index) => ({ series, index }))).find((at) => is(pointOf(at) as never)) ?? null;
+      placeCursor();
+    },
+    mark(target) {
+      const at = markAt(target);
+      return at && (pointOf(at) as never);
+    },
+  });
+
   const offMenu = options.onMenu && watchMenu<R, Omit<PressInfo<R>, 'event'>>(root, (target, place) => {
     const at = place ? markAt(target) : svg.contains(target) ? cursor : null;
     return at && pointOf(at);
   }, options.onMenu, () => [cursorPath, cursorRect].find((e) => e.isConnected) ?? null);
 
-  draw(true);
+  const apply = (change: PlotUpdate<R>): void => {
+    const keep = change.series !== undefined && sameSeries((state.series ?? []) as readonly Series<never>[], change.series as readonly Series<never>[]);
+    const keys = (Object.keys(change) as (keyof PlotUpdate<R>)[]).filter((k) => !(keep && k === 'series'));
+    if (keys.length === 0) return;
+    const next = { ...state, ...change, ...(keep && { series: state.series }) };
+    if (keys.some((k) => PREPARES[k])) prepared = read(next);
+    state = next;
+    // A highlight or a tooltip item alone needs no new draw list; a zoom alone follows the pointer or a linked plot, so
+    // it does not animate.
+    const drawing = keys.filter((k) => k !== 'highlighted' && k !== 'tooltipItem' && k !== 'cursor');
+    if (drawing.length > 0) draw(drawing.some((k) => k !== 'zoomed'));
+    else if (keys.includes('highlighted')) paintHighlight?.();
+    if (keys.includes('tooltipItem')) tip?.set(next.tooltipItem ?? null);
+    if (keys.includes('cursor')) join();
+  };
+
+  if (!drill?.start()) draw(true);
   join();
   // Only a new size draws again: the observer's first call, at the size just drawn, would cut the first animation short.
   const resize = new ResizeObserver(() => {
@@ -467,21 +514,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   const unTheme = onThemeChange(container, () => draw());
   let destroyed = false;
   const plot: Plot<R> = {
-    update(change) {
-      const keep = change.series !== undefined && sameSeries((state.series ?? []) as readonly Series<never>[], change.series as readonly Series<never>[]);
-      const keys = (Object.keys(change) as (keyof PlotUpdate<R>)[]).filter((k) => !(keep && k === 'series'));
-      if (keys.length === 0) return;
-      const next = { ...state, ...change, ...(keep && { series: state.series }) };
-      if (keys.some((k) => PREPARES[k])) prepared = read(next);
-      state = next;
-      // A highlight or a tooltip item alone needs no new draw list; a zoom alone follows the pointer or a linked plot, so
-      // it does not animate.
-      const drawing = keys.filter((k) => k !== 'highlighted' && k !== 'tooltipItem' && k !== 'cursor');
-      if (drawing.length > 0) draw(drawing.some((k) => k !== 'zoomed'));
-      else if (keys.includes('highlighted')) paintHighlight?.();
-      if (keys.includes('tooltipItem')) tip?.set(next.tooltipItem ?? null);
-      if (keys.includes('cursor')) join();
-    },
+    update: (change) => (drill ? drill.update(change as never) : apply(change)),
     setZoom: (zoomed) => plot.update({ zoomed }),
     setDataset: (dataset) => plot.update({ dataset }),
     setSeries: (series) => plot.update({ series }),
@@ -489,6 +522,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
     setLoading: (loading) => plot.update({ loading }),
     setHidden: (hidden) => plot.update({ hidden }),
     setHighlight: (highlighted) => plot.update({ highlighted }),
+    setDrill: (drilled) => (drill ? drill.update({ drilled }, true) : undefined),
     setTooltipItem: (tooltipItem) => plot.update({ tooltipItem }),
     layout: () => (drawn && size.width > 0 && size.height > 0 ? drawn.layout : null),
     destroy() {
@@ -500,6 +534,7 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
       link?.leave();
       tip?.destroy();
       offMenu?.();
+      drill?.destroy();
       root.remove();
       table.details.remove();
     },
@@ -507,14 +542,15 @@ export function createPlot<R>(container: HTMLElement, options: PlotOptions<R>): 
   PLOT_STATE.set(plot, () => ({
     ...size,
     rtl,
-    name,
+    name: title(),
     summary: svg.getAttribute('aria-label') ?? name,
     locale: number.resolvedOptions().locale,
     root,
     legend: options.legend === false || state.loading ? [] : prepared.legend,
     legendPlug,
     draw: drawAt,
-    tables: () => tablesOf(drawn?.empty === false ? drawn.shown : [], name, msgs),
+    tables,
+    strips: zoom?.strips,
   }));
   return plot;
 }

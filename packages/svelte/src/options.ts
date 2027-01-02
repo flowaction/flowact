@@ -515,6 +515,9 @@ export const PLOT = {
   onTooltipItemChange: 'callback',
   animation: 'setter',
   onPress: 'callback',
+  drill: 'recreate',
+  drilled: 'setter',
+  onDrillChange: 'callback',
   onMenu: 'callback',
 } as const satisfies Table<PlotOptions<unknown>>;
 
@@ -523,6 +526,7 @@ export const GRAPH = {
   fields: 'recreate',
   node: 'initial',
   nodeSize: 'recreate',
+  maxNodeSize: 'recreate',
   label: 'recreate',
   fit: 'recreate',
   readOnly: 'recreate',
@@ -549,6 +553,10 @@ export const GRAPH = {
   canRemove: 'recreate',
   clipboard: 'recreate',
   reconnect: 'recreate',
+  snap: 'recreate',
+  nodeToolbar: 'recreate',
+  insert: 'recreate',
+  animation: 'recreate',
   canConnect: 'recreate',
   selection: 'setter',
   collapsed: 'setter',

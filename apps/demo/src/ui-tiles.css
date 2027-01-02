@@ -1,0 +1,6 @@
+/* Page chrome of the TileLayout pages. */
+.ui-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
+.ui-tiles h2 { margin: 0 0 12px; font-size: 14px; color: var(--fs-muted-fg, #44546f); }
+.ui-tiles p { margin: 0 0 8px; }
+.ui-tiles input { max-width: 100%; box-sizing: border-box; }
+#root { height: auto; }

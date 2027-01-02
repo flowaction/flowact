@@ -307,7 +307,12 @@ const COMPONENTS = [
   // minimap, the resize handles and the ports plug into. Each of the three is its own import and is not in here.
   // +1,059 B: folded nodes as data, and the places where history, removal, the clipboard and moving an end of an edge
   // plug in. Each of the four is its own import and is not in here.
-  ['createGraph', 'graph', 22_569, 42_554],
+  // +1,309 B: nodes as large as their content (`nodeSize` with `'auto'`), measured and laid out before a frame is painted.
+  // +1,174 B: what `snap` and `nodeToolbar` need of a move and a connect: to ask where a node stops, and to wait for a
+  // press in place of a drag. Both are their own import and are not in here.
+  // +1,756 B: what `insert` and `animation` need of the view (76 B and 362 B), both their own import and not in here, and
+  // a `layout` that answers later (1,318 B): the places meanwhile, the busy and failed notices, and Retry.
+  ['createGraph', 'graph', 22_569, 46_793],
   // +153 B: the icon markup builder at the top of this list.
   // +48 B: E17, reading focus from the tree the editor is drawn in, in one shared function in place of the editor's
   // own copy. Every editor carries it.

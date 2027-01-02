@@ -3,7 +3,7 @@
 /**
  * React wrapper over the framework-free plot. The props with a setter that one render changes go to the plot's `update`
  * together, so axes and the series on them change as one; `overlay`, `onHiddenChange`, `onHighlightChange`,
- * `onZoomChange`, `onBrush`, and `onTooltipItemChange` call the latest prop; so do `onLegendClick`, which makes the legend
+ * `onZoomChange`, `onBrush`, `onDrillChange`, and `onTooltipItemChange` call the latest prop; so do `onLegendClick`, which makes the legend
  * items buttons, and `onPress`, which listens for a click, when they were set at creation; a change of any other option
  * recreates the plot. `renderTooltip` renders the tooltip's content through a portal, inside the caller's React tree.
  * Series come from the kind factories of `@flowact/chart`, and a new array of the same kinds with shallowly equal
@@ -51,6 +51,7 @@ export const Plot = /* @__PURE__ */ takesRef(function Plot<R>(asked: PlotProps<R
       onBrush: (range) => latest.current.onBrush?.(range),
       onHighlightChange: (item) => latest.current.onHighlightChange?.(item),
       onTooltipItemChange: (item) => latest.current.onTooltipItemChange?.(item),
+      onDrillChange: (path) => latest.current.onDrillChange?.(path),
       ...(options.onPress && { onPress: (press) => latest.current.onPress?.(press) }),
       ...(options.onMenu && { onMenu: (menu) => latest.current.onMenu?.(menu) }),
       ...(renderTooltip && {

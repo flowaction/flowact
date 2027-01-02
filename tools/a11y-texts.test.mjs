@@ -31,8 +31,8 @@ test('no default text tells a part by its shape, color, size, sound or place alo
 	const all = new Set(sources.filter(({ file }) => /messages\.ts$/.test(file)).flatMap(texts));
 	for (const [name, table] of tables) if (name.startsWith('ui ')) for (const value of Object.values(table)) for (const text of texts({ file: 'x.ts', text: `(${typeof value === 'string' ? JSON.stringify(value) : value})` })) all.add(text);
 	assert.ok(all.size > 700, `${all.size} texts were read`);
-	// Read one by one: arrow keys, the far end of a scale, a value against its target, a place given in pixels, and actions and values that a direction or a color is the name of.
-	const KNOWN = /(left and right|up and down) arrows|at or above target$|^ from the top$|Left and Right move it|from the top lane|(row|and) above|(above the max|below the min)imum|^Below |left (out|as it is)|^(Move |Pin to )?(left|right)$|^(Pick a |Choose a )?color( mode| value| from the screen)?$/gi;
+	// Read one by one: arrow keys, the far end of a scale, a value against its target, a place given in pixels, the sides nodes are lined up at, and actions and values that a direction or a color is the name of.
+	const KNOWN = /(left and right|up and down) arrows|at or above target$|^ from the top$|Left and Right move it|from the top lane|(row|and) above|(above the max|below the min)imum|^Below |left (out|as it is)|^(Move |Pin to )?(left|right)$|^(left|right|top|bottom)( edges?)?$|^(Pick a |Choose a )?color( mode| value| from the screen)?$/gi;
 	const SENSES = /\b(left|right|above|below|beside|top|bottom|upper|lower|corner|round|square|circle|triangle|icon|red|green|blue|yellow|orange|gray|grey|colou?r(?:ed)?|bold|big|small|sound|beep|hear)\b/i;
 	assert.deepEqual([...all].filter((text) => SENSES.test(text.replace(KNOWN, ''))).sort(), []);
 });
