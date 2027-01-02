@@ -44,7 +44,7 @@ export const columns: ColumnDef<Task>[] = [{ id: 'name', header: 'Task', value: 
 
 ## Draw it in an element with a height
 
-A schedule view fills the element around it. If that element has no height, the view has none, and nothing shows.
+A schedule view fills the element around it. If that element has no height, the view has none, and nothing shows. `Chart` and `Plot` are the exception: they have a height of their own, and a box of a fixed height cuts off the data table below them. Set `--fs-chart-height` to change it.
 
 React:
 

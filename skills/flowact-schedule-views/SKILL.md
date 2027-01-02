@@ -100,6 +100,7 @@ The other frameworks take the same props. Call `get_example` for how each passes
 - `Chart` and `Plot` take a list, not a store. Make a new list after each change, from `store.subscribe`. For counts of today, use `Plot`. `Chart` counts over time from `changes`, and with `kind: 'records'` it draws only the axis, or a calendar with `shape: 'calendar'`.
 - `Scheduler` and `TimelineView` take date fields from `keyField`, not the name of a key. `Gantt` takes both.
 - `Scheduler` and `TimelineView` open on today. Give `date` when the records are elsewhere, or the view looks empty.
+- Give `calendar` to the `Scheduler` too, and it shades the days off.
 - `Kanban` needs `rank`, a text that puts the cards in order. Make the texts with `evenKeys` or `keysBetween` from `flowact/kanban`.
 
 ## Editing

@@ -35,6 +35,8 @@ Move one screen at a time. Both libraries can be in the app meanwhile. Keep the 
 ## Mistakes that are easy to make
 
 - **The end date.** Here a date without a time as the end is the last day, included. Many event calendars and Gantt charts keep the day after the last one. Look in the old library's documentation, or count one record. Do not change the records: read the day back and write it forward with the format below. An end with a time needs no shift.
+- **The end of a milestone.** Other libraries often keep the same day as start and end, even where the end of a task is the day after. Read `type` in the field and shift tasks only.
+- **A milestone that a link moves.** It lands at the end of the last working day of the task before, such as Friday at 17:00. If the old plan kept the next working day, write that day in the field.
 - **The length.** Duration is in working minutes. A length in days needs a field that multiplies by the minutes of a work day, as below.
 - **The calendar.** Give `WorkCalendar` the hours and days the old plan used, or dates and lengths will differ. Its week starts on Sunday, and its hours are in minutes.
 - **Months.** In `minuteFromCivil` and `wallTime`, January is 1. In the `Date` object of JavaScript it is 0.
@@ -47,7 +49,7 @@ Move one screen at a time. Both libraries can be in the app meanwhile. Keep the 
 ```ts
 import type { GanttFields } from 'flowact/gantt';
 import type { WorkDuration } from 'flowact/scheduling';
-import { isoDate, keyField, type TimeFormat, type WallTime } from 'flowact/time';
+import { isoDate, keyField, type TimeField, type TimeFormat, type WallTime } from 'flowact/time';
 
 /** A task as the old library and the server keep it. `end` is the day after the last. */
 interface Task { id: number; text: string; start: string; end: string; days: number; percent: number; parent?: number; type?: string }
@@ -70,10 +72,18 @@ const days: WorkDuration<Task> = {
   write: (task, minutes) => ({ ...task, days: (minutes ?? 0) / 480 }),
 };
 
+/** A milestone keeps one day as start and end, so only the end of a task is shifted. */
+const endOf = (task: Task) => keyField<Task>('end', task.type === 'milestone' ? isoDate : dayAfter);
+const end: TimeField<Task> = {
+  dateOnly: true,
+  read: (task, zone) => endOf(task).read(task, zone),
+  write: (task, value, zone) => endOf(task).write(task, value, zone),
+};
+
 export const fields: GanttFields<Task> = {
   name: 'text',
   start: keyField<Task>('start', isoDate),
-  end: keyField<Task>('end', dayAfter), // leave out `end` or `duration` if the records have only one
+  end, // leave out `end` or `duration` if the records have only one
   duration: days,
   parent: 'parent',
   progress: {
