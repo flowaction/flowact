@@ -70,15 +70,20 @@ for (const page of ['graph.html', 'graph-react.html', 'graph-vue.html', 'graph-s
       const look = () => {
         const [a, b] = [1, 2].map((id) => document.querySelector(`.fs-graph-node[data-id="${id}"]`)?.getBoundingClientRect());
         if (a && b) window.seen.push(`${Math.round(a.height)} ${Math.round(b.top)}`);
-        if (!window.stopped) requestAnimationFrame(() => setTimeout(look));
       };
-      look();
+      // The graph measures in a resize observer, just before the paint. A timer could look earlier, so this looks in the
+      // round of observers after the graph's: one on a deeper element, made while the first round runs.
+      const once = (el, run) => new ResizeObserver((_, o) => { o.disconnect(); run(); }).observe(el);
+      const frame = () => {
+        if (document.body) once(document.documentElement, () => once(document.body, look));
+        if (!window.stopped) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
     });
     assert.deepEqual(await faults(tab), []);
     const [short, tall] = [await box(tab, 2), await box(tab, 1)];
     assert.ok(short.height < 44 && tall.height > short.height * 1.8, `${short.height} and ${tall.height}`);
     assert.equal(tall.width, 160);
-    // `look` runs in a task after each frame was painted.
     assert.equal(new Set(await tab.evaluate(() => window.seen)).size, 1, 'no frame had another size or place');
 
     await tab.evaluate(() => { window.stopped = true; window.graph.focusNode(6); });
