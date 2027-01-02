@@ -488,7 +488,7 @@ export interface SchedulerMonthScroller {
     reveal(day: number): void;
     beyond(dir: number): boolean;
     restore(top: number): void;
-    told(): void;
+    told(): boolean;
     measure(): boolean;
     weeks<W extends SchedulerMonthScrollWeek>(weeks: readonly MonthWeek[], lanes: number, draw: (week: MonthWeek, tag: number, label: (day: number, cell: HTMLElement) => string) => W): W[];
     clear(): void;
