@@ -2,6 +2,52 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+Fixes only. Most of them stop a value from being saved that nobody meant.
+
+**Two rules changed.** They were documented the other way, and the old ones saved wrong values:
+
+- Grid: a number that is typed, pasted, or put into a filter is read in the grid's `locale`. In `de-DE`, `1.234` is 1234, where it was saved as 1.234 before, and `1.5` is refused. A grid without a `locale` still reads the plain form.
+- Scheduler: "All events" and "This and following" keep the occurrences that were changed on their own. Before, every such edit removed them, a new title too. The dialog says how many would go when a new repeat rule leaves them out.
+
+Numbers, dates, and filters:
+
+- Grid: an amount copied from a cell, such as `€2,001.00`, comes back as the same value in its own column.
+- Grid, Gantt: a date typed over a selected cell is saved as typed. `2/15/27` came out as December 2027.
+- Date sections (`DatePicker`, `segmentedInput`): a year of one or two digits is asked for again and not saved as the year 27, and `2027-02-15` is read as that date whatever the order of the sections.
+- Grid: typing over several selected cells edits the one the selection started from.
+- Grid: Space and Shift+Space no longer empty a number cell.
+- Grid: a saved filter value that no record has now stays in the filter.
+- `NumberInput`: a number changed to fit `min` and `max`, or a text it cannot read, is shown with the reason before the form is sent.
+- `numberReader(locale)` in `flowact/export` is the reader all of them share. `FilterPanel` takes the grid's `locale`.
+
+Scheduler:
+
+- An editor of your own can no longer save an end before the start.
+- The editor windows of the Scheduler, the Gantt, and the board keep their height in Safari's engine.
+- The documentation of `refuseOverlap` now starts with its limit: it does not see the repeats of a recurring event.
+
+Gantt, timeline, charts, and board:
+
+- Gantt: the first view and group rows name the last day of tasks that have dates without a time. They named the day after.
+- Gantt, Timeline view: zooming out and back shows the same dates again.
+- Gantt: dragging a bar no longer selects the text of other bars.
+- Charts: opening "Data table" keeps the focus on it.
+- Board: a swipe or the wheel over a column at its end scrolls the page.
+- Forced colors: timeline items, month events, today lines, deadlines, baselines, days off, and chart legends are visible.
+
+Print and theme:
+
+- A page beside a `Sidebar` prints in full and not only its first screen.
+- PDF and print: every page names its month where it fits, and the empty "New task" row is left out.
+- `readColor` and `shadcnPreset` read `lab()`, `lch()`, `oklab()`, and `color()`, which build tools write in place of `oklch()`.
+
+Documentation:
+
+- The Project screen lets you edit a task, and the Gantt example has people to level.
+- Corrected: which views describe their keys, the one tag a strict content security policy needs, and where a FullCalendar `resourceId` goes.
+
 ## 1.7.0 (2027-01-02)
 
 - For coding agents:
