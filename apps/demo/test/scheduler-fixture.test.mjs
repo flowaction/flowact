@@ -75,6 +75,15 @@ test('saving the editor unchanged writes nothing when its draft holds new but eq
   await close(page);
 });
 
+test('the editor window is as high as its content', { skip }, async () => {
+  const page = await open();
+  await page.focus(ROW_A);
+  await page.keyboard.press('Enter');
+  const { height } = await page.locator('.fs-sched-editor[open]').boundingBox();
+  assert.ok(height < 400, `the window is ${height} px high`);
+  await close(page);
+});
+
 test('agenda of 2,000 events: a focused row scrolled far away keeps its event and focus; a write from elsewhere moves neither; Delete removes that event', { skip }, async () => {
   const page = await open('?events=2000');
   await page.focus('.fs-sched-agenda-row[data-key]');
