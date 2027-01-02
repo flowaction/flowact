@@ -554,7 +554,7 @@ const gantt: LanguagePack['gantt'] = {
   loadPanel: '资源负荷',
   load: (l, write = LENGTHS) => `${l.resource}，${formatMinute(l.start)}，已分配 ${write.work(l.load)}，可用 ${write.work(l.available)}${l.over ? '，过度分配' : ''}`,
   quarter: quarterOf,
-  groupDates: (start, end) => range(formatMinute(start), formatMinute(end)),
+  groupDates: (start, end, dateOnly) => range(dateOnly ? dayOf(start) : formatMinute(start), dateOnly ? dayOf((end - 1) as Minute) : formatMinute(end)),
   resourceColumn: '资源',
   wbsColumn: 'WBS',
   predecessorColumn: '前置任务',

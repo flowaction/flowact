@@ -112,8 +112,11 @@ export interface GanttMessages {
   load?(info: LoadInfo, lengths?: LengthText): string;
   /** A quarter cell of the scale: its number, and its year, a fiscal one as `2026/27`, both in the scale's digits. Optional like `moved`. */
   quarter?(quarter: string, year: string): string;
-  /** Appended to a group row's text and title: the span of its dated members. Optional like `moved`. */
-  groupDates?(start: Minute, end: Minute): string;
+  /**
+   * Appended to a group row's text and title: the span of its dated members. The dates of a task in the first view too.
+   * With `dateOnly` they are dates without a time and `end` is the minute after the last day, as in `BarInfo`. Optional like `moved`.
+   */
+  groupDates?(start: Minute, end: Minute, dateOnly?: boolean): string;
   /** Default header of `assignmentColumn`. Optional like `moved`. */
   readonly resourceColumn?: string;
   /** Default header of `wbsColumn`. Optional like `moved`. */
@@ -364,7 +367,7 @@ export const DEFAULT_MESSAGES: Required<GanttMessages> = {
   unknownResource: (name) => `No resource is called ${name}`,
   notUnits: (text) => `${text} is not units such as 50%`,
   quarter: (quarter, year) => `${year} Q${quarter}`,
-  groupDates: (start, end) => `${formatMinute(start)} to ${formatMinute(end)}`,
+  groupDates: (start, end, dateOnly) => (dateOnly ? `${dayOf(start)} to ${dayOf((end - 1) as Minute)}` : `${formatMinute(start)} to ${formatMinute(end)}`),
   load: (l, write = LENGTHS) => `${l.resource}, ${formatMinute(l.start)}, ${write.work(l.load)} of ${write.work(l.available)}${l.over ? ', over-allocated' : ''}`,
   loadSelected: (tasks) => `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${tasks.length ? ': ' : ''}${tasks.slice(0, 5).join(', ')}${tasks.length > 5 ? `, and ${tasks.length - 5} more` : ''}`,
   units: TIME_MESSAGES.units,

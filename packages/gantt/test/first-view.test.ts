@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStore } from '@flowact/data';
+import { isoDate, keyField } from '@flowact/time';
 import { WorkCalendar, minuteFromCivil, type DayHours, type Minute } from '@flowact/scheduling';
 import { ganttFirstView, type GanttOptions } from '../src/index.ts';
 
@@ -51,4 +52,26 @@ test('collapsed tasks, groups, and the limit are those of the Gantt', () => {
 test('no cell covers another, as in the task list', () => {
   const columns = options.columns.map((c, d) => (d ? c : { ...c, colSpan: () => 2 }));
   assert.equal(ganttFirstView({ ...options, columns }), ganttFirstView(options));
+});
+
+test('dates without a time name the last day, as the bars of the Gantt do', () => {
+  const day = (id: string, start?: string, end?: string) => ({ id, name: id, parent: id === 'p' ? undefined : 'p', kind: id === 'p' ? 'summary' : id === 'm' ? 'milestone' : 'task', start, end });
+  const dated = createStore({ getId: (t: ReturnType<typeof day>) => t.id, records: [day('p'), day('a', '2027-01-04', '2027-01-05'), day('m', '2027-01-06'), day('e', undefined, '2027-01-04')] });
+  const html = (groupBy: boolean) =>
+    cells(
+      ganttFirstView({
+        store: dated,
+        fields: { kind: 'kind', ...(!groupBy && { parent: 'parent' }), start: keyField('start', isoDate), end: keyField('end', isoDate) } as unknown as GanttOptions<ReturnType<typeof day>>['fields'],
+        calendar: options.calendar,
+        columns: [{ id: 'name', header: 'Task', value: (t) => t.name }],
+        ...(groupBy && { groupBy: [{ value: () => 'All' }] }),
+      }),
+    );
+  assert.deepEqual(html(false).slice(2), [
+    ['a', '2027-01-04 to 2027-01-05'],
+    ['m', '2027-01-06'],
+    ['e', '2027-01-04'],
+  ]);
+  assert.match(html(false)[1]![1]!, /^2027-01-04 to 2027-01-0\d$/);
+  assert.match(html(true)[1]![0]!, /2027-01-04 to 2027-01-06$/, 'a group too, its last day the one of the milestone');
 });

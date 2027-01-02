@@ -2,10 +2,11 @@
 import type { Id } from '@flowact/data';
 import type { FirstViewOptions } from '@flowact/dom';
 import { DEFAULT_MESSAGES as GRID_MESSAGES, gridFirstView, type ColumnDef } from '@flowact/grid';
+import type { Minute } from '@flowact/scheduling';
 import { dateText } from '@flowact/time';
 import type { GanttOptions } from './gantt.ts';
 import { DEFAULT_MESSAGES } from './messages.ts';
-import { formatDecimalDuration, formatMinute, readGroupSpans, readSpans, taskReader } from './tasks.ts';
+import { dateOnlyOf, formatDecimalDuration, formatMinute, groupText, readGroupSpans, readSpans, taskChildren, taskReader } from './tasks.ts';
 
 /**
  * The task table `createGantt` shows first with these options, as HTML, with one column more for what the timeline
@@ -36,6 +37,7 @@ export function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, firs
     return { ...c, groupable: false, ...(day && { format: (v) => (typeof v === 'number' ? formatDecimalDuration(v, decimal!, day.hoursPerDay * 60, units) : '') }) };
   };
   const idOf = new Map(store.ids().map((id) => [store.get(id), id]));
+  let kids: ReturnType<typeof taskChildren> | undefined;
   const dates: ColumnDef<R> = {
     id: 'fs-dates',
     header: msg.timeline,
@@ -44,8 +46,13 @@ export function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, firs
     filterable: false,
     groupable: false,
     value: (r) => {
-      const s = spans.get(idOf.get(r)!);
-      return !s ? null : s.end === s.start ? formatMinute(s.start) : msg.groupDates(s.start, s.end);
+      const id = idOf.get(r)!;
+      const s = spans.get(id);
+      if (!s) return null;
+      const days = dateOnlyOf(id, r, store, reader, spans, () => (kids ??= taskChildren(store, reader)));
+      if (s.end !== s.start) return msg.groupDates(s.start, s.end, days);
+      // A lone end is the minute after its day, as in `BarInfo`.
+      return days ? formatMinute((s.single === 'end' ? s.end - 1 : s.start) as Minute).slice(0, 10) : formatMinute(s.start);
     },
   };
   return gridFirstView<R>(
@@ -69,7 +76,7 @@ export function ganttFirstView<R, U = unknown>(options: GanttOptions<R, U>, firs
         groupRow(label, row) {
           const text = (options.gridMessages?.groupRow ?? GRID_MESSAGES.groupRow)(label, row);
           const g = groups?.get(row.key);
-          return g ? `${text} · ${msg.groupDates(g.start, g.end)}` : text;
+          return g ? `${text} · ${msg.groupDates(...groupText(g))}` : text;
         },
       },
     },

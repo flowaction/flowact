@@ -53,7 +53,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
 import { DEFAULT_MESSAGES, type GanttMessages, type LengthText } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, dateOnlyOf, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, groupText, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type GroupSpan, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { stickyParents, type StuckRow } from './sticky.ts';
 import type { GanttTotals, GanttTotalsPart } from './totals.ts';
 import type { GanttOverview, GanttOverviewPart } from './overview.ts';
@@ -1598,9 +1598,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const summaryDates = options.summaryDates ?? (options.scheduler ? 'stored' : 'rollup');
   // The grid draws group rows inside its store listener, before the frame that rereads `spans`, so group spans keep
   // their own staleness, set by every transaction the grid hears.
-  let groupSpans = new Map<string, { start: Minute; end: Minute }>();
+  let groupSpans = new Map<string, GroupSpan>();
   let groupsStale = true;
-  const groupSpanOf = (key: string): { start: Minute; end: Minute } | undefined => {
+  const groupSpanOf = (key: string): GroupSpan | undefined => {
     if (groupsStale && groupBy) {
       groupSpans = readGroupSpans(store, reader, readSpans(store, reader, summaryDates), groupBy);
       groupsStale = false;
@@ -1795,7 +1795,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       groupRow(label, row) {
         const text = (options.gridMessages?.groupRow ?? GRID_MESSAGES.groupRow)(label, row);
         const g = groupSpanOf(row.key);
-        return g ? `${text} · ${msg.groupDates(g.start, g.end)}` : text;
+        return g ? `${text} · ${msg.groupDates(...groupText(g))}` : text;
       },
     },
     ...(options.treeColumn !== undefined && { treeColumn: options.treeColumn }),
@@ -2508,13 +2508,6 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     }
     return n;
   };
-  /** Whether a task's dates carry no time. A summary's come from its children, so its first dated one answers. */
-  const dateOnlyOf = (id: Id, r: R): boolean => {
-    if (reader.kind(r) !== 'summary' || reader.times.minute(fields.start, r) !== undefined) return reader.dateOnly(r);
-    kids ??= taskChildren(store, reader);
-    for (const k of kids.get(id) ?? []) if (spans.has(k)) return dateOnlyOf(k, store.get(k) as R);
-    return false;
-  };
   const barInfo = (id: Id, span: TaskSpan): BarInfo => {
     const r = store.get(id) as R;
     const cal = reader.calendarOf(r);
@@ -2553,7 +2546,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       start: span.start,
       end: span.end,
       ...(span.single && { single: span.single }),
-      ...(dateOnlyOf(id, r) && { dateOnly: true }),
+      ...(dateOnlyOf(id, r, store, reader, spans, () => (kids ??= taskChildren(store, reader))) && { dateOnly: true }),
       duration: span.kind === 'milestone' ? 0 : (work ?? cal.workBetween(span.start, span.end)),
       ...(reader.clocked(r) && { elapsed: true }),
       ...(hidden > 0 && { hidden }),
