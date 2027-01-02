@@ -501,7 +501,13 @@ const STYLE = `
 /* Selected: a ring inside the box, over the leading bar, so it shows beside the focus outline and on every shape. */
 .fs-tl :is(.fs-tl-item,.fs-tl-ud)[data-selected]{box-shadow:inset 0 0 0 2px var(--fs-selection-line,var(--fs-tl-accent)),inset var(--_bar) 0 0 0 var(--_c),var(--fs-event-shadow,0 0 #0000)}
 .fs-tl[dir=rtl] :is(.fs-tl-item,.fs-tl-ud)[data-selected]{box-shadow:inset 0 0 0 2px var(--fs-selection-line,var(--fs-tl-accent)),inset calc(-1 * var(--_bar)) 0 0 0 var(--_c),var(--fs-event-shadow,0 0 #0000)}
-@media (forced-colors:active){.fs-tl :is(.fs-tl-item,.fs-tl-ud)[data-selected]{forced-color-adjust:none;border:2px solid Highlight}}
+@media (forced-colors:active){.fs-tl :is(.fs-tl-item,.fs-tl-ud)[data-selected]{forced-color-adjust:none;border:2px solid Highlight}
+/* A line for the fill, which takes the color of the page. An outline moves no text and gives way to the ones that say more. */
+:where(.fs-tl-item[data-shape=bar],.fs-tl-band,.fs-tl-ud,.fs-tl-more){outline:1px solid CanvasText;outline-offset:-1px}
+.fs-tl-item[data-shape=milestone]::before,.fs-tl-as{background:CanvasText;forced-color-adjust:none}
+.fs-tl-today,.fs-tl-today-dot{background:Highlight;forced-color-adjust:none}
+.fs-tl-today-band{background:none}
+.fs-tl-shade{background:repeating-linear-gradient(-45deg,GrayText 0 1px,transparent 1px 8px);forced-color-adjust:none}}
 .fs-tl-more{position:absolute;z-index:1;box-sizing:border-box;min-width:24px;height:var(--fs-tl-ih);margin:0;padding:0 2px;border:0;border-radius:var(--fs-radius-event,4px);background:var(--fs-muted,#eef2f7);color:var(--fs-fg,#1f2328);font:inherit;font-size:12px;font-weight:600;line-height:var(--fs-tl-ih);font-variant-numeric:tabular-nums;overflow:hidden;cursor:pointer}
 .fs-tl-more:hover{background:var(--fs-surface-3,#e2e8f0)}
 .fs-tl-item:focus-visible,.fs-tl-cell:focus-visible,.fs-tl-ud:focus-visible,.fs-tl-more:focus-visible,.fs-tl-pop:focus-visible{outline:var(--fs-focus-width,2px) solid var(--fs-ring,var(--fs-tl-accent));outline-offset:var(--fs-focus-offset,1px)}

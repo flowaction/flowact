@@ -990,6 +990,7 @@ const STYLE = `
 @media (forced-colors:active){.fs-gantt-progress-line{stroke:CanvasText}}
 .fs-gantt-today-band{top:0;height:100%;background:var(--fs-time-today-band,transparent)}
 .fs-gantt-today{top:0;height:100%;width:var(--fs-time-today-width,2px);margin-left:calc(var(--fs-time-today-width,2px) / -2);background:var(--fs-gantt-today,var(--fs-time-today,#ea580c))}
+@media (forced-colors:active){.fs-gantt-today{background:Highlight;forced-color-adjust:none}.fs-gantt-deadline{background:CanvasText;forced-color-adjust:none}.fs-gantt-baseline,.fs-gantt-baseline[data-alt],.fs-gantt-group{background:GrayText;forced-color-adjust:none}.fs-gantt-shade{background:repeating-linear-gradient(-45deg,GrayText 0 1px,transparent 1px 8px);forced-color-adjust:none}.fs-gantt-today-band{background:none}}
 .fs-gantt-marker{top:0;height:100%;margin-left:-1px;border-inline-start:${MARKER_START_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
 .fs-gantt-marker[data-range]{background:color-mix(in srgb,var(--fs-gantt-marker,var(--fs-time-marker,#0f766e)) 12%,transparent);border-inline-end:${MARKER_END_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
 .fs-gantt[dir=rtl] .fs-gantt-marker[data-range]{margin-left:1px}

@@ -3444,3 +3444,18 @@ test('a TypeError from a save hook is refused on screen and reaches the page as 
   tab.errors.length = 0;
   await close(tab);
 });
+
+test('in forced colors items, bands, and the today line are seen against the page', { skip }, async () => {
+  const tab = await open();
+  const look = () =>
+    tab.evaluate(() => {
+      const of = (selector) => getComputedStyle(document.querySelector(selector));
+      return { item: of('.fs-tl-item[data-shape=bar]:not(:focus)').outlineStyle, band: of('.fs-tl-band').outlineStyle, today: of('.fs-tl-today').backgroundColor, page: of('.fs-tl').backgroundColor };
+    });
+  assert.equal((await look()).item, 'none', 'no line in the usual colors');
+  await tab.emulateMedia({ forcedColors: 'active' });
+  const forced = await look();
+  assert.deepEqual([forced.item, forced.band], ['solid', 'solid']);
+  assert.notEqual(forced.today, forced.page);
+  await tab.close();
+});

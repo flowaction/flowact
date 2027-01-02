@@ -263,3 +263,12 @@ test('opening the data table and a redraw keep the focus on its toggle', { skip 
   assert.equal(await focused(), 'SUMMARY', 'closed again');
   await tab.close();
 });
+
+test('in forced colors a legend swatch keeps the color of its series', { skip }, async () => {
+  const tab = await open();
+  const swatches = () => tab.$$eval('.fs-chart-legend .fs-chart-swatch', (all) => all.map((s) => getComputedStyle(s).backgroundColor));
+  const was = await swatches();
+  await tab.emulateMedia({ forcedColors: 'active' });
+  assert.deepEqual(await swatches(), was);
+  await tab.close();
+});
