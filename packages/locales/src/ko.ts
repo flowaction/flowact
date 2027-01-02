@@ -817,6 +817,7 @@ const scheduler: LanguagePack['scheduler'] = {
   scope: (scope) => ({ this: '이 일정만', following: '이 일정과 이후 일정', all: '모든 일정' })[scope],
   scopeRefused: (label) => `"${label}"에는 적용할 수 없음: 둘째 화요일을 하루 옮기는 경우처럼 반복 규칙으로 나타낼 수 없는 이동입니다. 다른 범위를 선택하거나 취소하세요.`,
   rdateRefused: (label) => `"${label}"에는 적용할 수 없음: 따로 추가한 날짜에도 반복되며, 이 범위로는 그 날짜를 변경할 수 없습니다. 다른 범위를 선택하거나 취소하세요.`,
+  exceptionsLost: (label, n) => `"${label}"을(를) 적용하면 따로 수정한 일정 중 새 규칙에 없는 ${n}개가 삭제됩니다. 계속하려면 다시 선택하세요.`,
   editEvent: (title) => `${title} 편집`,
   saved: (title) => `${title} 저장됨`,
   deleted: (title) => `${title} 삭제됨`,

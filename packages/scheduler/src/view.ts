@@ -5406,6 +5406,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     if (!('kind' in ops)) commit(ops);
   }
 
+  /** How many edited occurrences of a series the edit `ops` removes, leaving out those drawn nowhere. One that is added again only moved with its series. */
+  function lostExceptions(ops: readonly PatchOp<R>[]): number {
+    const counts = (r: R | undefined): boolean => r !== undefined && fields.recurrenceId?.(r, originalZone(fields, r) ?? zone) !== undefined && !fields.instanceRemoved?.(r);
+    return ops.reduce((n, op) => n + (op.op === 'remove' ? +counts(store.get(op.id)) : op.op === 'add' ? -counts(op.record) : 0), 0);
+  }
+
   /**
    * Asks which instances of recurring `o` a change applies to. `ops` gives a choice's writes, or refuses the choice by an
    * `SchedulerRefusal` or the text to say, which keeps the dialog open with the reason; `commit` gets the writes. `cancel` runs
@@ -5419,6 +5425,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     alert.setAttribute('role', 'alert');
     const choices = el('div', 'fs-sched-choices');
     let settled = false;
+    /** The choice last answered with the edited occurrences it would remove; the same choice again goes on. */
+    let warned: EditScope | undefined;
     for (const scope of scopes) {
       const label = msgs.scope(scope);
       choices.append(
@@ -5436,6 +5444,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
           }
           if ('kind' in result) {
             alert.textContent = (result.kind === 'rdate' ? msgs.rdateRefused : msgs.scopeRefused)(label);
+            return;
+          }
+          const lost = action === 'edit' && warned !== scope ? lostExceptions(result) : 0;
+          if (lost > 0) {
+            warned = scope;
+            alert.textContent = msgs.exceptionsLost(label, lost);
             return;
           }
           settled = true;
@@ -5691,6 +5705,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         timesError.textContent = why;
         (inputs[0] ?? saveButton).focus();
       };
+      // An own editor may not check it. A record that came in reversed still takes an edit of its other fields.
+      const was = draft ? undefined : times.read(record);
+      if (made.end < made.start && !(was?.start === made.start && was.end === made.end)) return refuseTimes(endBeforeStart());
       const block = made.allDay || (!draft && made.start === o.start && made.end === o.end) ? undefined : blockedIn(made.start, made.end);
       if (block) return refuseTimes(msgs.blocked(when(block.from, block.to, false)));
       /** Commits `ops` unless a shown instance of a series they write lands in a blocked span. */
@@ -5705,9 +5722,6 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         const record = (op as { readonly record: R } | undefined)?.record ?? draft;
         if (arrival) {
           const lane = res ? (laneField!.read(record)[0] ?? null) : undefined;
-      // An own editor may not check it. A record that came in reversed still takes an edit of its other fields.
-      const was = draft ? undefined : times.read(record);
-      if (made.end < made.start && !(was?.start === made.start && was.end === made.end)) return refuseTimes(endBeforeStart());
           if (options.canDrop && !options.canDrop({ record, to: { start: at / MINUTE, end: made.end / MINUTE, ...(lane !== undefined && { lane }) } })) return refuseTimes(msgs.cannotDrop(options.title(record)));
           const clash = overlapIn(o, record, at, made.end);
           if (clash) return refuseTimes(msgs.overlap(options.title(record), clash.name, when(clash.run.start * MINUTE, clash.run.end * MINUTE, false)));

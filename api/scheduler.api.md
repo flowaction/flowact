@@ -384,6 +384,7 @@ export interface SchedulerMessages {
     scope(scope: EditScope): string;
     scopeRefused(label: string): string;
     rdateRefused(label: string): string;
+    exceptionsLost(label: string, count: number): string;
     editEvent(title: string): string;
     saved(title: string): string;
     deleted(title: string): string;

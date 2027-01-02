@@ -618,11 +618,23 @@ Follows the RFC 5545 RECURRENCE-ID method (https://www.rfc-editor.org/rfc/rfc554
 |---|---|
 | Series | A record with `rrule` or `rdate`. `start` is DTSTART, `end - start` is the instance length. An occurrence whose end `instanceEnd` gives uses that end |
 | Delete one instance | Add the original start to the series `exdate`. If that instance has an exception record, delete it |
-| Cancelled instance | When `instanceRemoved` of an exception record is true, that occurrence is taken out and the exception record is not drawn either (an iCalendar `STATUS:CANCELLED` override, https://www.rfc-editor.org/rfc/rfc5546#section-3.2.5). When an all-instances edit or a this-and-following edit removes that exception record, the original start is added to `exdate`, so the occurrence stays out. Period mode treats this record as overlapping a range by its own time (Period mode section) |
+| Cancelled instance | When `instanceRemoved` of an exception record is true, that occurrence is taken out and the exception record is not drawn either (an iCalendar `STATUS:CANCELLED` override, https://www.rfc-editor.org/rfc/rfc5546#section-3.2.5). An all-instances edit or a this-and-following edit keeps that record as any other exception, so the occurrence stays out. Period mode treats this record as overlapping a range by its own time (Period mode section) |
 | Edit one instance | A new exception record. `recurrenceId: { series, start: original start }`, no `rrule`. If it is already an exception record, update that record |
-| Edit this and following instances | Cut the series just before that instance (`UNTIL` = 1 second before the original start; if it was COUNT, the remaining count becomes the COUNT of the new series). A new series starts at the edited instance. Exception records after the cut point are deleted |
-| Edit all instances | Move all instances by (start after edit - original start). The date and time parts of DTSTART, EXDATE, RDATE, UNTIL and RRULE move together, and length and other fields take the edit result. If the wall clock length of the edited occurrence is unchanged, each occurrence keeps its own length (series length, `instanceEnd`). All exception records are deleted |
+| Edit this and following instances | Cut the series just before that instance (`UNTIL` = 1 second before the original start; if it was COUNT, the remaining count becomes the COUNT of the new series). A new series starts at the edited instance. Exception records from the cut point on go to the new series |
+| Edit all instances | Move all instances by (start after edit - original start). The date and time parts of DTSTART, EXDATE, RDATE, UNTIL and RRULE move together, and length and other fields take the edit result. If the wall clock length of the edited occurrence is unchanged, each occurrence keeps its own length (series length, `instanceEnd`). Exception records stay (see Exceptions under a series edit) |
 | Delete following, delete all | Only cut, or delete the series and all exception records. On the first instance, "following" equals "all" |
+
+### Exceptions under a series edit
+
+An all-instances edit, and a this-and-following edit for the instances it covers, keep the exception records of the series. Each still stands for the same instance: its `recurrenceId` start moves as far as the series does.
+
+- An exception still at its original start moves with the series. It takes the new length unless it has a length of its own.
+- An exception at a time of its own stays at that time.
+- Of the other fields, one the edit changed is written to each exception that still had the series' value. An exception whose title was changed on its own keeps its title. Fields are compared as the top-level keys of the record, so an iCalendar record, which holds its lines under one key, keeps all of its own.
+- A new repeat rule or skipped date removes the exceptions whose instance it leaves out, as it removes those instances. "Does not repeat" leaves out all of them. The scope dialog first says how many (`messages.exceptionsLost`) and writes only when the same choice is pressed again. `editOccurrence` returns them as `remove` ops.
+- An edit made from an exception gives the series only the fields it changed. The series moves only when the edit changed the start of the exception.
+
+The whole edit is one transaction, so one undo takes it back. An exception whose `recurrenceId` changes is written as a remove and an add in that transaction, because the id of an iCalendar record holds its `RECURRENCE-ID`.
 
 ### One occurrence on another resource
 
@@ -634,7 +646,7 @@ What the app has to store:
 - Its `recurrenceId` (`{ series, start }`, with the original start), which is what takes the occurrence out of the series. `writer.write` gets it together with `id`, and `rrule: null` and `exdate: null`, which it has to clear in the copy. `fields.recurrenceId` reads it back.
 - Its assignments. A backend that keeps assignments in a table of their own needs rows for the exception's id, not only for the series.
 
-A later "All events" edit of the series removes its exceptions, and with them the other resource of that day. "This and following events" does so for those after it.
+A later "All events" or "This and following events" edit of the series keeps the exception and its own resource.
 
 An iCalendar file has no field for a resource id, so `flowact/icalendar` reads and writes none by itself. Every line of an event goes through an edit and an export, so an assignment field over a line of your choice is enough. Here it is the standard `RESOURCES` line, one for each resource:
 
@@ -667,7 +679,7 @@ Check: the candidate rule and the original rule (moved by delta) are expanded to
 
 An `all` edit that moves only the time within the same day is accepted without a check when there is no BYHOUR, BYMINUTE, sub-daily FREQ or UTC UNTIL, because the date set then depends only on the DTSTART date.
 
-Series-level edits discard all exceptions of modified or deleted occurrences. Exceptions are kept as separate records linked by the original start. Deletes are kept as EXDATE.
+Series-level edits keep the exceptions of the instances the series still has. Deletes and a new rule discard those of the instances that go. Exceptions are kept as separate records linked by the original start. Deletes are kept as EXDATE.
 
 ## Layout rules
 
@@ -762,7 +774,6 @@ Component variables (`--fs-sched-*`) and the other colors in the CSS read the sh
 - `hiddenWeekdays` does not take days out of the resource timelines.
 - The resource timeline time axis width is the pane width minus 16px for the vertical scrollbar. In environments where scrollbars are drawn as overlays, 16px on the inline end side (left in RTL) is empty.
 - In the grid view, the time of a recurring series cannot be changed. One row is the whole series, so there is no scope choice. Choose a scope and move it in another view.
-- "All events" in the editor deletes the series exception records like a time edit, even when only the rule changes.
 - The editor floating check is `isFloating` from `flowact/time` (the same check as Grid). Function times are always floating.
 - The DOM view built-in text is English only. Date and time formats follow `locale`, `hourCycle` and `calendarSystem`.
 - "+K" is one per cluster, so in a long cluster whose hidden items are spread over morning and evening, "+K" covers everything in between.

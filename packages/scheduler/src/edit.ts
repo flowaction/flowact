@@ -1,4 +1,4 @@
-import type { Draft, Id } from '@flowact/data';
+import { sameValue, type Draft, type Id } from '@flowact/data';
 import { occurrences as expand, parseRule, serializeRule, toInstant, toWall, type End, type Instant, type NthWeekday, type Rule, type WallTime, type Weekday } from '@flowact/recurrence';
 import { isFloating } from '@flowact/time';
 import { seriesEnd, seriesLength, type EventSource, type Occurrence, type RecurrenceId } from './events.ts';
@@ -177,6 +177,19 @@ function rebuild<R>(source: EventSource<R>, writer: EventWriter<R>, s: Series<R>
 
 const removeExceptions = <R>(s: Series<R>, from: number): PatchOp<R>[] => s.exceptions.filter(([, at]) => at >= from).map(([id]) => ({ op: 'remove', id }));
 
+/** `to` with each top-level field an edit changed from `was` to `now`, except where `to` has a value other than `base`'s. */
+function carry<R>(to: R, base: R, was: R, now: R): R {
+  const [t, b, w, n] = [to, base, was, now] as [Record<string, unknown>, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>];
+  const keys = Object.keys({ ...w, ...n }).filter((k) => !sameValue(w[k], n[k]) && sameValue(t[k], b[k]));
+  if (!keys.length) return to;
+  const out = { ...t };
+  for (const k of keys) {
+    if (k in n) out[k] = n[k];
+    else delete out[k];
+  }
+  return out as R;
+}
+
 /**
  * Why an edit helper wrote nothing. `unshiftable-rule`: no RRULE of the series' form yields its instances moved by the
  * edit. `rdate`: the series has RDATE (`EventFields.rdate`), which the helpers move only with the whole series, so a
@@ -317,13 +330,17 @@ function shiftedRule<R>(source: EventSource<R>, s: Series<R> & { readonly rule: 
  * - Not recurring: the record is updated; `scope` is ignored.
  * - `this`: an exception record replaces the instance (RFC 5545 RECURRENCE-ID), or the existing one is updated.
  * - `all`: every instance of the series moves by the edited start minus the instance's original start;
- *   the series takes the new duration and other fields and drops its exceptions, turning the ones that remove their
- *   instance (`EventFields.instanceRemoved`) into EXDATEs. EXDATEs, RDATEs, UNTIL, and the
+ *   the series takes the new duration and the other fields `change` changed. EXDATEs, RDATEs, UNTIL, and the
  *   RRULE's weekday, month day, year day, hour, and minute parts move with it. An edit that keeps the instance's
  *   length keeps every instance's own (`EventFields.instanceEnd`).
  * - `following`: the series ends just before the instance by UNTIL, and a new series holds the instances
  *   from the instance on, moved as in `all`, keeping the old UNTIL or the remaining COUNT. Exceptions from
- *   the instance on are dropped as in `all`.
+ *   the instance on go to the new series as in `all`.
+ *
+ * Under `all` and `following` an exception keeps its instance: its RECURRENCE-ID start moves with the series. One still
+ * at its original start moves along too, one at a time of its own stays there. A changed top-level field of the record
+ * is written to each exception that had the series' value of it. Only an exception whose instance `repeat` leaves out
+ * is removed. An exception edited with its times unchanged leaves the series' times as they are.
  *
  * `repeat` replaces the series' RRULE and EXDATE (series zone wall clocks) as of its start, as the event editor
  * reads them; a null `rrule` stops it repeating. `all` and `following` then apply as above to the series with that
@@ -359,20 +376,57 @@ export function editOccurrence<R>(source: EventSource<R>, writer: EventWriter<R>
   if (!whole && s.rdate.length) return { kind: 'rdate' };
   const t = s.times.read(edited);
   if (!t) return [];
-  const delta = t.start - inst.start;
-  const duration = t.end - t.start === end - inst.start ? undefined : seriesLength(t, s.original);
+  const was = (isException && s.times.read(view)) || { start: inst.start, end, allDay: s.allDay };
+  const delta = t.start === was.start ? 0 : t.start - inst.start;
+  const duration = t.end - t.start === was.end - was.start ? undefined : seriesLength(t, s.original);
+  const allDay = t.allDay === was.allDay ? undefined : t.allDay;
   const from = whole ? s.start : inst.start;
   const given = repeat ? (repeat.rrule === null ? undefined : parseRule(repeat.rrule)) : s.rule;
-  // The exceptions from `from` on are dropped below; a removed instance's becomes an EXDATE so the instance stays out.
-  const exdate = repeat ? repeat.exdate : s.exdate;
-  const removed = s.exceptions.filter(([x, at]) => at >= from && !exdate.includes(at) && source.fields.instanceRemoved?.(source.records.get(x) as R)).map(([, at]) => at);
-  const next: Series<R> = { ...s, rule: given, exdate: [...exdate, ...removed] };
+  const next: Series<R> = { ...s, rule: given, exdate: repeat ? repeat.exdate : s.exdate };
   const rdate = repeat?.rrule === null ? [] : s.rdate.map((x) => (x + delta) as WallTime);
   const split = whole ? undefined : cut(source, writer, s, inst.start, given);
   const rule = given && shiftedRule(source, { ...next, rule: given }, from, split ? split.rest : given.end, delta);
   if (given && !rule) return { kind: 'unshiftable-rule' };
-  if (!split) return [...removeExceptions(s, -Infinity), { op: 'update', id: s.id, record: rebuild(source, writer, next, edited, s.id, from, rule, rdate, delta, duration) }];
-  return [...removeExceptions(s, from), split.op, { op: 'add', record: rebuild(source, writer, next, edited, writer.newId(), from, rule, rdate, delta, duration) }];
+  const id = split ? writer.newId() : s.id;
+  const scoped = whole ? s.exceptions : s.exceptions.filter(([, at]) => at >= from);
+  // `edited` at the times it had, so its other fields can be told from its times.
+  const fieldsOnly = scoped.length ? s.times.write(edited, { start: was.start, end: was.end, ...(allDay !== undefined && { allDay: was.allDay }) }, writer) : edited;
+  let record = edited;
+  if (isException) {
+    record = carry(s.record, s.record, view, fieldsOnly);
+    if (allDay !== undefined) record = s.times.write(record, { allDay }, writer);
+  }
+
+  /** The instances of the edited series that exceptions stand for, when a new rule may have left some out. */
+  let left: Set<number> | undefined;
+  if (repeat && scoped.length) {
+    left = new Set();
+    if (rule || rdate.length) {
+      const at = scoped.map(([, x]) => x + delta);
+      // An EXDATE the series had beside an exception did not remove that exception, so only new ones count.
+      const exdate = next.exdate.filter((x) => !s.exdate.includes(x)).map((x) => (x + delta) as WallTime);
+      const range = { from: Math.min(...at) as WallTime, to: (Math.max(...at) + 1) as WallTime };
+      for (const x of expand({ start: (from + delta) as WallTime, ...(rule && { rule }), rdate, exdate }, range, s.zone)) left.add(x);
+    }
+  }
+  const exceptions = scoped.flatMap(([x, at]): PatchOp<R>[] => {
+    const start = (at + delta) as WallTime;
+    if (left && !left.has(start)) return [{ op: 'remove', id: x }];
+    const old = source.records.get(x) as R;
+    let now = x === occurrence.id ? edited : carry(old, s.record, view, fieldsOnly);
+    const own = s.times.read(old);
+    if (x !== occurrence.id && own && own.allDay === s.allDay && own.start === at && (delta !== 0 || duration !== undefined || allDay !== undefined)) {
+      const follows = duration !== undefined && (allDay !== undefined || own.end === instanceEnd(source, s, at));
+      now = s.times.write(now, { start, end: seriesEnd(start, follows ? duration : seriesLength(own, s.original), s.original), ...(allDay !== undefined && { allDay }) }, writer);
+    }
+    if (!split && delta === 0) return now === old ? [] : [{ op: 'update', id: x, record: now }];
+    // Not an update: a record's id may hold its RECURRENCE-ID, as iCalendar records' ids do.
+    const zone = originalZone(source.fields, now) ?? source.zone ?? localZone();
+    const rid = { series: id, start: s.allDay || zone === s.zone ? start : toWall(toInstant(start, s.zone), zone) };
+    return [{ op: 'remove', id: x }, { op: 'add', record: writer.write(now, { recurrenceId: rid }, zone) }];
+  });
+  const series = rebuild(source, writer, next, record, id, from, rule, rdate, delta, duration);
+  return split ? [...exceptions, split.op, { op: 'add', record: series }] : [...exceptions, { op: 'update', id, record: series }];
 }
 
 /**
