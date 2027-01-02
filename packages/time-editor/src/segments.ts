@@ -91,10 +91,12 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
   const short = new Intl.DisplayNames(locale, { type: 'dateTimeField', style: 'narrow' });
   const latinParts = dateText({ ...options, locale: 'en-US', calendarSystem: calendar, ...(cycle && { hourCycle: cycle as 'h23' }) }, { ...(dated && { year: 'numeric', month: 'numeric', day: 'numeric' }), ...(timed && { hour: 'numeric', minute: 'numeric' }), numberingSystem: 'latn' });
   const periods = [1, 13].map((h) => dateText({ ...options, hourCycle: 'h12' }, { hour: 'numeric' }).formatToParts(Date.UTC(2026, 0, 1, h)).find((p) => p.type === 'dayPeriod')?.value ?? '');
+  // Nobody means the year 27 by `27`, and the century is not guessed at. Calendars in their first thousand years (roc) have such years.
+  const minYear = dated && Number(latinParts.formatToParts(Date.now()).find((p) => p.type === 'year')?.value) >= 1000 ? 100 : 1;
   const monthName = dateText({ ...options, calendarSystem: calendar }, { month: 'long' });
   const [h0, h1] = { h11: [0, 11], h12: [1, 12], h23: [0, 23], h24: [1, 24] }[(cycle ?? 'h23') as 'h23'];
   const RANGE: Record<Unit, readonly [min: number, max: number, size: number]> = {
-    year: [1, 9999, 4],
+    year: [minYear, 9999, 4],
     month: [1, cells ? 13 : 12, 2],
     day: [1, cells ? 32 : 31, 2],
     hour: [h0!, h1!, 2],
@@ -204,14 +206,17 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
     fire(input);
     own = false;
   };
+  const partOf = (at: number, unit: Unit): number => {
+    const d = new Date(at);
+    return unit === 'dayPeriod' ? (d.getUTCHours() >= 12 ? 1 : 0) : unit === 'second' ? d.getUTCSeconds() : unit === 'fractionalSecond' ? d.getUTCMilliseconds() : number(at, unit);
+  };
   const pull = () => {
     if (own) return;
     const at = input.value ? input.valueAsNumber : undefined;
     hold(false);
     for (const s of segments) {
       s.typed = '';
-      const d = new Date(at ?? 0);
-      s.value = at === undefined ? undefined : s.unit === 'dayPeriod' ? (d.getUTCHours() >= 12 ? 1 : 0) : s.unit === 'second' ? d.getUTCSeconds() : s.unit === 'fractionalSecond' ? d.getUTCMilliseconds() : number(at, s.unit);
+      s.value = at === undefined ? undefined : partOf(at, s.unit);
       paint(s);
     }
     era(at);
@@ -230,8 +235,42 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
     to.el.focus();
     return true;
   };
+  /** What was typed without a key or a press that moves, to know an ISO date typed where the year does not come first. */
+  let run = '';
+  const isDate = (s: Segment) => s.unit === 'year' || s.unit === 'month' || s.unit === 'day';
+  const write = (which: (s: Segment) => boolean, value: (unit: Unit) => number | undefined) => {
+    for (const s of segments) {
+      if (!which(s)) continue;
+      s.typed = '';
+      s.value = value(s.unit);
+      paint(s);
+    }
+    push();
+  };
+  /** Takes `c` as part of `2027-02-15`, with `T14:05` after it in an input with a time. No section gets a digit of a part until that part is whole. */
+  const typeIso = (s: Segment, c: string): boolean => {
+    // It starts at the first section, or it is a part of the value that is corrected.
+    if (!run && s !== segments[0]) run = ' ';
+    run += c;
+    if (!dated || segments[0]!.unit === 'year' || !/^\d{4}-(?:[\d-]{0,5}|\d\d-\d\d[T ][\d:]{0,5})$/.test(run)) return false;
+    const time = run.length > 10;
+    if (time && !timed) return true;
+    const [day, clock = '00:00'] = run.split(/[T ]/) as [string, string?];
+    const at = Date.parse(`${day}T${clock}Z`);
+    const whole = (time ? /^\d\d:\d\d$/.test(clock) : day.length === 10) && !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === day;
+    // The year alone shows while the date is typed, as the other two would be guesses.
+    if (whole) write(time ? (s) => !isDate(s) : isDate, (unit) => partOf(at, unit));
+    else if (run.length === 5) write(isDate, (unit) => (unit === 'year' ? number(Date.parse(`${run.slice(0, 4)}-07-01`), 'year') : undefined));
+    else if (run.length === 11) write((s) => !isDate(s), () => undefined);
+    if (whole) (time ? segments.at(-1)! : (by('hour') ?? by('day'))!).el.focus();
+    return true;
+  };
   const type = (s: Segment, text: string) => {
     for (const c of latin(text)) {
+      if (typeIso(s, c)) {
+        paint(s);
+        continue;
+      }
       if (s.unit === 'dayPeriod') {
         s.typed += c.toLowerCase();
         const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}]/gu, '');
@@ -290,9 +329,13 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
       // Kanban and Scheduler ask the focused input for its check with a `blur` of their own.
       if (!e.isTrusted) input.dispatchEvent(new FocusEvent('blur'));
     });
-    s.el.addEventListener('pointerup', () => s.el.select());
+    s.el.addEventListener('pointerup', () => {
+      run = '';
+      s.el.select();
+    });
     s.el.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229 || readOnly) return;
+      if (e.key.length > 1 && e.key !== 'Shift') run = '';
       // Enter submits, and a host's shortcut or a grid cell's Tab saves, what is typed so far.
       if (e.key === 'Enter' || e.key === 'Tab' || ((e.metaKey || e.ctrlKey) && e.key.length === 1)) settle(s);
       if (!relay(e)) return e.preventDefault();
@@ -366,7 +409,9 @@ export const segmentedInput: SegmentedInput = ({ input, label, locale, hourCycle
   input.addEventListener('blur', (e) => e.isTrusted && e.stopImmediatePropagation());
   group.addEventListener('focusin', (e) => {
     left = segments.find((s) => s.el === e.target) ?? left;
-    if (!group.contains(e.relatedTarget as Node | null)) input.dispatchEvent(new FocusEvent('focus'));
+    if (group.contains(e.relatedTarget as Node | null)) return;
+    run = '';
+    input.dispatchEvent(new FocusEvent('focus'));
   });
   group.addEventListener('focusout', (e) => {
     if (group.contains(e.relatedTarget as Node | null)) return;
