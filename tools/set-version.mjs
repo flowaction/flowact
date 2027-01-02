@@ -19,5 +19,7 @@ put('README.md', `Version ${old}.`, `Version ${version}.`);
 put('.github/ISSUE_TEMPLATE/bug.yml', `placeholder: ${old},`, `placeholder: ${version},`);
 put('docs/accessibility-conformance.md', `Product: flowact ${old},`, `Product: flowact ${version},`);
 put('docs/accessibility-conformance.md', /^- Date: .*$/m.exec(readFileSync(`${root}docs/accessibility-conformance.md`, 'utf8'))[0], `- Date: ${date}.`);
+// server.json has the version twice, its own and that of the package, and `put` replaces the first it finds.
+for (const file of ['server.json', 'server.json', 'skills/.claude-plugin/plugin.json']) put(file, `"version": "${old}"`, `"version": "${version}"`);
 for (const file of globSync('packages/*/package.json', { cwd: root })) if (readFileSync(root + file, 'utf8').includes('"version"')) put(file, `"version": "${old}"`, `"version": "${version}"`);
 console.log(`${old} is now ${version}. Take what ships out of docs/roadmap.md by hand.`);
