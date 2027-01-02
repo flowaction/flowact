@@ -54,6 +54,7 @@ export default defineConfig({
             { label: 'Streamed Markdown answers', link: '/guides/markdown/' },
             { label: 'PDF, signature, QR code, phone number', link: '/guides/documents/' },
             { label: 'A table that changes by words', link: '/guides/view-words/' },
+            { label: 'Importing Excel and CSV files', link: '/guides/import-file/' },
             { label: 'Theming', link: '/guides/theming/' },
             { label: 'Languages', link: '/guides/languages/' },
             { label: 'Accessibility', link: '/guides/accessibility/' },
