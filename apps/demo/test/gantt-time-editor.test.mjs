@@ -10,7 +10,7 @@ import { browserSkip, launch } from '../../../tools/browser-gate.mjs';
 import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
 import { HOSTS, shownGrid } from './host-date-grid.mjs';
-import { sectionKeys, sections } from './native-sections.mjs';
+import { BROWSER, sectionKeys, sections } from './native-sections.mjs';
 
 const skip = browserSkip();
 const COL = { start: 2, end: 3, duration: 4 };
@@ -118,6 +118,18 @@ test('date only: the inclusive end typed by section, the successor moved a day; 
   assert.deepEqual([on.value, on.description], ['2026-11-07', ''], 'Saturday on the around-the-clock calendar');
   await tab.keyboard.press('Escape');
   await tab.done();
+});
+
+test('a date typed over a selected cell of the table is the one saved', { skip }, async () => {
+  for (const query of BROWSER === 'firefox' ? ['rep=date&segments'] : ['rep=date', 'rep=date&segments']) {
+    const tab = await open(query);
+    await tab.locator(`.fs-grid-body [role=row]:has(span:text-is("A")) [aria-colindex="${COL.end}"]`).click();
+    await tab.keyboard.type('11/5/2026');
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    assert.equal((await records(tab)).find((r) => r.id === 'A').end, '2026-11-05', query);
+    await tab.done();
+  }
 });
 
 test('time with offset: typed in the Gantt zone, written in each offset form, the successor moved', { skip }, async () => {

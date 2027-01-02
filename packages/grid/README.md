@@ -1685,6 +1685,7 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 - Units. A currency sign, a percent sign, or a word is read only where the column's own `format` writes it: `€2,001.00` in a column that shows euros, `12%` in one that shows percents (0.12). Another unit is refused, and a currency sign is taken in a column that shows none. A number with no unit is the value itself, so `12` in a percent column is 1200%.
 - Dates. Besides an ISO date, a date column reads the numeric date of the locale (`12/25/2026` in `en-US`, with or without a leading 0 on the month and the day), in Latin digits and the Gregorian calendar only.
 - A cell copied in a grid and pasted in the same page comes back as the same value, with the digits its `format` leaves out.
+- A default date editor does not save a year below 100 that was typed (`2/15/27` in most browsers' date inputs), as the century would be a guess. The editor stays open with `messages.incomplete`.
 - The grid calls the editor's `read()` only on commit. `undefined` (a partially entered value, like a half-filled date) is not written as empty; it produces an error state with `messages.incomplete`. An app editor that uses a native input directly returns `undefined` when `validity.badInput` is set.
 - If `read()` throws, that draft is refused. The thrown error's `message` produces the error state, linked through `aria-describedby` and announced through the live region like other errors. This is the same promise as `read()` in the Scheduler and Kanban editors. The default `duration` editor uses this path to report the refusal reason from `flowact/time-editor` (`invalidElapsed` for `1d` in clock time), and hides the description text below the editor meanwhile, so the reason shows once.
 - An Enter that ends IME composition does not commit. Safari sends a keydown after `compositionend` with `isComposing` false and only `keyCode` 229, so both are checked.
@@ -1695,7 +1696,7 @@ type EditorFactory<R> = (ctx: EditorContext<R>) => CellEditor;  // EditorContext
 
 | Action | Keyboard | Pointer |
 |---|---|---|
-| Start | Enter, F2 (keeps the value, caret at end). A character key replaces the value with that character. Backspace or Delete starts from an empty value (with two or more cells in a range they are cleared instead). On an expandable tree column cell, Enter collapses | Double-click |
+| Start | Enter, F2 (keeps the value, caret at end). A character key replaces the value with that character, and in a date cell a digit goes into the first section of the date. Firefox gives no such key to its date input, so a digit opens nothing there; use Enter or F2, or `segmentedInput`. Backspace or Delete starts from an empty value (with two or more cells in a range they are cleared instead). On an expandable tree column cell, Enter collapses | Double-click |
 | End | Escape cancels. Enter commits and moves down, Shift+Enter up, Tab right, Shift+Tab left | Clicking another cell commits and moves to that cell. Focus leaving to the header, filter, or outside the grid also commits |
 | Checkbox | Space toggles and writes directly without an editor. After Enter or F2 opens the editor, Space toggles the draft | Double-click |
 | Multiline | Shift+Enter inserts a line break | |

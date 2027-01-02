@@ -674,6 +674,10 @@ const NAV: Readonly<Record<string, NavKey>> = {
 };
 /** Keys that move within a row; a group row has one cell, so they do nothing there. */
 const ACROSS: ReadonlySet<NavKey> = new Set<NavKey>(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const NATIVE_DATE = 'input:is([type=date],[type=datetime-local])';
+/** What digits of a date are typed into: the browser's own date input, or a section of `segmentedInput`. */
+const DATE_SECTION = `${NATIVE_DATE},.fs-segments>input`;
+
 /** A modifier pressed on its own keeps the keyboard resize mode, so Shift+Arrow reaches it. */
 export const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 /** In a right-to-left grid the horizontal arrows swap, so each key moves the way it points on screen. */
@@ -4028,8 +4032,16 @@ function buildGrid<R>(container: HTMLElement, options: GridOptions<R>, parts: Pa
       e.preventDefault();
     } else if ((e.key === 'Backspace' || e.key === 'Delete') && (ranges?.clearRange() || startEdit(''))) {
       e.preventDefault();
-    } else if ([...e.key].length === 1 && startEdit(e.key)) {
-      e.preventDefault();
+    } else if ([...e.key].length === 1) {
+      const open = session;
+      if (!startEdit(e.key)) return;
+      // A script cannot type into the sections of a date, so the browser does: the editor has the focus by now.
+      const at = focused();
+      const section = !open && at?.matches(DATE_SECTION);
+      if (!section || !/^\p{Nd}$/u.test(e.key)) e.preventDefault();
+      // Firefox has sent the key to the cell alone. What follows would fill the wrong sections, `15` the month, so the
+      // cell opens with Enter or F2 only.
+      if (section && at!.matches(NATIVE_DATE) && CSS.supports('-moz-appearance', 'none')) dispatch({ type: 'cancel' });
     }
   });
 

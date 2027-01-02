@@ -190,7 +190,9 @@ function time<R>(ctx: EditorContext<R>, dateOnly: boolean): CellEditor {
   });
   return shared(ctx, editor, () => {
     const v = editor.read();
-    return v === undefined ? undefined : timeText(v);
+    // `2/15/27` is the year 27 to most browsers. Nobody means that, and the century is not guessed at.
+    if (v === undefined || (v && new Date(v.wall).getUTCFullYear() < 100 && v.wall !== start?.wall)) return undefined;
+    return timeText(v);
   });
 }
 
