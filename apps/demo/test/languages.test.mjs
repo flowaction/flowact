@@ -50,7 +50,12 @@ for (const fw of ['react', 'vue', 'svelte', 'angular'])
     await ko.locator('.fs-gantt-bar, [data-fs-bar], [role=gridcell]').first().waitFor();
 
     const outside = '#en, .demo-head, .demo-bar, header';
-    const check = async (what) => assert.deepEqual(english(await texts(page, 'body', outside)), [], `${what} has English left`);
+    const check = async (what) => {
+      assert.deepEqual(english(await texts(page, 'body', outside)), [], `${what} has English left`);
+      const popups = await page.evaluate(() => [...document.querySelectorAll(':popover-open, dialog[open], [role=dialog]')].filter((el) => el.checkVisibility()).map((el) => el.closest('[lang]').lang));
+      assert.equal(popups.length > 0, what !== 'the page', `${what}: no popup found`);
+      assert.deepEqual(popups.filter((lang) => lang !== 'ko'), [], `${what} is drawn outside the element with the language`);
+    };
     await check('the page');
     assert.equal(await ko.getAttribute('lang'), 'ko');
     const said = (await texts(page, '#ko')).join('\n');

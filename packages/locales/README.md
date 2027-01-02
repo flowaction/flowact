@@ -36,7 +36,7 @@ import { ko } from 'flowact/locales/ko';
 | What wins | A `messages` or `locale` given to a component itself, key by key. An inner `Language` wins over an outer one |
 | `locale` | The tag of the pack unless given, so `<Language pack={ko} locale="ko-KR-u-hc-h23">` changes the notation alone. Without `pack` it sets the locale alone |
 | A pack of your own | A set or a text it leaves out is in English. Type it as `LanguageTexts`, which a text added by a minor release does not break. `LanguagePack` is the complete one |
-| `lang` | The element `Language` draws carries the tag of the pack. A popup is drawn at the end of the page, outside that element, so set `lang` on `<html>` too |
+| `lang` | The element `Language` draws carries the tag of the pack. Popups, such as the list of a Select, a menu, or a dialog, are drawn inside that element and take it too. The rest of the page does not: when all of it is in this language, set `lang` on `<html>` as well |
 | Server rendering | Nothing is global. One server renders two languages at the same time |
 | React Server Components | A pack holds functions, which cannot pass from a server component to a client one. Write `Language` and the import of the pack in a file with `'use client'` |
 

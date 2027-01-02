@@ -70,7 +70,9 @@ Angular, as a directive on an element, with `ko` a field of the component:
 An app that imports no pack downloads none. To load the language a user chose, import the pack on demand and pass it
 when it is there.
 
-`Language` sets `lang` on its own element. Popups are drawn at the end of the page, so set `lang` on `<html>` as well.
+`Language` sets `lang` on its own element. The list of a Select, a menu, a dialog, and every other popup is drawn inside
+that element, so it has the same `lang`. The rest of the page does not: when all of it is in this language, set `lang`
+on `<html>` as well.
 
 ## Change one text
 
