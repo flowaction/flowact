@@ -21,6 +21,8 @@ const check = async (page) => {
   await button(page, 'Check the rows').click();
   await heading(page, /^Check the rows/).waitFor();
 };
+/** WebKit ends the text with a line break. */
+const words = async (at) => (await at.innerText()).trim();
 const status = (page) => page.locator('.import-line [role=status]').innerText();
 const cell = (page, row, column) => page.locator('.import-rows .fs-grid-row:not(.fs-grid-head)').filter({ has: page.locator('[role=gridcell],[role=rowheader]').first().getByText(String(row), { exact: true }) }).locator('[role=gridcell],[role=rowheader]').nth(column);
 
@@ -28,7 +30,7 @@ export const SCENARIOS = {
   async 'a file goes from its columns to records by keys alone, and the focus follows'(page) {
     await sample(page);
     await becomes(() => focused(heading(page, /^Match/)), true);
-    assert.equal(await page.getByRole('combobox', { name: 'Column for Customer' }).innerText(), 'CLIENT');
+    assert.equal(await words(page.getByRole('combobox', { name: 'Column for Customer' })), 'CLIENT');
     await settle(page);
     await axe(page, 'the columns');
     for (const group of [/dates in Due/, /numbers in Total/]) {
@@ -65,7 +67,7 @@ export const SCENARIOS = {
     await sample(page);
     await answer(page);
     await check(page);
-    assert.match(await cell(page, 5, 1).innerText(), /Order: Use a letter.*Status: "paused" is not one of Open, Late, Done/);
+    assert.match(await words(cell(page, 5, 1)), /Order: Use a letter.*Status: "paused" is not one of Open, Late, Done/);
     assert.match(await cell(page, 5, 2).getAttribute('class'), /import-wrong/);
     const live = await page.locator('.import-line [role=status]').elementHandle();
     await cell(page, 6, 3).dblclick();
@@ -73,7 +75,7 @@ export const SCENARIOS = {
     await page.keyboard.press('Enter');
     await becomes(() => status(page), '2 rows of 5 have problems');
     assert.equal(await live.innerText(), '2 rows of 5 have problems', 'the same live region says the new count');
-    assert.equal(await cell(page, 6, 1).innerText(), 'Put right', 'the row stays in the list');
+    assert.equal(await words(cell(page, 6, 1)), 'Put right', 'the row stays in the list');
     await button(page, 'Import 3 rows').waitFor();
     // Back and forth keeps what was put right.
     await button(page, 'Back').click();
@@ -126,8 +128,8 @@ export const SCENARIOS = {
     await heading(page, 'Match the columns of old.csv').waitFor();
     assert.equal(await page.getByText('This is not an Excel').count(), 0);
     await check(page);
-    assert.equal(await cell(page, 2, 3).innerText(), '<img src=x onerror=alert(1)>');
-    assert.equal(await cell(page, 3, 3).innerText(), '=1+1');
+    assert.equal(await words(cell(page, 2, 3)), '<img src=x onerror=alert(1)>');
+    assert.equal(await words(cell(page, 3, 3)), '=1+1');
   },
 
   async 'a workbook with two sheets reads the one chosen'(page) {
