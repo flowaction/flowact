@@ -3,6 +3,7 @@ import ChartSource from './Chart.svelte';
 import GanttSource from './Gantt.svelte';
 import GraphSource from './Graph.svelte';
 import GridSource from './Grid.svelte';
+import ColumnPanelSource from './ColumnPanel.svelte';
 import FilterPanelSource from './FilterPanel.svelte';
 import PivotPanelSource from './PivotPanel.svelte';
 import KanbanSource from './Kanban.svelte';
@@ -18,7 +19,7 @@ import WorkCalendarEditorComponent from './WorkCalendarEditor.svelte';
 import type { ChartExports, ChartProps } from './chart.ts';
 import type { GanttExports, GanttProps } from './gantt.ts';
 import type { GraphExports, GraphProps } from './graph.ts';
-import type { FilterPanelExports, FilterPanelProps, GridExports, GridProps, PivotPanelExports, PivotPanelProps } from './grid.ts';
+import type { ColumnPanelExports, ColumnPanelProps, FilterPanelExports, FilterPanelProps, GridExports, GridProps, PivotPanelExports, PivotPanelProps } from './grid.ts';
 import type { KanbanExports, KanbanProps } from './kanban.ts';
 import type { LanguageProps } from './language.ts';
 import type { PlotExports, PlotProps } from './plot.ts';
@@ -30,7 +31,7 @@ import type { DurationEditor as DurationEngine, RecurrenceEditor as RecurrenceEn
 export type { ChartExports, ChartProps } from './chart.ts';
 export type { GanttExports, GanttProps } from './gantt.ts';
 export type { GraphExports, GraphNodeArgs, GraphProps } from './graph.ts';
-export type { FilterPanelExports, FilterPanelProps, GridCellArgs, GridEditor, GridExports, GridProps, PivotPanelExports, PivotPanelProps } from './grid.ts';
+export type { ColumnPanelExports, ColumnPanelProps, FilterPanelExports, FilterPanelProps, GridCellArgs, GridEditor, GridExports, GridProps, PivotPanelExports, PivotPanelProps } from './grid.ts';
 export type { KanbanCardArgs, KanbanExports, KanbanProps } from './kanban.ts';
 export type { LanguageProps } from './language.ts';
 export type { PlotExports, PlotProps } from './plot.ts';
@@ -78,6 +79,11 @@ export interface FilterPanelComponent {
   <R>(this: void, internals: Internals, props: FilterPanelProps<R>): FilterPanelExports<R>;
   (this: void, internals: Internals, props: FilterPanelProps): FilterPanelExports;
 }
+export interface ColumnPanelComponent {
+  new <R>(options: ComponentConstructorOptions<ColumnPanelProps<R>>): Instance<ColumnPanelProps<R>, ColumnPanelExports<R>>;
+  <R>(this: void, internals: Internals, props: ColumnPanelProps<R>): ColumnPanelExports<R>;
+  (this: void, internals: Internals, props: ColumnPanelProps): ColumnPanelExports;
+}
 export interface KanbanComponent {
   new <R>(options: ComponentConstructorOptions<KanbanProps<R>>): Instance<KanbanProps<R>, KanbanExports<R>>;
   <R>(this: void, internals: Internals, props: KanbanProps<R>): KanbanExports<R>;
@@ -106,6 +112,7 @@ export const Graph = GraphSource as unknown as GraphComponent;
 export const Grid = GridSource as unknown as GridComponent;
 export const PivotPanel = PivotPanelSource as unknown as PivotPanelComponent;
 export const FilterPanel = FilterPanelSource as unknown as FilterPanelComponent;
+export const ColumnPanel = ColumnPanelSource as unknown as ColumnPanelComponent;
 export const Kanban = KanbanSource as unknown as KanbanComponent;
 export const Language = LanguageSource as unknown as Component<LanguageProps>;
 export const Plot = PlotSource as unknown as PlotComponent;

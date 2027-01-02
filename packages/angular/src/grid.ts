@@ -11,6 +11,7 @@ import { activeIn } from '@flowact/dom/internal';
 import { gridFirstView } from '@flowact/first-view';
 import {
   createGrid,
+  createColumnPanel,
   createFilterPanel,
   createPivotPanel,
   type CellContext,
@@ -31,6 +32,9 @@ import {
   type GridSelection,
   type GridSource,
   type PasteResult,
+  type ColumnPanel as ColumnPanelEngine,
+  type ColumnPanelMessages,
+  type ColumnPanelOptions,
   type FilterPanel as FilterPanelEngine,
   type FilterPanelMessages,
   type FilterPanelOptions,
@@ -62,7 +66,7 @@ import {
   type Type,
 } from '@angular/core';
 import { useInLanguage } from './in-language.ts';
-import { defined, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
+import { COLUMN_PANEL, defined, FILTER_PANEL, GRID, keysOf, PIVOT_PANEL } from './options.ts';
 import { createChanged, FOCUSABLE, GridCell, liveChanged, mountComponent, mountTemplate, templateColumns, watchControl } from './templates.ts';
 import { writeFirstView } from './first-view.ts';
 
@@ -482,6 +486,70 @@ export class FilterPanel<R = unknown> implements AfterViewInit, OnChanges, OnDes
     this.engine = createFilterPanel(this.host, {
       ...defined(this.filled, FILTER_OPTIONS),
       onWhereChange: (w) => this.whereChange.emit(w),
+    });
+  }
+}
+
+const COLUMN_CREATE = keysOf(COLUMN_PANEL, 'recreate');
+const COLUMN_OPTIONS = keysOf(COLUMN_PANEL, 'recreate', 'setter');
+
+/**
+ * The grid's column panel (`createColumnPanel`). `columns` and `columnState` go through its setters, so the panel and
+ * its focus survive them. `columnStateChange` pairs with the input: bind `[(columnState)]` of the panel and of the grid
+ * to one value.
+ */
+@Component({
+  selector: 'fs-column-panel',
+  template: '',
+  host: { '[style.display]': "'block'" },
+})
+export class ColumnPanel<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
+  @Input({ required: true }) columns!: readonly ColumnDef<R>[];
+  @Input() columnState?: ColumnState | undefined;
+  /** What Reset goes back to. See `ColumnPanelOptions.firstState`. A change recreates the panel. */
+  @Input() firstState?: ColumnState | undefined;
+  /** Replaces some or all of `DEFAULT_COLUMN_PANEL_MESSAGES`. A change recreates the panel. */
+  @Input() messages?: Partial<ColumnPanelMessages> | undefined;
+  @Input() icons?: ColumnPanelOptions<R>['icons'];
+
+  @Output() readonly columnStateChange = new EventEmitter<ColumnState>();
+
+  /** The panel instance, from view init until destroy. */
+  engine: ColumnPanelEngine<R> | null = null;
+
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly browser = inject(PLATFORM_ID) === 'browser';
+  private readonly filled = useInLanguage('columnPanel', this, () => {
+    if (!this.engine) return;
+    this.ngOnDestroy();
+    this.create();
+  });
+
+  ngAfterViewInit(): void {
+    if (this.browser) this.create();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const panel = this.engine;
+    if (!panel) return;
+    if (COLUMN_CREATE.some((k) => createChanged(changes[k]))) {
+      this.ngOnDestroy();
+      this.create();
+      return;
+    }
+    if (changes['columns']) panel.setColumns(this.columns);
+    if (changes['columnState'] && this.columnState) panel.setColumnState(this.columnState);
+  }
+
+  ngOnDestroy(): void {
+    this.engine?.destroy();
+    this.engine = null;
+  }
+
+  private create(): void {
+    this.engine = createColumnPanel(this.host, {
+      ...defined(this.filled, COLUMN_OPTIONS),
+      onColumnStateChange: (s) => this.columnStateChange.emit(s),
     });
   }
 }
