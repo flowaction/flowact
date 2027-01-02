@@ -719,6 +719,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${day}のほか${count}件の予定`,
   yearDay: (day, count) => `${day}、予定${count}件`,
   monthListKeys: '矢印キーで日を選択し、HomeとEndでその週の最初と最後の日、Page UpとPage Downで別の月の同じ日を選択します。Enterでその日の予定に移動し、Escで戻ります。',
+  monthScrollKeys: 'Page UpとPage Downで別の月の同じ日に移動します。週は途切れずに続きます。',
   noEvents: '予定はありません',
   until: (when) => `${when}まで`,
   continues: (day, before, after) => `${day}の部分、${before && after ? '前日から翌日へ' : before ? '前日から' : '翌日へ'}継続`,

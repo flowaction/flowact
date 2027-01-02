@@ -232,7 +232,10 @@ const COMPONENTS = [
   // +2,247 B: `monthWeeks`, its title and texts, and a gesture that goes over the edge of the month (`turnAtEdge`), which
   // is in the pointer and key paths; and the places the small month is called from, over the agenda's list. The small
   // month comes with `schedulerMonthList`, about 1,800 B. Every Scheduler carries these.
-  ['createScheduler', 'scheduler', 57_511, 89_642],
+  // +1,222 B: the places the month that scrolls is called from: its weeks drawn one by one, the focus and the gesture in
+  // progress when weeks come and go, the keys past the weeks drawn, and what is asked for. The pane, its scroll and the
+  // month that follows it come with `schedulerMonthScroll`, about 1,800 B. Every Scheduler carries these.
+  ['createScheduler', 'scheduler', 57_511, 90_864],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.

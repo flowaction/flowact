@@ -731,6 +731,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${event(count)} más el ${day}`,
   yearDay: (day, count) => `${day}, ${event(count)}`,
   monthListKeys: 'Las flechas eligen un día, Inicio y Fin el primer y el último día de su semana, Re Pág y Av Pág el mismo día de otro mes. Intro va a los eventos del día y Esc vuelve.',
+  monthScrollKeys: 'Re Pág y Av Pág van al mismo día de otro mes. Las semanas continúan sin fin.',
   noEvents: 'No hay eventos',
   until: (at) => `Hasta ${at}`,
   continues: (day, before, after) => `parte del ${day}, ${before && after ? 'viene del día anterior y continúa al día siguiente' : before ? 'viene del día anterior' : 'continúa al día siguiente'}`,

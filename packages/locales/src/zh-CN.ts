@@ -725,6 +725,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${day}另外 ${count} 个日程`,
   yearDay: (day, count) => `${day}，${count} 个日程`,
   monthListKeys: '方向键选择日期，Home 和 End 选择该周的第一天和最后一天，Page Up 和 Page Down 选择其他月份的同一天。Enter 转到当天的日程，Esc 返回。',
+  monthScrollKeys: 'Page Up 和 Page Down 转到其他月份的同一天。各周会一直延续下去。',
   noEvents: '没有日程',
   until: (when) => `至 ${when}`,
   continues: (day, before, after) => `${day}部分，${before && after ? '从前一天延续并持续到后一天' : before ? '从前一天延续' : '持续到后一天'}`,

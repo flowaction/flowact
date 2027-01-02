@@ -88,6 +88,8 @@ export interface SchedulerMessages {
   yearDay(day: string, count: number): string;
   /** With `SchedulerOptions.monthList`: the keys of the days of its month, and the text under a day without events. */
   monthListKeys?: string;
+  /** With `SchedulerOptions.monthScroll`: added to `help` of the month view. */
+  monthScrollKeys?: string;
   noEvents?: string;
   until(time: string): string;
   /** A day timeline row's part of an event that starts before the row's `day` or ends after it. */
@@ -234,6 +236,7 @@ export const DEFAULT_MESSAGES: Required<SchedulerMessages> = {
   moreOnDay: (count, day) => `${count} more ${events(count)} on ${day}`,
   yearDay: (day, count) => `${day}, ${count} ${events(count)}`,
   monthListKeys: 'Arrow keys choose a day, Home and End the first and last day of its week, Page Up and Page Down the same day of another month. Enter goes to the events of the day, and Escape goes back.',
+  monthScrollKeys: 'Page Up and Page Down go to the same day of another month. The weeks go on without an end.',
   noEvents: 'No events',
   until: (time) => `Until ${time}`,
   continues: (day, before, after) => `${day} part, continues ${before && after ? 'from the previous day and to the next day' : before ? 'from the previous day' : 'to the next day'}`,

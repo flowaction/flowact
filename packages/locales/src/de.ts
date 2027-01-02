@@ -750,6 +750,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${moreEvents(count)} am ${day}`,
   yearDay: (day, count) => `${day}, ${events(count)}`,
   monthListKeys: 'Pfeiltasten wählen einen Tag, Pos1 und Ende den ersten und letzten Tag seiner Woche, Bild auf und Bild ab denselben Tag eines anderen Monats. Eingabetaste wechselt zu den Terminen des Tages, Esc zurück.',
+  monthScrollKeys: 'Bild auf und Bild ab gehen zum selben Tag eines anderen Monats. Die Wochen gehen ohne Ende weiter.',
   noEvents: 'Keine Termine',
   until: (end) => `Bis ${end}`,
   continues: (day, before, after) => `Abschnitt ${day}, ${before && after ? 'Fortsetzung vom Vortag, geht am Folgetag weiter' : before ? 'Fortsetzung vom Vortag' : 'geht am Folgetag weiter'}`,

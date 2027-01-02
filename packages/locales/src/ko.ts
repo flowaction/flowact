@@ -727,6 +727,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${day} 일정 ${count}개 더 보기`,
   yearDay: (day, count) => `${day}, 일정 ${count}개`,
   monthListKeys: '화살표 키로 날짜를 선택하고, Home과 End로 그 주의 첫날과 마지막 날을, Page Up과 Page Down으로 다른 달의 같은 날을 선택합니다. Enter로 그날의 일정으로 이동하고 Esc로 돌아옵니다.',
+  monthScrollKeys: 'Page Up과 Page Down으로 다른 달의 같은 날로 이동합니다. 주는 끝없이 이어집니다.',
   noEvents: '일정 없음',
   until: (at) => `${at}까지`,
   continues: (day, before, after) => `${day} 부분, ${before && after ? '전날부터 다음 날까지' : before ? '전날부터' : '다음 날까지'} 이어짐`,

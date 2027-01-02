@@ -730,6 +730,7 @@ const scheduler: LanguagePack['scheduler'] = {
   moreOnDay: (count, day) => `${n(count, 'autre événement', 'autres événements')} le ${day}`,
   yearDay: (day, count) => `${day}, ${event(count)}`,
   monthListKeys: 'Les flèches choisissent un jour, Début et Fin le premier et le dernier jour de sa semaine, Page précédente et Page suivante le même jour d’un autre mois. Entrée va aux événements du jour et Échap revient.',
+  monthScrollKeys: 'Page précédente et Page suivante vont au même jour d’un autre mois. Les semaines se suivent sans fin.',
   noEvents: 'Aucun événement',
   until: (at) => `Jusqu’à ${at}`,
   continues: (day, before, after) => `partie du ${day}, ${before && after ? 'commence avant ce jour et continue le lendemain' : before ? 'commence avant ce jour' : 'continue le lendemain'}`,
