@@ -142,6 +142,8 @@ import { ocean } from 'flowact/theme/presets/ocean';
 applyPreset(document.documentElement, ocean, { mode: 'system' }); // or 'light' or 'dark'
 ```
 
+The page around the components keeps its own background and font, so give `body` the same ones: `background: var(--fs-bg); color: var(--fs-fg); font-family: system-ui, sans-serif`.
+
 If a server renders the page, import `flowact/ui.css` once in the root layout, so the page is styled before any script runs. An app that runs only in the browser does not need it.
 
 ## Look up the rest
