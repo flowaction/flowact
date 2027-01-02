@@ -109,3 +109,21 @@ test('Scheduler read-only: `readOnly: true` makes no new event either', { skip }
   await locked.close();
   await free.close();
 });
+
+test('Scheduler read-only: `readOnly: true` offers no new event, by button or key', { skip }, async () => {
+  const offers = async (query) => {
+    const tab = await open(query);
+    const buttons = await tab.getByRole('button', { name: 'New event' }).count();
+    const help = await tab.evaluate(() => document.querySelector('[id^="fs-sched-help"]').textContent);
+    await tab.focus('.fs-sched-slot');
+    await tab.keyboard.press('Enter');
+    await frames(tab);
+    const said = await tab.locator('.fs-sched-sr[role=status]').textContent();
+    await tab.keyboard.press('Escape');
+    assert.deepEqual(tab.errors, []);
+    await tab.close();
+    return { buttons, creates: /new event|create/i.test(help), started: /new event/i.test(said) };
+  };
+  assert.deepEqual(await offers('?lock=all'), { buttons: 0, creates: false, started: false });
+  assert.deepEqual(await offers('?lock=e6'), { buttons: 1, creates: true, started: true }, 'a lock on records leaves it');
+});

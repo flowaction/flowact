@@ -1734,8 +1734,11 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     }
     bar.append(list);
   }
+  // `readOnly: true` is the whole scheduler, so it makes no event either and offers none. A function answers about a
+  // record, and there is none yet; an app that refuses a new event then leaves `create` out or returns null from it.
+  const makeRecord = options.readOnly === true ? undefined : options.create;
   // The primary action sits before the view switch so the view buttons stay the last Tab stops before the view.
-  if (toolbar && options.create) {
+  if (toolbar && makeRecord) {
     const add = button(msgs.newEvent, () => void newEvent());
     add.prepend(icon(container, 'plus', options.icons));
     add.classList.add('fs-sched-new');
@@ -1752,7 +1755,6 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
   pop.tabIndex = 0;
   const dialog = el('dialog', 'fs-dialog fs-sched-dialog');
   const help = el('div', 'fs-sched-sr');
-  const creates = options.create !== undefined;
   help.id = `fs-sched-help-${instances}`;
   help.hidden = true;
   root.append(bar, main, live, pop, dialog, help);
@@ -3728,7 +3730,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const occs = held ? list.filter((o) => inWindow(o, range)) : list;
     byKey = new Map(occs.map((o) => [keyOf(o), o]));
     if (home) home = { ...home, byKey: new Map(eventsIn(home.range).map((o) => [keyOf(o), o])) };
-    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : view === 'month-list' ? 'agenda' : isTimeline(view) ? 'timeline' : 'time', snap, creates) + (scrolls() ? ` ${msgs.monthScrollKeys}` : '') + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
+    help.textContent = msgs.help(view === 'week-agenda' ? 'month' : view === 'month' || view === 'year' || view === 'agenda' || view === 'units' || view === 'units-period' || view === 'day-timeline' ? view : view === 'month-list' ? 'agenda' : isTimeline(view) ? 'timeline' : 'time', snap, makeRecord !== undefined) + (scrolls() ? ` ${msgs.monthScrollKeys}` : '') + (res?.parent && isTimeline(view) && view !== 'day-timeline' ? ` ${msgs.foldKeys}` : '') + (links && (isTimeline(view) || view === 'day-timeline') ? ` ${links.help()}` : '');
     const content = scrolls() ? renderWeeks(occs) : view === 'month' ? renderMonth(occs) : view === 'week-agenda' ? renderWeekAgenda(occs) : view === 'year' ? renderYear(occs) : view === 'agenda' ? renderAgenda(occs) : view === 'month-list' ? renderMonthList(occs) : view === 'grid' ? renderGrid(occs) : isTimeline(view) || view === 'day-timeline' ? renderLanes(list) : renderTimeGrid(list, (range.to - range.from) / DAY);
     if (content.parentNode !== main) main.replaceChildren(content);
     ghosts = [];
@@ -4160,12 +4162,12 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       const surface = occ ? laneSurface(occ) : timeline.surface;
       if (ev && occ && edge) target = surface === 'time' ? { kind: 'resize', surface, edge, occ, column: 0, ...row } : { kind: 'resize', surface, edge, occ, ...row };
       else if (ev && occ) target = { kind: 'move', surface, occ, ...row };
-      else if (options.create) target = timeline.surface === 'time' ? { kind: 'create', surface: 'time', column: 0, ...row } : { kind: 'create', surface: 'days', ...row };
+      else if (makeRecord) target = timeline.surface === 'time' ? { kind: 'create', surface: 'time', column: 0, ...row } : { kind: 'create', surface: 'days', ...row };
       else return;
     } else if (ev && occ && edge) target = col ? { kind: 'resize', surface: 'time', edge, occ, column: timeCols.indexOf(col) } : { kind: 'resize', surface: 'days', edge, occ };
     else if (ev && occ) target = { kind: 'move', surface: ev.dataset.surface as Surface, occ };
-    else if (options.create && col) target = { kind: 'create', surface: 'time', column: timeCols.indexOf(col) };
-    else if (options.create && t.closest('.fs-sched-cell')) target = { kind: 'create', surface: 'days' };
+    else if (makeRecord && col) target = { kind: 'create', surface: 'time', column: timeCols.indexOf(col) };
+    else if (makeRecord && t.closest('.fs-sched-cell')) target = { kind: 'create', surface: 'days' };
     else return;
     if (units) target = { ...target, row: ev ? Number(ev.dataset.row) : timeCols.indexOf(col as HTMLElement) };
     // A press on a month cell still focuses it, as a click does.
@@ -4602,7 +4604,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     const t = e.target as Element;
     const occ = occOf(t.closest('.fs-sched-ev'));
     if (occ) openEditor(occ);
-    else if (view === 'week-agenda' && options.create) {
+    else if (view === 'week-agenda' && makeRecord) {
       const i = dayRows[0]?.cells.indexOf(t.closest<HTMLElement>('.fs-sched-cell') as HTMLElement) ?? -1;
       if (i >= 0) create(range.from + i * DAY, range.from + (i + 1) * DAY, true);
     }
@@ -4752,7 +4754,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         }
         case 'Enter':
         case ' ': {
-          if (!options.create) return false;
+          if (!makeRecord) return false;
           if (view === 'week-agenda') {
             create(day, day + DAY, true);
             return true;
@@ -4877,7 +4879,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         }
         case 'Enter':
         case ' ': {
-          if (!options.create) return false;
+          if (!makeRecord) return false;
           const [start, end] = laneSlotSpan(tl);
           // A day timeline event made from the keyboard is written on the editor's Save.
           if (tl.days) {
@@ -5011,12 +5013,10 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    */
   function create(start: number, end: number, allDay: boolean, row?: number, edit = view === 'week-agenda'): boolean {
     settle();
-    // `readOnly: true` is the whole scheduler, so it makes no event either. A function answers about a record, and
-    // there is none yet; an app that refuses a new event here leaves `create` out or returns null from it.
-    if (!options.create || options.readOnly === true) return false;
+    if (!makeRecord) return false;
     if (!allDay && refuseBlocked(start, end)) return false;
     const span = { start: start as WallTime, end: end as WallTime };
-    const made = options.create({ ...span, allDay });
+    const made = makeRecord({ ...span, allDay });
     if (made === null) {
       announce(msgs.createCancelled);
       return false;
@@ -5175,8 +5175,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
    * blocked time, or by a time field; the ones before it are dropped with it. How many it added.
    */
   function pasteEvents(events: readonly Copied[], own: boolean): number {
-    const make = options.create;
-    if (!make || options.readOnly === true || editing) return 0;
+    const make = makeRecord;
+    if (!make || editing) return 0;
     if (!events.length) {
       announce(msgs.pasteNothing);
       return 0;
@@ -5238,7 +5238,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       // Text the last copy on this page wrote is that copy, records and all; any other text is read as text alone.
       // Windows hands line ends back as CR LF.
       const own = !text || text.replace(/\r\n/gu, '\n') === clipboardText(clipboard.events);
-      if (!options.create || options.readOnly === true || editing) return;
+      if (!makeRecord || editing) return;
       e.preventDefault();
       pasteEvents(own ? clipboard.events : clipboardEvents(text), own && clipboard.store?.deref() === store);
       return;
