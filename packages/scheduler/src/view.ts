@@ -4203,7 +4203,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     point = { x, y };
     if (!scroller) {
       let pane: HTMLElement | null = null;
-      for (let e = scrolls() ? scroll!.element : from; e && e !== main.parentElement; e = e.parentElement) {
+      // In a month the weeks scroll, and no day does, though a bar over several days sticks out of its own.
+      for (let e = view === 'month' && (from || scrolls()) ? main.querySelector('.fs-sched-weeks') : from; e && e !== main.parentElement; e = e.parentElement) {
         const c = e as HTMLElement;
         if (c.scrollHeight > c.clientHeight || c.scrollWidth > c.clientWidth) {
           pane = c;
