@@ -1197,6 +1197,15 @@ test('in forced colors the non-working shade draws a GrayText hatch, apart from 
   await close(tab);
 });
 
+test('in forced colors the events of the month have a line around them', { skip }, async () => {
+  const tab = await open('?view=month');
+  const line = () => tab.evaluate(() => getComputedStyle(document.querySelector('.fs-sched-month .fs-sched-ev')).outlineStyle);
+  assert.equal(await line(), 'none');
+  await tab.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await line(), 'solid');
+  await close(tab);
+});
+
 test('drag into a blocked span is refused in preview and writes nothing; keyboard step into it is refused and announced', { skip }, async () => {
   // `?blocked=1` blocks 14:00 to 16:00 of every day.
   const tab = await open('?events=0&blocked=1');

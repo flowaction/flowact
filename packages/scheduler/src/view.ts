@@ -748,7 +748,9 @@ const STYLE = `
 /* Selected: a ring inside the box, over the leading bar (--_bar, which rtl and a cut edge already set), so it shows beside the focus outline. */
 .fs-sched-ev[data-selected]{box-shadow:inset 0 0 0 2px var(--fs-selection-line,var(--fs-sched-ev-line)),inset var(--_bar) 0 0 0 var(--fs-sched-ev-line),var(--fs-event-shadow,0 0 #0000)}
 .fs-sched-agenda-row[data-selected]{box-shadow:inset 0 0 0 2px var(--fs-selection-line,var(--fs-sched-ev-line))}
-@media (forced-colors:active){:is(.fs-sched-ev,.fs-sched-agenda-row)[data-selected]{forced-color-adjust:none;border:2px solid Highlight}}
+@media (forced-colors:active){:is(.fs-sched-ev,.fs-sched-agenda-row)[data-selected]{forced-color-adjust:none;border:2px solid Highlight}
+/* A line for the fill, which takes the color of the page, as the timed events have. */
+:where(.fs-sched-ev,.fs-sched-overflow){outline:1px solid CanvasText;outline-offset:-1px}}
 .fs-sched-ev .fs-icon{width:1em;height:1em;margin-inline-end:.3em;vertical-align:-.15em}
 .fs-sched-ev[data-held]{opacity:.35}
 .fs-sched-times .fs-sched-ev{white-space:normal;padding:0;outline:1px solid var(--fs-sched-bg,var(--fs-bg,#fff));outline-offset:-1px}

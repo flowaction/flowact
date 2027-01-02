@@ -53,7 +53,7 @@ import { AmbiguousTimeError, dateText, isoDateTime, type DateTextOptions } from 
 import { DEFAULT_MESSAGES as TIME_MESSAGES, type DurationUnits, type TimeEditorOptions } from '@flowact/time-editor';
 import { fillLoad, loadIn, loadOf, loadRows, type GanttResources, type LoadRow, type LoadSelection } from './load.ts';
 import { DEFAULT_MESSAGES, type GanttMessages, type LengthText } from './messages.ts';
-import { ACTUAL_MARK, actualReach, constraintSide, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
+import { ACTUAL_MARK, actualReach, constraintSide, dateOnlyOf, datesToFix, dayBox, fixedRange, formatDecimalDuration, formatWorkDuration, fitZoom, formatMinute, groupText, ownProject, progressLine, projectOf, readGroupSpans, readInactive, readLinks, readRollups, readSpans, scaleLabel, scaleText, scheduleStore, shiftMember, statusRuns, summaryProgress, taskChildren, taskReader, zoomLevelsOn, type GanttFields, type GanttLink, type GroupSpan, type CriticalOptions, type StatusRun, type TaskReader, type TaskSpan, type UnloadedReader, type UnloadedTask, unloadedPredecessors } from './tasks.ts';
 import { stickyParents, type StuckRow } from './sticky.ts';
 import type { GanttTotals, GanttTotalsPart } from './totals.ts';
 import type { GanttOverview, GanttOverviewPart } from './overview.ts';
@@ -888,7 +888,8 @@ const STYLE = `
 .fs-gantt-cell[data-upper]{color:var(--fs-grid-fg,var(--fs-fg,#1f2328));font-weight:600}
 .fs-gantt-cell{position:absolute;box-sizing:border-box;padding:0 4px;overflow:clip;white-space:nowrap;border-inline-start:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7));border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
 .fs-gantt-cell>span{position:sticky;inset-inline-start:5px}
-.fs-gantt-body{position:relative;width:var(--fs-gantt-w)}
+/* A drag over the text of \`barContent\` and the marker labels would select it. */
+.fs-gantt-body{position:relative;width:var(--fs-gantt-w);-webkit-user-select:none;user-select:none}
 .fs-gantt-layer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .fs-gantt-layer>*{position:absolute;box-sizing:border-box}
 .fs-gantt-rows{left:0;width:100%}
@@ -990,6 +991,7 @@ const STYLE = `
 @media (forced-colors:active){.fs-gantt-progress-line{stroke:CanvasText}}
 .fs-gantt-today-band{top:0;height:100%;background:var(--fs-time-today-band,transparent)}
 .fs-gantt-today{top:0;height:100%;width:var(--fs-time-today-width,2px);margin-left:calc(var(--fs-time-today-width,2px) / -2);background:var(--fs-gantt-today,var(--fs-time-today,#ea580c))}
+@media (forced-colors:active){.fs-gantt-today{background:Highlight;forced-color-adjust:none}.fs-gantt-deadline{background:CanvasText;forced-color-adjust:none}.fs-gantt-baseline,.fs-gantt-baseline[data-alt],.fs-gantt-group{background:GrayText;forced-color-adjust:none}.fs-gantt-shade{background:repeating-linear-gradient(-45deg,GrayText 0 1px,transparent 1px 8px);forced-color-adjust:none}.fs-gantt-today-band{background:none}}
 .fs-gantt-marker{top:0;height:100%;margin-left:-1px;border-inline-start:${MARKER_START_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
 .fs-gantt-marker[data-range]{background:color-mix(in srgb,var(--fs-gantt-marker,var(--fs-time-marker,#0f766e)) 12%,transparent);border-inline-end:${MARKER_END_PX}px solid var(--fs-gantt-marker,var(--fs-time-marker,#0f766e))}
 .fs-gantt[dir=rtl] .fs-gantt-marker[data-range]{margin-left:1px}
@@ -1598,9 +1600,9 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
   const summaryDates = options.summaryDates ?? (options.scheduler ? 'stored' : 'rollup');
   // The grid draws group rows inside its store listener, before the frame that rereads `spans`, so group spans keep
   // their own staleness, set by every transaction the grid hears.
-  let groupSpans = new Map<string, { start: Minute; end: Minute }>();
+  let groupSpans = new Map<string, GroupSpan>();
   let groupsStale = true;
-  const groupSpanOf = (key: string): { start: Minute; end: Minute } | undefined => {
+  const groupSpanOf = (key: string): GroupSpan | undefined => {
     if (groupsStale && groupBy) {
       groupSpans = readGroupSpans(store, reader, readSpans(store, reader, summaryDates), groupBy);
       groupsStale = false;
@@ -1795,7 +1797,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       groupRow(label, row) {
         const text = (options.gridMessages?.groupRow ?? GRID_MESSAGES.groupRow)(label, row);
         const g = groupSpanOf(row.key);
-        return g ? `${text} · ${msg.groupDates(g.start, g.end)}` : text;
+        return g ? `${text} · ${msg.groupDates(...groupText(g))}` : text;
       },
     },
     ...(options.treeColumn !== undefined && { treeColumn: options.treeColumn }),
@@ -2508,13 +2510,6 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     }
     return n;
   };
-  /** Whether a task's dates carry no time. A summary's come from its children, so its first dated one answers. */
-  const dateOnlyOf = (id: Id, r: R): boolean => {
-    if (reader.kind(r) !== 'summary' || reader.times.minute(fields.start, r) !== undefined) return reader.dateOnly(r);
-    kids ??= taskChildren(store, reader);
-    for (const k of kids.get(id) ?? []) if (spans.has(k)) return dateOnlyOf(k, store.get(k) as R);
-    return false;
-  };
   const barInfo = (id: Id, span: TaskSpan): BarInfo => {
     const r = store.get(id) as R;
     const cal = reader.calendarOf(r);
@@ -2553,7 +2548,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
       start: span.start,
       end: span.end,
       ...(span.single && { single: span.single }),
-      ...(dateOnlyOf(id, r) && { dateOnly: true }),
+      ...(dateOnlyOf(id, r, store, reader, spans, () => (kids ??= taskChildren(store, reader))) && { dateOnly: true }),
       duration: span.kind === 'milestone' ? 0 : (work ?? cal.workBetween(span.start, span.end)),
       ...(reader.clocked(r) && { elapsed: true }),
       ...(hidden > 0 && { hidden }),
@@ -3334,17 +3329,21 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     });
   }
 
+  /** The time the last zoom kept in place, where in the pane, and the time it left at the pane's left edge. */
+  let zoomed: { readonly t: number; readonly vx: number; readonly left: number } | undefined;
   /** Zooms to level `i`, clamped; `byUser` reports the level it lands on through `onZoomChange`, as the Scheduler's `navigate` does. */
   const setZoomAt = (i: number, clientX?: number, byUser = false): void => {
     const next = Math.min(Math.max(i, 0), levels.length - 1);
     if (next === zoomAt && fitted === undefined) return;
     const vx = clientX === undefined ? right.clientWidth / 2 : clientX - right.getBoundingClientRect().left - right.clientLeft;
-    const t = minuteAt(scale, viewX() + vx);
+    // An end of the axis can keep `t` off its place. Until the pane is scrolled, the next zoom goes by the same time.
+    const t = zoomed?.vx === vx && Math.abs(xOf(scale, zoomed.left) - viewX()) < 2 ? zoomed.t : minuteAt(scale, viewX() + vx);
     zoomAt = next;
     fitted = undefined;
     buildScale();
     scrollToX(xOf(scale, t) - vx);
     readView();
+    zoomed = { t, vx, left: minuteAt(scale, viewX()) };
     paint();
     if (byUser) options.onZoomChange?.(levels[zoomAt]!.name);
   };
@@ -5396,6 +5395,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     const at = fitZoom(levels, { start, end, weekStart, ...(calendarSystem !== undefined && { calendarSystem }), ...(options.hideNonWorking && { hideNonWorking: calendar }) }, room);
     zoomAt = at.level;
     fitted = at.pxPerDay;
+    zoomed = undefined;
     buildScale();
     scrollToX((xOf(scale, start) + xOf(scale, end) - right.clientWidth) / 2);
     return true;
@@ -5738,7 +5738,7 @@ export function createGantt<R, U = unknown>(container: HTMLElement, options: Gan
     },
   };
   STATE.set(gantt, () =>
-    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }, totals] satisfies GanttState<R> as unknown as GanttState<unknown>,
+    [grid, rows, store, fields, reader, spans, rollups, links, critical, groupSpanOf, scale, headH, levels, zoomNow(), zone, headText, dates, msg, today, markers, layers, alternative, collapsedGroups, rh, barH, barTop, summaryH, milestoneSize, loads, rtl, root, { ...options, calendar, ...(calendars && { calendars }) }, barInfo, { list: baselines, height: baseH, of: baselineOf }, { x: viewX(), y: rowCap.position }, { of: (id) => statusFor(id).at, runs: statusIn }, totals, newRow] satisfies GanttState<R> as unknown as GanttState<unknown>,
   );
   return gantt;
 }

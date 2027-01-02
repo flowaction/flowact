@@ -1506,6 +1506,19 @@ const middleOf = async (tab) => {
   return { minute: m.from / 60_000 + (m.left + m.visible / 2) / ppm, ppm };
 };
 
+test('a coarser preset and back shows the month it left', { skip }, async () => {
+  const tab = await open('?tasks=0&people=1&preset=month');
+  const shown = () => tab.evaluate(() => window.timeline.getRangeTitle());
+  await tab.evaluate(() => window.timeline.setDate(Date.UTC(2026, 0, 20)));
+  assert.equal(await shown(), 'January 2026');
+  await tab.evaluate(() => (window.timeline.setPreset('quarter'), window.timeline.setPreset('month')));
+  assert.equal(await shown(), 'January 2026');
+  // A move in between is the new place.
+  await tab.evaluate(() => (window.timeline.setPreset('quarter'), window.timeline.next(), window.timeline.setPreset('month')));
+  assert.equal(await shown(), 'May 2026');
+  await tab.close();
+});
+
 /** The two header rows as drawn against the lane cell: the upper cells (text, box, label left) and the lower cells' top. */
 const headRows = (tab) =>
   tab.evaluate(() => {
@@ -3430,4 +3443,19 @@ test('a TypeError from a save hook is refused on screen and reaches the page as 
   assert.deepEqual(await tab.evaluate(() => [window.faults.length, window.faults.some((m) => m.includes('consumer bug'))]), [1, true], 'one window error event carrying the fault');
   tab.errors.length = 0;
   await close(tab);
+});
+
+test('in forced colors items, bands, and the today line are seen against the page', { skip }, async () => {
+  const tab = await open();
+  const look = () =>
+    tab.evaluate(() => {
+      const of = (selector) => getComputedStyle(document.querySelector(selector));
+      return { item: of('.fs-tl-item[data-shape=bar]:not(:focus)').outlineStyle, band: of('.fs-tl-band').outlineStyle, today: of('.fs-tl-today').backgroundColor, page: of('.fs-tl').backgroundColor };
+    });
+  assert.equal((await look()).item, 'none', 'no line in the usual colors');
+  await tab.emulateMedia({ forcedColors: 'active' });
+  const forced = await look();
+  assert.deepEqual([forced.item, forced.band], ['solid', 'solid']);
+  assert.notEqual(forced.today, forced.page);
+  await tab.close();
 });

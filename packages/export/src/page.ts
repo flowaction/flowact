@@ -1,4 +1,4 @@
-import { pathCommands, type Scene, type SceneGroup, type SceneItem } from './scene.ts';
+import { pathCommands, type Scene, type SceneClip, type SceneGroup, type SceneItem } from './scene.ts';
 import type { MissingGlyph } from './text.ts';
 
 export type PageSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0' | 'Letter' | 'Tabloid' | 'ANSI C' | 'ANSI D' | 'ANSI E' | { readonly width: number; readonly height: number };
@@ -304,6 +304,17 @@ export function paginate(scene: Scene, options: PageOptions = {}): Scene[] {
   const cache = new WeakMap<SceneItem, Box | null>();
   const regions = pages.flat();
   const find = regionIndex(regions);
+  /** The label of a `held` clip at the start of the clip's part in `page`, or nothing where it was moved and does not fit. */
+  const held = (clip: SceneClip, page: Box): readonly SceneItem[] => {
+    const end = clip.x + clip.width;
+    const dx = rtl ? Math.min(0, page.x1 - end) : Math.max(0, page.x0 - clip.x);
+    if (!dx) return clip.items;
+    const moved = clip.items.map((item) => move(item, { from: { x0: 0, y0: 0, x1: 0, y1: 0 }, x: dx, y: 0 }, 1, []));
+    return moved.every((item) => {
+      const b = bounds(item, rtl, cache);
+      return !b || (rtl ? b.x0 >= Math.max(clip.x, page.x0) : b.x1 <= Math.min(end, page.x1));
+    }) ? moved : [];
+  };
   // One walk of the scene: an item goes to the regions its bounds overlap among those its clip or group reached, so
   // groups and clips keep only overlapping children.
   const place = (items: readonly SceneItem[], on: ReadonlySet<number>): Map<number, SceneItem[]> => {
@@ -312,7 +323,7 @@ export function paginate(scene: Scene, options: PageOptions = {}): Scene[] {
       const b = bounds(item, rtl, cache);
       const hits = b ? find(b).filter((r) => on.has(r)) : [];
       if (!hits.length) continue;
-      const inner = item.kind === 'clip' || item.kind === 'group' ? place(item.items, new Set(hits)) : null;
+      const inner = item.kind === 'clip' && item.held ? new Map(hits.map((r) => [r, place(held(item, regions[r]!.from), new Set([r])).get(r) ?? []])) : item.kind === 'clip' || item.kind === 'group' ? place(item.items, new Set(hits)) : null;
       for (const r of inner ? inner.keys() : hits) {
         const placed = move(item, regions[r]!, k, inner?.get(r) ?? []);
         const list = out.get(r);

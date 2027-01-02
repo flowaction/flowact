@@ -93,6 +93,11 @@ export interface SceneClip {
   readonly width: number;
   readonly height: number;
   readonly items: readonly SceneItem[];
+  /**
+   * The items are a label of the box, such as the month over its days. `paginate` moves it along to the start of the part
+   * of the box that a page shows, and leaves it out where that part has no room for it.
+   */
+  readonly held?: boolean;
 }
 
 export interface SceneGroup {

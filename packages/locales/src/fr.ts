@@ -560,7 +560,7 @@ const gantt: LanguagePack['gantt'] = {
   loadPanel: 'Charge des ressources',
   load: (l, write = LENGTHS) => `${l.resource}, ${formatMinute(l.start)}, ${write.work(l.load)} sur ${write.work(l.available)}${l.over ? ', en surutilisation' : ''}`,
   quarter: (quarter, year) => `T${quarter} ${year}`,
-  groupDates: (start, end) => dates(formatMinute(start), formatMinute(end)),
+  groupDates: (start, end, dateOnly) => dates(dateOnly ? dayOf(start) : formatMinute(start), dateOnly ? dayOf((end - 1) as Minute) : formatMinute(end)),
   resourceColumn: 'Ressource',
   wbsColumn: 'WBS',
   predecessorColumn: 'Prédécesseurs',

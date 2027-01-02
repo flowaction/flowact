@@ -969,3 +969,22 @@ test('4x CPU wheel scroll on both axes over the timeline has no long task and no
     }
   });
 });
+
+test('in forced colors the today line, deadlines, baselines, and days off are seen against the page', { skip }, async () => {
+  const tab = await open();
+  await tab.emulateMedia({ forcedColors: 'active' });
+  const look = await tab.evaluate(() => {
+    const body = document.querySelector('.fs-gantt-body');
+    // One of each, as the demo's first window need not hold all of them.
+    const of = (name) => {
+      const mark = body.appendChild(Object.assign(document.createElement('div'), { className: name }));
+      const { backgroundColor, backgroundImage } = getComputedStyle(mark);
+      mark.remove();
+      return [backgroundColor, backgroundImage];
+    };
+    return { page: getComputedStyle(document.querySelector('.fs-gantt')).backgroundColor, marks: ['fs-gantt-today', 'fs-gantt-deadline', 'fs-gantt-baseline'].map((n) => of(n)[0]), shade: of('fs-gantt-shade')[1] };
+  });
+  for (const color of look.marks) assert.notEqual(color, look.page);
+  assert.match(look.shade, /^repeating-linear-gradient/);
+  await tab.close();
+});

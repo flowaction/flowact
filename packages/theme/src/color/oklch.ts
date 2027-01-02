@@ -6,7 +6,7 @@ export interface Oklch {
 }
 
 /** Linear-light sRGB channels, 0..1 inside the gamut. */
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 
 const HEX = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i;
 
@@ -23,7 +23,7 @@ export function toHex(rgb: Rgb): string {
   return '#' + rgb.map((v) => Math.round(Math.min(Math.max(v, 0), 1) * 255).toString(16).padStart(2, '0')).join('');
 }
 
-const toLinear = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+export const toLinear = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const fromLinear = (v: number): number => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 export function linearRgb(hex: string): Rgb {

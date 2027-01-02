@@ -248,3 +248,27 @@ test('legend toggles mark a hidden series with a hollow dot, not a strike, and t
     await tab.close();
   }
 });
+
+test('opening the data table and a redraw keep the focus on its toggle', { skip }, async () => {
+  const tab = await open();
+  await tab.focus('.fs-chart-table summary');
+  const focused = () => tab.evaluate(() => document.activeElement.tagName);
+  await tab.keyboard.press('Enter');
+  await tab.waitForSelector('.fs-chart-table table');
+  assert.equal(await focused(), 'SUMMARY');
+  await tab.evaluate(() => window.plot.setHidden(['build']));
+  assert.equal(await focused(), 'SUMMARY', 'after a redraw');
+  await tab.keyboard.press('Enter');
+  await tab.waitForSelector('.fs-chart-table table', { state: 'detached' });
+  assert.equal(await focused(), 'SUMMARY', 'closed again');
+  await tab.close();
+});
+
+test('in forced colors a legend swatch keeps the color of its series', { skip }, async () => {
+  const tab = await open();
+  const swatches = () => tab.$$eval('.fs-chart-legend .fs-chart-swatch', (all) => all.map((s) => getComputedStyle(s).backgroundColor));
+  const was = await swatches();
+  await tab.emulateMedia({ forcedColors: 'active' });
+  assert.deepEqual(await swatches(), was);
+  await tab.close();
+});

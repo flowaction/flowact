@@ -369,6 +369,7 @@ export interface SceneClip {
     readonly width: number;
     readonly height: number;
     readonly items: readonly SceneItem[];
+    readonly held?: boolean;
 }
 
 export interface SceneGroup {

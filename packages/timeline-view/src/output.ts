@@ -228,14 +228,14 @@ export function timelineViewScene<R>(view: TimelineView<R>, options: TimelineVie
   // on the screen scrolled to the range's start.
   const up = scale.rows.length > 1 ? scale.rows[0]! : undefined;
   const headPx = TICKS_PX * scale.rows.length;
-  const cellItem = (c: TickCell, y: number, s: string, weight: SceneText['weight']): SceneItem => {
+  const cellItem = (c: TickCell, y: number, s: string, weight: SceneText['weight'], held = false): SceneItem => {
     const x = off + c.x;
     decor.push(rect(rtl ? x + c.width - 1 : x, y, 1, TICKS_PX - 1, line));
-    return { kind: 'clip', x, y, width: c.width, height: TICKS_PX - 1, items: text(s, startX(x, c.width, 5), y + 6, 11, { weight }) };
+    return { kind: 'clip', ...(held && { held }), x, y, width: c.width, height: TICKS_PX - 1, items: text(s, startX(x, c.width, 5), y + 6, 11, { weight }) };
   };
   const ticks = cellsIn(scale, scale.rows.at(-1)!, 0, W);
   const tickItems = [
-    ...(up ? cellsIn(scale, up, 0, W).map((c) => cellItem({ ...c, ...spanX(scale, Math.max(c.start, scale.origin), Math.min(c.end, scale.end)) }, 0, fmt.upper(up, c), 600)) : []),
+    ...(up ? cellsIn(scale, up, 0, W).map((c) => cellItem({ ...c, ...spanX(scale, Math.max(c.start, scale.origin), Math.min(c.end, scale.end)) }, 0, fmt.upper(up, c), 600, true)) : []),
     ...ticks.map((c) => cellItem(c, headPx - TICKS_PX, fmt.cell(view.getPreset(), scale.rows.at(-1)!, c), 400)),
   ];
   if (up) decor.push(rect(off, TICKS_PX - 1, W, 1, line));

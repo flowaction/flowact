@@ -262,7 +262,7 @@ export interface GanttMessages {
     loadPanel?: string;
     load?(info: LoadInfo, lengths?: LengthText): string;
     quarter?(quarter: string, year: string): string;
-    groupDates?(start: Minute, end: Minute): string;
+    groupDates?(start: Minute, end: Minute, dateOnly?: boolean): string;
     readonly resourceColumn?: string;
     readonly wbsColumn?: string;
     readonly predecessorColumn?: string;

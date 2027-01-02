@@ -331,3 +331,22 @@ test('a band at the scene end is under the rows of every page, the short last on
   assert.equal(paginate(scene, { size: { width: 300, height: 360 }, margin: 0 }).length, 1);
   assert.throws(() => paginate(scene, { size: { width: 300, height: 60 }, margin: 0 }), RangeError);
 });
+
+test('a held label moves to the start of its box on every page that has room for it', () => {
+  // 1000 px of axis after a 100 px start header, pages of 400 px: a month of 850 px, then one of 150 px.
+  for (const direction of ['ltr', 'rtl'] as const) {
+    const label = (x: number, width: number, name: string): SceneItem => ({ kind: 'clip', held: true, x, y: 0, width, height: 20, items: [{ kind: 'text', x: x + 5, y: 14, text: name, size: 10, weight: 400, fill: '#000000', anchor: 'start', width: 60, runs: [] }] });
+    const items = [label(100, 850, 'January'), label(950, 150, 'February')];
+    const scene: Scene = {
+      width: 1100, height: 100, direction, lang: 'en', title: 'Plan', fonts: [], missing: [], repeat: { top: 20, start: 100 },
+      items: direction === 'rtl' ? items.map((i) => mirror(i, 1100)) : items,
+      bands: { rows: [100], columns: [] },
+    };
+    const pages = paginate(scene, { size: { width: 500, height: 200 }, margin: 0 });
+    const seen = pages.map((page) =>
+      page.items.flatMap((region) => (region.kind === 'clip' ? region.items : [])).flatMap((c) => (c.kind === 'clip' ? c.items : [])).map((t) => (t.kind === 'text' ? [t.text, direction === 'rtl' ? 500 - t.x : t.x] : [])),
+    );
+    // The third page starts at 900: 50 px of January are left there, too little for its name.
+    assert.deepEqual(seen, [[['January', 105]], [['January', 105]], [['February', 155]]], direction);
+  }
+});

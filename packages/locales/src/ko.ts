@@ -561,7 +561,7 @@ const gantt: LanguagePack['gantt'] = {
   loadPanel: '자원 부하',
   load: (l, write = LENGTHS) => `${l.resource}, ${formatMinute(l.start)}, ${write.work(l.available)} 중 ${write.work(l.load)}${l.over ? ', 초과 할당' : ''}`,
   quarter: (quarter, year) => `${year}년 ${quarter}분기`,
-  groupDates: (start, end) => range(formatMinute(start), formatMinute(end)),
+  groupDates: (start, end, dateOnly) => range(dateOnly ? dayOf(start) : formatMinute(start), dateOnly ? dayOf((end - 1) as Minute) : formatMinute(end)),
   resourceColumn: '자원',
   wbsColumn: 'WBS',
   predecessorColumn: '선행 작업',

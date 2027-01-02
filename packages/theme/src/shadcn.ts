@@ -1,6 +1,6 @@
 // Source: shadcn/ui, the CSS variable names and their meaning, from https://ui.shadcn.com/docs/theming and the
 // registry's own globals.css. Names and semantics only; no code was taken.
-import { hexToOklch, oklchToHex, toHex, type Oklch } from './color/oklch.ts';
+import { hexToOklch, linearToOklab, oklchToHex, toHex, toLinear, type Oklch, type Rgb } from './color/oklch.ts';
 import { definePreset, type ModeOverride, type Preset } from './preset.ts';
 import { GRAYS, type GrayName } from './values/grays.ts';
 import type { RadiusName } from './values/styles.ts';
@@ -95,13 +95,42 @@ function hslHex(h: number, s: number, l: number): string {
   return toHex([f(0), f(8), f(4)]);
 }
 
+/** Linear-light sRGB from the other spaces, row by row (the matrices of the CSS Color specification, with D50 adapted to D65). */
+const FROM_D50 = [3.1341358529, -1.6173863321, -0.490661946, -0.9787955029, 1.9162543774, 0.0334427312, 0.0719553799, -0.2289768264, 1.4053860583];
+const FROM_D65 = [3.2409699419, -1.5373831776, -0.4986107603, -0.9692436363, 1.8759675015, 0.0415550574, 0.0556300797, -0.2039769589, 1.0569715142];
+const FROM_P3 = [1.2249401763, -0.2249401763, 0, -0.0420569547, 1.0420569547, 0, -0.0196375546, -0.0786360456, 1.0982736001];
+const times = (m: readonly number[], [x, y, z]: Rgb): Rgb => [m[0]! * x + m[1]! * y + m[2]! * z, m[3]! * x + m[4]! * y + m[5]! * z, m[6]! * x + m[7]! * y + m[8]! * z];
+const linear = (rgb: Rgb): Rgb => rgb.map((v) => Math.sign(v) * toLinear(Math.abs(v))) as unknown as Rgb;
+
+/** The spaces of `color()` read here. */
+const SPACES: Readonly<Record<string, (v: Rgb) => Rgb>> = {
+  srgb: linear,
+  'srgb-linear': (v) => v,
+  'display-p3': (v) => times(FROM_P3, linear(v)),
+  xyz: (v) => times(FROM_D65, v),
+  'xyz-d65': (v) => times(FROM_D65, v),
+  'xyz-d50': (v) => times(FROM_D50, v),
+};
+
+/** `#rrggbb` from OKLab, a color outside sRGB at less chroma, as `oklchToHex` has it. */
+const oklabHex = ([l, a, b]: Rgb): string => oklchToHex({ l, c: Math.hypot(a, b), h: (Math.atan2(b, a) * 180) / Math.PI });
+
+/** `#rrggbb` from CIE Lab, lightness 0..100. */
+function labHex(l: number, a: number, b: number): string {
+  const y = (l + 16) / 116;
+  const back = (t: number): number => (t > 6 / 29 ? t ** 3 : (t - 4 / 29) * (108 / 841));
+  return oklabHex(linearToOklab(times(FROM_D50, [0.9642956764 * back(y + a / 500), back(y), 0.8251046025 * back(y - b / 200)])));
+}
+
 /** Three numbers where the last two are percentages: the triplet shadcn wrote before it moved to OKLCH. */
 const TRIPLET = /^[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%$/;
 
 /**
  * `#rrggbb` of a color value, or `#rrggbbaa` when it carries alpha. Reads the forms a shadcn theme is written in:
- * `#rgb` to `#rrggbbaa`, `oklch()`, `hsl()`, `rgb()`, and a bare HSL triplet such as `0 0% 100%`. undefined for
- * anything else, which the caller reports with the variable it came from.
+ * `#rgb` to `#rrggbbaa`, `oklch()`, `hsl()`, `rgb()`, and a bare HSL triplet such as `0 0% 100%`, and the forms a build
+ * tool or a browser writes in their place: `lab()`, `lch()`, `oklab()`, and `color()` in `srgb`, `srgb-linear`,
+ * `display-p3`, or an `xyz` space. A color outside sRGB comes back at less chroma. undefined for anything else, which the
+ * caller reports with the variable it came from.
  */
 export function readColor(raw: string): string | undefined {
   const value = raw.trim().replace(/\s*!important$/, '');
@@ -112,12 +141,14 @@ export function readColor(raw: string): string | undefined {
     if (digits.length === 6 || digits.length === 8) return `#${digits.toLowerCase()}`;
     return undefined;
   }
-  const call = /^(oklch|hsla?|rgba?)\(([^)]*)\)$/i.exec(value);
+  const call = /^(oklch|oklab|lch|lab|color|hsla?|rgba?)\(([^)]*)\)$/i.exec(value);
   const kind = call ? call[1]!.toLowerCase().replace(/a$/, '') : TRIPLET.test(value.split('/')[0]!.trim()) ? 'hsl' : undefined;
   if (!kind) return undefined;
   const [main, extra, ...rest] = (call ? call[2]! : value).split('/');
   if (rest.length) return undefined;
   const parts = main!.trim().split(/[\s,]+/).filter(Boolean);
+  const space = kind === 'color' ? SPACES[parts.shift()?.toLowerCase() ?? ''] : undefined;
+  if (kind === 'color' && !space) return undefined;
   if (parts.length < 3 || parts.length > 4) return undefined;
   // `rgb(0 0 0 / 50%)` and `rgb(0, 0, 0, 0.5)` both exist, so a fourth number is the alpha.
   const alphaText = extra ?? (parts.length === 4 ? parts[3]! : undefined);
@@ -126,8 +157,19 @@ export function readColor(raw: string): string | undefined {
   if (![a, b, c, alpha].every((n) => Number.isFinite(n))) return undefined;
   // Hue is degrees, not a fraction, so it is read from the text rather than through `num`.
   const hue = parseFloat(parts[2]!) || 0;
+  /** Channel `i`, where 100% is `full`. */
+  const of = (i: number, full: number): number => [a!, b!, c!][i]! * (parts[i]!.endsWith('%') ? full : 1);
+  const polar = (chroma: number): [number, number] => [chroma * Math.cos((hue * Math.PI) / 180), chroma * Math.sin((hue * Math.PI) / 180)];
   const base = kind === 'oklch'
-    ? oklchToHex({ l: a!, c: b!, h: hue })
+    ? oklchToHex({ l: a!, c: of(1, 0.4), h: hue })
+    : kind === 'oklab'
+      ? oklabHex([a!, of(1, 0.4), of(2, 0.4)])
+    : kind === 'lab'
+      ? labHex(of(0, 100), of(1, 125), of(2, 125))
+    : kind === 'lch'
+      ? labHex(of(0, 100), ...polar(of(1, 150)))
+    : space
+      ? oklabHex(linearToOklab(space([a!, b!, c!])))
     : kind === 'hsl'
       ? hslHex(parseFloat(parts[0]!) || 0, b!, c!)
       // `num` already turned a percentage into its fraction; a plain channel is 0..255.
@@ -168,7 +210,7 @@ function override(vars: ReadonlyMap<string, string>, where: string): ModeOverrid
     const raw = vars.get(`--${source}`);
     if (raw === undefined) continue;
     const hex = readColor(raw);
-    if (!hex) throw new RangeError(`shadcn theme: ${where} --${source}: ${raw} is not a color this reads (#rrggbb, rgb(), hsl(), oklch(), or a bare HSL triplet such as "0 0% 100%")`);
+    if (!hex) throw new RangeError(`shadcn theme: ${where} --${source}: ${raw} is not a color this reads (#rrggbb, rgb(), hsl(), oklch(), oklab(), lab(), lch(), color(), or a bare HSL triplet such as "0 0% 100%")`);
     for (const token of tokens) out[token] = hex;
   }
   return out;

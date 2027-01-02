@@ -45,4 +45,4 @@ density.
 
 - A color that would be hard to read is made lighter or darker. `checkPreset(preset, display)` tells you which.
 - A reader who asks for high contrast, or for colors that are easier to tell apart, gets them before yours.
-- `readColor` reads hex, `rgb()`, `hsl()`, and `oklch()`. It does not read a `var()` inside a value.
+- `readColor` reads hex, `rgb()`, `hsl()`, `oklch()`, `oklab()`, `lab()`, `lch()`, and `color()` in sRGB, Display P3, and XYZ. It does not read a `var()` inside a value.

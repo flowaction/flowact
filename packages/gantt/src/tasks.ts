@@ -403,12 +403,31 @@ export function summaryProgress<R>(source: RowSource<R>, reader: TaskReader<R>, 
   return out;
 }
 
+/** Whether a task's dates carry no time. A summary's come from its children, so its first dated one answers. */
+export function dateOnlyOf<R>(id: Id, r: R, source: RowSource<R>, reader: TaskReader<R>, spans: ReadonlyMap<Id, TaskSpan>, kids: () => ReadonlyMap<Id, readonly Id[]>): boolean {
+  if (reader.kind(r) !== 'summary' || reader.times.minute(reader.fields.start, r) !== undefined) return reader.dateOnly(r);
+  for (const k of kids().get(id) ?? []) if (spans.has(k)) return dateOnlyOf(k, source.get(k) as R, source, reader, spans, kids);
+  return false;
+}
+
+/** A group row's span. `until` is the minute after its last day, where every member holds dates without a time. */
+export interface GroupSpan {
+  start: Minute;
+  end: Minute;
+  until?: Minute;
+}
+
+/** What `GanttMessages.groupDates` takes for a group. */
+export const groupText = (g: GroupSpan): [start: Minute, end: Minute, dateOnly: boolean] => [g.start, g.until ?? g.end, g.until !== undefined];
+
 /**
  * Each group row's span: the earliest start to the latest end of the dated tasks under it, by the
  * `deriveRows` group key. A record is grouped by its root's values. A group whose members have no dates has none.
  */
-export function readGroupSpans<R>(source: RowSource<R>, reader: TaskReader<R>, spans: ReadonlyMap<Id, TaskSpan>, levels: readonly GroupLevel<R>[]): Map<string, { start: Minute; end: Minute }> {
-  const out = new Map<string, { start: Minute; end: Minute }>();
+export function readGroupSpans<R>(source: RowSource<R>, reader: TaskReader<R>, spans: ReadonlyMap<Id, TaskSpan>, levels: readonly GroupLevel<R>[]): Map<string, GroupSpan> {
+  const out = new Map<string, GroupSpan>();
+  const timed = new Set<string>();
+  const untils = new Map<string, Minute>();
   const parent = reader.fields.parent;
   const keysOf = new Map<Id, string[]>();
   const rootOf = (id: Id): Id => {
@@ -431,6 +450,12 @@ export function readGroupSpans<R>(source: RowSource<R>, reader: TaskReader<R>, s
       keys = levels.map((l) => (path.push(l.value(r)), JSON.stringify(path)));
       keysOf.set(root, keys);
     }
+    const r = source.get(id)!;
+    // A summary without dates of its own has those of its tasks, which are read themselves.
+    const rolled = span.kind === 'summary' && reader.times.minute(reader.fields.start, r) === undefined;
+    const days = rolled || reader.dateOnly(r);
+    // A point is the midnight its day begins at, the lone end of a task the one its day ends at.
+    const until = (span.end === span.start && span.single !== 'end' ? span.end + 1440 : span.end) as Minute;
     for (const k of keys) {
       const g = out.get(k);
       if (!g) out.set(k, { start: span.start, end: span.end });
@@ -438,8 +463,11 @@ export function readGroupSpans<R>(source: RowSource<R>, reader: TaskReader<R>, s
         if (span.start < g.start) g.start = span.start;
         if (span.end > g.end) g.end = span.end;
       }
+      if (!days) timed.add(k);
+      else if (!rolled) untils.set(k, Math.max(untils.get(k) ?? until, until) as Minute);
     }
   }
+  for (const [k, until] of untils) if (!timed.has(k)) out.get(k)!.until = until;
   return out;
 }
 
