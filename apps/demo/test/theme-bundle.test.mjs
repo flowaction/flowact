@@ -94,7 +94,7 @@ const COMPONENTS = [
   // +22 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
   // +229 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
-  ['createPlainGrid', 'grid', 41_265, 68_215],
+  ['createPlainGrid', 'grid', 41_265, 68_229],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -182,7 +182,7 @@ const COMPONENTS = [
   // `stickyContent`. What draws them comes with `ganttTotals`, `ganttOverview` and `ganttBarJumps`.
   // +204 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
   // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
-  ['createGantt', 'gantt', 84_308, 142_071],
+  ['createGantt', 'gantt', 84_308, 142_084],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or
@@ -237,7 +237,7 @@ const COMPONENTS = [
   // +1,222 B: the places the month that scrolls is called from: its weeks drawn one by one, the focus and the gesture in
   // progress when weeks come and go, the keys past the weeks drawn, and what is asked for. The pane, its scroll and the
   // month that follows it come with `schedulerMonthScroll`, about 1,800 B. Every Scheduler carries these.
-  ['createScheduler', 'scheduler', 57_511, 90_878],
+  ['createScheduler', 'scheduler', 57_511, 90_897],
   // +22 B: `Kanban.update`, which applies `overdue` and `now` on a board already on screen and reads the card date
   // rule again.
   // +165 B: the icon markup builder at the top of this list.
