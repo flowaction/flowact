@@ -11,6 +11,14 @@ export interface ChartProps<R> extends ChartOptions<R> {
     readonly ref?: Ref<ChartEngine<R>>;
 }
 
+export declare const ColumnPanel: <R>(asked: ColumnPanelProps<R>) => ReactNode;
+
+export interface ColumnPanelProps<R> extends ColumnPanelOptions<R> {
+    readonly className?: string;
+    readonly style?: CSSProperties;
+    readonly ref?: Ref<ColumnPanelEngine<R>>;
+}
+
 export declare const DurationEditor: (asked: DurationEditorProps) => ReactNode;
 
 export type DurationEditorProps = DurationEditorOptions & HostProps<DurationEngine>;

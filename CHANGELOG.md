@@ -2,6 +2,11 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/grid`](packages/grid/README.md#column-panel): `createColumnPanel` is a list of the grid's columns beside it, to find, show, hide, order by drag or keys, and pin, and to bring back their first state. The grid and the panel share one column state, so a saved state holds it all. In all four wrappers as `ColumnPanel`, and the language packs have its words.
+- [`flowact/grid`](packages/grid/README.md#column-state): a column the grid adds itself, such as the checkboxes, stands before the pinned columns also when a saved state does not know it.
+
 ## 1.5.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#the-largest-members-of-a-level): a level of a pivot shows its largest or smallest members (`keep`), with the others in one line, hidden, or left out of the totals, and the header and the totals say so. It comes with `pivotEngine: gridPivotWith(gridPivotTop)`, the panel sets it with `topMembers: pivotTopSettings`, and a server gets it as data. In all four wrappers and the language packs.
