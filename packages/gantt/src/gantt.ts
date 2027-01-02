@@ -888,7 +888,8 @@ const STYLE = `
 .fs-gantt-cell[data-upper]{color:var(--fs-grid-fg,var(--fs-fg,#1f2328));font-weight:600}
 .fs-gantt-cell{position:absolute;box-sizing:border-box;padding:0 4px;overflow:clip;white-space:nowrap;border-inline-start:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7));border-bottom:1px solid var(--fs-grid-line,var(--fs-border,#e4e4e7))}
 .fs-gantt-cell>span{position:sticky;inset-inline-start:5px}
-.fs-gantt-body{position:relative;width:var(--fs-gantt-w)}
+/* A drag over the text of \`barContent\` and the marker labels would select it. */
+.fs-gantt-body{position:relative;width:var(--fs-gantt-w);-webkit-user-select:none;user-select:none}
 .fs-gantt-layer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .fs-gantt-layer>*{position:absolute;box-sizing:border-box}
 .fs-gantt-rows{left:0;width:100%}

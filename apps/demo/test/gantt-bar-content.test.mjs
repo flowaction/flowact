@@ -637,3 +637,21 @@ test('the export scene and the PDF draw what `bar` gives, in the box of each bar
   assert.ok(got.same && got.pdf > 0);
   await tab.close();
 });
+
+test('dragging a bar selects no text of the content of other bars', { skip }, async () => {
+  const tab = await open('gantt.html?tasks=300&barContent');
+  const at = await tab.evaluate(() => {
+    const pane = document.querySelector('.fs-gantt-right').getBoundingClientRect();
+    const all = [...document.querySelectorAll('.fs-gantt-bar[data-kind=task]')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 40 && r.left > pane.left && r.right < pane.right && r.bottom < pane.bottom - 20);
+    const box = all[Math.floor(all.length / 2)];
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await tab.mouse.move(at.x, at.y);
+  await tab.mouse.down();
+  await tab.mouse.move(at.x + 50, at.y - 60, { steps: 5 });
+  assert.equal(await tab.evaluate(() => getSelection().toString()), '', 'during the drag');
+  await tab.keyboard.press('Escape');
+  await tab.mouse.up();
+  assert.equal(await tab.evaluate(() => getSelection().toString()), '', 'after it');
+  await tab.close();
+});
