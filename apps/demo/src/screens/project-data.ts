@@ -41,8 +41,17 @@ export const store = createStore<Task>({
 export const fields: GanttFields<Task> = { start: 'start', end: 'end', duration: 'duration', kind: 'kind', parent: 'parent', predecessors: 'preds', name: 'name', progress: 'progress' };
 export const scheduler = autoSchedule(store, fields, { project: { start }, calendar });
 export const columns: readonly ColumnDef<Task>[] = [
-  { id: 'name', header: 'Task', width: 190, value: (task) => task.name, set: (task, name) => (typeof name === 'string' && name ? { ...task, name } : task), editor: 'name' },
-  { id: 'days', header: 'Days', width: 90, value: (task) => (task.kind === 'task' ? (task.duration ?? 0) / DAY : null) },
+  { id: 'name', header: 'Task', width: 190, value: (task) => task.name, set: (task, name) => (typeof name === 'string' && name ? { ...task, name } : task) },
+  {
+    id: 'days',
+    header: 'Days',
+    width: 90,
+    type: 'number',
+    value: (task) => (task.kind === 'task' ? (task.duration ?? 0) / DAY : null),
+    set: (task, days) => (typeof days === 'number' ? { ...task, duration: Math.round(days * DAY) } : task),
+    editable: (task) => task.kind === 'task',
+    validate: (days) => (typeof days === 'number' && days > 0 ? null : 'Type how many days it takes'),
+  },
 ];
 export const ZOOMS = [
   { value: 'day', label: 'Day' },

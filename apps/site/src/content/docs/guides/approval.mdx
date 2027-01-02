@@ -23,7 +23,7 @@ we do not offer is [at the end](#what-there-is-not), in the same plain words.
 | Report a vulnerability | Privately on GitHub. First answer within 5 business days |
 | Security fixes for | The latest major version, and the one before it for 12 months |
 | Accessibility | A report against WCAG 2.2 A and AA, Section 508, and EN 301 549, faults included |
-| Content security policy | Runs with `script-src 'self'; style-src 'self'`. One part of the basic UI needs a nonce |
+| Content security policy | Runs with `script-src 'self'; style-src 'self'`. The basic UI needs one `<meta>` tag |
 
 ## License
 
@@ -84,7 +84,7 @@ default-src 'self'; script-src 'self'; style-src 'self'
 
 Three things need more:
 
-- Controls of the basic UI add a few `<style>` elements. They take the nonce in `<meta property="csp-nonce">`.
+- Controls of the basic UI need `<meta property="csp-nonce">` in the `<head>`. It needs no value.
   <a href={href('/reference/ui/#csp')}>How to set it</a>.
 - Saving a view as a PNG needs `img-src blob:`.
 - On a page that enforces Trusted Types, `CodeBlock` takes `tokens` and not `html`.

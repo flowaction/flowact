@@ -304,7 +304,19 @@ const SCREENS = {
   },
   async project(page) {
     const end = page.locator('#project-end');
+    const first = await end.textContent();
+    // A name and a length are edited in place, and a longer task moves the end of the plan.
+    const edit = async (row, column, text) => {
+      await page.locator('.fs-gantt [role=row]', { hasText: row }).locator('[role=gridcell]').nth(column).dblclick();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+    };
+    await edit('Frame', 1, '10');
+    await page.waitForFunction((was) => document.querySelector('#project-end').textContent !== was, first);
     const planned = await end.textContent();
+    await edit('Groundwork', 0, 'Foundations');
+    await page.locator('.fs-gantt [role=gridcell]', { hasText: 'Foundations' }).waitFor();
     await page.getByRole('button', { name: 'Add task' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill('Handover');

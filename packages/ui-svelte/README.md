@@ -31,7 +31,7 @@ Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#qu
 
 ## Limits
 
-- Under a strict CSP the page needs `<meta property="csp-nonce" content="...">`.
+- Under a strict CSP the page needs `<meta property="csp-nonce">` in its `<head>`. It needs no value.
 - Server rendering in SvelteKit: the build and the takeover in Chrome were checked by hand. Import `flowact/ui.css` for the look before any script runs.
 
 <!-- ui-docs:start, generated from the types and their comments. Do not edit by hand. -->
