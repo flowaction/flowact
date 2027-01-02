@@ -84,6 +84,34 @@ test('the editor window is as high as its content', { skip }, async () => {
   await close(page);
 });
 
+test('a custom editor cannot save an end before the start; a record loaded so still takes another title', { skip }, async () => {
+  const page = await open();
+  await page.focus(ROW_A);
+  await page.keyboard.press('Enter');
+  const save = () => page.click('.fs-sched-editor[open] button:text-is("Save")');
+  const { start, end } = await page.evaluate(() => window.store.get('a'));
+  await page.evaluate((end) => void (window.draft = { end }), start - 3_600_000);
+  await save();
+  assert.ok(await editorOpen(page), 'the editor stays open');
+  assert.deepEqual(await page.locator('.fs-sched-editor[open] [role=alert]').allTextContents().then((t) => t.filter(Boolean)), ['End is before the start']);
+  assert.deepEqual(await history(page), { version: 0, canUndo: false }, 'nothing is stored');
+  await page.evaluate((end) => void (window.draft = { end }), end + 3_600_000);
+  await save();
+  assert.equal(await page.evaluate(() => window.store.get('a').end), end + 3_600_000);
+
+  // A record the app loaded reversed still takes another title.
+  await page.evaluate((end) => {
+    window.store.transact((d) => d.update('a', { end }), { origin: 'load' });
+    window.draft = undefined;
+  }, start - 3_600_000);
+  await page.focus(ROW_A);
+  await page.keyboard.press('Enter');
+  await page.fill('.fs-sched-editor[open] [name=title]', 'Renamed');
+  await save();
+  assert.equal(await page.evaluate(() => window.store.get('a').title), 'Renamed');
+  await close(page);
+});
+
 test('agenda of 2,000 events: a focused row scrolled far away keeps its event and focus; a write from elsewhere moves neither; Delete removes that event', { skip }, async () => {
   const page = await open('?events=2000');
   await page.focus('.fs-sched-agenda-row[data-key]');

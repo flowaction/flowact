@@ -2817,6 +2817,8 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
     drawnGrid = null;
   }
 
+  const endBeforeStart = (): string => options.timeEditorMessages?.endBeforeStart ?? TIME_MESSAGES.endBeforeStart;
+
   /**
    * A grid view write of `patch` to `before`. A new start keeps the length, as a drag does; a new end alone changes it.
    * A refusal throws, and the grid shows the error's message.
@@ -2832,7 +2834,7 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
       after = times.write(after, { end: (b.start + a.end - a.start) as WallTime }, options.writer);
       b = times.read(after);
     }
-    if (b && b.end < b.start) throw new Error(options.timeEditorMessages?.endBeforeStart ?? TIME_MESSAGES.endBeforeStart);
+    if (b && b.end < b.start) throw new Error(endBeforeStart());
     return after;
   }
 
@@ -5703,6 +5705,9 @@ export function createScheduler<R, U = unknown>(container: HTMLElement, options:
         const record = (op as { readonly record: R } | undefined)?.record ?? draft;
         if (arrival) {
           const lane = res ? (laneField!.read(record)[0] ?? null) : undefined;
+      // An own editor may not check it. A record that came in reversed still takes an edit of its other fields.
+      const was = draft ? undefined : times.read(record);
+      if (made.end < made.start && !(was?.start === made.start && was.end === made.end)) return refuseTimes(endBeforeStart());
           if (options.canDrop && !options.canDrop({ record, to: { start: at / MINUTE, end: made.end / MINUTE, ...(lane !== undefined && { lane }) } })) return refuseTimes(msgs.cannotDrop(options.title(record)));
           const clash = overlapIn(o, record, at, made.end);
           if (clash) return refuseTimes(msgs.overlap(options.title(record), clash.name, when(clash.run.start * MINUTE, clash.run.end * MINUTE, false)));
