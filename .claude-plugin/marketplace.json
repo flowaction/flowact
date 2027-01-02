@@ -1,6 +1,6 @@
 {
   "name": "flowact",
-  "description": "The plugin of flowact, the open source UI kit for apps that run on plans.",
+  "description": "The plugin of flowact, one open source UI kit for the whole app, from a button to a Gantt.",
   "owner": { "name": "myflowaction", "url": "https://github.com/flowaction" },
   "plugins": [
     {
